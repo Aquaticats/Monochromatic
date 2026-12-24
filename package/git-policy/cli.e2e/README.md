@@ -10,6 +10,14 @@ Use `pants --no-pantsd run //package/git-policy/cli:test.e2e.concurrent.native -
 to run the [offline catalog](../cli/e2e/README.md).
 The container includes the compiled consumer and the programs called by Git.
 
+`pants --no-pantsd export-codegen //package/git-policy/cli.e2e:format.rust` lays the Rust out as the root `rustfmt.toml` says,
+with the `rustfmt` of the toolchain `chromapm.lock.json` names,
+and `pants --no-pantsd export-codegen //package/git-policy/cli.e2e:format.rust.check` is the check,
+which changes nothing.
+The check is part of `test`,
+which `//package/git-policy/cli:test.unit` runs for a push that touches this package.
+Words after `--` do not reach these two tasks.
+
 ## Regenerate the trace
 
 `pants --no-pantsd run //package/git-policy/cli:e2e.concurrent.trace`

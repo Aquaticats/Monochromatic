@@ -292,8 +292,8 @@ pub fn link_target_after_the_move(
     // The moved folder's own path under the crate's root.
     let moved_folder: String = format!("src/{source_folder}");
     // Whether the link pointed at the moved folder or inside it.
-    let inside_the_move: bool = under_the_crate == moved_folder
-        || under_the_crate.starts_with(&format!("{moved_folder}/"));
+    let inside_the_move: bool =
+        under_the_crate == moved_folder || under_the_crate.starts_with(&format!("{moved_folder}/"));
     // The target folder the link's new name spells.
     let spelled: String = last_segment(&relative_path(crate_root, new_link));
     // The folder the link points at after the move.

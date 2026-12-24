@@ -45,10 +45,9 @@ pub fn fixture_cases() -> Vec<Value> {
 }
 
 /// Make one disposable scratch directory under the package's target folder.
-fn fresh_case(
-    prefix: &str,
-) -> tempfile::TempDir {
-    let base: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("target/check-guest-settling-cases");
+fn fresh_case(prefix: &str) -> tempfile::TempDir {
+    let base: PathBuf =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("target/check-guest-settling-cases");
     fs::create_dir_all(base.as_path()).expect("the case scratch root is made");
     return tempfile::Builder::new()
         .prefix(prefix)
@@ -85,7 +84,8 @@ fn write_file_mode(
         .mode(mode)
         .open(path)
         .expect("the case file opens");
-    file.write_all(text.as_bytes()).expect("the case file is written");
+    file.write_all(text.as_bytes())
+        .expect("the case file is written");
 }
 
 /// Replace the `<case>` placeholder in one input string.
@@ -159,7 +159,12 @@ fn write_answers(
     answers: &Value,
 ) {
     let text: String = serde_json::to_string(answers).expect("answers serialize");
-    write_file_mode(case_dir, &case_dir.join("answers.json"), text.as_str(), 0o600);
+    write_file_mode(
+        case_dir,
+        &case_dir.join("answers.json"),
+        text.as_str(),
+        0o600,
+    );
 }
 
 /// Build the child environment and typed driver environment for one case.
@@ -170,12 +175,18 @@ fn case_environments(
 ) -> (CheckGuestSettlingEnvironment, Vec<(String, String)>) {
     let mut child: Vec<(String, String)> = vec![
         (String::from("PATH"), bin.to_string_lossy().into_owned()),
-        (String::from("HOME"), case_dir.join("home").to_string_lossy().into_owned()),
+        (
+            String::from("HOME"),
+            case_dir.join("home").to_string_lossy().into_owned(),
+        ),
         (
             String::from("XDG_RUNTIME_DIR"),
             case_dir.join("runtime").to_string_lossy().into_owned(),
         ),
-        (String::from("TMPDIR"), case_dir.join("tmp").to_string_lossy().into_owned()),
+        (
+            String::from("TMPDIR"),
+            case_dir.join("tmp").to_string_lossy().into_owned(),
+        ),
         (String::from("LANG"), String::from("C")),
         (String::from("LC_ALL"), String::from("C")),
         (

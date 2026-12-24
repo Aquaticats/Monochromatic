@@ -307,8 +307,8 @@ fn main() -> ExitCode {
     };
     // `call` is the planned answer for this subcommand.
     let Some(call) = plan.calls.get(subcommand) else {
-        let _written: Result<(), std::io::Error> =
-            std::io::stderr().write_all(format!("stand-in knows no subcommand {subcommand}\n").as_bytes());
+        let _written: Result<(), std::io::Error> = std::io::stderr()
+            .write_all(format!("stand-in knows no subcommand {subcommand}\n").as_bytes());
         return ExitCode::from(127);
     };
     if std::io::stdout().write_all(call.stdout.as_bytes()).is_err() {

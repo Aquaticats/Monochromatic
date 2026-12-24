@@ -40,6 +40,10 @@ use super::verdicts::{
 };
 /// The guard environment.
 use crate::lean_guard::GuardEnvironment;
+/// The deadline.
+use crate::lean_identity::Deadline;
+/// The ledger the shim stamps when a build starts.
+use crate::lean_keyed_folder::LEDGER_FILE;
 /// The process scan.
 use crate::lean_proc_scan::ScanReport;
 /// What:
@@ -53,12 +57,8 @@ use crate::lean_proc_scan::ScanReport;
 /// import { type UnreadTable } from '../lean-proc-scan.ts'
 /// ```
 use crate::lean_proc_scan::UnreadTable;
-/// The deadline.
-use crate::lean_identity::Deadline;
 /// The path type.
 use std::path::Path;
-/// The ledger the shim stamps when a build starts.
-use crate::lean_keyed_folder::LEDGER_FILE;
 
 /// What one candidate's qualification is given.
 pub struct ClaimCandidateRequest<'a> {
@@ -198,13 +198,17 @@ pub fn claim_candidate(request: ClaimCandidateRequest<'_>) -> ClaimAttempt {
     };
     let held = match lock_folder_profiles(&seen.profiles, &request.environment.lock_table) {
         Ok(found) => found,
-        Err(LockRefusal::Busy { file }) => {
+        Err(LockRefusal::Busy {
+            file,
+        }) => {
             return keep(
                 FolderKeepCause::BuildLockHeld,
                 format!("busy: a build holds {}", file.display()),
             );
         }
-        Err(LockRefusal::Waiting { file }) => {
+        Err(LockRefusal::Waiting {
+            file,
+        }) => {
             return keep(
                 FolderKeepCause::BuildLockHeld,
                 format!("a build is queued behind {}", file.display()),
@@ -280,7 +284,9 @@ pub fn claim_candidate(request: ClaimCandidateRequest<'_>) -> ClaimAttempt {
     // ```ts
     // const gone = request.goneFolder !== undefined && confirmedGone(request.goneFolder)
     // ```
-    let gone: bool = request.gone_folder.is_some_and(crate::lean_mounts::confirmed_gone);
+    let gone: bool = request
+        .gone_folder
+        .is_some_and(crate::lean_mounts::confirmed_gone);
     if !older && !request.room_below && !gone {
         return keep(
             FolderKeepCause::WithinADay,

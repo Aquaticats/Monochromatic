@@ -2342,7 +2342,7 @@ fn doctor_lists_a_clone_left_in_settling_longer_than_a_pass_takes() {
     );
     assert!(line.contains("has been settling for 2 d 0 h"), "{line}");
     assert!(line.contains("could not prove that the clone"), "{line}");
-    assert!(line.contains("Ways forward"), "{line}");
+    assert!(line.contains("What to do: "), "{line}");
     assert!(line.contains("then commit in this repository"), "{line}");
     assert!(
         line.contains(

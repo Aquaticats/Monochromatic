@@ -40,5 +40,8 @@ fn both_git_not_a_repository_sentences_normalize_to_the_root_folder_sentence() {
 #[test]
 fn a_different_git_not_a_repository_sentence_stays_unchanged() {
     let different: &str = "fatal: not a git repository: /fixture/submodule";
-    assert_eq!(normalize_git_not_a_repository_sentence(different), different);
+    assert_eq!(
+        normalize_git_not_a_repository_sentence(different),
+        different
+    );
 }

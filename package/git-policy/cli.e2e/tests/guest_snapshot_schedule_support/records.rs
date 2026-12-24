@@ -154,10 +154,7 @@ pub fn file_record(
             ("path", Value::String(display_path.to_owned())),
             ("exists", Value::Bool(true)),
             ("directory", Value::Bool(true)),
-            (
-                "mode",
-                Value::from(metadata.permissions().mode() & 0o777),
-            ),
+            ("mode", Value::from(metadata.permissions().mode() & 0o777)),
         ]);
     }
     // What: Read the file's bytes and record its mode and text.
@@ -172,10 +169,7 @@ pub fn file_record(
     return object_of(vec![
         ("path", Value::String(display_path.to_owned())),
         ("exists", Value::Bool(true)),
-        (
-            "mode",
-            Value::from(metadata.permissions().mode() & 0o777),
-        ),
+        ("mode", Value::from(metadata.permissions().mode() & 0o777)),
         ("content", Value::String(content)),
     ]);
 }
@@ -228,7 +222,9 @@ pub fn list_log_files(logs_directory: &Path) -> Value {
                 continue;
             }
             let path: PathBuf = entry.path();
-            let metadata = entry.metadata().expect("the log entry metadata is readable");
+            let metadata = entry
+                .metadata()
+                .expect("the log entry metadata is readable");
             if metadata.is_dir() {
                 pending.push(path);
                 continue;
@@ -265,7 +261,8 @@ pub fn list_log_files(logs_directory: &Path) -> Value {
         // ```ts
         // const stats = statSync(fullPath); const content = readFileSync(fullPath, 'utf8');
         // ```
-        let metadata = fs::metadata(full_path.as_path()).expect("the log file metadata is readable");
+        let metadata =
+            fs::metadata(full_path.as_path()).expect("the log file metadata is readable");
         let bytes: Vec<u8> = fs::read(full_path.as_path()).expect("the log file is readable");
         // What: `record` holds the captured path, mode and content fields.
         // Why: The corpus records those three fields for each log file.
@@ -276,10 +273,7 @@ pub fn list_log_files(logs_directory: &Path) -> Value {
         // ```
         let record: Value = object_of(vec![
             ("path", Value::String(display_path)),
-            (
-                "mode",
-                Value::from(metadata.permissions().mode() & 0o777),
-            ),
+            ("mode", Value::from(metadata.permissions().mode() & 0o777)),
             (
                 "content",
                 Value::String(String::from_utf8_lossy(bytes.as_slice()).into_owned()),

@@ -316,10 +316,8 @@ pub fn install_programs(
     sources: &HelperProgramSources,
 ) -> io::Result<InstalledPrograms> {
     fs::create_dir_all(tools_directory)?;
-    let hook: PathBuf = copy_executable(
-        &sources.hook,
-        &tools_directory.join(HOOK_PROGRAM_FILE_NAME),
-    )?;
+    let hook: PathBuf =
+        copy_executable(&sources.hook, &tools_directory.join(HOOK_PROGRAM_FILE_NAME))?;
     let holding_editor: PathBuf = copy_executable(
         &sources.holding_editor,
         &tools_directory.join(HOLDING_EDITOR_FILE_NAME),

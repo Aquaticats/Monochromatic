@@ -186,7 +186,10 @@ const BOOT_ID_MASK: &str = "hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh";
 ///   return guestCommandLine({ name, timeoutMilliseconds: rebootRequestMilliseconds, script: rebootScript, backend });
 /// }
 /// ```
-pub fn reboot_request_line(name: &str, backend: &GuestBackend) -> String {
+pub fn reboot_request_line(
+    name: &str,
+    backend: &GuestBackend,
+) -> String {
     // What: `guest_command_line` builds the hostname check and root request
     // around `systemctl reboot`.
     // Why: A rented guest's manager accepts the request instead of refusing
@@ -211,7 +214,10 @@ pub fn reboot_request_line(name: &str, backend: &GuestBackend) -> String {
 ///   return guestCommandLine({ name, timeoutMilliseconds: bootIdReadMilliseconds, script: keepBootIdScript, backend });
 /// }
 /// ```
-pub fn boot_id_read_line(name: &str, backend: &GuestBackend) -> String {
+pub fn boot_id_read_line(
+    name: &str,
+    backend: &GuestBackend,
+) -> String {
     // What: `guest_command_line` builds the hostname check and root request
     // around `cat <BOOT_ID_PATH>`.
     // Why: The answer is the guest's current boot id.
@@ -524,7 +530,10 @@ pub fn shown_boot_id(boot_id: &str) -> String {
 ///   return before !== after;
 /// }
 /// ```
-pub fn boot_id_changed(before: &str, after: &str) -> bool {
+pub fn boot_id_changed(
+    before: &str,
+    after: &str,
+) -> bool {
     // What: `before != after` compares the two borrowed boot id texts.
     // Why: A changed boot id means the machine rebooted.
     //
@@ -551,7 +560,11 @@ pub fn boot_id_changed(before: &str, after: &str) -> bool {
 ///   return new GuestDriverError(`guest '${name}' answered on boot ${shownBootId({ bootId: after })} after the reboot was asked for in boot ${shownBootId({ bootId: before })}, so the machine did not reboot: every reading after it would read the boot before it`);
 /// }
 /// ```
-pub fn same_boot_refusal(name: &str, before: &str, after: &str) -> GuestDriverError {
+pub fn same_boot_refusal(
+    name: &str,
+    before: &str,
+    after: &str,
+) -> GuestDriverError {
     // What: `shown_boot_id(after)` returns the first eight characters of the
     // boot the guest answered in.
     // Why: The refusal names the answer's boot without printing all of it.

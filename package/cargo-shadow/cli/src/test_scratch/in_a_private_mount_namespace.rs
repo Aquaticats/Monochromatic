@@ -232,11 +232,19 @@ fn ask_this_host_for_a_user_namespace(
     why: &str,
 ) {
     let mut command: Command = Command::new(UNSHARE);
-    command.args(NAMESPACE_SWITCHES).arg("/bin/sh").arg("-c").arg(NAMESPACE_QUESTION_SCRIPT);
+    command
+        .args(NAMESPACE_SWITCHES)
+        .arg("/bin/sh")
+        .arg("-c")
+        .arg(NAMESPACE_QUESTION_SCRIPT);
     let bound: Bound = Bound {
         limit: NAMESPACE_QUESTION_DEADLINE,
         what: format!("{UNSHARE} asked whether this host lets a user namespace"),
-        rerun: format!("{UNSHARE} {} /bin/sh -c '{}'", NAMESPACE_SWITCHES.join(" "), NAMESPACE_QUESTION_SCRIPT),
+        rerun: format!(
+            "{UNSHARE} {} /bin/sh -c '{}'",
+            NAMESPACE_SWITCHES.join(" "),
+            NAMESPACE_QUESTION_SCRIPT
+        ),
     };
     // What: `output_within` starts the program and hands back what it wrote, or the error that it could not be run.
     // Why: a host where `unshare` cannot be started at all answers the same question with the same answer.

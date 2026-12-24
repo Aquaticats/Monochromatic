@@ -64,10 +64,9 @@ pub fn index_target_folders_of(
     // The names the index declares with its `mod` lines.
     let declared_folders: BTreeSet<String> = declared_names_of(text);
     // Each target named by the folder's planning rows.
-    let mut rows: BTreeSet<String> =
-        row_targets_of(data, files, folder, &declared_folders)
-            .into_iter()
-            .collect();
+    let mut rows: BTreeSet<String> = row_targets_of(data, files, folder, &declared_folders)
+        .into_iter()
+        .collect();
     // Add each target named by decided rows.
     for target in decided_targets_of(data, decided, files, folder, &declared_folders) {
         rows.insert(target);
@@ -123,14 +122,8 @@ pub fn index_target_of(
     // The one target the folder's own row gives, when it gives one.
     let from_the_row: bool = folder_targets.len() == 1;
     // Every target the files of the folder land in.
-    let named: Vec<String> = index_target_folders_of(
-        data,
-        decided,
-        files,
-        folder,
-        text,
-        folder_targets,
-    );
+    let named: Vec<String> =
+        index_target_folders_of(data, decided, files, folder, text, folder_targets);
     // The one target the index's own target is read from.
     let only: Option<String> = if named.len() == 1 {
         named.first().cloned()

@@ -8,8 +8,6 @@
 //! await runPureRequest(request);
 //! ```
 
-/// Import JSON values.
-use serde_json::Value;
 /// Import the pure public operations and input record.
 use git_policy_cli_container_tests::split_lifted_path_claims::{
     LiftPathClaimsError,
@@ -18,6 +16,8 @@ use git_policy_cli_container_tests::split_lifted_path_claims::{
     no_expected_files,
     unplaced_files_sentence_of,
 };
+/// Import JSON values.
+use serde_json::Value;
 
 use super::fixture_tree::string_list;
 use super::normalization::object_of;
@@ -36,9 +36,7 @@ use super::request_values::{
 /// ```ts
 /// function runPureRequest(request): unknown
 /// ```
-pub(super) fn run_pure_request(
-    request: &Value
-) -> Result<Value, LiftPathClaimsError> {
+pub(super) fn run_pure_request(request: &Value) -> Result<Value, LiftPathClaimsError> {
     let operation: &str = request["operation"]
         .as_str()
         .expect("pure operation is text");
@@ -56,12 +54,9 @@ pub(super) fn run_pure_request(
             Ok(serde_json::to_value(placed).expect("placed path serializes"))
         }
         "unplacedFilesSentenceOf" => {
-            let library: &str = request["library"]
-                .as_str()
-                .expect("library is text");
+            let library: &str = request["library"].as_str().expect("library is text");
             let expected = expected_of(&request["expected"]);
-            let paths_missing: Vec<String> =
-                string_list(&request["pathsNoFileStandsAt"]);
+            let paths_missing: Vec<String> = string_list(&request["pathsNoFileStandsAt"]);
             let shelf_readable: bool = request["shelfReadable"]
                 .as_bool()
                 .expect("shelfReadable is a boolean");

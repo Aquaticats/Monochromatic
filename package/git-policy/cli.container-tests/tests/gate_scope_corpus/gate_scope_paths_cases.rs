@@ -54,7 +54,12 @@ fn path_kind_text(kind: PathKind) -> &'static str {
     };
 }
 
-fn checkout_search_json(found: &Result<CheckoutSearch, git_policy_cli_container_tests::gate_verdict_error::NativeGateError>) -> Value {
+fn checkout_search_json(
+    found: &Result<
+        CheckoutSearch,
+        git_policy_cli_container_tests::gate_verdict_error::NativeGateError,
+    >
+) -> Value {
     return match found {
         Ok(CheckoutSearch::Found {
             checkout,
@@ -86,15 +91,33 @@ fn path_fixture_cases_match() {
                         .collect(),
                 );
                 let actual = object(vec![
-                    ("gitDeadlineMilliseconds", Value::from(GIT_DEADLINE_MILLISECONDS)),
+                    (
+                        "gitDeadlineMilliseconds",
+                        Value::from(GIT_DEADLINE_MILLISECONDS),
+                    ),
                     ("gitProgram", text(GIT_PROGRAM)),
                     ("promptlessGitSettings", settings_json),
-                    ("gateWorktreesFolderSegments", text_list(&GATE_WORKTREES_FOLDER_SEGMENTS.map(String::from))),
+                    (
+                        "gateWorktreesFolderSegments",
+                        text_list(&GATE_WORKTREES_FOLDER_SEGMENTS.map(String::from)),
+                    ),
                     ("defaultGateWorktreeName", text(DEFAULT_GATE_WORKTREE_NAME)),
-                    ("gateLogFolderSegments", text_list(&GATE_LOG_FOLDER_SEGMENTS.map(String::from))),
-                    ("repositoryEnvironmentVariable", text(REPOSITORY_ENVIRONMENT_VARIABLE)),
-                    ("logDirectoryEnvironmentVariable", text(LOG_DIRECTORY_ENVIRONMENT_VARIABLE)),
-                    ("gateWorktreeEnvironmentVariable", text(GATE_WORKTREE_ENVIRONMENT_VARIABLE)),
+                    (
+                        "gateLogFolderSegments",
+                        text_list(&GATE_LOG_FOLDER_SEGMENTS.map(String::from)),
+                    ),
+                    (
+                        "repositoryEnvironmentVariable",
+                        text(REPOSITORY_ENVIRONMENT_VARIABLE),
+                    ),
+                    (
+                        "logDirectoryEnvironmentVariable",
+                        text(LOG_DIRECTORY_ENVIRONMENT_VARIABLE),
+                    ),
+                    (
+                        "gateWorktreeEnvironmentVariable",
+                        text(GATE_WORKTREE_ENVIRONMENT_VARIABLE),
+                    ),
                     ("checkoutMarkerName", text(CHECKOUT_MARKER_NAME)),
                 ]);
                 assert_eq!(expected, &actual, "{name}");
@@ -102,7 +125,8 @@ fn path_fixture_cases_match() {
             "default-gate-log-directory" => {
                 let scratch = scratch_dir("paths-default");
                 prepare_base(scratch.path());
-                let home: String = replace_root(input["home"].as_str().expect("home"), scratch.path());
+                let home: String =
+                    replace_root(input["home"].as_str().expect("home"), scratch.path());
                 let value: String = default_gate_log_directory(home.as_str());
                 let actual = object(vec![("path", text(value.as_str()))]);
                 let context = NormalizeContext::root(scratch.path());
@@ -129,11 +153,9 @@ fn path_fixture_cases_match() {
                 prepare_base(scratch.path());
                 materialize_input(scratch.path(), input);
                 let blocked: Vec<String> = match input.get("unreadableDirectories") {
-                    Some(_found) => {
-                        crate::gate_scope_fixture_support::string_list(
-                            &input["unreadableDirectories"],
-                        )
-                    }
+                    Some(_found) => crate::gate_scope_fixture_support::string_list(
+                        &input["unreadableDirectories"],
+                    ),
                     None => Vec::new(),
                 };
                 for relative in &blocked {
@@ -185,10 +207,8 @@ fn path_fixture_cases_match() {
                     .and_then(Value::as_str)
                     .unwrap_or("/no-such-checkout-gate-fixture/repo");
                 let from: String = replace_root(from_text, scratch.path());
-                let named: Option<String> = input
-                    .get("named")
-                    .and_then(Value::as_str)
-                    .map(String::from);
+                let named: Option<String> =
+                    input.get("named").and_then(Value::as_str).map(String::from);
                 let result = gate_repository_of(&environment, named.as_deref(), from.as_str());
                 let actual: Value = match result {
                     Ok(value) => capture_json(Ok(text(value.as_str()))),
@@ -203,13 +223,10 @@ fn path_fixture_cases_match() {
                 let environment = gate_path_environment(input);
                 let home: String =
                     replace_root(input["home"].as_str().expect("home"), scratch.path());
-                let named: Option<String> = input
-                    .get("named")
-                    .and_then(Value::as_str)
-                    .map(String::from);
-                let result =
-                    gate_log_directory_of(&environment, home.as_str(), named.as_deref())
-                        .expect("log directory resolves");
+                let named: Option<String> =
+                    input.get("named").and_then(Value::as_str).map(String::from);
+                let result = gate_log_directory_of(&environment, home.as_str(), named.as_deref())
+                    .expect("log directory resolves");
                 let actual = object(vec![("path", text(result.as_str()))]);
                 let context = NormalizeContext::root(scratch.path());
                 assert_eq!(expected, &normalize_value(&actual, &context), "{name}");

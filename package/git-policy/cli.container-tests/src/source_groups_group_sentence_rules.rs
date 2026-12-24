@@ -14,8 +14,8 @@
 
 /// The words that carry no subject of their own.
 const WORDS_THAT_CARRY_NO_SUBJECT: &[&str] = &[
-    "a", "an", "and", "as", "at", "by", "for", "from", "in", "into", "is", "it", "its", "of",
-    "on", "or", "that", "the", "their", "these", "they", "this", "to", "with",
+    "a", "an", "and", "as", "at", "by", "for", "from", "in", "into", "is", "it", "its", "of", "on",
+    "or", "that", "the", "their", "these", "they", "this", "to", "with",
 ];
 
 /// The endings longest first that a word's stem comparison takes off.

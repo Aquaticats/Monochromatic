@@ -52,8 +52,6 @@ mod survey;
 /// The verdicts and counts.
 mod verdicts;
 
-/// The borrowed path type of a request.
-use std::path::Path;
 /// The deletion seam of the request.
 pub use self::deletion_workers::ClaimDeleter as FolderClaimDeleter;
 /// The tree type of a request.
@@ -62,6 +60,8 @@ use crate::lean_build_trees::Tree;
 use crate::lean_guard::GuardEnvironment;
 /// The deadline of a request.
 use crate::lean_identity::Deadline;
+/// The borrowed path type of a request.
+use std::path::Path;
 
 /// Re-exports the background job registry.
 pub use self::background::BackgroundRemovals;
@@ -162,16 +162,16 @@ pub fn collect_build_folders(
     return result.collection;
 }
 
+/// The controls of the background removal job.
+#[cfg(test)]
+#[path = "lean_build_folders_removal_tests.rs"]
+mod lean_build_folders_removal_tests;
 /// The tests of the whole-folder step.
 /// `#[path]` keeps its file beside this one and named for what it holds,
 /// so each module declares its own controls and the crate root's list stays a list of subjects.
 #[cfg(test)]
 #[path = "lean_build_folders_tests.rs"]
 mod lean_build_folders_tests;
-/// The controls of the background removal job.
-#[cfg(test)]
-#[path = "lean_build_folders_removal_tests.rs"]
-mod lean_build_folders_removal_tests;
 
 /// One run of the step over listed folders,
 /// which several controls share.

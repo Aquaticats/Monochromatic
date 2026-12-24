@@ -11,6 +11,17 @@
 //! import type { ScenarioDefinition, ScenarioContext, Expectations } from './scenario-model-fixture.ts';
 //! ```
 
+/// Import the expectation record returned by workloads.
+/// What:
+///     `ExpectationObservation` is one named holds flag and detail.
+/// Why:
+///     Scenario-specific expectations use the observation model.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Expectations = RunObservation['expectations'];
+/// ```
+use crate::commit_invariants_observation::ExpectationObservation;
 /// Import the shared scenario family,
 /// result status and verdict types.
 /// What:
@@ -29,28 +40,6 @@ pub use crate::commit_invariants_verdict::{
     VerdictDefinition,
     judge,
 };
-/// Import the scenario family used by catalog entries.
-/// What:
-///     `ScenarioGroup` distinguishes baseline from concurrency scenarios.
-/// Why:
-///     Catalog metadata and reports share one group enum.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type ScenarioGroup = 'baseline' | 'concurrency';
-/// ```
-use crate::concurrent_report_model::ScenarioGroup;
-/// Import the expectation record returned by workloads.
-/// What:
-///     `ExpectationObservation` is one named holds flag and detail.
-/// Why:
-///     Scenario-specific expectations use the observation model.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Expectations = RunObservation['expectations'];
-/// ```
-use crate::commit_invariants_observation::ExpectationObservation;
 /// Import the commit-shape trace passed to workloads.
 /// What:
 ///     `CommitShapeTrace` is the committed trace document shape.
@@ -62,30 +51,6 @@ use crate::commit_invariants_observation::ExpectationObservation;
 /// import type { CommitShapeTrace } from './commit-shape-trace-fixture.ts';
 /// ```
 use crate::commit_shape_trace::CommitShapeTrace;
-/// Import the mutable scenario ledger.
-/// What:
-///     `WorkloadLedger` records worktree writes,
-///     staged paths,
-///     attempts and auxiliaries.
-/// Why:
-///     Workloads and observation share this ledger record.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { WorkloadLedger } from './ledger-fixture.ts';
-/// ```
-use crate::concurrent_report_ledger::WorkloadLedger;
-/// Import the seeded random source.
-/// What:
-///     `SeededRandom` is the scenario-local deterministic source.
-/// Why:
-///     Workloads fork and draw from it without shifting other scenarios.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { SeededRandom } from './seeded-random-fixture.ts';
-/// ```
-use crate::seeded_random::SeededRandom;
 /// Import replay plumbing metadata and its skip decision.
 /// What:
 ///     `ReplayPlumbingDependency`,
@@ -104,6 +69,41 @@ use crate::concurrent_catalog_git_version::{
     compare_versions,
     replay_plumbing_skip,
 };
+/// Import the mutable scenario ledger.
+/// What:
+///     `WorkloadLedger` records worktree writes,
+///     staged paths,
+///     attempts and auxiliaries.
+/// Why:
+///     Workloads and observation share this ledger record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { WorkloadLedger } from './ledger-fixture.ts';
+/// ```
+use crate::concurrent_report_ledger::WorkloadLedger;
+/// Import the scenario family used by catalog entries.
+/// What:
+///     `ScenarioGroup` distinguishes baseline from concurrency scenarios.
+/// Why:
+///     Catalog metadata and reports share one group enum.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ScenarioGroup = 'baseline' | 'concurrency';
+/// ```
+use crate::concurrent_report_model::ScenarioGroup;
+/// Import the seeded random source.
+/// What:
+///     `SeededRandom` is the scenario-local deterministic source.
+/// Why:
+///     Workloads fork and draw from it without shifting other scenarios.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { SeededRandom } from './seeded-random-fixture.ts';
+/// ```
+use crate::seeded_random::SeededRandom;
 /// Import serialization for captured catalog metadata.
 /// What:
 ///     `Deserialize` and `Serialize` keep catalog entries comparable with the fixture.
@@ -282,8 +282,9 @@ pub fn scenario_git_fit(
     {
         return ScenarioGitFit::Skipped(format!("requires Git {minimum_git}"));
     }
-    let dependency: ReplayPlumbingDependency =
-        definition.replay_plumbing.unwrap_or(ReplayPlumbingDependency::Required);
+    let dependency: ReplayPlumbingDependency = definition
+        .replay_plumbing
+        .unwrap_or(ReplayPlumbingDependency::Required);
     match replay_plumbing_skip(dependency, git_version) {
         ReplayPlumbingSkip::Fits => {
             return ScenarioGitFit::Runs;

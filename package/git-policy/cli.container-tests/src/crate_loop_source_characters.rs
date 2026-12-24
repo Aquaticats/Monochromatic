@@ -254,7 +254,10 @@ pub(crate) fn characters_of(text: &str) -> Vec<char> {
 /// ```ts
 /// function codeAt(text: string, at: number): number { return text.codePointAt(at) ?? 0; }
 /// ```
-pub(crate) fn char_at(chars: &[char], at: usize) -> u32 {
+pub(crate) fn char_at(
+    chars: &[char],
+    at: usize,
+) -> u32 {
     return match chars.get(at) {
         Some(character) => *character as u32,
         None => PAST_THE_END,
@@ -267,7 +270,10 @@ pub(crate) fn char_at(chars: &[char], at: usize) -> u32 {
 /// ```ts
 /// codeAt({ text, at });
 /// ```
-pub fn code_at(text: &str, at: usize) -> u32 {
+pub fn code_at(
+    text: &str,
+    at: usize,
+) -> u32 {
     let chars: Vec<char> = characters_of(text);
     return char_at(&chars, at);
 }
@@ -308,10 +314,7 @@ pub fn starts_a_name(code: u32) -> bool {
 /// isBlank(code);
 /// ```
 pub fn is_blank(code: u32) -> bool {
-    return (code == SPACE)
-        || (code == TAB)
-        || (code == LINE_FEED)
-        || (code == CARRIAGE_RETURN);
+    return (code == SPACE) || (code == TAB) || (code == LINE_FEED) || (code == CARRIAGE_RETURN);
 }
 
 /// What:
@@ -325,7 +328,10 @@ pub fn is_blank(code: u32) -> bool {
 /// ```ts
 /// text.indexOf('\n', at);
 /// ```
-pub(crate) fn after_line_comment_chars(chars: &[char], at: usize) -> usize {
+pub(crate) fn after_line_comment_chars(
+    chars: &[char],
+    at: usize,
+) -> usize {
     let mut index: usize = at;
     while (index < chars.len()) && (char_at(chars, index) != LINE_FEED) {
         index += 1;
@@ -340,7 +346,10 @@ pub(crate) fn after_line_comment_chars(chars: &[char], at: usize) -> usize {
 /// ```ts
 /// afterLineComment({ text, at });
 /// ```
-pub fn after_line_comment(text: &str, at: usize) -> usize {
+pub fn after_line_comment(
+    text: &str,
+    at: usize,
+) -> usize {
     let chars: Vec<char> = characters_of(text);
     return after_line_comment_chars(&chars, at);
 }
@@ -357,20 +366,19 @@ pub fn after_line_comment(text: &str, at: usize) -> usize {
 /// ```ts
 /// let depth = 0; while (cursor < text.length) { if ('/*') depth++; else if ('*/' && --depth === 0) return cursor; cursor++; }
 /// ```
-pub(crate) fn after_block_comment_chars(chars: &[char], at: usize) -> usize {
+pub(crate) fn after_block_comment_chars(
+    chars: &[char],
+    at: usize,
+) -> usize {
     let mut depth: i32 = 0;
     let mut cursor: usize = at;
     while cursor < chars.len() {
-        if (char_at(chars, cursor) == SOLIDUS)
-            && (char_at(chars, cursor + 1) == ASTERISK)
-        {
+        if (char_at(chars, cursor) == SOLIDUS) && (char_at(chars, cursor + 1) == ASTERISK) {
             depth += 1;
             cursor += 2;
             continue;
         }
-        if (char_at(chars, cursor) == ASTERISK)
-            && (char_at(chars, cursor + 1) == SOLIDUS)
-        {
+        if (char_at(chars, cursor) == ASTERISK) && (char_at(chars, cursor + 1) == SOLIDUS) {
             depth -= 1;
             cursor += 2;
             if depth == 0 {
@@ -390,7 +398,10 @@ pub(crate) fn after_block_comment_chars(chars: &[char], at: usize) -> usize {
 /// ```ts
 /// afterBlockComment({ text, at });
 /// ```
-pub fn after_block_comment(text: &str, at: usize) -> usize {
+pub fn after_block_comment(
+    text: &str,
+    at: usize,
+) -> usize {
     let chars: Vec<char> = characters_of(text);
     return after_block_comment_chars(&chars, at);
 }
@@ -406,7 +417,10 @@ pub fn after_block_comment(text: &str, at: usize) -> usize {
 /// ```ts
 /// while (isBlank(code) || startsComment(code)) skip; return cursor;
 /// ```
-pub(crate) fn after_blanks_chars(chars: &[char], at: usize) -> usize {
+pub(crate) fn after_blanks_chars(
+    chars: &[char],
+    at: usize,
+) -> usize {
     let mut cursor: usize = at;
     while cursor < chars.len() {
         let code: u32 = char_at(chars, cursor);
@@ -433,7 +447,10 @@ pub(crate) fn after_blanks_chars(chars: &[char], at: usize) -> usize {
 /// ```ts
 /// afterBlanks({ text, at });
 /// ```
-pub fn after_blanks(text: &str, at: usize) -> usize {
+pub fn after_blanks(
+    text: &str,
+    at: usize,
+) -> usize {
     let chars: Vec<char> = characters_of(text);
     return after_blanks_chars(&chars, at);
 }
@@ -450,7 +467,10 @@ pub fn after_blanks(text: &str, at: usize) -> usize {
 /// ```ts
 /// if (!startsAName(code)) return [undefined, at]; const m = /^[A-Za-z0-9_]+/.exec(text.slice(at)); return [m[0], at + m[0].length];
 /// ```
-pub(crate) fn name_at_chars(chars: &[char], at: usize) -> (Option<String>, usize) {
+pub(crate) fn name_at_chars(
+    chars: &[char],
+    at: usize,
+) -> (Option<String>, usize) {
     if !starts_a_name(char_at(chars, at)) {
         return (None, at);
     }
@@ -469,10 +489,16 @@ pub(crate) fn name_at_chars(chars: &[char], at: usize) -> (Option<String>, usize
 /// ```ts
 /// nameAt({ text, at });
 /// ```
-pub fn name_at(text: &str, at: usize) -> NamedAt {
+pub fn name_at(
+    text: &str,
+    at: usize,
+) -> NamedAt {
     let chars: Vec<char> = characters_of(text);
     let (name, after) = name_at_chars(&chars, at);
-    return NamedAt { name, after };
+    return NamedAt {
+        name,
+        after,
+    };
 }
 
 /// The answer of one name read.
@@ -503,7 +529,10 @@ pub struct NamedAt {
 /// ```ts
 /// text.slice(at, at + 2) === '::';
 /// ```
-pub(crate) fn starts_a_separator_chars(chars: &[char], at: usize) -> bool {
+pub(crate) fn starts_a_separator_chars(
+    chars: &[char],
+    at: usize,
+) -> bool {
     return (char_at(chars, at) == COLON) && (char_at(chars, at + 1) == COLON);
 }
 
@@ -513,7 +542,10 @@ pub(crate) fn starts_a_separator_chars(chars: &[char], at: usize) -> bool {
 /// ```ts
 /// startsASeparator({ text, at });
 /// ```
-pub fn starts_a_separator(text: &str, at: usize) -> bool {
+pub fn starts_a_separator(
+    text: &str,
+    at: usize,
+) -> bool {
     let chars: Vec<char> = characters_of(text);
     return starts_a_separator_chars(&chars, at);
 }
@@ -529,7 +561,10 @@ pub fn starts_a_separator(text: &str, at: usize) -> bool {
 /// ```ts
 /// const rest = []; while (text.startsWith('::', cursor)) { const [name, after] = nameAt(text, cursor + 2); if (!name) break; rest.push(name); cursor = after; }
 /// ```
-pub(crate) fn chain_after_chars(chars: &[char], at: usize) -> ChainAfter {
+pub(crate) fn chain_after_chars(
+    chars: &[char],
+    at: usize,
+) -> ChainAfter {
     let mut rest: Vec<String> = Vec::new();
     let mut cursor: usize = after_blanks_chars(chars, at);
     while starts_a_separator_chars(chars, cursor) {
@@ -541,7 +576,10 @@ pub(crate) fn chain_after_chars(chars: &[char], at: usize) -> ChainAfter {
         rest.push(name);
         cursor = after_blanks_chars(chars, after);
     }
-    return ChainAfter { rest, after: cursor };
+    return ChainAfter {
+        rest,
+        after: cursor,
+    };
 }
 
 /// A path's remaining segments and the place after it.
@@ -567,7 +605,10 @@ pub struct ChainAfter {
 /// ```ts
 /// chainAfter({ text, at });
 /// ```
-pub fn chain_after(text: &str, at: usize) -> ChainAfter {
+pub fn chain_after(
+    text: &str,
+    at: usize,
+) -> ChainAfter {
     let chars: Vec<char> = characters_of(text);
     return chain_after_chars(&chars, at);
 }

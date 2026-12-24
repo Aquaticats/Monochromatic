@@ -13,6 +13,51 @@
 //! ```
 
 /// What:
+///  Imports the wrapper's ZED history event name and root group word.
+///  The sibling literal strings would drift from the smoke checks;
+///  the constants are the same ones the wrapper routes use.
+/// Why:
+///  The wrapper stand-in answers only under the exact selector words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { zedletStartName } from './native-release-smoke-checks.ts';
+/// ```
+use git_policy_cli_container_tests::release_smoke_checks::{
+    ROOT_MODE_GROUP_WORD,
+    ZEDLET_START_NAME,
+};
+/// What:
+///  Imports the shared response and invocation records.
+///  The sibling `serde_json::Value` lookups would spell each camelCase field again in this helper and in tests.
+/// Why:
+///  Both sides read the same typed fixture response schema.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type RecordedResponse = { ... };
+/// ```
+use git_policy_cli_container_tests::smoke_execution_fixture_response::{
+    RecordedInvocation,
+    RecordedResponse,
+};
+/// What:
+///  Imports rustix's process helpers for ending this helper by a signal.
+///  The sibling `libc::kill` would be an unsafe FFI call;
+///  rustix wraps the same calls safely.
+/// Why:
+///  A signal-ended fixture run must look like a real SIGTERM to the runner.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.kill(process.pid, response.signal);
+/// ```
+use rustix::process::{
+    Signal,
+    getpid,
+    kill_process,
+};
+/// What:
 ///  Imports filesystem reading and writing for the response and record files.
 ///  The sibling `std::io::File` would need more boilerplate for whole-file reads and writes.
 /// Why:
@@ -64,51 +109,6 @@ use std::path::{
 /// process.exit(status); process.kill(process.pid, 'SIGTERM');
 /// ```
 use std::process::ExitCode;
-/// What:
-///  Imports the shared response and invocation records.
-///  The sibling `serde_json::Value` lookups would spell each camelCase field again in this helper and in tests.
-/// Why:
-///  Both sides read the same typed fixture response schema.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type RecordedResponse = { ... };
-/// ```
-use git_policy_cli_container_tests::smoke_execution_fixture_response::{
-    RecordedInvocation,
-    RecordedResponse,
-};
-/// What:
-///  Imports the wrapper's ZED history event name and root group word.
-///  The sibling literal strings would drift from the smoke checks;
-///  the constants are the same ones the wrapper routes use.
-/// Why:
-///  The wrapper stand-in answers only under the exact selector words.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { zedletStartName } from './native-release-smoke-checks.ts';
-/// ```
-use git_policy_cli_container_tests::release_smoke_checks::{
-    ROOT_MODE_GROUP_WORD,
-    ZEDLET_START_NAME,
-};
-/// What:
-///  Imports rustix's process helpers for ending this helper by a signal.
-///  The sibling `libc::kill` would be an unsafe FFI call;
-///  rustix wraps the same calls safely.
-/// Why:
-///  A signal-ended fixture run must look like a real SIGTERM to the runner.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// process.kill(process.pid, response.signal);
-/// ```
-use rustix::process::{
-    Signal,
-    getpid,
-    kill_process,
-};
 /// What:
 ///  Imports `Duration` for the configured sleep.
 ///  Its sibling `u64` milliseconds would be a bare number;
@@ -162,8 +162,7 @@ const HUGE_CHUNK_BYTES: usize = 65_536;
 /// ```
 fn response_path_of(invoked_path: &Path) -> PathBuf {
     // `var_os` reads the optional override keeping exact path bytes.
-    let override_path: Option<std::ffi::OsString> =
-        std::env::var_os(ENVIRONMENT_RESPONSE_VARIABLE);
+    let override_path: Option<std::ffi::OsString> = std::env::var_os(ENVIRONMENT_RESPONSE_VARIABLE);
     if let Some(value) = override_path {
         // `PathBuf::from` owns the override path.
         return PathBuf::from(value);
@@ -294,8 +293,7 @@ fn write_invocation_record(
         // `var_os` distinguishes an unset variable from an empty one.
         let value: Option<std::ffi::OsString> = std::env::var_os(name.as_str());
         // `map` converts a present value to lossy UTF-8 text and keeps absence.
-        let text: Option<String> = value
-            .map(|found| return found.to_string_lossy().into_owned());
+        let text: Option<String> = value.map(|found| return found.to_string_lossy().into_owned());
         environment.insert(name.clone(), text);
     }
     // `RecordedInvocation` owns the words and selected environment.
@@ -372,7 +370,10 @@ fn run_wrapper_mode(
         return exit_code_of(0);
     }
     // `write_bytes` prints the stand-in's wrong-words refusal on standard error.
-    write_bytes(b"the stand-in was asked for words it does not answer\n", true);
+    write_bytes(
+        b"the stand-in was asked for words it does not answer\n",
+        true,
+    );
     // `flush_streams` flushes the refusal before exit status two.
     flush_streams();
     return exit_code_of(2);

@@ -213,20 +213,18 @@ pub struct GateLiveBuildContextInput<'input> {
 /// Why:
 ///  Dropping the returned guard removes the context whether the later build succeeds or fails.
 pub fn prepare_gate_live_build_context(
-    input: &GateLiveBuildContextInput<'_>,
+    input: &GateLiveBuildContextInput<'_>
 ) -> Result<NativeContext, GateLiveBuildError> {
-    let context: NativeContext = match create_native_context_in(
-        GATE_LIVE_BUILD_CONTEXT_PREFIX,
-        input.context_parent,
-    ) {
-        Ok(created) => created,
-        Err(error) => {
-            return Err(GateLiveBuildError::io(
-                GateLiveBuildIoStep::CreateBuildContext,
-                error.to_string(),
-            ));
-        }
-    };
+    let context: NativeContext =
+        match create_native_context_in(GATE_LIVE_BUILD_CONTEXT_PREFIX, input.context_parent) {
+            Ok(created) => created,
+            Err(error) => {
+                return Err(GateLiveBuildError::io(
+                    GateLiveBuildIoStep::CreateBuildContext,
+                    error.to_string(),
+                ));
+            }
+        };
     copy_source_snapshot(
         input.package_root,
         input.repository_root,
@@ -266,7 +264,8 @@ pub fn prepare_gate_live_build_context(
         settings_file: settings_file.as_str(),
     });
     let containerfile_path = context.path().join("Containerfile");
-    if let Err(error) = std::fs::write(containerfile_path.as_path(), containerfile_text.as_bytes()) {
+    if let Err(error) = std::fs::write(containerfile_path.as_path(), containerfile_text.as_bytes())
+    {
         return Err(GateLiveBuildError::io(
             GateLiveBuildIoStep::WriteContainerfile,
             error.to_string(),

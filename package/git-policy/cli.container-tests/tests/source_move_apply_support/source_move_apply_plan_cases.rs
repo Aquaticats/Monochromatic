@@ -11,6 +11,8 @@
 //! // applyPlan / undoLog / formatRewrittenRust fixture replay
 //! ```
 
+/// Import the error type for the typed results.
+use git_policy_cli_container_tests::source_move_apply_error::SourceMoveApplyError;
 /// Import the formatter entry point.
 use git_policy_cli_container_tests::source_move_apply_format::format_rewritten_rust;
 /// Import the narrow apply options and Git context.
@@ -22,8 +24,6 @@ use git_policy_cli_container_tests::source_move_apply_options::{
 use git_policy_cli_container_tests::source_move_apply_plan::apply_plan;
 /// Import the plan record type.
 use git_policy_cli_container_tests::source_move_apply_plan_types::ApplyPlan;
-/// Import the error type for the typed results.
-use git_policy_cli_container_tests::source_move_apply_error::SourceMoveApplyError;
 /// Import the undo log record type.
 use git_policy_cli_container_tests::source_move_apply_undo_log::UndoLog;
 /// Import JSON values.
@@ -83,10 +83,7 @@ pub fn run_apply_plan_case(
         &disagreements,
     );
     let apply_value: Value = match applied {
-        Ok(()) => object_of(vec![
-            ("ok", Value::Bool(true)),
-            ("value", Value::Null),
-        ]),
+        Ok(()) => object_of(vec![("ok", Value::Bool(true)), ("value", Value::Null)]),
         Err(error) => object_of(vec![
             ("ok", Value::Bool(false)),
             ("error", error_value(&error, root)),

@@ -66,9 +66,7 @@ pub fn run_snapshot_probe(
     }
     let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
     let line: &str = stderr.trim_end_matches('\n');
-    let (name, message) = line
-        .split_once(": ")
-        .unwrap_or_else(|| return (line, ""));
+    let (name, message) = line.split_once(": ").unwrap_or_else(|| return (line, ""));
     return Observation {
         result: Err((name.to_owned(), message.to_owned())),
         stdout,

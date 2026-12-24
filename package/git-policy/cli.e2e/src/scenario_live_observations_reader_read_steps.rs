@@ -197,7 +197,10 @@ pub(crate) async fn run_read_cases(
         if test_case.real_git.is_some() {
             variant.real_git = repository.missing_git.clone();
         }
-        let git_dir = test_case.git_dir.as_ref().map(|_| return variant.remote.clone());
+        let git_dir = test_case
+            .git_dir
+            .as_ref()
+            .map(|_| return variant.remote.clone());
         let oid = resolve_input_tokens(test_case.oid.as_str(), repository);
         let result = reader
             .is_ancestor(
@@ -213,7 +216,9 @@ pub(crate) async fn run_read_cases(
         }
         assert_eq!(
             result.expect("the ancestry read succeeds"),
-            test_case.expected.expect("an ancestry case has an expectation"),
+            test_case
+                .expected
+                .expect("an ancestry case has an expectation"),
             "{}",
             test_case.name
         );
@@ -221,17 +226,15 @@ pub(crate) async fn run_read_cases(
 
     for test_case in &fixture.cases.changed_paths {
         let oid = resolve_input_tokens(test_case.commit.as_str(), repository);
-        let commit: ObservationHistoryCommit = match history
-            .iter()
-            .find(|item| return item.oid == oid)
-        {
-            Some(found) => found.clone(),
-            None => ObservationHistoryCommit {
-                oid,
-                parent: None,
-                message: String::new(),
-            },
-        };
+        let commit: ObservationHistoryCommit =
+            match history.iter().find(|item| return item.oid == oid) {
+                Some(found) => found.clone(),
+                None => ObservationHistoryCommit {
+                    oid,
+                    parent: None,
+                    message: String::new(),
+                },
+            };
         let result = reader.changed_paths(observation, &commit).await;
         if let Some(expected_error) = test_case.expected_error.as_ref() {
             assert_error_matches(result, expected_error.as_str(), repository, &test_case.name);

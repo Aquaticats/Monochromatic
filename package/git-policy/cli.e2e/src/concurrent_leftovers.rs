@@ -162,8 +162,8 @@ fn leftover_root(entry: &str) -> Option<String> {
         // ```ts
         // segments[index - 1] === 'cli-git-captures' && !PERSISTENT_CAPTURE_ENTRIES.has(segment)
         // ```
-        let capture_entry: bool = previous == Some("cli-git-captures")
-            && !PERSISTENT_CAPTURE_ENTRIES.contains(segment);
+        let capture_entry: bool =
+            previous == Some("cli-git-captures") && !PERSISTENT_CAPTURE_ENTRIES.contains(segment);
         // What: Mark a record under the landed capture directory.
         // Why: Each landed record is pruned by the last finishing transaction.
         //
@@ -171,8 +171,8 @@ fn leftover_root(entry: &str) -> Option<String> {
         // ```ts
         // segments[index - 1] === 'landed' && segments[index - 2] === 'cli-git-captures'
         // ```
-        let landed_entry: bool = previous == Some("landed")
-            && grandparent == Some("cli-git-captures");
+        let landed_entry: bool =
+            previous == Some("landed") && grandparent == Some("cli-git-captures");
         // What: Mark a shadow-repository child under either data-folder spelling.
         // Why: A shadow repository left behind is leftover state.
         //
@@ -295,9 +295,7 @@ pub fn classify_leftovers(entries: &[String]) -> Vec<String> {
 /// ```ts
 /// classifyLeftovers(await readdir(commonDir, { recursive: true })).map((entry) => `.git/${entry}`)
 /// ```
-pub async fn leftover_identities_in_common_dir(
-    common_dir: &Path,
-) -> Result<Vec<String>, String> {
+pub async fn leftover_identities_in_common_dir(common_dir: &Path) -> Result<Vec<String>, String> {
     // What: Recursively list every entry relative to the common directory.
     // Why: Leftover roots can stand several folders below the common directory.
     //

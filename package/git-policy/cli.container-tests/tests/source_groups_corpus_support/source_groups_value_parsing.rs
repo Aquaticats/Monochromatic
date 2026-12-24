@@ -9,16 +9,16 @@
 //! const useLine = parseUseLine(value);
 //! ```
 
-/// Import the group record and shared types.
-use git_policy_cli_container_tests::source_groups_group_record::OrderedGroupRecord;
-/// Import the placement lists.
-use git_policy_cli_container_tests::source_groups_group_row_sources::PlacementLists;
 /// Import the allow-list records.
 use git_policy_cli_container_tests::source_groups_folder_rule_line::{
     OwedLine,
     UseLine,
     UseSearch,
 };
+/// Import the group record and shared types.
+use git_policy_cli_container_tests::source_groups_group_record::OrderedGroupRecord;
+/// Import the placement lists.
+use git_policy_cli_container_tests::source_groups_group_row_sources::PlacementLists;
 /// Import the shared shelf,
 /// library and row types.
 use git_policy_cli_container_tests::source_placement_group_record::{
@@ -99,9 +99,7 @@ pub fn parse_owed_line(value: &Value) -> OwedLine {
         text: text_field(value, "text"),
         from: text_field(value, "from"),
         to: text_field(value, "to"),
-        summary: value["summary"]
-            .as_bool()
-            .expect("summary is a boolean"),
+        summary: value["summary"].as_bool().expect("summary is a boolean"),
     };
 }
 
@@ -126,10 +124,8 @@ pub fn parse_loop_entries(value: &Value) -> Vec<(String, usize)> {
     for item in items {
         let pair = item.as_array().expect("loop entry is a pair");
         let name: String = pair[0].as_str().expect("loop name is a string").to_string();
-        let mark: usize = usize::try_from(
-            pair[1].as_u64().expect("loop mark is a number"),
-        )
-        .expect("loop mark fits in usize");
+        let mark: usize = usize::try_from(pair[1].as_u64().expect("loop mark is a number"))
+            .expect("loop mark fits in usize");
         out.push((name, mark));
     }
     return out;
@@ -144,10 +140,8 @@ pub fn parse_loop_lines(value: &Value) -> Vec<(usize, Vec<usize>)> {
     let mut out: Vec<(usize, Vec<usize>)> = Vec::new();
     for item in items {
         let pair = item.as_array().expect("loop-line entry is a pair");
-        let mark: usize = usize::try_from(
-            pair[0].as_u64().expect("loop mark is a number"),
-        )
-        .expect("loop mark fits in usize");
+        let mark: usize = usize::try_from(pair[0].as_u64().expect("loop mark is a number"))
+            .expect("loop mark fits in usize");
         let lines_value = pair[1].as_array().expect("loop lines are a list");
         let mut lines: Vec<usize> = Vec::new();
         for line in lines_value {
@@ -166,7 +160,10 @@ pub fn parse_group_entries(value: &Value) -> OrderedGroupRecord {
     let mut group = OrderedGroupRecord::default();
     for item in value["shelves"].as_array().expect("shelves are a list") {
         let pair = item.as_array().expect("shelf entry is a pair");
-        let name: String = pair[0].as_str().expect("shelf name is a string").to_string();
+        let name: String = pair[0]
+            .as_str()
+            .expect("shelf name is a string")
+            .to_string();
         let shelf_value = &pair[1];
         let kind_text: String = text_field(shelf_value, "kind");
         let kind: ShelfKind = if kind_text == "group" {

@@ -26,8 +26,7 @@ use std::collections::BTreeMap;
 #[tokio::test(flavor = "multi_thread")]
 async fn staging_adds_are_serialized_across_in_flight_operations() {
     let (_root, layout) = trace_layout();
-    let process =
-        NativeWorkerProcess::trace().with_add_sleep_milliseconds(20);
+    let process = NativeWorkerProcess::trace().with_add_sleep_milliseconds(20);
     let mut ledger = create_ledger();
     let random = SeededRandom::new(1);
     let operations = vec![
@@ -64,7 +63,11 @@ async fn staging_adds_are_serialized_across_in_flight_operations() {
     .expect("both operations succeed");
     assert_eq!(attempts.len(), 2);
     for attempt in &attempts {
-        assert_eq!(attempt.outcome.exit_code, 0.0, "{} exits zero", attempt.label);
+        assert_eq!(
+            attempt.outcome.exit_code, 0.0,
+            "{} exits zero",
+            attempt.label
+        );
     }
     let snapshot = ledger.snapshot();
     let mut labels: Vec<&str> = snapshot
@@ -82,11 +85,10 @@ async fn staging_adds_are_serialized_across_in_flight_operations() {
         );
     }
     let state = process.state();
-    let guard = state.lock().expect("the native process state lock is healthy");
-    assert_eq!(
-        guard.max_active_adds, 1,
-        "two staging adds never overlap"
-    );
+    let guard = state
+        .lock()
+        .expect("the native process state lock is healthy");
+    assert_eq!(guard.max_active_adds, 1, "two staging adds never overlap");
 }
 
 /// What:
@@ -101,8 +103,7 @@ async fn staging_adds_are_serialized_across_in_flight_operations() {
 #[tokio::test(flavor = "multi_thread")]
 async fn operations_without_staging_remain_concurrent() {
     let (_root, layout) = trace_layout();
-    let process =
-        NativeWorkerProcess::trace().with_commit_sleep_milliseconds(30);
+    let process = NativeWorkerProcess::trace().with_commit_sleep_milliseconds(30);
     let mut ledger = create_ledger();
     let random = SeededRandom::new(2);
     let operations = vec![
@@ -139,19 +140,22 @@ async fn operations_without_staging_remain_concurrent() {
     .expect("both operations succeed");
     assert_eq!(attempts.len(), 2);
     for attempt in &attempts {
-        assert_eq!(attempt.outcome.exit_code, 0.0, "{} exits zero", attempt.label);
+        assert_eq!(
+            attempt.outcome.exit_code, 0.0,
+            "{} exits zero",
+            attempt.label
+        );
     }
     let state = process.state();
-    let guard = state.lock().expect("the native process state lock is healthy");
+    let guard = state
+        .lock()
+        .expect("the native process state lock is healthy");
     assert_eq!(
         guard.commit_starts.len(),
         2,
         "both operations start one commit each"
     );
-    assert_eq!(
-        guard.commit_ends, 2,
-        "both started commits settle once"
-    );
+    assert_eq!(guard.commit_ends, 2, "both started commits settle once");
     assert!(
         guard.max_active_commits >= 2,
         "both commits were in flight at once, peak was {}",
@@ -216,7 +220,9 @@ async fn failed_add_is_recorded_without_retry_and_next_add_runs() {
     assert_eq!(exits.get("t0 add"), Some(&128.0));
     assert_eq!(exits.get("t1 add"), Some(&0.0));
     let state = process.state();
-    let guard = state.lock().expect("the native process state lock is healthy");
+    let guard = state
+        .lock()
+        .expect("the native process state lock is healthy");
     assert_eq!(
         guard.add_starts.get("trace/p0"),
         Some(&1),

@@ -15,14 +15,14 @@
 use crate::container_image_sha256::sha256_hex;
 /// Import the typed refusal.
 use crate::fuzz_command_error::FuzzCommandError;
-/// Import the shared runner context.
-use crate::fuzz_command_runtime::FuzzCommandRuntime;
 /// Import command execution and capture controls.
 use crate::fuzz_command_process::{
     CaptureMode,
     NO_DEADLINE,
     run_command,
 };
+/// Import the shared runner context.
+use crate::fuzz_command_runtime::FuzzCommandRuntime;
 /// Import the real download of the pinned archive.
 use crate::nextest_archive_over_https::HttpsNextestArchive;
 /// Import the pinned release and its checked download,

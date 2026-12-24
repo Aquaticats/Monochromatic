@@ -47,5 +47,8 @@ fn the_judge_finds_the_name_of_the_machine_it_runs_on() {
     let name: String =
         std::fs::read_to_string("/proc/sys/kernel/hostname").expect("this machine has a name");
     assert!(answer.status.success(), "{answer:?}");
-    assert_eq!(String::from_utf8_lossy(answer.stdout.as_slice()), name.trim());
+    assert_eq!(
+        String::from_utf8_lossy(answer.stdout.as_slice()),
+        name.trim()
+    );
 }

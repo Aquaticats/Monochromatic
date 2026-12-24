@@ -32,10 +32,7 @@ pub fn actual_of(
     match operation {
         "constants" => {
             return Some(object_of(vec![
-                (
-                    "defaultGateCaps",
-                    gate_caps_value(&default_gate_caps()),
-                ),
+                ("defaultGateCaps", gate_caps_value(&default_gate_caps())),
                 (
                     "maximumUnitIoWeight",
                     whole_number_value(MAXIMUM_UNIT_IO_WEIGHT),
@@ -43,18 +40,15 @@ pub fn actual_of(
             ]));
         }
         "textCapProblem" => {
-            let problems: Vec<String> = text_cap_problem(
-                text_at(input, "value"),
-                text_at(input, "name"),
-            );
+            let problems: Vec<String> =
+                text_cap_problem(text_at(input, "value"), text_at(input, "name"));
             return Some(string_array(problems.as_slice()));
         }
         "wholeCapProblem" => {
             let value: f64 = input["value"]
                 .as_f64()
                 .expect("the fixture cap value is a number");
-            let problems: Vec<String> =
-                whole_cap_problem(value, text_at(input, "name"));
+            let problems: Vec<String> = whole_cap_problem(value, text_at(input, "name"));
             return Some(string_array(problems.as_slice()));
         }
         "gateCapsProblems" => {

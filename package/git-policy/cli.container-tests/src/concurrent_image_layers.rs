@@ -297,16 +297,14 @@ impl TestBaseLayers for ProductionConcurrentImageLayers {
         &self,
         request: &TestBaseCommandRequest,
     ) -> Result<TestBaseCommandOutcome, NativeVerificationError> {
-        let effective_environment: &BTreeMap<String, String> =
-            match request.environment.as_ref() {
-                Some(given) => given,
-                None => &self.environment,
-            };
+        let effective_environment: &BTreeMap<String, String> = match request.environment.as_ref() {
+            Some(given) => given,
+            None => &self.environment,
+        };
         let program_path: PathBuf = match Path::new(request.program.as_str()).is_absolute() {
             true => PathBuf::from(request.program.as_str()),
             false => {
-                let path_text: Option<&str> =
-                    effective_environment.get("PATH").map(String::as_str);
+                let path_text: Option<&str> = effective_environment.get("PATH").map(String::as_str);
                 match executable(
                     request.program.as_str(),
                     path_text,

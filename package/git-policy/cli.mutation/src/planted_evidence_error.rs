@@ -210,10 +210,21 @@ impl PlantedEvidenceError {
     /// ```
     pub fn name(&self) -> &'static str {
         match self {
-            PlantedEvidenceError::Verification { .. } => return "NativeVerificationError",
-            PlantedEvidenceError::Io { .. } | PlantedEvidenceError::Run { .. } => return "Error",
-            PlantedEvidenceError::Json { .. } => return "SyntaxError",
-            PlantedEvidenceError::Tooling { .. } => return "CargoMutantsToolingError",
+            PlantedEvidenceError::Verification {
+                ..
+            } => return "NativeVerificationError",
+            PlantedEvidenceError::Io {
+                ..
+            }
+            | PlantedEvidenceError::Run {
+                ..
+            } => return "Error",
+            PlantedEvidenceError::Json {
+                ..
+            } => return "SyntaxError",
+            PlantedEvidenceError::Tooling {
+                ..
+            } => return "CargoMutantsToolingError",
         }
     }
 
@@ -230,11 +241,22 @@ impl PlantedEvidenceError {
     /// ```
     pub fn message(&self) -> &str {
         match self {
-            PlantedEvidenceError::Verification { message }
-            | PlantedEvidenceError::Io { message, .. }
-            | PlantedEvidenceError::Json { message }
-            | PlantedEvidenceError::Run { message }
-            | PlantedEvidenceError::Tooling { message } => return message.as_str(),
+            PlantedEvidenceError::Verification {
+                message,
+            }
+            | PlantedEvidenceError::Io {
+                message,
+                ..
+            }
+            | PlantedEvidenceError::Json {
+                message,
+            }
+            | PlantedEvidenceError::Run {
+                message,
+            }
+            | PlantedEvidenceError::Tooling {
+                message,
+            } => return message.as_str(),
         }
     }
 
@@ -251,11 +273,22 @@ impl PlantedEvidenceError {
     /// ```
     pub fn code(&self) -> Option<&'static str> {
         match self {
-            PlantedEvidenceError::Io { code, .. } => return *code,
-            PlantedEvidenceError::Verification { .. }
-            | PlantedEvidenceError::Json { .. }
-            | PlantedEvidenceError::Run { .. }
-            | PlantedEvidenceError::Tooling { .. } => return None,
+            PlantedEvidenceError::Io {
+                code,
+                ..
+            } => return *code,
+            PlantedEvidenceError::Verification {
+                ..
+            }
+            | PlantedEvidenceError::Json {
+                ..
+            }
+            | PlantedEvidenceError::Run {
+                ..
+            }
+            | PlantedEvidenceError::Tooling {
+                ..
+            } => return None,
         }
     }
 
@@ -320,7 +353,10 @@ impl fmt::Display for PlantedEvidenceError {
     /// ```ts
     /// formatter.write(this.message)
     /// ```
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut fmt::Formatter<'_>,
+    ) -> fmt::Result {
         return formatter.write_str(self.message());
     }
 }

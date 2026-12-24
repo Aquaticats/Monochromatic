@@ -236,12 +236,11 @@ pub struct LocalMoment {
 /// { moment: new Date() }
 /// ```
 pub fn local_moment_now() -> LocalMoment {
-    let unix_milliseconds: i64 = match std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-    {
-        Ok(duration) => i64::try_from(duration.as_millis()).unwrap_or(i64::MAX),
-        Err(_error) => 0,
-    };
+    let unix_milliseconds: i64 =
+        match std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH) {
+            Ok(duration) => i64::try_from(duration.as_millis()).unwrap_or(i64::MAX),
+            Err(_error) => 0,
+        };
     return LocalMoment {
         unix_milliseconds,
         timezone_offset_minutes: local_offset_minutes_now(),
@@ -260,10 +259,7 @@ pub fn local_moment_now() -> LocalMoment {
 /// localStamp({ moment });
 /// ```
 pub fn local_stamp(moment: LocalMoment) -> Result<String, NativeGateError> {
-    return format_local_stamp(
-        moment.unix_milliseconds,
-        moment.timezone_offset_minutes,
-    );
+    return format_local_stamp(moment.unix_milliseconds, moment.timezone_offset_minutes);
 }
 
 /// The name of one gate's systemd unit.
@@ -298,7 +294,10 @@ pub fn gate_unit_name(
 /// export function gateLabelStem({ worktree }): string
 /// ```
 pub fn gate_label_stem(worktree: &str) -> String {
-    let name: &str = match worktree.split('/').filter(|segment| return !segment.is_empty()).next_back()
+    let name: &str = match worktree
+        .split('/')
+        .filter(|segment| return !segment.is_empty())
+        .next_back()
     {
         Some(found) => found,
         None => worktree,

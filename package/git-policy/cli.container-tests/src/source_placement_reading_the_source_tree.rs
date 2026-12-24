@@ -138,9 +138,7 @@ fn path_names_in(text: &str) -> Vec<String> {
         // Where the name's closing quote stands, when the attribute has one.
         if let Some(offset) = text[from..].find('"') {
             let close: usize = from + offset;
-            if close > from
-                && text.as_bytes().get(close + 1).copied() == Some(b']')
-            {
+            if close > from && text.as_bytes().get(close + 1).copied() == Some(b']') {
                 names.push(text[from..close].to_string());
             }
         }
@@ -156,9 +154,7 @@ fn path_names_in(text: &str) -> Vec<String> {
 /// ```ts
 /// function pathDeclarationsIn({ files }: { files: { path: string; text: string }[] }): Map<string, string[]>
 /// ```
-pub fn path_declarations_in(
-    files: &[(String, String)]
-) -> BTreeMap<String, Vec<String>> {
+pub fn path_declarations_in(files: &[(String, String)]) -> BTreeMap<String, Vec<String>> {
     // Declaring files per name.
     let mut declarers: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for (path, text) in files {

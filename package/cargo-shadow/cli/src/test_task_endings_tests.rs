@@ -312,7 +312,8 @@ fn the_test_tasks_script() -> String {
             at += 1;
         }
         let quoted: &str = &block[quoted_start..=at];
-        let script: String = serde_json::from_str(quoted).expect("the -e argument is a JSON string");
+        let script: String =
+            serde_json::from_str(quoted).expect("the -e argument is a JSON string");
         return script;
     }
     assert!(
@@ -322,7 +323,8 @@ fn the_test_tasks_script() -> String {
     // What: Read the shared task program from the checkout nextest chose for this run.
     // Why: The program lives beside this crate's manifest, and a test's working directory is not that folder.
     let script_file: PathBuf = crate::test_scratch::crate_folder().join("bin/test-suite.ts");
-    let script_text: String = fs::read_to_string(&script_file).expect("read this package's bin/test-suite.ts");
+    let script_text: String =
+        fs::read_to_string(&script_file).expect("read this package's bin/test-suite.ts");
     // What: Drop the shebang line, which `node --eval` refuses as source.
     // Why: The task runs the file directly, while this control passes its text to `node --eval`.
     return script_text
@@ -921,7 +923,9 @@ fn a_delegated_run_that_left_out_failed_tests_keeps_the_suite_accounting_exact()
     assert_the_ending(&ran, 0);
     assert!(
         ran.stderr.contains("2 tests will not run here")
-            && !ran.stderr.contains("a_control_that_printed_the_line_and_passed")
+            && !ran
+                .stderr
+                .contains("a_control_that_printed_the_line_and_passed")
             && ran.stderr.contains("the push-check task accepts"),
         "the delegated run did not leave out exactly the failed not-run tests or did not accept them; the run wrote:\n{}",
         ran.stderr

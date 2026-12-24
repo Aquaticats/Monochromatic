@@ -117,7 +117,10 @@ impl GroupRecordReadError {
     /// The JavaScript error class name a reader sees.
     pub fn name(&self) -> &'static str {
         return match self {
-            Self::Failed { name, .. } => name,
+            Self::Failed {
+                name,
+                ..
+            } => name,
             Self::Record(error) => error.name(),
         };
     }
@@ -125,7 +128,10 @@ impl GroupRecordReadError {
     /// The refusal sentence a reader sees.
     pub fn message(&self) -> String {
         return match self {
-            Self::Failed { message, .. } => message.clone(),
+            Self::Failed {
+                message,
+                ..
+            } => message.clone(),
             Self::Record(error) => error.to_string(),
         };
     }
@@ -134,7 +140,9 @@ impl GroupRecordReadError {
     /// empty for a raw failure.
     pub fn findings(&self) -> &[String] {
         return match self {
-            Self::Failed { .. } => &[],
+            Self::Failed {
+                ..
+            } => &[],
             Self::Record(error) => error.findings(),
         };
     }
@@ -184,12 +192,10 @@ fn ordered_json_to_value(value: &OrderedJson) -> Value {
     return match value {
         OrderedJson::Null => Value::Null,
         OrderedJson::Bool(flag) => Value::Bool(*flag),
-        OrderedJson::Number(number) => {
-            match serde_json::Number::from_f64(*number) {
-                Some(finite) => Value::Number(finite),
-                None => Value::Null,
-            }
-        }
+        OrderedJson::Number(number) => match serde_json::Number::from_f64(*number) {
+            Some(finite) => Value::Number(finite),
+            None => Value::Null,
+        },
         OrderedJson::String(text) => Value::String(text.clone()),
         OrderedJson::Array(items) => {
             let mut out: Vec<Value> = Vec::new();
@@ -234,10 +240,7 @@ pub(crate) fn read_ordered_json(path: &Path) -> Result<OrderedJson, GroupRecordR
     let text: String = match std::fs::read_to_string(path) {
         Ok(read) => read,
         Err(error) => {
-            return Err(GroupRecordReadError::failed(
-                "Error",
-                error.to_string(),
-            ));
+            return Err(GroupRecordReadError::failed("Error", error.to_string()));
         }
     };
     return match ordered_json_from_str(&text) {
@@ -281,9 +284,7 @@ pub fn group_of_record_ordered(
     // The valid libraries in document order; malformed ones are skipped.
     for (crate_name, _) in members_of(record.member("libraries")) {
         if let Some(library) = validated.libraries.get(&crate_name) {
-            ordered
-                .libraries
-                .push((crate_name, library.clone()));
+            ordered.libraries.push((crate_name, library.clone()));
         }
     }
     // The rows in document order.

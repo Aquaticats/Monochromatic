@@ -95,8 +95,7 @@ use tempfile::{
 /// ```ts
 /// path.join(import.meta.dirname, '..', 'node_modules', '.monochromatic')
 /// ```
-pub const NATIVE_SCRATCH_RELATIVE_PATH: &str =
-    "package/git-policy/cli/node_modules/.monochromatic";
+pub const NATIVE_SCRATCH_RELATIVE_PATH: &str = "package/git-policy/cli/node_modules/.monochromatic";
 
 /// One disposable native check context that removes its own directory on drop.
 ///
@@ -221,9 +220,7 @@ pub fn create_native_context_in(
     // ```ts
     // mkdtempDisposable(join(base, prefix))
     // ```
-    let directory: TempDir = Builder::new()
-        .prefix(prefix)
-        .tempdir_in(base)?;
+    let directory: TempDir = Builder::new().prefix(prefix).tempdir_in(base)?;
     // What: `NativeContext` takes ownership of the temporary directory guard.
     // Why:  dropping the context removes its own directory and nothing above it.
     //

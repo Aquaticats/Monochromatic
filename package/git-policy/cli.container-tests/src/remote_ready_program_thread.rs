@@ -112,10 +112,16 @@ impl Drop for ThreadProgramBuild {
         if self.handle.is_none() {
             return;
         }
-        let words: Vec<String> = ["rm", "--force", "--ignore", "--time=0", self.container_name.as_str()]
-            .into_iter()
-            .map(String::from)
-            .collect();
+        let words: Vec<String> = [
+            "rm",
+            "--force",
+            "--ignore",
+            "--time=0",
+            self.container_name.as_str(),
+        ]
+        .into_iter()
+        .map(String::from)
+        .collect();
         let _removed = PlainGateCommands::new().run_gate(&GateCommandRequest {
             program: "podman",
             args: &words,

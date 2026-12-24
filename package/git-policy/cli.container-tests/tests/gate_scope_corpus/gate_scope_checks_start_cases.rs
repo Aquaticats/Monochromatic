@@ -72,7 +72,9 @@ fn checks_start_fixture_cases_match() {
                     input["unit"].as_str().expect("unit"),
                     input["worktree"].as_str().expect("worktree"),
                     input["log"].as_str().expect("log"),
-                    input["answersDirectory"].as_str().expect("answersDirectory"),
+                    input["answersDirectory"]
+                        .as_str()
+                        .expect("answersDirectory"),
                     &caps,
                 );
                 assert_eq!(

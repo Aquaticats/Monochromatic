@@ -156,7 +156,9 @@ fn case_directory() -> PathBuf {
     return match std::env::var("CHECK_GUEST_SLOT_MOVE_STANDIN_DIR") {
         Ok(text) => PathBuf::from(text),
         Err(_missing) => {
-            eprintln!("check_guest_slot_move_stand_in: CHECK_GUEST_SLOT_MOVE_STANDIN_DIR is missing");
+            eprintln!(
+                "check_guest_slot_move_stand_in: CHECK_GUEST_SLOT_MOVE_STANDIN_DIR is missing"
+            );
             std::process::exit(2);
         }
     };
@@ -212,9 +214,7 @@ fn next_answer(
     if let Ok(text) = serde_json::to_string(&counters) {
         let _written = write(counters_path.as_path(), text);
     }
-    let answers_path: PathBuf = case_dir
-        .join("standins")
-        .join(format!("{program}.json"));
+    let answers_path: PathBuf = case_dir.join("standins").join(format!("{program}.json"));
     let answers: Vec<Value> = match read_to_string(answers_path.as_path()) {
         Ok(text) => serde_json::from_str(text.as_str()).unwrap_or_default(),
         Err(_missing) => Vec::new(),
@@ -244,7 +244,11 @@ fn main() {
         .unwrap_or_else(|| return String::from("stand-in"));
     let argument_words: Vec<String> = argv.into_iter().skip(1).collect();
     let case_dir: PathBuf = case_directory();
-    record_call(case_dir.as_path(), program.as_str(), argument_words.as_slice());
+    record_call(
+        case_dir.as_path(),
+        program.as_str(),
+        argument_words.as_slice(),
+    );
     let answer: Value = next_answer(case_dir.as_path(), program.as_str());
     if let Some(stdout_text) = text_field(&answer, "stdout") {
         let mut stdout = std::io::stdout();

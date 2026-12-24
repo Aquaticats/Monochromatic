@@ -92,12 +92,8 @@ impl PlantedControlsCommandError {
     /// The stable JavaScript error class name.
     pub fn name(&self) -> &str {
         return match self {
-            PlantedControlsCommandError::ContainerLimits(_error) => {
-                "CargoMutantsToolingError"
-            }
-            PlantedControlsCommandError::MutationArguments(_error) => {
-                "CargoMutantsToolingError"
-            }
+            PlantedControlsCommandError::ContainerLimits(_error) => "CargoMutantsToolingError",
+            PlantedControlsCommandError::MutationArguments(_error) => "CargoMutantsToolingError",
             PlantedControlsCommandError::Evidence(error) => error.name(),
         };
     }
@@ -106,12 +102,8 @@ impl PlantedControlsCommandError {
     pub fn message(&self) -> String {
         return match self {
             PlantedControlsCommandError::ContainerLimits(error) => error.to_string(),
-            PlantedControlsCommandError::MutationArguments(error) => {
-                String::from(error.message())
-            }
-            PlantedControlsCommandError::Evidence(error) => {
-                String::from(error.message())
-            }
+            PlantedControlsCommandError::MutationArguments(error) => String::from(error.message()),
+            PlantedControlsCommandError::Evidence(error) => String::from(error.message()),
         };
     }
 

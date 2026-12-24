@@ -10,16 +10,15 @@
 //! ```
 
 /// What:
-///  `SourceSnapshotError` carries the download,
-///  checksum and extraction refusals with their captured names.
+///  `resolve_lexically` resolves the cache folder as Node's `path.resolve` does.
 /// Why:
-///  Fixture cases check the exact refusal sentence for each rejected download path.
+///  The cache path is computed relative to the process working directory.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // import { NativeVerificationError } from './native-verification-process.ts';
+/// // resolve('target/verification', 'nextest-cache');
 /// ```
-use crate::source_snapshot_error::SourceSnapshotError;
+use crate::fuzz_options_paths::resolve_lexically;
 /// What:
 ///  `run_command` runs tar without a shell through the shared supervisor.
 /// Why:
@@ -31,15 +30,16 @@ use crate::source_snapshot_error::SourceSnapshotError;
 /// ```
 use crate::source_snapshot_command::run_command;
 /// What:
-///  `resolve_lexically` resolves the cache folder as Node's `path.resolve` does.
+///  `SourceSnapshotError` carries the download,
+///  checksum and extraction refusals with their captured names.
 /// Why:
-///  The cache path is computed relative to the process working directory.
+///  Fixture cases check the exact refusal sentence for each rejected download path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // resolve('target/verification', 'nextest-cache');
+/// // import { NativeVerificationError } from './native-verification-process.ts';
 /// ```
-use crate::fuzz_options_paths::resolve_lexically;
+use crate::source_snapshot_error::SourceSnapshotError;
 /// What:
 ///  `sha256` and `hexadecimal_of_bytes` are the wrapper library's digest and lowercase hex encoder.
 /// Why:
@@ -87,8 +87,7 @@ pub const NEXTEST_VERSION: &str = "0.9.148";
 /// ```ts
 /// const nextestSha256 = 'bf92cb81450872d960ffa13857a83084d557ec0cdc141663d263bb23ef756f97';
 /// ```
-pub const NEXTEST_SHA256: &str =
-    "bf92cb81450872d960ffa13857a83084d557ec0cdc141663d263bb23ef756f97";
+pub const NEXTEST_SHA256: &str = "bf92cb81450872d960ffa13857a83084d557ec0cdc141663d263bb23ef756f97";
 
 /// What:
 ///  The release archive URL for the pinned version.
@@ -199,16 +198,14 @@ pub fn extract_nextest_archive(
         String::from("--extract"),
         String::from("--gzip"),
         format!("--file={}", crate::fuzz_options_paths::path_text(archive)),
-        format!("--directory={}", crate::fuzz_options_paths::path_text(context)),
+        format!(
+            "--directory={}",
+            crate::fuzz_options_paths::path_text(context)
+        ),
         String::from("cargo-nextest"),
     ];
     // Run tar without a shell and drop its captured streams on success.
-    run_command(
-        tar_program,
-        "tar",
-        arguments.as_slice(),
-        working_directory,
-    )?;
+    run_command(tar_program, "tar", arguments.as_slice(), working_directory)?;
     return Ok(());
 }
 

@@ -16,14 +16,14 @@ use super::split_round_five_normalization::{
     error_envelope,
     success_envelope,
 };
-/// Import the round five public API.
-use git_policy_cli_container_tests::split_round_five::RoundFiveError;
-use git_policy_cli_container_tests::split_round_five::round_five;
 /// Import the shared reading context and source walk.
 use git_policy_cli_container_tests::split_placement_inputs::{
     ReadingContext,
     read_crate_sources,
 };
+/// Import the round five public API.
+use git_policy_cli_container_tests::split_round_five::RoundFiveError;
+use git_policy_cli_container_tests::split_round_five::round_five;
 /// Import JSON values for compared outcomes.
 use serde_json::Value;
 /// Import path types for materialized roots.
@@ -44,8 +44,8 @@ fn run_operation(
     };
     return match round_five(&context, &sources) {
         Ok(reading) => {
-            let value: Value = serde_json::to_value(&reading)
-                .expect("round reading serializes as JSON");
+            let value: Value =
+                serde_json::to_value(&reading).expect("round reading serializes as JSON");
             success_envelope(value, root_text)
         }
         Err(error) => error_envelope(&error, root_text),
@@ -67,7 +67,10 @@ pub fn run_case(case_name: &str) {
     let operation: &str = case_json["operation"]
         .as_str()
         .expect("case operation is text");
-    assert_eq!(operation, "roundFive", "unexpected operation for {case_name}");
+    assert_eq!(
+        operation, "roundFive",
+        "unexpected operation for {case_name}"
+    );
     // The disposable root text every outcome normalizes.
     let root_text: String = root.to_string_lossy().into_owned();
     // The Rust outcome in the captured envelope shape.

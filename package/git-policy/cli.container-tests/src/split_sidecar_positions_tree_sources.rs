@@ -36,10 +36,7 @@ pub fn tree_sources_of_input(sources: &InputSources) -> TreeSources {
         .collect();
     let mut texts: BTreeMap<String, String> = BTreeMap::new();
     for (path, text) in &sources.texts {
-        let _ = texts.insert(
-            path.to_string_lossy().into_owned(),
-            text.clone(),
-        );
+        let _ = texts.insert(path.to_string_lossy().into_owned(), text.clone());
     }
     return TreeSources {
         files,

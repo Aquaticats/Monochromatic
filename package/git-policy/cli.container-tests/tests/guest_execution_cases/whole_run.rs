@@ -267,10 +267,7 @@ fn whole_run_cases_match_order_keep_guest_lines_and_refusals() {
         };
         let keep_guest: bool = input["keepGuest"].as_bool().expect("keepGuest flag");
         let mut refusals: BTreeMap<String, String> = BTreeMap::new();
-        for (step_name, message) in input["refusals"]
-            .as_object()
-            .expect("refusals object")
-        {
+        for (step_name, message) in input["refusals"].as_object().expect("refusals object") {
             refusals.insert(
                 step_name.clone(),
                 message.as_str().expect("refusal message").to_owned(),
@@ -290,6 +287,10 @@ fn whole_run_cases_match_order_keep_guest_lines_and_refusals() {
         assert_eq!(actual_outcome, expected["outcome"], "{name} outcome");
         assert_eq!(call_values(&steps.calls), expected["calls"], "{name} calls");
         assert_eq!(line_values(&reporter.log), expected["log"], "{name} log");
-        assert_eq!(line_values(&reporter.error), expected["error"], "{name} error");
+        assert_eq!(
+            line_values(&reporter.error),
+            expected["error"],
+            "{name} error"
+        );
     }
 }

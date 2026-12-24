@@ -130,10 +130,15 @@ impl BtrfsHostCommandError {
         // ```
         match self {
             BtrfsHostCommandError::Usage => return String::from(USAGE_MESSAGE),
-            BtrfsHostCommandError::StartFailed { program, code } => {
+            BtrfsHostCommandError::StartFailed {
+                program,
+                code,
+            } => {
                 return format!("spawn {program} {code}");
             }
-            BtrfsHostCommandError::Io { message } => return message.clone(),
+            BtrfsHostCommandError::Io {
+                message,
+            } => return message.clone(),
         }
     }
 

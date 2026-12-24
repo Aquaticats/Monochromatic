@@ -32,7 +32,9 @@ impl Normalizer {
                 String::from("<case>"),
             ),
             (
-                crate::corpus::repository_root().to_string_lossy().into_owned(),
+                crate::corpus::repository_root()
+                    .to_string_lossy()
+                    .into_owned(),
                 String::from("<root>"),
             ),
             // The daily toolchain update moves this release, so no recording may hold one of its own.

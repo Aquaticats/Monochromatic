@@ -74,11 +74,21 @@ fn published_case(
         git_run(
             &git,
             repo.checkout.as_path(),
-            &["commit", "--quiet", "--message", "second", "--", "tracked.txt"],
+            &[
+                "commit",
+                "--quiet",
+                "--message",
+                "second",
+                "--",
+                "tracked.txt",
+            ],
         );
-        let descendant: String =
-            git_stdout(&git, repo.checkout.as_path(), &["rev-parse", "HEAD"]);
-        git_run(&git, repo.checkout.as_path(), &["push", "--quiet", "origin", "main"]);
+        let descendant: String = git_stdout(&git, repo.checkout.as_path(), &["rev-parse", "HEAD"]);
+        git_run(
+            &git,
+            repo.checkout.as_path(),
+            &["push", "--quiet", "origin", "main"],
+        );
         git_run(
             &git,
             repo.checkout.as_path(),
@@ -93,7 +103,11 @@ fn published_case(
             repo.commit.as_str(),
             &listed,
         );
-        assert_eq!(success(Value::Bool(published)), normalized_expected(expected, &repo), "{name}");
+        assert_eq!(
+            success(Value::Bool(published)),
+            normalized_expected(expected, &repo),
+            "{name}"
+        );
         return;
     }
     let included: Vec<String> = strings(&input["shasIncluded"]);
@@ -105,15 +119,19 @@ fn published_case(
             listed.insert(String::from("0000000000000000000000000000000000000000"));
         }
     }
-    let commit_word: &str = if repo_kind == "on-main" && included.len() == 1 && included[0] == "zero"
-    {
-        "not-a-hash"
-    } else {
-        repo.commit.as_str()
-    };
+    let commit_word: &str =
+        if repo_kind == "on-main" && included.len() == 1 && included[0] == "zero" {
+            "not-a-hash"
+        } else {
+            repo.commit.as_str()
+        };
     let published: bool =
         is_published_at_remote_of(&git, root_text.as_str(), "origin", commit_word, &listed);
-    assert_eq!(success(Value::Bool(published)), normalized_expected(expected, &repo), "{name}");
+    assert_eq!(
+        success(Value::Bool(published)),
+        normalized_expected(expected, &repo),
+        "{name}"
+    );
 }
 
 fn remote_refs_case(

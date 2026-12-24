@@ -111,14 +111,21 @@ fn fixture_index_cases_match_the_tree_folders() {
     let mut standing_cases: Vec<String> = Vec::new();
     for listed in fs::read_dir(root.join("trees")).expect("trees folder is readable") {
         let entry = listed.expect("tree entry is readable");
-        if entry.file_type().expect("tree entry type is readable").is_dir() {
+        if entry
+            .file_type()
+            .expect("tree entry type is readable")
+            .is_dir()
+        {
             standing_cases.push(entry.file_name().to_string_lossy().into_owned());
         }
     }
     let mut sorted_indexed: Vec<String> = indexed_cases.clone();
     sorted_indexed.sort();
     standing_cases.sort();
-    assert_eq!(sorted_indexed, standing_cases, "indexed cases match folders");
+    assert_eq!(
+        sorted_indexed, standing_cases,
+        "indexed cases match folders"
+    );
     assert_eq!(
         Some(standing_cases.len() as u64),
         index["treeCaseCount"].as_u64(),
@@ -126,9 +133,7 @@ fn fixture_index_cases_match_the_tree_folders() {
     );
     for case_name in &standing_cases {
         // The committed case record for this folder.
-        let record: Value = read_fixture_json(
-            format!("trees/{case_name}/case.json").as_str(),
-        );
+        let record: Value = read_fixture_json(format!("trees/{case_name}/case.json").as_str());
         assert_eq!(
             record["name"].as_str(),
             Some(case_name.as_str()),

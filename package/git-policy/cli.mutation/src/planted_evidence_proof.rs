@@ -15,34 +15,30 @@
 //! // package/git-policy/cli/bin/native-planted-controls-proof.ts: provesControls, passingPlantedControls
 //! ```
 
-/// Import the directory reading call.
+/// Import the planted evidence refusal type.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { readdir } from 'node:fs/promises';
+/// NativeVerificationError
 /// ```
-use std::fs;
-/// Import the writer trait for proof diagnostic lines.
+use crate::planted_evidence_error::PlantedEvidenceError;
+/// Import the pass-one directory name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// console.log(message)
+/// passOneDirectoryName
 /// ```
-use std::io::Write;
-/// Import borrowed file paths.
+use crate::planted_evidence_manifest::PASS_ONE_DIRECTORY_NAME;
+/// Import the planted controls record name and key type.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// string file path
+/// plantedControlsRecordName, ControlsKey
 /// ```
-use std::path::Path;
-/// Import parsed JSON values for record field checks.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// Record<string, unknown>
-/// ```
-use serde_json::Value;
+use crate::planted_evidence_record::{
+    ControlsKey,
+    PLANTED_CONTROLS_RECORD_NAME,
+};
 /// Import the shared gate record reader.
 ///
 /// In TS you'd write (pseudocode):
@@ -72,30 +68,34 @@ use git_policy_cli_container_tests::sidecar_locks_collation::{
 /// join(evidenceRoot, name)
 /// ```
 use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_path::join_path;
-/// Import the planted controls record name and key type.
+/// Import parsed JSON values for record field checks.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// plantedControlsRecordName, ControlsKey
+/// Record<string, unknown>
 /// ```
-use crate::planted_evidence_record::{
-    ControlsKey,
-    PLANTED_CONTROLS_RECORD_NAME,
-};
-/// Import the pass-one directory name.
+use serde_json::Value;
+/// Import the directory reading call.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// passOneDirectoryName
+/// import { readdir } from 'node:fs/promises';
 /// ```
-use crate::planted_evidence_manifest::PASS_ONE_DIRECTORY_NAME;
-/// Import the planted evidence refusal type.
+use std::fs;
+/// Import the writer trait for proof diagnostic lines.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// NativeVerificationError
+/// console.log(message)
 /// ```
-use crate::planted_evidence_error::PlantedEvidenceError;
+use std::io::Write;
+/// Import borrowed file paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// string file path
+/// ```
+use std::path::Path;
 
 /// Write one proof log line to a sink.
 ///
@@ -108,7 +108,10 @@ use crate::planted_evidence_error::PlantedEvidenceError;
 /// ```ts
 /// console.log(message)
 /// ```
-fn log_line(stdout: &mut dyn Write, message: &str) {
+fn log_line(
+    stdout: &mut dyn Write,
+    message: &str,
+) {
     let _written: std::io::Result<()> = writeln!(stdout, "{message}");
 }
 
@@ -123,7 +126,10 @@ fn log_line(stdout: &mut dyn Write, message: &str) {
 /// ```ts
 /// recordIsOfControls({ record, key }): boolean
 /// ```
-pub fn record_is_of_controls(record: &serde_json::Map<String, Value>, key: &ControlsKey) -> bool {
+pub fn record_is_of_controls(
+    record: &serde_json::Map<String, Value>,
+    key: &ControlsKey,
+) -> bool {
     let digest: &str = match record.get("controlsSha256").and_then(Value::as_str) {
         Some(value) => value,
         None => return false,
@@ -305,10 +311,8 @@ pub fn passing_planted_controls_into(
             campaign_directory.as_str(),
             PLANTED_CONTROLS_RECORD_NAME,
         ));
-        let pass_one_directory: String = join_path(
-            campaign_directory.as_str(),
-            PASS_ONE_DIRECTORY_NAME,
-        );
+        let pass_one_directory: String =
+            join_path(campaign_directory.as_str(), PASS_ONE_DIRECTORY_NAME);
         files.push(join_path(
             pass_one_directory.as_str(),
             PLANTED_CONTROLS_RECORD_NAME,

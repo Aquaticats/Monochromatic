@@ -109,7 +109,10 @@ impl Normalizer {
     /// ```ts
     /// pids.get(pid)
     /// ```
-    fn token_of(&self, pid: u32) -> Option<String> {
+    fn token_of(
+        &self,
+        pid: u32,
+    ) -> Option<String> {
         return self
             .pids
             .iter()

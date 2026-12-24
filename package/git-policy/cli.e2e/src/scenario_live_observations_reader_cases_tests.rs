@@ -96,7 +96,10 @@ use std::path::Path;
 async fn live_reader_cases_match_captured_fixture() {
     let fixture = live_reader_fixture();
     assert_eq!(fixture.schema_version, 1, "fixture schema version");
-    assert!(!fixture.source.revision.is_empty(), "captured revision is named");
+    assert!(
+        !fixture.source.revision.is_empty(),
+        "captured revision is named"
+    );
     assert!(!fixture.source.files.is_empty(), "captured files are named");
     for file in &fixture.source.files {
         assert!(
@@ -106,8 +109,14 @@ async fn live_reader_cases_match_captured_fixture() {
     }
     assert!(!fixture.source.node.is_empty(), "capture names Node");
     assert!(!fixture.source.git.is_empty(), "capture names Git");
-    assert!(!fixture.normalization.fields.is_empty(), "normalized fields are listed");
-    assert!(!fixture.normalization.note.is_empty(), "normalization note is present");
+    assert!(
+        !fixture.normalization.fields.is_empty(),
+        "normalized fields are listed"
+    );
+    assert!(
+        !fixture.normalization.note.is_empty(),
+        "normalization note is present"
+    );
     let repository = materialize_fixture_repository(&fixture)
         .await
         .expect("the fixture repository materializes");
@@ -115,13 +124,12 @@ async fn live_reader_cases_match_captured_fixture() {
     let observation: ObservationScenarioRepository = (&live).into();
     create_controlled_tree(repository.root.as_path(), &fixture.controlled_tree)
         .expect("the controlled common-entry tree is created");
-    let reader = ScenarioLiveObservationReads::new(
-        |_git_dir: &Path| -> SettleServiceWorkFuture<'_> {
+    let reader =
+        ScenarioLiveObservationReads::new(|_git_dir: &Path| -> SettleServiceWorkFuture<'_> {
             return Box::pin(async {
                 return Ok(Vec::new());
             });
-        },
-    );
+        });
     run_read_cases(&fixture, &repository, &observation, &reader).await;
     run_command_cases(&fixture, &repository, &observation, &reader).await;
     run_observation_cases(&fixture, &repository, &observation, &reader).await;

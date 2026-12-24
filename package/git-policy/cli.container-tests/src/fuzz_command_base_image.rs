@@ -23,13 +23,13 @@ use crate::container_image_base_image_names::base_image_name_problem;
 use crate::fuzz_command_environment::node_process_arch;
 /// Import the typed refusal.
 use crate::fuzz_command_error::FuzzCommandError;
-/// Import the shared runner context.
-use crate::fuzz_command_runtime::FuzzCommandRuntime;
 /// Import capture mode and command execution.
 use crate::fuzz_command_process::{
     CaptureMode,
     run_command,
 };
+/// Import the shared runner context.
+use crate::fuzz_command_runtime::FuzzCommandRuntime;
 /// Import duration for the measured pull and inspect bounds.
 use std::time::Duration;
 
@@ -205,10 +205,18 @@ pub fn detect_cachyos_level(loader_output: &str) -> BaseImageResolution {
         }
     }
     if supported.contains(&"x86-64-v4") {
-        return cachyos_resolution(CACHYOS_IMAGE_V4, "cachyos-v4", "the loader reports x86-64-v4 (supported, searched)");
+        return cachyos_resolution(
+            CACHYOS_IMAGE_V4,
+            "cachyos-v4",
+            "the loader reports x86-64-v4 (supported, searched)",
+        );
     }
     if supported.contains(&"x86-64-v3") {
-        return cachyos_resolution(CACHYOS_IMAGE_V3, "cachyos-v3", "the loader reports x86-64-v3 (supported, searched) and not x86-64-v4");
+        return cachyos_resolution(
+            CACHYOS_IMAGE_V3,
+            "cachyos-v3",
+            "the loader reports x86-64-v3 (supported, searched) and not x86-64-v4",
+        );
     }
     if !level_lines.is_empty() {
         return cachyos_resolution(
@@ -217,7 +225,11 @@ pub fn detect_cachyos_level(loader_output: &str) -> BaseImageResolution {
             "the loader lists x86-64 levels but reports neither v4 nor v3 as supported and searched",
         );
     }
-    return cachyos_resolution(CACHYOS_IMAGE_PLAIN, "cachyos", "the loader printed no x86-64 level lines");
+    return cachyos_resolution(
+        CACHYOS_IMAGE_PLAIN,
+        "cachyos",
+        "the loader printed no x86-64 level lines",
+    );
 }
 
 /// What:
@@ -248,18 +260,14 @@ pub fn resolve_base_image(
         return Ok(BaseImageResolution {
             image: String::from(ALPINE_IMAGE),
             kind: String::from("alpine"),
-            reason: format!(
-                "arch \"{arch}\" is not x64 and CachyOS publishes x86-64 images only"
-            ),
+            reason: format!("arch \"{arch}\" is not x64 and CachyOS publishes x86-64 images only"),
         });
     }
     return match loader.read_loader_report(runtime) {
         Err(missing) => Ok(BaseImageResolution {
             image: String::from(CACHYOS_IMAGE_PLAIN),
             kind: String::from("cachyos"),
-            reason: format!(
-                "no glibc loader ran, so the CPU level is unknown ({missing})"
-            ),
+            reason: format!("no glibc loader ran, so the CPU level is unknown ({missing})"),
         }),
         Ok(report) => Ok(detect_cachyos_level(report.as_str())),
     };
@@ -317,7 +325,9 @@ fn pull_base_image(
             status: finished.status,
             stderr: finished.stderr,
         }),
-        Err(FuzzCommandError::TimedOut { .. }) => Ok(BaseImagePull {
+        Err(FuzzCommandError::TimedOut {
+            ..
+        }) => Ok(BaseImagePull {
             ended_at_deadline: true,
             status: None,
             stderr: String::new(),
@@ -358,10 +368,14 @@ fn read_base_image_id(
     return match outcome {
         Ok(finished) => {
             let printed: String = String::from(finished.stdout.trim());
-            let digits: &str = printed.strip_prefix(IMAGE_ID_PREFIX).unwrap_or(printed.as_str());
+            let digits: &str = printed
+                .strip_prefix(IMAGE_ID_PREFIX)
+                .unwrap_or(printed.as_str());
             Ok((false, String::from(digits)))
         }
-        Err(FuzzCommandError::TimedOut { .. }) => Ok((true, String::new())),
+        Err(FuzzCommandError::TimedOut {
+            ..
+        }) => Ok((true, String::new())),
         Err(error) => Err(error),
     };
 }
@@ -446,8 +460,7 @@ pub fn fuzz_base_image(
         )));
     }
     let pulled: BaseImagePull = pull_base_image(runtime, resolution.image.as_str())?;
-    let (id_ended_at_deadline, id) =
-        read_base_image_id(runtime, resolution.image.as_str())?;
+    let (id_ended_at_deadline, id) = read_base_image_id(runtime, resolution.image.as_str())?;
     if id_ended_at_deadline {
         return Err(FuzzCommandError::native(format!(
             "Reading the ID of {} was ended at its {BASE_IMAGE_INSPECT_DEADLINE_MILLISECONDS} ms deadline, so the campaign holds no ID to record for the base image it starts from.",
@@ -461,11 +474,8 @@ pub fn fuzz_base_image(
         )));
     }
     if pulled.ended_at_deadline || pulled.status != Some(0) {
-        let warning: String = continued_on_host_copy_sentence(
-            resolution.image.as_str(),
-            id.as_str(),
-            &pulled,
-        );
+        let warning: String =
+            continued_on_host_copy_sentence(resolution.image.as_str(), id.as_str(), &pulled);
         crate::fuzz_command_output::stderr_line(runtime.output, warning.as_str());
     }
     let line: String = format!(

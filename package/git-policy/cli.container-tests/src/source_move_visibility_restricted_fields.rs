@@ -11,10 +11,6 @@
 //! // import { restrictedFieldsOf } from './native-source-folder-move-widening-the-visibility.ts';
 //! ```
 
-/// Import the line splitter shared with the placement readers.
-use crate::source_placement_text_lines::lines_of;
-/// Import the restricted field record.
-use crate::source_move_visibility_types::RestrictedField;
 /// Import whitespace and visibility scanners.
 use crate::source_move_visibility_rust_scanner::identifier_end;
 /// What:
@@ -41,6 +37,10 @@ use crate::source_move_visibility_rust_scanner::narrow_visibility_end;
 /// const end = whitespaceEnd({ text, at });
 /// ```
 use crate::source_move_visibility_rust_scanner::whitespace_end;
+/// Import the restricted field record.
+use crate::source_move_visibility_types::RestrictedField;
+/// Import the line splitter shared with the placement readers.
+use crate::source_placement_text_lines::lines_of;
 
 /// One type declaration a line opens.
 struct TypeDeclaration {

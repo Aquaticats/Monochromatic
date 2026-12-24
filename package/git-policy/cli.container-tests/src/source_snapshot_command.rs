@@ -161,13 +161,7 @@ pub fn run_command(
     args: &[String],
     working_directory: &Path,
 ) -> Result<CommandOutput, SourceSnapshotError> {
-    return run_command_in_environment(
-        program,
-        word,
-        args,
-        working_directory,
-        None,
-    );
+    return run_command_in_environment(program, word, args, working_directory, None);
 }
 
 /// Run one command in an explicit child environment.
@@ -189,9 +183,11 @@ pub fn run_command_in_environment(
     // Build the step name from the command word and its first argument, as TypeScript does.
     let step: String = match args.first() {
         Some(first) => format!("{word} {first}"),
-        None => return Err(SourceSnapshotError::CommandStartFailed {
-            step: String::from(word),
-        }),
+        None => {
+            return Err(SourceSnapshotError::CommandStartFailed {
+                step: String::from(word),
+            });
+        }
     };
     // Build the process without a shell, with the caller's working directory.
     let mut command: Command = Command::new(program);

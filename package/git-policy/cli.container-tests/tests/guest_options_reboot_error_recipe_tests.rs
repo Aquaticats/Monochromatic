@@ -11,25 +11,39 @@ pub mod guest_options_support;
 
 // Import the error module and its caught-value branches under test.
 use git_policy_cli_container_tests::guest_options_error::{
-    CaughtGuestValue, GuestDriverError, refusal_of,
+    CaughtGuestValue,
+    GuestDriverError,
+    refusal_of,
 };
 // Import the guest facts record for recipe requests.
 use git_policy_cli_container_tests::guest_options_guest_facts::GuestFacts;
 // Import the reboot and boot-id functions under test.
 use git_policy_cli_container_tests::guest_options_reboot_request::{
-    boot_id_changed, boot_id_in, boot_id_read_line, reboot_request_line, same_boot_refusal,
+    boot_id_changed,
+    boot_id_in,
+    boot_id_read_line,
+    reboot_request_line,
+    same_boot_refusal,
     shown_boot_id,
 };
 // Import the recipe path, request and argument-word builders under test.
 use git_policy_cli_container_tests::guest_options_recipe_step::{
-    GuestRecipeStepRequest, guest_recipe_argument_words, guest_recipe_path,
-    guest_recipe_step_failure, recipe_step_request_for_chosen,
+    GuestRecipeStepRequest,
+    guest_recipe_argument_words,
+    guest_recipe_path,
+    guest_recipe_step_failure,
+    recipe_step_request_for_chosen,
 };
 // Import backend resolution for the recipeStepOf environment case.
 use git_policy_cli_container_tests::guest_options_backend_resolution::resolve_guest_backend;
 // Import the shared test helpers.
 use guest_options_support::{
-    backend_of_word, fixture, normalize_recipe_words, object_of, string_array, string_list,
+    backend_of_word,
+    fixture,
+    normalize_recipe_words,
+    object_of,
+    string_array,
+    string_list,
 };
 // Import Path for the repository root calculation.
 use std::path::Path;
@@ -47,18 +61,31 @@ use serde_json::Value;
 fn reboot_request_cases_match_captured_values() {
     // Load the reboot fixture and check reboot request lines.
     let document: Value = fixture("reboot-request.json");
-    for case in document["rebootRequestLines"].as_array().expect("reboot lines") {
+    for case in document["rebootRequestLines"]
+        .as_array()
+        .expect("reboot lines")
+    {
         let backend = backend_of_word(case["input"]["kind"].as_str().expect("kind"));
         let name: &str = case["input"]["name"].as_str().expect("name");
         let actual: String = reboot_request_line(name, &backend);
-        assert_eq!(Value::from(actual.as_str()), case["expected"], "rebootRequestLine {}", case["kind"]);
+        assert_eq!(
+            Value::from(actual.as_str()),
+            case["expected"],
+            "rebootRequestLine {}",
+            case["kind"]
+        );
     }
     // Check boot-id read lines.
     for case in document["bootIdReadLines"].as_array().expect("boot lines") {
         let backend = backend_of_word(case["input"]["kind"].as_str().expect("kind"));
         let name: &str = case["input"]["name"].as_str().expect("name");
         let actual: String = boot_id_read_line(name, &backend);
-        assert_eq!(Value::from(actual.as_str()), case["expected"], "bootIdReadLine {}", case["kind"]);
+        assert_eq!(
+            Value::from(actual.as_str()),
+            case["expected"],
+            "bootIdReadLine {}",
+            case["kind"]
+        );
     }
     // Check boot-id answers, both accepted and refused.
     for case in document["bootIdInCases"].as_array().expect("boot id cases") {
@@ -82,25 +109,52 @@ fn reboot_request_cases_match_captured_values() {
         assert_eq!(actual, case["expected"], "bootIdIn {}", case["name"]);
     }
     // Check shown boot prefixes.
-    for case in document["shownBootIdCases"].as_array().expect("shown boot cases") {
+    for case in document["shownBootIdCases"]
+        .as_array()
+        .expect("shown boot cases")
+    {
         let boot_id: &str = case["input"]["bootId"].as_str().expect("boot id");
         let actual: String = shown_boot_id(boot_id);
-        assert_eq!(Value::from(actual.as_str()), case["expected"], "shownBootId {}", case["name"]);
+        assert_eq!(
+            Value::from(actual.as_str()),
+            case["expected"],
+            "shownBootId {}",
+            case["name"]
+        );
     }
     // Check boot-id comparison.
-    for case in document["bootIdChangedCases"].as_array().expect("changed cases") {
+    for case in document["bootIdChangedCases"]
+        .as_array()
+        .expect("changed cases")
+    {
         let before: &str = case["input"]["before"].as_str().expect("before");
         let after: &str = case["input"]["after"].as_str().expect("after");
-        assert_eq!(Value::Bool(boot_id_changed(before, after)), case["expected"], "bootIdChanged");
+        assert_eq!(
+            Value::Bool(boot_id_changed(before, after)),
+            case["expected"],
+            "bootIdChanged"
+        );
     }
     // Check same-boot refusal sentences.
-    for case in document["sameBootRefusals"].as_array().expect("same boot cases") {
+    for case in document["sameBootRefusals"]
+        .as_array()
+        .expect("same boot cases")
+    {
         let name: &str = case["input"]["name"].as_str().expect("name");
         let before: &str = case["input"]["before"].as_str().expect("before");
         let after: &str = case["input"]["after"].as_str().expect("after");
         let refusal: GuestDriverError = same_boot_refusal(name, before, after);
-        assert_eq!(Value::from(refusal.message()), case["expected"], "sameBootRefusal {}", case["name"]);
-        assert!(refusal.is_guest_driver_error(), "sameBootRefusal name {}", case["name"]);
+        assert_eq!(
+            Value::from(refusal.message()),
+            case["expected"],
+            "sameBootRefusal {}",
+            case["name"]
+        );
+        assert!(
+            refusal.is_guest_driver_error(),
+            "sameBootRefusal name {}",
+            case["name"]
+        );
     }
 }
 
@@ -121,7 +175,10 @@ fn error_module_matches_captured_outcomes() {
         ("string", Value::from(guest_error.to_string().as_str())),
         ("isError", Value::Bool(guest_error.is_guest_driver_error())),
     ]);
-    assert_eq!(actual_error, document["guestDriverError"], "GuestDriverError fixture");
+    assert_eq!(
+        actual_error, document["guestDriverError"],
+        "GuestDriverError fixture"
+    );
     // Check each caught-value branch.
     for case in document["refusalCases"].as_array().expect("refusal cases") {
         let kind: &str = case["input"]["kind"].as_str().expect("caught kind");
@@ -140,13 +197,41 @@ fn error_module_matches_captured_outcomes() {
                 true,
                 false,
             ),
-            "string" => (CaughtGuestValue::NotAnError(String::from(text)), false, true),
-            "number" => (CaughtGuestValue::NotAnError(String::from(text)), false, true),
-            "null" => (CaughtGuestValue::NotAnError(String::from("null")), false, true),
-            "undefined" => (CaughtGuestValue::NotAnError(String::from("undefined")), false, true),
-            "boolean" => (CaughtGuestValue::NotAnError(String::from(text)), false, true),
-            "object-to-string" => (CaughtGuestValue::NotAnError(String::from(text)), false, true),
-            "array" => (CaughtGuestValue::NotAnError(String::from(text)), false, true),
+            "string" => (
+                CaughtGuestValue::NotAnError(String::from(text)),
+                false,
+                true,
+            ),
+            "number" => (
+                CaughtGuestValue::NotAnError(String::from(text)),
+                false,
+                true,
+            ),
+            "null" => (
+                CaughtGuestValue::NotAnError(String::from("null")),
+                false,
+                true,
+            ),
+            "undefined" => (
+                CaughtGuestValue::NotAnError(String::from("undefined")),
+                false,
+                true,
+            ),
+            "boolean" => (
+                CaughtGuestValue::NotAnError(String::from(text)),
+                false,
+                true,
+            ),
+            "object-to-string" => (
+                CaughtGuestValue::NotAnError(String::from(text)),
+                false,
+                true,
+            ),
+            "array" => (
+                CaughtGuestValue::NotAnError(String::from(text)),
+                false,
+                true,
+            ),
             _ => panic!("unknown caught kind {kind}"),
         };
         let refusal: GuestDriverError = refusal_of(caught);
@@ -156,7 +241,10 @@ fn error_module_matches_captured_outcomes() {
         };
         let actual: Value = object_of(vec![
             ("isSameObject", Value::Bool(same_object)),
-            ("isGuestDriverError", Value::Bool(refusal.is_guest_driver_error())),
+            (
+                "isGuestDriverError",
+                Value::Bool(refusal.is_guest_driver_error()),
+            ),
             ("name", Value::from(refusal.name())),
             ("message", Value::from(refusal.message())),
             ("string", Value::from(refusal.to_string().as_str())),
@@ -191,13 +279,22 @@ fn recipe_step_matches_captured_paths_and_argument_words() {
         ("relativeToRepo", Value::from(relative.as_str())),
         ("exists", Value::Bool(recipe_path.exists())),
     ]);
-    assert_eq!(actual_path, document["guestRecipePath"], "guestRecipePath fixture");
+    assert_eq!(
+        actual_path, document["guestRecipePath"],
+        "guestRecipePath fixture"
+    );
     // Check each captured recipe step's argument words.
-    for case in document["recipeStepCases"].as_array().expect("recipe cases") {
+    for case in document["recipeStepCases"]
+        .as_array()
+        .expect("recipe cases")
+    {
         let case_input = &case["input"];
         let case_request = GuestRecipeStepRequest {
             name: case_input["name"].as_str().expect("name").to_owned(),
-            log_directory: case_input["logDirectory"].as_str().expect("log dir").to_owned(),
+            log_directory: case_input["logDirectory"]
+                .as_str()
+                .expect("log dir")
+                .to_owned(),
             step: case_input["step"].as_str().expect("step").to_owned(),
             extra_argument_words: string_array(&case_input["extraArgumentWords"]),
         };
@@ -210,14 +307,21 @@ fn recipe_step_matches_captured_paths_and_argument_words() {
             ("outcome", object_of(vec![("ok", Value::Bool(true))])),
             ("argumentWords", string_list(&case_words)),
         ]);
-        assert_eq!(case_actual, case["expected"], "recipe case {}", case["name"]);
+        assert_eq!(
+            case_actual, case["expected"],
+            "recipe case {}",
+            case["name"]
+        );
     }
     // Check the recorded failure path's words and refusal sentence.
     let failure = &document["failureCase"];
     let failure_input = &failure["input"];
     let failure_request = GuestRecipeStepRequest {
         name: failure_input["name"].as_str().expect("name").to_owned(),
-        log_directory: failure_input["logDirectory"].as_str().expect("log dir").to_owned(),
+        log_directory: failure_input["logDirectory"]
+            .as_str()
+            .expect("log dir")
+            .to_owned(),
         step: failure_input["step"].as_str().expect("step").to_owned(),
         extra_argument_words: string_array(&failure_input["extraArgumentWords"]),
     };
@@ -249,8 +353,14 @@ fn recipe_step_matches_captured_paths_and_argument_words() {
     let closure = &document["recipeStepOfCase"];
     let closure_input = &closure["input"];
     let chosen = GuestFacts {
-        name: closure_input["chosen"]["name"].as_str().expect("chosen name").to_owned(),
-        log_dir: closure_input["chosen"]["logDir"].as_str().expect("chosen log dir").to_owned(),
+        name: closure_input["chosen"]["name"]
+            .as_str()
+            .expect("chosen name")
+            .to_owned(),
+        log_dir: closure_input["chosen"]["logDir"]
+            .as_str()
+            .expect("chosen log dir")
+            .to_owned(),
     };
     let extra: Vec<String> = string_array(&closure_input["extraArgumentWords"]);
     let environment_backend: Option<&str> = closure_input["environmentBackend"].as_str();

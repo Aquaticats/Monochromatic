@@ -445,6 +445,13 @@ pub mod gate_checks_wrapper_cli;
 #[path = "gate_checks_wrapper_unbound.rs"]
 pub mod gate_checks_wrapper_unbound;
 
+/// What:
+///  What one gate checks wrapper invocation may fail with.
+/// Why:
+///  The command prints each failure through one type.
+#[path = "gate_checks_wrapper_error.rs"]
+pub mod gate_checks_wrapper_error;
+
 /// Parse and dispatch adapter for the ported gate checks operations.
 #[path = "gate_checks_wrapper.rs"]
 pub mod gate_checks_wrapper;

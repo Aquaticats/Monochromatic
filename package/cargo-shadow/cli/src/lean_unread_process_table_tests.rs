@@ -68,16 +68,6 @@ use crate::failpoints::directory_listing::arm_listing_that_fails_at;
 /// ```
 use crate::failpoints::directory_listing::arm_listing_that_fails_at_after;
 /// What:
-///     `collect_build_folders` is the step that removes whole build folders.
-/// Why:
-///     One of the controlled steps.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { collectBuildFolders } from './lean-build-folders.ts'
-/// ```
-use crate::lean_build_folders::collect_build_folders;
-/// What:
 ///     `FolderCollection` is what that step did.
 /// Why:
 ///     The report lines are made from it.
@@ -97,6 +87,16 @@ use crate::lean_build_folders::FolderCollection;
 /// import { type FolderCollectionRequest } from './lean-build-folders.ts'
 /// ```
 use crate::lean_build_folders::FolderCollectionRequest;
+/// What:
+///     `collect_build_folders` is the step that removes whole build folders.
+/// Why:
+///     One of the controlled steps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { collectBuildFolders } from './lean-build-folders.ts'
+/// ```
+use crate::lean_build_folders::collect_build_folders;
 /// What:
 ///     `GuardEnvironment` names the lock table and the process table a step reads.
 /// Why:
@@ -368,7 +368,10 @@ fn saying(
     // ```ts
     // return lines.filter((line) => line.includes(words)).length
     // ```
-    return lines.iter().filter(|line| return line.contains(words)).count();
+    return lines
+        .iter()
+        .filter(|line| return line.contains(words))
+        .count();
 }
 
 /// Runs the units step over two profile directories that each hold a unit of an older compiler.
@@ -392,7 +395,13 @@ fn units_control(
     // ```
     for index in 0..profile_count {
         let profile: PathBuf = make_profile(&root.path().join(index.to_string()), "debug");
-        stale.extend(add_old_unit(&profile, "alpha", "00000000000000aa", 111, now - 30 * DAY));
+        stale.extend(add_old_unit(
+            &profile,
+            "alpha",
+            "00000000000000aa",
+            111,
+            now - 30 * DAY,
+        ));
         add_old_unit(&profile, "beta", "00000000000000bb", 222, now - 3600);
         // What: `u64::MAX` is the largest number the type holds.
         // Why: no size cap removes anything, so the older-compiler sweep alone is asked.

@@ -10,133 +10,6 @@
 //! // changeBytes, applyChanges, runOperation, runClaimedOperation from './trace-execution-fixture.ts'
 //! ```
 
-/// Import the finished attempt record and the mutable scenario ledger.
-/// What:
-///     `AttemptRecord` carries settled outcomes and captured bytes,
-///     and `WorkloadLedger` records worktree writes,
-///     staging,
-///     attempts and auxiliaries.
-/// Why:
-///     One trace operation writes files and returns one finished attempt record.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { AttemptRecord } from './ledger-fixture.ts';
-/// import type { WorkloadLedger } from './ledger-fixture.ts';
-/// ```
-use crate::concurrent_report_ledger::{
-    WorkloadLedger,
-    create_ledger,
-};
-/// What:
-/// `AttemptRecord` is one settled attempt with its outcome,
-/// captured bytes and label;
-/// its sibling a bare exit status would lose the label and captured bytes.
-/// Why:
-/// each executed trace operation returns one of these finished attempt records.
-use crate::concurrent_report_ledger_model::AttemptRecord;
-/// What:
-/// `ConcurrentWorkerProcess` is the injectable process boundary that starts wrapper and real-Git processes;
-/// its sibling the production supervisor would spawn real programs.
-/// Why:
-/// the trace executor starts its attempts and Git reads through this boundary.
-use crate::concurrent_worker_process::ConcurrentWorkerProcess;
-/// What:
-/// `ConcurrentWorkerRepository` is the repository metadata trait a worker invocation reads;
-/// its sibling a concrete repository would need the live Git folders.
-/// Why:
-/// the trace executor reads worktree and environment metadata through this trait.
-use crate::concurrent_worker_repository::ConcurrentWorkerRepository;
-/// Import the worktree read and write helpers.
-/// What:
-///     `read_worktree` reads current bytes for modifications,
-///     and `write_worktree` writes or removes files and records ledger intent.
-/// Why:
-///     Trace changes edit current text or remove paths through the existing worktree helpers.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { readWorktree, writeWorktree } from './worker-fixture.ts';
-/// ```
-use crate::concurrent_worker_worktree::{
-    read_worktree,
-    write_worktree,
-};
-/// Import the auxiliary wrapper command helper.
-/// What:
-///     `run_wrapper` runs one wrapper command to settlement and records its auxiliary record.
-/// Why:
-///     Trace staging adds run through the wrapper with must-succeed metadata.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { runWrapper } from './worker-fixture.ts';
-/// ```
-use crate::concurrent_worker_attempt_launch::run_wrapper;
-/// Import the planned operation and change records.
-/// What:
-///     `TraceOperation` carries label,
-///     changes,
-///     adds and selected paths,
-///     and `TraceOperationChange` carries one path,
-///     optional source path and shape.
-/// Why:
-///     The executor applies planned changes and starts the operation's explicit commit.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { TraceOperation } from './trace-replay-fixture.ts';
-/// ```
-use crate::trace_replay_planning::{
-    TraceOperation,
-    TraceOperationChange,
-};
-/// Import the trace change kind enum.
-/// What:
-///     `TraceReplayChangeKind` distinguishes add,
-///     delete,
-///     modify and rename changes.
-/// Why:
-///     Content selection branches on deletion,
-///     addition or rename,
-///     binary and modification.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type ShapeChangeKind = 'add' | 'delete' | 'modify' | 'rename';
-/// ```
-use crate::trace_replay_committed_shapes::TraceReplayChangeKind;
-/// Import the deterministic content generators.
-/// What:
-///     `edit_text`,
-///     `synthesize_binary` and `synthesize_text` build change bytes from a forked seeded source.
-/// Why:
-///     Each trace operation writes deterministic bytes and records them in attempt captures.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { editText, synthesizeBinary, synthesizeText } from './content-fixture.ts';
-/// ```
-use crate::trace_replay_content::{
-    edit_text,
-    synthesize_binary,
-    synthesize_text,
-};
-/// Import the staging turn queue and runner.
-/// What:
-///     `StagingQueue` serializes staging commands one after another,
-///     and `run_in_staging_order` awaits the shared turn.
-/// Why:
-///     Native Git takes one shared index lock for adds across in-flight trace operations.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { runInStagingOrder, type StagingQueue } from './staging-one-at-a-time-fixture.ts';
-/// ```
-use crate::scenario_preparation_staging_queue::{
-    StagingQueue,
-    run_in_staging_order,
-};
 /// Import the attempt starter and connection observer.
 /// What:
 ///     `start_explicit_attempt` starts an explicit-path commit with empty extras,
@@ -173,6 +46,84 @@ use super::trace_claims::{
     TracePathClaim,
     plan_operation_claims,
 };
+/// Import the finished attempt record and the mutable scenario ledger.
+/// What:
+///     `AttemptRecord` carries settled outcomes and captured bytes,
+///     and `WorkloadLedger` records worktree writes,
+///     staging,
+///     attempts and auxiliaries.
+/// Why:
+///     One trace operation writes files and returns one finished attempt record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { AttemptRecord } from './ledger-fixture.ts';
+/// import type { WorkloadLedger } from './ledger-fixture.ts';
+/// ```
+use crate::concurrent_report_ledger::{
+    WorkloadLedger,
+    create_ledger,
+};
+/// What:
+/// `AttemptRecord` is one settled attempt with its outcome,
+/// captured bytes and label;
+/// its sibling a bare exit status would lose the label and captured bytes.
+/// Why:
+/// each executed trace operation returns one of these finished attempt records.
+use crate::concurrent_report_ledger_model::AttemptRecord;
+/// Import the auxiliary wrapper command helper.
+/// What:
+///     `run_wrapper` runs one wrapper command to settlement and records its auxiliary record.
+/// Why:
+///     Trace staging adds run through the wrapper with must-succeed metadata.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runWrapper } from './worker-fixture.ts';
+/// ```
+use crate::concurrent_worker_attempt_launch::run_wrapper;
+/// What:
+/// `ConcurrentWorkerProcess` is the injectable process boundary that starts wrapper and real-Git processes;
+/// its sibling the production supervisor would spawn real programs.
+/// Why:
+/// the trace executor starts its attempts and Git reads through this boundary.
+use crate::concurrent_worker_process::ConcurrentWorkerProcess;
+/// What:
+/// `ConcurrentWorkerRepository` is the repository metadata trait a worker invocation reads;
+/// its sibling a concrete repository would need the live Git folders.
+/// Why:
+/// the trace executor reads worktree and environment metadata through this trait.
+use crate::concurrent_worker_repository::ConcurrentWorkerRepository;
+/// Import the worktree read and write helpers.
+/// What:
+///     `read_worktree` reads current bytes for modifications,
+///     and `write_worktree` writes or removes files and records ledger intent.
+/// Why:
+///     Trace changes edit current text or remove paths through the existing worktree helpers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readWorktree, writeWorktree } from './worker-fixture.ts';
+/// ```
+use crate::concurrent_worker_worktree::{
+    read_worktree,
+    write_worktree,
+};
+/// Import the staging turn queue and runner.
+/// What:
+///     `StagingQueue` serializes staging commands one after another,
+///     and `run_in_staging_order` awaits the shared turn.
+/// Why:
+///     Native Git takes one shared index lock for adds across in-flight trace operations.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runInStagingOrder, type StagingQueue } from './staging-one-at-a-time-fixture.ts';
+/// ```
+use crate::scenario_preparation_staging_queue::{
+    StagingQueue,
+    run_in_staging_order,
+};
 /// Import the deterministic random source.
 /// What:
 ///     `SeededRandom` forks one child per operation and changed path.
@@ -185,6 +136,55 @@ use super::trace_claims::{
 /// import type { SeededRandom } from './seeded-random-fixture.ts';
 /// ```
 use crate::seeded_random::SeededRandom;
+/// Import the trace change kind enum.
+/// What:
+///     `TraceReplayChangeKind` distinguishes add,
+///     delete,
+///     modify and rename changes.
+/// Why:
+///     Content selection branches on deletion,
+///     addition or rename,
+///     binary and modification.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ShapeChangeKind = 'add' | 'delete' | 'modify' | 'rename';
+/// ```
+use crate::trace_replay_committed_shapes::TraceReplayChangeKind;
+/// Import the deterministic content generators.
+/// What:
+///     `edit_text`,
+///     `synthesize_binary` and `synthesize_text` build change bytes from a forked seeded source.
+/// Why:
+///     Each trace operation writes deterministic bytes and records them in attempt captures.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { editText, synthesizeBinary, synthesizeText } from './content-fixture.ts';
+/// ```
+use crate::trace_replay_content::{
+    edit_text,
+    synthesize_binary,
+    synthesize_text,
+};
+/// Import the planned operation and change records.
+/// What:
+///     `TraceOperation` carries label,
+///     changes,
+///     adds and selected paths,
+///     and `TraceOperationChange` carries one path,
+///     optional source path and shape.
+/// Why:
+///     The executor applies planned changes and starts the operation's explicit commit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { TraceOperation } from './trace-replay-fixture.ts';
+/// ```
+use crate::trace_replay_planning::{
+    TraceOperation,
+    TraceOperationChange,
+};
 /// Import the sorted map type for shared claims.
 /// What:
 ///     `BTreeMap` stores one live claim per selected repository path.
@@ -476,15 +476,7 @@ async fn run_staging_wrapper(
     // ```ts
     // await runWrapper({ repository, ledger: temporaryLedger, label, args: arguments, mustSucceed: true });
     // ```
-    let _outcome = run_wrapper(
-        process,
-        repository,
-        &mut temporary,
-        label,
-        arguments,
-        true,
-    )
-    .await?;
+    let _outcome = run_wrapper(process, repository, &mut temporary, label, arguments, true).await?;
     // What: Snapshot the temporary ledger to read the one auxiliary record.
     // Why: The real ledger must receive the same completed record in completion order.
     //
@@ -549,7 +541,8 @@ async fn apply_changes(
         // ```
         match content {
             ChangeContent::Delete => {
-                write_shared_worktree(repository, shared_ledger, change.path.as_str(), None).await?;
+                write_shared_worktree(repository, shared_ledger, change.path.as_str(), None)
+                    .await?;
             }
             ChangeContent::Bytes(bytes) => {
                 write_shared_worktree(
@@ -788,10 +781,8 @@ pub(crate) async fn run_operation(
     // ```ts
     // using _settled = { [Symbol.dispose]() { captured.resolve(); finished.resolve(); } };
     // ```
-    let _signal_guard = SettledClaimsGuard::new(
-        Arc::clone(&pending.captured),
-        Arc::clone(&pending.finished),
-    );
+    let _signal_guard =
+        SettledClaimsGuard::new(Arc::clone(&pending.captured), Arc::clone(&pending.finished));
     // What: Run the claimed operation and return its finished record.
     // Why: The guard drops only after the awaited operation completes.
     //

@@ -145,9 +145,7 @@ fn materialize(
     let common_dir: PathBuf = case_root.join("common");
     fs::create_dir_all(git_dir.as_path()).expect("Git directory is created");
     fs::create_dir_all(common_dir.as_path()).expect("common directory is created");
-    let files: &Vec<Value> = setup["files"]
-        .as_array()
-        .expect("setup files are a list");
+    let files: &Vec<Value> = setup["files"].as_array().expect("setup files are a list");
     for file in files {
         let content: &str = file["content"]
             .as_str()
@@ -239,7 +237,11 @@ fn push_branch_suffix_and_id_match_captured_cases() {
         let branch: &str = test_case["branch"].as_str().expect("branch is text");
         let commit: &str = test_case["commit"].as_str().expect("commit is text");
         let expected: &str = test_case["output"].as_str().expect("id is text");
-        assert_eq!(push_record_id(branch, commit), expected, "{branch} {commit}");
+        assert_eq!(
+            push_record_id(branch, commit),
+            expected,
+            "{branch} {commit}"
+        );
     }
 }
 
@@ -263,7 +265,13 @@ fn branch_push_record_names_match_captured_cases() {
     let scratch = tempfile::tempdir_in(build_directory()).expect("scratch directory is created");
     for test_case in cases {
         let name: &str = test_case["name"].as_str().expect("case has a name");
-        let case_root: PathBuf = scratch.path().join(format!("names-{}", cases.iter().position(|item| return std::ptr::eq(item, test_case)).expect("case position")));
+        let case_root: PathBuf = scratch.path().join(format!(
+            "names-{}",
+            cases
+                .iter()
+                .position(|item| return std::ptr::eq(item, test_case))
+                .expect("case position")
+        ));
         fs::create_dir_all(case_root.as_path()).expect("case directory is created");
         let materialized = materialize(case_root.as_path(), &test_case["setup"]);
         let repository: WorkRecordRepository = materialized.repository();
@@ -381,15 +389,30 @@ fn wrong_branch_is_rejected_and_legacy_placement_lookup_works() {
     let materialized = materialize(scratch.path(), &setup);
     let repository: WorkRecordRepository = materialized.repository();
     let main_names = push_record_names(&repository, None).expect("main names read");
-    assert!(!main_names.contains(&topic_id), "topic record is not listed for main");
-    assert!(!main_names.contains(&legacy_id), "legacy id is not a current branch record");
-    let main_placements = work_record_placements(&repository, main_id.as_str()).expect("main placements");
-    assert!(main_placements.is_empty(), "wrong branch is not a main placement");
+    assert!(
+        !main_names.contains(&topic_id),
+        "topic record is not listed for main"
+    );
+    assert!(
+        !main_names.contains(&legacy_id),
+        "legacy id is not a current branch record"
+    );
+    let main_placements =
+        work_record_placements(&repository, main_id.as_str()).expect("main placements");
+    assert!(
+        main_placements.is_empty(),
+        "wrong branch is not a main placement"
+    );
     let wrong_branch = work_record_placements(&repository, topic_id.as_str())
         .expect_err("topic id is rejected against the main branch");
     assert_eq!(wrong_branch.kind(), std::io::ErrorKind::InvalidInput);
-    let legacy_placements = work_record_placements(&repository, legacy_id.as_str()).expect("legacy placements");
-    assert_eq!(legacy_placements.len(), 1, "legacy id placement is still readable");
+    let legacy_placements =
+        work_record_placements(&repository, legacy_id.as_str()).expect("legacy placements");
+    assert_eq!(
+        legacy_placements.len(),
+        1,
+        "legacy id placement is still readable"
+    );
     assert_eq!(legacy_placements[0].tries, Some(2.0));
     let topic_repo = WorkRecordRepository {
         git_dir: repository.git_dir,
@@ -398,7 +421,7 @@ fn wrong_branch_is_rejected_and_legacy_placement_lookup_works() {
     };
     let topic_names = push_record_names(&topic_repo, None).expect("topic names read");
     assert_eq!(topic_names, vec![topic_id.clone()]);
-    let topic_placements = work_record_placements(&topic_repo, topic_id.as_str())
-        .expect("topic placements read");
+    let topic_placements =
+        work_record_placements(&topic_repo, topic_id.as_str()).expect("topic placements read");
     assert_eq!(topic_placements.len(), 1, "topic record is found for topic");
 }

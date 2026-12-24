@@ -15,6 +15,8 @@
 //! ```ts
 //! class ImagePass { keep(id, cause, why): void; heldByABuild(): string | undefined; proofByAge(id): string }
 //! ```
+/// The log writer.
+use super::emit;
 /// Imports why a thing stays.
 use super::kept::{
     KeepCause,
@@ -26,8 +28,6 @@ use super::podman_api::{
     PodmanApi,
     PodmanOutcome,
 };
-/// The log writer.
-use super::emit;
 /// The run's deadline.
 use crate::lean_identity::Deadline;
 /// The bar an image with no name is weighed against.
@@ -109,7 +109,10 @@ impl ImagePass<'_> {
                 )),
             };
             if let Some(found) = &why {
-                emit(self.log, format!("keeping every image not yet removed: {found}"));
+                emit(
+                    self.log,
+                    format!("keeping every image not yet removed: {found}"),
+                );
             }
             self.held_by_builds = why;
         }
@@ -155,5 +158,4 @@ impl ImagePass<'_> {
             self.grace_seconds
         );
     }
-
 }

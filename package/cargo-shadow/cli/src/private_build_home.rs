@@ -296,7 +296,10 @@ pub fn requested(arguments: &[OsString]) -> bool {
     // The classification already recognizes --no-deps before the option terminator.
     // That metadata query opens neither package cache, so it needs no private home.
     if verb == "metadata"
-        && matches!(crate::verb::treatment_of(arguments), crate::verb::Treatment::PassThrough)
+        && matches!(
+            crate::verb::treatment_of(arguments),
+            crate::verb::Treatment::PassThrough
+        )
     {
         return false;
     }

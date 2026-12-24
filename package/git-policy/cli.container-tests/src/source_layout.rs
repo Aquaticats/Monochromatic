@@ -12,10 +12,6 @@
 //! // import { readSourceLayout, type SourceLayout } from './native-source-layout.ts';
 //! ```
 
-/// Import serialization for captured answers.
-use serde::Serialize;
-/// Import the manifest path reader.
-use crate::source_layout_manifest_paths::manifest_paths;
 /// Import the crate name rules.
 use crate::source_layout_crate_names::{
     data_crate_names,
@@ -31,15 +27,13 @@ use crate::source_layout_lifted_crates::{
     LiftedCrates,
     read_lifted_crates,
 };
-/// Import the source folder reader.
-use crate::source_layout_source_folder::source_folder;
-/// Import the planning data reader.
-use crate::source_placement_reading_the_planning_data::read_placement_data;
-/// Import path types.
-use std::path::Path;
+/// Import the manifest path reader.
+use crate::source_layout_manifest_paths::manifest_paths;
 /// Re-export the manifest path reader,
 /// the root path helper and the tree walk.
 pub use crate::source_layout_manifest_paths::manifest_paths as manifest_paths_of;
+/// Import the source folder reader.
+use crate::source_layout_source_folder::source_folder;
 /// What:
 ///  `source_tree_files` walks one folder and lists every file in its code-unit order.
 ///  Its sibling a plain recursive walk would follow links and order by locale.
@@ -51,6 +45,8 @@ pub use crate::source_layout_manifest_paths::manifest_paths as manifest_paths_of
 /// export { sourceTreeFiles } from './native-source-tree.ts';
 /// ```
 pub use crate::source_layout_source_tree::source_tree_files;
+/// Import the planning data reader.
+use crate::source_placement_reading_the_planning_data::read_placement_data;
 /// What:
 ///  `under_source_root` turns a path relative to the crate root into a path under the source root.
 ///  Its sibling joining the strings here would repeat its separator and prefix rules.
@@ -62,6 +58,10 @@ pub use crate::source_layout_source_tree::source_tree_files;
 /// export { underSourceRoot } from './native-source-placement.ts';
 /// ```
 pub use crate::source_placement_the_path_a_placed_file_takes::under_source_root;
+/// Import serialization for captured answers.
+use serde::Serialize;
+/// Import path types.
+use std::path::Path;
 
 /// What:
 ///  The program crate's name,

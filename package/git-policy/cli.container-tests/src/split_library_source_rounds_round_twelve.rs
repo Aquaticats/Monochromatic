@@ -140,9 +140,7 @@ fn is_in_ledger_folder(path: &Path) -> bool {
 /// function isALedgerFile(path: string): boolean { return path.endsWith(LEDGER_FILE_SUFFIX); }
 /// ```
 fn is_a_ledger_file(path: &Path) -> bool {
-    return path
-        .to_string_lossy()
-        .ends_with(LEDGER_FILE_SUFFIX);
+    return path.to_string_lossy().ends_with(LEDGER_FILE_SUFFIX);
 }
 
 /// The program crate's ledger files,

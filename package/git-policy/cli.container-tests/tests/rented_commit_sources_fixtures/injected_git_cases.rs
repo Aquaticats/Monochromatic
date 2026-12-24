@@ -32,7 +32,9 @@ fn optional_name(value: Option<String>) -> Value {
     };
 }
 
-fn remote_refs_value(answer: git_policy_cli_container_tests::rented_commit_published::RemoteRefsAnswer) -> Value {
+fn remote_refs_value(
+    answer: git_policy_cli_container_tests::rented_commit_published::RemoteRefsAnswer
+) -> Value {
     return match answer {
         git_policy_cli_container_tests::rented_commit_published::RemoteRefsAnswer::Read {
             shas,
@@ -137,7 +139,8 @@ fn injected_git_cases_match_the_committed_fixture() {
                 let words: Vec<String> = strings(&input["args"]);
                 let borrowed: Vec<&str> = words.iter().map(|word| return word.as_str()).collect();
                 let outcome = git_query_outcome_of(&git, root.as_str(), borrowed.as_slice());
-                let status_value: Value = Value::Number(serde_json::Number::from(i64::from(outcome.status)));
+                let status_value: Value =
+                    Value::Number(serde_json::Number::from(i64::from(outcome.status)));
                 success(object_value(vec![
                     ("status", status_value),
                     ("stdout", Value::String(outcome.stdout)),
@@ -148,8 +151,14 @@ fn injected_git_cases_match_the_committed_fixture() {
         assert_eq!(actual, *expected, "{name}");
         if name.starts_with("commitSourceOf:accepted-fetch-with-credentials-stripped") {
             let rendered: String = serde_json::to_string(&actual).expect("outcome serializes");
-            assert!(!rendered.contains("secret"), "credential must not appear in {name}");
-            assert!(!rendered.contains("token"), "token word must not appear in {name}");
+            assert!(
+                !rendered.contains("secret"),
+                "credential must not appear in {name}"
+            );
+            assert!(
+                !rendered.contains("token"),
+                "token word must not appear in {name}"
+            );
         }
     }
     assert!(!operations.is_empty(), "fixture has operations");

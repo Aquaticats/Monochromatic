@@ -13,19 +13,6 @@
 //! // import { gateRepositoryOf, gateLogDirectoryOf, gateWorktreePath } from './native-gate-paths.ts';
 //! ```
 
-/// Import `Path` and `PathBuf` for lexical path resolution.
-///
-/// What:
-///     `Path` is Rust's borrowed filesystem path;
-///     `PathBuf` owns a joined or resolved path.
-/// Why:
-///     the checkout search and resolve helper operate on OS paths before producing strings.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { isAbsolute, join, resolve } from 'node:path';
-/// ```
-use std::path::Path;
 /// Import the ordered environment map used by Git children.
 ///
 /// What:
@@ -39,6 +26,19 @@ use std::path::Path;
 /// Readonly<Record<string, string>>
 /// ```
 use std::collections::BTreeMap;
+/// Import `Path` and `PathBuf` for lexical path resolution.
+///
+/// What:
+///     `Path` is Rust's borrowed filesystem path;
+///     `PathBuf` owns a joined or resolved path.
+/// Why:
+///     the checkout search and resolve helper operate on OS paths before producing strings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isAbsolute, join, resolve } from 'node:path';
+/// ```
+use std::path::Path;
 
 /// Import the gate refusal type.
 ///

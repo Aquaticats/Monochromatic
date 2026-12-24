@@ -68,7 +68,18 @@ mod cli_option_cases;
 #[path = "guest_snapshot_schedule_cases/cli_refusal.rs"]
 mod cli_refusal_cases;
 
-use guest_snapshot_schedule_support as support;
+/// Import the shared supervisor-backed runner.
+/// What:
+///     `SupervisorProgramRunner::with_environment` runs commands with one disposable environment;
+///     the sibling recording runner answers scripted outputs in unit tests.
+/// Why:
+///     Corpus cases reach only the case's native stand-in links.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // spawn with the case environment
+/// ```
+use git_policy_cli_container_tests::guest_execution_program_runner::SupervisorProgramRunner;
 /// Import the library driver entry and environment record.
 /// What:
 ///     `run_check_guest_snapshot_schedule` runs one corpus case,
@@ -85,18 +96,7 @@ use guest_snapshot_schedule_support as support;
 use git_policy_cli_e2e::check_guest_snapshot_schedule_environment::CheckGuestSnapshotScheduleEnvironment;
 use git_policy_cli_e2e::check_guest_snapshot_schedule_options::default_check_guest_snapshot_schedule_log_directory;
 use git_policy_cli_e2e::check_guest_snapshot_schedule_run::run_check_guest_snapshot_schedule;
-/// Import the shared supervisor-backed runner.
-/// What:
-///     `SupervisorProgramRunner::with_environment` runs commands with one disposable environment;
-///     the sibling recording runner answers scripted outputs in unit tests.
-/// Why:
-///     Corpus cases reach only the case's native stand-in links.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // spawn with the case environment
-/// ```
-use git_policy_cli_container_tests::guest_execution_program_runner::SupervisorProgramRunner;
+use guest_snapshot_schedule_support as support;
 /// Import JSON,
 /// filesystem,
 /// I/O and path types.
@@ -176,9 +176,13 @@ fn replay_reference_case(test_case: &Value) {
         let record_name: &str = support::field(record, "name");
         let record_text: &str = support::field(record, "text");
         let records_directory: PathBuf = case_directory.join("provider-records");
-        fs::create_dir_all(records_directory.as_path()).expect("the provider records folder exists");
-        fs::write(records_directory.join(format!("{record_name}.json")), record_text)
-            .expect("the provider record is written");
+        fs::create_dir_all(records_directory.as_path())
+            .expect("the provider records folder exists");
+        fs::write(
+            records_directory.join(format!("{record_name}.json")),
+            record_text,
+        )
+        .expect("the provider record is written");
     }
     support::write_stand_in_config(case_directory, &input["answers"]);
     // What: `raw_argv` is the fixture argument list before placeholder
@@ -199,7 +203,10 @@ fn replay_reference_case(test_case: &Value) {
     // ```
     let mut argv: Vec<String> = Vec::new();
     for word in &raw_argv {
-        argv.push(support::materialize_path_text(word.as_str(), case_directory));
+        argv.push(support::materialize_path_text(
+            word.as_str(),
+            case_directory,
+        ));
     }
     // What: `env_word` and `provider_override` hold the two fixture environment
     // values after placeholder replacement.
@@ -362,12 +369,12 @@ fn replay_reference_case(test_case: &Value) {
     // const logDirectory = fileRecord(usesDefault ? defaultLogDir : join(caseDir, 'logs'));
     // ```
     let logs_record: Value = if uses_default_log_directory {
-        support::file_record(Path::new(default_log_directory.as_str()), "<default-log-dir>")
-    } else {
         support::file_record(
-            case_directory.join("logs").as_path(),
-            "<case>/logs",
+            Path::new(default_log_directory.as_str()),
+            "<default-log-dir>",
         )
+    } else {
+        support::file_record(case_directory.join("logs").as_path(), "<case>/logs")
     };
     // What: `files` lists every log file except the snapshot tree.
     // Why: The corpus pins log names, modes and contents.
@@ -403,7 +410,11 @@ fn replay_reference_case(test_case: &Value) {
                 .join("Cargo.toml"),
         )
         .expect("the copied sample manifest is readable");
-        assert_eq!(copied_manifest, support::SAMPLE_MANIFEST, "{name} sample manifest");
+        assert_eq!(
+            copied_manifest,
+            support::SAMPLE_MANIFEST,
+            "{name} sample manifest"
+        );
         let copied_library: String = fs::read_to_string(
             snapshot_directory
                 .join("package")
@@ -413,7 +424,11 @@ fn replay_reference_case(test_case: &Value) {
                 .join("lib.rs"),
         )
         .expect("the copied sample library is readable");
-        assert_eq!(copied_library, support::SAMPLE_LIBRARY, "{name} sample library");
+        assert_eq!(
+            copied_library,
+            support::SAMPLE_LIBRARY,
+            "{name} sample library"
+        );
     }
     // What: `stale_removed` records whether the stale file disappeared on a
     // pre-stale case.
@@ -452,8 +467,8 @@ fn replay_reference_case(test_case: &Value) {
     // ```ts
     // const actualText = JSON.stringify(actual, null, 2);
     // ```
-    let actual_text: String = serde_json::to_string_pretty(&actual)
-        .expect("the actual reference record serializes");
+    let actual_text: String =
+        serde_json::to_string_pretty(&actual).expect("the actual reference record serializes");
     assert_eq!(actual, test_case["expected"], "case {name}\n{actual_text}");
 }
 

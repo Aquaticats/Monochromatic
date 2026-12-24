@@ -17,6 +17,12 @@
 /// the option parser converts each captured hook event word through it.
 use crate::commit_helper_hook_program::HookEvent;
 /// What:
+/// `CapturedBytes` is the newtype that reads the Node Buffer wire shape (a list of byte numbers);
+/// its sibling `Vec<u8>` would not read the captured JSON shape.
+/// Why:
+/// each captured seed file carries its bytes in that shape.
+use crate::concurrent_report_ledger_model::CapturedBytes;
+/// What:
 /// `RepositoryOptions`,
 /// `RepositoryHookMode`,
 /// `RepositoryHooks`,
@@ -34,12 +40,6 @@ use crate::concurrent_repository_model::{
     RepositoryWorktree,
     SeedFile,
 };
-/// What:
-/// `CapturedBytes` is the newtype that reads the Node Buffer wire shape (a list of byte numbers);
-/// its sibling `Vec<u8>` would not read the captured JSON shape.
-/// Why:
-/// each captured seed file carries its bytes in that shape.
-use crate::concurrent_report_ledger_model::CapturedBytes;
 /// What:
 /// `ExpectedSnapshot` is the normalized ledger snapshot comparison record;
 /// its sibling a raw snapshot would keep absolute roots and timing fields.
@@ -85,9 +85,7 @@ pub(crate) fn parse_options(value: &Value) -> RepositoryOptions {
         .expect("captured hookEvents is a list")
     {
         let text: &str = word.as_str().expect("captured hook event is text");
-        hook_events.push(
-            HookEvent::from_word(text).expect("captured hook event word is known"),
-        );
+        hook_events.push(HookEvent::from_word(text).expect("captured hook event word is known"));
     }
     let hook_mode: Option<RepositoryHookMode> = match value.get("hookMode") {
         Some(item) if !item.is_null() => Some(RepositoryHookMode::LintStaged),
@@ -112,8 +110,8 @@ pub(crate) fn parse_options(value: &Value) -> RepositoryOptions {
             .as_str()
             .expect("captured seed path is text")
             .to_owned();
-        let bytes: CapturedBytes = serde_json::from_value(row["bytes"].clone())
-            .expect("captured seed bytes are a Buffer");
+        let bytes: CapturedBytes =
+            serde_json::from_value(row["bytes"].clone()).expect("captured seed bytes are a Buffer");
         seed_files.push(SeedFile {
             path,
             bytes: bytes.0,
@@ -122,8 +120,7 @@ pub(crate) fn parse_options(value: &Value) -> RepositoryOptions {
     return RepositoryOptions {
         worktree: RepositoryWorktree::from_word(worktree_word)
             .expect("captured worktree word is known"),
-        hooks: RepositoryHooks::from_word(hooks_word)
-            .expect("captured hooks word is known"),
+        hooks: RepositoryHooks::from_word(hooks_word).expect("captured hooks word is known"),
         hook_events,
         hook_mode,
         signing: value["signing"]
@@ -144,7 +141,9 @@ pub(crate) fn normalized_root_text(
 }
 
 /// Normalize one actual expectation list into the captured JSON shape.
-pub(crate) fn normalized_expectations(expectations: &crate::concurrent_catalog_scenario_types::Expectations) -> Value {
+pub(crate) fn normalized_expectations(
+    expectations: &crate::concurrent_catalog_scenario_types::Expectations
+) -> Value {
     let mut value: Value =
         serde_json::to_value(expectations).expect("expectations serialize as JSON");
     if let Value::Array(items) = &mut value {
@@ -175,7 +174,7 @@ pub(crate) fn normalize_elapsed(text: &str) -> String {
 
 /// Normalize one ledger snapshot into the captured sorted shape.
 pub(crate) fn normalized_ledger(
-    ledger: &crate::concurrent_report_ledger::WorkloadLedger,
+    ledger: &crate::concurrent_report_ledger::WorkloadLedger
 ) -> ExpectedSnapshot {
     let mut snapshot: ExpectedSnapshot =
         crate::concurrent_worker_test_support::normalized_snapshot(&ledger.snapshot());
@@ -194,16 +193,22 @@ pub(crate) fn assert_ledger_matches(
     ledger: &crate::concurrent_report_ledger::WorkloadLedger,
     expected: &Value,
 ) {
-    let expected_snapshot: ExpectedSnapshot = serde_json::from_value(expected.clone())
-        .expect("captured ledger snapshot parses");
+    let expected_snapshot: ExpectedSnapshot =
+        serde_json::from_value(expected.clone()).expect("captured ledger snapshot parses");
     let actual_snapshot: ExpectedSnapshot = normalized_ledger(ledger);
     assert_eq!(actual_snapshot, expected_snapshot, "{name} ledger");
 }
 
 /// Return the captured repository options of one scenario and seed.
-pub(crate) fn captured_options_for(scenario: &str, seed: u32) -> RepositoryOptions {
+pub(crate) fn captured_options_for(
+    scenario: &str,
+    seed: u32,
+) -> RepositoryOptions {
     let root: Value = repository_options_fixture();
-    for case in root["cases"].as_array().expect("repository option cases are a list") {
+    for case in root["cases"]
+        .as_array()
+        .expect("repository option cases are a list")
+    {
         let case_seed: u32 = u32::try_from(case["seed"].as_u64().expect("option seed is unsigned"))
             .expect("option seed fits u32");
         let name: &str = case["definition"]["name"]

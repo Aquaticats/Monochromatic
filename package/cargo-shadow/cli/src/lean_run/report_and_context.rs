@@ -15,14 +15,14 @@
 //! ```
 /// Imports what the caller asked a run for.
 use super::mechanisms_and_options::RunOptions;
+/// Imports the background removal jobs a run joins at its end.
+use crate::lean_build_folders::BackgroundRemovals;
 /// Imports the environment the guards read.
 use crate::lean_guard::GuardEnvironment;
 /// Imports the deadline that covers the whole run.
 use crate::lean_identity::Deadline;
 /// Imports where the last run stopped in each long pass.
 use crate::lean_progress::Progress;
-/// Imports the background removal jobs a run joins at its end.
-use crate::lean_build_folders::BackgroundRemovals;
 /// Imports the toolchain names the checkouts pin,
 /// and the pin files that could not be read.
 use crate::lean_rustup_toolchains::Pins;

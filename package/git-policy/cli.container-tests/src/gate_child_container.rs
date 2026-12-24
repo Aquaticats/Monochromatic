@@ -22,10 +22,10 @@ use crate::gate_child_bounded_process::GateChildBoundedError;
 use crate::gate_child_bounded_process::GateChildBoundedRequest;
 /// Import the bounded program runner.
 use crate::gate_child_bounded_process::run_bounded_program;
-/// Import the bounded ID announcement.
-use crate::gate_child_container_id_file::announce_container_id;
 /// Import the real ID poll wait.
 use crate::gate_child_container_id_file::GateChildRealWait;
+/// Import the bounded ID announcement.
+use crate::gate_child_container_id_file::announce_container_id;
 /// Import the verification refusal type.
 use crate::gate_child_error::NativeVerificationError;
 /// Import the memory measurement hook.
@@ -265,7 +265,7 @@ fn combine_failures(
 /// async function runGateContainer(request): Promise<CommandOutcome>
 /// ```
 pub async fn run_gate_container(
-    request: GateChildRunContainerRequest<'_>,
+    request: GateChildRunContainerRequest<'_>
 ) -> Result<GateChildProcessOutcome, NativeVerificationError> {
     let GateChildRunContainerRequest {
         cid_file,
@@ -326,13 +326,14 @@ pub async fn run_gate_container(
     .await;
     if let Err(error) = announce_result {
         let removal = remove_gate_container(cid_file, environment).await;
-        let _client: Result<Result<GateChildProcessOutcome, GateChildBoundedError>, tokio::task::JoinError> =
-            task.await;
+        let _client: Result<
+            Result<GateChildProcessOutcome, GateChildBoundedError>,
+            tokio::task::JoinError,
+        > = task.await;
         if let Some(watch) = watched {
             let _stopped: std::io::Result<()> = watch.stop();
         }
-        let failure: Option<NativeVerificationError> =
-            combine_failures(Some(error), removal.err());
+        let failure: Option<NativeVerificationError> = combine_failures(Some(error), removal.err());
         return match failure {
             Some(found) => Err(found),
             None => Err(NativeVerificationError::new("announcement failed")),
@@ -361,25 +362,28 @@ pub async fn run_gate_container(
         }
     }
     let removal_result = remove_gate_container(cid_file, environment).await;
-    let (primary, outcome): (Option<NativeVerificationError>, Option<GateChildProcessOutcome>) =
-        match (client_result, memory_error) {
-            (Ok(found), None) => (None, Some(found)),
-            (Ok(_found), Some(error)) => (Some(error), None),
-            (Err(error), None) => (Some(error), None),
-            (Err(first), Some(second)) => (
-                Some(NativeVerificationError::new(format!(
-                    "{first}; memory watch failed: {second}"
-                ))),
-                None,
-            ),
-        };
-    let combined: Option<NativeVerificationError> =
-        combine_failures(primary, removal_result.err());
+    let (primary, outcome): (
+        Option<NativeVerificationError>,
+        Option<GateChildProcessOutcome>,
+    ) = match (client_result, memory_error) {
+        (Ok(found), None) => (None, Some(found)),
+        (Ok(_found), Some(error)) => (Some(error), None),
+        (Err(error), None) => (Some(error), None),
+        (Err(first), Some(second)) => (
+            Some(NativeVerificationError::new(format!(
+                "{first}; memory watch failed: {second}"
+            ))),
+            None,
+        ),
+    };
+    let combined: Option<NativeVerificationError> = combine_failures(primary, removal_result.err());
     if let Some(error) = combined {
         return Err(error);
     }
     return match outcome {
         Some(found) => Ok(found),
-        None => Err(NativeVerificationError::new("container outcome was consumed")),
+        None => Err(NativeVerificationError::new(
+            "container outcome was consumed",
+        )),
     };
 }

@@ -3,30 +3,6 @@
 //! Why:
 //!  Both runners compare status and output against the same captured expectations.
 
-/// Import the sorted map keyed by unit name.
-use std::collections::BTreeMap;
-/// Import the directory calls the binary runner needs.
-use std::fs;
-/// Import the writer of a program that only exits,
-/// which stands in for `systemctl` first on `PATH`.
-use git_policy_cli_container_tests::stand_in_program_that_only_exits::write_a_program_that_only_exits;
-/// Import the borrowed and owned path types.
-use std::path::{
-    Path,
-    PathBuf,
-};
-/// Import the child process builder for the real binary check.
-use std::process::Command;
-/// Import the shared unit state record the inspector returns.
-use git_policy_cli_container_tests::gate_verdict_unit_running::UnitState;
-/// Import the planted-evidence refusal type.
-use git_policy_cli_mutation::planted_evidence_error::PlantedEvidenceError;
-/// Import the reusable reconcile operation under test.
-use git_policy_cli_mutation::planted_reports_command_reconcile::reconcile_planted_controls_into;
-/// Import parsed JSON values.
-use serde_json::Value;
-/// Import the disposable directory builder.
-use tempfile::TempDir;
 /// Import the fixture tree and inspector helpers.
 use crate::planted_reports_command_fixture::{
     inspect_states,
@@ -35,6 +11,30 @@ use crate::planted_reports_command_fixture::{
     restore_permissions,
     scratch,
 };
+/// Import the shared unit state record the inspector returns.
+use git_policy_cli_container_tests::gate_verdict_unit_running::UnitState;
+/// Import the writer of a program that only exits,
+/// which stands in for `systemctl` first on `PATH`.
+use git_policy_cli_container_tests::stand_in_program_that_only_exits::write_a_program_that_only_exits;
+/// Import the planted-evidence refusal type.
+use git_policy_cli_mutation::planted_evidence_error::PlantedEvidenceError;
+/// Import the reusable reconcile operation under test.
+use git_policy_cli_mutation::planted_reports_command_reconcile::reconcile_planted_controls_into;
+/// Import parsed JSON values.
+use serde_json::Value;
+/// Import the sorted map keyed by unit name.
+use std::collections::BTreeMap;
+/// Import the directory calls the binary runner needs.
+use std::fs;
+/// Import the borrowed and owned path types.
+use std::path::{
+    Path,
+    PathBuf,
+};
+/// Import the child process builder for the real binary check.
+use std::process::Command;
+/// Import the disposable directory builder.
+use tempfile::TempDir;
 
 /// What:
 ///  `ObservedCase` holds the normalized status and text one run produced.

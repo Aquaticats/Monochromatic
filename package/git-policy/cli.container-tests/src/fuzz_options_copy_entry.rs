@@ -79,13 +79,18 @@ impl CopyProblem {
         // return `${problem.message}: '${path}'`;
         // ```
         match self {
-            CopyProblem::MissingSource { path } => {
+            CopyProblem::MissingSource {
+                path,
+            } => {
                 return format!(
                     "ENOENT: no such file or directory, lstat '{}'",
                     crate::fuzz_options_paths::path_text(path)
                 );
             }
-            CopyProblem::Io { path, message } => {
+            CopyProblem::Io {
+                path,
+                message,
+            } => {
                 return format!(
                     "{message}: '{}'",
                     crate::fuzz_options_paths::path_text(path)

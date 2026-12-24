@@ -64,7 +64,8 @@ fn object_of(pairs: Vec<(&str, Value)>) -> Value {
 // The JSON value of the lifted library reading operation.
 fn lifted_reading_value(
     context: &ReadingContext
-) -> Result<Value, git_policy_cli_container_tests::split_placement_inputs::SplitPlacementInputsError> {
+) -> Result<Value, git_policy_cli_container_tests::split_placement_inputs::SplitPlacementInputsError>
+{
     // Every lifted library's sources.
     let libraries = read_lifted_library_sources(context)?;
     // The files the filter answers for those libraries.
@@ -80,11 +81,7 @@ fn lifted_reading_value(
         let mut texts: Vec<Value> = Vec::new();
         for source in &one.sources {
             let source_text: String = path_text(source);
-            let text: String = one
-                .texts
-                .get(source)
-                .cloned()
-                .unwrap_or_default();
+            let text: String = one.texts.get(source).cloned().unwrap_or_default();
             source_paths.push(source_text.clone());
             texts.push(Value::Array(vec![
                 Value::String(source_text),
@@ -93,7 +90,10 @@ fn lifted_reading_value(
         }
         library_values.push(object_of(vec![
             ("library", Value::String(one.library.clone())),
-            ("packageFolder", Value::String(path_text(&one.package_folder))),
+            (
+                "packageFolder",
+                Value::String(path_text(&one.package_folder)),
+            ),
             ("sourceFolder", Value::String(path_text(&one.source_folder))),
             ("files", string_list(&file_paths)),
             ("sources", string_list(&source_paths)),
@@ -145,8 +145,8 @@ fn run_operation(
         "roundSix" => {
             return match round_six(&context, &sources) {
                 Ok(reading) => {
-                    let value: Value = serde_json::to_value(&reading)
-                        .expect("round reading serializes as JSON");
+                    let value: Value =
+                        serde_json::to_value(&reading).expect("round reading serializes as JSON");
                     success_envelope(value, root_text.as_str())
                 }
                 Err(error) => error_envelope(&error, root_text.as_str()),
@@ -155,8 +155,8 @@ fn run_operation(
         "roundTwelve" => {
             return match round_twelve(&context, &sources) {
                 Ok(reading) => {
-                    let value: Value = serde_json::to_value(&reading)
-                        .expect("round reading serializes as JSON");
+                    let value: Value =
+                        serde_json::to_value(&reading).expect("round reading serializes as JSON");
                     success_envelope(value, root_text.as_str())
                 }
                 Err(error) => error_envelope(&error, root_text.as_str()),
@@ -181,8 +181,10 @@ pub fn run_case(case_name: &str) {
         .as_str()
         .expect("case operation is text");
     let actual: Value = run_operation(operation, root.as_path());
-    let normalized: Value =
-        super::split_library_source_rounds_normalization::normalize_root_value(&actual, root.to_string_lossy().as_ref());
+    let normalized: Value = super::split_library_source_rounds_normalization::normalize_root_value(
+        &actual,
+        root.to_string_lossy().as_ref(),
+    );
     compare_envelope(normalized, &case_json["expected"], case_name);
     drop(temporary);
 }

@@ -1,7 +1,19 @@
 //! The inert recorded command host for fixture replay.
 
+/// Import recorded answer readers.
+use crate::planted_controls_command_fixture::{
+    recorded_status,
+    recorded_stream,
+};
+/// Import the inert guard host.
+use crate::planted_controls_command_guard_host::TestGuardHost;
 /// Import the shared captured command outcome.
 use git_policy_cli_container_tests::base_image_command_process::CommandOutcome;
+/// Import the command host seam and context trait.
+use git_policy_cli_mutation::planted_controls_command_host::{
+    PlantedControlsCommandHost,
+    PlantedControlsContext,
+};
 /// Import the shared planted-control setting.
 use git_policy_cli_mutation::planted_evidence_ensure::PlantedControlSetting;
 /// Import the planted-evidence refusal type.
@@ -9,13 +21,10 @@ use git_policy_cli_mutation::planted_evidence_error::PlantedEvidenceError;
 /// Import one control record and the full table.
 use git_policy_cli_mutation::planted_evidence_record::PlantedControl;
 use git_policy_cli_mutation::planted_guards_controls::planted_controls;
-/// Import the command host seam and context trait.
-use git_policy_cli_mutation::planted_controls_command_host::{
-    PlantedControlsCommandHost,
-    PlantedControlsContext,
-};
 /// Import the serial control table runner.
 use git_policy_cli_mutation::planted_guards_run_controls::run_planted_controls;
+/// Import JSON values for the recorded scenario.
+use serde_json::Value;
 /// Import sorted maps for container indexes and call records.
 use std::collections::BTreeMap;
 /// Import stream writing for console lines.
@@ -25,20 +34,11 @@ use std::path::{
     Path,
     PathBuf,
 };
-/// Import JSON values for the recorded scenario.
-use serde_json::Value;
 /// Import the disposable directory builder and guard.
 use tempfile::{
     Builder,
     TempDir,
 };
-/// Import recorded answer readers.
-use crate::planted_controls_command_fixture::{
-    recorded_status,
-    recorded_stream,
-};
-/// Import the inert guard host.
-use crate::planted_controls_command_guard_host::TestGuardHost;
 
 /// A disposable test context whose drop removes its directory.
 struct TestContext {

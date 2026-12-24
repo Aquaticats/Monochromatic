@@ -329,7 +329,9 @@ pub fn profile_of_words(words: &[String]) -> Result<Profile, FreshBuildError> {
     // `for` visits every word in command-line order and refuses the first unknown one.
     for word in words {
         if word != "--release" {
-            return Err(FreshBuildError::UnknownProfileWord { word: word.clone() });
+            return Err(FreshBuildError::UnknownProfileWord {
+                word: word.clone(),
+            });
         }
         profile = Profile::Release;
     }

@@ -7,6 +7,19 @@ use crate::the_background_commit_helper::sweeping_up_after_the_services_of_remov
 use crate::the_background_commit_helper::sweeping_up_after_the_services_of_removed_worktrees::service_files_of_a_stopped_instance_journal_entries::kept_entry_of;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_files_of_a_stopped_instance_note_beside_socket::TAG;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_journal_folder_of_an_instance::journal_of;
+/// What:
+///  Import the removal that takes only what was listed.
+/// Why:
+///   A service that writes while the journal goes loses nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { listedIn, removeWhatWasListed } from './service_journal_removal_of_what_was_judged';
+/// ```
+use crate::the_background_commit_helper::sweeping_up_after_the_services_of_removed_worktrees::service_journal_removal_of_what_was_judged::{
+    listed_in,
+    remove_what_was_listed,
+};
 use std::path::{
     Path,
     PathBuf,
@@ -70,6 +83,23 @@ pub fn work_a_person_may_want(
 }
 
 /// What:
+///  The answer for a journal whose service was already proven gone:
+///  it is still unused.
+///  `&()` is a borrow of the empty value,
+///  as `undefined`.
+/// Why:
+///   The removal asks its caller this,
+///  and this caller has nothing further to look at.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const alwaysUnused = (): boolean => true;
+/// ```
+fn always_unused(_nothing: &()) -> bool {
+    return true;
+}
+
+/// What:
 ///  Removes the service journal of an instance whose units were stopped,
 ///  when every entry in it is the record of a batch that landed that no client can still read,
 ///  given that the service which writes it is gone,
@@ -104,11 +134,37 @@ pub fn remove_journal_of_a_stopped_instance(
             reason: String::from("the service that writes it may still be running"),
         }));
     }
+    // The list is taken before the judgment, so a record written after it is never removed.
+    let listed = listed_in(journal.as_path());
     return Some(match kept_entry_of(journal.as_path(), &ClaimTime::read()) {
         Ok(None) => {
-            if let Err(error) = std::fs::remove_dir_all(journal.as_path())
-                && error.kind() != std::io::ErrorKind::NotFound
-            {
+            // What: A journal that is not there is already removed; otherwise what was listed goes, and nothing else.
+            // Why:  A service that arrived keeps its record and its folder.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const removed = !existsSync(journal) || removeWhatWasListed(journal, listed, undefined, () => true);
+            // ```
+            let removed: Result<bool, String> = match journal.exists() {
+                true => match listed {
+                    Ok(entries) => remove_what_was_listed(
+                        journal.as_path(),
+                        entries.as_slice(),
+                        &(),
+                        always_unused,
+                    ),
+                    Err(reason) => Err(reason),
+                },
+                false => Ok(true),
+            };
+            let failure: Option<String> = match removed {
+                Ok(true) => None,
+                Ok(false) => Some(String::from(
+                    "something was written into it while it was removed",
+                )),
+                Err(error) => Some(error),
+            };
+            if let Some(error) = failure {
                 warn(TAG, format!("the journal of {instance} could not be removed ({error}), so it is left at {}", journal.display()).as_str());
                 JournalAfterStop::StillRead(KeptJournal {
                     journal,

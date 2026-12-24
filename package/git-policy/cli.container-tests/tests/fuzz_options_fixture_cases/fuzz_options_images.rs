@@ -151,10 +151,8 @@ fn image_tag_cases_match_captured_names() {
         // ```ts
         // const environmentValue = testCase.input.environmentValue;
         // ```
-        let environment_value: Option<String> = option_value(field(
-            field(case, "input"),
-            "environmentValue",
-        ));
+        let environment_value: Option<String> =
+            option_value(field(field(case, "input"), "environmentValue"));
         // What: `images` is the selected pair of image names.
         // Why:  Both tags come from the same environment value.
         //
@@ -198,19 +196,13 @@ fn constants_and_limits_match_captured_values() {
         u64::from(MAX_INPUT_BYTES),
         integer(field(constants, "maxInputBytes"))
     );
-    assert_eq!(
-        BUILD_MEMORY,
-        string(field(constants, "buildMemory"))
-    );
+    assert_eq!(BUILD_MEMORY, string(field(constants, "buildMemory")));
     assert_eq!(
         container_limits_value(&build_container_limits()),
         *field(constants, "buildContainerLimits")
     );
     let no_weight: Vec<String> = Vec::<String>::new();
-    assert_eq!(
-        limits(&no_weight),
-        strings(field(constants, "limitsOff"))
-    );
+    assert_eq!(limits(&no_weight), strings(field(constants, "limitsOff")));
     assert_eq!(
         build_limits(&no_weight),
         strings(field(constants, "buildLimitsOff"))

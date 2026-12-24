@@ -14,14 +14,14 @@
 /// ```
 use std::path::Path;
 
-/// Import the production machine operations.
-use crate::remote_verdict_production_machine::SystemMachineOperations;
 /// Import the trait and the thread that builds.
 use crate::remote_ready_program_thread::{
     RunningProgramBuild,
     StartsProgramBuild,
     start_the_program_build_here,
 };
+/// Import the production machine operations.
+use crate::remote_verdict_production_machine::SystemMachineOperations;
 
 /// The real build,
 /// on this computer.

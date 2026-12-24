@@ -156,8 +156,8 @@ impl DriverOutput for RecordingDriverOutput {
 /// JSON.parse(readFileSync(join(import.meta.dirname, '..', 'fixtures', 'guest-managed-lock', 'cli_cases.json'), 'utf8'));
 /// ```
 pub fn fixture_document() -> Value {
-    let path: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("fixtures/guest-managed-lock/cli_cases.json");
+    let path: PathBuf =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/guest-managed-lock/cli_cases.json");
     let text: String = fs::read_to_string(path.as_path()).expect("fixture document is readable");
     return serde_json::from_str(text.as_str()).expect("fixture document is JSON");
 }
@@ -196,11 +196,8 @@ pub fn make_fake_package_root(fake_repo_root: &Path) -> PathBuf {
                 fs::create_dir_all(parent).expect("snapshot parent is created");
             }
             fs::write(entry_path.as_path(), "source\n").expect("snapshot placeholder is written");
-            fs::set_permissions(
-                entry_path.as_path(),
-                fs::Permissions::from_mode(0o644),
-            )
-            .expect("snapshot placeholder mode is set");
+            fs::set_permissions(entry_path.as_path(), fs::Permissions::from_mode(0o644))
+                .expect("snapshot placeholder mode is set");
         }
     }
     return package_root;
@@ -258,9 +255,7 @@ pub fn driver_environment(
 /// ```ts
 /// Object.entries(env);
 /// ```
-pub fn environment_pairs(
-    variables: &BTreeMap<String, String>,
-) -> Vec<(String, String)> {
+pub fn environment_pairs(variables: &BTreeMap<String, String>) -> Vec<(String, String)> {
     let mut pairs: Vec<(String, String)> = Vec::new();
     for (name, value) in variables {
         pairs.push((name.clone(), value.clone()));
@@ -305,10 +300,7 @@ pub fn file_record(
     real_worktree_root: &Path,
 ) -> Value {
     let mut record: Map<String, Value> = Map::new();
-    record.insert(
-        String::from("path"),
-        Value::String(display_path.to_owned()),
-    );
+    record.insert(String::from("path"), Value::String(display_path.to_owned()));
     let metadata = match fs::symlink_metadata(absolute_path) {
         Ok(found) => found,
         Err(_missing) => {
@@ -332,14 +324,12 @@ pub fn file_record(
     let content: String = fs::read_to_string(absolute_path).unwrap_or_default();
     record.insert(
         String::from("content"),
-        Value::String(
-            crate::check_guest_git_lock_test_support::normalize_text(
-                content.as_str(),
-                case_dir,
-                fake_repo_root,
-                real_worktree_root,
-            ),
-        ),
+        Value::String(crate::check_guest_git_lock_test_support::normalize_text(
+            content.as_str(),
+            case_dir,
+            fake_repo_root,
+            real_worktree_root,
+        )),
     );
     return Value::Object(record);
 }

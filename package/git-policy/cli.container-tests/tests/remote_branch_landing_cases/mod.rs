@@ -15,13 +15,20 @@ use git_policy_cli_container_tests::remote_branch_commands::{
 };
 use git_policy_cli_container_tests::remote_branch_error::RemoteBranchError;
 use git_policy_cli_container_tests::remote_branch_landing::{
-    landing_command_words_of, landing_log_path_of, run_landing_calls,
+    landing_command_words_of,
+    landing_log_path_of,
+    run_landing_calls,
 };
 use serde_json::Value;
 use std::fs;
 use support::remote_branch_scripted_commands::ScriptedCommands;
 use support::{
-    fixture_cases, normalize_value, object_of, scratch_root, strings_of, value_of_strings,
+    fixture_cases,
+    normalize_value,
+    object_of,
+    scratch_root,
+    strings_of,
+    value_of_strings,
 };
 
 fn error_object(error: &RemoteBranchError) -> Value {
@@ -40,7 +47,10 @@ fn landing_started_of(commands: &ScriptedCommands) -> Value {
             .map(|request| {
                 return object_of(vec![
                     ("program", Value::String(request.program.clone())),
-                    ("args", value_of_strings(support::recorded_landing_words(request).as_slice())),
+                    (
+                        "args",
+                        value_of_strings(support::recorded_landing_words(request).as_slice()),
+                    ),
                     ("cwd", Value::String(request.cwd.clone())),
                 ]);
             })
@@ -69,7 +79,8 @@ fn landing_cases_match_the_captured_corpus() {
                 };
                 let folder = temp.path().join(folder_name);
                 if folder_name == "landing-bin" || folder_name == "landing-src" {
-                    let bin: std::path::PathBuf = folder.join("package/pi-shared/subagent-driver/bin");
+                    let bin: std::path::PathBuf =
+                        folder.join("package/pi-shared/subagent-driver/bin");
                     fs::create_dir_all(bin.as_path()).expect("bin candidate folder");
                     fs::write(
                         bin.join("land-a-finished-branch-onto-main-one-at-a-time.ts"),
@@ -78,7 +89,8 @@ fn landing_cases_match_the_captured_corpus() {
                     .expect("bin candidate");
                 }
                 if folder_name == "landing-src" {
-                    let src: std::path::PathBuf = folder.join("package/pi-shared/subagent-driver/src");
+                    let src: std::path::PathBuf =
+                        folder.join("package/pi-shared/subagent-driver/src");
                     fs::create_dir_all(src.as_path()).expect("src candidate folder");
                     fs::write(
                         src.join("land-a-finished-branch-onto-main-one-at-a-time.ts"),
@@ -96,7 +108,9 @@ fn landing_cases_match_the_captured_corpus() {
             }
             "landingLogPathOf" => {
                 let actual: String = landing_log_path_of(
-                    input["landSettingsPath"].as_str().expect("landSettingsPath"),
+                    input["landSettingsPath"]
+                        .as_str()
+                        .expect("landSettingsPath"),
                 );
                 assert_eq!(Value::String(actual), *expected, "{id}");
             }
@@ -105,8 +119,7 @@ fn landing_cases_match_the_captured_corpus() {
                 let folder = temp.path().join(format!("land-{suffix}"));
                 fs::create_dir_all(folder.as_path()).expect("landing folder");
                 let folder_text: String = folder.to_string_lossy().into_owned();
-                let commands = ScriptedCommands::new()
-                    .with_landing_answers(&input["answers"]);
+                let commands = ScriptedCommands::new().with_landing_answers(&input["answers"]);
                 let entries: Vec<String> = strings_of(&input["landEntries"]);
                 let landing_command: Vec<String> = strings_of(&input["landingCommand"]);
                 let printed: std::cell::RefCell<Vec<String>> = std::cell::RefCell::new(Vec::new());
@@ -135,7 +148,10 @@ fn landing_cases_match_the_captured_corpus() {
                             .map(|entry| {
                                 let log_path = folder.join(entry.replace(".json", ".log"));
                                 let text: Value = if log_path.exists() {
-                                    Value::String(fs::read_to_string(log_path.as_path()).expect("landing log"))
+                                    Value::String(
+                                        fs::read_to_string(log_path.as_path())
+                                            .expect("landing log"),
+                                    )
                                 } else {
                                     Value::Null
                                 };
@@ -147,7 +163,15 @@ fn landing_cases_match_the_captured_corpus() {
                             .collect();
                         object_of(vec![
                             ("ok", Value::Bool(true)),
-                            ("statuses", Value::Array(statuses.iter().map(|value| return Value::from(*value)).collect())),
+                            (
+                                "statuses",
+                                Value::Array(
+                                    statuses
+                                        .iter()
+                                        .map(|value| return Value::from(*value))
+                                        .collect(),
+                                ),
+                            ),
                             ("started", started),
                             ("printed", printed_value),
                             ("logs", Value::Array(logs)),
@@ -194,14 +218,21 @@ fn the_real_landing_command_reads_the_settings_file_it_is_handed() {
         .expect("the landing command starts");
     let said: String = format!("{}{}", outcome.stdout, outcome.stderr);
     assert_eq!(outcome.status, 1, "{said}");
-    assert!(said.contains("the settings file's find is required"), "{said}");
+    assert!(
+        said.contains("the settings file's find is required"),
+        "{said}"
+    );
 }
 
 /// A settings file that is not there is named before any command starts.
 #[test]
 fn a_missing_landing_settings_file_is_named() {
     let temp = scratch_root("landing-missing-settings");
-    let settings: String = temp.path().join("absent.json").to_string_lossy().into_owned();
+    let settings: String = temp
+        .path()
+        .join("absent.json")
+        .to_string_lossy()
+        .into_owned();
     let request = LandingCommandRequest {
         program: String::from("a-program-that-must-not-start"),
         args: Vec::new(),
@@ -212,5 +243,9 @@ fn a_missing_landing_settings_file_is_named() {
     let error: RemoteBranchError = PlainRemoteBranchCommands::new()
         .landing(&request)
         .expect_err("a missing settings file is refused");
-    assert!(error.message().contains(settings.as_str()), "{}", error.message());
+    assert!(
+        error.message().contains(settings.as_str()),
+        "{}",
+        error.message()
+    );
 }

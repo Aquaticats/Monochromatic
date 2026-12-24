@@ -7,10 +7,10 @@ use crate::source_move_sweep_support_pure_data::decided_of;
 use crate::source_move_sweep_support_pure_data::group_of;
 use crate::source_move_sweep_support_pure_data::number_value;
 use crate::source_move_sweep_support_pure_data::object_of;
+use crate::source_move_sweep_support_pure_data::options_value;
 use crate::source_move_sweep_support_pure_data::placement_data_of;
 use crate::source_move_sweep_support_pure_data::string_array;
 use crate::source_move_sweep_support_pure_data::strings_of;
-use crate::source_move_sweep_support_pure_data::options_value;
 use crate::source_move_sweep_support_pure_data::uses_of;
 use git_policy_cli_container_tests::source_move_sweep_failure::SweepFailure;
 use git_policy_cli_container_tests::source_move_sweep_failure::refusal_of;
@@ -56,8 +56,7 @@ fn actual_of(case: &Value) -> Value {
                 .get("sourceRoot")
                 .and_then(Value::as_str)
                 .unwrap_or("");
-            let uses = folder_uses(temp.path(), source_root, &folders)
-                .expect("folder uses reads");
+            let uses = folder_uses(temp.path(), source_root, &folders).expect("folder uses reads");
             let mut pairs: Vec<Value> = Vec::new();
             for (folder, used) in &uses {
                 pairs.push(Value::Array(vec![
@@ -73,11 +72,7 @@ fn actual_of(case: &Value) -> Value {
                 strings_of(input.get("sourceFolders").unwrap_or(&Value::Null));
             let target_folders: Vec<String> =
                 strings_of(input.get("targetFolders").unwrap_or(&Value::Null));
-            return string_array(&folders_placed(
-                &folders,
-                &source_folders,
-                &target_folders,
-            ));
+            return string_array(&folders_placed(&folders, &source_folders, &target_folders));
         }
         "foldersNamed" => {
             let queued: Vec<String> = strings_of(input.get("queued").unwrap_or(&Value::Null));
@@ -92,8 +87,7 @@ fn actual_of(case: &Value) -> Value {
         }
         "resolvedSourceFolders" => {
             let keys: Vec<String> = strings_of(input.get("keys").unwrap_or(&Value::Null));
-            let standing: Vec<String> =
-                strings_of(input.get("standing").unwrap_or(&Value::Null));
+            let standing: Vec<String> = strings_of(input.get("standing").unwrap_or(&Value::Null));
             let resolved = resolved_source_folders(&keys, &standing);
             return object_of(vec![
                 ("folders", string_array(&resolved.folders)),
@@ -149,15 +143,15 @@ fn actual_of(case: &Value) -> Value {
                 .get("sourceRoot")
                 .and_then(Value::as_str)
                 .unwrap_or("");
-            let folders = folders_that_hold_rust(temp.path(), source_root)
-                .expect("Rust folders read");
+            let folders =
+                folders_that_hold_rust(temp.path(), source_root).expect("Rust folders read");
             return string_array(&folders);
         }
         "alreadyAtItsTarget" => {
             let temp = materialize_named_tree("target");
             let answer = parse_placement_answer(input.get("answer").unwrap_or(&Value::Null));
-            let at_target = already_at_its_target(temp.path(), &answer)
-                .expect("already-at-target reads");
+            let at_target =
+                already_at_its_target(temp.path(), &answer).expect("already-at-target reads");
             Value::Bool(at_target)
         }
         "namedFolders" => {
@@ -192,15 +186,10 @@ fn actual_of(case: &Value) -> Value {
             return string_array(&target_folders_of(&data, source_root));
         }
         "refusalOf" => {
-            let error_kind: &str = input
-                .get("errorKind")
-                .and_then(Value::as_str)
-                .unwrap_or("");
+            let error_kind: &str = input.get("errorKind").and_then(Value::as_str).unwrap_or("");
             let failure: SweepFailure = match error_kind {
                 "refusal-move" => SweepFailure::Refusal("move refused".to_string()),
-                "refusal-placement-data" => {
-                    SweepFailure::PlacementData("data refused".to_string())
-                }
+                "refusal-placement-data" => SweepFailure::PlacementData("data refused".to_string()),
                 _other => SweepFailure::Other("other error".to_string()),
             };
             return match refusal_of(&failure) {
@@ -264,8 +253,8 @@ pub fn assert_pure_case(case: &Value) {
 }
 
 pub fn run_pure_named(name: &str) {
-    let cases_path = crate::source_move_sweep_support_fixture::fixture_root()
-        .join("cases/pure-cases.json");
+    let cases_path =
+        crate::source_move_sweep_support_fixture::fixture_root().join("cases/pure-cases.json");
     let corpus: Value = read_json(&cases_path);
     let cases: &Vec<Value> = corpus
         .get("cases")

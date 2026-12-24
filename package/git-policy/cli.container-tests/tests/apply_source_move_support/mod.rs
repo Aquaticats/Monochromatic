@@ -7,10 +7,10 @@
 
 /// Fixture loading and materialization helpers.
 mod apply_source_move_fixture;
-/// Tree snapshots and root normalization helpers.
-mod apply_source_move_snapshot;
 /// Captured case execution and comparison.
 mod apply_source_move_replay;
+/// Tree snapshots and root normalization helpers.
+mod apply_source_move_snapshot;
 
 /// Replay one captured apply-source-move command case by name.
 ///

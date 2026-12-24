@@ -40,7 +40,7 @@ fn reading_value(case_name: &str) -> Value {
 /// and names that file.
 #[test]
 fn round_two_does_not_read_done_when_a_lifted_package_holds_a_file_over_the_code_line_budget_and_names_that_file()
-{
+ {
     let reading: Value = reading_value("round-two-over-budget");
     assert_eq!(reading["done"], Value::Bool(false));
     assert!(reading.get("toolFailure").is_none(), "no tool failure");
@@ -53,7 +53,7 @@ fn round_two_does_not_read_done_when_a_lifted_package_holds_a_file_over_the_code
 /// reads done with a count over both folders when the lifted package holds no file over the budget.
 #[test]
 fn round_two_reads_done_with_a_count_over_both_folders_when_the_lifted_package_holds_no_file_over_the_budget()
-{
+ {
     let reading: Value = reading_value(
         "reads-done-with-a-count-over-both-folders-when-the-lifted-package-holds-no-file-over-the-budget",
     );
@@ -68,7 +68,7 @@ fn round_two_reads_done_with_a_count_over_both_folders_when_the_lifted_package_h
 /// and counts the crate alone.
 #[test]
 fn round_two_reads_a_package_whose_manifest_declares_no_package_as_not_there_and_counts_the_crate_alone()
-{
+ {
     let reading: Value = reading_value(
         "reads-a-package-whose-manifest-declares-no-package-as-not-there-and-counts-the-crate-alone",
     );
@@ -83,7 +83,7 @@ fn round_two_reads_a_package_whose_manifest_declares_no_package_as_not_there_and
 /// and names the folders it was handed.
 #[test]
 fn round_two_keeps_the_tool_failure_of_a_linter_that_exited_2_writing_nothing_and_names_the_folders_it_was_handed()
-{
+ {
     let reading: Value = reading_value(
         "keeps-the-tool-failure-of-a-linter-that-exited-2-writing-nothing-and-names-the-folders-it-was-handed",
     );
@@ -103,7 +103,7 @@ fn round_two_keeps_the_tool_failure_of_a_linter_that_exited_2_writing_nothing_an
 /// which is the shape this repository has.
 #[test]
 fn round_2_reads_the_linter_answering_with_a_processing_failure_which_is_the_shape_this_repository_has()
-{
+ {
     let reading: Value = reading_value(
         "round-2-reads-the-linter-answering-with-a-processing-failure-which-is-the-shape-this-repository-has",
     );
@@ -131,7 +131,7 @@ fn round_2_does_not_read_done_when_the_linter_exits_2_with_nothing_on_its_output
 /// and never that no file is over the budget.
 #[test]
 fn round_2_says_the_count_is_unknown_when_the_linter_itself_failed_and_never_that_no_file_is_over_the_budget()
-{
+ {
     let reading: Value = reading_value(
         "round-2-says-the-count-is-unknown-when-the-linter-itself-failed-and-never-that-no-file-is-over-the-budget",
     );
@@ -145,7 +145,7 @@ fn round_2_says_the_count_is_unknown_when_the_linter_itself_failed_and_never_tha
 /// round 4 reads done when only the trait is renamed and the parameter the action is handed by stands.
 #[test]
 fn round_4_reads_done_when_only_the_trait_is_renamed_and_the_parameter_the_action_is_handed_by_stands()
-{
+ {
     let reading: Value = reading_value("round-four-trait-renamed");
     assert_eq!(reading["done"], Value::Bool(true));
     let reason: &str = reading["reason"].as_str().expect("reason is text");
@@ -156,7 +156,7 @@ fn round_4_reads_done_when_only_the_trait_is_renamed_and_the_parameter_the_actio
 /// round 4 reads done when only the parameter is renamed and the trait the action is built as stands.
 #[test]
 fn round_4_reads_done_when_only_the_parameter_is_renamed_and_the_trait_the_action_is_built_as_stands()
-{
+ {
     let reading: Value = reading_value("round-four-parameter-renamed");
     assert_eq!(reading["done"], Value::Bool(true));
     let reason: &str = reading["reason"].as_str().expect("reason is text");
@@ -248,7 +248,9 @@ fn round_two_missing_program_is_a_native_verification_error() {
         outcome["error"]["name"],
         Value::from("NativeVerificationError")
     );
-    let message: &str = outcome["error"]["message"].as_str().expect("message is text");
+    let message: &str = outcome["error"]["message"]
+        .as_str()
+        .expect("message is text");
     assert!(message.contains("could not start or its output could not be read"));
 }
 

@@ -13,14 +13,14 @@
 //! // refuseUncommittedPaths, unstagePaths, commitMove
 //! ```
 
-/// Import the shared Git boundary and backend trait.
-use crate::source_move_apply_git_command::GitBackend;
-/// Import the shared failure type.
-use crate::source_move_apply_error::SourceMoveApplyError;
-/// Import the narrow Git context record.
-use crate::source_move_apply_options::GitContext;
 /// Import the crate-relative repository path spelling.
 use crate::source_move_apply_commit_paths::repository_path;
+/// Import the shared failure type.
+use crate::source_move_apply_error::SourceMoveApplyError;
+/// Import the shared Git boundary and backend trait.
+use crate::source_move_apply_git_command::GitBackend;
+/// Import the narrow Git context record.
+use crate::source_move_apply_options::GitContext;
 /// Import serialization for the captured index answer shape.
 use serde::Serialize;
 /// Import the borrowed path type.
@@ -75,7 +75,11 @@ pub fn refuse_uncommitted_paths(
     // ```
     let mut named: Vec<String> = Vec::new();
     for path in paths {
-        named.push(repository_path(crate_root, context.repository_root.as_path(), path.as_str())?);
+        named.push(repository_path(
+            crate_root,
+            context.repository_root.as_path(),
+            path.as_str(),
+        )?);
     }
     // What: The status command words for exactly those paths.
     // Why: The porcelain answer names every changed or untracked written path.
@@ -91,7 +95,8 @@ pub fn refuse_uncommitted_paths(
         "--".to_string(),
     ];
     args.extend(named.iter().cloned());
-    let status: String = crate::source_move_apply_git_command::git(context, args.as_slice(), backend)?;
+    let status: String =
+        crate::source_move_apply_git_command::git(context, args.as_slice(), backend)?;
     if status.is_empty() {
         return Ok(());
     }
@@ -141,7 +146,11 @@ pub fn unstage_paths(
     // ```
     let mut named: Vec<String> = Vec::new();
     for path in written {
-        named.push(repository_path(crate_root, context.repository_root.as_path(), path.as_str())?);
+        named.push(repository_path(
+            crate_root,
+            context.repository_root.as_path(),
+            path.as_str(),
+        )?);
     }
     // What: The words listing paths the starting commit holds under those names.
     // Why: Only paths the commit holds can be reset without Git failing.
@@ -158,10 +167,15 @@ pub fn unstage_paths(
         "--".to_string(),
     ];
     list_args.extend(named);
-    let held: String = match crate::source_move_apply_git_command::git(context, list_args.as_slice(), backend) {
-        Ok(stdout) => stdout,
-        Err(error) => return Ok(GitAnswer::Answer { text: error.message().to_string() }),
-    };
+    let held: String =
+        match crate::source_move_apply_git_command::git(context, list_args.as_slice(), backend) {
+            Ok(stdout) => stdout,
+            Err(error) => {
+                return Ok(GitAnswer::Answer {
+                    text: error.message().to_string(),
+                });
+            }
+        };
     // What: Every non-empty line of the tree answer.
     // Why: A trailing newline does not name a path.
     //
@@ -191,8 +205,12 @@ pub fn unstage_paths(
         "--".to_string(),
     ];
     reset_args.extend(held_paths);
-    if let Err(error) = crate::source_move_apply_git_command::git(context, reset_args.as_slice(), backend) {
-        return Ok(GitAnswer::Answer { text: error.message().to_string() });
+    if let Err(error) =
+        crate::source_move_apply_git_command::git(context, reset_args.as_slice(), backend)
+    {
+        return Ok(GitAnswer::Answer {
+            text: error.message().to_string(),
+        });
     }
     return Ok(GitAnswer::NoAnswer);
 }

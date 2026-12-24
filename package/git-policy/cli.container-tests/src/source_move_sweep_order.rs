@@ -53,8 +53,7 @@ pub fn folder_uses(
     let mut link_names: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for folder in folders {
         // The folder's `uses/` path.
-        let uses_path: std::path::PathBuf =
-            crate_root.join("src").join(folder).join("uses");
+        let uses_path: std::path::PathBuf = crate_root.join("src").join(folder).join("uses");
         // The entries under that path, absent answering none.
         let names: Vec<String> = entries_under(&uses_path)?;
         let _old = link_names.insert(folder.clone(), names);

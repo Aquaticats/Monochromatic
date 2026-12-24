@@ -15,17 +15,35 @@
 //! ```
 
 /// What:
-/// `std::fs` gives plain functions to check a manifest file's metadata and list a directory;
-/// its sibling `std::fs::File` would need manual buffering and closing.
+/// `PlantedEvidenceError` is this crate's typed refusal for evidence inspection,
+/// filesystem and parse failures;
+/// its sibling a plain `String` would lose the error class name.
 /// Why:
-/// the manifest reader checks whether files exist and lists attempt directories with it.
-use std::fs;
+/// the manifest reader answers its refusals in this error type.
+use crate::planted_evidence_error::PlantedEvidenceError;
 /// What:
-/// `Write` is the trait that lets a diagnostic writer take rendered refusal lines;
-/// its sibling a plain return value would make every caller print itself.
+/// `object_of` takes the object out of a parsed JSON value or answers none;
+/// its sibling a downstream match would repeat the same arm at every call.
 /// Why:
-/// the manifest reader writes its refusal detail into the caller's stream.
-use std::io::Write;
+/// the manifest reader needs the object of each parsed record before it reads fields.
+use crate::planted_evidence_manifest_obligations::object_of;
+/// What:
+/// `OBLIGATION_FIELD`,
+/// `PlantedObligation`,
+/// `obligation_identity`,
+/// `obligation_of` and `obligation_of_into`
+/// are the manifest field name,
+/// the typed obligation record and the readers that build and identify one;
+/// their sibling the raw manifest JSON would keep untyped fields.
+/// Why:
+/// this module re-exports the obligation helpers beside its manifest readers and reads the obligation field through them.
+pub use crate::planted_evidence_manifest_obligations::{
+    OBLIGATION_FIELD,
+    PlantedObligation,
+    obligation_identity,
+    obligation_of,
+    obligation_of_into,
+};
 /// What:
 /// `ATTEMPT_PROTOCOL_FILE_NAME`,
 /// `REPORT_DIRECTORY_NAME`,
@@ -70,35 +88,17 @@ use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_json_parse::p
 /// the manifest reader builds attempt and report paths with the captured separator.
 use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_path::join_path;
 /// What:
-/// `PlantedEvidenceError` is this crate's typed refusal for evidence inspection,
-/// filesystem and parse failures;
-/// its sibling a plain `String` would lose the error class name.
+/// `std::fs` gives plain functions to check a manifest file's metadata and list a directory;
+/// its sibling `std::fs::File` would need manual buffering and closing.
 /// Why:
-/// the manifest reader answers its refusals in this error type.
-use crate::planted_evidence_error::PlantedEvidenceError;
+/// the manifest reader checks whether files exist and lists attempt directories with it.
+use std::fs;
 /// What:
-/// `object_of` takes the object out of a parsed JSON value or answers none;
-/// its sibling a downstream match would repeat the same arm at every call.
+/// `Write` is the trait that lets a diagnostic writer take rendered refusal lines;
+/// its sibling a plain return value would make every caller print itself.
 /// Why:
-/// the manifest reader needs the object of each parsed record before it reads fields.
-use crate::planted_evidence_manifest_obligations::object_of;
-/// What:
-/// `OBLIGATION_FIELD`,
-/// `PlantedObligation`,
-/// `obligation_identity`,
-/// `obligation_of` and `obligation_of_into`
-/// are the manifest field name,
-/// the typed obligation record and the readers that build and identify one;
-/// their sibling the raw manifest JSON would keep untyped fields.
-/// Why:
-/// this module re-exports the obligation helpers beside its manifest readers and reads the obligation field through them.
-pub use crate::planted_evidence_manifest_obligations::{
-    OBLIGATION_FIELD,
-    PlantedObligation,
-    obligation_identity,
-    obligation_of,
-    obligation_of_into,
-};
+/// the manifest reader writes its refusal detail into the caller's stream.
+use std::io::Write;
 
 /// Directory below a campaign's evidence directory that holds pass one.
 ///
@@ -381,7 +381,10 @@ pub fn manifested_into(
         Err(error) => {
             let mapped: PlantedEvidenceError = PlantedEvidenceError::from_campaign_record(&error);
             return Ok(Manifested::Invalid {
-                reason: format!("{file} cannot be read as a JSON object ({})", mapped.js_string()),
+                reason: format!(
+                    "{file} cannot be read as a JSON object ({})",
+                    mapped.js_string()
+                ),
             });
         }
     };

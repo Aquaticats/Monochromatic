@@ -766,7 +766,10 @@ fn whole_count_of(text: &str) -> Option<usize> {
     }
     // What: `text.chars().all(...)` checks every character is an ASCII digit.
     // Why:  nextest prints counts as digits and nothing else.
-    if !text.chars().all(|character| return character.is_ascii_digit()) {
+    if !text
+        .chars()
+        .all(|character| return character.is_ascii_digit())
+    {
         // What: `None` says this token is no whole count.
         // Why:  only digits form a count.
         return None;

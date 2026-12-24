@@ -27,7 +27,6 @@ use std::{
     },
 };
 
-
 /// Imports the name this file uses from `crate::lean_run_records`.
 use crate::lean_run_records::is_record_name;
 
@@ -272,13 +271,22 @@ fn tasks_of(package: &Path) -> BTreeMap<String, Task> {
             } else if trimmed.starts_with("args=[") {
                 args = quoted_strings(trimmed["args=[".len()..].trim_end_matches(','));
             } else if trimmed.starts_with("execution_dependencies=[") {
-                depends = quoted_strings(trimmed["execution_dependencies=[".len()..].trim_end_matches(','));
+                depends = quoted_strings(
+                    trimmed["execution_dependencies=[".len()..].trim_end_matches(','),
+                );
             }
         }
         if !name.is_empty() {
             let mut task: Task = Task::default();
-            let executable: String = runnable.trim_start_matches("//").trim_start_matches(':').to_string();
-            task.run = vec![format!("{executable} {}", args.join(" ")).trim().to_string()];
+            let executable: String = runnable
+                .trim_start_matches("//")
+                .trim_start_matches(':')
+                .to_string();
+            task.run = vec![
+                format!("{executable} {}", args.join(" "))
+                    .trim()
+                    .to_string(),
+            ];
             task.depends = depends
                 .into_iter()
                 .filter(|dependency| return dependency.starts_with(':'))
@@ -432,7 +440,8 @@ fn every_producing_program_the_ledger_names_is_there() {
             producer.package
         );
         // A name no task starts would leave the task that writes the records unchecked.
-        let build: String = fs::read_to_string(root.join(producer.package).join("BUILD")).expect("read a BUILD file");
+        let build: String = fs::read_to_string(root.join(producer.package).join("BUILD"))
+            .expect("read a BUILD file");
         assert!(
             build.contains(producer.script),
             "{} names {} of {}, which no task there starts",

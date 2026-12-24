@@ -43,9 +43,15 @@ pub fn with_current_locations(captured_evidence: &Value) -> Value {
         return evidence;
     };
     let captured: Value = serde_json::from_str(CAPTURED_PLANTS).expect("captured plants are JSON");
-    let old_plants: &Vec<Value> = captured["plants"].as_array().expect("captured plants are a list");
+    let old_plants: &Vec<Value> = captured["plants"]
+        .as_array()
+        .expect("captured plants are a list");
     let current = plants();
-    assert_eq!(old_plants.len(), current.len(), "one current plant per captured plant");
+    assert_eq!(
+        old_plants.len(),
+        current.len(),
+        "one current plant per captured plant"
+    );
     for (old, new) in old_plants.iter().zip(&current) {
         assert_eq!(old["name"], new.name);
         let text = |value: &Value| return String::from(value.as_str().expect("captured text"));
@@ -57,7 +63,11 @@ pub fn with_current_locations(captured_evidence: &Value) -> Value {
         assert_eq!(old_edits.len(), new.edits.len(), "{}", new.name);
         for (old_edit, new_edit) in old_edits.iter().zip(new.edits) {
             *results = results.replace(
-                edit_text(text(&old_edit["from"]).as_str(), text(&old_edit["to"]).as_str()).as_str(),
+                edit_text(
+                    text(&old_edit["from"]).as_str(),
+                    text(&old_edit["to"]).as_str(),
+                )
+                .as_str(),
                 edit_text(new_edit.from, new_edit.to).as_str(),
             );
         }

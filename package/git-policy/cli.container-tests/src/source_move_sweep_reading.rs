@@ -33,26 +33,26 @@ use crate::source_move_sweep_folders_visits::{
     folders_placed,
     unnamed_folders,
 };
+/// Import the sweep options.
+use crate::source_move_sweep_options::SweepWords;
 /// Import the uses graph and order reader.
 use crate::source_move_sweep_order::{
     folder_uses,
     folders_bottom_first,
 };
-/// Import the sweep options.
-use crate::source_move_sweep_options::SweepWords;
 /// Import the placement data and decided row readers.
 use crate::source_placement::{
     PlacementData,
     PlacementRow,
 };
+/// Import the group record.
+use crate::source_placement_group_record::TheGroupOfEachTargetFolder;
 /// Import the decided row reader.
 use crate::source_placement_reading_the_decided_rows::read_every_decided_row;
 /// Import the planning data reader.
 use crate::source_placement_reading_the_planning_data::read_placement_data;
 /// Import the standing path folder helper.
 use crate::source_placement_reading_where_a_file_stands::dirname_of;
-/// Import the group record.
-use crate::source_placement_group_record::TheGroupOfEachTargetFolder;
 /// Import sets for unique decided folders.
 use std::collections::{
     BTreeMap,
@@ -110,9 +110,7 @@ pub struct SweepReading {
 /// ```
 pub fn read_the_sweep(
     options: &SweepWords,
-    read_layout: &mut dyn for<'r> FnMut(
-        &LayoutRequest<'r>,
-    ) -> Result<LayoutNames, SweepFailure>,
+    read_layout: &mut dyn for<'r> FnMut(&LayoutRequest<'r>) -> Result<LayoutNames, SweepFailure>,
     stderr: &mut dyn Write,
 ) -> Result<SweepReading, SweepFailure> {
     // The layout read from the manifest and planning data.
@@ -138,15 +136,10 @@ pub fn read_the_sweep(
         group_record_or_nothing(Path::new(&group_path))?;
     // The decided rows under the decided folder.
     let decided: BTreeMap<String, PlacementRow> =
-        read_every_decided_row(Path::new(&options.decided))
-            .map_err(SweepFailure::from)?;
+        read_every_decided_row(Path::new(&options.decided)).map_err(SweepFailure::from)?;
     // Every folder a move may put a file in.
-    let named: Vec<String> = named_folders(
-        &data,
-        group.as_ref(),
-        &layout.source_folder,
-        Some(&decided),
-    );
+    let named: Vec<String> =
+        named_folders(&data, group.as_ref(), &layout.source_folder, Some(&decided));
     if group.is_none() {
         writeln!(
             stderr,
@@ -156,11 +149,9 @@ pub fn read_the_sweep(
         .map_err(|error| return SweepFailure::Other(error.to_string()))?;
     }
     // The folders standing under the source root.
-    let standing: Vec<String> = folders_standing(
-        Path::new(&options.crate_root),
-        &layout.source_folder,
-    )
-    .map_err(|error| return SweepFailure::Other(error.to_string()))?;
+    let standing: Vec<String> =
+        folders_standing(Path::new(&options.crate_root), &layout.source_folder)
+            .map_err(|error| return SweepFailure::Other(error.to_string()))?;
     // The data's folder keys.
     let keys: Vec<String> = data.folder_placement.keys().cloned().collect();
     // The data keys resolved against the tree's standing folders.
@@ -172,8 +163,7 @@ pub fn read_the_sweep(
     }
     let decided_keys: Vec<String> = decided_key_set.into_iter().collect();
     // The folders those decided rows name in this tree.
-    let decided_folders: Vec<String> =
-        resolved_source_folders(&decided_keys, &standing).folders;
+    let decided_folders: Vec<String> = resolved_source_folders(&decided_keys, &standing).folders;
     // The source root folders holding placed Rust files.
     let mut source_folders: Vec<String> = folders_holding_placed_rust(
         Path::new(&options.crate_root),
@@ -183,8 +173,7 @@ pub fn read_the_sweep(
     .map_err(|error| return SweepFailure::Other(error.to_string()))?;
     source_folders.extend(decided_folders);
     // The folders the data places, leaving out bare targets.
-    let queued: Vec<String> =
-        folders_placed(&resolved.folders, &source_folders, &named);
+    let queued: Vec<String> = folders_placed(&resolved.folders, &source_folders, &named);
     // The uses each queued folder has.
     let uses = folder_uses(
         Path::new(&options.crate_root),
@@ -195,10 +184,7 @@ pub fn read_the_sweep(
     // The folders in bottom-first order.
     let ordered: Vec<String> = folders_bottom_first(&queued, &uses);
     // Every named folder the order never visits.
-    let unnamed: Vec<String> = unnamed_folders(
-        &standing,
-        &folders_named(&queued, &named, &[]),
-    );
+    let unnamed: Vec<String> = unnamed_folders(&standing, &folders_named(&queued, &named, &[]));
     return Ok(SweepReading {
         layout,
         ordered,

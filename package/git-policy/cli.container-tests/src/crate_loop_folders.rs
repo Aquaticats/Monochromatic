@@ -59,7 +59,10 @@ const THE_SHELF_MEMBER: &str = "stands_under";
 /// ```ts
 /// folderIdOf({ crate, folder });
 /// ```
-pub fn folder_id_of(crate_name: &str, folder: &str) -> String {
+pub fn folder_id_of(
+    crate_name: &str,
+    folder: &str,
+) -> String {
     if folder.is_empty() {
         return crate_name.to_string();
     }
@@ -92,7 +95,11 @@ pub fn crate_of_folder(folder: &str) -> String {
 /// ```ts
 /// groups.set(key, value);
 /// ```
-fn set_group(groups: &mut Vec<(String, String)>, key: String, value: String) {
+fn set_group(
+    groups: &mut Vec<(String, String)>,
+    key: String,
+    value: String,
+) {
     for (existing, held) in groups.iter_mut() {
         if *existing == key {
             *held = value;
@@ -174,7 +181,10 @@ pub fn groups_in(written: &OrderedJson) -> Vec<(String, String)> {
 /// ```ts
 /// groupOf({ groups, folder });
 /// ```
-pub fn group_of(groups: &[(String, String)], folder: &str) -> Option<String> {
+pub fn group_of(
+    groups: &[(String, String)],
+    folder: &str,
+) -> Option<String> {
     let bare: &str = match folder.find('/') {
         Some(index) => &folder[index + 1..],
         None => folder,

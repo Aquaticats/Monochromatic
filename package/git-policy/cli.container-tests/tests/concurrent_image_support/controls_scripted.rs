@@ -34,6 +34,7 @@ use crate::controls_helpers::{
     locations_of,
     responses_list,
 };
+use crate::fixed_clock::FixedClock;
 use crate::fixture_json::{
     case_by_id,
     load_corpus,
@@ -44,7 +45,6 @@ use crate::fixture_tree::{
     create_case_root,
     materialize_mirror,
 };
-use crate::fixed_clock::FixedClock;
 use crate::scripted_layers::ScriptedConcurrentImageLayers;
 
 #[test]
@@ -122,7 +122,10 @@ fn concurrent_image_scripted_run_action_selects_either_consumer() {
         expected_run_arguments(root, true),
         "run action argument array with Rust consumer"
     );
-    assert!(output.stdout.is_empty(), "run action prints nothing on success");
+    assert!(
+        output.stdout.is_empty(),
+        "run action prints nothing on success"
+    );
     assert!(output.stderr.is_empty());
 }
 
@@ -159,7 +162,14 @@ fn concurrent_image_scripted_base_action_uses_clock_and_derived_base() {
     );
     assert!(result.is_ok(), "scripted base succeeds: {result:?}");
     let expected_stdout: String = text(expected, "stdout").replace("<seconds>", "2");
-    assert_eq!(output.stdout, expected_stdout, "base line rounds 1500 ms to 2 s");
+    assert_eq!(
+        output.stdout, expected_stdout,
+        "base line rounds 1500 ms to 2 s"
+    );
     assert_eq!(output.stderr, "", "base found prints no warning");
-    assert_eq!(layers.commands.borrow().len(), 4, "base runs resolver, pull and two inspects");
+    assert_eq!(
+        layers.commands.borrow().len(),
+        4,
+        "base runs resolver, pull and two inspects"
+    );
 }

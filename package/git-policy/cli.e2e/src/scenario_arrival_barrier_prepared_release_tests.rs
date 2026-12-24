@@ -43,9 +43,13 @@ fn prepared_fixture_metadata_matches_capture() {
         fixture.source.revision,
         "3e909bc1768f735e07e4d451267076a5b4a006cc"
     );
-    assert!(fixture.source.files.iter().any(|file| return file.ends_with(
-        "prepared-commit-barrier-fixture.ts"
-    )));
+    assert!(
+        fixture
+            .source
+            .files
+            .iter()
+            .any(|file| return file.ends_with("prepared-commit-barrier-fixture.ts"))
+    );
     assert!(!fixture.normalization.normalized_fields.is_empty());
     assert!(!fixture.normalization.note.is_empty());
     assert_eq!(

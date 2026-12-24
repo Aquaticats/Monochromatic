@@ -12,6 +12,21 @@
 //! // import { readFile, writeFile } from 'node:fs/promises';
 //! ```
 
+/// Import the shared planted-evidence refusal type.
+///
+/// What:
+///     `PlantedEvidenceError` carries NativeVerificationError,
+///     Node-style IO errors and tooling errors.
+///     Its sibling a plain `String` would lose the error class name and Node code.
+/// Why:
+///     run failures and file refusals compare by name,
+///     code and exact sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class NativeVerificationError extends Error {}
+/// ```
+use crate::planted_evidence_error::PlantedEvidenceError;
 /// Import the shared captured command outcome.
 ///
 /// What:
@@ -56,21 +71,6 @@ use git_policy_cli_container_tests::base_image_command_process::CommandRequest;
 /// import { runCommand } from './native-verification-process.ts';
 /// ```
 use git_policy_cli_container_tests::base_image_command_process::run_command;
-/// Import the shared planted-evidence refusal type.
-///
-/// What:
-///     `PlantedEvidenceError` carries NativeVerificationError,
-///     Node-style IO errors and tooling errors.
-///     Its sibling a plain `String` would lose the error class name and Node code.
-/// Why:
-///     run failures and file refusals compare by name,
-///     code and exact sentence.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class NativeVerificationError extends Error {}
-/// ```
-use crate::planted_evidence_error::PlantedEvidenceError;
 /// Import standard filesystem read and write calls.
 ///
 /// What:
@@ -138,7 +138,10 @@ pub trait PlantedGuardHost {
         allow_failure: bool,
     ) -> Result<CommandOutcome, PlantedEvidenceError>;
     /// Read one file as JavaScript's UTF-8 decoding does.
-    fn read_text(&mut self, path: &Path) -> Result<String, PlantedEvidenceError>;
+    fn read_text(
+        &mut self,
+        path: &Path,
+    ) -> Result<String, PlantedEvidenceError>;
     /// Write one text file,
     /// creating or replacing it.
     fn write_text(
@@ -147,7 +150,10 @@ pub trait PlantedGuardHost {
         text: &str,
     ) -> Result<(), PlantedEvidenceError>;
     /// Emit one console line without its trailing newline.
-    fn log_line(&mut self, line: &str);
+    fn log_line(
+        &mut self,
+        line: &str,
+    );
 }
 
 /// Production host backed by the shared supervisor and the filesystem.
@@ -241,9 +247,9 @@ impl PlantedGuardHost for NativePlantedGuardHost<'_> {
         // ```
         return match run_command(&request) {
             Ok(outcome) => Ok(outcome),
-            Err(error) => Err(PlantedEvidenceError::verification(
-                String::from(error.message()),
-            )),
+            Err(error) => Err(PlantedEvidenceError::verification(String::from(
+                error.message(),
+            ))),
         };
     }
 
@@ -259,7 +265,10 @@ impl PlantedGuardHost for NativePlantedGuardHost<'_> {
     /// ```ts
     /// readFile(imageCopy, 'utf8');
     /// ```
-    fn read_text(&mut self, path: &Path) -> Result<String, PlantedEvidenceError> {
+    fn read_text(
+        &mut self,
+        path: &Path,
+    ) -> Result<String, PlantedEvidenceError> {
         // What: `bytes` holds the file's complete bytes or a typed Node-style refusal.
         // Why:  Node reads raw bytes before decoding them as UTF-8.
         //
@@ -323,7 +332,10 @@ impl PlantedGuardHost for NativePlantedGuardHost<'_> {
     /// ```ts
     /// console.log(line);
     /// ```
-    fn log_line(&mut self, line: &str) {
+    fn log_line(
+        &mut self,
+        line: &str,
+    ) {
         // What: Write the line and newline into the borrowed sink.
         // Why:  The sink receives the same console output bytes.
         //

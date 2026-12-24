@@ -11,18 +11,6 @@
 //! // TraceOperation, planTraceOperations
 //! ```
 
-/// Import the seeded random source's absence marker for the first-reference model.
-/// What:
-///     This module needs no random draws;
-///     the imported item is only the trace path naming function used for repository paths.
-/// Why:
-///     Keeping path naming in the window module gives one spelling for every trace path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { tracePath } from './trace-replay-fixture';
-/// ```
-use crate::trace_replay_window::trace_path;
 /// Import JavaScript number spelling for operation labels.
 /// What:
 ///     `javascript_number_to_string` formats a float as ECMAScript `String(value)` does.
@@ -49,6 +37,18 @@ use crate::trace_replay_committed_shapes::{
     TraceReplayCommitShape,
     TraceReplayShapeChange,
 };
+/// Import the seeded random source's absence marker for the first-reference model.
+/// What:
+///     This module needs no random draws;
+///     the imported item is only the trace path naming function used for repository paths.
+/// Why:
+///     Keeping path naming in the window module gives one spelling for every trace path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { tracePath } from './trace-replay-fixture';
+/// ```
+use crate::trace_replay_window::trace_path;
 
 /// What:
 ///  One path change with its repository path attached.
@@ -408,10 +408,7 @@ fn first_reference_index(
         // ```ts
         // if (sameValueZero(entry.id, id)) return index;
         // ```
-        if same_value_zero(
-            entry.id,
-            id,
-        ) {
+        if same_value_zero(entry.id, id) {
             // What: Return the present insertion index.
             // Why: The caller only asks whether an entry exists,
             //  and this index proves it does.
@@ -532,11 +529,7 @@ fn record_first_reference(
     // ```ts
     // if (entries.has(id)) return;
     // ```
-    let known: bool = first_reference_index(
-        entries,
-        id,
-    )
-    .is_some();
+    let known: bool = first_reference_index(entries, id).is_some();
     if known {
         // What: Leave the existing first reference in place.
         // Why: The first reference in window order owns the seed data.
@@ -624,12 +617,7 @@ pub fn plan_trace_operations(window: &[TraceReplayCommitShape]) -> TraceReplayPl
             // ```ts
             // recordFirst(entries, change.path, kind, change);
             // ```
-            record_first_reference(
-                &mut first_references,
-                change.path,
-                dest_kind,
-                change,
-            );
+            record_first_reference(&mut first_references, change.path, dest_kind, change);
         }
     }
     // What: Plan one operation per commit in window order.
@@ -738,10 +726,7 @@ pub fn plan_trace_operations(window: &[TraceReplayCommitShape]) -> TraceReplayPl
                 // ```ts
                 // pushUnique(selected, from_path);
                 // ```
-                push_unique_path(
-                    &mut selected,
-                    from_path,
-                );
+                push_unique_path(&mut selected, from_path);
             }
             // What: Add the destination path to the selected list.
             // Why: The explicit commit must name the path it writes.
@@ -750,10 +735,7 @@ pub fn plan_trace_operations(window: &[TraceReplayCommitShape]) -> TraceReplayPl
             // ```ts
             // pushUnique(selected, change.path);
             // ```
-            push_unique_path(
-                &mut selected,
-                &change.path,
-            );
+            push_unique_path(&mut selected, &change.path);
         }
         // What: Spell the operation label as `t` plus the window index.
         // Why: Labels identify operations and fork content generators deterministically.
@@ -762,10 +744,7 @@ pub fn plan_trace_operations(window: &[TraceReplayCommitShape]) -> TraceReplayPl
         // ```ts
         // const label = `t${String(index)}`;
         // ```
-        let label: String = format!(
-            "t{}",
-            javascript_number_to_string(index as f64)
-        );
+        let label: String = format!("t{}", javascript_number_to_string(index as f64));
         // What: Assemble and store this commit's operation.
         // Why: The plan returns one operation per window commit.
         //

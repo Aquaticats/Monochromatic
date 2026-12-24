@@ -45,7 +45,10 @@ pub fn accounting_value(read: &ScopeAccountingRead) -> Value {
     let mut object = serde_json::Map::new();
     match read {
         ScopeAccountingRead::NotRead => {
-            object.insert(String::from("kind"), Value::String(String::from("not-read")));
+            object.insert(
+                String::from("kind"),
+                Value::String(String::from("not-read")),
+            );
         }
         ScopeAccountingRead::Sample(sample) => {
             object.insert(String::from("kind"), Value::String(String::from("sample")));
@@ -60,7 +63,10 @@ pub fn accounting_value(read: &ScopeAccountingRead) -> Value {
                 String::from("memoryMaxBytes"),
                 optional_number(sample.memory_max_bytes),
             );
-            object.insert(String::from("memoryEvents"), map_value(&sample.memory_events));
+            object.insert(
+                String::from("memoryEvents"),
+                map_value(&sample.memory_events),
+            );
             object.insert(
                 String::from("cpuQuotaMicroseconds"),
                 optional_number(sample.cpu_quota_microseconds),
@@ -127,7 +133,9 @@ pub fn start_outside_child(
         .expect("outside child starts");
     for _attempt in 0..500 {
         if ready_file.exists() {
-            return OutsideChild { child };
+            return OutsideChild {
+                child,
+            };
         }
         std::thread::sleep(std::time::Duration::from_millis(10));
     }

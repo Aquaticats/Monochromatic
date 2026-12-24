@@ -25,7 +25,10 @@ use crate::crate_loop_reading_shapes::{
     PairWhy,
 };
 /// Import the use and stop records.
-use crate::crate_loop_use_shapes::{Unfollowed, Use};
+use crate::crate_loop_use_shapes::{
+    Unfollowed,
+    Use,
+};
 
 /// What:
 ///  join up to the first three names with commas,
@@ -76,12 +79,7 @@ fn use_line(use_item: &Use) -> String {
 /// `  ${from}: ${written} (${kind})`;
 /// ```
 fn unfollowed_line(stop: &Unfollowed) -> String {
-    return format!(
-        "  {}: {} ({})",
-        stop.from,
-        stop.written,
-        stop.kind.text()
-    );
+    return format!("  {}: {} ({})", stop.from, stop.written, stop.kind.text());
 }
 
 /// What:
@@ -120,9 +118,7 @@ fn counted_lines(reading: &LoopsReading) -> Vec<String> {
     );
     let mut read_line: String = format!(
         "read {} source files: {} the build compiles and {} only a test-gated declaration reaches",
-        reading.read.source_files,
-        reading.read.release_files,
-        reading.read.test_only_files
+        reading.read.source_files, reading.read.release_files, reading.read.test_only_files
     );
     if !reading.read.unreached_files.is_empty() {
         read_line.push_str(&format!(
@@ -308,7 +304,11 @@ fn uses_running(count: usize) -> String {
 /// lines.push(`folder pair ${at + 1} of ${total}: ${pair.first} and ${pair.second}: ${ending}`);
 /// lines.push(`  ${pair.first} -> ${pair.second}: ${n} uses`); ...
 /// ```
-fn pair_lines(pair: &FolderPair, at: usize, total: usize) -> Vec<String> {
+fn pair_lines(
+    pair: &FolderPair,
+    at: usize,
+    total: usize,
+) -> Vec<String> {
     let ending: String = match pair.ends {
         PairEnds::Code => match pair.why {
             PairWhy::LoopBetweenFiles => format!(
@@ -350,7 +350,11 @@ fn pair_lines(pair: &FolderPair, at: usize, total: usize) -> Vec<String> {
         pair.second,
         ending
     ));
-    let use_word_first: &str = if pair.first_to_second.len() == 1 { "use" } else { "uses" };
+    let use_word_first: &str = if pair.first_to_second.len() == 1 {
+        "use"
+    } else {
+        "uses"
+    };
     lines.push(format!(
         "  {} -> {}: {} {use_word_first}",
         pair.first,
@@ -360,7 +364,11 @@ fn pair_lines(pair: &FolderPair, at: usize, total: usize) -> Vec<String> {
     for use_item in &pair.first_to_second {
         lines.push(use_line(use_item));
     }
-    let use_word_second: &str = if pair.second_to_first.len() == 1 { "use" } else { "uses" };
+    let use_word_second: &str = if pair.second_to_first.len() == 1 {
+        "use"
+    } else {
+        "uses"
+    };
     lines.push(format!(
         "  {} -> {}: {} {use_word_second}",
         pair.second,

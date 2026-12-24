@@ -71,9 +71,7 @@ pub fn run_direct(
         ("unmount-arm.ts", "unmountArms") => {
             unmount_arms(&mut runner, &mut prepared, &target, &chosen).map(Some)
         }
-        ("delegation-arm.ts", "delegation") => {
-            delegation(&mut runner, &target, &chosen).map(Some)
-        }
+        ("delegation-arm.ts", "delegation") => delegation(&mut runner, &target, &chosen).map(Some),
         ("snapdir-arm.ts", "snapdirMatrix") => {
             snapdir_matrix(&mut runner, &target, &chosen).map(Some)
         }
@@ -105,9 +103,9 @@ pub fn check_direct_outcome(
     folder: &CaseFolder,
 ) {
     if test_case.outcome.ok == Some(true) {
-        let value = result
-            .as_ref()
-            .unwrap_or_else(|error| panic!("{} returned error {}", test_case.name, error.message()));
+        let value = result.as_ref().unwrap_or_else(|error| {
+            panic!("{} returned error {}", test_case.name, error.message())
+        });
         let expected = test_case.outcome.value.as_deref();
         let actual: Option<String> = value
             .as_deref()
@@ -124,7 +122,12 @@ pub fn check_direct_outcome(
         .error
         .as_ref()
         .unwrap_or_else(|| panic!("{} has a recorded error", test_case.name));
-    assert_eq!(error.name(), expected.name.as_str(), "name of {}", test_case.name);
+    assert_eq!(
+        error.name(),
+        expected.name.as_str(),
+        "name of {}",
+        test_case.name
+    );
     assert_eq!(
         probe::normalize(error.message(), folder.path()).as_str(),
         expected.message.as_str(),

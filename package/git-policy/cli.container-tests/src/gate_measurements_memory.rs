@@ -12,17 +12,10 @@
 //! containerMemoryKilledLine({ role, sample });
 //! ```
 
-/// Import the shared count wording.
-use crate::scope_accounting_bound_lines::counted_text;
-/// Import the GiB and MiB formatters shared with the bound lines.
-use crate::scope_accounting_bound_lines::{
-    gib_text,
-    mib_text,
-};
-/// Import the container scope path builder.
-use crate::gate_measurements_cgroup_path::container_cgroup_path_of;
 /// Import the cgroup reader and its read type.
 use crate::gate_measurements_cgroup_memory::read_container_memory;
+/// Import the container scope path builder.
+use crate::gate_measurements_cgroup_path::container_cgroup_path_of;
 /// Import the shared sample,
 /// reading,
 /// role and ordered counter types.
@@ -30,6 +23,13 @@ use crate::gate_measurements_types::{
     ContainerMemoryRead,
     GateContainerRole,
     NamedCounters,
+};
+/// Import the shared count wording.
+use crate::scope_accounting_bound_lines::counted_text;
+/// Import the GiB and MiB formatters shared with the bound lines.
+use crate::scope_accounting_bound_lines::{
+    gib_text,
+    mib_text,
 };
 /// Import the input/output error type a failed read returns at stop.
 use std::io;
@@ -119,7 +119,10 @@ pub fn container_memory_killed_line(
     }
     let counted: String = counted_text(kills as i64, "out-of-memory kill", "out-of-memory kills");
     let bound: String = match held.max_bytes {
-        Some(maximum) => format!("the {} GiB memory.max bound it was given", gib_text(maximum)),
+        Some(maximum) => format!(
+            "the {} GiB memory.max bound it was given",
+            gib_text(maximum)
+        ),
         None => String::from("its memory.max bound"),
     };
     let peak: String = match held.peak_bytes {
@@ -214,7 +217,8 @@ pub fn watch_container_memory(
         .spawn(move || -> io::Result<()> {
             loop {
                 let previous: ContainerMemoryRead = {
-                    let guard: MutexGuard<'_, MemoryWatchState> = lock_memory_watch_state(&thread_state);
+                    let guard: MutexGuard<'_, MemoryWatchState> =
+                        lock_memory_watch_state(&thread_state);
                     if guard.stopped {
                         return Ok(());
                     }
@@ -222,7 +226,8 @@ pub fn watch_container_memory(
                 };
                 let read: ContainerMemoryRead = read_container_memory(&cgroup_path, &previous)?;
                 if let ContainerMemoryRead::Sample(sample) = read {
-                    let mut guard: MutexGuard<'_, MemoryWatchState> = lock_memory_watch_state(&thread_state);
+                    let mut guard: MutexGuard<'_, MemoryWatchState> =
+                        lock_memory_watch_state(&thread_state);
                     guard.last_read = ContainerMemoryRead::Sample(sample);
                 }
                 std::thread::sleep(interval);
@@ -279,7 +284,9 @@ impl ContainerMemoryWatch {
         };
         return match handle.join() {
             Ok(result) => result,
-            Err(_) => Err(io::Error::other("the container memory watch thread panicked")),
+            Err(_) => Err(io::Error::other(
+                "the container memory watch thread panicked",
+            )),
         };
     }
 }

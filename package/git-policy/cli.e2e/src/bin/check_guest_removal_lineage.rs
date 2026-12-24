@@ -120,8 +120,7 @@ fn main() {
         Some(value) => PathBuf::from(value),
         None => PathBuf::from("/"),
     };
-    let provider_records_override: Option<String> =
-        std::env::var("MVM_PROVIDER_RECORDS_DIR").ok();
+    let provider_records_override: Option<String> = std::env::var("MVM_PROVIDER_RECORDS_DIR").ok();
     let package_root: PathBuf = package_root_of_this_checkout();
     let mut runner: SupervisorProgramRunner = match supervisor_runner_from_process_check_home() {
         Ok(built) => built,

@@ -88,12 +88,11 @@ fn replay_build_image(
         (repo_root.clone(), "<root>"),
         (case_root.to_path_buf(), "<root>"),
     ];
-    let result: Result<BuiltImage, RemoteVerdictError> =
-        fixture.operations.build_the_test_image(
-            input["base"].as_str().expect("base"),
-            context_dir.as_path(),
-            input["testImage"].as_str().expect("testImage"),
-        );
+    let result: Result<BuiltImage, RemoteVerdictError> = fixture.operations.build_the_test_image(
+        input["base"].as_str().expect("base"),
+        context_dir.as_path(),
+        input["testImage"].as_str().expect("testImage"),
+    );
     let actual_result: Value = match result {
         Ok(built) => {
             let value: Value = match built {
@@ -103,10 +102,9 @@ fn replay_build_image(
                     ("kind", Value::String(String::from("built"))),
                     ("image", Value::String(image)),
                 ]),
-                BuiltImage::Failed => object_value(vec![(
-                    "kind",
-                    Value::String(String::from("failed")),
-                )]),
+                BuiltImage::Failed {
+                    ..
+                } => object_value(vec![("kind", Value::String(String::from("failed")))]),
             };
             object_value(vec![
                 ("kind", Value::String(String::from("ok"))),
@@ -116,8 +114,7 @@ fn replay_build_image(
         Err(error) => error_value(&error, roots.as_slice()),
     };
     assert_eq!(actual_result, expected["result"]);
-    let calls: Value =
-        normalized_calls(&case_root.join("calls.jsonl"), roots.as_slice(), true);
+    let calls: Value = normalized_calls(&case_root.join("calls.jsonl"), roots.as_slice(), true);
     assert_eq!(
         calls,
         expected_calls_with_this_machines_build_bounds(&expected["calls"])

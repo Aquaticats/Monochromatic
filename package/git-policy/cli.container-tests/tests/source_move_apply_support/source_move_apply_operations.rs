@@ -48,13 +48,13 @@ use super::source_move_apply_values::fixture_root;
 /// Dispatch one captured case and assert its expected object.
 pub fn run_case(case_name: &str) {
     let case_root: PathBuf = fixture_root().join("cases").join(case_name);
-    let case_text: String = fs::read_to_string(case_root.join("case.json"))
-        .expect("case file is readable");
+    let case_text: String =
+        fs::read_to_string(case_root.join("case.json")).expect("case file is readable");
     let case: Value = serde_json::from_str(case_text.as_str()).expect("case is valid JSON");
     let request: &Value = &case["input"];
     let expected: &Value = &case["expected"];
-    let temp = tempfile::tempdir_in(scratch_parent())
-        .expect("disposable fixture directory is created");
+    let temp =
+        tempfile::tempdir_in(scratch_parent()).expect("disposable fixture directory is created");
     let root: &Path = temp.path();
     let operation: &str = case["operation"].as_str().expect("operation is a string");
     match operation {

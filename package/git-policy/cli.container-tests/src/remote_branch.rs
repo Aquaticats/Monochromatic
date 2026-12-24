@@ -15,6 +15,25 @@
 //! const status = await main({ argv, root, environment, landingCommand, runRentedTask, runLandingCommand, print, now, sleep, logDirectory });
 //! ```
 
+/// Import the backend resolution and backend record.
+use crate::guest_options_backend::GuestBackend;
+/// Import the backend resolver that turns the run's backend word and environment into the backend record the rented steps read.
+use crate::guest_options_backend_resolution::resolve_guest_backend;
+/// Import lexical path resolution.
+use crate::release_smoke_paths::resolve_path;
+/// Import the branch steps before machines run.
+use crate::remote_branch_branching::{
+    assert_worktree_clean,
+    head_commit_of_worktree,
+    merge_main_into_branch_if_asked,
+    publish_branch_to_origin,
+};
+/// Import the cleanup run and state.
+use crate::remote_branch_cleanup::{
+    CleanupState,
+    MachineNames,
+    machine_cleanup_of,
+};
 /// Import the branch command seam and records.
 use crate::remote_branch_commands::{
     MachineSlot,
@@ -23,23 +42,6 @@ use crate::remote_branch_commands::{
 };
 /// Import the branch refusal type.
 use crate::remote_branch_error::RemoteBranchError;
-/// Import the cleanup run and state.
-use crate::remote_branch_cleanup::{
-    CleanupState,
-    MachineNames,
-    machine_cleanup_of,
-};
-/// Import the backend resolution and backend record.
-use crate::guest_options_backend::GuestBackend;
-/// Import the backend resolver that turns the run's backend word and environment into the backend record the rented steps read.
-use crate::guest_options_backend_resolution::resolve_guest_backend;
-/// Import the branch steps before machines run.
-use crate::remote_branch_branching::{
-    assert_worktree_clean,
-    head_commit_of_worktree,
-    merge_main_into_branch_if_asked,
-    publish_branch_to_origin,
-};
 /// Import the landing handoff.
 use crate::remote_branch_landing::{
     landing_command_words_of,
@@ -67,8 +69,6 @@ use crate::remote_branch_worktree::{
     main_checkout_of,
     remove_made_worktree,
 };
-/// Import lexical path resolution.
-use crate::release_smoke_paths::resolve_path;
 /// Import filesystem path helpers.
 use std::path::Path;
 /// Import the owned path type the settings path,
@@ -83,7 +83,6 @@ const RENTED_LOG_FOLDER_PARTS: [&str; 5] = [
     "target",
     "rented-machine-logs",
 ];
-
 
 /// Re-export the branch check options and production clock helpers.
 pub use crate::remote_branch_options::{
@@ -142,15 +141,13 @@ pub fn main(
     // ```ts
     // const backend = resolveGuestBackend({ env: environment });
     // ```
-    let backend: GuestBackend = match resolve_guest_backend(
-        None,
-        options.environment.get("MVM_BACKEND"),
-    ) {
-        Ok(record) => record,
-        Err(error) => {
-            return Err(RemoteBranchError::plain(error.message().to_owned()));
-        }
-    };
+    let backend: GuestBackend =
+        match resolve_guest_backend(None, options.environment.get("MVM_BACKEND")) {
+            Ok(record) => record,
+            Err(error) => {
+                return Err(RemoteBranchError::plain(error.message().to_owned()));
+            }
+        };
     // What: `repository_root` is the main checkout of the repository.
     // Why:  standing worktrees and made worktrees hang off that checkout.
     //
@@ -158,11 +155,8 @@ pub fn main(
     // ```ts
     // const repositoryRoot = await mainCheckoutOf({ root, environment });
     // ```
-    let repository_root: String = main_checkout_of(
-        commands,
-        options.root.as_str(),
-        &options.environment,
-    )?;
+    let repository_root: String =
+        main_checkout_of(commands, options.root.as_str(), &options.environment)?;
     // What: `worktree_info` is the branch worktree, standing or made now.
     // Why:  every step runs there and a made worktree is removed at the end.
     //
@@ -428,7 +422,12 @@ fn run_steps(
     // ```ts
     // for (const what of settings.lints) await oneStep({ slot: 'r1', action: what, filterWords: [] });
     // ```
-    let run_lints = |step_runner: &mut dyn FnMut(MachineSlot, &str, Vec<String>) -> Result<(), RemoteBranchError>| -> Result<(), RemoteBranchError> {
+    let run_lints = |step_runner: &mut dyn FnMut(
+        MachineSlot,
+        &str,
+        Vec<String>,
+    ) -> Result<(), RemoteBranchError>|
+     -> Result<(), RemoteBranchError> {
         for what in &settings.lints {
             step_runner(MachineSlot::R1, what.as_str(), Vec::new())?;
         }
@@ -443,7 +442,12 @@ fn run_steps(
     // for (const filter of settings.library) await oneStep({ slot, action: 'test', filterWords: [filter] });
     // for (const filter of settings.program) await oneStep({ slot, action: 'test:binary', filterWords: [filter] });
     // ```
-    let run_tests = |step_runner: &mut dyn FnMut(MachineSlot, &str, Vec<String>) -> Result<(), RemoteBranchError>| -> Result<(), RemoteBranchError> {
+    let run_tests = |step_runner: &mut dyn FnMut(
+        MachineSlot,
+        &str,
+        Vec<String>,
+    ) -> Result<(), RemoteBranchError>|
+     -> Result<(), RemoteBranchError> {
         let slot: MachineSlot = if settings.one_machine {
             MachineSlot::R1
         } else {

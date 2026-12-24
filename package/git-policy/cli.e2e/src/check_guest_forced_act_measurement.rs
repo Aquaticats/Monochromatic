@@ -292,8 +292,10 @@ pub fn measure_the_stop<Runner: ProgramRunner>(
     )?;
     // Copy the guest log to the evidence name with the host's `cp`.
     let source: String = join_posix(&[chosen.log_dir.clone(), log_name.to_owned()]);
-    let destination: String =
-        join_posix(&[chosen.log_dir.clone(), String::from("forced-act-measurement.log")]);
+    let destination: String = join_posix(&[
+        chosen.log_dir.clone(),
+        String::from("forced-act-measurement.log"),
+    ]);
     let log_folder: GuestLogFolder = GuestLogFolder {
         log_dir: chosen.log_dir.clone(),
     };

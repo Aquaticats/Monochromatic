@@ -35,13 +35,6 @@ use super::install_command_fixture::{
 /// // compareReleases
 /// ```
 use git_policy_cli_container_tests::installation_release_version::compare_releases;
-/// Import `Ordering` for the equal and newer row outcomes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Math.sign(compareReleases(...))
-/// ```
-use std::cmp::Ordering;
 /// Import the JSON value tree for captured cases and expected records.
 ///
 /// In TS you'd write (pseudocode):
@@ -49,6 +42,13 @@ use std::cmp::Ordering;
 /// // JSON value
 /// ```
 use serde_json::Value;
+/// Import `Ordering` for the equal and newer row outcomes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Math.sign(compareReleases(...))
+/// ```
+use std::cmp::Ordering;
 
 /// What:
 ///  `expected_string_list` reads one expected string array member.
@@ -133,9 +133,7 @@ pub fn check_machine_global_lock_equal_and_newer_rows() {
             .expect("the install input holds args")
         {
             // `word` is one captured installer argument.
-            let word: &str = argument
-                .as_str()
-                .expect("an install argument is text");
+            let word: &str = argument.as_str().expect("an install argument is text");
             args.push(word.to_owned());
         }
         // `expected` borrows the captured expected record.

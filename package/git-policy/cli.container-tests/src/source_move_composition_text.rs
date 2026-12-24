@@ -6,17 +6,14 @@
 //!  drops parents and rewrites the crate root through this boundary,
 //!  while plan application re-aims links and checks spellings here.
 
-/// Import sorted maps and sets for widening inputs.
-use std::collections::{
-    BTreeMap,
-    BTreeSet,
-};
-/// Import the new-text collaborator trait and requests.
-use crate::source_move_path_new_text_types::{
-    CrateRootTextRequest,
-    MoveTextCollaborators,
-    WidenRequest,
-    WideningAnswer,
+/// Import the apply plan traits and records.
+use crate::source_move_apply_plan_types::{
+    ApplyCarriedFolder,
+    ApplyPathRewrite,
+    DisagreementRequest,
+    LinkTargetAfterMove,
+    LinkTargetRequest,
+    TextDisagreements,
 };
 /// Import the crate-root text planner and parent dropper.
 use crate::source_move_index_crate_root_reexports::drop_one_parent;
@@ -39,6 +36,33 @@ use crate::source_move_index_crate_roots_text::{
 use crate::source_move_index_types::{
     LeavingFiles as IndexLeavingFiles,
     SourceMoveIndexError as IndexError,
+};
+/// Import the link target rule and disagreement detector.
+use crate::source_move_model_path_of_each_move::{
+    LinkTargetAfterTheMoveInput,
+    link_target_after_the_move,
+};
+/// What:
+///  `spellings_that_disagree` answers one refusal sentence per path a file writes two ways,
+///  and `SpellingsThatDisagreeInput` is what that check reads.
+///  Their sibling `the_new_text_of_every_file` rewrites text rather than refusing a spelling.
+/// Why:
+///  the disagreement collaborator refuses a file that writes one moved folder two ways.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const refusals = spellingsThatDisagree({ ... });
+/// ```
+use crate::source_move_path_folder_twice::{
+    SpellingsThatDisagreeInput,
+    spellings_that_disagree,
+};
+/// Import the new-text collaborator trait and requests.
+use crate::source_move_path_new_text_types::{
+    CrateRootTextRequest,
+    MoveTextCollaborators,
+    WidenRequest,
+    WideningAnswer,
 };
 /// Import the path error and record family.
 use crate::source_move_path_types::{
@@ -66,34 +90,10 @@ use crate::source_move_visibility_widened_text::{
     WidenedTextInput,
     widened_text_of,
 };
-/// Import the apply plan traits and records.
-use crate::source_move_apply_plan_types::{
-    ApplyCarriedFolder,
-    ApplyPathRewrite,
-    DisagreementRequest,
-    LinkTargetAfterMove,
-    LinkTargetRequest,
-    TextDisagreements,
-};
-/// Import the link target rule and disagreement detector.
-use crate::source_move_model_path_of_each_move::{
-    LinkTargetAfterTheMoveInput,
-    link_target_after_the_move,
-};
-/// What:
-///  `spellings_that_disagree` answers one refusal sentence per path a file writes two ways,
-///  and `SpellingsThatDisagreeInput` is what that check reads.
-///  Their sibling `the_new_text_of_every_file` rewrites text rather than refusing a spelling.
-/// Why:
-///  the disagreement collaborator refuses a file that writes one moved folder two ways.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const refusals = spellingsThatDisagree({ ... });
-/// ```
-use crate::source_move_path_folder_twice::{
-    SpellingsThatDisagreeInput,
-    spellings_that_disagree,
+/// Import sorted maps and sets for widening inputs.
+use std::collections::{
+    BTreeMap,
+    BTreeSet,
 };
 
 /// What:
@@ -217,7 +217,9 @@ impl MoveTextCollaborators for ConcreteTextCollaborators {
         };
         return the_crate_roots_text_of(&input).map_err(|error| match error {
             IndexError::Refusal(message) => {
-                return SourceMovePathError::Refusal(SourceMovePathRefusal { message });
+                return SourceMovePathError::Refusal(SourceMovePathRefusal {
+                    message,
+                });
             }
             IndexError::Io(found) => return SourceMovePathError::Io(found),
             other => {
@@ -262,17 +264,15 @@ impl LinkTargetAfterMove for ConcreteLinkTargets {
         let new_link: String = request.new_link.to_string_lossy().into_owned();
         // The absolute crate root as text.
         let crate_root: String = request.crate_root.to_string_lossy().into_owned();
-        return link_target_after_the_move(
-            &LinkTargetAfterTheMoveInput {
-                old_target: old_target.as_str(),
-                new_link: new_link.as_str(),
-                crate_root: crate_root.as_str(),
-                source_folder: request.source_folder,
-                source_root: request.source_root,
-                level_take: request.level_take,
-                folder_paths: request.folder_paths,
-            },
-        );
+        return link_target_after_the_move(&LinkTargetAfterTheMoveInput {
+            old_target: old_target.as_str(),
+            new_link: new_link.as_str(),
+            crate_root: crate_root.as_str(),
+            source_folder: request.source_folder,
+            source_root: request.source_root,
+            level_take: request.level_take,
+            folder_paths: request.folder_paths,
+        });
     }
 }
 

@@ -15,7 +15,8 @@ use std::path::{
 
 /// Make one disposable directory under the package target folder.
 fn scratch(prefix: &str) -> tempfile::TempDir {
-    let base: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("target/gate-measurements-tests");
+    let base: PathBuf =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("target/gate-measurements-tests");
     fs::create_dir_all(&base).expect("gate measurement scratch base exists");
     return tempfile::Builder::new()
         .prefix(prefix)
@@ -26,26 +27,36 @@ fn scratch(prefix: &str) -> tempfile::TempDir {
 #[test]
 fn names_the_test_a_nextest_process_runs_from_the_exact_filter_that_process_was_started_with() {
     let argv: Vec<String> = vec![
-        String::from("/work/package/git-policy/cli/target/debug/build/monochromatic-git-policy-cli/85367b807f819bb5/out/git_policy_cli-85367b807f819bb5"),
+        String::from(
+            "/work/package/git-policy/cli/target/debug/build/monochromatic-git-policy-cli/85367b807f819bb5/out/git_policy_cli-85367b807f819bb5",
+        ),
         String::from("--exact"),
-        String::from("reading_what_git_saved_on_disk::reading_git_settings_from_files::typed_configuration_values::tests::an_empty_value_over_every_documented_key_declines_or_equals_git"),
+        String::from(
+            "reading_what_git_saved_on_disk::reading_git_settings_from_files::typed_configuration_values::tests::an_empty_value_over_every_documented_key_declines_or_equals_git",
+        ),
         String::from("--nocapture"),
     ];
     assert_eq!(
         process_label_of(argv.as_slice()),
-        Some(String::from("reading_what_git_saved_on_disk::reading_git_settings_from_files::typed_configuration_values::tests::an_empty_value_over_every_documented_key_declines_or_equals_git"))
+        Some(String::from(
+            "reading_what_git_saved_on_disk::reading_git_settings_from_files::typed_configuration_values::tests::an_empty_value_over_every_documented_key_declines_or_equals_git"
+        ))
     );
 }
 
 #[test]
-fn names_any_other_program_by_its_own_name_and_first_argument_so_a_fixtures_git_is_told_from_a_test() {
+fn names_any_other_program_by_its_own_name_and_first_argument_so_a_fixtures_git_is_told_from_a_test()
+ {
     let argv: Vec<String> = vec![
         String::from("/usr/bin/git"),
         String::from("diff-tree"),
         String::from("--root"),
         String::from("--no-commit-id"),
     ];
-    assert_eq!(process_label_of(argv.as_slice()), Some(String::from("git diff-tree")));
+    assert_eq!(
+        process_label_of(argv.as_slice()),
+        Some(String::from("git diff-tree"))
+    );
 }
 
 #[test]
@@ -55,7 +66,8 @@ fn names_a_program_with_no_argument_by_its_own_name_alone() {
 }
 
 #[test]
-fn answers_nothing_for_a_process_whose_command_line_is_empty_which_a_zombie_or_a_kernel_thread_is() {
+fn answers_nothing_for_a_process_whose_command_line_is_empty_which_a_zombie_or_a_kernel_thread_is()
+{
     assert_eq!(process_label_of(&[]), None);
 }
 

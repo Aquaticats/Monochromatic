@@ -43,8 +43,8 @@ pub fn captured_cases_fixture() -> Value {
         .join("assert-install-version-order")
         .join("captured-cases.json");
     // `text` owns the fixture file's UTF-8 bytes.
-    let text: String =
-        std::fs::read_to_string(path.as_path()).expect("the install version order fixture is readable");
+    let text: String = std::fs::read_to_string(path.as_path())
+        .expect("the install version order fixture is readable");
     // `Value` is the parsed JSON document.
     return serde_json::from_str(text.as_str()).expect("the install version order fixture is JSON");
 }

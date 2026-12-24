@@ -256,9 +256,7 @@ fn run_through_library(
     // ```
     machine_records::a_library_call_reads_this_cases_machine_records(
         case_dir.join("home").as_path(),
-        base_env
-            .get("MVM_PROVIDER_RECORDS_DIR")
-            .map(String::as_str),
+        base_env.get("MVM_PROVIDER_RECORDS_DIR").map(String::as_str),
     );
     let environment: DeferredOriginEnvironment = DeferredOriginEnvironment {
         backend_env: base_env.get("MVM_BACKEND").cloned(),

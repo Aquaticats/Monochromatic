@@ -2,7 +2,10 @@
 use git_policy_cli_container_tests::stand_in_program_that_only_exits::write_a_program_that_only_exits;
 use std::fs::DirBuilder;
 use std::os::unix::fs::DirBuilderExt;
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// What:
 ///  Puts a program that only exits under `program_name` into the case's own `bin` folder and returns its path.
 /// Why:

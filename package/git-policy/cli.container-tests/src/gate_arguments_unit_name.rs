@@ -14,16 +14,16 @@
 
 /// Import the refusal type for a moment that cannot be converted.
 use crate::gate_arguments_error::NativeVerificationError;
+/// Import serde derives so fixture local parts read directly.
+use serde::{
+    Deserialize,
+    Serialize,
+};
 /// Import the C scalar types used by the local-time call.
 use std::ffi::{
     c_char,
     c_int,
     c_long,
-};
-/// Import serde derives so fixture local parts read directly.
-use serde::{
-    Deserialize,
-    Serialize,
 };
 /// Import the system clock.
 use std::time::{
@@ -152,9 +152,8 @@ pub fn gate_label_problems(label: &str) -> Vec<String> {
         )];
     }
     for character in label.chars() {
-        let allowed: bool = character.is_ascii_lowercase()
-            || character.is_ascii_digit()
-            || character == '-';
+        let allowed: bool =
+            character.is_ascii_lowercase() || character.is_ascii_digit() || character == '-';
         if !allowed {
             return vec![format!(
                 "the label \"{label}\" must use only lowercase letters, digits and hyphens, because it names the systemd unit, the log file and the image tag; for example {USABLE_LABEL_EXAMPLE}."

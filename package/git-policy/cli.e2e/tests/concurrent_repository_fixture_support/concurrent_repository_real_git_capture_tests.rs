@@ -186,7 +186,10 @@ async fn real_git_and_configure_match_every_captured_case() {
         path_text(&home.join(".config")),
     );
     environment.insert("GIT_CONFIG_NOSYSTEM".to_owned(), "1".to_owned());
-    environment.insert("GIT_CONFIG_GLOBAL".to_owned(), git_policy_cli_e2e::fixture_global_git_configuration::FIXTURE_GLOBAL_CONFIG.to_owned());
+    environment.insert(
+        "GIT_CONFIG_GLOBAL".to_owned(),
+        git_policy_cli_e2e::fixture_global_git_configuration::FIXTURE_GLOBAL_CONFIG.to_owned(),
+    );
     environment.insert("LANG".to_owned(), "C".to_owned());
     environment.insert("LC_ALL".to_owned(), "C".to_owned());
     environment.insert(
@@ -210,12 +213,8 @@ async fn real_git_and_configure_match_every_captured_case() {
     // await requireGit(['init', '--quiet', '--initial-branch=main', join(root, 'repo')], root, realEnv);
     // ```
     let repo_text: String = path_text(&repo);
-    let init_args: Vec<String> = git_arguments(&[
-        "init",
-        "--quiet",
-        "--initial-branch=main",
-        &repo_text,
-    ]);
+    let init_args: Vec<String> =
+        git_arguments(&["init", "--quiet", "--initial-branch=main", &repo_text]);
     let init_command: RepositoryCommand = RepositoryCommand {
         program: git.clone(),
         args: init_args,
@@ -289,10 +288,7 @@ async fn real_git_and_configure_match_every_captured_case() {
             "configure-writes-sequential-pairs" => {
                 let entries: Vec<(String, String)> = vec![
                     ("user.name".to_owned(), "e2e".to_owned()),
-                    (
-                        "user.signingKey".to_owned(),
-                        "/tmp/fake key.pub".to_owned(),
-                    ),
+                    ("user.signingKey".to_owned(), "/tmp/fake key.pub".to_owned()),
                     ("core.autocrlf".to_owned(), "false".to_owned()),
                 ];
                 configure(&harness, &target, &entries)

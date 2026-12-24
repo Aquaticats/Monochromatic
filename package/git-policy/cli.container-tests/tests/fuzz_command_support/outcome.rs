@@ -12,10 +12,7 @@
 //! // { status, stdout, stderr, evidence, contextEntries, invocations, containerfiles }
 //! ```
 
-use git_policy_cli_container_tests::fuzz_command_containerfile::{
-    build_image_containerfile_text,
-    run_image_containerfile_text,
-};
+use crate::fuzz_command_support::DisposableProject;
 use crate::fuzz_command_support::normalize::{
     EvidenceRow,
     InvocationRecord,
@@ -27,7 +24,10 @@ use crate::fuzz_command_support::normalize::{
     read_invocations,
     walk_evidence,
 };
-use crate::fuzz_command_support::DisposableProject;
+use git_policy_cli_container_tests::fuzz_command_containerfile::{
+    build_image_containerfile_text,
+    run_image_containerfile_text,
+};
 use serde::Serialize;
 use serde_json::Value;
 use std::fs;
@@ -129,8 +129,7 @@ pub fn outcome_value(
         Some(directory) => walk_evidence(directory.as_path(), &context),
         None => Vec::new(),
     };
-    let invocations: Vec<InvocationRecord> =
-        read_invocations(project.state.as_path(), &context);
+    let invocations: Vec<InvocationRecord> = read_invocations(project.state.as_path(), &context);
     let mut build_containerfile: bool = false;
     let mut run_containerfile: bool = false;
     for invocation in &invocations {
@@ -143,10 +142,10 @@ pub fn outcome_value(
             if argument == "--tag"
                 && let Some(tag) = invocation.args.get(index + 1)
             {
-                build_containerfile = build_containerfile
-                    || tag.starts_with("localhost/git-policy-cli-fuzz-build:");
-                run_containerfile = run_containerfile
-                    || tag.starts_with("localhost/git-policy-cli-fuzz-run:");
+                build_containerfile =
+                    build_containerfile || tag.starts_with("localhost/git-policy-cli-fuzz-build:");
+                run_containerfile =
+                    run_containerfile || tag.starts_with("localhost/git-policy-cli-fuzz-run:");
             }
         }
     }

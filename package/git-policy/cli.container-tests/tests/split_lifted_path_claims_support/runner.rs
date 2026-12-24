@@ -9,10 +9,10 @@
 //! checkCase(caseName);
 //! ```
 
-/// Import JSON values for expected outcomes.
-use serde_json::Value;
 /// Import this group's error type.
 use git_policy_cli_container_tests::split_lifted_path_claims::LiftPathClaimsError;
+/// Import JSON values for expected outcomes.
+use serde_json::Value;
 
 use super::fixture_tree::materialize_case;
 use super::normalization::{
@@ -28,9 +28,7 @@ fn run_request(
     request: &Value,
     root: &std::path::Path,
 ) -> Result<Value, LiftPathClaimsError> {
-    let operation: &str = request["operation"]
-        .as_str()
-        .expect("operation is text");
+    let operation: &str = request["operation"].as_str().expect("operation is text");
     return match operation {
         "liftedLibraryReadingsOf"
         | "expectedFilesOf"

@@ -12,6 +12,10 @@
 //! const result = await runRentedStep({ request, settings, createLogPath, logDirectory, runTask, print, now, sleep });
 //! ```
 
+/// Import the backend kind spelling.
+use crate::guest_options_backend::kind_word;
+/// Import the shared log mode.
+use crate::guest_options_bounds::LOG_FILE_MODE;
 /// Import the branch command seam and task request.
 use crate::remote_branch_commands::{
     RemoteBranchCommands,
@@ -19,10 +23,6 @@ use crate::remote_branch_commands::{
 };
 /// Import the branch refusal type.
 use crate::remote_branch_error::RemoteBranchError;
-/// Import the shared log mode.
-use crate::guest_options_bounds::LOG_FILE_MODE;
-/// Import the backend kind spelling.
-use crate::guest_options_backend::kind_word;
 /// Import printed line helpers.
 use crate::remote_branch_lines::{
     RedStep,
@@ -239,10 +239,8 @@ pub fn run_rented_step(
     // ```ts
     // const newFailed = newFailedTestNamesOf({ failed, known: settings.known });
     // ```
-    let new_failed: Vec<String> = new_failed_test_names_of(
-        failed.as_slice(),
-        settings.known.as_slice(),
-    );
+    let new_failed: Vec<String> =
+        new_failed_test_names_of(failed.as_slice(), settings.known.as_slice());
     // What: `summary_lines` are nextest summary sentences in the output.
     // Why:  the printed line shows the last one.
     //
@@ -280,7 +278,8 @@ pub fn run_rented_step(
     // ```ts
     // Math.round((endedAt - startedAt) / 1000);
     // ```
-    let seconds: i64 = ((ended_at - started_at) as f64 / MILLISECONDS_PER_SECOND as f64).round() as i64;
+    let seconds: i64 =
+        ((ended_at - started_at) as f64 / MILLISECONDS_PER_SECOND as f64).round() as i64;
     // What: `line` is the one printed step line.
     // Why:  it carries time, slot, action, filters, exit, duration, summary and failures.
     //

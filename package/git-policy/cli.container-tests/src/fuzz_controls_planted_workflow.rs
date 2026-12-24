@@ -41,25 +41,15 @@ use std::path::{
 };
 
 /// What:
-///  `FuzzSourceFileFinder` caches crate file walks shared by every plant in one copy.
+///  `ControlsOutcome` is the baseline run outcome the workflow checks.
 /// Why:
-///  The TypeScript finder caches files by root and crate across the whole plant loop.
+///  A baseline must exit zero and pass at least one control.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // sourceFileOfModule({ root, crate, module })
+/// import type { ControlsOutcome } from './fuzz_controls_outcome.rs';
 /// ```
-use crate::fuzz_options_source_file::FuzzSourceFileFinder;
-/// What:
-///  `path_text` renders evidence paths with forward slashes in console lines.
-/// Why:
-///  The captured stdout names the evidence folder in that spelling.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// evidence.toString();
-/// ```
-use crate::fuzz_options_paths::path_text;
+use crate::fuzz_controls_outcome::ControlsOutcome;
 /// What:
 ///  `plants` returns the complete defect table in captured order.
 /// Why:
@@ -70,16 +60,6 @@ use crate::fuzz_options_paths::path_text;
 /// import { plants } from './planted-table.ts';
 /// ```
 use crate::fuzz_controls_plant_table::plants;
-/// What:
-///  `ControlsOutcome` is the baseline run outcome the workflow checks.
-/// Why:
-///  A baseline must exit zero and pass at least one control.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { ControlsOutcome } from './fuzz_controls_outcome.rs';
-/// ```
-use crate::fuzz_controls_outcome::ControlsOutcome;
 /// What:
 ///  `copy_planted_inputs` copies wrapper entries and cli.fuzz inputs into the fresh copy.
 /// Why:
@@ -113,6 +93,26 @@ use crate::fuzz_controls_planted_run::{
     observation_line,
     run_plant_in_copy,
 };
+/// What:
+///  `path_text` renders evidence paths with forward slashes in console lines.
+/// Why:
+///  The captured stdout names the evidence folder in that spelling.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// evidence.toString();
+/// ```
+use crate::fuzz_options_paths::path_text;
+/// What:
+///  `FuzzSourceFileFinder` caches crate file walks shared by every plant in one copy.
+/// Why:
+///  The TypeScript finder caches files by root and crate across the whole plant loop.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // sourceFileOfModule({ root, crate, module })
+/// ```
+use crate::fuzz_options_source_file::FuzzSourceFileFinder;
 
 /// What:
 ///  `ResultsDocument` is the saved results artifact record.
@@ -239,9 +239,7 @@ pub fn run_planted_controls_in_copy<C: RunsGeneratorControls + ?Sized>(
         // await writeFile(join(evidence, 'baseline.log'), baseline.output);
         // ```
         let baseline_log: PathBuf = evidence.join("baseline.log");
-        if let Err(error) =
-            std::fs::write(baseline_log.as_path(), baseline.output.as_bytes())
-        {
+        if let Err(error) = std::fs::write(baseline_log.as_path(), baseline.output.as_bytes()) {
             return Err(PlantedControlsFailure {
                 error: PlantedControlsError::Io {
                     operation: "write",
@@ -272,10 +270,7 @@ pub fn run_planted_controls_in_copy<C: RunsGeneratorControls + ?Sized>(
     // ```ts
     // console.log(`Unplanted controls: ${baseline.passed} passed`);
     // ```
-    lines.push(format!(
-        "Unplanted controls: {} passed",
-        baseline.passed
-    ));
+    lines.push(format!("Unplanted controls: {} passed", baseline.passed));
     // What: Create one finder shared by every plant in this copy.
     // Why:  It caches each crate's source list like the TypeScript finder.
     //
@@ -308,14 +303,7 @@ pub fn run_planted_controls_in_copy<C: RunsGeneratorControls + ?Sized>(
         // ```ts
         // const result = await runPlant({ root, evidence, plant, index });
         // ```
-        match run_plant_in_copy(
-            root,
-            evidence,
-            plant,
-            index,
-            &mut finder,
-            controls,
-        ) {
+        match run_plant_in_copy(root, evidence, plant, index, &mut finder, controls) {
             Ok(observation) => {
                 // What: Print the plant's observation line in order.
                 // Why:  The capture stdout has one line for every completed plant.
@@ -368,20 +356,19 @@ pub fn run_planted_controls_in_copy<C: RunsGeneratorControls + ?Sized>(
     // ```ts
     // const text = JSON.stringify(document, null, 2) + '\n';
     // ```
-    let mut results_text: String =
-        match serde_json::to_string_pretty(&document) {
-            Ok(text) => text,
-            Err(error) => {
-                return Err(PlantedControlsFailure {
-                    error: PlantedControlsError::Io {
-                        operation: "serialize results",
-                        path: results_path,
-                        message: error.to_string(),
-                    },
-                    lines,
-                });
-            }
-        };
+    let mut results_text: String = match serde_json::to_string_pretty(&document) {
+        Ok(text) => text,
+        Err(error) => {
+            return Err(PlantedControlsFailure {
+                error: PlantedControlsError::Io {
+                    operation: "serialize results",
+                    path: results_path,
+                    message: error.to_string(),
+                },
+                lines,
+            });
+        }
+    };
     results_text.push('\n');
     // What: Write the results artifact into the evidence folder.
     // Why:  The file is the durable record of every plant observation.
@@ -390,9 +377,7 @@ pub fn run_planted_controls_in_copy<C: RunsGeneratorControls + ?Sized>(
     // ```ts
     // await writeFile(resultsPath, text);
     // ```
-    if let Err(error) =
-        std::fs::write(results_path.as_path(), results_text.as_bytes())
-    {
+    if let Err(error) = std::fs::write(results_path.as_path(), results_text.as_bytes()) {
         return Err(PlantedControlsFailure {
             error: PlantedControlsError::Io {
                 operation: "write",
@@ -409,10 +394,7 @@ pub fn run_planted_controls_in_copy<C: RunsGeneratorControls + ?Sized>(
     // ```ts
     // console.log(`Planted-control evidence: ${evidence}`);
     // ```
-    lines.push(format!(
-        "Planted-control evidence: {}",
-        path_text(evidence)
-    ));
+    lines.push(format!("Planted-control evidence: {}", path_text(evidence)));
     // What: Collect every plant whose run did not notice the defect.
     // Why:  The workflow refuses when any plant went unnoticed.
     //
@@ -591,9 +573,5 @@ pub fn run_planted_controls<C: RunsGeneratorControls + ?Sized>(
     // ```ts
     // return await runPlantedControlsInCopy({ root: root.path, evidence, controls });
     // ```
-    return run_planted_controls_in_copy(
-        root.path(),
-        evidence.as_path(),
-        controls,
-    );
+    return run_planted_controls_in_copy(root.path(), evidence.as_path(), controls);
 }

@@ -267,7 +267,9 @@ fn run_case(
         String::from_utf8_lossy(&output.stdout).as_ref(),
         root_text.as_str(),
     );
-    let original: &str = expected["stdout"].as_str().expect("expected stdout is text");
+    let original: &str = expected["stdout"]
+        .as_str()
+        .expect("expected stdout is text");
     // TypeScript lost the operating system's reason in these reports.
     // Keep its recorded lines intact and require just the missing detail on the failed one.
     let expected_stdout: String = if let Some(directory) = match id {
@@ -275,12 +277,15 @@ fn run_case(
         "reports-start-failure-when-cargo-is-absent" => Some("a"),
         _ => None,
     } {
-        let problem: std::io::Error = std::fs::metadata(fixture.join("missingdir"))
-            .expect_err("missing directory control");
+        let problem: std::io::Error =
+            std::fs::metadata(fixture.join("missingdir")).expect_err("missing directory control");
         let detail: String = format!(
             "Could not run cargo metadata in <fixture>/repo/{directory} ({problem}). Check the directory and cargo on PATH."
         );
-        original.replace(&format!("-1 {directory} \n"), &format!("-1 {directory} {detail}\n"))
+        original.replace(
+            &format!("-1 {directory} \n"),
+            &format!("-1 {directory} {detail}\n"),
+        )
     } else {
         original.to_owned()
     };
@@ -373,8 +378,15 @@ fn lock_task_starts_in_the_checkout_containing_the_listed_manifests() {
         .split_once("\n)")
         .expect("end of the task")
         .0;
-    assert!(task.lines().any(|line| return line.trim() == "workdir=\"/\","), "{task}");
-    assert!(task.contains("\"--manifest-path\", \"package/git-policy/cli.container-tests/Cargo.toml\""), "{task}");
+    assert!(
+        task.lines()
+            .any(|line| return line.trim() == "workdir=\"/\","),
+        "{task}"
+    );
+    assert!(
+        task.contains("\"--manifest-path\", \"package/git-policy/cli.container-tests/Cargo.toml\""),
+        "{task}"
+    );
     assert!(task.contains("\"--bin\", \"check_tool_locks\""), "{task}");
 }
 
@@ -388,8 +400,11 @@ fn lock_check_names_the_failed_directory_then_checks_the_next_manifest() {
             "directories": ["ready"],
             "cargo": {"mode": "standin", "outcomes": [{"status": 0, "stdout": "", "stderr": ""}]}
         }"#,
-    ).expect("working cargo directory");
-    let ready: &str = control["directories"][0].as_str().expect("working directory name");
+    )
+    .expect("working cargo directory");
+    let ready: &str = control["directories"][0]
+        .as_str()
+        .expect("working directory name");
     let (fixture, program_dir) = materialize_case(&control, scratch.path());
     let output: std::process::Output = Command::new(env!("CARGO_BIN_EXE_check_tool_locks"))
         .args([missing, ready])
@@ -401,11 +416,11 @@ fn lock_check_names_the_failed_directory_then_checks_the_next_manifest() {
         .expect("lock check binary runs");
     let report: String = String::from_utf8(output.stdout).expect("text report");
     assert_eq!(output.status.code(), Some(1), "{report}");
+    assert!(report.ends_with(&format!("\n0 {ready} \n")), "{report}");
+    assert!(report.contains("cargo metadata"), "{report}");
     assert!(
-        report.ends_with(&format!("\n0 {ready} \n")),
+        report.contains(fixture.join(missing).to_str().expect("test path")),
         "{report}"
     );
-    assert!(report.contains("cargo metadata"), "{report}");
-    assert!(report.contains(fixture.join(missing).to_str().expect("test path")), "{report}");
     assert!(report.contains("PATH"), "{report}");
 }

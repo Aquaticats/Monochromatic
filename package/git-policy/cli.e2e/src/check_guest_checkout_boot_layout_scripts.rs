@@ -73,10 +73,7 @@ pub fn require_fresh_pool(
     paths: &[&str],
 ) -> Vec<String> {
     let match_word: String = shell_quote(format!("\n{name}\n").as_str());
-    let quoted_paths: Vec<String> = paths
-        .iter()
-        .map(|path| return shell_quote(path))
-        .collect();
+    let quoted_paths: Vec<String> = paths.iter().map(|path| return shell_quote(path)).collect();
     return vec![
         String::from("names=$(zpool list -H -o name)"),
         format!("case \"\n$names\n\" in *{match_word}*)"),

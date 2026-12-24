@@ -237,8 +237,7 @@ pub(crate) fn write_state(
     path: &Path,
     state: &StandinState,
 ) -> Result<(), String> {
-    let text: String =
-        serde_json::to_string(state).map_err(|error| return error.to_string())?;
+    let text: String = serde_json::to_string(state).map_err(|error| return error.to_string())?;
     fs::write(path, format!("{text}\n").as_bytes()).map_err(|error| return error.to_string())?;
     return Ok(());
 }

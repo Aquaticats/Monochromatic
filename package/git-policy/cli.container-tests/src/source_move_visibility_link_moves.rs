@@ -117,11 +117,7 @@ pub fn link_moves(input: LinkMovesInput<'_>) -> Result<LinkMovesAnswer, std::io:
         }
     }
     // The folders each target folder's moved files use.
-    let used_by_target = folders_used(
-        input.placements,
-        input.new_source_text,
-        input.old_folder,
-    );
+    let used_by_target = folders_used(input.placements, input.new_source_text, input.old_folder);
     // Every link the move renames.
     let mut links: Vec<MovedPath> = Vec::new();
     // The moved folder's own uses folder.
@@ -149,10 +145,7 @@ pub fn link_moves(input: LinkMovesInput<'_>) -> Result<LinkMovesAnswer, std::io:
                     None => target.as_str(),
                 };
                 links.push(MovedPath {
-                    from: format!(
-                        "src/{}/uses/{entry}",
-                        input.source_folder
-                    ),
+                    from: format!("src/{}/uses/{entry}", input.source_folder),
                     to: format!("src/{target_path}/uses/{entry}"),
                 });
             }
@@ -175,12 +168,7 @@ pub fn link_moves(input: LinkMovesInput<'_>) -> Result<LinkMovesAnswer, std::io:
         // The target folders whose files use the moved folder.
         let mut used: Vec<String> = Vec::new();
         for target in &targets {
-            if uses_folder(
-                input.new_source_text,
-                &folder,
-                target,
-                input.module_paths,
-            ) {
+            if uses_folder(input.new_source_text, &folder, target, input.module_paths) {
                 used.push(target.clone());
             }
         }

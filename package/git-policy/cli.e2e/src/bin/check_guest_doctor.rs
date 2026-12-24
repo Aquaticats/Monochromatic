@@ -147,7 +147,11 @@ const ARGUMENT_SENTINEL: &str = "check-guest-doctor-first-word";
 struct CheckGuestDoctorWords {
     /// Every word after the executable name,
     /// in order.
-    #[arg(trailing_var_arg = true, allow_hyphen_values = true, value_name = "WORDS")]
+    #[arg(
+        trailing_var_arg = true,
+        allow_hyphen_values = true,
+        value_name = "WORDS"
+    )]
     words: Vec<String>,
 }
 
@@ -157,11 +161,10 @@ fn parse_raw_words(raw_words: &[String]) -> Result<Vec<String>, String> {
     argv.push(String::from(PARSER_PROGRAM_NAME));
     argv.push(String::from(ARGUMENT_SENTINEL));
     argv.extend(raw_words.iter().cloned());
-    let parsed: CheckGuestDoctorWords =
-        match CheckGuestDoctorWords::try_parse_from(argv) {
-            Ok(words) => words,
-            Err(error) => return Err(error.to_string()),
-        };
+    let parsed: CheckGuestDoctorWords = match CheckGuestDoctorWords::try_parse_from(argv) {
+        Ok(words) => words,
+        Err(error) => return Err(error.to_string()),
+    };
     let mut words: Vec<String> = parsed.words;
     if words.first().map(String::as_str) != Some(ARGUMENT_SENTINEL) {
         return Err(String::from(
@@ -203,7 +206,11 @@ fn package_folders() -> Result<(PathBuf, PathBuf), String> {
     let manifest_folder: PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let git_policy_folder: PathBuf = match manifest_folder.parent() {
         Some(folder) => folder.to_path_buf(),
-        None => return Err(String::from("the Git policy folder above this crate is missing")),
+        None => {
+            return Err(String::from(
+                "the Git policy folder above this crate is missing",
+            ));
+        }
     };
     let cli_package_directory: PathBuf = git_policy_folder.join("cli");
     let package_root: PathBuf = match manifest_folder.ancestors().nth(2) {
@@ -236,20 +243,18 @@ fn main() -> ExitCode {
             return ExitCode::from(1);
         }
     };
-    let (cli_package_directory, package_root): (PathBuf, PathBuf) =
-        match package_folders() {
-            Ok(folders) => folders,
-            Err(message) => {
-                eprintln!("Error: {message}");
-                return ExitCode::from(1);
-            }
-        };
-    let env_word: Option<String> = std::env::var_os("MVM_BACKEND")
-        .map(|value| return value.to_string_lossy().into_owned());
+    let (cli_package_directory, package_root): (PathBuf, PathBuf) = match package_folders() {
+        Ok(folders) => folders,
+        Err(message) => {
+            eprintln!("Error: {message}");
+            return ExitCode::from(1);
+        }
+    };
+    let env_word: Option<String> =
+        std::env::var_os("MVM_BACKEND").map(|value| return value.to_string_lossy().into_owned());
     let environment: CheckGuestDoctorEnvironment =
         CheckGuestDoctorEnvironment::from_process_environment();
-    let inherited_environment: Vec<(String, String)> =
-        process_environment_pairs();
+    let inherited_environment: Vec<(String, String)> = process_environment_pairs();
     let mut stdout = io::stdout();
     let mut stderr = io::stderr();
     let result = run_check_guest_doctor(

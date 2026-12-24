@@ -118,9 +118,12 @@ fn binary_rejects_unknown_steps_and_backends_with_isolated_paths() {
     assert!(check_home.join("home").is_dir());
     assert!(check_home.join("runtime").is_dir());
     let missing: Output = run_command(isolated_command(root.as_path(), &mut |command| {
-        let _ = command
-            .env("CHECK_HOME", root.join("missing-check"))
-            .args(["create", "--name", "guest-a", "--log-dir"]);
+        let _ = command.env("CHECK_HOME", root.join("missing-check")).args([
+            "create",
+            "--name",
+            "guest-a",
+            "--log-dir",
+        ]);
         let _ = command.arg(root.join("logs"));
     }));
     assert_eq!(missing.status.code(), Some(1));
@@ -131,9 +134,12 @@ fn binary_rejects_unknown_steps_and_backends_with_isolated_paths() {
     );
     assert!(!root.join("missing-check").exists());
     let unknown: Output = run_command(isolated_command(root.as_path(), &mut |command| {
-        let _ = command
-            .env("MVM_BACKEND", "hetzner")
-            .args(["create", "--name", "guest-a", "--log-dir"]);
+        let _ = command.env("MVM_BACKEND", "hetzner").args([
+            "create",
+            "--name",
+            "guest-a",
+            "--log-dir",
+        ]);
         let _ = command.arg(root.join("logs"));
     }));
     assert_eq!(unknown.status.code(), Some(1));
@@ -214,14 +220,7 @@ fn binary_first_flag_wins_and_reports_a_refused_recipe_step() {
                 calls_path.as_path(),
             )
             .env("MEASURE_GUEST_ZFS_STEP_22_STAND_IN_STATUS", "7")
-            .args([
-                "create",
-                "--name",
-                "first",
-                "--name",
-                "second",
-                "--log-dir",
-            ]);
+            .args(["create", "--name", "first", "--name", "second", "--log-dir"]);
         let _ = command.arg(first_log.as_path());
         let _ = command.arg("--log-dir").arg(second_log.as_path());
     }));
@@ -235,7 +234,10 @@ fn binary_first_flag_wins_and_reports_a_refused_recipe_step() {
     assert_eq!(calls.len(), 1);
     let args: &Vec<Value> = calls[0]["args"].as_array().expect("args list");
     assert_eq!(args[5], Value::String(String::from("first")));
-    assert_eq!(args[7], Value::String(first_log.to_string_lossy().into_owned()));
+    assert_eq!(
+        args[7],
+        Value::String(first_log.to_string_lossy().into_owned())
+    );
     assert!(first_log.is_dir());
     assert!(!second_log.exists());
 }

@@ -80,11 +80,7 @@ pub fn evidence_lines_of(
     }
     let mut lines: Vec<String> = Vec::new();
     for file in texts {
-        lines.push(format!(
-            "{}={} bytes",
-            file.path,
-            utf16_length(file.text)
-        ));
+        lines.push(format!("{}={} bytes", file.path, utf16_length(file.text)));
     }
     return lines;
 }

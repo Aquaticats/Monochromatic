@@ -160,9 +160,7 @@ fn option_string<'a>(
 /// `{"tools":{${wrapperToolName}:${JSON.stringify(version)}}}\n`
 /// ```
 fn lock_record_text(version: &str) -> String {
-    return format!(
-        "{{\"tools\":{{\"{WRAPPER_TOOL_NAME}\":\"{version}\"}}}}\n"
-    );
+    return format!("{{\"tools\":{{\"{WRAPPER_TOOL_NAME}\":\"{version}\"}}}}\n");
 }
 
 /// What:
@@ -341,7 +339,10 @@ impl InstallCommandFixture {
     /// ```ts
     /// await runGateCommand({ program: process.execPath, args: [installPath, '--repository', repository, ...args], environment: fixture.environment });
     /// ```
-    pub fn run_installer(&self, args: &[String]) -> InstallRun {
+    pub fn run_installer(
+        &self,
+        args: &[String],
+    ) -> InstallRun {
         // `repository` is the fixture checkout path text.
         let repository: String = self.repository_text();
         // `command` builds the install binary invocation.

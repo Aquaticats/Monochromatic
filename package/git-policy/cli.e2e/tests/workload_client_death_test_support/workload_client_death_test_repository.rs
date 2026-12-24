@@ -9,6 +9,17 @@
 //! const repository = { root, worktree, commonDir, gitDir, branch, markerDir, service, ... };
 //! ```
 
+/// Import the service binding trait.
+/// What:
+///     `ScenarioServiceBinding::bind` starts the service for one Git directory.
+/// Why:
+///     The workload freeze and resume calls require a running service process.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await service.bind({ gitDir });
+/// ```
+use git_policy_cli_e2e::concurrent_repository_model::ScenarioServiceBinding;
 /// Import the scenario repository model records.
 /// What:
 ///     `RepositoryHooks`,
@@ -60,17 +71,6 @@ use git_policy_cli_e2e::concurrent_service_model::{
 /// scenarioRuntimeDirectory(root)
 /// ```
 use git_policy_cli_e2e::concurrent_service_paths::scenario_runtime_directory;
-/// Import the service binding trait.
-/// What:
-///     `ScenarioServiceBinding::bind` starts the service for one Git directory.
-/// Why:
-///     The workload freeze and resume calls require a running service process.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// await service.bind({ gitDir });
-/// ```
-use git_policy_cli_e2e::concurrent_repository_model::ScenarioServiceBinding;
 /// Import filesystem and map/path types.
 /// What:
 ///     `fs` creates disposable directories and branch refs,
@@ -154,15 +154,11 @@ impl TestScenarioRoot {
         }
         let refs = common_dir.join("refs").join("heads");
         fs::create_dir_all(refs.as_path()).expect("the branch reference directory is created");
-        fs::write(refs.join("main"), "head-before\n")
-            .expect("the starting branch tip is written");
+        fs::write(refs.join("main"), "head-before\n").expect("the starting branch tip is written");
         let runtime = scenario_runtime_directory(root.as_path());
         let mut environment: BTreeMap<String, String> = BTreeMap::new();
         environment.insert(String::from("PATH"), String::from("/usr/bin:/bin"));
-        environment.insert(
-            String::from("HOME"),
-            home.to_string_lossy().into_owned(),
-        );
+        environment.insert(String::from("HOME"), home.to_string_lossy().into_owned());
         environment.insert(
             HELPER_RECORD_DIRECTORY_VARIABLE.to_owned(),
             records.to_string_lossy().into_owned(),
@@ -190,7 +186,12 @@ impl TestScenarioRoot {
         real_env.insert(String::from("PATH"), String::from("/usr/bin:/bin"));
         real_env.insert(String::from("HOME"), home.to_string_lossy().into_owned());
         real_env.insert(String::from("GIT_CONFIG_NOSYSTEM"), String::from("1"));
-        real_env.insert(String::from("GIT_CONFIG_GLOBAL"), String::from(git_policy_cli_e2e::fixture_global_git_configuration::FIXTURE_GLOBAL_CONFIG));
+        real_env.insert(
+            String::from("GIT_CONFIG_GLOBAL"),
+            String::from(
+                git_policy_cli_e2e::fixture_global_git_configuration::FIXTURE_GLOBAL_CONFIG,
+            ),
+        );
         let repository = ScenarioRepository {
             root: root.clone(),
             worktree,
@@ -203,7 +204,9 @@ impl TestScenarioRoot {
             log_dir,
             editor_program: root.join("tools").join("editor"),
             scripted_editor_program: root.join("tools").join("scripted-editor"),
-            service: ScenarioServiceRecord { runtime: runtime.clone() },
+            service: ScenarioServiceRecord {
+                runtime: runtime.clone(),
+            },
             wrapper_env,
             real_env,
             options: RepositoryOptions {

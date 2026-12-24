@@ -17,7 +17,8 @@ use super::split_library_source_rounds_runner::run_case;
 /// reads not done when a lifted package's own module holds a pub use,
 /// and names that file and its package.
 #[test]
-fn reads_not_done_when_a_lifted_packages_own_module_holds_a_pub_use_and_names_that_file_and_its_package() {
+fn reads_not_done_when_a_lifted_packages_own_module_holds_a_pub_use_and_names_that_file_and_its_package()
+ {
     run_case("round-six-lifted-module-re-export");
 }
 
@@ -33,7 +34,8 @@ fn reads_done_with_the_line_taken_out_and_its_count_is_the_crates_files_plus_the
 /// reads not done when a lifted library's lib.rs holds a pub use,
 /// and names that file and its package.
 #[test]
-fn reads_not_done_when_a_lifted_librarys_lib_rs_holds_a_pub_use_and_names_that_file_and_its_package() {
+fn reads_not_done_when_a_lifted_librarys_lib_rs_holds_a_pub_use_and_names_that_file_and_its_package()
+ {
     run_case("round-six-lifted-root");
 }
 
@@ -65,7 +67,8 @@ fn reads_what_it_read_before_a_package_existed_with_the_same_count_and_the_same_
 /// reads a package folder whose manifest declares no package as not there,
 /// and counts the crate alone.
 #[test]
-fn reads_a_package_folder_whose_manifest_declares_no_package_as_not_there_and_counts_the_crate_alone() {
+fn reads_a_package_folder_whose_manifest_declares_no_package_as_not_there_and_counts_the_crate_alone()
+ {
     run_case("round-six-no-declared-package");
 }
 

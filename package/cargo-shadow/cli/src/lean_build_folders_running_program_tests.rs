@@ -11,42 +11,6 @@
 //! ```
 
 /// What:
-///     `PathBuf` is an owned file system path (its sibling `&Path` only borrows one).
-/// Why:
-///     The control builds paths and keeps them across calls.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type PathBuf = string
-/// ```
-use std::path::PathBuf;
-/// What:
-///     `symlink` makes a symbolic link.
-/// Why:
-///     The base is reached through one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { symlinkSync } from 'node:fs'
-/// ```
-use std::os::unix::fs::symlink;
-/// What:
-///     `fs` is the file system module and `Child` and `Command` start a program and hold it.
-/// Why:
-///     The fixture runs a program from inside the folder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { spawn, ChildProcess } from 'node:child_process'
-/// ```
-use std::{
-    fs,
-    process::{
-        Child,
-        Command,
-    },
-};
-/// What:
 ///     `collect` runs the step over listed folders and `verdict_of` reads one verdict.
 /// Why:
 ///     Several controls of the step share them.
@@ -110,6 +74,42 @@ use crate::lean_test_support::{
 /// import { scratch } from './test-scratch.ts'
 /// ```
 use crate::test_scratch::scratch;
+/// What:
+///     `symlink` makes a symbolic link.
+/// Why:
+///     The base is reached through one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { symlinkSync } from 'node:fs'
+/// ```
+use std::os::unix::fs::symlink;
+/// What:
+///     `PathBuf` is an owned file system path (its sibling `&Path` only borrows one).
+/// Why:
+///     The control builds paths and keeps them across calls.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PathBuf = string
+/// ```
+use std::path::PathBuf;
+/// What:
+///     `fs` is the file system module and `Child` and `Command` start a program and hold it.
+/// Why:
+///     The fixture runs a program from inside the folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawn, ChildProcess } from 'node:child_process'
+/// ```
+use std::{
+    fs,
+    process::{
+        Child,
+        Command,
+    },
+};
 
 /// What:
 ///     `struct Sleeper` holds a running program.

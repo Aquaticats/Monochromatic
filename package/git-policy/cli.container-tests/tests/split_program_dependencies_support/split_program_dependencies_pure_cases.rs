@@ -14,15 +14,8 @@
 
 /// Import the fixture JSON reader.
 use super::split_program_dependencies_fixture_tree::read_fixture_json;
-/// Import the public program dependency helpers.
-use git_policy_cli_container_tests::split_program_dependencies::{
-    library_crates_of,
-    lines_to_lose,
-    took_crates_of,
-    written_crate_path_of,
-    written_crate_path_of_a_library,
-    writes_crate_path,
-};
+/// Import the insertion-ordered map matching TypeScript `Map`.
+use git_policy_cli_container_tests::source_move_allow_collections::OrderedStringMap;
 /// Import the shared manifest dependency entry record.
 use git_policy_cli_container_tests::split_manifest_syntax::DependencyEntry;
 /// Import the two sides record and source records.
@@ -30,8 +23,15 @@ use git_policy_cli_container_tests::split_program_dependencies::{
     LibraryFile,
     ProgramFile,
 };
-/// Import the insertion-ordered map matching TypeScript `Map`.
-use git_policy_cli_container_tests::source_move_allow_collections::OrderedStringMap;
+/// Import the public program dependency helpers.
+use git_policy_cli_container_tests::split_program_dependencies::{
+    library_crates_of,
+    lines_to_lose,
+    took_crates_of,
+    writes_crate_path,
+    written_crate_path_of,
+    written_crate_path_of_a_library,
+};
 /// Import JSON values.
 use serde_json::Value;
 /// Import owned path types for source file records.
@@ -169,20 +169,21 @@ fn took_crates_of_vectors_match_capture() {
             .map(entry_of)
             .collect();
         let mut libraries: Vec<LibraryFile> = Vec::new();
-        for one in input["libraries"].as_array().expect("libraries are an array") {
+        for one in input["libraries"]
+            .as_array()
+            .expect("libraries are an array")
+        {
             libraries.push(LibraryFile {
-                library: one["library"].as_str().expect("library is text").to_string(),
+                library: one["library"]
+                    .as_str()
+                    .expect("library is text")
+                    .to_string(),
                 file: PathBuf::from(one["file"].as_str().expect("file is text")),
                 code: one["code"].as_str().expect("code is text").to_string(),
             });
         }
-        let library_crates: OrderedStringMap<String> =
-            string_map_of(&input["libraryCrates"]);
-        let map = took_crates_of(
-            lines.as_slice(),
-            libraries.as_slice(),
-            &library_crates,
-        );
+        let library_crates: OrderedStringMap<String> = string_map_of(&input["libraryCrates"]);
+        let map = took_crates_of(lines.as_slice(), libraries.as_slice(), &library_crates);
         let mut pairs: Vec<Value> = Vec::new();
         for (key, value) in map.iter() {
             pairs.push(Value::Array(vec![
@@ -223,10 +224,8 @@ fn lines_to_lose_vectors_match_capture() {
             });
         }
         let held: Vec<String> = strings_of(&input["held"]);
-        let library_crates: OrderedStringMap<String> =
-            string_map_of(&input["libraryCrates"]);
-        let took: OrderedStringMap<Vec<String>> =
-            string_list_map_of(&input["took"]);
+        let library_crates: OrderedStringMap<String> = string_map_of(&input["libraryCrates"]);
+        let took: OrderedStringMap<Vec<String>> = string_list_map_of(&input["took"]);
         let result = lines_to_lose(
             lines.as_slice(),
             program.as_slice(),
@@ -234,8 +233,7 @@ fn lines_to_lose_vectors_match_capture() {
             &library_crates,
             &took,
         );
-        let actual: Value =
-            serde_json::to_value(result).expect("lost lines serialize as JSON");
+        let actual: Value = serde_json::to_value(result).expect("lost lines serialize as JSON");
         assert_eq!(&actual, &item["expected"]);
     }
 }
