@@ -228,8 +228,9 @@ fn dropping_every_handle_without_shutdown_still_delivers_what_was_posted_and_end
 
 fn worker_with(connect: Box<dyn Fn() -> zbus::Result<Connection> + Send + 'static>) -> Worker {
     return Worker {
-        identity: identity(),
-        line: crate::notification_server_line::ServerLine::new(connect),
+        line: monochromatic_desktop_notification::poster::Poster::new(
+            identity(),
+            connect),
         ledger: Ledger::new(),
     };
 }

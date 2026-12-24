@@ -22,7 +22,7 @@ use crate::unplayable_notification_bus_support::{
     Behavior,
     PrivateBus,
 };
-use crate::analysis_notification_wire::{
+use monochromatic_desktop_notification::freedesktop::{
     NOTIFICATIONS_INTERFACE,
     NOTIFICATIONS_PATH,
 };
@@ -189,8 +189,9 @@ fn a_failed_post_logs_one_line_without_the_folder_name_and_shows_nothing() {
     let place = PathBuf::from("/invented/library/Secret Album Folder");
     let full = notice(FolderWriteFailureSituation::FullDrive);
     let mut worker = worker::Worker {
-        identity: identity(),
-        line: crate::notification_server_line::ServerLine::new(Box::new(|| {
+        line: monochromatic_desktop_notification::poster::Poster::new(
+            identity(),
+            Box::new(|| {
             return Err(zbus::Error::Failure("no bus in this test".to_string()));
         })),
         open_help: Arc::new(|_url: &str| {}),

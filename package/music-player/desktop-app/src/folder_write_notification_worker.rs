@@ -45,38 +45,44 @@ use std::path::{
 };
 
 /// What:
-/// `ServerLine` is the line to the notification server that every such notifier shares.
+/// `Poster` is one line to the notification server.
 /// Why:
 /// it connects on first use,
 /// forgets a failed connection and warns once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ServerLine } from "./notification_server_line";
+/// import { Poster } from "monochromatic-desktop-notification";
 /// ```
-use crate::notification_server_line::ServerLine;
-
+use monochromatic_desktop_notification::poster::Poster;
 /// What:
-/// `Connection` is the session bus connection the worker keeps between reports.
+/// `OnPress` is the function a button press calls.
 /// Why:
-/// the connection is made on first use and reused until a post fails.
+/// Learn more calls the help page's opener.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { Connection } from "zbus";
+/// import type { OnPress } from "monochromatic-desktop-notification";
 /// ```
-use zbus::Connection;
-
+use monochromatic_desktop_notification::poster::OnPress;
 /// What:
-/// `Identity` names the app to the notification service.
+/// The words for how a notification is shown.
 /// Why:
-/// the posted notification shows the app's name and icon.
+/// this one goes by the server's own rule and offers one button.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { Identity } from "./analysis_notification";
+/// import { AfterPress, Button, Lifetime, Notice, Sound, Urgency } from "monochromatic-desktop-notification";
 /// ```
-use crate::analysis_notification::Identity;
+use monochromatic_desktop_notification::notice::{
+    AfterPress,
+    Button,
+    Lifetime,
+    Notice,
+    Sound,
+    Urgency,
+};
+
 /// What:
 /// `FolderWriteFailureNotice` is the decided folder write situation and its words.
 /// Why:
@@ -99,23 +105,9 @@ use crate::folder_write_failure::FolderWriteFailureNotice;
 use crate::folder_write_notification_logic::{
     Batch,
     Ledger,
-    supports_actions,
-};
-/// What:
-/// The bus calls come from the wire module.
-/// Why:
-/// the worker decides when to call them and the wire module knows their shapes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { capabilities, owner_of_notification_service, post, spawn_action_listener, subscribe_signals } from "./folder_write_notification_wire";
-/// ```
-use crate::folder_write_notification_wire::{
-    capabilities,
-    owner_of_notification_service,
-    post,
-    spawn_action_listener,
-    subscribe_signals,
+    ACTION_LABEL_LEARN_MORE,
+    ACTION_LEARN_MORE,
+    URGENCY_LOW,
 };
 
 /// What:
@@ -146,11 +138,9 @@ pub(crate) enum Input {
 /// the connection,
 /// the ledger and the one-warning flag live together on that thread.
 pub(crate) struct Worker {
-    /// The names with which the player introduces itself to the notification service.
-    pub(crate) identity: Identity,
-    /// The session bus connection,
-    /// made on first use and dropped after a failure.
-    pub(crate) line: ServerLine,
+    /// The line to the notification server,
+    /// opened on first use and dropped after a failure.
+    pub(crate) line: Poster,
     /// Opens the release help page when the Learn more action is pressed.
     pub(crate) open_help: Arc<dyn Fn(&str) + Send + Sync + 'static>,
     /// Which folder and situation was already attempted or delivered.
@@ -169,16 +159,15 @@ impl Worker {
     /// const worker = new Worker(config);
     /// ```
     pub(crate) fn new(config: crate::folder_write_notification::FolderWriteNotificationConfig) -> Worker {
-        // What:     This struct holds the config's identity, opener and a server line that has not connected.
+        // What:     This struct holds the config's opener and a poster that has not connected.
         // Why:      the connection and history load happen on the worker thread.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return { identity: config.identity, line: newServerLine(config.connect), openHelp: config.openHelp, ledger: Ledger.new() };
+        // return { line: new Poster(config.identity, config.connect), openHelp: config.openHelp, ledger: Ledger.new() };
         // ```
         return Worker {
-            identity: config.identity,
-            line: ServerLine::new(config.connect),
+            line: Poster::new(config.identity, config.connect),
             open_help: config.open_help,
             ledger: Ledger::new(),
         };
@@ -304,235 +293,48 @@ impl Worker {
     }
 
     /// What:
-    /// `deliver` posts `batch` on the kept or newly made connection.
+    /// `deliver` posts `batch` as a new notification with the Learn more button.
     /// Why:
-    /// a failed post drops the cached connection so a later report tries again.
+    /// D147 asks for one notification with the design's title and paragraph;
+    /// the button is left out by a server that draws none,
+    /// and only the three change messages may make a sound.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function deliver(batch: Batch): void
+    /// ```
     fn deliver(
         &mut self,
         batch: &Batch,
     ) -> zbus::Result<()> {
-        // What:     `self.line.connection()?` returns the kept connection or makes one; `?` passes a failure on.
-        // Why:      the connection is made once on this thread and reused until a failure.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const connection = this.line.connection();
-        // ```
-        let connection = self.line.connection()?;
-        // What:     `if let Err(error) = self.deliver_on(&connection, batch)` handles a failed call.
-        // Why:      the cached connection is dropped so the next report can reconnect.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // try { await self.deliverOn(connection, batch); } catch (e) { self.connection = undefined; throw e; }
-        // ```
-        if let Err(error) = self.deliver_on(&connection, batch) {
-            // What:     `self.line.disconnect()` forgets the failed connection.
-            // Why:      the next report connects again.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // this.line.disconnect();
-            // ```
-            self.line.disconnect();
-            return Err(error);
-        }
-        // What:     `Ok(())` means the service accepted the notification. Tail expression.
-        // Why:      the caller may save the folder and situation in the history.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return;
-        // ```
-        return Ok(());
-    }
-
-    /// What:
-    /// `deliver_on` asks the server's capabilities,
-    /// posts the notification and starts the action listener when actions are supported.
-    /// Why:
-    /// the subscription is made before `Notify` so an early action or close signal is not lost,
-    /// and a server without `actions` gets the text alone.
-    fn deliver_on(
-        &self,
-        connection: &Connection,
-        batch: &Batch,
-    ) -> zbus::Result<()> {
-        // What:     `owner_of_notification_service` looks up who owns the notification name.
-        // Why:      the action listener trusts signals only from that peer.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const owner = await ownerOfNotificationService(connection).catch(() => undefined);
-        // ```
-        let owner: Option<String> = match owner_of_notification_service(connection) {
-            // What:     `Ok(owner)` keeps the unique bus name.
-            // Why:      the listener compares each signal's sender with it.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // // use owner
-            // ```
-            Ok(owner) => Some(owner),
-            // What:     `Err(error)` logs at debug and leaves no action listener owner.
-            // Why:      the text can still be posted without actions.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // console.debug(error); return undefined;
-            // ```
-            Err(error) => {
-                tracing::debug!(%error, "folder write notification owner lookup failed");
-                None
-            }
+        // `Arc::clone` shares the opener with the listener thread.
+        let opener = Arc::clone(&self.open_help);
+        // `.clone()` copies the address for the closure, which outlives this call.
+        let help_url: String = batch.content.help_url.clone();
+        // `Arc::new` makes the shared function; `move |_key|` takes the two values along and ignores the key.
+        let on_press: OnPress = Arc::new(move |_key: &str| {
+            tracing::info!("folder write Learn more opened the help page");
+            (opener)(&help_url);
+        });
+        // `==` compares the urgency byte of the decided words.
+        let low = batch.content.urgency == URGENCY_LOW;
+        let notice = Notice {
+            title: batch.content.title.clone(),
+            body: batch.content.body.clone(),
+            // `if` is an expression here, as `?:` is in TypeScript.
+            urgency: if low { Urgency::Low } else { Urgency::Normal },
+            sound: if low { Sound::Silent } else { Sound::Allowed },
+            lifetime: Lifetime::GoesByItself,
+            // `vec![...]` is a list with these items; `.to_string()` makes owned texts.
+            buttons: vec![Button {
+                key: ACTION_LEARN_MORE.to_string(),
+                label: ACTION_LABEL_LEARN_MORE.to_string(),
+            }],
+            after_press: AfterPress::Goes,
         };
-        // What:     `capabilities(connection)` asks whether the server lists `actions`.
-        // Why:      D147 offers Learn more only when the server supports it.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const listed = await capabilities(connection).catch(() => []);
-        // ```
-        let listed: Vec<String> = match capabilities(connection) {
-            // What:     `Ok(list)` is the server's own capability list.
-            // Why:      supports_actions checks it for `actions`.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // // use list
-            // ```
-            Ok(list) => list,
-            // What:     `Err(error)` logs at debug and treats the capability as absent.
-            // Why:      a server whose list cannot be read still gets the text alone.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // console.debug(error); return [];
-            // ```
-            Err(error) => {
-                tracing::debug!(%error, "folder write notification capability lookup failed");
-                Vec::new()
-            }
-        };
-        // What:     `supports_actions(&listed)` checks the list for the actions capability.
-        // Why:      without it the text stands alone.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const actionsSupported = supportsActions(listed);
-        // ```
-        let actions_supported = supports_actions(&listed);
-        // What:     `stream` carries the subscription made before `Notify` when actions are possible.
-        // Why:      subscribing first means an immediate signal is buffered.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // let stream;
-        // ```
-        let stream: Option<zbus::MessageStream> =
-            if actions_supported && owner.is_some() {
-                // What:     `subscribe_signals` registers the match rule before the post.
-                // Why:      a signal right after `Notify` is not lost.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // stream = await subscribeSignals(connection);
-                // ```
-                match subscribe_signals(connection) {
-                    // What:     `Ok(stream)` keeps the early subscription.
-                    // Why:      the listener reads it after the notification id is known.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // // use stream
-                    // ```
-                    Ok(stream) => Some(stream),
-                    // What:     `Err(error)` logs at debug and posts the text without actions.
-                    // Why:      no action should be offered without a listener.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // console.debug(error); return undefined;
-                    // ```
-                    Err(error) => {
-                        tracing::debug!(%error, "folder write notification action subscription failed");
-                        None
-                    }
-                }
-            } else {
-                // What:     `None` means no action listener can be made.
-                // Why:      the text stands alone.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // stream = undefined;
-                // ```
-                None
-            };
-        // What:     `let actions_enabled = stream.is_some()` tells whether the notification may offer the action.
-        // Why:      the button is sent only together with a listener that can hear it.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const actionsEnabled = stream !== undefined;
-        // ```
-        let actions_enabled: bool = stream.is_some();
-        // What:     `post` sends the Notify call and returns the notification id.
-        // Why:      the listener matches signals against this id.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const id = await post(connection, self.identity, batch.content, actionsEnabled);
-        // ```
-        let id: u32 = post(connection, &self.identity, &batch.content, actions_enabled)?;
-        // What:     `if let (Some(stream), Some(owner))` starts the listener only when both exist.
-        // Why:      an action and its owner are both required to hear it safely.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (stream !== undefined && owner !== undefined) { ... }
-        // ```
-        if let (Some(listening_stream), Some(notification_owner)) = (stream, owner) {
-            // What:     `Arc::clone` shares the opener with the listener thread.
-            // Why:      the worker keeps its copy for later notifications.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const openHelp = self.openHelp;
-            // ```
-            let opener = Arc::clone(&self.open_help);
-            // What:     `help_url` clones the release-pinned address into the listener thread.
-            // Why:      the listener may outlive this call.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const helpUrl = batch.content.helpUrl;
-            // ```
-            let help_url: String = batch.content.help_url.clone();
-            // What:     `spawn_action_listener` starts the thread and returns a result.
-            // Why:      a thread-start failure is logged and does not hide the posted notification.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // try { spawnActionListener(stream, owner, id, helpUrl, opener); } catch (e) { console.debug(e); }
-            // ```
-            if let Err(error) = spawn_action_listener(
-                listening_stream,
-                notification_owner,
-                id,
-                help_url,
-                opener,
-            ) {
-                tracing::debug!(%error, "folder write notification action listener could not start");
-            }
-        }
-        // What:     `Ok(())` reports the accepted notification. Tail expression.
-        // Why:      the ledger then records the folder and situation.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return;
-        // ```
+        // `?` returns a failure; `Some` hands the callback over.
+        let shown = self.line.post(&notice, Some(on_press))?;
+        tracing::info!(id = shown.id(), "folder write notification posted");
         return Ok(());
     }
 

@@ -122,30 +122,6 @@ pub const URGENCY_LOW: u8 = 0;
 pub const URGENCY_NORMAL: u8 = 1;
 
 /// What:
-/// `EXPIRY_SERVER_DEFAULT` is the `expire_timeout` that lets the notification service choose.
-/// Why:
-/// the specification's -1 means the server's default;
-/// the folder notice is not kept until dismissed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const EXPIRY_SERVER_DEFAULT = -1;
-/// ```
-pub const EXPIRY_SERVER_DEFAULT: i32 = -1;
-
-/// What:
-/// `CAPABILITY_ACTIONS` is the `GetCapabilities` entry a server lists when it offers action buttons.
-/// Why:
-/// the notification includes Learn more only when the server lists this capability;
-/// otherwise the text stands alone.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const CAPABILITY_ACTIONS = "actions";
-/// ```
-pub const CAPABILITY_ACTIONS: &str = "actions";
-
-/// What:
 /// `FolderWriteNotificationContent` is everything one folder write notification shows.
 /// Why:
 /// the thread and the bus layer take the decided words,
@@ -317,79 +293,6 @@ pub fn notification_content(notice: &FolderWriteFailureNotice) -> FolderWriteNot
         help_url: view.help_url,
         urgency,
     };
-}
-
-/// What:
-/// `supports_actions` says whether the server's capability list includes `actions`.
-/// Why:
-/// a server without the capability shows no action button,
-/// so the text stands alone instead of offering a button that does nothing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function supportsActions(capabilities: string[]): boolean { return capabilities.includes("actions"); }
-/// ```
-pub fn supports_actions(capabilities: &[String]) -> bool {
-    // What:     The loop compares each listed capability with `CAPABILITY_ACTIONS`.
-    // Why:      an older server that omits the entry gets no action button.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const capability of capabilities) { if (capability === CAPABILITY_ACTIONS) return true; }
-    // ```
-    for capability in capabilities {
-        // What:     `&str` comparison checks this one entry. Tail inside the guard.
-        // Why:      the server's list is the only source of the answer.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (capability === CAPABILITY_ACTIONS) return true;
-        // ```
-        if capability == CAPABILITY_ACTIONS {
-            return true;
-        }
-    }
-    // What:     `false` means no entry matched. Tail expression.
-    // Why:      without the capability the text stands alone.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return false;
-    // ```
-    return false;
-}
-
-/// What:
-/// `notification_actions` returns the alternating key and label list for `Notify`.
-/// Why:
-/// the freedesktop call takes actions as key-label pairs,
-/// or an empty list when the server has no action support.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function notificationActions(actionsSupported: boolean): string[] {
-///   return actionsSupported ? [ACTION_LEARN_MORE, ACTION_LABEL_LEARN_MORE] : [];
-/// }
-/// ```
-pub fn notification_actions(actions_supported: bool) -> Vec<&'static str> {
-    // What:     The guard returns an empty owned list when the server cannot show actions.
-    // Why:      an unsupported action must not be sent.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (!actionsSupported) return [];
-    // ```
-    if !actions_supported {
-        return Vec::new();
-    }
-    // What:     `vec!` builds the two borrowed strings in key-then-label order. Tail expression.
-    // Why:      the one action is Learn more and opens the help page.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return [ACTION_LEARN_MORE, ACTION_LABEL_LEARN_MORE];
-    // ```
-    return vec![ACTION_LEARN_MORE, ACTION_LABEL_LEARN_MORE];
 }
 
 /// What:

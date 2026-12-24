@@ -8,7 +8,7 @@
 //! `fail` and `shutdown` only post a message to a dedicated thread,
 //! so a slow or wedged bus can never block the UI thread or the analysis workers.
 //! That thread owns the D-Bus connection and the state machine from `analysis_notification_logic`,
-//!  and carries out what the machine returns with the calls in `analysis_notification_wire`.
+//!  and carries out what the machine returns with `ProgressNotification` of the desktop notification crate.
 //!
 //! - On KDE (`org.kde.kuiserver` present) the analysis is a Plasma job:
 //!   app name and icon in the header,
@@ -45,10 +45,6 @@ use std::sync::{
 /// Imports the handle through which the last notifier clone joins the worker thread.
 #[cfg(target_os = "linux")]
 use std::thread::JoinHandle;
-/// Imports the duration type that bounds every call that waits for a reply.
-#[cfg(target_os = "linux")]
-use std::time::Duration;
-
 /// Imports the D-Bus session connection that the indicator's calls travel over.
 #[cfg(target_os = "linux")]
 use zbus::Connection;
@@ -62,31 +58,18 @@ use crate::analysis_notification_worker::{
 };
 
 /// What:
-/// `METHOD_TIMEOUT` bounds every call that waits for a reply.
+/// `Identity` names the app to the desktop:
+/// the crate's `AppIdentity`,
+/// under the name the player uses.
 /// Why:
-/// a service that accepts a call and never answers must not hold the notifier thread (and a shutdown that joins
-/// it) for the bus default of twenty-five seconds.
-#[cfg(target_os = "linux")]
-pub(crate) const METHOD_TIMEOUT: Duration = Duration::from_secs(3);
-
-/// What:
-/// `Identity` names the app to the desktop.
-/// Why:
-/// the header of a Plasma job and the sender of a notification show the app's name and icon;
-/// the desktop entry is the `.desktop` file name without its suffix,
-/// and the name and icon fill in when that file is not installed.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Identity {
-    /// The desktop file name without `.desktop`,
-    /// for example `monochromatic.music-player`.
-    pub desktop_entry: String,
-    /// The name shown in the header,
-    /// for example `Music Player`.
-    pub app_name: String,
-    /// The icon name shown in the header,
-    /// for example `multimedia-player`.
-    pub app_icon: String,
-}
+/// the player gives it once,
+/// and every notification shows the same name and icon.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { AppIdentity as Identity } from "monochromatic-desktop-notification";
+/// ```
+pub use monochromatic_desktop_notification::notice::AppIdentity as Identity;
 
 /// What:
 /// `NotifierConfig` is everything the notifier thread needs.
@@ -124,20 +107,9 @@ impl NotifierConfig {
             suspendable,
             on_pause,
             #[cfg(target_os = "linux")]
-            connect: Box::new(connect_session),
+            connect: Box::new(monochromatic_desktop_notification::dbus_step_bound::connect_session),
         };
     }
-}
-
-/// What:
-/// `connect_session` opens a connection to the session bus with a bounded connect and a bounded reply wait.
-/// Why:
-/// the default wait is long;
-/// a bounded one keeps a stalled service from stalling the notifier thread.
-/// The unplayable-file notifier (D122) opens its own connection the same way.
-#[cfg(target_os = "linux")]
-pub(crate) fn connect_session() -> zbus::Result<Connection> {
-    return crate::dbus_step_bound::connect(zbus::connection::Builder::session(), METHOD_TIMEOUT);
 }
 
 /// What:
@@ -260,7 +232,7 @@ impl AnalysisNotifier {
     /// stops the thread and waits for it.
     /// Why:
     /// a job or notification must not outlive the app;
-    /// the wait is bounded by `METHOD_TIMEOUT` per call.
+    /// the wait is bounded per call.
     pub fn shutdown(&self) {
         self.post(Input::Stop);
         let taken = match self.shared.thread.lock() {
