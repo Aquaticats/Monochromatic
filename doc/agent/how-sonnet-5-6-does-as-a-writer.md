@@ -170,6 +170,50 @@ What a review at a gate finds later is added to the run it belongs to.
   two,
   the second one 25 minutes.
 
+### A missing folder keeps only the nightly it pinned, 2026-12-23
+
+- **Asked:**
+  in `cargo-shadow lean run`,
+  a workspace that cannot be read keeps the nightly it was last seen to pin and no other;
+  in a second message,
+  bring two finished branches of other agents into this one.
+- **Time:**
+  45 minutes,
+  the merges and the whole suite included.
+- **Done:**
+  everything that was asked.
+  The combined test showed that remembering pins alone was not enough,
+  because a removed worktree is also a registered checkout,
+  and it repaired that path too.
+- **Report against diff:**
+  every claim that was checked held.
+  It says that the first pass after the release may still retire nothing,
+  and why.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### pacman runs a package's hooks in a container, 2026-12-23
+
+- **Asked:**
+  an install in a CachyOS container `mvm` makes runs the package's hooks.
+- **Time:**
+  22 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  with the narrowest option,
+  chosen from pacman's source and not from its error message.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing to send back.
+  It named as untested that the image for Beam has the same fault;
+  a real container there showed that it did.
+- **Rounds:**
+  one.
+
 ### A service that cannot see every program removes nothing, 2026-12-23
 
 - **Asked:**
