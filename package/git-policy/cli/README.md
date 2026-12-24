@@ -3228,8 +3228,10 @@ at most 500 folders in a pass and at least a minute between passes,
 in a background job at idle disk priority.
 It keeps a folder that still owes something (an unfinished batch,
 a push that will be tried again,
-a record it does not know) and says once in the journal which and why,
-and it keeps the folder of a repository on a drive that is not mounted
+a record it does not know) and says once in the journal which and why.
+The folder of a Git directory that is missing and not proven deleted,
+as on a drive that is not mounted,
+goes only when nothing would be lost if the drive came back and nothing in it was written for a day
 (see "What the state folder keeps,
 and when it goes" in `SPEC.md`).
 

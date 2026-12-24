@@ -22799,17 +22799,33 @@ named by the instance.
 
 `<batch>` is a batch number.
 
+Each entry ends with what would be lost if its folder went while the worktree was out of reach
+and the drive came back a week later
+(**a loss** keeps the folder).
+A folder whose worktree is proven gone never comes back,
+so for it the question is only whether something is still owed.
+
 - `<batch>.claim` and `<batch>.tmp`:
   written by a landing that takes a number or writes an intent;
   read by the next claim of a number.
   Needed while that landing runs;
   one a kill left is removed by a service's start once it is older than its grace.
+  A week later:
+  nothing is lost,
+  because no branch moved.
+  They keep the folder all the same,
+  as they keep a proven one:
+  a folder without proof never loses what a proven one keeps.
 - `<batch>.intent`,
   `<batch>.start`,
   `<batch>.indexed` and `<batch>.scratch`:
   written by a landing before and while it moves a branch;
   read by the recovery of a batch an earlier service left open and by the answer to a withdrawal.
   Owed until the batch is settled.
+  A week later,
+  **a loss**:
+  the index update of a landed commit is forgotten,
+  and a resent request lands twice.
 - `<batch>.done`:
   written when a batch landed;
   read by a service's start (the memory of landed requests),
@@ -22818,32 +22834,62 @@ named by the instance.
   by the settling of a held commit,
   and by the mapping of a folder to its worktree.
   Needed for `A_FINISHED_RECORD_IS_READ`,
-  and beyond that while it is among the newest `DONE_RETAINED` of its journal
+  and beyond that,
+  in a standing folder,
+  while it is among the newest `DONE_RETAINED` of its journal
   (a client stalled past every age is still answered as already landed).
+  A week later:
+  nothing is lost that anyone waits for.
+  No client's wait lasts a week;
+  only a client stopped for all of it,
+  or a request replayed from a recording,
+  would land a second time.
 - `<batch>.cleanup/`:
   written by a landing that concludes a merge,
   a cherry-pick or a revert;
   read by that landing's later steps and by the landing that finishes a cleanup which failed.
   Needed until the conclusion state is gone from the worktree,
-  and by nobody once the worktree is gone.
+  and by nobody once the worktree is proven gone.
+  A week later,
+  **a loss**:
+  a cleanup that was not done can no longer be,
+  and the worktree's next commit concludes the same merge again.
 - `busy/`:
   written and read by the threads of one running service (landing and withdrawal decisions);
   emptied by the next service's start.
+  A week later:
+  nothing is lost,
+  but a record in it keeps the folder as it keeps a proven one.
 - `claim-watch/`:
   notes of the repositories a service looks at for work,
   written by a service's start and its landings;
   read by the service's loop and by the mapping of a folder to its worktree.
   Needed while the repository still has its work directory.
+  A week later:
+  nothing is lost,
+  because a service that starts writes its own worktree's note again and the work records stay in the repository.
+  A note of another repository that has its work directory keeps the folder.
 - `push-retries/`:
   the pushes a service will try again;
   written and read by the service.
-  Owed until the push is made or its repository is gone.
+  Owed until the push is made or its repository is proven gone.
+  A week later,
+  **a loss**:
+  nothing else schedules the push,
+  so every plan keeps a folder without proof and none is ended.
 - `rules-repository` and its staging copy `rules-repository.new`:
   written after a landing,
   read by the next start to warm the compiled rules.
-  It holds no work.
+  A week later:
+  nothing is lost,
+  the next landing writes it again.
 - `kept-logged`:
   the sentence the cleaning already wrote to the log about a folder it kept.
+  A week later:
+  nothing is lost.
+- A file or folder this release does not know:
+  it keeps the folder,
+  because what would be lost is unknown.
 
 #### The cleaning
 
@@ -22861,14 +22907,18 @@ whichever service runs it,
 at least a minute after the one before,
 and a new walk starts a day after the last one ended.
 Measured 2026-12-24 with a debug build in a control group of four processors,
-on a copy of 19,311 folders of one account:
+on a copy of 19,323 folders of one account:
 the first walk took 39 passes,
-2.8 seconds in the median and 4.2 seconds at most (114 seconds in all),
-removed 14,276 folders
-and wrote 3,804 log lines about folders it kept;
-the next walk took 11 passes and 12 seconds in all and wrote none.
+1.9 seconds in the median and 4.2 seconds at most (81 seconds in all),
+removed 18,056 folders
+and wrote one log line about a folder it kept.
+It kept 1,267:
+1,236 of standing worktrees,
+27 whose Git directory was missing and 4 that map to no worktree,
+all 31 written within the day.
+The next walk took 3 passes and 2 seconds in all and wrote none.
 The figures move with the disk's load:
-an earlier run of the same walk had a slowest pass of 12.8 seconds.
+an earlier run over the same account had a slowest pass of 12.8 seconds.
 
 A folder is left alone while a service of its instance runs or is arriving.
 The folder of a standing worktree stays,
@@ -22882,10 +22932,7 @@ the remembered repository,
 empty folders and claim watch notes of repositories without a work directory.
 Anything else keeps it,
 and the log says once which entry and why.
-A folder that maps to no worktree goes only when it holds nothing but empty directories and has not changed for a day.
-
-A worktree whose Git directory is missing and not proven gone keeps its folder,
-and the log says so once.
+A worktree whose Git directory is missing and not proven gone may be on a drive that comes back.
 It is not proven gone when the nearest directory above it that exists is empty,
 which is how a mount point looks while its drive is not mounted,
 or is `/`,
@@ -22895,6 +22942,17 @@ or is `/`,
 `/run/media` or one account's folder in the last two
 while no filesystem is mounted there,
 because a mount point under them is removed with its drive.
+Such a folder goes when it owes nothing and nothing in it was written for a day;
+a younger one waits without a word.
+It owes more than a proven one:
+a conclusion copy keeps it,
+and no retry plan of it is ended.
+One that owes something stays,
+and the log says once why.
+A drive that comes back after its folder went loses nothing owed:
+its service makes the folder again,
+and so does a landing that finds it missing.
+A folder that maps to no worktree goes when it holds nothing but empty directories and nothing in it was written for a day.
 
 No lock is taken.
 The entries are listed before they are judged,
@@ -22902,7 +22960,12 @@ only listed entries are removed,
 oldest batch first,
 and every directory is removed with a call that refuses one that is not empty,
 so a record a new service writes keeps its folder.
-The folder is made again when a service or its worktree is there right after the removal,
+Just before the removal the question is asked again:
+no service answers,
+and the Git directory is still missing
+(for a proven one,
+still proven gone).
+The folder is made again when the answer changed right after the removal,
 and a landing that finds its journal folder missing makes it again.
 
 ### Locks and waits of the service, by item
