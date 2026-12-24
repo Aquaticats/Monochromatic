@@ -167,6 +167,7 @@ and the run goes on with the next session instead of ending without a report.
 # package/music-player/desktop-e2e
 pants --no-pantsd export-codegen //package/music-player/desktop-e2e:run.imitated-storage   # every storage
 node src/imitated-storage/cli.ts control hard-disk   # some storages
+node src/imitated-storage/cli.ts nfs-wifi-read-only   # a network folder mounted read-only
 ```
 
 `guest-scale.ts` counts the file system calls of a start with a million empty files in 100,000 folders.

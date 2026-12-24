@@ -164,6 +164,40 @@ the private cache sleeps while the music folder holds the levels.
 The slow case after a restart was not repeated,
 so its cause is not shown.
 
+## A folder that cannot be written, 2026-12-24T08:40Z
+
+In a folder that has refused writes the private cache stays awake,
+and the end of the walk waited for it to take the listing,
+which waits for the keyring.
+A press among the rows of that walk was held until then,
+or dropped after a restart,
+and a saved track waited too.
+Tests with a silent,
+a locked and a missing keyring showed this and now pass
+(`controller_press_during_the_walk_tests.rs`):
+the pressed track loads from its own file,
+and the walk's list is answered before the cache has it.
+A saved track known only by its sealed name still waits for the secret that opens the name.
+
+NFS over Wi-Fi mounted read-only,
+the builds in turns,
+two runs each,
+host load average between 5 and 27,
+click to sound while measuring and after a restart:
+
+- before:
+  128 and 150 ms,
+  130 and 219 ms;
+- after:
+  140 and 173 ms,
+  148 and 150 ms.
+
+The runs do not tell the builds apart:
+the guest has no secret service,
+so the keyring answers at once,
+and the walk ends within a second.
+The bench does not imitate a locked or silent keyring.
+
 ## Figures by storage
 
 These are from the first run.
