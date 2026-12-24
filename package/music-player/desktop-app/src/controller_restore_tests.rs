@@ -188,12 +188,14 @@ fn recording_controller(cache: CacheHandle) -> (Controller, mpsc::Receiver<Strin
 /// The wait is bounded by a deadline.
 fn wait_for_restore(controller: &mut Controller) {
     let deadline = Instant::now() + Duration::from_secs(10);
-    while controller.restore_run.is_some() && Instant::now() < deadline {
+    // The walk can end before the keystore answers; the first album's notice then waits for that answer.
+    while (controller.restore_run.is_some() || controller.restore_notice_wait.is_some()) && Instant::now() < deadline {
         controller.poll_restore_events();
         std::thread::sleep(Duration::from_millis(5));
     }
     controller.poll_restore_events();
     assert!(controller.restore_run.is_none(), "the restore walk finished");
+    assert!(controller.restore_notice_wait.is_none(), "the keystore answered after the walk ended");
 }
 
 /// Writes a saved track fixture at `relative` below `root`.
