@@ -2344,7 +2344,8 @@ so a drive that hangs holds one thread however often the watcher reports.
 A list that another step replaced meanwhile has the same paths asked again.
 A finished walk of the whole folder is not made again for that:
 it is compared with the newer list on a thread of its own (`walk_over_a_newer_list.rs`),
-which keeps what was added or removed since the walk began.Opening another folder drops the question with its folder,
+which keeps what was added or removed since the walk began.
+Opening another folder drops the question with its folder,
 and a thread still waiting then tells nothing more to the player or the cache.
 The queue keeps the old folder's list,
 which goes on playing,
