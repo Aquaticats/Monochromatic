@@ -174,9 +174,17 @@ async function connectionCase({
     }
   }
 
+  async function folderEntries(): Promise<readonly string[]> {
+    return await readdir(join(
+      folder,
+      'mvm-gcloud-ssh',
+    ),);
+  }
+
   return {
     env,
     folder,
+    folderEntries,
     mvm,
     ran,
     lines,
@@ -508,6 +516,39 @@ await describe({
         child.kill('SIGINT',);
         expect(await ended,).toContain('SIGINT',);
         expect(await until(() => !runs(opener,),),).toBe(true,);
+      },
+    },),
+    it({
+      name: 'an interrupted call leaves no file beside the connection',
+      timeout: 60_000,
+      fn: async () => {
+        await using box = await connectionCase();
+        await box.exec('true',);
+        const call = spawn(
+          process.execPath,
+          [
+            CLI_PATH,
+            ...BACKEND,
+            'exec',
+            NAME,
+            '--',
+            'sleep',
+            '5',
+          ],
+          {
+            env: checkedSandboxEnvironment({
+              env: box.env,
+              home: box.sandbox
+                .home,
+            },),
+          },
+        );
+        const ended = thrown(call,);
+        expect(await until(async () => (await box.lines('guest-ran.jsonl',)).includes("'sleep' '5'",),),).toBe(true,);
+        const child = await call.nodeChildProcess;
+        child.kill('SIGINT',);
+        expect(await ended,).toContain('SIGINT',);
+        expect((await box.folderEntries()).length,).toBe(1,);
       },
     },),
     it({

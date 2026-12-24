@@ -226,10 +226,59 @@ export async function runSshKeepingItsMessagesApart({
     `log-${randomUUID()}`,
   );
   /**
+   Removes the file when an interrupt ends this process before the file is
+   read, then lets the interrupt end it.
+
+   @param signal - signal that arrived
+   */
+  async function removeThenEnd(signal: NodeJS.Signals,): Promise<void> {
+    await rm(
+      log,
+      { force: true, },
+    );
+    forget();
+    if (process.listenerCount(signal,) === 0) {
+      process.kill(
+        process.pid,
+        signal,
+      );
+    }
+  }
+  /**
+   Starts {@link removeThenEnd}.
+
+   @param signal - signal that arrived
+   */
+  function onSignal(signal: NodeJS.Signals,): void {
+    void removeThenEnd(signal,);
+  }
+  /**
+   Removes the listeners.
+   */
+  function forget(): void {
+    process.removeListener(
+      'SIGINT',
+      onSignal,
+    );
+    process.removeListener(
+      'SIGTERM',
+      onSignal,
+    );
+  }
+  process.on(
+    'SIGINT',
+    onSignal,
+  );
+  process.on(
+    'SIGTERM',
+    onSignal,
+  );
+  /**
    Removes the file once it is read.
    */
   await using _cleanup = {
     async [Symbol.asyncDispose](): Promise<void> {
+      forget();
       await rm(
         log,
         { force: true, },
