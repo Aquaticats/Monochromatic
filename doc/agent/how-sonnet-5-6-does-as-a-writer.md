@@ -1749,6 +1749,43 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The search on Android takes its tracks in batches, 2026-12-24
+
+- **Asked:**
+  one step of a plan,
+  and no hit may open another song.
+- **Time:**
+  29 minutes and a second round,
+  ended by itself.
+- **Done:**
+  no list of all paths or addresses any more,
+  and six planted faults that its tests find.
+- **Report against diff:**
+  it said that the time of the new way was not measured.
+- **Found by the session:**
+  that time and a test for songs with one path were sent back.
+- **Rounds:**
+  two.
+
+### Pages of a million tracks as arrays of positions, 2026-12-24
+
+- **Asked:**
+  one step of a plan,
+  the same pages in the same order.
+- **Time:**
+  33 minutes,
+  ended by itself.
+- **Done:**
+  4 bytes a row instead of an object,
+  with pages compared to a second grouping written apart.
+  It measured the class of an earlier step for the first time and found it ten times slower than the plan's prototype.
+- **Report against diff:**
+  it said where it left its brief and why.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### One store for what is known of each track on the desktop, 2026-12-24
 
 - **Asked:**
