@@ -48,7 +48,9 @@ internal enum class MusicFolderPlace {
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// type KnownTrack = { readonly gain?: number; readonly kind: number; readonly peak?: number; readonly seconds?: number };
+// type KnownTrack = {
+//   readonly gain?: number; readonly kind: number; readonly peak?: number; readonly seconds?: number;
+// };
 // ```
 /**
  * What the folder's file holds about one track.

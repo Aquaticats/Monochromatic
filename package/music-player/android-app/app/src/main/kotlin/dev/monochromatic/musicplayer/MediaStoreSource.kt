@@ -680,7 +680,7 @@ object MediaStoreSource {
                 // ```ts
                 // tracks.push(new Track(uri, displayPath)); // or { uri, displayPath }
                 // ```
-                // `record` hands back the one string held for this address, for the track to keep.
+                /** The one string held for this address, which `record` hands back for the track to keep. */
                 val sharedUri: String = TrackSignatures.record(
                     uri,
                     TrackSignatures.signatureOf(

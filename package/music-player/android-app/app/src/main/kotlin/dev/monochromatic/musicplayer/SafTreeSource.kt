@@ -1178,6 +1178,7 @@ object SafTreeSource {
                         // ```ts
                         // const uri = TrackSignatures.record(documentUri.toString(), child.signature);
                         // ```
+                        /** The one string held for this address. */
                         val uri: String = TrackSignatures.record(documentUri.toString(), child.signature)
                         // What:     `Track(uri = uri, displayPath = childPath)` constructs a `Track` (no
                         //           `new`) with named arguments, and `add` appends it.
