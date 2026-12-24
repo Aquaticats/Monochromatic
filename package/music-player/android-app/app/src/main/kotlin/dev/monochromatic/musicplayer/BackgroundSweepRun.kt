@@ -66,6 +66,15 @@ import dev.monochromatic.musicplayer.core.FolderWalkResult
 // ```
 import dev.monochromatic.musicplayer.core.AtPlaces
 
+// What:     `Places` is a growing list of positions held as plain numbers.
+// Why:      a look at the whole library notes which songs answered, without an object for each.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Places } from "./core/SongsAtPlaces";
+// ```
+import dev.monochromatic.musicplayer.core.Places
+
 // What:     `TrackSignatures` answers the signature of an address.
 // Why:      a list without rows is asked by address.
 //
@@ -142,9 +151,6 @@ import dev.monochromatic.musicplayer.core.trackFileNameOf
 /** Logcat tag shared with the rest of the sweep code. */
 private const val BACKGROUND_TAG: String = "PeakSweep"
 
-/** Files one look of [showToFolder] carries to the folder's owner. */
-internal const val SHOWN_BATCH: Int = 512
-
 /**
  * Has the folder's owner read its file and waits for the answer, so the run knows what stands in it.
  *
@@ -169,7 +175,7 @@ private suspend fun lookAtFolder(context: Context, root: Uri): MusicFolderPlace 
  * a walk showed that file, and lost if the process ended first.
  */
 private suspend fun showToFolder(context: Context, root: Uri, tracks: List<Track>, stopped: () -> Boolean) {
-    showInRuns(context, root, tracks, stopped) { look ->
+    showInOneLook(context, root, tracks, stopped) { look ->
         MusicFolderProcessOwner.walked(context, root.toString(), look)
     }
     if (!stopped()) {
@@ -177,44 +183,68 @@ private suspend fun showToFolder(context: Context, root: Uri, tracks: List<Track
     }
 }
 
+// What:     `class ShownFiles(...) : AbstractList<WalkedFile>()` is a read-only list that makes an element when it is
+//           asked for one. Its sibling `ArrayList` holds every element. `LongArray` is an array of plain numbers.
+// Why:      a first measuring shows the folder every song of the library, and one look has to name them all.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const shownFile = (at: number) =>
+//   ({ pathBelowFolder: pathOf(tracks[at]), sizeBytes: sizes[at], modifiedMs: times[at] });
+// ```
+/** The files of [tracks] as a walk would have listed them, held as two numbers a song. */
+private class ShownFiles(
+    /** The songs shown, in the order of the two arrays. */
+    private val tracks: List<Track>,
+    /** Bytes of each file; longer than [tracks] when a song gave no answer. */
+    private val sizes: LongArray,
+    /** Time of each file in milliseconds. */
+    private val times: LongArray,
+    /** Document id of the chosen folder, which every id below it starts with. */
+    private val top: String,
+) : AbstractList<WalkedFile>() {
+    /** Number of songs shown. */
+    override val size: Int get() = tracks.size
+
+    /** The file at [index], made for this call. */
+    override fun get(index: Int): WalkedFile = WalkedFile(
+        DocumentsContract.getDocumentId(tracks[index].uri.toUri()).removePrefix(top).removePrefix("/"),
+        sizes[index],
+        times[index],
+    )
+}
+
 /**
- * Hands `tell` a look at [tracks] in runs of at most [SHOWN_BATCH] files, and a last one of what is left, which may
- * be empty. A stopped run tells no more. `(FolderWalkResult) -> Unit` is a function that takes a look.
+ * Hands `tell` one look at all of [tracks]; a stopped run tells none. It is one and not several, because the folder's
+ * owner writes its file after every look, and a drive that takes no additions gets the whole file each time.
+ * `(FolderWalkResult) -> Unit` is a function that takes a look.
  */
-internal fun showInRuns(
+internal fun showInOneLook(
     context: Context,
     root: Uri,
     tracks: List<Track>,
     stopped: () -> Boolean,
     tell: (FolderWalkResult) -> Unit,
 ) {
-    /** Document id of the chosen folder, which every id below it starts with. */
-    val top: String = DocumentsContract.getTreeDocumentId(root)
-    /** The files as a walk would have listed them. */
-    var files: MutableList<WalkedFile> = ArrayList()
-    /** The tracks of those files. */
-    var seen: MutableList<Track> = ArrayList()
-    for (track in tracks) {
+    /** Places in [tracks] of the songs whose file answered. */
+    val answered = Places()
+    /** Bytes of those files. */
+    val sizes = LongArray(tracks.size)
+    /** Times of those files. */
+    val times = LongArray(tracks.size)
+    for (at in tracks.indices) {
         if (stopped()) {
             return
         }
-        /** Address of the track. */
-        val uri: Uri = track.uri.toUri()
         /** Size and time as the provider gives them; null when it does not tell in time. */
-        val stamp: FileStamp = MusicFolderMeasuring.stampNow(context, uri) ?: continue
-        /** Path below the chosen folder. */
-        val path: String = DocumentsContract.getDocumentId(uri).removePrefix(top).removePrefix("/")
-        files.add(WalkedFile(path, stamp.sizeBytes, stamp.modifiedMs))
-        seen.add(track)
-        // At a first measuring every song is shown, so they go over in runs and no list of all of them is held.
-        if (files.size == SHOWN_BATCH) {
-            tell(FolderWalkResult(seen, files, false))
-            // New lists, and not these emptied: the owner reads the sent ones on a thread of its own.
-            files = ArrayList()
-            seen = ArrayList()
-        }
+        val stamp: FileStamp = MusicFolderMeasuring.stampNow(context, tracks[at].uri.toUri()) ?: continue
+        sizes[answered.size] = stamp.sizeBytes
+        times[answered.size] = stamp.modifiedMs
+        answered.add(at)
     }
-    tell(FolderWalkResult(seen, files, false))
+    /** The songs of those files. */
+    val shown: List<Track> = AtPlaces(tracks, answered.toArray())
+    tell(FolderWalkResult(shown, ShownFiles(shown, sizes, times, DocumentsContract.getTreeDocumentId(root)), false))
 }
 
 // What:     `enum class BackgroundSweepResult` names how one background run ended.

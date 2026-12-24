@@ -4,7 +4,9 @@ import android.app.Application
 import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.test.core.app.ApplicationProvider
+import dev.monochromatic.musicplayer.core.FolderWalkResult
 import dev.monochromatic.musicplayer.core.MeasurePeakReading
+import dev.monochromatic.musicplayer.core.WalkedFile
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -59,11 +61,30 @@ class SweepRunsTest {
     }
 
     @Test
-    fun aFirstMeasuringShowsItsFolderTheSongsInRuns() {
+    fun aFirstMeasuringShowsItsFolderEverySongInOneLook() {
+        val silent: String = listed()[1].uri
+        MusicFolderMeasuring.stampOf = { _, uri ->
+            if (uri.toString() == silent) null else FileStamp(uri.toString(), uri.toString().length.toLong(), 1L)
+        }
+        val told: MutableList<FolderWalkResult> = mutableListOf()
+        showInOneLook(application, tree, listed(), { false }) { look -> told.add(look) }
+        // The folder's owner writes its file after every look, so a second look would be a second write.
+        assertEquals("looks told", 1, told.size)
+        val look: FolderWalkResult = told.single()
+        val shown: List<Track> = listed().filter { track -> track.uri != silent }
+        assertEquals("a song without an answer is left out", shown.map { track -> track.uri }, look.tracks.map { track -> track.uri })
+        assertEquals(
+            shown.map { track -> WalkedFile(track.displayPath, track.uri.length.toLong(), 1L) },
+            look.files.toList(),
+        )
+    }
+
+    @Test
+    fun aStoppedMeasuringShowsItsFolderNothing() {
         MusicFolderMeasuring.stampOf = { _, uri -> FileStamp(uri.toString(), 1L, 1L) }
-        val told: MutableList<Int> = mutableListOf()
-        showInRuns(application, tree, listed(), { false }) { look -> told.add(look.files.size) }
-        assertTrue("looks told: $told", told.all { size -> size <= SHOWN_BATCH })
-        assertEquals(RUN_SONGS, told.sum())
+        val told: MutableList<FolderWalkResult> = mutableListOf()
+        var asked = 0
+        showInOneLook(application, tree, listed(), { asked += 1; asked == RUN_SONGS }) { look -> told.add(look) }
+        assertEquals("looks told", 0, told.size)
     }
 }
