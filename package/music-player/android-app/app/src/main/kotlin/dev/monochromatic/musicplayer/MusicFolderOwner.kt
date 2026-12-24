@@ -112,9 +112,16 @@ private class OpenFolder(
     @Volatile
     var ended: Boolean = false
 
-    /** What the file answered at the opening, kept until the held addresses are there to name its tracks again. */
+    /**
+     * What the file answered at the opening, kept while a track it names has no address yet and the held list or a
+     * walk may still give one.
+     */
     @Volatile
     var opened: MusicFolderAnswer.Opened? = null
+
+    /** Whether a whole walk was handed to the library, after which no address is still to come. */
+    @Volatile
+    var walked: Boolean = false
 
     /** The place last sent to the folder since it opened, which is newer than [place]. */
     var sent: FolderPlace? = null
@@ -199,8 +206,18 @@ internal class MusicFolderOwner(
             /** The open folder, when it is the walked one. */
             val current: OpenFolder? = synchronized(lock) { open }
             if (current != null && current.folder == folder) {
+                // A provider whose addresses no path gives is named by this walk, when no held list did; before the
+                // look is sent, so that its answer finds the file's levels under their tracks.
+                if (current.opened != null) {
+                    current.facade.remember(walk.tracks.map { track -> track.uri to track.displayPath })
+                    nameAgain(current)
+                }
                 known.lookSent(folder)
                 current.facade.look(walk)
+                if (walk.complete) {
+                    current.walked = true
+                    nameAgain(current)
+                }
                 // A walk that is not whole would take tracks out of the held list.
                 if (walk.complete && heldLists.keeps(folder)) {
                     heldWork.execute { hold(folder, walk.tracks.map { track -> track.uri to track.displayPath }) }
@@ -377,11 +394,8 @@ internal class MusicFolderOwner(
 
     /** Applies what the folder's file held when it was opened. */
     private fun applyOpened(current: OpenFolder, answer: MusicFolderAnswer.Opened, ticket: Int) {
-        // Stored before the tracks are named: held addresses that arrive meanwhile then name them again.
+        // Stored before the tracks are named: addresses that arrive meanwhile then name them again.
         current.opened = answer
-        // `invokeOnCompletion` runs the block once the held addresses are in, at once when they are already: the whole
-        // library's levels do not stay in memory a second time.
-        current.held.invokeOnCompletion { current.opened = null }
         if (answer.failed) {
             current.ended = true
         }
@@ -404,9 +418,17 @@ internal class MusicFolderOwner(
             if (open !== current) {
                 return
             }
-            current.place.complete(place)
             current.list.complete(list)
         }
+        // With every track named, the whole library's levels do not stay in memory a second time.
+        if (list.size == answer.paths.size && (place == null || place.trackUri != null)) {
+            current.opened = null
+            current.place.complete(place)
+            return
+        }
+        // Set again, since a naming that ran meanwhile may have let it go before `known.opened` replaced its work.
+        current.opened = answer
+        nameAgain(current)
     }
 
     /** Writes into [current] what this process measured and its file, holding [tracks], does not. */
@@ -481,20 +503,24 @@ internal class MusicFolderOwner(
             if (held.isNotEmpty()) {
                 current.facade.remember(held)
                 nameAgain(current)
-            }
-        } catch (expectedFailure: Exception) {
+            }        } catch (expectedFailure: Exception) {
             reportFailure(expectedFailure)
         } finally {
             current.held.complete(held)
         }
     }
 
-    /** Puts the levels of an opening answer that came before the held addresses under their tracks. */
+    /**
+     * Puts the levels and the last place of an opening answer that came before the addresses under their tracks. The
+     * place stays unanswered while its track has no address, until a whole walk has been handed over.
+     */
     private fun nameAgain(current: OpenFolder) {
         /** The opening answer, when it is in. */
         val opened: MusicFolderAnswer.Opened = current.opened ?: return
         /** Says which opening it is; null once another folder is open. */
         val ticket: Int = ticketOf(current) ?: return
+        /** Read before naming, so that a walk that ends meanwhile does not count as looked into here. */
+        val walked: Boolean = current.walked
         /** Tracks nothing is known of yet, which no later answer named. `filterKeys` keeps the matching entries. */
         val unnamed: Map<String, KnownTrack> =
             tracksOf(current, opened.levels, opened.seconds).filterKeys { uri -> known.trackOf(uri) == null }
@@ -509,6 +535,15 @@ internal class MusicFolderOwner(
             worked = false,
             ticket = ticket,
         )
+        /** The last place with its track's address, when there is one by now. */
+        val place: FolderPlace? =
+            opened.lastPlace?.let { last -> last.copy(trackUri = current.facade.trackUriOf(last.path)) }
+        if (walked || opened.lastPlace == null || place?.trackUri != null) {
+            current.place.complete(place)
+        }
+        if (walked) {
+            current.opened = null
+        }
     }
 
     /** Writes the list of a whole walk of [folder] when it differs from what is held. Runs on [heldWork]. */
