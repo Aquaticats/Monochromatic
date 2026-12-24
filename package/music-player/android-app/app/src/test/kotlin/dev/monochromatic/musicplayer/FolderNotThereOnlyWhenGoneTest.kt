@@ -242,6 +242,8 @@ class FolderNotThereOnlyWhenGoneTest {
     @Test(timeout = PROBE_CASE_MS)
     fun aFolderThatIsGoneIsNamed() {
         provider.answer = { columns -> MatrixCursor(columns) }
-        assertEquals(SafTreeSource.treeFolderNameOf(tree), named())
+        // The provider's name for the folder, as kept while the folder was there.
+        LibraryRoot.keepFolderName(app, tree, "Albums on the card")
+        assertEquals("Albums on the card", named())
     }
 }

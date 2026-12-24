@@ -338,8 +338,8 @@ impl MusicFolderLibrary {
                 self.pending_facts.clear();
                 self.writer_number = self.app.writer_number();
                 if !old_exists || written_outcome.file_number != old_number {
-                    let live = self.facts.records_to_write();
-                    self.facts = LibraryFacts::from_own_records(self.identity, live);
+                    // The new file holds one record for each fact, so none counts as replaced any more.
+                    self.facts.written_anew();
                 }
                 self.write_takeover_notes();
                 return FlushResult {

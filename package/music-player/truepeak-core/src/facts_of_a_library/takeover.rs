@@ -339,12 +339,17 @@ pub(super) fn take_over(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const own = library.facts.get(file.path); const ownMatch = own !== undefined && matchesSamePath(own, file) ? own : undefined;
+        // const at = library.facts.find(file.path); const own = at !== undefined && matchesSamePath(facts, at, file) ? facts.fact(at) : undefined;
         // ```
-        let own_ref: Option<&TrackFact> = library
+        let own: Option<TrackFact> = library
             .facts
-            .get(&file.path)
-            .filter(|existing| return matches_same_path(existing, file));
+            .find(&file.path)
+            .filter(|at| {
+                return matches_same_path(library.facts.size(*at), library.facts.time_nanos(*at), &file.path, file);
+            })
+            .map(|at| return library.facts.fact(at));
+        // `as_ref()` lends the record inside the `Option` without moving it.
+        let own_ref: Option<&TrackFact> = own.as_ref();
         // What:     Start the best-pick with our own measured level when present.
         // Why:      Own priority is decided by the same ranking as foreign levels.
         //

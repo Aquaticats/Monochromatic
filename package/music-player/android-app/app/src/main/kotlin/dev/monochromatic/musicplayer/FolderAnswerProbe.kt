@@ -422,5 +422,5 @@ internal fun nameOfFolderNotThere(context: Context, trackUri: String): String? {
     if (LibraryRoot.heldRoot(context) != null && probeFolder(context, tree).answer != FolderAnswer.GONE) {
         return null
     }
-    return SafTreeSource.treeFolderNameOf(tree)
+    return shownFolderNameOf(context, tree)
 }

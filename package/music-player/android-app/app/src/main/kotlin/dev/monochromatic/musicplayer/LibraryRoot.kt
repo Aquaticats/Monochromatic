@@ -176,6 +176,9 @@ object LibraryRoot {
      */
     private const val KEY_TREE_URI: String = "tree_uri"
 
+    /** Start of the key under which a folder's name is kept; the folder's tree URI follows it. */
+    private const val KEY_FOLDER_NAME_PREFIX: String = "folder_name:"
+
     /** Key of the mark that a chosen folder was forgotten because its grant went. */
     private const val KEY_CHOSEN_FOLDER_LOST: String = "chosen_folder_lost"
 
@@ -222,9 +225,12 @@ object LibraryRoot {
         //   editor.putString(KEY_TREE_URI, treeUri.toString()); // toString() ~ String(treeUri)
         // });
         // ```
+        /** Names kept for folders other than this one, which no one asks about again. */
+        val others: List<String> = folderNameKeys(context).filter { key -> key != KEY_FOLDER_NAME_PREFIX + treeUri }
         prefs(context).edit {
             putString(KEY_TREE_URI, treeUri.toString())
             remove(KEY_CHOSEN_FOLDER_LOST)
+            others.forEach { key -> remove(key) }
         }
         // What:     `Log.i(ROOT_TAG, "saved library root $treeUri")` writes one INFO line to logcat.
         //           `ROOT_TAG` is the filter label. The second argument is a Kotlin STRING TEMPLATE:
@@ -440,9 +446,12 @@ object LibraryRoot {
         // prefs(context).edit((editor) => { editor.remove(KEY_TREE_URI); });
         // ```
         // Forgetting happens only when the grant is gone, which is not the same as no folder ever chosen.
+        /** The kept names, which go with the folder. */
+        val names: List<String> = folderNameKeys(context)
         prefs(context).edit {
             remove(KEY_TREE_URI)
             putBoolean(KEY_CHOSEN_FOLDER_LOST, true)
+            names.forEach { key -> remove(key) }
         }
     }
 
@@ -470,6 +479,22 @@ object LibraryRoot {
      * Defines prefs behavior for this music-player component; the TypeScript-oriented notes above explain its
      * call shape and effects.
      */
+    /** The name the provider last gave the folder of [treeUri], or null when it was never heard. */
+    fun keptFolderName(context: Context, treeUri: Uri): String? =
+        prefs(context).getString(KEY_FOLDER_NAME_PREFIX + treeUri, null)
+
+    /**
+     * Keeps [name] as what the provider calls the folder of [treeUri].
+     * The key holds the folder, so an answer that comes after another folder was chosen is read by no one.
+     */
+    fun keepFolderName(context: Context, treeUri: Uri, name: String) {
+        prefs(context).edit { putString(KEY_FOLDER_NAME_PREFIX + treeUri, name) }
+    }
+
+    /** The settings keys that hold a folder's name. */
+    private fun folderNameKeys(context: Context): List<String> =
+        prefs(context).all.keys.filter { key -> key.startsWith(KEY_FOLDER_NAME_PREFIX) }
+
     /** Whether a chosen folder was forgotten because its grant went, and none was chosen since. */
     fun chosenFolderWasLost(context: Context): Boolean = prefs(context).getBoolean(KEY_CHOSEN_FOLDER_LOST, false)
 

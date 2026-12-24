@@ -117,8 +117,10 @@ class AnalysisFailureWiringTest {
     @Test(timeout = CASE_LIMIT_MS)
     fun theTapTimeFailureToPlayStillShowsInTheAppAloneBesideAReport() {
         report(listOf("broken.mp3"))
+        composeTestRule.runOnIdle { controller.playIndex(0) }
         composeTestRule.runOnIdle { engine.failLoad(uri = "content://invented/a/0", reason = LoadFailure.UNREADABLE) }
         composeTestRule.waitForIdle()
+        composeTestRule.waitUntil { messages().isNotEmpty() }
         assertEquals(listOf(TRACK_LOAD_ERROR_ID), messages().map { message -> message.id })
         assertEquals("Could not play Track 00.mp3.\nIts file could not be opened.", messages().single().text)
         assertEquals(0, analysisNodes())

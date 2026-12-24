@@ -92,6 +92,30 @@ fun folderNameFromDocumentId(documentId: String): String {
     return UNNAMED_FOLDER_NAME
 }
 
+// What:     `fun shownFolderName(...)` picks what a chosen folder is called. `String?` is text or `null`, and
+//           `when { condition -> value }` is a chain of `if`/`else if` that is itself the value.
+// Why:      A provider's ids are not for reading, except where they are paths, so its own name is shown; until it
+//           has given one the folder is "Selected folder", never an id that is replaced a moment later.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function shownFolderName(idSpellsPath: boolean, documentId: string, answered: string | null): string
+// ```
+/**
+ * Returns what a chosen folder is called.
+ *
+ * @param idSpellsPath whether the provider's ids are paths, so that the id holds the name
+ * @param documentId tree document id of the folder
+ * @param answered name the provider gave the folder, empty when it gave none with its row, null when it was never heard
+ * @return the name from the id for a path id or a blank answer, "Selected folder" before any answer, else the answer
+ */
+fun shownFolderName(idSpellsPath: Boolean, documentId: String, answered: String?): String = when {
+    idSpellsPath -> folderNameFromDocumentId(documentId)
+    answered == null -> UNNAMED_FOLDER_NAME
+    answered.isBlank() -> folderNameFromDocumentId(documentId)
+    else -> answered.trim()
+}
+
 // What:     `private const val SYSTEM_LIBRARY_NAME: String = "Music library"` is the heading of the system audio
 //           library.
 // Why:      Without a held folder the library is whatever Android's MediaStore indexes, which has no folder name, and
