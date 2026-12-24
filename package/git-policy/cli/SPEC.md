@@ -4397,7 +4397,7 @@ asked in this order.
 A linked checkout whose `HEAD` is the landed commit is passed over,
 so two landed worktrees at one commit are never each compared with the other and both removed.
 A detached checkout has no branch,
-so only the rule for the branch the work landed on can pass it by and no other rule takes it.
+so no rule takes it.
 Which branches hold a commit is asked of Git only when the first rule found nothing:
 one `git for-each-ref --contains` over the branches that have a checkout,
 and a second one only when a linked checkout has to be chosen.
