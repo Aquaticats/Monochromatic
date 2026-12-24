@@ -225,7 +225,7 @@ const BOUNDED_TRACKS: usize = 100_000;
 
 /// The most bytes one track may take.
 /// Taken on 2026-12-24 with these paths:
-/// about 70 where a map keyed by whole paths took over 200.
+/// 79 where a map keyed by whole paths took 148 to 158.
 const MOST_BYTES_FOR_A_TRACK: f64 = 90.0;
 
 #[test]
