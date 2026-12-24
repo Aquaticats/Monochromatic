@@ -95,3 +95,42 @@ a part without a result has not been tried yet.
 ### The same on 0.1.21
 
 - The folder list shows a letter again after a section's last folder (for example `C` after `Case`).
+
+## After main moved: the two own files read on two threads, and the walk that keeps only what differs
+
+These results are from a build of main at `617f895b7c4` installed over the one before,
+on the folder of 20,000 songs that held its cache already.
+
+### Five cold starts
+
+- All five listed all 20,000,
+  put the last place back (the same song,
+  paused at 0:25,
+  91 of 500),
+  and found nothing left to measure (`PeakSweepService not started readable=true work=0`),
+  so the levels came back too.
+- From the process start to the whole list:
+  13.8,
+  12.2,
+  11.5,
+  23.2 and 20.1 s.
+- No `the music folder store could not be asked`,
+  no `failed with code`,
+  no exception,
+  no `ANR`.
+- Each start logged `could not seal the selected track; keeping the stored selection` twice.
+  The place still came back.
+  Whether main before the merge or 0.1.21 log it too was not settled.
+
+### Rescan after a song was added, one renamed and one deleted while one played
+
+- While the app stayed in front,
+  nothing changed in 20 s and nothing was logged.
+- On return to the app:
+  `a rescan follows`,
+  13 s of walking,
+  `reconciled 20000 tracks`.
+  The added and the renamed song were found by search,
+  the old names were gone,
+  and playback went on.
+- The folder was walked a second time 10 s after the first walk.
