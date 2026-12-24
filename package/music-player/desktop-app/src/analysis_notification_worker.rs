@@ -262,6 +262,13 @@ impl Worker {
                         "analysis progress indicator unavailable (no notification service answered, or a call failed); analysis runs without one until the notification permission changes"
                     );
                 }
+                // An indicator that can no longer be brought up to date would stay with an old count and buttons that
+                // do nothing, so it is taken away as far as the system still answers. With none up this does nothing.
+                // `if let Err(..)` runs only when the system refuses that too, or no longer answers.
+                if let Err(withdrawal) = self.shown.close(&Outcome::Stopped) {
+                    tracing::debug!(error = %withdrawal, "the progress indicator could not be taken away either");
+                }
+                // Where the call above failed, what is held about the indicator is dropped here.
                 self.shown.forget();
                 let mut kept: VecDeque<Effect> = VecDeque::new();
                 for left in queue {
