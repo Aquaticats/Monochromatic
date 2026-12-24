@@ -119,8 +119,9 @@ use crate::ui_menu_model::human_size;
 ///
 /// A drive that answers in this time shows the size from the first picture,
 /// so nothing pops in on an ordinary drive.
-/// It is two pictures of a 60 Hz screen,
-/// the owner's "a frame or two".
+/// It is two pictures of a 60 Hz screen:
+/// long enough for an ordinary drive,
+/// short enough that a hung one does not hold the menu noticeably.
 pub(crate) const FIRST_PICTURE_WAIT: Duration = Duration::from_millis(32);
 
 /// What:
