@@ -232,6 +232,34 @@ pub fn try_watch_tip(
     });
 }
 
+/// What:
+///  The watch of a branch a merge was made on by an earlier command and finished by this one:
+///  `before` is the commit the merge's record says the branch held.
+/// Why:
+///   The command that made a saved or parked merge ended before the branch moved,
+///  so no watch of its own can see the merge;
+///  the command that finishes it hands the push over from the record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const watch = { ...tryWatchTip(worktreeRoot, realGit, overlay, environment), branchRef, before };
+/// ```
+pub(crate) fn watch_of_a_finished_merge(
+    worktree_root: &Path,
+    real_git: &Path,
+    overlay: &[(OsString, OsString)],
+    environment: &[(OsString, OsString)],
+    branch_ref: &str,
+    before: &str,
+) -> Result<TipWatch, Declined> {
+    let watched: TipWatch = try_watch_tip(worktree_root, real_git, overlay, environment)?;
+    return Ok(TipWatch {
+        branch_ref: branch_ref.to_owned(),
+        before: before.to_owned(),
+        ..watched
+    });
+}
+
 /// `try_watch_tip` without the reason:
 /// nothing when the watch could not start.
 pub fn watch_tip(

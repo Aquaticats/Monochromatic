@@ -170,9 +170,14 @@ async fn push_command(
     // The plan is the service's own, asked of the local repository only: it names the remote and the refspec, and it starts
     //  nothing that reaches the network.
     let planned: Planned =
-        plan_named_push_awaiting(git, item.branch_ref.as_str(), &mut std::io::sink())
-            .await
-            .ok()?;
+        plan_named_push_awaiting(
+            git,
+            item.branch_ref.as_str(),
+            item.oid.as_str(),
+            &mut std::io::sink(),
+        )
+        .await
+        .ok()?;
     let (sent, set_upstream): (crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::pushing_a_landed_commit::Sent, bool) = match planned {
         Planned::Skip(_) => return None,
         Planned::Push {

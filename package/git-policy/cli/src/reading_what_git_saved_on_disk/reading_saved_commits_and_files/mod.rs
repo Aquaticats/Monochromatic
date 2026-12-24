@@ -36,6 +36,9 @@
 //! - `whether_the_refs_or_objects_are_kept_elsewhere.rs`:
 //!   whether a repository keeps its references or objects where the readers do not look,
 //!   so that the caller asks Git.
+//! - `the_ref_store_a_setting_moves_to_a_path.rs`:
+//!   the setting that keeps the references at a path of their own,
+//!   and the refusal a command draws there.
 //! - `the_object_database.rs`:
 //!   in-process repository reads:
 //!   the object database of a repository,
@@ -92,6 +95,10 @@ pub mod the_entries_of_one_pack;
 /// so that the caller asks Git.
 #[cfg(unix)]
 pub mod whether_the_refs_or_objects_are_kept_elsewhere;
+/// The setting that moves the ref store to a path,
+/// and the refusal it draws.
+#[cfg(unix)]
+pub mod the_ref_store_a_setting_moves_to_a_path;
 
 /// In-process repository reads:
 /// the object database of a repository,

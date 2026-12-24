@@ -325,6 +325,7 @@ pub async fn recover_interrupted_merges_awaiting<W: std::io::Write + ?Sized>(
             record,
             action,
             target_ref: intent.target_ref.clone(),
+            old_oid: intent.old_oid.clone(),
             new_oid: intent.new_oid.clone(),
             side_ref: intent.side_ref.clone(),
         };
