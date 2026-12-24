@@ -1749,6 +1749,27 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The open page on Android is made row by row, 2026-12-24
+
+- **Asked:**
+  opening a page costs the same with 100 and with a million songs in it,
+  and nobody sees a difference.
+- **Time:**
+  133 minutes,
+  ended by itself.
+- **Done:**
+  2.1 seconds became 1 millisecond at a million songs in one folder.
+  It met another step that landed while it ran and measured again on top of it.
+  Two faults beside the task:
+  another folder with the same titles was not seen as another page,
+  and a half letter in a folder's name ended a build.
+- **Report against diff:**
+  it lists six places that still grow with the page and are not part of opening it.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### Scan batches join one packed list, 2026-12-24
 
 - **Asked:**
@@ -4259,7 +4280,9 @@ What a review at a gate finds later is added to the run it belongs to.
   five Rust packages beside the wrapper are laid out by the locked toolchain,
   and a check that runs by itself keeps them so.
 - **Time:**
-  49 minutes.
+  49 minutes,
+and 27 for the second round,
+which did the same for the container tests.
 - **Done:**
   all but one copy of a script,
   which stood in a file it was not allowed to edit;
@@ -4276,7 +4299,12 @@ What a review at a gate finds later is added to the run it belongs to.
   The session had landed the change that broke the fuzz package,
   because its own check before a landing did not build it.
 - **Rounds:**
-  one.
+  two.
+  In the second one a test failed before any change of its own.
+  It said so,
+  and called its explanation a guess;
+  the session measured it,
+  and the guess was right.
 
 ### The gate machine prepares while it fetches, 2026-12-24
 
