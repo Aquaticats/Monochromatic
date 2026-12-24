@@ -1,0 +1,105 @@
+/**
+ What the package test kinds check says about each thing it refuses: the package, the kind, a test to copy from, and both
+ ways out.
+
+ @module
+ */
+
+import { EXCUSE_LIST, } from './package-test-kinds-excuses.ts';
+import type { Finding, } from './package-test-kinds-check.ts';
+import type { TestKind, } from './package-test-kinds-needs.ts';
+
+/**
+ What each kind of test is, and the rule that asks for it.
+ */
+const KIND_WORDS: Readonly<Record<TestKind, string>> = {
+  'own-tests': 'holds code and no test of its own runs (PKG)',
+  'starts-the-command': 'no test starts the command (VB1)',
+  'uses-the-built-file': 'is a plugin or a server, and no test uses the built file its users get (VB1, VUB)',
+  'runs-in-a-browser': 'is a web page, and no test runs it in a browser (VB5)',
+  'large-or-hostile-input': 'reads text, and no test gives it large or hostile input (RG2, STB)',
+};
+
+/**
+ What the test that closes a gap looks like to the check, for the kinds a reader could not guess from their names.
+ */
+const HOW_TO_SUPPLY: Readonly<Record<TestKind, string>> = {
+  'own-tests': 'a test file that a Pants target runs',
+  'starts-the-command': 'a test that starts a process and names the built entry, or CARGO_BIN_EXE_<name> in Rust',
+  'uses-the-built-file': 'a test that imports or starts what is under dist/ or bundle/, or the source file the manifest ships',
+  'runs-in-a-browser': 'a *.browser.test.ts, a test that drives Playwright or agent-browser, or a Wayland window test',
+  'large-or-hostile-input':
+    'a test file named for it (large, hostile, adversarial, growth, broken, malformed, deep, fuzz, property), a .fuzz sidecar, '
+    + 'or its path under "largeOrHostileInputTests" in the package\'s package-kind.json',
+};
+
+/**
+ How many unrun files one finding lists before it counts the rest.
+ */
+const MOST_FILES_LISTED = 10;
+
+/**
+ The words of one finding.
+
+ @param finding - the finding
+
+ @returns its lines
+
+ @example
+ ```ts
+ messageOf({ problem: 'unclear', folder: 'package/a/b' });
+ ```
+ */
+export function messageOf(finding: Finding,): string {
+  if (finding.problem === 'unreadable') return finding.detail;
+  if (finding.problem === 'unclear') return [
+    `${finding.folder}: the check cannot tell what this package is, because it holds code and no manifest.`,
+    '  Add the package.json or Cargo.toml its code needs, or state its kind in package-kind.json.',
+  ].join('\n',);
+  if (finding.problem === 'stale') {
+    /**
+     The excuse that excuses nothing.
+     */
+    const { excuse, } = finding;
+    return [
+      `${finding.folder}: the entry for ${excuse.kind}${excuse.name === '' ? '' : ` ${excuse.name}`} in ${EXCUSE_LIST} no longer holds (${excuse.why}).`,
+      '  The test is there now, or the package no longer needs it. Remove the entry.',
+    ].join('\n',);
+  }
+  if (finding.problem === 'unrun') return [
+    `${finding.folder}: no Pants target runs these test files, so they can fail without anyone seeing it:`,
+    ...finding.files
+      .slice(
+        0,
+        MOST_FILES_LISTED,
+      )
+      .map(function indented(file,): string {
+        return `    ${file}`;
+      },),
+    ...(finding.files
+      .length > MOST_FILES_LISTED
+      ? [`    and ${String(finding.files
+        .length - MOST_FILES_LISTED,)} more`,]
+      : []),
+    '  Name each file in a test target of its BUILD, or add to',
+    `  ${EXCUSE_LIST}: "${finding.folder}": { "unrun-test-files": { "<file or pattern>": "<why no task runs it>" } }`,
+  ].join('\n',);
+  /**
+   The package the example stands in.
+   */
+  const examplePackage = finding.example
+    .split('/',)
+    .slice(
+      0,
+      -1,
+    );
+  return [
+    `${finding.folder}: ${KIND_WORDS[finding.kind]}${finding.command === '' ? '' : `: ${finding.command}`}.`,
+    `  Write ${HOW_TO_SUPPLY[finding.kind]}.`,
+    ...(finding.example === '' || examplePackage.length === 0 ? [] : [`  One to copy from: ${finding.example}`,]),
+    `  Or, when there is nothing to test, add to ${EXCUSE_LIST}:`,
+    finding.kind === 'starts-the-command'
+      ? `    "${finding.folder}": { "${finding.kind}": { "${finding.command}": "<why>" } }`
+      : `    "${finding.folder}": { "${finding.kind}": "<why>" }`,
+  ].join('\n',);
+}
