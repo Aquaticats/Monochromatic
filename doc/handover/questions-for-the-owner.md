@@ -187,6 +187,46 @@ because C changes neither problem.
 
 Your answer:
 
+## Do you want to send Git's defect with push options to the Git project? (2026-12-24)
+
+`git push -o <option>` that has nothing to send now and then ends without any message.
+It happens in a dry run,
+for a branch that is already up to date,
+and for a push that is refused,
+where the reason for the refusal is lost.
+This repository's Git wrapper works around it in its own dry run.
+
+The cause is one condition in Git's source.
+A patch with a test stands beside [the page](../troubleshooting/git-push-dry-run-with-push-options-ends-without-a-word.md);
+without it the new test fails,
+and with it the push tests of Git that were run pass.
+No earlier report was found.
+
+The Git project takes reports by mail on a public list that is kept forever.
+It says that it rejects what "looks AI generated",
+so you would have to write the mail in your own words,
+under your name and address,
+and be able to explain the change.
+
+- **A (recommended):
+  leave it on our page.**
+  Nothing of yours becomes public,
+  and the wrapper no longer meets the defect in its question before a push.
+  Everyone else keeps it,
+  and so does a push of yours with an option and nothing to send.
+- **B:
+  you write the report.**
+  The page has the recreation,
+  the place in the source and a draft to rewrite.
+  It costs your time and puts your name on a public list,
+  and Git may get mended for everyone.
+
+A over B,
+because the defect costs you little now,
+and B needs work only you can do.
+
+Your answer:
+
 ## Waiting off the priority path: does the music player turn very loud tracks down enough (written 2026-12-23T06:58:07-05:00)
 
 Asked in the session on 2026-12-23,
