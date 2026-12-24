@@ -12,6 +12,8 @@ use crate::appended_records::{
     encode_frame,
     write_new_file,
     write_new_file_unforced,
+    write_new_file_without_reading_it_back,
+    verify_read_back,
     FileKind,
 };
 /// Import the I/O result type and error kind.
@@ -122,18 +124,86 @@ pub(crate) fn perform_write(
     plan: &WritePlan<'_>,
     earlier_write_worked: bool,
 ) -> Result<WriteOutcome, WriteFailure> {
-    // What:     Run the write and, only when it failed, note how much room it needed.
-    //           The slot is read after the write, so a taken new number counts as writing anew.
-    // Why:      every failing step reports the same figure.
+    // What:     A folder known to take no additions gets the whole file at once.
+    //           `mut` lets the call below set the flag.
+    // Why:      Adding is not tried again at each write.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // try { return write(...); } catch (failure) { failure.bytesNeeded = plannedBytes(plan, slot); throw failure; }
+    // const wholeFile = slot.takesNoAdditions; const refused = { byFolder: false };
     // ```
-    return write_one_file(folder, app, slot, plan, earlier_write_worked).map_err(|mut failed| {
-        failed.bytes_needed = planned_bytes(plan, slot);
-        return failed;
-    });
+    let checked_after_closing: bool = slot.takes_no_additions;
+    let mut folder_refused: bool = false;
+    let first = write_one_file(folder, app, slot, plan, earlier_write_worked, checked_after_closing, &mut folder_refused);
+    // What:     `let Err(..) = first else` keeps going only when the write failed.
+    // Why:      A success is the answer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (first.ok) return first;
+    // ```
+    let Err(mut failed) = first else {
+        return first;
+    };
+    if folder_refused && !checked_after_closing && says_the_operation_is_not_possible(&failed.error) {
+        // What:     Read the note of the intended position before the second try replaces it.
+        //           `.ok().flatten()` turns "could not read" into "there is none".
+        // Why:      Where the second try fails too, only this note says what a half-added file may hold,
+        //           and without it the next write would take the own file for another device's.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const intended = tryOrUndefined(() => app.readNote(pendingKey));
+        // ```
+        let pending_key: String = pending_note_key(slot.kind);
+        let intended: Option<Vec<u8>> = app.read_note(&pending_key).ok().flatten();
+        match write_one_file(folder, app, slot, plan, earlier_write_worked, true, &mut folder_refused) {
+            Ok(outcome) => {
+                tracing::info!(error = ?failed.error, "the folder takes no additions; the file is written anew from now on");
+                slot.takes_no_additions = true;
+                return Ok(outcome);
+            }
+            Err(second) => {
+                tracing::debug!(error = ?second.error, "writing the whole file failed too");
+                if let Some(bytes) = intended
+                    && let Err(error) = app.write_note(&pending_key, &bytes)
+                {
+                    tracing::warn!(?error, "could not put the pending write note back");
+                }
+            }
+        }
+    }
+    // The first failure is the one told: it is the folder's answer to the ordinary write.
+    failed.bytes_needed = planned_bytes(plan, slot);
+    return Err(failed);
+}
+
+/// What:
+///     `fn says_the_operation_is_not_possible(error: &io::Error) -> bool`.
+///     `&io::Error` lends the error;
+///     `raw_os_error` is the number the system answered with,
+///     when there is one.
+///     On Linux 1 is "operation not permitted",
+///     5 "input/output error" and 29 "illegal seek".
+/// Why:
+///     A mount that takes only whole files answers an addition with one of these.
+///     A full drive,
+///     a drive that left or one that does not answer does not,
+///     and writing the whole file there would cost more and help nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const saysNotPossible = (error) => ["EPERM", "EACCES", "ENOSYS", "EOPNOTSUPP", "EIO", "ESPIPE"].includes(error.code);
+/// ```
+fn says_the_operation_is_not_possible(error: &io::Error) -> bool {
+    // What:     `matches!` is true when the value has one of the listed shapes; `|` reads "or".
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return ["PermissionDenied", "Unsupported"].includes(error.kind) || [1, 5, 29].includes(error.errno);
+    // ```
+    return matches!(error.kind(), io::ErrorKind::PermissionDenied | io::ErrorKind::Unsupported)
+        || matches!(error.raw_os_error(), Some(1 | 5 | 29));
 }
 
 /// Record the written position and drop the note of the intended one.
@@ -162,12 +232,15 @@ fn write_one_file(
     slot: &mut OwnFileSlot,
     plan: &WritePlan<'_>,
     earlier_write_worked: bool,
+    checked_after_closing: bool,
+    folder_refused: &mut bool,
 ) -> Result<WriteOutcome, WriteFailure> {
     let base: Option<PositionNote> = verify_owner(folder, app, slot, earlier_write_worked)?;
     let installation: u64 = app.writer_number();
     let use_new: bool = !slot.exists
         || slot.force_rewrite
         || plan.rewrite_due
+        || checked_after_closing
         || plan.append.is_empty();
     let pending_key: String = pending_note_key(slot.kind);
     let current_key: String = current_note_key(slot.kind);
@@ -197,6 +270,8 @@ fn write_one_file(
         if let Err(error) = app.write_note(&pending_key, &pending_bytes) {
             return Err(failure(error, earlier_write_worked));
         }
+        // From here on the folder is asked: a failure may be its refusal of an addition.
+        *folder_refused = true;
         let file = match folder.open_for_append(current_name.as_os_str()) {
             Ok(file) => file,
             Err(error) => return Err(failure(error, earlier_write_worked)),
@@ -228,6 +303,7 @@ fn write_one_file(
             Err(error) => return Err(failure(error, earlier_write_worked)),
         };
         drop(file);
+        *folder_refused = false;
         slot.length = length;
         slot.last_record = last_record.clone();
         slot.record_count += plan.append.len() as u64;
@@ -265,12 +341,27 @@ fn write_one_file(
     // ```ts
     // const writer = slot.kind === "facts" ? writeNewFile : writeNewFileUnforced;
     // ```
-    let writer = match slot.kind {
+    let kind: FileKind = slot.kind;
+    let writer = match kind {
         FileKind::Facts => write_new_file,
         FileKind::ListeningState => write_new_file_unforced,
     };
     let write_result = folder.create_new_file(final_name.as_os_str(), &mut |file| {
         // `&` reads through the box to the list it holds.
+        // What:     `if checked_after_closing` picks the writer that reads nothing back.
+        // Why:      Such a folder reads the file only once it is closed.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (checkedAfterClosing) { writeNewFileWithoutReadingItBack(file, all, kind === "facts"); return; }
+        // ```
+        if checked_after_closing {
+            return write_new_file_without_reading_it_back(file, &plan.all, kind == FileKind::Facts)
+                .map_err(|error| {
+                    closure_error = Some(error);
+                    return io::Error::other("write failed");
+                });
+        }
         if let Err(error) = writer(file, &plan.all) {
             closure_error = Some(error);
             return Err(io::Error::other("write failed"));
@@ -281,11 +372,25 @@ fn write_one_file(
         return Ok(());
     });
     if let Err(error) = write_result {
+        // A folder that takes no additions cannot read the file it is writing either;
+        // a refusal to make or rename the file is not helped by a second try.
+        *folder_refused = closure_error.is_some();
         let returned = match closure_error {
             Some(inner) => inner,
             None => error,
         };
         return Err(failure(returned, earlier_write_worked));
+    }
+    // The older file goes only when the new one reads back whole; one that does not is taken away again.
+    if checked_after_closing
+        && let Err(error) = folder
+            .open_for_read(final_name.as_os_str())
+            .and_then(|file| return verify_read_back(file.as_ref(), &plan.all))
+    {
+        if let Err(left) = folder.delete(final_name.as_os_str()) {
+            tracing::warn!(?left, "could not delete a new cache file that did not read back");
+        }
+        return Err(failure(error, earlier_write_worked));
     }
     let (length, last_record): (u64, Vec<u8>) = match observed {
         Some(pair) => pair,
