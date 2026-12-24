@@ -2057,9 +2057,11 @@ saved and given to the media session,
 with its own time,
 until the new file has opened and its header reads as audio.
 Once the open has lasted as long as the loading notice waits (`LOADING_NOTICE_DELAY_MS`),
-the asked row shows a small circle over its end inset,
+the asked row shows a small circle inside its end inset,
+clear of the window's edge and of the text,
 which moves nothing,
-and tells a screen reader `Opening` (proposed wording).
+and tells a screen reader `Opening` (proposed wording),
+as a polite live region.
 Another request takes the place of the one under way,
 and a tap on the shown row drops it.
 Play,
@@ -2070,7 +2072,23 @@ a tapped one is reported by the message,
 and one the player moved to by itself is passed over as before.
 With no track loaded,
 the asked one is shown at once,
-at its start.
+at its start,
+and its row gets the same circle once the open has lasted as long.
+
+## What sounds is always shown
+
+The media key and the notification's Previous go to the track before,
+as the app's button does,
+however far in the playing track is.
+
+Opening another folder stops the playing track and drops the old list at once,
+and the new folder is shown with nothing playing.
+The same folder opened again is only read again:
+the track goes on,
+and the list is swapped once the new one is whole.
+A list that does not (yet) hold the heard track never forgets it:
+the media session keeps its name.
+`AnotherFolderTest` and `BrainPlayerPreviousTest` pin this.
 
 The engine holds the open (`PlayerController`,
 `RustEngine.loadBehindCurrent`,

@@ -1,0 +1,436 @@
+//! Tests of the trash thread and of the window while it works.
+//!
+//! Every test plays the trash:
+//! one that answers when the test says so,
+//! or never.
+//! No test reaches the system's trash.
+
+/// Imports the list of calls and the gate of the played trash.
+use std::sync::Mutex;
+/// Imports the shared handle of the played trash.
+use std::sync::Arc;
+/// Imports the two ends of the channel the test answers through.
+use std::sync::mpsc::{
+    Receiver,
+    Sender,
+    channel,
+};
+/// Imports the path types of the played calls.
+use std::path::{
+    Path,
+    PathBuf,
+};
+/// Imports the clock that measures how long a call takes.
+use std::time::{
+    Duration,
+    Instant,
+};
+
+/// Imports the command update that reports a file gone from the folder.
+use music_player::command::Update;
+/// Imports the menu action under test.
+use music_player::track_menu::TrackMenuAction;
+/// Imports the model reading of the messages.
+use slint::{
+    ComponentHandle,
+    Model,
+};
+
+/// Imports what is under test.
+use super::{
+    QUIT_WAIT,
+    Trash,
+    ask_to_move,
+    ask_to_put_back,
+    deliver,
+    finish_within,
+    replace_trash,
+};
+/// Imports the window.
+use crate::AppWindow;
+/// Imports the failure the played trash answers with.
+use crate::ui_files::FileActionError;
+/// Imports the window drawn in software,
+/// so a frame can be drawn while the trash is away.
+use crate::ui_render_support::Rendered;
+/// Imports the host of the menu actions and the library the window lists.
+use crate::ui_test_support::{
+    LIBRARY,
+    RecordingHost,
+};
+
+/// A call from the window that takes less than this did not wait for the trash:
+/// the played trash keeps a call for as long as `PLAYED_PATIENCE` when nobody answers it.
+const AT_ONCE: Duration = Duration::from_secs(2);
+
+/// How long a played call waits for the test's answer before it gives up,
+/// so a test of a window that does wait ends and fails instead of hanging.
+const PLAYED_PATIENCE: Duration = Duration::from_secs(10);
+
+/// How long a test leaves a request that must stay in line the chance to start:
+/// a thread starts in well under a millisecond on an idle machine.
+const OVERTAKING_TIME: Duration = Duration::from_millis(200);
+
+/// What the test tells one played call to do.
+enum Played {
+    /// Do what was asked.
+    Works,
+    /// Answer with a failure.
+    Fails,
+    /// End in a panic.
+    Panics,
+}
+
+/// A trash whose every call waits for the test.
+struct PlayedTrash {
+    /// The calls,
+    /// each written when it starts and when it ends.
+    calls: Mutex<Vec<String>>,
+    /// The test's answers.
+    answers: Mutex<Receiver<Played>>,
+}
+
+/// The played calls.
+impl PlayedTrash {
+    /// One call:
+    /// written down,
+    /// then held until the test answers.
+    fn call(
+        &self,
+        what: &str,
+        path: &Path,
+    ) -> bool {
+        let name = path.file_name().map(|file| return file.to_string_lossy().into_owned());
+        let asked = format!("{what} {}", name.unwrap_or_default());
+        self.note(format!("{asked} starts"));
+        let answer = self
+            .answers
+            .lock()
+            .expect("the answers are readable")
+            .recv_timeout(PLAYED_PATIENCE);
+        self.note(format!("{asked} ends"));
+        return match answer {
+            Ok(Played::Works) => true,
+            Ok(Played::Panics) => panic!("the played trash panics"),
+            Ok(Played::Fails) | Err(_) => false,
+        };
+    }
+
+    /// Writes one line down.
+    fn note(
+        &self,
+        line: String,
+    ) {
+        self.calls.lock().expect("the calls are writable").push(line);
+    }
+
+    /// The lines so far.
+    fn calls(&self) -> Vec<String> {
+        return self.calls.lock().expect("the calls are readable").clone();
+    }
+}
+
+/// The played trash as the trash thread sees it.
+impl Trash for PlayedTrash {
+    /// A played move.
+    fn move_to_trash(
+        &self,
+        path: &Path,
+    ) -> Result<bool, FileActionError> {
+        if self.call("move", path) {
+            return Ok(true);
+        }
+        return Err(FileActionError::Trash("the played move failed".to_string()));
+    }
+
+    /// A played way back.
+    fn put_back(
+        &self,
+        path: &Path,
+    ) -> Result<(), FileActionError> {
+        if self.call("put back", path) {
+            return Ok(());
+        }
+        return Err(FileActionError::Restore("the played way back failed".to_string()));
+    }
+}
+
+/// Makes this thread's requests go to a new played trash.
+fn play_a_trash() -> (Arc<PlayedTrash>, Sender<Played>) {
+    let (answer, answers) = channel();
+    let trash = Arc::new(PlayedTrash {
+        calls: Mutex::new(Vec::new()),
+        answers: Mutex::new(answers),
+    });
+    replace_trash(Arc::clone(&trash) as Arc<dyn Trash>);
+    return (trash, answer);
+}
+
+/// The path of the library row `row`,
+/// as `load_library` lists it.
+fn row_path(row: usize) -> PathBuf {
+    return PathBuf::from("/nonexistent-library").join(LIBRARY[row]);
+}
+
+/// Each message on screen with its action's label.
+fn messages(app: &AppWindow) -> Vec<(String, String)> {
+    return app
+        .get_feedback_items()
+        .iter()
+        .map(|item| return (item.text.to_string(), item.action_label.to_string()))
+        .collect();
+}
+
+/// The message a move of the first row ends with.
+fn moved_message() -> (String, String) {
+    return (
+        crate::ui_menu_model::moved_to_trash_text("01 Waterloo.mp3"),
+        "Undo".to_string(),
+    );
+}
+
+/// Chooses Move to trash on the first row,
+/// through the function the menu and the Delete key call,
+/// and says how long the window thread was held.
+fn choose_move_on_the_first_row(app: &AppWindow) -> Duration {
+    crate::ui_screen::write_screen().menu_index = Some(0);
+    let asked = Instant::now();
+    crate::ui_menu::run_action(app, &RecordingHost::default(), TrackMenuAction::MoveToTrash);
+    return asked.elapsed();
+}
+
+/// Waits until the played trash has written `count` lines.
+fn wait_for_calls(
+    trash: &PlayedTrash,
+    count: usize,
+) {
+    let since = Instant::now();
+    while trash.calls().len() < count {
+        assert!(since.elapsed() < PLAYED_PATIENCE, "calls so far: {:?}", trash.calls());
+        std::thread::sleep(Duration::from_millis(1));
+    }
+}
+
+/// Delivers answers until the window shows `wanted` among its messages.
+/// The testing platforms run no event loop,
+/// so the test delivers what the wake would;
+/// `an_answer_reaches_the_window_by_itself` covers the wake.
+fn deliver_until_shown(
+    app: &AppWindow,
+    wanted: &(String, String),
+) {
+    let since = Instant::now();
+    loop {
+        deliver(app);
+        if messages(app).contains(wanted) {
+            return;
+        }
+        assert!(since.elapsed() < PLAYED_PATIENCE, "messages: {:?}", messages(app));
+        std::thread::sleep(Duration::from_millis(1));
+    }
+}
+
+#[test]
+fn the_window_answers_while_a_late_trash_moves_a_file() {
+    let rendered = Rendered::new(1000, 700);
+    let (trash, answer) = play_a_trash();
+    let held = choose_move_on_the_first_row(&rendered.app);
+    assert!(held < AT_ONCE, "the window thread was held {held:?}");
+    wait_for_calls(&trash, 1);
+    let drawn = Instant::now();
+    let before = rendered.frame();
+    crate::ui_overlays::show_notice(&rendered.app, "Still here");
+    let after = rendered.frame();
+    assert!(drawn.elapsed() < AT_ONCE, "two frames took {:?}", drawn.elapsed());
+    assert!(before.differing_box(&after).is_some(), "the window draws what happens meanwhile");
+    deliver(&rendered.app);
+    // Nothing claims the move before the trash has answered, and the row stays.
+    assert_eq!(messages(&rendered.app), [("Still here".to_string(), String::new())]);
+    assert_eq!(crate::ui_screen::read_screen().menu_target().map(|target| return target.2), Some(row_path(0)));
+    assert_eq!(trash.calls(), ["move 01 Waterloo.mp3 starts"]);
+    answer.send(Played::Works).expect("the trash waits");
+    deliver_until_shown(&rendered.app, &moved_message());
+}
+
+#[test]
+fn a_trash_that_never_answers_holds_neither_the_window_nor_the_end() {
+    let rendered = Rendered::new(1000, 700);
+    let (trash, _answer) = play_a_trash();
+    let held = choose_move_on_the_first_row(&rendered.app);
+    assert!(held < AT_ONCE, "the window thread was held {held:?}");
+    wait_for_calls(&trash, 1);
+    let drawn = Instant::now();
+    rendered.frame();
+    assert!(drawn.elapsed() < AT_ONCE, "a frame took {:?}", drawn.elapsed());
+    deliver(&rendered.app);
+    assert_eq!(messages(&rendered.app), []);
+    let ending = Instant::now();
+    assert!(!finish_within(QUIT_WAIT), "the trash is still at work");
+    assert!(ending.elapsed() < AT_ONCE, "the end was held {:?}", ending.elapsed());
+}
+
+#[test]
+fn the_end_waits_for_a_move_that_answers_late() {
+    let rendered = Rendered::new(1000, 700);
+    let (trash, answer) = play_a_trash();
+    choose_move_on_the_first_row(&rendered.app);
+    wait_for_calls(&trash, 1);
+    let late = std::thread::spawn(move || {
+        std::thread::sleep(QUIT_WAIT / 5);
+        answer.send(Played::Works).expect("the trash waits");
+    });
+    assert!(finish_within(QUIT_WAIT), "the move was finished");
+    assert_eq!(trash.calls(), ["move 01 Waterloo.mp3 starts", "move 01 Waterloo.mp3 ends"]);
+    late.join().expect("the answering thread ends");
+}
+
+#[test]
+fn an_undo_never_overtakes_a_move_asked_before_it() {
+    let rendered = Rendered::new(1000, 700);
+    let (trash, answer) = play_a_trash();
+    ask_to_move(&rendered.app, LIBRARY[0], &row_path(0));
+    wait_for_calls(&trash, 1);
+    let asked = Instant::now();
+    ask_to_put_back(&rendered.app, &row_path(1));
+    assert!(asked.elapsed() < AT_ONCE, "asking for Undo was held {:?}", asked.elapsed());
+    // A way back that did not wait in line would have started long before this time is over.
+    std::thread::sleep(OVERTAKING_TIME);
+    assert_eq!(trash.calls(), ["move 01 Waterloo.mp3 starts"]);
+    answer.send(Played::Works).expect("the trash waits");
+    answer.send(Played::Works).expect("the trash waits");
+    wait_for_calls(&trash, 4);
+    assert_eq!(
+        trash.calls(),
+        [
+            "move 01 Waterloo.mp3 starts",
+            "move 01 Waterloo.mp3 ends",
+            "put back 02 Fernando.mp3 starts",
+            "put back 02 Fernando.mp3 ends",
+        ]
+    );
+}
+
+#[test]
+fn a_track_asked_for_twice_is_moved_once() {
+    let rendered = Rendered::new(1000, 700);
+    let (trash, answer) = play_a_trash();
+    choose_move_on_the_first_row(&rendered.app);
+    choose_move_on_the_first_row(&rendered.app);
+    // Two answers stand ready, so a second call would be made and written down.
+    answer.send(Played::Works).expect("the trash waits");
+    answer.send(Played::Works).expect("the trash waits");
+    assert!(finish_within(PLAYED_PATIENCE), "the line ends");
+    assert_eq!(trash.calls(), ["move 01 Waterloo.mp3 starts", "move 01 Waterloo.mp3 ends"]);
+}
+
+#[test]
+fn a_move_asked_behind_the_undo_of_the_same_track_is_made() {
+    let rendered = Rendered::new(1000, 700);
+    let (trash, answer) = play_a_trash();
+    ask_to_move(&rendered.app, LIBRARY[0], &row_path(0));
+    ask_to_put_back(&rendered.app, &row_path(0));
+    ask_to_move(&rendered.app, LIBRARY[0], &row_path(0));
+    for _ in 0..3 {
+        answer.send(Played::Works).expect("the trash waits");
+    }
+    assert!(finish_within(PLAYED_PATIENCE), "the line ends");
+    assert_eq!(trash.calls().len(), 6, "{:?}", trash.calls());
+}
+
+#[test]
+fn a_move_that_fails_says_why_when_the_answer_comes() {
+    let rendered = Rendered::new(1000, 700);
+    let (_trash, answer) = play_a_trash();
+    choose_move_on_the_first_row(&rendered.app);
+    answer.send(Played::Fails).expect("the trash waits");
+    deliver_until_shown(&rendered.app, &("the played move failed".to_string(), String::new()));
+}
+
+#[test]
+fn undo_returns_at_once_and_says_why_it_failed_when_the_answer_comes() {
+    let rendered = Rendered::new(1000, 700);
+    let (trash, answer) = play_a_trash();
+    choose_move_on_the_first_row(&rendered.app);
+    answer.send(Played::Works).expect("the trash waits");
+    deliver_until_shown(&rendered.app, &moved_message());
+    let id = rendered.app.get_feedback_items().row_data(0).expect("the message").id;
+    let pressed = Instant::now();
+    crate::ui_overlays::run_feedback_action(&rendered.app, id.as_str());
+    assert!(pressed.elapsed() < AT_ONCE, "Undo held the window thread {:?}", pressed.elapsed());
+    wait_for_calls(&trash, 3);
+    rendered.frame();
+    deliver(&rendered.app);
+    assert_eq!(messages(&rendered.app), []);
+    answer.send(Played::Fails).expect("the trash waits");
+    deliver_until_shown(&rendered.app, &("the played way back failed".to_string(), String::new()));
+}
+
+#[test]
+fn a_file_that_leaves_while_its_move_is_under_way_is_not_reported() {
+    let rendered = Rendered::new(1000, 700);
+    let reports = crate::ui_system_notices::record();
+    let (trash, answer) = play_a_trash();
+    choose_move_on_the_first_row(&rendered.app);
+    wait_for_calls(&trash, 1);
+    crate::ui_screen::apply_update(
+        &rendered.app,
+        &Update::FileGone {
+            path: row_path(0),
+            was_playing: true,
+        },
+    );
+    assert_eq!(*reports.borrow(), []);
+    // The control: another file that leaves is reported.
+    crate::ui_screen::apply_update(
+        &rendered.app,
+        &Update::FileGone {
+            path: row_path(1),
+            was_playing: true,
+        },
+    );
+    assert_eq!(reports.borrow().len(), 1);
+    answer.send(Played::Works).expect("the trash waits");
+}
+
+#[test]
+fn a_call_that_panics_says_the_file_stays_and_the_next_one_is_answered() {
+    let rendered = Rendered::new(1000, 700);
+    let (_trash, answer) = play_a_trash();
+    choose_move_on_the_first_row(&rendered.app);
+    answer.send(Played::Panics).expect("the trash waits");
+    let stays = crate::ui_files::move_broke_off(&row_path(0)).to_string();
+    deliver_until_shown(&rendered.app, &(stays, String::new()));
+    choose_move_on_the_first_row(&rendered.app);
+    answer.send(Played::Works).expect("the trash waits");
+    deliver_until_shown(&rendered.app, &moved_message());
+}
+
+#[test]
+fn an_answer_reaches_the_window_by_itself() {
+    // The one platform of the testing backend that runs an event loop.
+    i_slint_backend_testing::init_integration_test_with_system_time();
+    crate::ui_test_support::keep_records_in_scratch();
+    let app = AppWindow::new().expect("the window builds");
+    let (_trash, answer) = play_a_trash();
+    ask_to_move(&app, LIBRARY[0], &row_path(0));
+    answer.send(Played::Works).expect("the trash waits");
+    let weak = app.as_weak();
+    let since = Instant::now();
+    let watch = slint::Timer::default();
+    watch.start(slint::TimerMode::Repeated, Duration::from_millis(5), move || {
+        let shown = weak.upgrade().is_some_and(|window| return messages(&window).contains(&moved_message()));
+        if shown || since.elapsed() > PLAYED_PATIENCE {
+            slint::quit_event_loop().expect("the loop stops");
+        }
+    });
+    slint::run_event_loop().expect("the loop runs");
+    assert_eq!(messages(&app), [moved_message()]);
+}
+
+#[test]
+fn the_systems_trash_is_what_the_app_asks() {
+    // Neither path exists, so nothing can be moved and nothing is in the trash from here.
+    let never = Path::new("/nonexistent-library/never-there.mp3");
+    assert!(super::SystemTrash.move_to_trash(never).is_err());
+    assert!(super::SystemTrash.put_back(never).is_err());
+}

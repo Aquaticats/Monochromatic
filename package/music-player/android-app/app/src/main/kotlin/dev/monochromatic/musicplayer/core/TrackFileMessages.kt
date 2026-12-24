@@ -235,6 +235,9 @@ internal const val TRACK_LOAD_ERROR_ID: String = "track-load-error"
 // ```ts
 // function trackLoadFailureMessage(reason: LoadFailure, fileName: string): FeedbackMessage { ... }
 // ```
+/** What the app and its notification say of an open the music library never answered. */
+internal const val MUSIC_LIBRARY_DID_NOT_ANSWER: String = "The music library did not answer."
+
 /**
  * Returns the error message for a track that could not be opened, naming the file and the likely remedy.
  *
@@ -265,7 +268,7 @@ fun trackLoadFailureMessage(
             }
         LoadFailure.TIMED_OUT ->
             // Proposed words, short enough for two lines at the ordinary font.
-            "Could not play ${shortName(fileName)}.\nThe music library did not answer."
+            "Could not play ${shortName(fileName)}.\n$MUSIC_LIBRARY_DID_NOT_ANSWER"
         LoadFailure.NO_OUTPUT, LoadFailure.OUTPUT_LOST ->
             "Could not play ${shortName(fileName)}.\nThe sound output could not be opened. Press Play to try again."
     },

@@ -33,7 +33,6 @@ use slint::ComponentHandle;
 use crate::ui_files::{
     FileActionError,
     copy_text,
-    move_to_trash,
     show_in_file_manager,
 };
 /// Imports the host through which actions leave the window.
@@ -278,7 +277,8 @@ pub(crate) fn run_action_with(
                 Err(error) => show_error(window, &error.to_string()),
             }
         }
-        TrackMenuAction::MoveToTrash => move_track_to_trash(window, &name, &path),
+        // The trash is asked on its own thread, and the message comes with its answer.
+        TrackMenuAction::MoveToTrash => crate::ui_trash::ask_to_move(window, &name, &path),
     }
 }
 
@@ -415,22 +415,6 @@ fn show_details(
             tracing::debug!(%error, "file details window closed before the header arrived");
         }
     });
-}
-
-/// What:
-/// `move_track_to_trash` moves the file to the trash and offers Undo.
-/// Why:
-/// D8 deletes immediately;
-/// Undo restores from the OS trash.
-fn move_track_to_trash(
-    window: &AppWindow,
-    name: &str,
-    path: &Path,
-) {
-    match move_to_trash(path) {
-        Ok(way_back) => show_moved_to_trash(window, name, path, way_back),
-        Err(error) => show_file_error(window, &error),
-    }
 }
 
 /// What:

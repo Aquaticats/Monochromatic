@@ -267,6 +267,9 @@ class PlayerController(private val engine: AudioEngine) {
     /** Display path of a loaded track the library does not list yet, or null; only a resume fills it. */
     private var detachedDisplayPath: String? = null
 
+    /** Chosen folder the shown list is of, or null for Android's media library and before any load named one. */
+    private var folderShown: String? = null
+
     // What:     `private var requestSequence: Int = 0` counts every newer transport or selection request a person or
     //           the media session makes.
     // Why:      a Play request that waits for the cache to unlock drops itself when a newer Play, tap or pause arrives.
@@ -864,6 +867,14 @@ class PlayerController(private val engine: AudioEngine) {
             onTrackLoaded?.invoke(uri)
             refresh()
         }
+        // What:     `{ refresh() }` is a lambda, TS's `() => refresh()`, registered with the engine.
+        // Why:      The row's circle goes once the file is open, and no other event says so.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.engine.setOnOpenedFromSilence(() => this.refresh());
+        // ```
+        engine.setOnOpenedFromSilence { refresh() }
         engine.setOnOutputReturned {
             outputMissing = false
             onOutputReturned?.invoke()
@@ -915,6 +926,8 @@ class PlayerController(private val engine: AudioEngine) {
      * ```
      */
     fun closeLibrary() {
+        // A closed list is nobody's folder, so whichever folder is opened next counts as another one.
+        folderShown = null
         // What:     `noteRequest()` marks a newer request.
         // Why:      A restore still waiting for an earlier one must not act on the emptied list.
         noteRequest()
@@ -932,6 +945,39 @@ class PlayerController(private val engine: AudioEngine) {
         searchHost?.libraryReplaced(none.displayPaths, none.uris)
         isLoading = false
         refresh()
+    }
+
+    /**
+     * Notes which chosen folder the list of a load is of, without changing anything: null for Android's media
+     * library.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * listsFolder(folder: string | null): void
+     * ```
+     */
+    fun listsFolder(folder: String?) {
+        folderShown = folder
+    }
+
+    /**
+     * The person opened [folder]. Another folder than the shown one first closes the shown library, so its track
+     * stops and nothing sounds; the same folder opened again is only read again and keeps what plays.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * openFolder(folder: string): boolean
+     * ```
+     *
+     * @return whether [folder] is another folder than the shown one
+     */
+    fun openFolder(folder: String): Boolean {
+        if (folder == folderShown) {
+            return false
+        }
+        closeLibrary()
+        folderShown = folder
+        return true
     }
 
     /** Ends a failed load without claiming the library is empty; the message without tracks reports it unread. */
@@ -969,6 +1015,18 @@ class PlayerController(private val engine: AudioEngine) {
      * Search is indexed from it only when [feedSearch] is true, because a streaming scan feeds it batch by batch.
      */
     fun openBuilt(built: BuiltLibrary, feedSearch: Boolean) {
+        // Read from the list that is about to go, as the new one may not hold the loaded track (yet).
+        // What:     `?.let { ... }` runs the block only for a loaded track, `?.displayPath` reads on only when the
+        //           list has it, and `?:` gives the resumed track's saved name otherwise.
+        // Why:      The swap drops the old rows, and with them the only place the name stands.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const loadedName = (this.loadedUri && this.trackAt(this.indexOfUri(this.loadedUri))?.displayPath)
+        //   ?? this.detachedDisplayPath;
+        // ```
+        /** Name the loaded track goes by now, or null when none is loaded or nothing names it. */
+        val loadedName: String? = loadedUri?.let { uri -> trackAt(indexOfUri(uri))?.displayPath } ?: detachedDisplayPath
         installParts(built)
         // What:     `pendingSavedSelection = null` drops a saved track that waited for an earlier folder's walk.
         // Why:      opening another library clears the selection, and no later walk restores the old folder's track.
@@ -982,9 +1040,58 @@ class PlayerController(private val engine: AudioEngine) {
         if (feedSearch) {
             searchHost?.libraryReplaced(built.displayPaths, built.uris)
         }
-        forgetLoadedTrack()
+        keepLoadedTrack(loadedName)
         isLoading = false
         refresh(followCurrent = true)
+    }
+
+    /**
+     * Keeps the track the engine holds across a list swap: nothing here tells the engine to stop, so forgetting it
+     * would leave it sounding without a name or a control. A list that holds it gets the cursor on it; otherwise it
+     * goes by [name].
+     */
+    private fun keepLoadedTrack(name: String?) {
+        // `String?` is text or null: a track can be loaded with no name known for it.
+        // What:     `?: run { ... }` runs the block when `loadedUri` is null. `String` (not `String?`) is text that
+        //           is never null, which the block keeps true by leaving the whole function with `return`.
+        // Why:      With nothing loaded there is nothing to keep, only leftovers to clear.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.loadedUri === null) { this.forgetLoadedTrack(); return; }
+        // const uri: string = this.loadedUri;
+        // ```
+        /** Track the engine holds. */
+        val uri: String = loadedUri ?: run {
+            forgetLoadedTrack()
+            return
+        }
+        /** Where the new list holds it, or -1. */
+        val index: Int = uris.indexOf(uri)
+        if (index >= 0) {
+            queue.playIndex(index)
+            detachedDisplayPath = null
+        } else {
+            detachedDisplayPath = name
+        }
+        // What:     `?: return` ends here when nothing is opening (`openingUri` is null).
+        // Why:      Only a track on its way needs a row or has to be given up.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.openingUri === null) return;
+        // ```
+        /** Track still opening behind the loaded one. */
+        val wanted: String = openingUri ?: return
+        /** Where the new list holds it, or -1. */
+        val wantedIndex: Int = uris.indexOf(wanted)
+        if (wantedIndex >= 0) {
+            queue.playIndex(wantedIndex)
+        } else {
+            // It would take over with no row and no name, so it is given up and the named one goes on.
+            openingUri = null
+            engine.cancelOpening()
+        }
     }
 
     // What:     `private fun installParts(built: BuiltLibrary)` swaps in the derived lists of a library.
@@ -3366,7 +3473,10 @@ class PlayerController(private val engine: AudioEngine) {
             // currentIndex: current,
             // ```
             currentIndex = shown,
-            openingIndex = openingUri?.let { uri -> uris.indexOf(uri) }?.takeIf { index -> index >= 0 },
+            // Behind a track that goes on, or with nothing heard at all.
+            openingIndex = (openingUri ?: loadedUri?.takeIf { engine.opensFromSilence() })
+                ?.let { uri -> uris.indexOf(uri) }
+                ?.takeIf { index -> index >= 0 },
             // What:     `playingPageIndex` and `playingItems` pass the playing track's own folder by name.
             // Why:      The deck names the playing track even when its folder is not the one on screen.
             //

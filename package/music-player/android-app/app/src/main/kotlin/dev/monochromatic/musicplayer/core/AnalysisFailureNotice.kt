@@ -143,7 +143,7 @@ fun unplayableFilesNotice(fileNames: List<String>, timedOut: Boolean): AnalysisF
             "Could not play ${fileNames.size} files, including $first."
         },
         text = when {
-            timedOut -> "The music library did not answer in time. Try again in a moment."
+            timedOut -> MUSIC_LIBRARY_DID_NOT_ANSWER
             fileNames.size == 1 -> "Its file could not be opened."
             else -> "They could not be opened."
         },

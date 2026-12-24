@@ -249,6 +249,29 @@ class PlaybackServiceIndexWalkWiringTest {
         )
     }
 
+    /** A picked folder stops the old one's track first, and a folder read again keeps its list while it is read. */
+    @Test(timeout = 10_000L)
+    fun aPickedFolderStopsTheTrackOfAnother() {
+        /** The folder pick's own function, up to the next member. */
+        val pick: String = codeOnly(source("PlaybackService.kt"))
+            .substringAfter("fun reloadFromRoot(treeUri: Uri) {")
+            .substringBefore("private suspend fun closedUnreadableFolder(")
+        assertTrue(
+            "the pick tells the controller which folder was opened, before its load starts",
+            pick.substringBefore("launchLoad")
+                .contains("val anotherFolder: Boolean = controller.openFolder(treeUri.toString())"),
+        )
+        assertTrue(
+            "batches are shown for another folder or an empty screen only",
+            pick.contains("anotherFolder || controller.uiState.queueSize == 0") &&
+                pick.contains("if (indexed == null && showsBatches)"),
+        )
+        assertTrue(
+            "the launch names the folder it lists",
+            codeOnly(source("PlaybackService.kt")).contains("controller.listsFolder(heldTree?.toString())"),
+        )
+    }
+
     /** Without a chosen folder the launch tells about the media library, and only once it has listed music. */
     @Test(timeout = 10_000L)
     fun theLaunchTellsAboutTheMediaLibraryOnceItListedMusic() {

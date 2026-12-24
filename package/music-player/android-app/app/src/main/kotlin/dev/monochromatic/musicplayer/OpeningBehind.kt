@@ -7,6 +7,22 @@ package dev.monochromatic.musicplayer
 private fun standingIn(pending: PendingLoad?): PendingLoad? = pending?.takeUnless { load -> load.keepsCurrent }
 
 /**
+ * What:
+ *     `opensFromSilence` answers whether a load with no loaded track behind it is still opening its file.
+ *     `PendingLoad?` is a load or `null`, and `!= null` turns "which load stands in" into yes or no.
+ * Why:
+ *     Nothing sounds during such an open, so the screen has no other sign that the track was asked for.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * const opensFromSilence = (pending?: PendingLoad): boolean => standingIn(pending) !== null;
+ * ```
+ *
+ * @param pending load still opening, if any
+ */
+internal fun opensFromSilence(pending: PendingLoad?): Boolean = standingIn(pending) != null
+
+/**
  * Second of the track that is shown.
  *
  * @param unloaded whether no track is loaded at all

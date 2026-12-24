@@ -3,10 +3,12 @@
 package dev.monochromatic.musicplayer.wiring
 
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -40,6 +42,10 @@ private const val LARGEST_FONT: Float = 2.0f
 private const val LONG_NAME: String = "A very long track name that goes on and on and on.flac"
 
 private const val BLOCKED_ROW: String = "Pz silent"
+
+/** End inset of a row's text in a pane without a crease, and the circle's side, both as the list draws them. */
+private const val ROW_INSET_DP: Float = 16f
+private const val CIRCLE_DP: Float = 12f
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -139,6 +145,96 @@ class OpeningTrackWiringTest {
         composeTestRule.runOnUiThread { engine.open() }
         composeTestRule.mainClock.advanceTimeByFrame()
         assertEquals("after the takeover", 0, mostShownWithin(LOADING_NOTICE_DELAY_MS))
+    }
+
+    /** A list whose second row is chosen after it failed to open with nothing loaded, as after a tap on it. */
+    private fun showUnopenedRow() {
+        engine.holdsFromSilence = true
+        controller.openLibrary(
+            listOf(
+                Track(uri = "content://media/1", displayPath = "Alpha/Playing.mp3"),
+                Track(uri = "content://media/2", displayPath = "Alpha/$BLOCKED_ROW.mp3"),
+            ),
+        )
+        controller.activateRow(1, autoPlayOnSelect = true)
+        engine.fail()
+        composeTestRule.setContent {
+            playerTheme {
+                playerHost(controller = controller, feedback = FeedbackHostState(), onChooseFolder = { })
+            }
+        }
+        composeTestRule.waitForIdle()
+    }
+
+    @Test(timeout = CASE_LIMIT_MS)
+    fun playWithNothingLoadedMarksTheRowAfterTheSameWait() {
+        showUnopenedRow()
+        val rowsBefore: List<Rect> = boundsOf(BLOCKED_ROW)
+        composeTestRule.mainClock.autoAdvance = false
+        composeTestRule.runOnUiThread { controller.togglePlay() }
+        assertEquals("before the wait is over", 0, mostShownWithin(LOADING_NOTICE_DELAY_MS / 2))
+        assertTrue("after it", mostShownWithin(LOADING_NOTICE_DELAY_MS) > 0)
+        assertEquals(1, circles())
+        assertEquals("rows saying they are being opened", 1, waitingRows())
+        composeTestRule
+            .onNode(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Opening"))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+        assertEquals("the row moved", rowsBefore, boundsOf(BLOCKED_ROW))
+        composeTestRule.runOnUiThread { engine.openFromSilence() }
+        composeTestRule.mainClock.advanceTimeByFrame()
+        composeTestRule.mainClock.advanceTimeByFrame()
+        assertEquals("the circle stays after the file is open", 0, circles())
+        assertEquals(0, waitingRows())
+    }
+
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aRestoredTrackThatOpensAtOnceShowsNoCircle() {
+        showUnopenedRow()
+        composeTestRule.mainClock.autoAdvance = false
+        composeTestRule.runOnUiThread { controller.togglePlay() }
+        assertEquals(0, mostShownWithin(LOADING_NOTICE_DELAY_MS / 2))
+        composeTestRule.runOnUiThread { engine.openFromSilence() }
+        assertEquals(0, mostShownWithin(LOADING_NOTICE_DELAY_MS * 2))
+    }
+
+    /** The circle stays clear of a rounded screen's edge and out of the text's column. */
+    private fun assertCircleStandsInsideTheInset() {
+        show(second = "$BLOCKED_ROW.mp3")
+        composeTestRule.runOnIdle { controller.activateRow(1, autoPlayOnSelect = true) }
+        composeTestRule.waitUntil(WAIT_LIMIT_MS) { circles() == 1 }
+        val circle: Rect = composeTestRule
+            .onNode(
+                SemanticsMatcher.expectValue(
+                    SemanticsProperties.ProgressBarRangeInfo,
+                    ProgressBarRangeInfo.Indeterminate,
+                ),
+                useUnmergedTree = true,
+            )
+            .fetchSemanticsNode()
+            .boundsInRoot
+        val window: Rect = composeTestRule.onRoot().fetchSemanticsNode().boundsInRoot
+        val density: Float = composeTestRule.density.density
+        val fromEdge: Float = (window.right - circle.right) / density
+        val textEnd: Float = (window.right - circle.left) / density
+        assertTrue("the circle hugs the edge: $fromEdge dp", fromEdge >= ROW_INSET_DP - CIRCLE_DP)
+        assertTrue("the circle reaches into the text: $textEnd dp from the edge", textEnd <= ROW_INSET_DP)
+    }
+
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theCircleStandsInsideTheInsetOnAPhone() {
+        assertCircleStandsInsideTheInset()
+    }
+
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = "w320dp-h480dp-xhdpi")
+    fun theCircleStandsInsideTheInsetInASmallWindow() {
+        assertCircleStandsInsideTheInset()
+    }
+
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = "w841dp-h721dp-xhdpi")
+    fun theCircleStandsInsideTheInsetUnfolded() {
+        assertCircleStandsInsideTheInset()
     }
 
     private fun assertMessageIsWhole() {
