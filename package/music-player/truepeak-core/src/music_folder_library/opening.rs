@@ -17,17 +17,6 @@ use std::ffi::{
 };
 /// Import the I/O result type.
 use std::io;
-/// Import the threads that may borrow this function's values.
-/// What:
-///     `std::thread` is the standard library's module for running code beside other code.
-/// Why:
-///     Opening reads its two own files at once.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: `Promise.all` needs no import.
-/// ```
-use std::thread;
 /// Import the cache identity and the in-memory facts holder.
 use crate::policy::CacheIdentity;
 /// What:
@@ -48,6 +37,17 @@ use crate::facts_of_a_library::{
 /// What:
 /// imports `super::types::CacheFileEntry` so opening can reach the shared types and helpers it names.
 use super::types::CacheFileEntry;
+/// Import the reader of both own files at once.
+/// What:
+///     `super::both_own_files::open_both_own_files` is in a sibling file of this one.
+/// Why:
+///     The open method reads the facts and listening files side by side.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { openBothOwnFiles } from "./both_own_files";
+/// ```
+use super::both_own_files::open_both_own_files;
 /// Import the last-record reader and note helpers.
 use super::state::read_last_record;
 
@@ -480,37 +480,14 @@ impl super::MusicFolderLibrary {
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => Vec::new(),
             Err(error) => return Err(error),
         };
-        // What:     `thread::scope` runs a closure that may start threads which borrow local values;
-        //           all of them have ended when it returns.
-        //           `scope.spawn(|| ...)` starts the listening read on a second thread; `|| ...` is a closure with no
-        //           arguments, and `&entries` lends the list to both threads.
-        // Why:      The two files do not depend on each other, and on a slow drive each is a wait of its own:
-        //           asked together, the list is ready when the facts file is.
+        // What:     `?` returns the error from this function; `(a, b)` on the left takes a pair apart.
+        // Why:      Both own files are read, side by side.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const [openedFacts, openedListening] = await Promise.all([openFacts(...), openListening(...)]);
+        // const [openedFacts, openedListening] = await openBothOwnFiles(folder, entries, writerNumber, identity);
         // ```
-        let (facts_read, listening_read) = thread::scope(|scope| {
-            let listening = scope.spawn(|| return open_listening(folder.as_ref(), &entries, writer_number));
-            let facts = open_facts(folder.as_ref(), &entries, writer_number, identity);
-            // What:     `join()` waits for the thread and gives `Ok` with its value, or `Err` with what a panic carried;
-            //           `resume_unwind` continues that panic here.
-            // Why:      A panic in the read stays a panic, as when this thread made it.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const listeningRead = await listening; // a thrown error propagates
-            // ```
-            let listening_read = match listening.join() {
-                Ok(read) => read,
-                Err(panic) => std::panic::resume_unwind(panic),
-            };
-            return (facts, listening_read);
-        });
-        // `?` gives the facts error first, as when the two were read in turn.
-        let opened_facts = facts_read?;
-        let opened_listening = listening_read?;
+        let (opened_facts, opened_listening) = open_both_own_files(folder.as_ref(), &entries, writer_number, identity)?;
         let launch_list: Vec<LaunchEntry> = opened_facts.facts.launch_list();
         let levels: Vec<(Vec<u8>, Level)> = launch_list
             .iter()

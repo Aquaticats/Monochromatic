@@ -143,8 +143,7 @@ fn measured(path: &Path, gain: f32) -> FactChanges {
 }
 
 /// Hold the cache's thread,
-/// and let it go after a while so that a wait for it fails the test
-/// instead of hanging it.
+/// and let it go after a while so that a wait for it fails the test instead of hanging it.
 fn hold(cache: &CacheHandle) -> (std::sync::mpsc::Sender<()>, Instant) {
     let release = cache.hold_actor_for_test();
     let later = release.clone();

@@ -82,8 +82,7 @@ pub trait CacheFolder: Send + Sync {
 /// What:
 /// `pub trait AppFolder` keeps the app's own notes and installation writer number.
 /// Why:
-/// notes such as the last write position and the last taken-over foreign file
-/// belong in the app's private folder,
+/// notes such as the last write position and the last taken-over foreign file belong in the app's private folder,
 /// not in the shared music folder,
 /// and Android stores them as private files while desktop uses its config folder.
 ///

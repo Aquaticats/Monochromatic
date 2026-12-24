@@ -75,8 +75,6 @@ pub(crate) struct DesktopCacheFolder {
     /// The folder the user opened,
     /// used to notice that the library vanished.
     pub(crate) opened_folder: PathBuf,
-    /// Test-only callbacks for open counting,
-    /// injected failures and process stops.
     /// What:
     ///     `Mutex<Option<JoinHandle<..>>>` is a slot,
     /// empty or holding a running thread's handle,
@@ -87,6 +85,8 @@ pub(crate) struct DesktopCacheFolder {
     ///     `list` takes the handle through `&self`,
     /// and a cache folder must be shareable between threads.
     pub(crate) listing_ahead: Mutex<Option<JoinHandle<io::Result<Vec<CacheFileEntry>>>>>,
+    /// Test-only callbacks for open counting,
+    /// injected failures and process stops.
     #[cfg(test)]
     pub(crate) hooks: Option<std::sync::Arc<super::DesktopTestHooks>>,
 }

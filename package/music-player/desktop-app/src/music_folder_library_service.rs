@@ -41,6 +41,48 @@ mod closing;
 /// Path conversion helpers for the worker.
 mod worker_paths;
 
+/// What:
+///     `mod before_the_cache;` declares the sibling file with what the opening asks and answers before the
+///     cache is looked through.
+/// Why:
+///     This file stays under the line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as beforeTheCache from "./music_folder_library_service/before_the_cache";
+/// ```
+mod before_the_cache;
+
+/// Imports the three functions of that file which the opening calls.
+/// What:
+///     `self::before_the_cache::{..}` names items of the sibling declared by `mod`.
+/// Why:
+///     The opening reads as one list of steps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { answerWithoutACache, holdsAnEntry, savedFolderIs } from "./music_folder_library_service/before_the_cache";
+/// ```
+use self::before_the_cache::{
+    answer_without_a_cache,
+    library_key_of,
+    mark_of_the_library,
+    prefix_below_the_library,
+    saved_folder_is,
+};
+/// Imports the call that tells a test which question the drive is asked next.
+/// What:
+///     `#[cfg(test)]` compiles the import into test builds alone.
+/// Why:
+///     A test holds or delays one question by its name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { questionOfTheDrive } from "./music_folder_library_service/before_the_cache";
+/// ```
+#[cfg(test)]
+use self::before_the_cache::question_of_the_drive;
+
 /// Re-export the cache identity.
 pub use truepeak_core::CacheIdentity;
 /// Re-export the public request and result shapes.
@@ -116,50 +158,6 @@ pub(crate) use self::worker_paths::{
     path_below_root,
     path_from_below_root,
 };
-
-/// What:
-///     `fn holds_an_entry(folder: &Path) -> bool` asks for the first entry of a folder.
-/// Why:
-///     Only a folder with something in it is given a mark.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const holdsAnEntry = (folder: string): boolean => opendirSync(folder).readSync() !== null;
-/// ```
-fn holds_an_entry(folder: &std::path::Path) -> bool {
-    // What:     `match` picks by the outcome of listing; `Ok` carries the entries and `Err` the failure.
-    //           `next().is_some()` asks for one entry.
-    // Why:      A folder that cannot be listed gets no mark.
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // try { return opendirSync(folder).readSync() !== null; } catch { return false; }
-    // ```
-    match std::fs::read_dir(folder) {
-        Ok(mut entries) => return entries.next().is_some(),
-        Err(_) => return false,
-    }
-}
-
-/// What:
-///     `fn question_of_the_drive(hooks: &Option<Arc<DesktopTestHooks>>, question: &str)` calls a test's
-///     folder callback with the name of the question the worker is about to ask.
-///     `#[cfg(test)]` compiles it into test builds alone.
-/// Why:
-///     A test holds or delays one question of a slow drive by its name.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const questionOfTheDrive = (hooks: Hooks | undefined, question: string) => hooks?.onCacheOperation?.(question);
-/// ```
-#[cfg(test)]
-fn question_of_the_drive(hooks: &Option<Arc<DesktopTestHooks>>, question: &str) {
-    // Both `Some` patterns must hold before the callback, lent by `&`, is called.
-    if let Some(present) = hooks
-        && let Some(callback) = &present.on_cache_operation
-    {
-        callback(question);
-    }
-}
 
 /// How long dropping the handle waits for the worker before leaving it running.
 /// Why:
@@ -244,18 +242,8 @@ impl MusicFolderLibrary {
             // ```
             let cache_folder: PathBuf = found.cache_folder;
             let opened_canonical: PathBuf = found.opened_canonical;
-            // Both sides are resolved here, on the worker, because resolving asks the drive.
-            // A saved folder spelled as the opened one is the same folder, and nobody is asked.
-            let saved_folder_is_opened: bool = match request.saved_folder.as_ref() {
-                Some(saved) => {
-                    *saved == request.opened_folder
-                        || *saved == opened_canonical
-                        || matches!(std::fs::canonicalize(saved), Ok(resolved) if resolved == opened_canonical)
-                }
-                None => false,
-            };
+            let saved_folder_is_opened: bool = saved_folder_is(&request, &opened_canonical);
             // What:     Without a cache folder an answer with no list is sent now, and the opening goes on.
-            //           `PreparedLibrary::default()` is the empty library; `None` is no listening state.
             // Why:      There is nothing to read, so the walk of the folder must not wait while the mark is written
             //           and the cache is looked through. What the walk and the player report meanwhile waits in the
             //           request channel and is written when the opening ends.
@@ -266,15 +254,8 @@ impl MusicFolderLibrary {
             // ```
             if !found.may_exist {
                 tracing::debug!(folder = %request.opened_folder.display(), "no cache folder yet; the walk goes ahead of making it");
-                let _ = events_tx.send(MusicFolderEvent::NoCacheFolder(OpenAnswer {
-                    saved_folder_is_opened,
-                    cache_folder: cache_folder.clone(),
-                    library: PreparedLibrary::default(),
-                    last_listening_state: None,
-                    writer_number: held.number(),
-                    damaged_start: false,
-                    newer_format: false,
-                }));
+                let answer: OpenAnswer = answer_without_a_cache(saved_folder_is_opened, cache_folder.clone(), held.number());
+                let _ = events_tx.send(MusicFolderEvent::NoCacheFolder(answer));
                 wake.unpark();
             }
             let mut folder = desktop_cache_folder::DesktopCacheFolder {
@@ -296,12 +277,7 @@ impl MusicFolderLibrary {
             if found.may_exist {
                 folder.list_ahead();
             }
-            let cache_root: PathBuf = match cache_folder.parent() {
-                Some(parent) => PathBuf::from(parent),
-                None => opened_canonical.clone(),
-            };
-            let opened_prefix: Vec<u8> = path_below_root(&cache_root, &opened_canonical)
-                .unwrap_or_default();
+            let opened_prefix: Vec<u8> = prefix_below_the_library(&cache_folder, &opened_canonical);
             // What:     `ensure_mark` gives the library's mark, writing it when the folder has none and can be written.
             //           The drive is learnt on a thread of its own, so the opening goes on at once.
             // Why:      The next start recognizes the folder wherever its drive is mounted.
@@ -314,11 +290,7 @@ impl MusicFolderLibrary {
             // Test seam: the next question reads the library's mark.
             #[cfg(test)]
             question_of_the_drive(&hooks, "read_mark");
-            let mark: Option<String> = if cache_folder.is_dir() || holds_an_entry(&request.opened_folder) {
-                crate::drive_of_the_folder::ensure_mark(&cache_folder)
-            } else {
-                None
-            };
+            let mark: Option<String> = mark_of_the_library(&cache_folder, &request.opened_folder);
             drop(crate::drive_of_the_folder::remember_beside_the_opening(
                 number,
                 request.app_folder.clone(),
@@ -326,17 +298,7 @@ impl MusicFolderLibrary {
                 mark.clone(),
                 crate::drive_of_the_folder::ThisComputer,
             ));
-            // What:     The name under which this computer keeps what it last wrote into the library.
-            //           `match` picks the mark when there is one.
-            // Why:      A drive under another path stays the same library, so its writer number and facts file stay.
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const libraryKey = mark ? `library-mark-${mark}` : cacheFolder;
-            // ```
-            let library_key: PathBuf = match mark {
-                Some(text) => PathBuf::from(format!("library-mark-{text}")),
-                None => cache_folder.clone(),
-            };
+            let library_key: PathBuf = library_key_of(mark, &cache_folder);
             let app = desktop_app_folder::DesktopAppFolder {
                 app_folder: request.app_folder.clone(),
                 library_key,
