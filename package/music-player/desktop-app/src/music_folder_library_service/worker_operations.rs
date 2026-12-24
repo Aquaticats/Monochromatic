@@ -255,7 +255,6 @@ impl Worker {
                 let record = self.library.record_measurement(&observed, decision, content_id);
                 self.touched.insert(observed.path);
                 let _ = self.events.send(MusicFolderEvent::Measured(Ok(record)));
-                self.write_if_due();
             }
             Request::TakeOver {
                 present,
