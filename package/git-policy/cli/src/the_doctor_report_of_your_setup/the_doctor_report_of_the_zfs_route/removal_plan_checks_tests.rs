@@ -91,6 +91,10 @@ fn an_unreadable_plan_is_unknown() {
     };
     assert!(reason.contains("the header ends early"), "{reason}");
     assert!(reason.contains("only record"), "{reason}");
+    assert!(
+        !reason.contains("settle-worktree-clone-record"),
+        "the settling command refuses a plan it cannot read: {reason}"
+    );
 }
 
 /// A standing plan is a finding naming the moment,

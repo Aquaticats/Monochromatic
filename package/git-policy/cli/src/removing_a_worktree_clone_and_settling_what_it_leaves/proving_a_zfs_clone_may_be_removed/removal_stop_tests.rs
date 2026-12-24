@@ -608,7 +608,8 @@ fn the_stops_that_print_a_slot(
                 path: PathBuf::from("/repo/.git/plans/1"),
                 reason: String::from("no such dataset"),
             },
-            vec![(settling, the_settling_words(slot))],
+            // The settling command refuses an unreadable plan, so no command of its is printed.
+            vec![],
         ),
         (
             RemovalStop::TheLocksWordsAreNotThisAdds {
@@ -927,4 +928,36 @@ fn the_clone_destroy_does_not_guess_a_permission_error() {
         assert!(said.contains("run the removal again"), "{said}");
         assert!(!said.contains("delegation"), "{said}");
     }
+}
+
+/// The settling command refuses a reused name and a plan nobody can read,
+/// so a stop about either
+/// never offers it as the way through.
+#[test]
+fn a_state_the_settling_command_refuses_is_not_sent_to_it() {
+    let reused: String = RemovalStop::TheCloneNameWasReused {
+        name: String::from("tank/wt/fix-flaky-test"),
+        recorded_guid: String::from("007"),
+        live_guid: String::from("008"),
+    }
+    .message();
+    assert!(!reused.contains("settle-worktree-clone-record"), "{reused}");
+    let gone: String = RemovalStop::ThePlanIsUnreadableAndTheCloneIsGone {
+        slot: String::from("fix-flaky-test"),
+        path: PathBuf::from("/repo/.git/plans/1"),
+        reason: String::from("no such dataset"),
+    }
+    .message();
+    assert!(!gone.contains("settle-worktree-clone-record"), "{gone}");
+    // The owner's answer of 2026-11-28 has this refusal name the command, so it names it with its limit.
+    let unread: String = RemovalStop::PlanUnreadable {
+        slot: String::from("fix-flaky-test"),
+        path: PathBuf::from("/repo/.git/plans/1"),
+        refusal: PlanRefusal::at(PlanRefusalCause::NotCanonical, "cloneGuid", "007"),
+        what_the_plan_could_not_do: WhatThePlanCouldNotDo::BeRead,
+        what_this_run_did_to_the_clone:
+            WhatThisRunDidToTheClone::NothingWasUnmountedAndItsPlanStands,
+    }
+    .message();
+    assert!(unread.contains("settles nothing from a plan it cannot read"), "{unread}");
 }

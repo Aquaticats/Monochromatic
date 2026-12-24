@@ -106,6 +106,13 @@ use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step;
 use std::ffi::OsString;
 use std::path::PathBuf;
+// The borrowed form of `PathBuf`.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type Path = string;
+// ```
+use std::path::Path;
 
 /// The line a filled clone prints,
 /// unless the person asked for no lines.
@@ -338,10 +345,11 @@ fn run_the_route(
             return Err(StepRefusal::refused(message));
         }
         if record.phase == Phase::Settling {
-            return Err(StepRefusal::refused(format!(
-                "the worktree {} says an unfinished add is settling, which this release does not finish; its clone stands and the settling command is plan step 16's. Ways forward: run `git worktree remove {}` after inspecting it",
-                route.destination.display(),
-                monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(route.slot.as_bytes())
+            return Err(StepRefusal::refused(the_refusal_of_a_slot_left_settling(
+                route.destination.as_path(),
+                route.slot.as_str(),
+                record.clone_dataset.as_str(),
+                record.registration_path().as_deref(),
             )));
         }
         let phase_before: Phase = record.phase;
@@ -428,6 +436,33 @@ fn run_the_route(
     }
     // What: `Answered::Served(lines)` hands back every line a served add printed, ...
     return Ok(Answered::Served(lines));
+}
+
+/// What:
+///     The words an add prints at a slot whose record says an unfinished add is settling.
+///     `Option<&Path>` is "a borrowed path,
+///     or nothing" (TS:
+///     `string | undefined`).
+/// Why:
+///     `git worktree remove` takes only a worktree Git lists,
+///     so where the registration the record
+///     names is gone the sentence names the steps that work instead.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theRefusalOfASlotLeftSettling(destination, slot, cloneDataset, registration): string
+/// ```
+fn the_refusal_of_a_slot_left_settling(
+    destination: &Path,
+    slot: &str,
+    _clone_dataset: &str,
+    _registration: Option<&Path>,
+) -> String {
+    return format!(
+        "the worktree {} says an unfinished add is settling, which this release does not finish; its clone stands and the settling command is plan step 16's. Ways forward: run `git worktree remove {}` after inspecting it",
+        destination.display(),
+        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(slot.as_bytes())
+    );
 }
 
 /// Controls stay out of the release executable.
