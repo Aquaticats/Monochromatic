@@ -18,7 +18,7 @@ export type PackageRunnerNeed = {
   readonly folder: string;
   /**
    One of `user-manager`, `user-namespaces`, `history`, `tool:<name>`, `locked:<id>`, `rust:<component>`,
-   `apt:<package>` or `task:<Pants address>`.
+   `apt:<package>`, `task:<Pants address>` or `image:<container image>`.
    */
   readonly needs: readonly string[];
   /**
@@ -102,43 +102,86 @@ const NAMED_NEEDS = [
 ] as const;
 
 /**
- The mark before a Pants task a package's tests need run first, which the test loop runs rather than the runner's setup.
+ The mark of each need the test loop meets itself, right before the package's tests, so that a failure is that package's
+ alone: a Pants task it runs, or a container image it pulls.
  */
-const TASK_NEED = 'task:';
+const STEP_NEEDS = [
+  [
+    'task:',
+    'task',
+  ],
+  [
+    'image:',
+    'image',
+  ],
+] as const;
 
 /**
- The Pants tasks one package's tests need run before them.
+ One thing the test loop does before a package's tests.
+ */
+export type NeededStep = {
+  /**
+   Whether it is a Pants task to run or a container image to pull.
+   */
+  readonly kind: (typeof STEP_NEEDS)[number][1];
+  /**
+   The task's address or the image's reference.
+   */
+  readonly target: string;
+};
+
+/**
+ The step one need asks of the test loop, or nothing for a need the runner's setup meets.
+
+ @param word - the need
+
+ @returns the step, alone in a list, or no step
+
+ @example
+ ```ts
+ stepOfNeed('task://package/a/cli:build'); // [{ kind: 'task', target: '//package/a/cli:build' }]
+ ```
+ */
+function stepOfNeed(word: string,): readonly NeededStep[] {
+  return STEP_NEEDS.filter(function isKindOf([mark,],): boolean {
+    return word.startsWith(mark,);
+  },)
+    .map(function stepOfKind([mark, kind,],): NeededStep {
+      return {
+        kind,
+        target: word.slice(mark.length,),
+      };
+    },);
+}
+
+/**
+ What the test loop does before one package's tests.
 
  @param folder - the package
 
  @param needs - the needs data
 
- @returns the task addresses, in the data's order
+ @returns the steps, in the data's order
 
  @example
  ```ts
- tasksNeededBy({ folder: 'package/monorepo-task/core-exec', needs: PACKAGE_TEST_RUNNER_NEEDS });
+ stepsNeededBy({ folder: 'package/monorepo-task/core-exec', needs: PACKAGE_TEST_RUNNER_NEEDS });
  ```
  */
-export function tasksNeededBy({
+export function stepsNeededBy({
   folder,
   needs,
 }: {
   readonly folder: string;
   readonly needs: readonly PackageRunnerNeed[];
-},): readonly string[] {
+},): readonly NeededStep[] {
   return needs
     .filter(function isOfPackage(need: PackageRunnerNeed,): boolean {
       return need.folder === folder;
     },)
-    .flatMap(function tasksOfNeed(need: PackageRunnerNeed,): readonly string[] {
+    .flatMap(function stepsOfPackage(need: PackageRunnerNeed,): readonly NeededStep[] {
       return need.needs
-        .filter(function isTask(word: string,): boolean {
-          return word.startsWith(TASK_NEED,);
-        },)
-        .map(function addressOf(word: string,): string {
-          return word.slice(TASK_NEED.length,);
-        },);
+        .flatMap(stepOfNeed,);
     },);
 }
 
@@ -198,7 +241,9 @@ export function legNeedsOf({
     aptPackages: [],
   };
   for (const word of wanted) {
-    if (word.startsWith(TASK_NEED,)) continue;
+    if (stepOfNeed(word,)
+      .length
+      > 0) continue;
     /**
      The flag this word sets, when it is a word on its own.
      */

@@ -32,7 +32,7 @@ import {
   packageTestsShardFoldersOf,
   packageUnitTestTaskOf,
   selectTestedPackages,
-  tasksNeededBy,
+  stepsNeededBy,
   testedPackagesOf,
   testToolsOf,
   type CommitTextReader,
@@ -643,6 +643,7 @@ await describe({
                   'rust:rustfmt',
                   'apt:ffmpeg',
                   'task://package/tool/cli:build',
+                  'image:registry.test/library/thing:1',
                 ],
                 reason: 'every kind',
               },
@@ -685,10 +686,19 @@ await describe({
               rustComponents: [],
               aptPackages: [],
             },);
-            expect(tasksNeededBy({
+            expect(stepsNeededBy({
               folder: 'package/one/core',
               needs,
-            },),).toStrictEqual(['//package/tool/cli:build',],);
+            },),).toStrictEqual([
+              {
+                kind: 'task',
+                target: '//package/tool/cli:build',
+              },
+              {
+                kind: 'image',
+                target: 'registry.test/library/thing:1',
+              },
+            ],);
           },
         },),
         it({
@@ -707,14 +717,29 @@ await describe({
                 folders: [entry.folder,],
                 needs: PACKAGE_TEST_RUNNER_NEEDS,
               },),).toBeDefined();
-              for (const task of tasksNeededBy({
+              for (const step of stepsNeededBy({
                 folder: entry.folder,
                 needs: PACKAGE_TEST_RUNNER_NEEDS,
               },)) {
+                if (step.kind === 'image') {
+                  // The image a test starts is named in its source; an entry that pulls another one serves no test.
+                  expect(readdirSync(join(
+                    REPOSITORY_ROOT,
+                    entry.folder,
+                    'src',
+                  ),)
+                    .some(function namesImage(name: string,): boolean {
+                      return name.endsWith('.unit.test.ts',) && textOf(`${entry.folder}/src/${name}`,)
+                        .includes(`'${step.target}'`,);
+                    },),).toBe(true,);
+                  continue;
+                }
                 /**
                  The task's package folder and target name.
                  */
-                const [folder = '', target = '',] = task.slice('//'.length,).split(':',);
+                const [folder = '', target = '',] = step.target
+                  .slice('//'.length,)
+                  .split(':',);
                 expect(textOf(`${folder}/BUILD`,),).toContain(`name="${target}",`,);
               }
             }

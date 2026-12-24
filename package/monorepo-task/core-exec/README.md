@@ -2234,9 +2234,20 @@ the repository's history,
 a tool of `chromapm.lock.json`,
 a component of the locked Rust toolchain,
 an Ubuntu package,
-or a Pants task run first.
+a Pants task run first
+or a container image pulled first.
 `ci-push-checks-package-tests-prepare-runner.ts` gives the leg what its packages need,
-and the test loop runs the tasks.
+and the test loop runs the tasks and pulls the images,
+so a task that fails or a pull a registry refuses is that package's red alone.
+
+A package whose tests fail without what they need is given it,
+and no variable that says an absence is known is set for what a hosted runner can have.
+`package/pi-shared/subagent-driver` needs a user manager,
+Podman,
+which the runner image holds,
+its container test's image and `systemctl` and `systemd-run` in `/usr/bin`,
+which the runner image holds too,
+so it runs with none of its `_ABSENT_ACKNOWLEDGED` variables.
 
 #### What is built first
 

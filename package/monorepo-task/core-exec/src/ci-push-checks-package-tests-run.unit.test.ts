@@ -303,8 +303,11 @@ await describe({
                 },
                 {
                   folder: 'package/second/core',
-                  needs: ['task://package/tool/cli:build',],
-                  reason: 'its tests run the tool',
+                  needs: [
+                    'task://package/tool/cli:build',
+                    'image:registry.test/library/thing:1',
+                  ],
+                  reason: 'its tests run the tool in a container',
                 },
                 {
                   folder: 'package/refused/core',
@@ -312,10 +315,10 @@ await describe({
                   reason: 'its tests run a tool that does not build',
                 },
               ],
-              runNeeded: async function needed({ task, },) {
-                done.push(`ran ${task}`,);
+              runNeeded: async function needed({ step, },) {
+                done.push(`${step.kind} ${step.target}`,);
                 return {
-                  status: task.includes('broken',) ? 1 : 0,
+                  status: step.target.includes('broken',) ? 1 : 0,
                   output: '',
                 };
               },
@@ -346,12 +349,13 @@ await describe({
               'tested package/script/core',
               'tested package/unbuilt/core',
               'tested package/plain/core',
-              'ran //package/tool/cli:build',
+              'task //package/tool/cli:build',
               'built package/first/core true',
               'tested package/first/core',
+              'image registry.test/library/thing:1',
               'built package/second/core true',
               'tested package/second/core',
-              'ran //package/broken/cli:build',
+              'task //package/broken/cli:build',
             ],);
             expect(outcomes.at(-1,)?.reason,).toBe(
               '//package/broken/cli:build, which its tests need, failed with exit status 1',

@@ -9,6 +9,7 @@
 import { spawn, } from 'node:child_process';
 import { once, } from 'node:events';
 
+import type { NeededStep, } from './ci-push-checks-package-tests-runner-needs.ts';
 import { packageUnitTestTaskOf, } from './ci-push-checks-package-tests-targets.ts';
 import {
   PANTS_PROGRAM,
@@ -88,32 +89,41 @@ export type PackageTestRunner = (request: {
 //region Running a test task
 
 /**
- Runs one task through Pants, printing what it prints as it arrives and keeping it for the verdict.
+ The exit status a shell gives a program it cannot start, which a missing one is given here.
+ */
+const NOT_STARTED_STATUS = 127;
 
- @param task - the task's Pants address
+/**
+ Runs one program, printing what it prints as it arrives and keeping it for the verdict.
 
- @param cwd - the checkout root
+ @param file - the program
 
- @returns the task's status and output
+ @param args - its arguments
+
+ @param cwd - the folder it runs in
+
+ @returns its status and output, with why in the output when it could not be started
 
  @example
  ```ts
- await runPantsTask({ task: '//package/forbidden-strings/cli:build', cwd: process.cwd() });
+ await runStreamed({ file: 'podman', args: ['--version'], cwd: process.cwd() });
  ```
  */
-export async function runPantsTask({
-  task,
+async function runStreamed({
+  file,
+  args,
   cwd,
 }: {
-  readonly task: string;
+  readonly file: string;
+  readonly args: readonly string[];
   readonly cwd: string;
 },): Promise<PackageTestRun> {
   /**
-   The Pants process.
+   The process.
    */
   const child = spawn(
-    PANTS_PROGRAM,
-    [...pantsExportCodegenArgsOf({ task, },),],
+    file,
+    [...args,],
     {
       cwd,
       stdio: [
@@ -141,21 +151,71 @@ export async function runPantsTask({
       },
       );
   }
-  /**
-   How the child ended.
-   */
-  const ended: readonly unknown[] = await once(
-    child,
-    'close',
-  );
-  /**
-   The exit status, which a signal replaces with 1.
-   */
-  const [code,] = ended;
-  return {
-    status: (typeof code) === 'number' ? code : 1,
-    output: pieces.join('',),
-  };
+  try {
+    /**
+     How the child ended.
+     */
+    const ended: readonly unknown[] = await once(
+      child,
+      'close',
+    );
+    /**
+     The exit status, which a signal replaces with 1.
+     */
+    const [code,] = ended;
+    return {
+      status: (typeof code) === 'number' ? code : 1,
+      output: pieces.join('',),
+    };
+  }
+  catch (error) {
+    /**
+     Why the program did not run.
+     */
+    const why = `Error: ${file} could not be started: ${String(error,)}\n`;
+    process.stdout
+      .write(why,);
+    return {
+      status: NOT_STARTED_STATUS,
+      output: `${pieces.join('',)}${why}`,
+    };
+  }
+}
+
+/**
+ Meets one need of a package's tests: runs its Pants task, or pulls its container image.
+
+ @param step - what to do
+
+ @param cwd - the checkout root
+
+ @returns its status and output
+
+ @example
+ ```ts
+ await runNeededStep({ step: { kind: 'task', target: '//package/forbidden-strings/cli:build' }, cwd: process.cwd() });
+ ```
+ */
+export async function runNeededStep({
+  step,
+  cwd,
+}: {
+  readonly step: NeededStep;
+  readonly cwd: string;
+},): Promise<PackageTestRun> {
+  if (step.kind === 'image') return await runStreamed({
+    file: 'podman',
+    args: [
+      'pull',
+      step.target,
+    ],
+    cwd,
+  },);
+  return await runStreamed({
+    file: PANTS_PROGRAM,
+    args: pantsExportCodegenArgsOf({ task: step.target, },),
+    cwd,
+  },);
 }
 
 /**
@@ -179,8 +239,9 @@ export async function runPackageTest({
   readonly folder: string;
   readonly cwd: string;
 },): Promise<PackageTestRun> {
-  return await runPantsTask({
-    task: packageUnitTestTaskOf({ folder, },),
+  return await runStreamed({
+    file: PANTS_PROGRAM,
+    args: pantsExportCodegenArgsOf({ task: packageUnitTestTaskOf({ folder, },), },),
     cwd,
   },);
 }

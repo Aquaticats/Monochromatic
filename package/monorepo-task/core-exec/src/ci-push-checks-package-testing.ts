@@ -54,8 +54,9 @@ export {
 } from './ci-push-checks-package-tests-targets.ts';
 export {
   legNeedsOf,
-  tasksNeededBy,
+  stepsNeededBy,
   type LegNeeds,
+  type NeededStep,
   type PackageRunnerNeed,
 } from './ci-push-checks-package-tests-runner-needs.ts';
 export {
