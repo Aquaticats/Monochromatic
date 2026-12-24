@@ -766,3 +766,30 @@ What a review at a gate finds later is added to the run it belongs to.
   Reading the code confirmed the causes of four of its findings.
 - **Rounds:**
   one.
+
+### A folder that cannot be read is not an empty one, 2026-12-23
+
+- **Asked:**
+  on desktop no track leaves the list because a drive gave no answer,
+  with four places named and others to be found
+  (`package/music-player/desktop-app`).
+- **Time:**
+  55 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  in one function that every walk uses,
+  and five more places of the kind.
+- **Report against diff:**
+  every claim that was checked held.
+  It rejected three readings of the brief with reasons that hold.
+  It told that parts of its brief had been cut:
+  it had read the file through the shell,
+  whose display shortens long lines.
+- **Found by the session:**
+  each track was compared with every silent folder,
+  the square of a large library on the controller's thread when a drive goes in the middle of a walk;
+  mended by the session.
+  A prompt says now that a brief is read with the Read tool.
+- **Rounds:**
+  one.
