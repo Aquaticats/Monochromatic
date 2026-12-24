@@ -157,6 +157,13 @@ fn a_counted_copy_with_a_process_this_command_may_not_read_is_said() {
         said.contains("could not read the open files of a process in 1 of them"),
         "{said}"
     );
+    // What could not be read may be what holds the clone, so nothing says it is nobody or gone.
+    assert!(!said.contains("ended before the scan"), "{said}");
+    assert!(!said.contains("named no holder"), "{said}");
+    assert!(
+        said.contains("cannot say which process kept the clone busy"),
+        "{said}"
+    );
 }
 
 #[test]

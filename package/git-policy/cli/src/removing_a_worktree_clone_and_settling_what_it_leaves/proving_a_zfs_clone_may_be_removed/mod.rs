@@ -98,6 +98,9 @@
 //! - `waiting_for_a_holder_to_leave.rs`:
 //!   the short while a blocked removal asks again before it cancels.
 //!
+//! - `the_report_of_a_root_scan.rs`:
+//!   what a refused unmount says about the holders root's scan named.
+//!
 //! - `fresh_holder_scan.rs`:
 //!   the fresh all-namespace scan each destroy is preceded by.
 //!
@@ -363,6 +366,7 @@ pub(crate) mod held_worktree_record;
 
 pub mod fresh_holder_scan;
 mod the_holder_lines_a_scan_prints;
+mod the_report_of_a_root_scan;
 
 mod waiting_for_a_holder_to_leave;
 
