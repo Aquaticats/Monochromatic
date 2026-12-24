@@ -315,7 +315,7 @@ fn a_writable_folder_never_touches_the_private_cache_or_the_keystore() {
         .expect("updates")
         .iter()
         .filter(|update| {
-            return matches!(update, Update::KeystoreEvent(KeystoreNoticeEvent::FirstAlbumListed));
+            return matches!(update, Update::KeystoreEvent(KeystoreNoticeEvent::LastTrackStayedSealed));
         })
         .count();
     assert_eq!(notices, 0, "nothing times a keystore notice");
@@ -473,7 +473,6 @@ fn a_look_compared_with_a_list_that_changed_since_is_made_again() {
         listed,
         list: None,
         observed: Vec::new(),
-        first_album_listed: false,
         unanswered: Vec::new(),
         gaps: crate::drive_answer::Gaps::of(&rig.library(), &[], &[]),
     });

@@ -76,30 +76,17 @@ impl CacheHandle {
     }
 
     /// What:
-    ///     `open_counting` builds a handle over `path` whose keystore opens and counts each question.
+    ///     `open_counting_answering` builds a handle over `path` whose keystore answers each question with `answer`,
+    ///     counts the questions in `asks` and sends its notice events to `events`.
     ///     `Arc<AtomicUsize>` is a counter several threads share.
     /// Why:
-    ///     A test reads from the counter and from `path` whether a sleeping cache was touched.
+    ///     A test reads from the counter and from `path` whether a sleeping cache was touched,
+    ///     and chooses the keyring a launch has.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// static openCounting(path: string, asks: { count: number }): CacheHandle
+    /// static openCountingAnswering(path: string, asks: { count: number }, answer: Answer, events: Sink): CacheHandle
     /// ```
-    #[cfg(test)]
-    pub(crate) fn open_counting(
-        path: PathBuf,
-        asks: std::sync::Arc<std::sync::atomic::AtomicUsize>,
-    ) -> CacheHandle {
-        return CacheHandle::open_counting_answering(
-            path,
-            asks,
-            KeystoreAnswer::Opened([0xA5_u8; 32]),
-            crate::peakcache_events::noop_keystore_notice_sink(),
-        );
-    }
-
-    /// `open_counting_answering` is `open_counting` whose keystore always gives `answer`
-    /// and whose notice events reach `events`.
     #[cfg(test)]
     pub(crate) fn open_counting_answering(
         path: PathBuf,
