@@ -7,9 +7,9 @@ use std::time::{
 };
 
 use super::*;
-use crate::dbus_step_bound::METHOD_TIMEOUT;
-use crate::notice::Button;
-use crate::recording_server::{
+use crate::linux::dbus_step_bound::METHOD_TIMEOUT;
+use crate::what_every_system_shares::notice::Button;
+use crate::linux::recording_server::{
     Behavior,
     Call,
     PrivateBus,
@@ -20,6 +20,9 @@ const SHORT_BOUND: Duration = Duration::from_millis(300);
 
 fn identity() -> AppIdentity {
     return AppIdentity {
+        bundle_identifier: "org.example.app".to_string(),
+        windows_app_user_model_id: "Example.App".to_string(),
+        icon_file: None,
         desktop_entry: "org.example.app".to_string(),
         app_name: "Example".to_string(),
         app_icon: "example-icon".to_string(),
@@ -31,10 +34,10 @@ fn poster(
     bound: Duration,
 ) -> Poster {
     let address = bus.address.clone();
-    return Poster::new(
+    return Poster::on_bus(
         identity(),
         Box::new(move || {
-            return crate::dbus_step_bound::connect(
+            return crate::linux::dbus_step_bound::connect(
                 zbus::connection::Builder::address(address.as_str()),
                 bound,
             );
@@ -79,7 +82,7 @@ fn press(
     id: u32,
     key: &str,
 ) {
-    crate::dbus_step_bound::step(service.emit_signal(
+    crate::linux::dbus_step_bound::step(service.emit_signal(
         None::<&str>,
         NOTIFICATIONS_PATH,
         NOTIFICATIONS_INTERFACE,
@@ -93,7 +96,7 @@ fn close(
     service: &Connection,
     id: u32,
 ) {
-    crate::dbus_step_bound::step(service.emit_signal(
+    crate::linux::dbus_step_bound::step(service.emit_signal(
         None::<&str>,
         NOTIFICATIONS_PATH,
         NOTIFICATIONS_INTERFACE,
@@ -251,10 +254,18 @@ fn a_missing_a_refusing_and_a_silent_server_are_errors_within_the_bound() {
     });
     let silent = PrivateBus::start();
     let (_slow, _slow_calls) = silent.serve_notifications(SHORT_BOUND * 10);
-    for bus in [&missing, &refusing, &silent] {
+    let expected: [fn(&NotificationError) -> bool; 3] = [
+        |error| return matches!(error, NotificationError::NoService(_)),
+        |error| return matches!(error, NotificationError::Other(_)),
+        |error| return matches!(error, NotificationError::NoAnswer(_)),
+    ];
+    for (bus, is_the_reason) in [&missing, &refusing, &silent].into_iter().zip(expected) {
         let mut line = poster(bus, SHORT_BOUND);
         let started = Instant::now();
-        assert!(line.post(&plain(), None).is_err());
+        let Err(error) = line.post(&plain(), None) else {
+            panic!("this server takes nothing");
+        };
+        assert!(is_the_reason(&error), "{error:?}");
         assert!(started.elapsed() < SHORT_BOUND * 10, "took {:?}", started.elapsed());
         assert!(!line.connected(), "the next post connects anew");
     }
@@ -262,7 +273,7 @@ fn a_missing_a_refusing_and_a_silent_server_are_errors_within_the_bound() {
 
 #[test]
 fn the_first_failure_sets_the_one_warning() {
-    let mut line = Poster::new(
+    let mut line = Poster::on_bus(
         identity(),
         Box::new(|| return Err(zbus::Error::Failure("no bus in this test".to_string()))),
     );

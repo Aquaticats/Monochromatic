@@ -12,7 +12,7 @@ use zbus::names::BusName;
 use zbus::Connection;
 
 /// Imports the time-bounded step that stops a bus call from blocking its thread for ever.
-use crate::dbus_step_bound::step;
+use crate::linux::dbus_step_bound::step;
 
 /// What:
 /// `KUISERVER` is the bus name of Plasma's job server.

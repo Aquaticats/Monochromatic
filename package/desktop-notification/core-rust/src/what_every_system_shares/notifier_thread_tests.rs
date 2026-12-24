@@ -7,7 +7,7 @@ use std::time::{
 };
 
 use super::*;
-use crate::joining_no_longer_than::NOTIFIER_END_WAIT;
+use crate::what_every_system_shares::joining_no_longer_than::NOTIFIER_END_WAIT;
 
 #[test]
 fn a_shutdown_delivers_what_was_sent_and_the_stop_message() {

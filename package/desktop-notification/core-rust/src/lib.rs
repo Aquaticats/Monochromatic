@@ -7,64 +7,66 @@
 //! and the progress of a running job.
 //! A server that is silent,
 //! refuses or is missing holds nobody up:
-//! every bus step is bounded,
+//! every step is bounded,
 //! and the app is warned once.
 //! Nothing takes the place of a notification that cannot appear.
 //!
-//! Linux only so far.
-//! `README.md` says how macOS and Windows will answer each function.
+//! `Poster`,
+//! `Shown`,
+//! `ProgressNotification` and `ProgressSignal` exist on Linux,
+//! macOS and Windows with the same functions.
+//! Only Linux is built so far;
+//! the other two answer `NotificationError::NotBuilt`.
+//! `README.md` says how they will answer.
 //!
-//! The files,
+//! The folders,
 //! each using only those listed before it:
-//! `joining_no_longer_than`,
-//! `notifier_thread`,
-//! `notice`,
-//! `progress_view`,
-//! `dbus_step_bound`,
-//! `freedesktop`,
-//! `signal_listener`,
-//! `poster`,
-//! `progress_messages`,
-//! `progress_calls`,
-//! `progress`,
-//! `private_bus`,
-//! `recording_server`.
+//! `what_every_system_shares`,
+//! then the one of this system (`linux`,
+//! `macos` or `windows`).
 
-/// The bounded wait for a thread.
-pub mod joining_no_longer_than;
-/// A notifier's own thread and its queue.
-pub mod notifier_thread;
-/// What an app says of itself and of one notification.
-pub mod notice;
-/// What the progress of a job shows.
-pub mod progress_view;
-/// The time bound on every D-Bus step a synchronous thread takes.
+/// What is the same on every system.
+mod what_every_system_shares;
+
+// The one place where a system is chosen: `#[cfg(...)]` compiles the next item for that system only,
+// and `as this_system` gives the chosen folder one name.
+
+/// Linux;
+/// public,
+/// because what speaks D-Bus is offered here and nowhere else.
 #[cfg(target_os = "linux")]
-pub mod dbus_step_bound;
-/// The bus names and signals of the notification service and of Plasma's job server.
+pub mod linux;
 #[cfg(target_os = "linux")]
-pub mod freedesktop;
-/// The thread that reads a subscription's signals.
-#[cfg(target_os = "linux")]
-pub mod signal_listener;
-/// Post,
-/// replace and withdraw.
-#[cfg(target_os = "linux")]
-pub mod poster;
-/// The messages of a job's progress.
-#[cfg(target_os = "linux")]
-pub mod progress_messages;
-/// The calls on the job view and on the progress notification.
-#[cfg(target_os = "linux")]
-mod progress_calls;
-/// The progress of a running job.
-#[cfg(target_os = "linux")]
-pub mod progress;
-/// A `dbus-daemon` of its own on a private socket,
-/// for tests.
-#[cfg(all(target_os = "linux", any(test, feature = "recording-server")))]
-pub mod private_bus;
-/// A private bus and a recording notification service,
-/// for tests.
-#[cfg(all(target_os = "linux", any(test, feature = "recording-server")))]
-pub mod recording_server;
+use linux as this_system;
+
+/// macOS.
+#[cfg(target_os = "macos")]
+mod macos;
+#[cfg(target_os = "macos")]
+use macos as this_system;
+
+/// Windows.
+#[cfg(windows)]
+mod windows;
+#[cfg(windows)]
+use windows as this_system;
+
+/// Offers what the running system has.
+pub use this_system::{
+    Poster,
+    ProgressNotification,
+    ProgressSignal,
+    Shown,
+};
+/// Offers what every system shares.
+pub use what_every_system_shares::{
+    joining_no_longer_than,
+    notice,
+    notification_error::NotificationError,
+    notifier_thread,
+    press::{
+        OnPress,
+        on_press,
+    },
+    progress_view,
+};

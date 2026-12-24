@@ -34,10 +34,10 @@ use zbus::{
 };
 
 /// Imports the identity that names the app to the desktop.
-use crate::notice::AppIdentity;
+use crate::what_every_system_shares::notice::AppIdentity;
 /// Imports the app's words,
 /// the view that is shown and the way a job ends.
-use crate::progress_view::{
+use crate::what_every_system_shares::progress_view::{
     PauseWords,
     ProgressEnd,
     ProgressView,

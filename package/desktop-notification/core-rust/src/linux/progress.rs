@@ -13,9 +13,13 @@ use std::sync::Arc;
 /// Imports the D-Bus session connection that the calls travel over.
 use zbus::Connection;
 
+/// Imports the sorting of a bus error into the reason a caller can act on.
+use crate::linux::bus_errors::explain;
+/// Imports the reason a notification could not be had.
+use crate::what_every_system_shares::notification_error::NotificationError;
 /// Imports the service names,
 /// the signals and the question whether a service is there.
-use crate::freedesktop::{
+use crate::linux::freedesktop::{
     Backend,
     BusSignal,
     CLOSED_BY_EXPIRY,
@@ -24,7 +28,7 @@ use crate::freedesktop::{
     has_owner,
 };
 /// Imports the two bus objects and the keys of the Pause button.
-use crate::progress_messages::{
+use crate::linux::progress_messages::{
     ACTION_PAUSE,
     ACTION_RESUME,
     FdoNotification,
@@ -33,19 +37,29 @@ use crate::progress_messages::{
 /// Imports the app's words,
 /// what is shown,
 /// how it ends and what the person did.
-use crate::progress_view::{
+use crate::what_every_system_shares::progress_view::{
     ProgressAction,
     ProgressEnd,
     ProgressLook,
     ProgressView,
 };
 /// Imports the thread that reads the signals.
-use crate::signal_listener::spawn_listener;
+use crate::linux::signal_listener::spawn_listener;
+
+/// Something a listener heard about an indicator.
+/// The app hands it to `read`,
+/// which says what the person did.
+/// Its content is this system's own.
+#[derive(Clone, Debug)]
+pub struct ProgressSignal(
+    /// The bus signal.
+    BusSignal,
+);
 
 /// What a listener thread calls with each signal;
 /// it returns false to end the listener.
 /// `Arc<dyn Fn ...>` is a shared function that threads may call.
-pub type Forward = Arc<dyn Fn(BusSignal) -> bool + Send + Sync + 'static>;
+type Forward = Arc<dyn Fn(ProgressSignal) -> bool + Send + Sync + 'static>;
 
 /// Opens the session bus connection,
 /// called once;
@@ -89,12 +103,29 @@ pub struct ProgressNotification {
 
 /// Methods of `ProgressNotification`.
 impl ProgressNotification {
-    /// Build it with nothing shown and no connection.
-    pub fn new(
+    /// Build it on the user's session bus with nothing shown.
+    /// `forward` is called from a listener thread with each signal,
+    /// and returns false once nobody takes them.
+    pub fn session(
+        look: ProgressLook,
+        forward: impl Fn(ProgressSignal) -> bool + Send + Sync + 'static,
+    ) -> ProgressNotification {
+        // `Box::new` puts the function on the heap so it fits the `ConnectOnce` type.
+        return ProgressNotification::on_bus(
+            look,
+            Box::new(crate::linux::dbus_step_bound::connect_session),
+            forward,
+        );
+    }
+
+    /// The same with a connection of the caller's choosing;
+    /// Linux only,
+    /// for tests on a private bus.
+    pub fn on_bus(
         look: ProgressLook,
         connect: ConnectOnce,
         // `'static`: a listener thread calls it after this call returned.
-        forward: impl Fn(BusSignal) -> bool + Send + Sync + 'static,
+        forward: impl Fn(ProgressSignal) -> bool + Send + Sync + 'static,
     ) -> ProgressNotification {
         // `Some` marks the function as not used yet; `None` is "nothing".
         return ProgressNotification {
@@ -151,7 +182,7 @@ impl ProgressNotification {
         let forward = Arc::clone(&self.forward);
         // `move |signal|` is a closure that takes `forward` with it.
         spawn_listener(connection, backend, move |signal| {
-            return forward(signal);
+            return forward(ProgressSignal(signal));
         })?;
         match backend {
             Backend::Job => self.listening_job = true,
@@ -169,6 +200,16 @@ impl ProgressNotification {
     /// # Errors
     /// When neither can be had.
     pub fn open(
+        &mut self,
+        view: &ProgressView,
+    ) -> Result<(), NotificationError> {
+        // `.map_err(explain)` turns the library's error into the caller's reason.
+        return self.open_on_the_bus(view).map_err(explain);
+    }
+
+    /// `open`,
+    /// with the library's own errors.
+    fn open_on_the_bus(
         &mut self,
         view: &ProgressView,
     ) -> zbus::Result<()> {
@@ -200,14 +241,14 @@ impl ProgressNotification {
     pub fn update(
         &mut self,
         view: &ProgressView,
-    ) -> zbus::Result<()> {
+    ) -> Result<(), NotificationError> {
         if let Some(job) = self.job.as_ref() {
             // `None`: the title went with the first update.
-            return job.update(view, None);
+            return job.update(view, None).map_err(explain);
         }
         // `.as_mut()` borrows the value so it can be changed.
         if let Some(open) = self.notification.as_mut() {
-            return open.update(&self.look, view);
+            return open.update(&self.look, view).map_err(explain);
         }
         tracing::debug!("progress update dropped: no indicator is open");
         return Ok(());
@@ -220,13 +261,13 @@ impl ProgressNotification {
     pub fn close(
         &mut self,
         end: &ProgressEnd,
-    ) -> zbus::Result<()> {
+    ) -> Result<(), NotificationError> {
         // `.take()` moves the value out and leaves `None`.
         if let Some(job) = self.job.take() {
-            return job.terminate(end);
+            return job.terminate(end).map_err(explain);
         }
         if let Some(open) = self.notification.take() {
-            return open.close();
+            return open.close().map_err(explain);
         }
         tracing::debug!("progress close dropped: no indicator is open");
         return Ok(());
@@ -244,9 +285,11 @@ impl ProgressNotification {
     /// another app's job or notification is not ours.
     pub fn read(
         &mut self,
-        signal: &BusSignal,
+        signal: &ProgressSignal,
     ) -> Option<ProgressAction> {
-        match signal {
+        // `signal.0` is the bus signal inside.
+        let bus = &signal.0;
+        match bus {
             // `A { .. } | B { .. }` matches either kind and takes the same fields out.
             BusSignal::JobSuspend {
                 sender,
@@ -262,7 +305,7 @@ impl ProgressNotification {
                     return None;
                 }
                 // `matches!` asks which kind the signal is.
-                if matches!(signal, BusSignal::JobSuspend { .. }) {
+                if matches!(bus, BusSignal::JobSuspend { .. }) {
                     return Some(ProgressAction::PauseAsked);
                 }
                 return Some(ProgressAction::ResumeAsked);

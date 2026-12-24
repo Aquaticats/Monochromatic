@@ -26,12 +26,13 @@ use std::sync::mpsc::{
 /// Imports the instant type that paces the indicator updates.
 use std::time::Instant;
 
-/// Imports the crate's signals,
-/// which the listeners forward to this thread.
-use monochromatic_desktop_notification::freedesktop::BusSignal;
-/// Imports the indicator itself:
-/// a Plasma job or a notification.
-use monochromatic_desktop_notification::progress::ProgressNotification;
+/// Imports the indicator itself,
+/// what its listeners hear and why a step of it failed.
+use monochromatic_desktop_notification::{
+    NotificationError,
+    ProgressNotification,
+    ProgressSignal,
+};
 /// Imports the player's words and what the person did with the indicator.
 use monochromatic_desktop_notification::progress_view::{
     PauseWords,
@@ -79,7 +80,7 @@ pub(crate) enum Input {
     /// A listener read a bus signal.
     Signal(
         /// The signal that the listener read.
-        BusSignal,
+        ProgressSignal,
     ),
     /// Close the indicator and end the thread.
     Stop,
@@ -130,8 +131,14 @@ impl Worker {
             title: TITLE.to_string(),
             pause,
         };
-        // `move |signal|` is a closure that takes the sender along.
-        let shown = ProgressNotification::new(look, config.connect, move |signal| {
+        // `move |signal|` is a closure that takes the sender along; `: ProgressSignal` names what it is given.
+        // Linux hands the connection through, so a test can aim it at a private bus.
+        #[cfg(target_os = "linux")]
+        let shown = ProgressNotification::on_bus(look, config.connect, move |signal: ProgressSignal| {
+            return events.send(Input::Signal(signal)).is_ok();
+        });
+        #[cfg(not(target_os = "linux"))]
+        let shown = ProgressNotification::session(look, move |signal: ProgressSignal| {
             return events.send(Input::Signal(signal)).is_ok();
         });
         return Worker {
@@ -192,7 +199,7 @@ impl Worker {
     fn on_signal(
         &mut self,
         now: Instant,
-        signal: &BusSignal,
+        signal: &ProgressSignal,
     ) -> Vec<Effect> {
         // `match` picks the machine input for what the person did.
         return match self.shown.read(signal) {
@@ -227,10 +234,15 @@ impl Worker {
                 Effect::Close(result) => self.close(&result),
             };
             if let Err(error) = outcome {
-                tracing::warn!(
-                    error = %error,
-                    "analysis progress indicator unavailable (no notification service answered, or a call failed); analysis runs without one for the rest of this run"
-                );
+                // A system the crate cannot notify on yet is not warned about.
+                if error == NotificationError::NotBuilt {
+                    tracing::debug!(error = %error, "analysis runs without a progress indicator");
+                } else {
+                    tracing::warn!(
+                        error = %error,
+                        "analysis progress indicator unavailable (no notification service answered, or a call failed); analysis runs without one for the rest of this run"
+                    );
+                }
                 self.shown.forget();
                 let mut kept: VecDeque<Effect> = VecDeque::new();
                 for left in queue {
@@ -248,7 +260,7 @@ impl Worker {
     fn open(
         &mut self,
         view: &IndicatorView,
-    ) -> zbus::Result<()> {
+    ) -> Result<(), NotificationError> {
         return self.shown.open(view);
     }
 
@@ -256,7 +268,7 @@ impl Worker {
     fn close(
         &mut self,
         outcome: &Outcome,
-    ) -> zbus::Result<()> {
+    ) -> Result<(), NotificationError> {
         return self.shown.close(outcome);
     }
 }

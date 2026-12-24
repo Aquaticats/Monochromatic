@@ -22,6 +22,9 @@ use crate::unplayable_notification_bus_support::{
 
 fn identity() -> Identity {
     return Identity {
+        bundle_identifier: "dev.monochromatic.musicplayer".to_string(),
+        windows_app_user_model_id: "Monochromatic.MusicPlayer".to_string(),
+        icon_file: None,
         desktop_entry: "monochromatic.music-player".to_string(),
         app_name: "Music Player".to_string(),
         app_icon: "multimedia-player".to_string(),
@@ -228,7 +231,7 @@ fn dropping_every_handle_without_shutdown_still_delivers_what_was_posted_and_end
 
 fn worker_with(connect: Box<dyn Fn() -> zbus::Result<Connection> + Send + 'static>) -> Worker {
     return Worker {
-        line: monochromatic_desktop_notification::poster::Poster::new(
+        line: monochromatic_desktop_notification::Poster::on_bus(
             identity(),
             connect),
         ledger: Ledger::new(),
