@@ -94,7 +94,8 @@ never text inside a tab.
 UXM:
 What a person just did is answered in the app:
 by a snackbar,
-or nearly full-window when nothing else is usable.
+or nearly full-window when nothing else is usable,
+which is no snackbar.
 Most other messages are system notifications,
 persistent while their cause lasts.
 
