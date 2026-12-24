@@ -228,6 +228,16 @@ internal object MusicFolderMeasuring {
     }
 
     /**
+     * The gain of [uri] that stands in memory: the one of the shared table ([table]), else the one the music folder's
+     * file holds, for a library with more tracks than the table takes. Waits for nothing, so a start can ask it.
+     */
+    fun gainInMemory(
+        context: Context,
+        uri: String,
+        table: (String) -> Float? = TruePeakGain::tableGain,
+    ): Float? = table(uri) ?: MusicFolderProcessOwner.of(context).known.trackOf(uri)?.gain
+
+    /**
      * The gain a track that starts playing gets: what the folder's file holds, a new measurement for the folder, or
      * what [privately] answers where the private cache is the place.
      */

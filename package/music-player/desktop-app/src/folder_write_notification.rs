@@ -144,19 +144,37 @@ impl FolderWriteNotificationConfig {
 /// const openHelpPage = (url: string) => { void run(opener, [...arguments_, url]); };
 /// ```
 pub fn open_help_page(url: &str) {
+    // `let _ =` drops the thread's handle: nobody waits for the opener.
+    let _ = run_on_a_thread(help_page_command(url));
+}
+
+/// What:
+///     `help_page_command` describes the program that opens `url` on the running system,
+///     with its arguments.
+///     `std::process::Command` only describes it;
+///     nothing starts here.
+/// Why:
+///     A test looks at what a press would start without opening a browser.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function helpPageCommand(url: string): { program: string; args: string[] }
+/// ```
+fn help_page_command(url: &str) -> std::process::Command {
     // A tuple of the program and the arguments that come before the address; `&[&str]` is a borrowed list.
     #[cfg(target_os = "linux")]
     let (program, before): (&str, &[&str]) = ("xdg-open", &[]);
     #[cfg(target_os = "macos")]
     let (program, before): (&str, &[&str]) = ("open", &[]);
-    // Not tried on Windows: the handler of addresses, which needs no shell and so no quoting.
+    // Not pressed on a real Windows session: the handler of addresses,
+    // which needs no shell and so no quoting.
     #[cfg(windows)]
     let (program, before): (&str, &[&str]) = ("rundll32", &["url.dll,FileProtocolHandler"]);
     let mut command: std::process::Command = std::process::Command::new(program);
     // `&mut` methods: each adds to the command being described; nothing runs yet.
     command.args(before).arg(url);
-    // `let _ =` drops the thread's handle: nobody waits for the opener.
-    let _ = run_on_a_thread(command);
+    // `return` hands the described command to the caller.
+    return command;
 }
 
 /// What:
@@ -308,6 +326,15 @@ impl FolderWriteNotifier {
         self.thread.shutdown(worker::Input::Stop);
     }
 }
+
+/// What a press of Learn more would start,
+/// in the sidecar file `folder_write_notification_opener_tests.rs`.
+/// Role of the module:
+/// it starts nothing,
+/// so unlike the tests of the notification it runs on every system.
+#[cfg(test)]
+#[path = "folder_write_notification_opener_tests.rs"]
+mod opener_tests;
 
 /// Unit tests of `folder_write_notification`,
 /// in the sidecar file `folder_write_notification_tests.rs`.
