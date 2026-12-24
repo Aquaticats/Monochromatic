@@ -91,10 +91,11 @@ pub(crate) struct MovedRefStore {
 /// while `files`,
 /// `reftable` and a `://` with nothing after it leave the store where it is.
 fn names_a_path(value: &str) -> bool {
-    // `split_once` gives the two sides of the first `://`, or `None`; `is_some_and` tests the right side when there is one.
-    return value
-        .split_once("://")
-        .is_some_and(|(_format, path)| return !path.is_empty());
+    // `split_once` gives the two sides of the first `://`, or `None`; `let ... else` leaves with `false` there.
+    let Some((_format, path)) = value.split_once("://") else {
+        return false;
+    };
+    return !path.is_empty();
 }
 
 /// What:
@@ -162,14 +163,14 @@ pub(crate) fn moved_ref_store_refusal(
 ) -> String {
     // A configuration can only be unset once the references are back where Git then looks.
     let unset: String = if moved.setting == CONFIGURATION_KEY {
-        format!("move the references back into the repository's own folder and unset it (`git config --unset {CONFIGURATION_KEY}`)")
+        format!("move the references back into the repository's own folder and unset it (`git config --unset extensions.refStorage`)")
     } else {
         format!("unset {}", moved.setting)
     };
     return format!(
         "monochromatic-git-policy-cli: git {command}: {} is `{}`, which keeps this repository's references at a path of their own. \
          The wrapper prepares a {command} aside from the repository, and Git would write to that store from there, so it did not run it \
-         and nothing was changed. Either {unset}, or run `{} {command}` yourself, which skips the wrapper's policies.\n",
+         and nothing was changed. Either {unset}, or run this {command} with the real Git, {}, which skips the wrapper's policies.\n",
         moved.setting,
         moved.value,
         real_git.display(),

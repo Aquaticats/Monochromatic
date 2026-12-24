@@ -89,7 +89,7 @@ fn the_refusal_names_the_setting_and_both_ways_on() {
         "GIT_REFERENCE_BACKEND is `files:///elsewhere`",
         "nothing was changed",
         "unset GIT_REFERENCE_BACKEND",
-        "`/usr/bin/git commit`",
+        "this commit with the real Git, /usr/bin/git,",
     ] {
         assert!(words.contains(part), "{part}: {words}");
     }

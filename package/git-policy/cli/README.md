@@ -6475,6 +6475,40 @@ and the `git config` form,
 file scope and write are `src/running_the_real_git_program/what_clean_deletes_and_which_config_file_is_read_or_written/command_config.rs`.
 The rejection text is `src/rules_about_what_a_command_may_do/rules_about_where_a_command_may_run/rule_shared_remote_messages.rs`.
 
+### A reference store kept at a path is refused
+
+`git commit`,
+a `git merge` that makes a merge commit,
+and a `git pull` that merges are refused where the references are kept at a path of their own:
+`GIT_REF_STORAGE_FORMAT` or `GIT_REFERENCE_BACKEND` set to `<format>://<path>`,
+or `extensions.refStorage` in the repository's configuration saying so.
+The wrapper prepares a commit in a hidden copy of the repository,
+and a Git there that reads such a setting writes to the real references (issue 7270).
+The refusal comes before anything is written,
+for a pull before its fetch,
+and names the setting,
+its value and both ways on:
+unset it,
+or run the real Git (`/usr/bin/git`) yourself,
+which skips the wrapper's policies.
+For the configuration,
+move the references back into the repository's own folder before unsetting it.
+
+A format without a path (`files`,
+`reftable`,
+`files://`) works as it did.
+A fast-forward,
+and every command the wrapper hands to Git as typed,
+is not refused.
+Where the store is moved,
+a merge takes no landed worktree away,
+because the reflogs it would judge by are not Git's,
+and the audit line of a removal names no `HEAD`.
+
+The commit service reads its own environment,
+not the command's:
+a path set only there is not seen by this refusal.
+
 ### Merging
 
 The owner's rules (2026-11-03):

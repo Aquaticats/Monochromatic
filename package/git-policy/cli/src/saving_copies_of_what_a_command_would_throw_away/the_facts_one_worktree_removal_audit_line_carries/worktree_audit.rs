@@ -233,9 +233,11 @@ pub fn worktree_head(target: &Path) -> Option<String> {
     // The Git directory the worktree's own `.git` names; a main worktree names none a removal could take.
     let directory: PathBuf = worktree_git_directory(target)?;
     // Under a ref store at a path this record is not the `HEAD` Git reads, so the line names none rather than a stale
-    //  one. `unwrap_or_else` takes the Git directory itself where no `commondir` file names another.
-    let common: PathBuf = common_directory_named_by(directory.as_path())
-        .unwrap_or_else(|| return directory.clone());
+    //  one. A `match` takes the Git directory itself where no `commondir` file names another.
+    let common: PathBuf = match common_directory_named_by(directory.as_path()) {
+        Some(found) => found,
+        None => directory.clone(),
+    };
     let environment: Vec<(std::ffi::OsString, std::ffi::OsString)> = std::env::vars_os().collect();
     if moved_ref_store(common.as_path(), environment.as_slice()).is_some() {
         return None;

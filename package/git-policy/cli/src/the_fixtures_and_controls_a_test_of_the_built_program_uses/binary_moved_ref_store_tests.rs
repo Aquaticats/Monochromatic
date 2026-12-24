@@ -141,7 +141,7 @@ fn a_commit_is_refused_where_the_ref_store_is_moved_to_a_path() {
             &["commit", "--message=refused", "--", "a.txt"],
         );
         assert_eq!(status, Some(2), "{name}: {said}");
-        for part in [name, value.as_str(), "nothing was changed", "unset", "commit` yourself"] {
+        for part in [name, value.as_str(), "nothing was changed", "unset", "commit with the real Git"] {
             assert!(said.contains(part), "{name}: {part}: {said}");
         }
         assert_eq!(state(&fixture, repo.as_path()), before, "{name}");
@@ -196,7 +196,7 @@ fn a_merge_the_wrapper_makes_is_refused_where_the_ref_store_is_moved_to_a_path()
         &["merge", "--no-edit", "side"],
     );
     assert_eq!(status, Some(2), "{said}");
-    for part in ["GIT_REFERENCE_BACKEND", "nothing was changed", "merge` yourself"] {
+    for part in ["GIT_REFERENCE_BACKEND", "nothing was changed", "merge with the real Git"] {
         assert!(said.contains(part), "{part}: {said}");
     }
     assert_eq!(state(&fixture, repo.as_path()), before);
@@ -235,7 +235,7 @@ fn a_merging_pull_is_refused_before_its_fetch_where_the_ref_store_is_moved_to_a_
         &["pull", "--no-rebase", "--no-edit", "origin", "side"],
     );
     assert_eq!(status, Some(2), "{said}");
-    for part in ["GIT_REF_STORAGE_FORMAT", "nothing was changed", "pull` yourself"] {
+    for part in ["GIT_REF_STORAGE_FORMAT", "nothing was changed", "pull with the real Git"] {
         assert!(said.contains(part), "{part}: {said}");
     }
     assert_eq!(state(&fixture, repo.as_path()), before);
