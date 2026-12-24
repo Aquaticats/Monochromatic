@@ -3679,3 +3679,35 @@ What a review at a gate finds later is added to the run it belongs to.
   and the writer proved with the catalogue's own function that there was nothing to do.
 - **Rounds:**
   two.
+
+### Git's dry run that ends without a word, 2026-12-24
+
+- **Asked:**
+  the troubleshooting page on a defect of Git,
+  with a recreation,
+  the place in the source,
+  a tested patch and the decision on filing.
+- **Time:**
+  35 minutes.
+- **Done:**
+  all of it,
+  and more than was known:
+  real pushes with nothing to send end the same way,
+  and which of Git's two writes meets the closed pipe.
+  It found two ways that fail in 100 of 100 tries.
+- **Report against diff:**
+  every claim that was checked held.
+  It marked what it inferred,
+  what it had not measured,
+  and that the comment in the wrapper named the wrong write.
+- **Found by the session:**
+  nothing wrong in the page.
+  It had no way to read the log of AppArmor,
+  so the session looked there,
+  confirmed its guess and widened the rules.
+- **What to watch:**
+  it passed a path with the shortened home on to a command,
+  which made a folder named `~` in the main checkout.
+  It said so itself and left the removal to the session.
+- **Rounds:**
+  one.
