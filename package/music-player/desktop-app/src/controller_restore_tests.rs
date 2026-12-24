@@ -898,7 +898,7 @@ fn a_restore_keeps_the_saved_track_the_walk_could_not_ask_about() {
     let tree = crate::refresh_test_support::TempTree::new("restore-silent");
     tree.write("a.flac", "not audio, only a name");
     let saved = tree.path("b.flac");
-    std::os::unix::fs::symlink(&saved, &saved).expect("loop");
+    crate::folder_rights_and_links_for_tests::link_to(&saved, &saved);
     let (mut controller, _states) = recording_controller(CacheHandle::open_at(tree.path("cache.db")));
     controller.handle_command(Command::Restore {
         root: tree.root.clone(),

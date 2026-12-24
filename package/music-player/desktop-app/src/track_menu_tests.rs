@@ -85,7 +85,10 @@ fn copy_label_is_accepted() {
 // Why:      Decision D8 names the action Move to trash, and the label must not hide that meaning.
 #[test]
 fn trash_label_is_accepted() {
-    assert_eq!(label(TrackMenuAction::MoveToTrash), "Move to trash");
+    assert_eq!(
+        label(TrackMenuAction::MoveToTrash),
+        crate::system_trash_name::move_to_trash_label(crate::system_trash_name::THIS_SYSTEM)
+    );
 }
 
 // What:     `#[test] fn only_trash_is_destructive()` checks which actions carry the destructive flag.

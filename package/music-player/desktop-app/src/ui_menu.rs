@@ -32,7 +32,6 @@ use slint::ComponentHandle;
 /// Imports the file actions and their error type.
 use crate::ui_files::{
     FileActionError,
-    can_restore_from_trash,
     copy_text,
     move_to_trash,
     show_in_file_manager,
@@ -52,7 +51,6 @@ use crate::ui_overlays::{
     show_error,
     show_file_error,
     show_notice,
-    show_trash_notice,
     show_undo,
 };
 /// Imports the model builder and the state accessors of the screen.
@@ -420,26 +418,38 @@ fn show_details(
 }
 
 /// What:
-/// `move_track_to_trash` moves the file to the trash and offers Undo where the platform can restore it.
+/// `move_track_to_trash` moves the file to the trash and offers Undo.
 /// Why:
 /// D8 deletes immediately;
-/// Undo restores from the OS trash,
-/// and macOS offers no Undo because the trash crate cannot restore there.
+/// Undo restores from the OS trash.
 fn move_track_to_trash(
     window: &AppWindow,
     name: &str,
     path: &Path,
 ) {
     match move_to_trash(path) {
-        Ok(()) => {
-            let message = moved_to_trash_text(&file_name_of(name));
-            if can_restore_from_trash() {
-                show_undo(window, &message, path.to_path_buf());
-            } else {
-                show_trash_notice(window, &message);
-            }
-        }
+        Ok(way_back) => show_moved_to_trash(window, name, path, way_back),
         Err(error) => show_file_error(window, &error),
+    }
+}
+
+/// What:
+/// `show_moved_to_trash` says that the file moved,
+/// with Undo only when there is a way back.
+/// Why:
+/// the move is done either way,
+/// and an Undo known to fail is not offered.
+pub(crate) fn show_moved_to_trash(
+    window: &AppWindow,
+    name: &str,
+    path: &Path,
+    way_back: bool,
+) {
+    let message = moved_to_trash_text(&file_name_of(name));
+    if way_back {
+        show_undo(window, &message, path.to_path_buf());
+    } else {
+        show_notice(window, &message);
     }
 }
 
