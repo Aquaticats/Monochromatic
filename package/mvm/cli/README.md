@@ -3627,6 +3627,33 @@ and starts its bake in the background unit `mvm-libvirt-dev-tools-template-bake-
 The daily update renews the CachyOS templates that stand
 (see [Renewing every image or only what changed](#renewing-every-image-or-only-what-changed)).
 
+#### pacman's keyring in the CachyOS images
+
+pacman signs what it trusts with a private master key in `/etc/pacman.d/gnupg`,
+made on the machine itself.
+An image that kept it would give one key to every machine made from it,
+so every CachyOS image mvm bakes is cleared of it,
+and each machine and container made from one gets its own:
+
+- A libvirt or Google Cloud machine makes it at its first boot,
+  with CachyOS's `cachyos-pacman-init.service`;
+  the bake fails when that service is not enabled.
+  The bake also orders the guest agent after that service,
+  so a first `mvm exec` finds the keyring.
+- A Podman container boots no service,
+  and CachyOS's published container image ships a keyring with its private key,
+  so `mvm create` replaces it in each new container of a CachyOS dev-tools image with a new one,
+  also for an image baked earlier.
+  The create fails,
+  and removes the container,
+  when that cannot be done.
+  On a computer whose AppArmor profile for `pacman-key` confines it inside containers,
+  see [the denial](../../../doc/troubleshooting/apparmor-pacman-key-profile-denies-mkdir-inside-a-container.md).
+
+`--image cachyos-plain` on Podman and Beam containers starts CachyOS's published image as it is,
+so it holds the published key.
+A template or image baked before this rule keeps its key until it is baked anew.
+
 Read the marker in a guest with `cat /opt/mvm-dev-tools/manifest`.
 Its first line is `digest=<32 lower-case hex characters>`,
 which names the recipe,
