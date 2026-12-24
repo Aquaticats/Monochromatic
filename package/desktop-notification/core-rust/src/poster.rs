@@ -80,6 +80,13 @@ pub type Connect = Box<dyn Fn() -> zbus::Result<Connection> + Send + 'static>;
 /// `Arc<dyn Fn(&str) ...>` is a shared function that threads may call.
 pub type OnPress = Arc<dyn Fn(&str) + Send + Sync + 'static>;
 
+/// Make an `OnPress` of a function.
+/// `'static` says the function keeps nothing borrowed,
+/// because a listener thread calls it after this call returned.
+pub fn on_press(call: impl Fn(&str) + Send + Sync + 'static) -> OnPress {
+    return Arc::new(call);
+}
+
 /// A notification that is up,
 /// as far as the app knows.
 pub struct Shown {

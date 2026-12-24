@@ -66,6 +66,18 @@ use monochromatic_desktop_notification::poster::{
 /// ```
 use monochromatic_desktop_notification::poster::OnPress;
 /// What:
+///     The module `poster`,
+///     for its `on_press`,
+///     which makes such a function of a closure.
+/// Why:
+///     A local of the same name holds the result here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as poster from 'monochromatic-desktop-notification/poster';
+/// ```
+use monochromatic_desktop_notification::poster;
+/// What:
 ///     The words for how a notification is shown.
 /// Why:
 ///     A state lasts and an event goes by itself.
@@ -278,7 +290,7 @@ impl Worker {
             // `Arc::clone` shares the callback with the listener thread.
             let unlock = Arc::clone(&self.unlock);
             // `|_key|` is a closure that ignores the key: there is one button.
-            on_press = Some(Arc::new(move |_key: &str| {
+            on_press = Some(poster::on_press(move |_key: &str| {
                 tracing::info!("Unlock was pressed on the notification");
                 unlock();
             }));

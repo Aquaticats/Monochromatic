@@ -66,6 +66,16 @@ use monochromatic_desktop_notification::poster::Poster;
 /// ```
 use monochromatic_desktop_notification::poster::OnPress;
 /// What:
+/// `on_press` makes such a function of a closure.
+/// Why:
+/// the listener thread keeps it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { onPress } from "monochromatic-desktop-notification";
+/// ```
+use monochromatic_desktop_notification::poster::on_press;
+/// What:
 /// The words for how a notification is shown.
 /// Why:
 /// this one goes by the server's own rule and offers one button.
@@ -311,8 +321,8 @@ impl Worker {
         let opener = Arc::clone(&self.open_help);
         // `.clone()` copies the address for the closure, which outlives this call.
         let help_url: String = batch.content.help_url.clone();
-        // `Arc::new` makes the shared function; `move |_key|` takes the two values along and ignores the key.
-        let on_press: OnPress = Arc::new(move |_key: &str| {
+        // `move |_key|` is a closure that takes the two values along and ignores the key.
+        let press: OnPress = on_press(move |_key: &str| {
             tracing::info!("folder write Learn more opened the help page");
             (opener)(&help_url);
         });
@@ -333,7 +343,7 @@ impl Worker {
             after_press: AfterPress::Goes,
         };
         // `?` returns a failure; `Some` hands the callback over.
-        let shown = self.line.post(&notice, Some(on_press))?;
+        let shown = self.line.post(&notice, Some(press))?;
         tracing::info!(id = shown.id(), "folder write notification posted");
         return Ok(());
     }

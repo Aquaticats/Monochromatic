@@ -27,6 +27,7 @@
 //! `progress_messages`,
 //! `progress_calls`,
 //! `progress`,
+//! `private_bus`,
 //! `recording_server`.
 
 /// The bounded wait for a thread.
@@ -59,6 +60,10 @@ mod progress_calls;
 /// The progress of a running job.
 #[cfg(target_os = "linux")]
 pub mod progress;
+/// A `dbus-daemon` of its own on a private socket,
+/// for tests.
+#[cfg(all(target_os = "linux", any(test, feature = "recording-server")))]
+pub mod private_bus;
 /// A private bus and a recording notification service,
 /// for tests.
 #[cfg(all(target_os = "linux", any(test, feature = "recording-server")))]

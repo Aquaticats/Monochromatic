@@ -26,9 +26,6 @@ use std::sync::mpsc::{
 /// Imports the instant type that paces the indicator updates.
 use std::time::Instant;
 
-/// Imports the shared pointer through which the signal listeners hold the forwarding function.
-use std::sync::Arc;
-
 /// Imports the crate's signals,
 /// which the listeners forward to this thread.
 use monochromatic_desktop_notification::freedesktop::BusSignal;
@@ -133,12 +130,10 @@ impl Worker {
             title: TITLE.to_string(),
             pause,
         };
-        // `Arc::new` shares the function; `move |signal|` takes the sender along.
-        let shown = ProgressNotification::new(
-            look,
-            config.connect,
-            Arc::new(move |signal| return events.send(Input::Signal(signal)).is_ok()),
-        );
+        // `move |signal|` is a closure that takes the sender along.
+        let shown = ProgressNotification::new(look, config.connect, move |signal| {
+            return events.send(Input::Signal(signal)).is_ok();
+        });
         return Worker {
             on_pause: config.on_pause,
             machine: Machine::new(config.suspendable),

@@ -93,14 +93,16 @@ impl ProgressNotification {
     pub fn new(
         look: ProgressLook,
         connect: ConnectOnce,
-        forward: Forward,
+        // `'static`: a listener thread calls it after this call returned.
+        forward: impl Fn(BusSignal) -> bool + Send + Sync + 'static,
     ) -> ProgressNotification {
         // `Some` marks the function as not used yet; `None` is "nothing".
         return ProgressNotification {
             look,
             connect: Some(connect),
             connection: None,
-            forward,
+            // `Arc::new` shares the function between the listeners.
+            forward: Arc::new(forward),
             job: None,
             notification: None,
             listening_job: false,

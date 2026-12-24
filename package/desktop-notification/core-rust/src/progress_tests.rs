@@ -3,8 +3,6 @@
 //! The calls themselves are covered by the end-to-end run against a mock bus;
 //! these pin the payloads.
 
-use std::sync::Arc;
-
 use zbus::Variant;
 
 use crate::freedesktop::{
@@ -284,7 +282,7 @@ fn the_indicator_falls_back_to_a_notification_reads_its_own_button_and_closes() 
                 METHOD_TIMEOUT,
             );
         }),
-        Arc::new(move |signal| return sender.send(signal).is_ok()),
+        move |signal| return sender.send(signal).is_ok(),
     );
     shown.open(&view(10, "1 of 10", false)).expect("the notification opens");
     shown.update(&view(20, "2 of 10", false)).expect("it is replaced");
@@ -317,7 +315,7 @@ fn a_bus_with_no_notification_service_fails_the_open_and_is_not_tried_again() {
                 METHOD_TIMEOUT,
             );
         }),
-        Arc::new(|_signal| return true),
+        |_signal| return true,
     );
     assert!(shown.open(&view(1, "1 of 10", false)).is_err());
     shown.forget();

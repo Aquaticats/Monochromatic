@@ -1,4 +1,4 @@
-//! Tests of `recording_server.rs`.
+//! Tests of `private_bus.rs`.
 
 use super::*;
 
