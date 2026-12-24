@@ -1749,6 +1749,53 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The desktop player recognizes its drive again, 2026-12-24
+
+- **Asked:**
+  the folder,
+  the drive's identity and a mark in the hidden folder are remembered,
+  and the folder is found under another path.
+- **Time:**
+  71 minutes,
+  then 60 for what came back.
+  The first ran past the hour.
+- **Done:**
+  all of it,
+  with real mounts in a guest and one question to the volumes in a hundred looks.
+- **Report against diff:**
+  one did not:
+  it had said that a library that cannot be written is measured again after a move,
+  and disproved it itself when asked to show it.
+- **Found by the session:**
+  one rule that the design had wrong,
+  twice:
+  what counts against a folder at the saved path.
+  The second time the session changed it by hand.
+- **Rounds:**
+  two.
+
+### macOS notifications, and the imitated storages as a package, 2026-12-24
+
+- **Asked:**
+  two runs side by side:
+  the shared notification package filled for macOS without one question on the owner's screen,
+  and the bench's storages moved into a package of their own.
+- **Time:**
+  31 minutes with 45 in all,
+  and 38 minutes,
+  all ended by themselves.
+- **Done:**
+  all of it;
+  for macOS it named what only the owner can try.
+- **Report against diff:**
+  every claim that was checked held;
+  the second said plainly that its timings could not show the usual spread.
+- **Found by the session:**
+  for macOS that a failed job ended without a word,
+  and comments thinner than the skill asks.
+- **Rounds:**
+  two and one.
+
 ### Android: Undo waits for a screen reader, 2026-12-24
 
 - **Asked:**
