@@ -72,6 +72,16 @@ mod decode;
 /// Closing every file this process holds on a card or drive that is about to be taken away.
 #[cfg(any(target_os = "android", test))]
 mod files_on_a_leaving_volume;
+/// Takes the interrupt of the volume service before it ends the process.
+/// Also compiled for the tests on Linux,
+/// which raise the signal in a process of their own.
+#[cfg(any(target_os = "android", all(test, target_os = "linux")))]
+mod interrupt_from_volume_service;
+/// The entries Kotlin calls for that.
+/// Compiled for every system,
+/// so a JVM test finds them;
+/// only Android's take anything.
+mod interrupt_from_volume_service_jni;
 /// A track read into memory ahead of its decoder,
 /// so its file can be closed.
 #[cfg(any(target_os = "android", test))]

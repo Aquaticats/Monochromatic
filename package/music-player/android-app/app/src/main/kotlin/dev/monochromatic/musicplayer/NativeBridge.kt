@@ -893,6 +893,21 @@ object NativeBridge {
     external fun nativeCloseFilesUnder(folder: String): Int
 
     /**
+     * Takes `SIGINT`, which Android's volume service sends to a process that holds a file of a volume being taken
+     * out, instead of being ended by it.
+     *
+     * @return whether it is taken; never on a computer's JVM, which uses the signal itself
+     */
+    external fun nativeTakeInterrupts(): Boolean
+
+    /**
+     * Blocks until the signal `nativeTakeInterrupts` took arrives.
+     *
+     * @return false when none will ever be told
+     */
+    external fun nativeWaitForInterrupt(): Boolean
+
+    /**
      * Number of the last load the engine worker finished with, started or failed, or zero before the first.
      *
      * @param handle engine handle from `nativeEngineCreate`
