@@ -16965,6 +16965,19 @@ upkeep of a commit) when all of these hold:
   and the fetch refspec maps the merge ref to a local tracking ref that resolves;
 - the new tip is not that tracking ref's tip and the tracking ref's tip is an ancestor of it (ahead,
   not diverged).
+
+A `merge` or a `pull` on a branch whose settings name no upstream (no `branch.<name>.merge` or no
+`branch.<name>.remote`,
+and no remote of `.`) hands over on the first two conditions alone,
+with the reason `no-upstream` (owner answer of 2026-11-16,
+"Push it to origin").
+No question about the remote is asked in front of the person:
+the service decides the destination by the rules under "Destination",
+the same as for a landed commit,
+and asks Git there whether the push remote already holds the tip.
+`cherry-pick`,
+`revert` and `am` on such a branch hand nothing over,
+and their commits are pushed at the branch's next landed commit.
 Ancestry is a walk over commit parents from the new tip,
   at most 4096 commits per question;
   a walk that cannot tell hands nothing over.
@@ -17066,7 +17079,7 @@ one for each step:
 `not-ahead`,
 `no-route`,
 `handover-failed` and `command-failed`;
-a handed-over push has the reason `ahead-of-upstream`.
+a handed-over push has the reason `ahead-of-upstream` or `no-upstream`.
 
 #### Destination
 
@@ -17108,12 +17121,17 @@ and the upstream a push follows comes from that one read.
   because those settings push a branch only to the branch it tracks;
   under `matching` the plain push of the push remote runs and Git matches.
   A branch with no upstream in a repository that names no remote is skipped silently.
-  This push is the one after a landed commit:
-  a `git merge` that moves a branch whose settings name no upstream is not handed over,
-  because the auto-push trigger above needs an upstream to decide whether the branch is ahead of it,
-  so such a merge's commits reach the remote at that branch's next landed commit,
-  and the answer above asks for that merge case too,
-  which no run has built (issue 6389).
+  This push follows a landed commit,
+  and a `git merge` or `git pull` that moves such a branch ("Commands that add commits").
+  A branch with no upstream is not pushed when the push remote's tracking references already hold the commit
+  (`git for-each-ref --contains=<commit> refs/remotes/<remote>/` lists one),
+  so a new branch fast-forwarded onto a published commit makes no branch on the remote;
+  the skip says nothing.
+  The exception is the tracking reference of the branch's own name standing at exactly that commit:
+  that push creates nothing and sets the upstream.
+  The answer is read from the tracking references and never from the remote,
+  so a commit whose only branch was deleted on the remote is taken as held until a fetch prunes that reference;
+  a push remote that is a URL has no tracking references and is pushed to.
 - The upstream a push follows is the pair `branch.<name>.remote` and `branch.<name>.merge`,
   and never the remote-tracking ref:
   `git rev-parse <branch>@{upstream}` answers nothing once a fetch or a prune removed that ref,
