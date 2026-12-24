@@ -693,6 +693,20 @@ fn a_folder_that_is_read_needs_no_catch_up_and_its_changes_are_told() {
 }
 
 #[test]
+fn a_song_added_below_the_folder_just_after_the_walk_is_told() {
+    let (dir, mut watcher, changes) = read_folder_fixture("just_after_the_walk");
+    let known = watcher.watch_as_read(&dir);
+    known.about_to_list(&dir);
+    known.about_to_list(&dir.join("album"));
+    // No pause: where the tree is registered in one request, only the walk's wait stands before this write.
+    let song = dir.join("album").join("new.flac");
+    std::fs::write(&song, b"x").expect("fixture file should be written");
+    assert!(is_told_of(&changes, &song), "a song added just after the walk is reported");
+    drop(watcher);
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
 fn a_folder_that_appears_later_is_watched_with_what_lies_below_it() {
     let (dir, mut watcher, changes) = read_folder_fixture("appears");
     let known = watcher.watch_as_read(&dir);
