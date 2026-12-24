@@ -277,7 +277,7 @@ fn a_new_queue_of_the_engine_asks_nothing_of_the_window_thread_that_grows_with_t
     // The first list builds what is built once in a process.
     let _first: (u64, u64) = taking(&app, new_list(&small.tracks));
     let (in_small, _replaced_small) = taking(&app, new_list(&small.tracks));
-    let (in_large, _replaced_small) = taking(&app, new_list(&large.tracks));
+    let (in_large, _small_again) = taking(&app, new_list(&large.tracks));
     // Here the list that is replaced is the large one, and the window holds the last of it.
     let (_again_small, replaced_large) = taking(&app, new_list(&small.tracks));
     let (_once_more, replaced_small) = taking(&app, new_list(&small.tracks));
