@@ -4545,7 +4545,13 @@ fn an_add_stopped_before_its_mount_record_compares_with_its_origin_snapshot() {
                     "the draft keeps the tree at {stop}: {said}"
                 );
                 assert_eq!(
-                    std::fs::read(slot.join("draft.txt").as_path()).expect("the draft survives"),
+                    std::fs::read(slot.join("draft.txt").as_path()).unwrap_or_else(|error| {
+                        panic!(
+                            "the draft cannot be read at {stop} ({error}); mounted at the slot: {}, clone stands: {}, the next command said: {said}",
+                            fixture.mounted_at(slot.as_path()),
+                            fixture.dataset_stands(fixture.clone(name.as_str()).as_str())
+                        )
+                    }),
                     draft_bytes,
                     "the draft survives at {stop}"
                 );
@@ -5314,6 +5320,9 @@ fn an_unmounted_settling_clone_keeps_its_registration_until_explicit_removal() {
     let snapshot = format!("{dataset}@sanoid-hourly");
     let saved = fixture.zfs(&["snapshot", &snapshot]);
     assert!(saved.status.success(), "{}", String::from_utf8_lossy(&saved.stderr));
+    // This clone was refused before anything was written into it, so the add destroys its snapshots with it.
+    // A hold is what keeps one, and with it the clone.
+    fixture.zfs_ok(&["hold", "keep", snapshot.as_str()]);
     let resumed = fixture.run_add_with_the_real_handler(name);
     let report = String::from_utf8_lossy(&resumed.stderr);
     assert!(!resumed.status.success(), "the snapshot must interrupt the destroy: {report}");
@@ -5333,6 +5342,7 @@ fn an_unmounted_settling_clone_keeps_its_registration_until_explicit_removal() {
     assert_eq!(std::fs::read(slot.join(".git")).expect("the slot pointer"), pointer);
     assert_eq!(std::fs::read(registration.join("gitdir")).expect("the registration"), registered);
     assert!(fixture.dataset_stands(&dataset));
+    fixture.zfs_ok(&["release", "keep", snapshot.as_str()]);
     let mut removal = fixture.remove_command(name);
     let child = spawn_owned(&mut removal).expect("the managed removal starts");
     fixture.serve_the_real_handler_until_end(&child);
