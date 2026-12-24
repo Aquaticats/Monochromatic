@@ -20,11 +20,7 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
-import {
-  devToolsRecipeOf,
-  type DevToolsRecipe,
-} from '../../dev-tools-recipe.ts';
-import { toolchainLockOnMain, } from '../../toolchain-lock-on-main.ts';
+import type { DevToolsRecipe, } from '../../dev-tools-recipe.ts';
 import { claimStoredImageBake, } from '../stored-cloud-images/index.ts';
 import { gcloudNetworkRoute, } from './config.ts';
 import { createGcloudIapNatGate, } from './iap-nat-gate.ts';
@@ -47,6 +43,7 @@ import {
 import { waitForBakeMachineHalt, } from './stored-image-bake-halt.ts';
 import { throwIfAborted, } from './stored-image-bake-failure.ts';
 import { removeBakeResources, } from './stored-image-bake-removal.ts';
+import { storedImageBakeRecipeOf, } from './stored-image-bake-recipe.ts';
 import {
   bakeMachineNameOf,
   storedImageLabels,
@@ -211,72 +208,6 @@ type GcloudStoredImageBakeProgress = {
 
 //endregion Shapes
 
-//region Recipe
-
-/**
- Builds the recipe one bake runs. The Ubuntu image is made from the lock that
- `main` holds when the bake runs, because every checkout's creates boot the
- newest stored image. The CachyOS image keeps the checkout's own lock: its
- create compares recipe digests, and would bake again for a checkout that
- differs from `main`.
-
- @param rl - logger that says which lock the recipe was read from
-
- @param root - repository root the bake was started in
-
- @param system - system the image holds
-
- @returns the recipe
-
- @throws Error when the lock cannot be read or lacks a release the recipe needs
-
- @example
- ```ts
- const recipe = await bakeRecipeOf({ rl, root: '/work/monochromatic', system: 'ubuntu' });
- ```
- */
-async function bakeRecipeOf({
-  rl,
-  root,
-  system,
-}: {
-  readonly rl: GcloudLog;
-  readonly root: string;
-  readonly system: DevToolsSystem;
-},): Promise<DevToolsRecipe> {
-  if (system !== 'ubuntu') {
-    return await devToolsRecipeOf({
-      root,
-      system,
-    },);
-  }
-  /**
-   The lock's text on `main`, absent when `root` has no `main` to read it from.
-   */
-  let lockText: string | undefined;
-  try {
-    lockText = await toolchainLockOnMain({ root, },);
-  }
-  catch (error: unknown) {
-    rl.info(`asking Git for the lock on the branch main failed: ${caughtValueText(error,)}`,);
-  }
-  if (lockText === undefined) {
-    rl.info(`the dev-tools image bake could not read the lock on the branch main of ${root}, so it reads the folder's own lock file`,);
-    return await devToolsRecipeOf({
-      root,
-      system,
-    },);
-  }
-  rl.info(`the dev-tools image bake reads the lock the branch main holds in ${root}`,);
-  return await devToolsRecipeOf({
-    lockText,
-    root,
-    system,
-  },);
-}
-
-//endregion Recipe
-
 //region Bake
 
 /**
@@ -420,7 +351,7 @@ export async function bakeGcloudDevToolsImage({
   /**
    Recipe to run, read from the repository unless the caller gave one.
    */
-  const recipe = givenRecipe ?? await bakeRecipeOf({
+  const recipe = givenRecipe ?? await storedImageBakeRecipeOf({
     rl,
     root: givenRoot ?? process.env[GCLOUD_BAKE_ROOT_ENV]
       ?? await repositoryRootFrom(process.cwd(),),

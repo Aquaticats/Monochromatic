@@ -167,9 +167,9 @@ async function gitInFixture({
   /**
    Exit status of that process.
    */
-  const [status,] = await once(child, 'close',);
-  if (status !== 0)
-    throw new Error(`git ${args.join(' ',)} ended ${String(status,)} in ${cwd}`,);
+  const closed: readonly unknown[] = await once(child, 'close',);
+  if (closed[0] !== 0)
+    throw new Error(`git ${args.join(' ',)} ended ${String(closed[0],)} in ${cwd}`,);
 }
 
 /**

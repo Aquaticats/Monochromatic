@@ -64,7 +64,10 @@ export function gitQueryOf({
   readonly input?: string;
 },): Promise<GitAnswer> {
   // oxlint-disable-next-line promise/avoid-new -- a child process reports its end through an event; this bridge resolves once, which PP1 allows at a callback-API boundary.
-  return new Promise(function answerWhenClosed(resolve, reject,) {
+  return new Promise(function answerWhenClosed(
+    resolve,
+    reject,
+  ) {
     /**
      Child process running Git.
      */
