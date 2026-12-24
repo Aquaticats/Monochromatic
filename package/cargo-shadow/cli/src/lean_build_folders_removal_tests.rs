@@ -171,6 +171,7 @@ fn request<'a>(
     deleter: Option<crate::lean_build_folders::FolderClaimDeleter>,
 ) -> FolderCollectionRequest<'a> {
     return FolderCollectionRequest {
+        owners: &crate::lean_folder_owners::NO_OWNERS,
         base,
         trees,
         age_bar_seconds: DAY_SECONDS,

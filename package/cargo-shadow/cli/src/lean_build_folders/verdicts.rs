@@ -8,7 +8,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! type RemovalReason = 'older-than-a-day' | 'room-below-bound'
+//! type RemovalReason = 'older-than-a-day' | 'room-below-bound' | 'workspace-gone'
 //! type FolderKeepCause = 'within-a-day' | 'build-lock-held' | 'running-program' | 'unreadable' | 'gone-before-judged' | 'changed-since-surveyed' | 'other'
 //! type FolderVerdict = { removed: { reason: RemovalReason; bytes: number } } | { partlyRemoved: { reason: RemovalReason; bytes: number; remaining: string } } | { keep: FolderKeepReason } | { skip: string } | { leftInTrash: { reason: RemovalReason; why: string } }
 //! type FolderCollection = { outcomes: FolderOutcome[]; judged: number; given: number; ... }
@@ -24,6 +24,9 @@ pub enum RemovalReason {
     OlderThanADay,
     /// Free room was below the bound and this was the least-recently-built folder next.
     RoomBelowBound,
+    /// The workspace it was made for is confirmed gone,
+    /// so nothing can build in it again.
+    WorkspaceGone,
 }
 
 /// The words a removal reason is reported with.
@@ -35,12 +38,13 @@ impl RemovalReason {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// const words = (r: RemovalReason): string => r === 'older-than-a-day' ? 'not built for a day' : 'free room below the bound';
+    /// const words = (r: RemovalReason): string => ({ 'older-than-a-day': 'not built for a day', 'room-below-bound': 'free room below the bound', 'workspace-gone': 'its workspace no longer exists' })[r];
     /// ```
     pub fn words(self) -> &'static str {
         return match self {
             RemovalReason::OlderThanADay => "not built for a day",
             RemovalReason::RoomBelowBound => "free room below the bound",
+            RemovalReason::WorkspaceGone => "its workspace no longer exists",
         };
     }
 }
@@ -186,6 +190,10 @@ pub struct FolderCollection {
     pub bytes_for_age: u64,
     /// Disk bytes freed by room removals.
     pub bytes_for_room: u64,
+    /// Folders removed because their workspace is gone.
+    pub removed_for_gone: usize,
+    /// Disk bytes freed by those removals.
+    pub bytes_for_gone: u64,
     /// Folders only partly removed.
     pub partly: usize,
     /// Disk bytes freed by partial removals.
@@ -230,6 +238,8 @@ pub fn count_collection(collection: &mut FolderCollection) {
     collection.removed_for_room = 0;
     collection.bytes_for_age = 0;
     collection.bytes_for_room = 0;
+    collection.removed_for_gone = 0;
+    collection.bytes_for_gone = 0;
     collection.left_for_next_run = 0;
     for outcome in &collection.outcomes {
         match &outcome.verdict {
@@ -244,6 +254,10 @@ pub fn count_collection(collection: &mut FolderCollection) {
                 RemovalReason::RoomBelowBound => {
                     collection.removed_for_room += 1;
                     collection.bytes_for_room += *bytes;
+                }
+                RemovalReason::WorkspaceGone => {
+                    collection.removed_for_gone += 1;
+                    collection.bytes_for_gone += *bytes;
                 }
             },
             FolderVerdict::PartlyRemoved {

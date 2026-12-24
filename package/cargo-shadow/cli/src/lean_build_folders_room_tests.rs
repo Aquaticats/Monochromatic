@@ -132,6 +132,7 @@ fn collect(
         list_trees(base, &a_deadline_that_does_not_pass()).expect("a fixture base is listed whole");
     return collect_build_folders(
         FolderCollectionRequest {
+            owners: &Default::default(),
             base,
             trees: &trees,
             age_bar_seconds: DAY_SECONDS,
@@ -181,6 +182,7 @@ fn several_removals_are_under_way_at_once_while_room_is_short() {
         list_trees(&base, &a_deadline_that_does_not_pass()).expect("a fixture base is listed whole");
     let gate: Arc<Gate> = Arc::new(Gate::new());
     let started = start_build_folders(FolderCollectionRequest {
+        owners: &Default::default(),
         base: &base,
         trees: &trees,
         age_bar_seconds: DAY_SECONDS,

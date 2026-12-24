@@ -117,6 +117,7 @@ fn collect_with_environment(
     let mut log: Vec<String> = Vec::new();
     return collect_build_folders(
         FolderCollectionRequest {
+            owners: &Default::default(),
             base,
             trees: &trees,
             age_bar_seconds: DAY_SECONDS,
@@ -420,6 +421,7 @@ fn ten_thousand_fixture_folders_are_judged_and_set_aside_in_under_a_minute() {
     let deadline = Deadline::after(Duration::from_secs(120));
     let started: Instant = Instant::now();
     let fast = start_build_folders(FolderCollectionRequest {
+        owners: &Default::default(),
         base: &base,
         trees: &trees,
         age_bar_seconds: DAY_SECONDS,
@@ -649,6 +651,7 @@ fn second_folder_changed_after_the_survey(
     let trees = trees_of(&base);
     let collection: FolderCollection = collect_build_folders(
         FolderCollectionRequest {
+            owners: &Default::default(),
             base: &base,
             trees: &trees,
             age_bar_seconds: DAY_SECONDS,
@@ -706,6 +709,7 @@ fn while_room_is_short_the_old_folder_goes_before_the_young_ones() {
     let trees = trees_of(&base);
     let _collection: FolderCollection = collect_build_folders(
         FolderCollectionRequest {
+            owners: &Default::default(),
             base: &base,
             trees: &trees,
             age_bar_seconds: DAY_SECONDS,

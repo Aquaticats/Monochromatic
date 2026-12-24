@@ -115,6 +115,7 @@ pub(super) fn prepare(request: FolderCollectionRequest<'_>) -> StartedFolders {
     let FolderCollectionRequest {
         base,
         trees,
+        owners,
         age_bar_seconds,
         environment,
         now,
@@ -132,7 +133,7 @@ pub(super) fn prepare(request: FolderCollectionRequest<'_>) -> StartedFolders {
         free_before: room.baseline(),
         ..FolderCollection::default()
     };
-    let Some(mut surveyed): Option<Vec<Surveyed>> = survey(trees, deadline) else {
+    let Some(mut surveyed): Option<Vec<Surveyed>> = survey(trees, owners, deadline) else {
         collection.cut = true;
         collection.free_after = room.effective_free();
         collection.counted_removed_bytes = room.credited();
@@ -201,7 +202,8 @@ pub(super) fn prepare(request: FolderCollectionRequest<'_>) -> StartedFolders {
             }
         };
         let age: i64 = now.saturating_sub(reading.newest_seconds);
-        if age <= age_bar_seconds {
+        // A young folder waits for the room rule, unless its workspace is gone.
+        if age <= age_bar_seconds && entry.gone_folder.is_none() {
             young.push(YoungCandidate {
                 slot,
                 folder: entry.folder.clone(),
@@ -222,6 +224,7 @@ pub(super) fn prepare(request: FolderCollectionRequest<'_>) -> StartedFolders {
             environment,
             scan: &scan,
             room_below: false,
+            gone_folder: entry.gone_folder.as_deref(),
             dry_run: false,
             trash: &trash,
             serial,
