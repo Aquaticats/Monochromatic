@@ -2159,10 +2159,16 @@ which the dependency graph finds through `rust/Cargo.toml`;
 on the desktop player's `Cargo.toml`,
 whose version the app's build takes;
 on detekt's rules;
-on the toolchain plan and lock;
+on the toolchain plan and lock,
+`pants.toml`,
+and the root `clippy.toml` and `.cargo/config.toml`,
+which Cargo and Clippy read for the native crate;
 and on the workflow,
 the setup actions and the programs its own steps run.
-The daily run starts it whatever changed.
+A change to any other shared input is caught by the daily run,
+which starts the check whatever changed.
+The narrowing is the decision of the round that wrote it,
+not the owner's.
 `src/ci-push-checks-android-app-selection.unit.test.ts` holds these.
 
 ### The workflow permission check the lint step runs

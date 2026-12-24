@@ -772,6 +772,9 @@ const ANDROID_APP_SHARED_INPUTS: readonly string[] = [
   'chromapm.plan.jsonc',
   'chromapm.lock.json',
   'pants.toml',
+  // Cargo and Clippy read these from the folders above the native crate.
+  '.cargo/config.toml',
+  'clippy.toml',
 ];
 
 /**

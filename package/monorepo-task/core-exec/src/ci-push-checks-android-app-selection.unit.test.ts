@@ -187,6 +187,8 @@ await describe({
               'package/linter/kotlin/detekt.yml',
               'chromapm.lock.json',
               'chromapm.plan.jsonc',
+              'clippy.toml',
+              '.cargo/config.toml',
               '.github/workflows/push-checks.yml',
               '.github/actions/pants-setup/action.yml',
             ]) expect({ path, starts: starts(path,), },).toStrictEqual({ path, starts: true, },);
