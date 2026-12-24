@@ -1,0 +1,764 @@
+/**
+ Controls for the Rust lint check of the push checks: which crates the plan selects, which targets a crate's `BUILD`
+ file declares, how the job judges what a task printed, and how the selected crates are spread over its shards.
+
+ Every case gives the plan and the job their own ranges, files and stand-in programs, so no case needs a checkout, Pants
+ or Cargo. The strings standing for what Pants, Clippy and rustfmt print are copied from real runs, named where they are
+ defined.
+
+ @module
+ */
+
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+
+import {
+  CHECK_CATALOGUE,
+  type ChangedPaths,
+  type DependencyGraph,
+  planOf,
+  type PushCheck,
+} from '../dist/final/node/ci-push-checks-testing.mjs';
+import {
+  crateLintTargetsOf,
+  decideRustLintCheck,
+  findingsOfOutput,
+  isRustLintCrateFolder,
+  lintCrates,
+  problemOfRun,
+  RUST_LINT_CHECK_ID,
+  RUST_LINT_LEFT_OUT_CRATES,
+  rustLintCratesOf,
+  rustLintReachOf,
+  rustLintShardCountOf,
+  rustLintShardFoldersOf,
+  summaryLinesOfLint,
+} from '../dist/final/node/ci-push-checks-rust-lint-testing.mjs';
+import { ANDROID_APP_TASKS, } from '../dist/final/node/ci-push-checks-android-app-testing.mjs';
+
+//region Fixtures
+
+/**
+ The commit a record names.
+ */
+const RECORDED = 'a'.repeat(40,);
+
+/**
+ The commit the plan validates.
+ */
+const HEAD = 'f'.repeat(40,);
+
+/**
+ A library crate.
+ */
+const LIBRARY = 'package/a/core';
+
+/**
+ A crate that depends on {@link LIBRARY}.
+ */
+const PROGRAM = 'package/b/cli';
+
+/**
+ A crate nested below its package folder, as the Android app's bindings crate is.
+ */
+const NESTED = 'package/c/app/bindgen';
+
+/**
+ A fuzz sidecar, which the closure rule skips and Clippy does not.
+ */
+const SIDECAR = 'package/a/core.fuzz';
+
+/**
+ Every folder of the fixture that holds a crate, with a test's own crate and the one another check lints.
+ */
+const CARGO_FOLDERS: ReadonlySet<string> = new Set([
+  LIBRARY,
+  PROGRAM,
+  NESTED,
+  SIDECAR,
+  'package/b/cli/tests/fixture-crate',
+  ...Object.keys(RUST_LINT_LEFT_OUT_CRATES,),
+],);
+
+/**
+ {@link PROGRAM} declares {@link LIBRARY}.
+ */
+const GRAPH: DependencyGraph = {
+  folderOfName: new Map(),
+  declares: new Map([
+    [
+      PROGRAM,
+      [LIBRARY,],
+    ],
+  ],),
+};
+
+/**
+ The tool lock with a Rust toolchain, a Zig and another tool.
+
+ @param rust - the toolchain's version
+
+ @param other - a tool no lint uses
+
+ @returns the lock's text, a stand-in for `chromapm.lock.json`
+
+ @example
+ ```ts
+ lockOf({ rust: 'nightly-2026-12-24', other: '1' });
+ ```
+ */
+function lockOf({
+  rust,
+  other,
+}: {
+  readonly rust: string;
+  readonly other: string;
+},): string {
+  return JSON.stringify({
+    tools: {
+      rust: { version: rust, },
+      zig: { version: '0.0.0', },
+      other: { version: other, },
+    },
+  },);
+}
+
+/**
+ The plan's decision for a push to main whose record carries one state.
+
+ @param paths - the paths changed since the recorded commit
+
+ @param state - the recorded state token
+
+ @param lockBefore - the tool lock at the recorded commit
+
+ @param lockAfter - the tool lock at the head
+
+ @returns the decision
+
+ @example
+ ```ts
+ await decisionAfter({ paths: ['package/a/core/src/lib.rs'] });
+ ```
+ */
+async function decisionAfter({
+  paths,
+  state = 'state=0',
+  lockBefore = lockOf({
+    rust: 'nightly-1',
+    other: '1',
+  },),
+  lockAfter = lockOf({
+    rust: 'nightly-1',
+    other: '2',
+  },),
+}: {
+  readonly paths: readonly string[];
+  readonly state?: string;
+  readonly lockBefore?: string;
+  readonly lockAfter?: string;
+},) {
+  return await decideRustLintCheck({
+    record: {
+      kind: 'found',
+      commit: RECORDED,
+      state,
+      observedAt: new Date('2026-12-24T00:00:00Z',),
+    },
+    kind: 'push-main',
+    requestChanged: {
+      start: '',
+      paths: new Set(),
+    },
+    changedPathsFrom: async function changed(): Promise<ChangedPaths> {
+      return {
+        start: RECORDED,
+        paths: new Set(paths,),
+      };
+    },
+    graph: GRAPH,
+    cargoFolders: CARGO_FOLDERS,
+    headCommit: HEAD,
+    textAt: async function textAt({ commit, }: { readonly commit: string; },): Promise<string> {
+      return commit === HEAD ? lockAfter : lockBefore;
+    },
+  },);
+}
+
+/**
+ Every crate the fixture's plan lints.
+ */
+const EVERY_CRATE = [
+  LIBRARY,
+  SIDECAR,
+  PROGRAM,
+  NESTED,
+].join(' ',);
+
+/**
+ A `BUILD` target in the generated layout, a stand-in for a package's file.
+
+ @param name - the target name
+
+ @param runnable - what it runs
+
+ @param args - its arguments
+
+ @param dependencies - what it runs first
+
+ @returns the target's text
+
+ @example
+ ```ts
+ targetOf({ name: 'lint.clippy', runnable: 'cargo', args: ['clippy'] });
+ ```
+ */
+function targetOf({
+  name,
+  runnable = 'cargo',
+  args = [],
+  dependencies = [],
+}: {
+  readonly name: string;
+  readonly runnable?: string;
+  readonly args?: readonly string[];
+  readonly dependencies?: readonly string[];
+},): string {
+  /**
+   A list's items, quoted as the generated layout writes them.
+   */
+  function quoted(items: readonly string[],): string {
+    return items.map(function inQuotes(item: string,): string {
+      return `"${item}"`;
+    },)
+      .join(', ',);
+  }
+  return [
+    'adhoc_tool(',
+    `    name="${name}",`,
+    `    runnable="//:${runnable}",`,
+    `    args=[${quoted(args,)}],`,
+    `    execution_dependencies=[${quoted([':sources', ...dependencies,],)}],`,
+    ')',
+    '',
+  ].join('\n',);
+}
+
+/**
+ What a Pants task whose Clippy found an unused variable printed, cut to the lines that matter: from
+ `pants --no-pantsd export-codegen //package/disposable-test-folders/core-rust:lint.clippy` on 2026-12-24 with a planted
+ finding. Pants prints the program's output, then the failure with that output again.
+ */
+const CAPTURED_CLIPPY_FAILURE = [
+  '18:53:35.27 [WARN]    Compiling proc-macro2 v1.0.107',
+  '    Checking monochromatic-disposable-test-folders v0.1.0-alpha.1',
+  'error: unused variable: `unused_capture_variable`',
+  '  --> src/lib.rs:23:9',
+  '   |',
+  'error: could not compile `monochromatic-disposable-test-folders` (lib) due to 1 previous error',
+  'warning: build failed, waiting for other jobs to finish...',
+  '',
+  "ProcessExecutionFailure: Process 'the `adhoc_tool` at package/disposable-test-folders/core-rust:lint.clippy' failed with exit code 101.",
+  'stderr:',
+  'error: unused variable: `unused_capture_variable`',
+  '  --> src/lib.rs:23:9',
+  'error: could not compile `monochromatic-disposable-test-folders` (lib test) due to 1 previous error',
+].join('\n',);
+
+/**
+ A stand-in job: each task answers from a table, by default with a pass.
+
+ @param folders - the crates
+
+ @param buildTexts - each crate's `BUILD` text
+
+ @param answers - a task to what it left
+
+ @param fetchStatus - what fetching answers
+
+ @param deadline - the moment after which no crate starts
+
+ @returns the outcomes, the tasks run in order and the error lines
+
+ @example
+ ```ts
+ await standInRun({ folders: ['package/a/core'], buildTexts });
+ ```
+ */
+async function standInRun({
+  folders,
+  buildTexts,
+  answers = new Map(),
+  fetchStatus = 0,
+  deadline = Number.POSITIVE_INFINITY,
+}: {
+  readonly folders: readonly string[];
+  readonly buildTexts: ReadonlyMap<string, string>;
+  readonly answers?: ReadonlyMap<string, { readonly status: number; readonly output: string; }>;
+  readonly fetchStatus?: number;
+  readonly deadline?: number;
+},) {
+  /**
+   The tasks run, in order.
+   */
+  const tasks: string[] = [];
+  /**
+   The error lines printed.
+   */
+  const errors: string[] = [];
+  /**
+   What became of each crate.
+   */
+  const outcomes = await lintCrates({
+    folders,
+    cwd: '/checkout',
+    deadline,
+    now: function moment(): number {
+      return 1;
+    },
+    buildTextOf: async function buildTextOf({ folder, }: { readonly folder: string; },): Promise<string> {
+      return buildTexts.get(folder,) ?? '';
+    },
+    fetch: async function fetch(): Promise<number> {
+      return fetchStatus;
+    },
+    runTask: async function runTask({ task, }: { readonly task: string; },) {
+      tasks.push(task,);
+      return answers.get(task,) ?? {
+        status: 0,
+        output: '',
+      };
+    },
+    print: function silent(): void {},
+    printError: function collect(line: string,): void {
+      errors.push(line,);
+    },
+  },);
+  return {
+    outcomes,
+    tasks,
+    errors,
+  };
+}
+
+/**
+ A crate with a format check and a Clippy target.
+ */
+const FORMATTED_CRATE = targetOf({
+  name: 'lint.clippy',
+  args: [
+    'clippy',
+    '--all-targets',
+  ],
+},) + targetOf({
+  name: 'format.rust.check',
+  args: [
+    'fmt',
+    '--check',
+  ],
+},);
+
+//endregion Fixtures
+
+await describe({
+  name: '',
+  children: [
+    describe({
+      name: 'the crates the Rust lint check covers',
+      children: [
+        it({
+          name: 'covers sidecars and nested crates, and leaves out a test\'s own crate and the one another check lints',
+          fn: async () => {
+            expect(rustLintCratesOf({ cargoFolders: CARGO_FOLDERS, },),).toStrictEqual(EVERY_CRATE.split(' ',),);
+          },
+        },),
+        it({
+          name: 'leaves to the Android app check only a crate whose lint.clippy that check runs',
+          fn: async () => {
+            expect(Object.keys(RUST_LINT_LEFT_OUT_CRATES,),).toStrictEqual(['package/music-player/android-app/rust',],);
+            expect(isRustLintCrateFolder('package/music-player/android-app/rust',),).toBe(false,);
+            expect(ANDROID_APP_TASKS.map(function taskOf(entry: { readonly task: string; },): string {
+              return entry.task;
+            },),).toContain('//package/music-player/android-app:lint:clippy',);
+          },
+        },),
+        it({
+          name: 'reaches dependents from a source, manifest or lock, only its crate from a setting, nothing from a page',
+          fn: async () => {
+            expect([
+              'package/a/core/src/lib.rs',
+              'package/a/core/Cargo.toml',
+              'package/a/core/Cargo.lock',
+            ].map(function reachOfSource(path: string,) {
+              return rustLintReachOf(path,);
+            },),).toStrictEqual([
+              'crate-and-dependents',
+              'crate-and-dependents',
+              'crate-and-dependents',
+            ],);
+            expect([
+              'package/a/core/BUILD',
+              'package/a/core/clippy.toml',
+              'package/a/core/ui/window.slint',
+              'package/a/core/.cargo/config.toml',
+            ].map(function reachOfSetting(path: string,) {
+              return rustLintReachOf(path,);
+            },),).toStrictEqual([
+              'crate',
+              'crate',
+              'crate',
+              'crate',
+            ],);
+            expect(rustLintReachOf('package/a/core/README.md',),).toBe('none',);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'what a push to main selects',
+      children: [
+        it({
+          name: 'lints a changed crate and the crates that depend on it',
+          fn: async () => {
+            const decision = await decisionAfter({ paths: ['package/a/core/src/lib.rs',], },);
+            expect(decision.packages,).toBe(`${LIBRARY} ${PROGRAM}`,);
+          },
+        },),
+        it({
+          name: 'lints only the crate whose BUILD file changed',
+          fn: async () => {
+            const decision = await decisionAfter({ paths: ['package/a/core/BUILD',], },);
+            expect(decision.packages,).toBe(LIBRARY,);
+          },
+        },),
+        it({
+          name: 'starts nothing for a page, another check\'s program or a tool that lints nothing, and keeps the record',
+          fn: async () => {
+            const decision = await decisionAfter({
+              paths: [
+                'package/a/core/README.md',
+                'package/monorepo-task/core-exec/src/ci-push-checks-oxlint-changed.ts',
+                '.github/workflows/push-checks.yml',
+                'chromapm.lock.json',
+              ],
+            },);
+            expect(decision.run,).toBe(false,);
+            expect(decision.record,).toBe('always',);
+          },
+        },),
+        it({
+          name: 'lints every crate when a setting every crate reads or the job\'s own program changed',
+          fn: async () => {
+            for (const path of [
+              '.cargo/config.toml',
+              'clippy.toml',
+              'rustfmt.toml',
+              '.github/actions/rust-toolchain-setup/action.yml',
+              'package/monorepo-task/core-exec/src/ci-push-checks-rust-lint-job-run.ts',
+              'package/monorepo-task/core-exec/src/rust-ubuntu-packages.ts',
+            ]) {
+              // oxlint-disable-next-line eslint/no-await-in-loop -- one case at a time names the failing path.
+              const decision = await decisionAfter({ paths: [path,], },);
+              expect(decision.packages,).toBe(EVERY_CRATE,);
+            }
+          },
+        },),
+        it({
+          name: 'lints every crate when the lock moves the Rust toolchain',
+          fn: async () => {
+            const decision = await decisionAfter({
+              paths: ['chromapm.lock.json',],
+              lockAfter: lockOf({
+                rust: 'nightly-2',
+                other: '1',
+              },),
+            },);
+            expect(decision.packages,).toBe(EVERY_CRATE,);
+          },
+        },),
+        it({
+          name: 'lints a red crate again though nothing changed it, also one nested below its package',
+          fn: async () => {
+            const decision = await decisionAfter({
+              paths: ['doc/note.md',],
+              state: `state=1:${NESTED}`,
+            },);
+            expect(decision.packages,).toBe(NESTED,);
+          },
+        },),
+        it({
+          name: 'lints every crate when the record names a folder that is no crate of the check',
+          fn: async () => {
+            const decision = await decisionAfter({
+              paths: ['doc/note.md',],
+              state: 'state=1:package/music-player/android-app/rust',
+            },);
+            expect(decision.packages,).toBe(EVERY_CRATE,);
+          },
+        },),
+        it({
+          name: 'plans the check through the catalogue with one shard matrix for its crates',
+          fn: async () => {
+            const check = CHECK_CATALOGUE.find(function isRustLint(candidate: PushCheck,): boolean {
+              return candidate.id === RUST_LINT_CHECK_ID;
+            },);
+            if (check === undefined) throw new Error('the catalogue holds no rust-lint check',);
+            const [decision,] = await planOf({
+              kind: 'push-main',
+              headCommit: HEAD,
+              baseCommit: '',
+              dayStart: '',
+              checks: [check,],
+              graph: GRAPH,
+              cargoFolders: CARGO_FOLDERS,
+              recordOf: function recordOf() {
+                return {
+                  kind: 'absent',
+                };
+              },
+              changedPathsFrom: async function changed() {
+                return {
+                  start: RECORDED,
+                  paths: new Set(),
+                };
+              },
+            },);
+            expect(decision?.run,).toBe(true,);
+            expect(decision?.packages,).toBe(EVERY_CRATE,);
+            expect(decision?.matrix,).toBe('[{"shard":1,"shards":1}]',);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'the targets a crate declares',
+      children: [
+        it({
+          name: 'takes lint.clippy, its Windows one, the format check and the compiler targets they name',
+          fn: async () => {
+            expect(crateLintTargetsOf({
+              folder: LIBRARY,
+              buildText: FORMATTED_CRATE + targetOf({
+                name: 'lint.clippy.windows',
+                args: [
+                  'clippy',
+                  '--target',
+                  'x86_64-pc-windows-gnu',
+                ],
+              },),
+            },),).toStrictEqual({
+              clippyTasks: [
+                '//package/a/core:lint:clippy',
+                '//package/a/core:lint:clippy:windows',
+              ],
+              formatTask: '//package/a/core:format:rust:check',
+              compilerTargets: ['x86_64-pc-windows-gnu',],
+            },);
+          },
+        },),
+        it({
+          name: 'takes lint.types where the steps it runs first run Clippy, and nothing where none does',
+          fn: async () => {
+            const withClippy = targetOf({
+              name: '_lint.types_step_0',
+              args: ['check',],
+            },) + targetOf({
+              name: '_lint.types_step_1',
+              args: ['clippy',],
+              dependencies: [':_lint.types_step_0',],
+            },) + targetOf({
+              name: 'lint.types',
+              runnable: 'node',
+              args: ['-e',],
+              dependencies: [':_lint.types_step_1',],
+            },);
+            expect(crateLintTargetsOf({
+              folder: LIBRARY,
+              buildText: withClippy,
+            },)
+              .clippyTasks,).toStrictEqual(['//package/a/core:lint:types',],);
+            expect(crateLintTargetsOf({
+              folder: LIBRARY,
+              buildText: targetOf({
+                name: 'lint.types',
+                runnable: 'node',
+                args: ['-e',],
+              },),
+            },)
+              .clippyTasks,).toStrictEqual([],);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'how the job judges a crate',
+      children: [
+        it({
+          name: 'counts a finding Pants printed twice once',
+          fn: async () => {
+            expect(findingsOfOutput({ output: CAPTURED_CLIPPY_FAILURE, },),).toStrictEqual([
+              'error: unused variable: `unused_capture_variable` --> src/lib.rs:23:9',
+            ],);
+          },
+        },),
+        it({
+          name: 'takes a task that ended with a status or ran nothing for red, and a clean one for green',
+          fn: async () => {
+            expect(problemOfRun({ run: {
+              status: 1,
+              output: '',
+            }, },),).toBe('ended with exit status 1',);
+            expect(problemOfRun({ run: {
+              status: 0,
+              output: 'No codegen files/targets matched',
+            }, },),).toBe('ran no target',);
+            expect(problemOfRun({ run: {
+              status: 0,
+              output: '',
+            }, },),).toBe('',);
+          },
+        },),
+        it({
+          name: 'runs the format check then Clippy, and passes a crate whose tasks pass',
+          fn: async () => {
+            const {
+              outcomes,
+              tasks,
+              errors,
+            } = await standInRun({
+              folders: [LIBRARY,],
+              buildTexts: new Map([[
+                LIBRARY,
+                FORMATTED_CRATE,
+              ],],),
+            },);
+            expect(tasks,).toStrictEqual([
+              '//package/a/core:format:rust:check',
+              '//package/a/core:lint:clippy',
+            ],);
+            expect(outcomes[0]?.verdict,).toBe('passed',);
+            expect(errors,).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'names a crate with a Clippy finding, keeps the finding and still lints the next crate',
+          fn: async () => {
+            const {
+              outcomes,
+              errors,
+            } = await standInRun({
+              folders: [
+                LIBRARY,
+                PROGRAM,
+              ],
+              buildTexts: new Map([
+                [
+                  LIBRARY,
+                  FORMATTED_CRATE,
+                ],
+                [
+                  PROGRAM,
+                  FORMATTED_CRATE,
+                ],
+              ],),
+              answers: new Map([[
+                '//package/a/core:lint:clippy',
+                {
+                  status: 1,
+                  output: CAPTURED_CLIPPY_FAILURE,
+                },
+              ],],),
+            },);
+            expect(outcomes.map(function verdictOf(outcome: { readonly verdict: string; },): string {
+              return outcome.verdict;
+            },),).toStrictEqual([
+              'failed',
+              'passed',
+            ],);
+            expect(errors,).toStrictEqual([
+              '::error::package/a/core failed the Rust lint: //package/a/core:lint:clippy ended with exit status 1 (1 finding(s))',
+            ],);
+            expect(summaryLinesOfLint({ outcomes, },).join('\n',),).toContain('1 of 2 crate(s) are red:',);
+          },
+        },),
+        it({
+          name: 'reads a crate with no Clippy target, or whose fetch fails, as red',
+          fn: async () => {
+            const noTarget = await standInRun({
+              folders: [LIBRARY,],
+              buildTexts: new Map(),
+            },);
+            expect(noTarget.outcomes[0]?.verdict,).toBe('failed',);
+            expect(noTarget.outcomes[0]?.problems[0],).toContain('declares no lint.clippy target',);
+            const noFetch = await standInRun({
+              folders: [LIBRARY,],
+              buildTexts: new Map([[
+                LIBRARY,
+                FORMATTED_CRATE,
+              ],],),
+              fetchStatus: 101,
+            },);
+            expect(noFetch.outcomes[0]?.verdict,).toBe('failed',);
+            expect(noFetch.tasks,).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'carries a crate the leg had no time to start as red',
+          fn: async () => {
+            const {
+              outcomes,
+              tasks,
+            } = await standInRun({
+              folders: [LIBRARY,],
+              buildTexts: new Map(),
+              deadline: 0,
+            },);
+            expect(outcomes[0]?.verdict,).toBe('not-looked-at',);
+            expect(tasks,).toStrictEqual([],);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'the shards',
+      children: [
+        it({
+          name: 'puts every crate in exactly one shard, never more shards than crates',
+          fn: async () => {
+            const packages = [
+              'package/ide/app',
+              'package/terminal/app',
+              'package/music-player/desktop-app',
+              LIBRARY,
+              PROGRAM,
+              NESTED,
+              SIDECAR,
+              'package/git-policy/cli',
+            ].join(' ',);
+            const total = rustLintShardCountOf({ packages, },);
+            expect(total,).toBeGreaterThan(1,);
+            const placed = Array.from(
+              { length: total, },
+              function partAt(_value: unknown, at: number,) {
+                return rustLintShardFoldersOf({
+                  packages,
+                  shard: {
+                    index: at + 1,
+                    total,
+                  },
+                },);
+              },
+            )
+              .flat();
+            expect(placed.toSorted(),).toStrictEqual(packages.split(' ',)
+              .toSorted(),);
+            expect(rustLintShardCountOf({ packages: LIBRARY, },),).toBe(1,);
+          },
+        },),
+      ],
+    },),
+  ],
+},);

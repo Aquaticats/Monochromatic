@@ -182,7 +182,8 @@ function namesLocation(line: string,): boolean {
 }
 
 /**
- The findings one task printed: each rustfmt difference, and each rustc or Clippy diagnostic that names its place.
+ The findings one task printed: each rustfmt difference, and each rustc or Clippy diagnostic that names its place, each
+ once. A failing Pants task prints its program's output twice, and Clippy repeats a finding for a test build.
 
  @param output - everything the task printed
 
@@ -199,12 +200,12 @@ export function findingsOfOutput({ output, }: { readonly output: string; },): re
    */
   const lines = output.split('\n',);
   /**
-   The findings found so far.
+   The findings found so far, each once, in the order they first appear.
    */
-  const findings: string[] = [];
+  const findings = new Set<string>();
   for (const [at, line,] of lines.entries()) {
     if (line.startsWith('Diff in ',)) {
-      findings.push(line.slice(
+      findings.add(line.slice(
         0,
         FINDING_LINE_LENGTH,
       ),);
@@ -224,12 +225,12 @@ export function findingsOfOutput({ output, }: { readonly output: string; },): re
      */
     const location = following.find(namesLocation,);
     if (location === undefined) continue;
-    findings.push(`${line.slice(
+    findings.add(`${line.slice(
       0,
       FINDING_LINE_LENGTH,
     )} ${location.trim()}`,);
   }
-  return findings;
+  return [...findings,];
 }
 
 /**
