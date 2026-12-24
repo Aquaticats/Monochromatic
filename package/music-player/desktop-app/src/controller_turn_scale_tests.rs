@@ -88,6 +88,19 @@ struct Cost {
     by: &'static str,
 }
 
+/// The name of a sweep report's kind,
+/// so the measurement says which one was slow.
+fn kind_of(report: &crate::sweep_report::SweepReport) -> &'static str {
+    use crate::sweep_report::SweepReport;
+    return match report {
+        SweepReport::Peeked { .. } => "sweep report: peeked",
+        SweepReport::Measures { .. } => "sweep report: measures",
+        SweepReport::Progress { .. } => "sweep report: progress",
+        SweepReport::Unreadable { .. } => "sweep report: unreadable files",
+        SweepReport::RefreshDone { .. } => "sweep report: refresh done",
+    };
+}
+
 /// One controller,
 /// the sweep reports on their way to it,
 /// and the cost counted since the last reset.
@@ -134,7 +147,7 @@ impl Driven {
         loop {
             let arrived = std::mem::take(&mut *self.reports.lock().expect("reports"));
             for report in arrived {
-                self.turn("sweep report", |controller| controller.handle_command(Command::SweepReport(report)));
+                self.turn(kind_of(&report), |controller| controller.handle_command(Command::SweepReport(report)));
             }
             self.turn("poll events", |controller| {
                 controller.poll_restore_events();

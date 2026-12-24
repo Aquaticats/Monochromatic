@@ -175,6 +175,12 @@ impl Controller {
         // this.queue.letGoOfTheList(); this.replaceKnownFacts(new Map());
         // ```
         self.queue.let_go_of_the_list();
+        // The paths of files that would not play are as many as the library in the worst case: freed elsewhere too.
+        // `std::mem::take` leaves an empty table behind and hands back the full one.
+        let reported = std::mem::take(&mut *crate::mutex_poison_recovery::lock_recovering_from_poison(
+            &self.reported_unplayable,
+        ));
+        crate::prepared_track_list::free_elsewhere(reported);
         self.replace_known_facts(std::collections::HashMap::new());
         // `drop` frees the controller here.
         drop(self);
