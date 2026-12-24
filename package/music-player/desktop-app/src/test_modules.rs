@@ -296,6 +296,11 @@ mod accepted_licenses_tests;
 #[path = "ui_folder_write_notice_tests.rs"]
 mod ui_folder_write_notice_tests;
 
+/// Where the keyboard is when a message that holds it goes.
+#[cfg(test)]
+#[path = "ui_feedback_focus_tests.rs"]
+mod ui_feedback_focus_tests;
+
 /// What Settings and a new list cost the window's thread at more than one library size.
 #[cfg(test)]
 #[path = "ui_window_thread_cost_tests.rs"]

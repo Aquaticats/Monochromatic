@@ -33,9 +33,9 @@ export component FeedbackOverlay inherits Rectangle {
     callback dismiss(string);
     // Fired with the item id when the action button is pressed; the caller decides whether that also dismisses.
     callback action(string);
-    // Fired with the item id and whether the user is on the Undo and notice pill: keyboard focus inside it or the pointer
-    // over it. The caller stops the pill's visible time until it hears `false` and then starts the whole time again (D8 as
-    // amended on 2026-12-04). An error card reports nothing, because D83 keeps its own timing.
+    // Fired with the item id and whether the user is on the message: keyboard focus inside it, or the pointer over the
+    // Undo and notice pill. The caller stops the message's visible time until it hears `false` and then starts the whole
+    // time again (D8 as amended on 2026-12-04).
     callback pill-in-use(string, bool);
 
     // The dark mix is a muted rose rather than the saturated red of the captures (accepted difference).
@@ -100,15 +100,14 @@ export component FeedbackOverlay inherits Rectangle {
             in-out property <bool> action-hover: false;
             // Whether the pointer is over the dismiss control.
             in-out property <bool> dismiss-hover: false;
-            // True while the user is on the pill: the pointer is over any part of the card, or keyboard focus is inside
-            // it. An error card is never in use, so its own timing is untouched (D83).
-            property <bool> in-use: item.kind != 0 && (self.focus-inside || pointer-on);
-            // Report each change to the caller, which stops or restarts the pill's visible time (D8 as amended on
-            // 2026-12-04). An error card reports nothing, because D83 keeps its own timing.
+            // True while the user is on the message: keyboard focus is inside it, whatever its kind, so it does not go
+            // from under the keyboard; or, on the pill, the pointer is over any part of the card. The pointer leaves an
+            // error card's timing untouched (D83).
+            property <bool> in-use: self.focus-inside || (item.kind != 0 && pointer-on);
+            // Report each change to the caller, which stops or restarts the message's visible time (D8 as amended on
+            // 2026-12-04).
             changed in-use => {
-                if (item.kind != 0) {
-                    root.pill-in-use(item.id, self.in-use);
-                }
+                root.pill-in-use(item.id, self.in-use);
             }
             // The id of the message this card draws, so the card reports its state again when another message replaces
             // it. A message that replaces the pill the user is on keeps this card, with the pointer's hover and the
@@ -116,6 +115,9 @@ export component FeedbackOverlay inherits Rectangle {
             // unheld; without this report that entry would expire under the user (D8 as amended on 2026-12-04).
             property <string> shown-id: item.id;
             changed shown-id => {
+                if (self.focus-inside) {
+                    Focus.message-id = item.id;
+                }
                 if (self.in-use) {
                     root.pill-in-use(item.id, true);
                 }
@@ -217,9 +219,21 @@ export component FeedbackOverlay inherits Rectangle {
                         }
                         action-stop := FocusStop {
                             label: "feedback-action";
+                            in-message: true;
                             activated => { root.action(item.id); }
-                            gained => { card.focus-inside = true; }
-                            lost => { card.focus-inside = false; }
+                            gained => {
+                                Focus.message-id = item.id;
+                                Focus.message-on-action = true;
+                                card.focus-inside = true;
+                            }
+                            lost(reason) => {
+                                // A window that goes to the back, or a popup, gives the control the keyboard again, so
+                                // the message keeps it and does not go meanwhile.
+                                if (reason != FocusReason.window-activation && reason != FocusReason.popup-activation) {
+                                    Focus.message-id = "";
+                                    card.focus-inside = false;
+                                }
+                            }
                         }
                         FocusRing {
                             y: 4px;
@@ -274,9 +288,21 @@ export component FeedbackOverlay inherits Rectangle {
                         }
                         dismiss-stop := FocusStop {
                             label: "feedback-dismiss";
+                            in-message: true;
                             activated => { root.dismiss(item.id); }
-                            gained => { card.focus-inside = true; }
-                            lost => { card.focus-inside = false; }
+                            gained => {
+                                Focus.message-id = item.id;
+                                Focus.message-on-action = false;
+                                card.focus-inside = true;
+                            }
+                            lost(reason) => {
+                                // A window that goes to the back, or a popup, gives the control the keyboard again, so
+                                // the message keeps it and does not go meanwhile.
+                                if (reason != FocusReason.window-activation && reason != FocusReason.popup-activation) {
+                                    Focus.message-id = "";
+                                    card.focus-inside = false;
+                                }
+                            }
                         }
                         FocusRing {
                             x: 4px;
