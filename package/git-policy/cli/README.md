@@ -2530,6 +2530,15 @@ and the attempt records each holder's process number,
 start time,
 namespace,
 mount point and words in `monochromatic-git-policy-cli/held-worktrees/<slot>.held`.
+When ZFS refuses to destroy the clone as busy after its snapshots are gone,
+a removal you typed tries again for a short while,
+then names each process that keeps the dataset:
+one standing in the worktree or holding a file of it,
+and one whose mount namespace has a mount of it or an overlay with a layer inside the worktree,
+such as a finished container build can leave.
+Each comes with the way to end it,
+and the report says what could not be read.
+Run the removal again afterwards.
 When the unmount itself answers `EBUSY` and the handler moves the clone back,
 the removal cancels itself and names every holder the fresh scan saw in every namespace,
 including a process of the handler's own namespace whose working folder,

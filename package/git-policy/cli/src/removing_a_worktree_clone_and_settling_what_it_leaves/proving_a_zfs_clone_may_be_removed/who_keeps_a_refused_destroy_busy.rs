@@ -696,3 +696,8 @@ pub(super) fn the_holders_to_record(
 #[cfg(test)]
 #[path = "who_keeps_a_refused_destroy_busy_tests.rs"]
 mod tests;
+
+/// The arm a guest with a real pool runs.
+#[cfg(test)]
+#[path = "who_keeps_a_refused_destroy_busy_guest_arm_tests.rs"]
+mod guest_arm_tests;
