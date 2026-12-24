@@ -4209,3 +4209,27 @@ What a review at a gate finds later is added to the run it belongs to.
   it had named that itself as something to weigh.
 - **Rounds:**
   two.
+
+### A push that waits for a running one, 2026-12-24
+
+- **Asked:**
+  what a command says about a queued push is true while the commit service is at work on another one.
+- **Time:**
+  92 minutes,
+  more than the hour a task may take.
+- **Done:**
+  all of it,
+  from records that were there already.
+  It found and mended a fault of its own on the way:
+  the line had said that a commit was not made when only no service could start.
+- **Report against diff:**
+  every claim that was checked held.
+  It said of one of its own proofs that the first try had proved nothing,
+  and tightened it.
+  It gave the cost in opens and stats for each state.
+- **Found by the session:**
+  nothing in the code.
+  The brief asked for five things at once,
+  which is why it took so long.
+- **Rounds:**
+  one.
