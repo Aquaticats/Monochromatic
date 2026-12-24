@@ -229,9 +229,6 @@ Still open:
     so the issue stays open;
   - a push that waits for a running one says so;
   - a landed worktree is compared where its work went on to;
-  - the state folders of gone worktrees go from the service's state:
-    19,322 before the install,
-    12,339 at 16:33.
 - **A restarted add** (issue 7264) reads the change times of its first clone instead of comparing both trees:
   13 to 60 s on this computer's pool,
   where the comparison and its watch took 350.
