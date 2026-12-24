@@ -69,7 +69,6 @@ use truepeak_core::facts_of_a_library::ObservedFile;
 /// the answers and the asking.
 use crate::folder_question::{Answer, Asked, Question, Reply, ask};
 /// The window's keystore notice timing.
-use truepeak_core::KeystoreNoticeEvent;
 /// The opened folder.
 use std::path::PathBuf;
 /// Shared with the thread that asks.
@@ -355,12 +354,6 @@ impl Controller {
     /// Apply one answer to the queue as it stands now.
     fn apply_folder_answer(&mut self, answer: Answer) {
         match answer {
-            Answer::FirstAlbumListed => {
-                // A cache that sleeps asks no keystore, so there is no notice to time.
-                if !self.peaks.is_asleep() {
-                    self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FirstAlbumListed));
-                }
-            }
             Answer::Batch { first_index, names, paths } => {
                 self.note_walked_rows(first_index, paths);
                 self.emit(Update::ScanBatch { first_index, names });

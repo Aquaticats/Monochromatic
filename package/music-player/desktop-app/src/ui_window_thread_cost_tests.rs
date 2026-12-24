@@ -294,6 +294,46 @@ fn a_new_queue_of_the_engine_asks_nothing_of_the_window_thread_that_grows_with_t
 /// The median,
 /// the smallest and the largest of `times`,
 /// in milliseconds.
+/// What the engine tells the window after a song was added,
+/// deleted or renamed:
+/// the list and the rows as they stand now,
+/// with the selected row kept.
+/// `Update::Reconciled { .. }` builds the message with its named fields.
+fn edited_list(tracks: &[PathBuf]) -> [Update; 2] {
+    let queue: Queue = engine_queue(tracks);
+    return [
+        Update::Library(queue.shared_tracks()),
+        Update::Reconciled {
+            names: queue.names(),
+            index: Some(0),
+            name: queue.names()[0].clone(),
+            duration: 0.0,
+        },
+    ];
+}
+
+/// A change of the folder reaches the window as [`edited_list`],
+/// which takes another way in than a new queue does.
+#[test]
+fn an_edited_list_asks_nothing_of_the_window_thread_that_grows_with_the_library() {
+    let app = window();
+    let small: List = two_folders(1_000);
+    let large: List = two_folders(100_000);
+    let _first: (u64, u64) = taking(&app, edited_list(&small.tracks));
+    let (in_small, _replaced_small) = taking(&app, edited_list(&small.tracks));
+    let (in_large, _small_again) = taking(&app, edited_list(&large.tracks));
+    let (_again_small, replaced_large) = taking(&app, edited_list(&small.tracks));
+    let (_once_more, replaced_small) = taking(&app, edited_list(&small.tracks));
+    assert!(
+        in_large < in_small * 2 + 64,
+        "{in_small} allocations for an edited list of 1,000 tracks, {in_large} for one of 100,000"
+    );
+    assert!(
+        replaced_large < replaced_small * 2 + 64,
+        "{replaced_small} blocks freed when a list of 1,000 tracks is replaced, {replaced_large} for one of 100,000"
+    );
+}
+
 fn spread(mut times: Vec<Duration>) -> (f64, f64, f64) {
     times.sort();
     let milliseconds = |at: usize| return times[at].as_secs_f64() * 1000.0;

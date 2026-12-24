@@ -123,7 +123,7 @@ const scenario: Scenario = {
     },
     {
       kind: 'waitFor',
-      text: 'held no keep/, so it was removed',
+      text: 'was empty, so it was removed',
       label: 'cleared scratch folder line',
       timeoutMs: 60_000,
     },

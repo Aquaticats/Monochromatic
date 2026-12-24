@@ -5,7 +5,9 @@ the owner declares completion.
 This run's agent wrote and ran everything below;
 no person checked it.
 Written 2026-12-24T04:38:53-05:00 from commit `d2d44bab18c764bc4b5deabe8951616e7a237780`.
-The owner has not answered [the four-folder question](../handover/questions-for-the-owner.md#L61).
+The owner chose the four folders on 2026-12-24
+([the answer](../decision/owner-answers-of-2026-12-24-on-the-file-index-containers-test-builds-and-the-report-to-git.md)),
+and `/etc/updatedb.conf` skips them since 16:05:34 that day.
 One boundary defect in this release's old-database reuse is recorded in the run report,
 not here.
 
@@ -861,21 +863,11 @@ The tradeoff of each is what `locate` stops finding and what future package upda
   It leaves `/etc/updatedb.conf` unchanged,
   so a manual `updatedb` still scans the four folders.
 
-### The four-folder change (not applied)
+### The four-folder change, applied 2026-12-24T16:05:34-05:00
 
-The change recommended in [the questions for the owner](../handover/questions-for-the-owner.md#L78) is **not applied**:
-the owner has not answered,
-and this run did not write under `/etc`.
-The exact lines are (**not applied**);
-copy the old file beside it,
-
-```sh
-# not applied
-cp --archive /etc/updatedb.conf /etc/updatedb.conf.before-four-folder-prune-2026-12-24
-```
-
-and replace the `PRUNEPATHS` line at `/etc/updatedb.conf:4`
-(the current line has the default list ending in `/var/tmp`):
+The old file stands beside it as `/etc/updatedb.conf.before-the-four-folders-2026-12-24`;
+putting it back undoes the change.
+This line of `/etc/updatedb.conf` was replaced:
 
 ```diff
 --- /etc/updatedb.conf
@@ -889,6 +881,14 @@ This gives up `locate` results for files under those four folders.
 It keeps every other folder,
 needs no daemon reload,
 and leaves the unit's own hardening unchanged.
+
+Seen right after it,
+with `updatedb --database-root <folder> --output <scratch file> --require-visibility no --debug-pruning`:
+`/home/user/Monochromatic/.claude` took 108 ms and printed that `.claude/worktrees` is skipped,
+and `/home/user/.cargo` took 6.9 seconds and printed the same of `~/.cargo/build`.
+`.claude/cli-git-trash` did not exist at that moment,
+and `~/temp` was not tried by itself.
+The first nightly run with it is that of 2026-12-25.
 
 ## What does not work
 
@@ -938,7 +938,7 @@ Nothing to file.
     nothing to fix for this report's behavior.
 6.  A minimal prototype:
     the change this machine needs is the `PRUNEPATHS` line above,
-    recorded as not applied.
+    applied on 2026-12-24.
 
 No issue is drafted or recommended.
 The duplicate search ran on 2026-12-24 with `gh search issues "plocate updatedb worktree prune" --limit 10`,

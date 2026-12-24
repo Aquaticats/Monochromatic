@@ -251,8 +251,6 @@ pub(crate) enum Answer {
     /// The opened folder is no longer there,
     /// so nothing that was found about it counts.
     Gone,
-    /// A plain open listed its first folder with audio.
-    FirstAlbumListed,
     /// A plain open found more tracks.
     Batch {
         /// Position of the first name in the list.
@@ -366,13 +364,6 @@ impl BatchListener for Listener<'_> {
         self.sent += batch.len();
         if !self.pause.is_zero() {
             std::thread::sleep(self.pause);
-        }
-    }
-
-    /// Tell the window that a plain open found its first album.
-    fn on_first_album_listed(&mut self) {
-        if self.cache.is_some() {
-            self.reply.send(Answer::FirstAlbumListed);
         }
     }
 

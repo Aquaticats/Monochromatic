@@ -150,18 +150,18 @@ neither was brought to a loss a person would see.
   This is the guest's Flatpak,
   not the player's.
 
+## Since this run
+
+The player now takes its own way to the trash
+when the portal answers that it did not move a track of the Music folder,
+so Fedora 43 trashes and undoes it
+(commit `0b1f9dfed36`).
+On Ubuntu 24.04 a track of a chosen folder is refused and cannot be taken
+([why](../troubleshooting/xdg-desktop-portal-trash-refuses-files-of-document-portal-folders.md));
+this run had not tried that.
+
 ## Open
 
-- The player's second way to the trash is taken only for files below the document portal
-  (`package/trash-and-put-back/core-rust`).
-  Taking it for any file the portal answers `0` for,
-  under the same conditions,
-  would give Fedora 43 its trash back.
-  This is a change of the player and was not made.
-  Bring it about:
-  Fedora 43 with `xdg-desktop-portal` 1.20.4,
-  the Flatpak,
-  select a track in Music and press Delete.
 - Keys and clicks on a real Wayland session,
   KDE,
   and "copy file name" were not tried.

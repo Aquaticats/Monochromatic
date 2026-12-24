@@ -327,6 +327,23 @@ fn last_track_notice_shows_and_goes_by_its_conditions() {
     assert!(opened_later.observe(KeystoreNoticeEvent::SecretOpened, Duration::from_secs(1)).last_track_not_reopened);
 }
 
+/// A caller that saw the sealed track stay away is believed,
+/// whatever opened the store,
+/// and only for the launch's reopened folder.
+#[test]
+fn last_track_notice_shows_for_a_track_reported_as_staying_sealed() {
+    let zero = Duration::ZERO;
+    let mut launched = KeystoreNoticeDecider::new();
+    launched.observe(KeystoreNoticeEvent::LaunchFolderReopened, zero);
+    launched.observe(KeystoreNoticeEvent::SecretOpened, zero);
+    assert!(launched.observe(KeystoreNoticeEvent::LastTrackStayedSealed, zero).last_track_not_reopened);
+    assert!(!launched.observe(KeystoreNoticeEvent::TrackPicked, zero).last_track_not_reopened);
+
+    let mut plain_open = KeystoreNoticeDecider::new();
+    plain_open.observe(KeystoreNoticeEvent::FolderOpened, zero);
+    assert!(!plain_open.observe(KeystoreNoticeEvent::LastTrackStayedSealed, zero).last_track_not_reopened);
+}
+
 /// The settings-only no-keyring notice shows on `Unreachable` and goes when a keystore answers.
 /// What:
 ///     `no_keyring_notice_shows_on_unreachable_and_goes_when_answered` checks the notice starts hidden,

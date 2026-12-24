@@ -17,8 +17,6 @@ pub(super) struct LookListener {
     pub(super) private: Option<wake::PrivateListing>,
     /// Observed files collected from the same folder listing.
     pub(super) observed: Vec<ObservedFile>,
-    /// Whether any folder with audio was listed.
-    pub(super) first_album_listed: bool,
     /// The paths that gave no answer.
     pub(super) unanswered: Vec<PathBuf>,
     /// Those of them that the system does not let the player read.
@@ -37,11 +35,6 @@ impl crate::scan_stream::BatchListener for LookListener {
     /// Ignore printed batches;
     /// the look reports the finished list once.
     fn on_batch(&mut self, _batch: &[PathBuf]) {}
-
-    /// Report the first album listing to the keystore notice timing.
-    fn on_first_album_listed(&mut self) {
-        self.first_album_listed = true;
-    }
 
     /// Collect one finished folder's observed files.
     fn on_folder_complete(

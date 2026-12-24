@@ -196,7 +196,7 @@ pub fn write_new_file(
     // ```ts
     // await writeWhole(file, records, true);
     // ```
-    return write_whole(file, records, true);
+    return write_whole(file, records, true, true);
 }
 
 /// What:
@@ -217,7 +217,28 @@ pub fn write_new_file_unforced(
     file: &dyn RecordFile,
     records: &[Record],
 ) -> io::Result<()> {
-    return write_whole(file, records, false);
+    return write_whole(file, records, false, true);
+}
+
+/// What:
+///     `pub fn write_new_file_without_reading_it_back(..)` writes a complete new file
+///     and reads nothing through the handle it writes by.
+/// Why:
+///     A drive that only takes whole files (an rclone mount with its defaults)
+///     cannot read a file that is open for writing.
+///     The caller reads it back once it is closed,
+///     before the older file goes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const writeNewFileWithoutReadingItBack = (file, records, forceToDisk) => writeWhole(file, records, forceToDisk, false);
+/// ```
+pub fn write_new_file_without_reading_it_back(
+    file: &dyn RecordFile,
+    records: &[Record],
+    force_to_disk: bool,
+) -> io::Result<()> {
+    return write_whole(file, records, force_to_disk, false);
 }
 
 /// What:
@@ -234,6 +255,7 @@ fn write_whole(
     file: &dyn RecordFile,
     records: &[Record],
     force_to_disk: bool,
+    read_back: bool,
 ) -> io::Result<()> {
     // What:     `file.set_len(0)?`. Empty the new file before writing its header.
     // Why:      A reused descriptor cannot leave old trailing bytes after the new content.
@@ -304,17 +326,19 @@ fn write_whole(
     // ```ts
     // verifyReadBack(file, records);
     // ```
-    verify_read_back(file, records)?;
+    if read_back {
+        verify_read_back(file, records)?;
+    }
     tracing::debug!(
         record_count = records.len(),
         end_offset = offset,
-        "wrote a new record file and read it back"
+        "wrote a new record file"
     );
     return Ok(());
 }
 
 /// What:
-///     `pub(super) fn verify_read_back(file: &File, expected: &[Record]) -> io::Result<()>`
+///     `pub fn verify_read_back(file: &File, expected: &[Record]) -> io::Result<()>`
 ///     streams the file back and requires every expected record in order.
 /// Why:
 ///     A short,
@@ -325,7 +349,7 @@ fn write_whole(
 /// ```ts
 /// function verifyReadBack(file: FileHandle, expected: Record[]): void { ... }
 /// ```
-pub(super) fn verify_read_back(
+pub fn verify_read_back(
     file: &dyn RecordFile,
     expected: &[Record],
 ) -> io::Result<()> {

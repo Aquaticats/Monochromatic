@@ -83,7 +83,6 @@ impl Controller {
                 private,
                 root: look_root.clone(),
                 observed: Vec::new(),
-                first_album_listed: false,
                 unanswered: Vec::new(),
                 denied: Vec::new(),
             };
@@ -110,7 +109,6 @@ impl Controller {
                 plan,
                 list,
                 observed: listener.observed,
-                first_album_listed: listener.first_album_listed,
                 gaps: crate::drive_answer::Gaps::of(&listener.root, &listener.unanswered, &listener.denied),
                 unanswered: listener.unanswered,
             };
@@ -146,7 +144,6 @@ impl Controller {
             plan,
             list,
             observed,
-            first_album_listed,
             unanswered,
             gaps,
         } = event;
@@ -195,20 +192,6 @@ impl Controller {
         #[cfg(test)]
         if !self.folder_questions.answers_are_polled_in_a_test {
             self.music_folder_start.last_observed = observed.clone();
-        }
-        // A cache that sleeps asks no keystore, so there is no notice to time.
-        if first_album_listed && !self.peaks.is_asleep() {
-            let waits_for_keystore: bool = match self.restore_run.as_ref() {
-                Some(run) => run.cached_start && !run.keystore_answered,
-                None => false,
-            };
-            if waits_for_keystore {
-                if let Some(run) = self.restore_run.as_mut() {
-                    run.pending_first_album_listed = true;
-                }
-            } else {
-                self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FirstAlbumListed));
-            }
         }
         // `Arc::ptr_eq` asks whether both names still point at one and the same list, as `===` does in TypeScript.
         // The queue makes a new list for every edit, so the same one means the plan's positions still fit.
