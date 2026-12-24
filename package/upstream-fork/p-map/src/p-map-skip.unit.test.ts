@@ -19,6 +19,14 @@ await describe({
   name: 'pMapSkip handling',
   children: [
     it({
+      name: 'BROKEN ON PURPOSE to show a red heavy check, reverted in the next commit',
+      fn: async () => {
+        debugger;
+        expect(pMapSkip.description,).toBe('broken on purpose',);
+      },
+    },),
+
+    it({
       name: 'carries a descriptive symbol description for readable traces',
       fn: async () => {
         expect(pMapSkip.description,).toBe('p-map mapper skip sentinel',);
