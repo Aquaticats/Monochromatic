@@ -50,6 +50,15 @@ struct Rig {
     watches: Watches,
 }
 
+/// The measuring's gate is one for the whole program,
+/// so a test leaves it open for the next one where they share a process.
+impl Drop for Rig {
+    /// Open the gate.
+    fn drop(&mut self) {
+        SweepGate::shared().set_drive_leaving(false);
+    }
+}
+
 impl Rig {
     /// Open a folder and play.
     fn new(tag: &str) -> Rig {
@@ -314,6 +323,7 @@ impl crate::measure::shared_by_sweeps::Drive for Ejected {
 #[test]
 fn the_measuring_drops_its_track_and_measures_it_when_the_drive_stays() {
     use crate::sweep_report::{SweepJob, SweepReport};
+    SweepGate::shared().set_drive_leaving(false);
     let measured: Arc<std::sync::atomic::AtomicUsize> = Arc::default();
     let sweeps = Arc::new(crate::measure::shared_by_sweeps::SharedBySweeps::new(
         Arc::new(Ejected { measured: Arc::clone(&measured) }),
