@@ -161,6 +161,139 @@ The folder is emptied at the start of each run.
 A session that stops between two checks (a page it expects never came back) is recorded as `session/<name>` with the same evidence,
 and the run goes on with the next session instead of ending without a report.
 
+## Imitated storage
+
+```bash
+# package/music-player/desktop-e2e
+pants --no-pantsd run //package/music-player/desktop-e2e:run.imitated-storage
+node src/imitated-storage/cli.ts control hard-disk   # some storages
+```
+
+`guest-scale.ts` counts the file system calls of a start with a million empty files in 100,000 folders.
+The command does not run it;
+it is run by hand in a guest the setup script has prepared.
+
+The command makes a throwaway Ubuntu guest with `mvm --backend libvirt`,
+copies the release app into it,
+puts a made library (four one-minute tones and 2000 one-second tones in 40 folders) on each storage,
+starts the app three times (cold,
+cold after a restart,
+warm),
+and destroys the guest.
+It needs Linux with KVM,
+`mvm`,
+`rclone`,
+release builds of the desktop app and of the nested compositor
+(`E2E_COMPOSITOR` names another one),
+and network in the guest to install packages.
+The window draws with a software renderer,
+so no render node is needed.
+Results go to `E2E_OUT`,
+default `target/imitated-storage` in the app directory,
+one JSON file for each storage.
+No figure is judged:
+no owner's decision or earlier measurement gives a limit.
+The host is not slowed,
+and the times depend on it:
+compare each storage with `control` of the same run.
+
+Each storage reports what a person notices (time until rows stand in the window,
+cold and warm;
+time from a click
+until sound is recorded,
+while the library is measured and after a restart;
+silences in the recording;
+underruns the app logged;
+how long a key that moves the focus stays unanswered;
+how long quitting takes;
+tracks measured again after a restart) and what carries over to any disk
+(file system calls on the storage by thread,
+the calls a wait overlapped,
+every `fsync` by file,
+opens of music files,
+bytes two threads both read,
+block requests,
+bytes sent over the loopback).
+
+### Storages and their figures
+
+Block storages are a file served by `block-server.ts` over the kernel's network block device with
+4096-byte blocks.
+The server serves one request at a time for a disk head or a card,
+and tells a request in order
+from a jump,
+which `dm-delay` cannot.
+
+- `control`:
+  the host's SSD,
+  unslowed,
+  through the same server,
+  ext4.
+- `hard-disk`:
+  exFAT with 4 MB clusters.
+  Average latency 4.17 ms and 268 MiB/s from the
+  [Toshiba MG09 product manual](https://toshiba.semicon-storage.com/content/dam/toshiba-ss-v3/master/en/storage/product/data-center-enterprise/MG09_Product_Manual_rev.1.pdf).
+  That manual states no seek time;
+  8.5 ms read,
+  9.5 ms write and 1 ms track to track are from the
+  [Seagate BarraCuda data sheet](https://www.seagate.com/files/staticfiles/docs/pdf/ko-KR/datasheet/disc/barracuda-ds1737-1-1111kr.pdf).
+  Writes pay their seek:
+  the drive's write cache is not imitated.
+- `sleeping-disk`:
+  the same,
+  plus 8 s for the first request after 20 s idle.
+  Both figures are this package's
+  assumptions;
+  real drives wait minutes before they stop.
+- `usb-card`:
+  exFAT.
+  1500 random reads and 500 random writes a second and 10 MB/s,
+  the
+  [SD Association's class A1](https://www.sdcard.org/cms/wp-content/uploads/2020/11/SD_Association_Introduces_App_Performance_Class.pdf)
+  floor;
+  a flush and every 32nd write stall 250 ms,
+  the write timeout of the
+  [SD physical layer specification](https://www.sdcard.org/downloads/pls/).
+  The interval of 32 is an assumption.
+- `consumer-ssd`:
+  ext4.
+  6.3 ms for a flush,
+  from
+  [Percona's fsync measurements](https://www.percona.com/blog/fsync-performance-storage-devices/);
+  0.1 ms for a read or write is an assumption.
+
+Network storages are a server on the guest's loopback,
+slowed by `tc netem`.
+
+- `nfs-wifi`:
+  NFS 4 with a 12 ms round trip,
+  the Wi-Fi median of
+  [a London Metropolitan University measurement](https://repository.londonmet.ac.uk/11791/7/1-s2.0-S1389128626007346-main.pdf).
+- `smb-distant`:
+  SMB 3.1.1 with a 90 ms round trip,
+  [Verizon's transatlantic bound](https://www98.verizon.com/business/terms/latency/).
+- `cloud-off`,
+  `cloud-writes`,
+  `cloud-full`:
+  `rclone mount` of a local WebDAV server with that
+  `--vfs-cache-mode`,
+  other [mount options](https://rclone.dev/commands/rclone_mount/) at their defaults,
+  90 ms round trip and `--tpslimit 10`,
+  the pace of
+  [rclone's Google Drive backend](https://rclone.dev/drive/).
+  No account is used.
+
+A network folder also stops answering for 12 s while a track plays.
+
+Two things do not work yet.
+On `sleeping-disk` the disk never stands idle long enough,
+because the app is still measuring when the run waits,
+so no spin up is seen.
+`smb-distant` has not given a result:
+its last try ended with `Terminated` and the cause is not known.
+The times of one run are one sample;
+nothing repeats a storage to show their spread.
+
 ## Isolation
 
 - Audio goes only into a private PipeWire null sink that the run creates and unloads.

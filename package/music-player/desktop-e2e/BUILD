@@ -18,6 +18,22 @@ adhoc_tool(
     log_output=True,
 )
 
+# task //package/music-player/desktop-e2e:run:imitated-storage
+# Workspace: run tasks execute in the checkout and are never cached
+adhoc_tool(
+    name="run.imitated-storage",
+    runnable="//:node",
+    args=["src/imitated-storage/cli.ts"],
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    timeout=3600,
+    log_output=True,
+)
+
 # task //package/music-player/desktop-e2e:lint
 adhoc_tool(
     name="lint",
