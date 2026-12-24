@@ -16,15 +16,17 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
   mkdir,
-  mkdtemp,
-  rm,
   writeFile,
 } from 'node:fs/promises';
-import { tmpdir, } from 'node:os';
 import {
   dirname,
   join,
 } from 'node:path';
+
+import {
+  usingTempDirectory,
+  type TemporaryDirectory,
+} from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
   aapt2PathOf,
@@ -39,7 +41,7 @@ import {
   nativeTestEvidenceOf,
   typeScriptTestEvidenceOf,
   type CapturedRun,
-} from '../dist/final/node/ci-push-checks-testing.mjs';
+} from '../dist/final/node/ci-push-checks-android-app-testing.mjs';
 
 /**
  cargo-nextest's closing line for the native library's tests.
@@ -57,43 +59,41 @@ const CLIPPY_LINES: readonly string[] = [
 ];
 
 /**
- A checkout that holds the given files.
+ A disposable checkout that holds the given files.
 
  @param files - each file's text by its path
 
- @returns the checkout's folder
+ @returns the checkout, removed when its scope ends
 
  @example
  ```ts
- await checkoutWith({ 'a/b.txt': 'c' });
+ await using checkout = await checkoutWith({ 'a/b.txt': 'c' });
  ```
  */
-async function checkoutWith(files: Readonly<Record<string, string>>,): Promise<string> {
+async function checkoutWith(files: Readonly<Record<string, string>>,): Promise<TemporaryDirectory> {
   /**
    The disposable checkout.
    */
-  const root = await mkdtemp(join(
-    tmpdir(),
-    'android-app-evidence-',
-  ),);
-  await Promise.all(Object.entries(files,)
-    .map(async function writeOne([path, text,],): Promise<void> {
+  const checkout = await usingTempDirectory({ prefix: 'android-app-evidence-', },);
+  await Promise.all(Object.keys(files,)
+    .map(async function writeOne(path: string,): Promise<void> {
+      /**
+       Where the file goes.
+       */
+      const file = join(
+        checkout.path,
+        path,
+      );
       await mkdir(
-        dirname(join(
-          root,
-          path,
-        ),),
+        dirname(file,),
         { recursive: true, },
       );
       await writeFile(
-        join(
-          root,
-          path,
-        ),
-        text,
+        file,
+        files[path] ?? '',
       );
     },),);
-  return root;
+  return checkout;
 }
 
 /**
@@ -218,66 +218,61 @@ await describe({
             /**
              A checkout the report's paths point into.
              */
-            const root = await checkoutWith({},);
-            try {
-              await mkdir(
-                dirname(join(
-                  root,
-                  ANDROID_APP_LINT_REPORT,
-                ),),
-                { recursive: true, },
-              );
-              await writeFile(
-                join(
-                  root,
-                  ANDROID_APP_LINT_REPORT,
-                ),
-                `<?xml version="1.0" encoding="UTF-8"?>
+            await using checkout = await checkoutWith({},);
+            /**
+             Where the report goes.
+             */
+            const report = join(
+              checkout.path,
+              ANDROID_APP_LINT_REPORT,
+            );
+            await mkdir(
+              dirname(report,),
+              { recursive: true, },
+            );
+            await writeFile(
+              report,
+              `<?xml version="1.0" encoding="UTF-8"?>
 <issues format="6" by="lint 9.5.3">
     <issue
         id="InlinedApi"
         severity="Warning"
         message="Field requires API level 33 (current min is 26): \`android.Manifest.permission#POST_NOTIFICATIONS\`">
-        <location file="${root}/package/a/First.kt" line="126" column="72"/>
+        <location file="${checkout.path}/package/a/First.kt" line="126" column="72"/>
     </issue>
     <issue
         id="NewApi"
         severity="Error"
         message="Call requires API level 33">
-        <location file="${root}/package/a/Second.kt" line="7" column="1"/>
-        <location file="${root}/package/a/Third.kt" line="9" column="1"/>
+        <location file="${checkout.path}/package/a/Second.kt" line="7" column="1"/>
+        <location file="${checkout.path}/package/a/Third.kt" line="9" column="1"/>
     </issue>
 </issues>
 `,
-              );
-              /**
-               What the report says.
-               */
-              const evidence = await lintReportEvidenceOf({ checkout: root, },);
-              expect(evidence.found,).toBe(true,);
-              expect(evidence.lines,).toStrictEqual([
-                'package/a/Second.kt:7: [NewApi] Call requires API level 33',
-                'Android Lint: 1 errors, 1 warnings and hints',
-              ],);
-            }
-            finally {
-              await rm(
-                root,
-                {
-                  recursive: true,
-                  force: true,
-                },
-              );
-            }
+            );
+            /**
+             What the report says.
+             */
+            const evidence = await lintReportEvidenceOf({ checkout: checkout.path, },);
+            expect(evidence.found,).toBe(true,);
+            expect(evidence.lines,).toStrictEqual([
+              'package/a/Second.kt:7: [NewApi] Call requires API level 33',
+              'Android Lint: 1 errors, 1 warnings and hints',
+            ],);
           },
         },),
         it({
           name: 'refuses a run that wrote no report',
           fn: async () => {
-            expect((await lintReportEvidenceOf({ checkout: join(
-              tmpdir(),
-              'no-such-checkout',
-            ), },)).found,).toBe(false,);
+            /**
+             An empty checkout.
+             */
+            await using checkout = await checkoutWith({},);
+            /**
+             What it shows.
+             */
+            const evidence = await lintReportEvidenceOf({ checkout: checkout.path, },);
+            expect(evidence.found,).toBe(false,);
           },
         },),
       ],
@@ -291,48 +286,38 @@ await describe({
             /**
              A checkout with both APKs.
              */
-            const root = await checkoutWith({
+            await using checkout = await checkoutWith({
               [ANDROID_APP_APK]: 'app',
               [ANDROID_APP_DEVICE_TEST_APK]: 'tests',
             },);
-            try {
-              /**
-               What a build with both libraries shows.
-               */
-              const whole = await apkEvidenceOf({
-                checkout: root,
-                aapt2: 'aapt2',
-                run: standInRun({
-                  entries: ANDROID_APP_ABIS.map(function libraryOf(abi: string,): string {
-                    return `lib/${abi}/libmusicplayer_native.so`;
-                  },),
+            /**
+             What a build with both libraries shows.
+             */
+            const whole = await apkEvidenceOf({
+              checkout: checkout.path,
+              aapt2: 'aapt2',
+              run: standInRun({
+                entries: ANDROID_APP_ABIS.map(function libraryOf(abi: string,): string {
+                  return `lib/${abi}/libmusicplayer_native.so`;
                 },),
-              },);
-              expect(whole.found,).toBe(true,);
-              expect(whole.lines
-                .filter(function saysNotRun(line: string,): boolean {
-                  return line.startsWith('built, not run on a device: ',);
-                },).length,).toBe(2,);
-              /**
-               What a build that lacks one ABI's library shows.
-               */
-              const partial = await apkEvidenceOf({
-                checkout: root,
-                aapt2: 'aapt2',
-                run: standInRun({ entries: ['lib/arm64-v8a/libmusicplayer_native.so',], },),
-              },);
-              expect(partial.found,).toBe(false,);
-              expect(partial.lines,).toContain('libmusicplayer_native.so for x86_64: not in the app APK',);
-            }
-            finally {
-              await rm(
-                root,
-                {
-                  recursive: true,
-                  force: true,
-                },
-              );
-            }
+              },),
+            },);
+            expect(whole.found,).toBe(true,);
+            expect(whole.lines
+              .filter(function saysNotRun(line: string,): boolean {
+                return line.startsWith('built, not run on a device: ',);
+              },)
+              .length,).toBe(2,);
+            /**
+             What a build that lacks one ABI's library shows.
+             */
+            const partial = await apkEvidenceOf({
+              checkout: checkout.path,
+              aapt2: 'aapt2',
+              run: standInRun({ entries: ['lib/arm64-v8a/libmusicplayer_native.so',], },),
+            },);
+            expect(partial.found,).toBe(false,);
+            expect(partial.lines,).toContain('libmusicplayer_native.so for x86_64: not in the app APK',);
           },
         },),
         it({
@@ -341,28 +326,17 @@ await describe({
             /**
              A checkout with the app's APK alone, as a build leaves when the device tests do not compile.
              */
-            const root = await checkoutWith({ [ANDROID_APP_APK]: 'app', },);
-            try {
-              /**
-               What that build shows.
-               */
-              const evidence = await apkEvidenceOf({
-                checkout: root,
-                aapt2: 'aapt2',
-                run: standInRun({ entries: [], },),
-              },);
-              expect(evidence.found,).toBe(false,);
-              expect(evidence.lines,).toContain(`not built: ${ANDROID_APP_DEVICE_TEST_APK}`,);
-            }
-            finally {
-              await rm(
-                root,
-                {
-                  recursive: true,
-                  force: true,
-                },
-              );
-            }
+            await using checkout = await checkoutWith({ [ANDROID_APP_APK]: 'app', },);
+            /**
+             What that build shows.
+             */
+            const evidence = await apkEvidenceOf({
+              checkout: checkout.path,
+              aapt2: 'aapt2',
+              run: standInRun({ entries: [], },),
+            },);
+            expect(evidence.found,).toBe(false,);
+            expect(evidence.lines,).toContain(`not built: ${ANDROID_APP_DEVICE_TEST_APK}`,);
           },
         },),
       ],

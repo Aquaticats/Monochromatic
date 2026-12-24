@@ -259,7 +259,10 @@ export async function checkTask({
   /**
    What the run left.
    */
-  const { status, lines, } = await runTask(task.task,);
+  const {
+    status,
+    lines,
+  } = await runTask(task.task,);
   /**
    What shows the work was done.
    */
@@ -281,8 +284,8 @@ export async function checkTask({
     task,
     verdict: passed
       ? 'passed'
-      : ((refused.length > 0) && (!evidence.testsFailed) ? 'download refused' : 'failed'),
-    evidence: status === 0 && (!evidence.found)
+      : (((refused.length > 0) && (!evidence.testsFailed)) ? 'download refused' : 'failed'),
+    evidence: ((status === 0) && (!evidence.found))
       ? [
         ...evidence.lines,
         `the task ended green without showing it did its work`,
@@ -310,8 +313,15 @@ export async function checkTask({
  ```
  */
 export function refusalLineOf(result: AndroidAppResult,): string {
-  return `::error::${result.task.task} did not run: a repository did not serve a download Gradle needs, ${result.refused.join(', ',)}. This is no failing test and says nothing about the app. Record: ${REFUSED_DOWNLOAD_RECORD}. Rerun the failed job.`;
+  return `::error::${result.task
+    .task} did not run: a repository did not serve a download Gradle needs, ${result.refused
+      .join(', ',)}. This is no failing test and says nothing about the app. Record: ${REFUSED_DOWNLOAD_RECORD}. Rerun the failed job.`;
 }
+
+/**
+ How many milliseconds a second holds.
+ */
+const MILLISECONDS_PER_SECOND = 1_000;
 
 /**
  One line per task with its verdict, then what each one showed.
@@ -329,7 +339,9 @@ export function summaryLinesOf(results: readonly AndroidAppResult[],): readonly 
   return results.flatMap(function linesOf(result: AndroidAppResult,): readonly string[] {
     return [
       `${result.verdict
-        .toUpperCase()}: ${result.task.task} (${result.task.title})`,
+        .toUpperCase()}: ${result.task
+          .task} (${result.task
+            .title})`,
       // The class lines of the suite are printed where the task ran; the summary keeps its totals.
       ...result.evidence
         .filter(function isNotAClass(line: string,): boolean {
@@ -406,8 +418,12 @@ export async function checkAndroidApp({
     },);
     say('::endgroup::',);
     for (const line of result.evidence) say(line,);
+    /**
+     How long it took.
+     */
+    const seconds = Math.round((performance.now() - startedAt) / MILLISECONDS_PER_SECOND,);
     say(`${result.verdict
-      .toUpperCase()}: ${task.task} in ${String(Math.round((performance.now() - startedAt) / 1000,),)} s`,);
+      .toUpperCase()}: ${task.task} in ${String(seconds,)} s`,);
     if (result.verdict === 'download refused') say(refusalLineOf(result,),);
     results.push(result,);
   }

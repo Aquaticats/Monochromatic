@@ -88,15 +88,17 @@ const MANIFEST_PATHS = (await runProgram({
 /**
  The dependency graph over them.
  */
-const GRAPH = manifestGraphOf(await Promise.all(MANIFEST_PATHS.map(async function manifestOf(path: string,) {
-  return {
-    path,
-    text: await readFile(
-      `${REPOSITORY_ROOT}${path}`,
-      'utf8',
-    ),
-  };
-},),),);
+const GRAPH = manifestGraphOf(
+  await Promise.all(MANIFEST_PATHS.map(async function manifestOf(path: string,) {
+    return {
+      path,
+      text: await readFile(
+        `${REPOSITORY_ROOT}${path}`,
+        'utf8',
+      ),
+    };
+  },),),
+);
 
 /**
  Whether a change to one path starts the check.

@@ -57,6 +57,20 @@ const ERROR_SEVERITIES: ReadonlySet<string> = new Set([
 //endregion Where the files sit
 
 /**
+ Whether the app's APK holds the native library of one ABI.
+ */
+type AbiLibrary = {
+  /**
+   The ABI.
+   */
+  readonly abi: string;
+  /**
+   Whether the APK holds it.
+   */
+  readonly present: boolean;
+};
+
+/**
  A program run whose output is read.
  */
 export type CapturedRun = (request: {
@@ -66,6 +80,40 @@ export type CapturedRun = (request: {
   readonly status: number;
   readonly stdout: string;
 }>;
+
+/**
+ One field of a parsed JSON value.
+
+ @param value - the value
+
+ @param name - the field's name
+
+ @returns the field, or undefined when the value is no object with that field
+
+ @example
+ ```ts
+ fieldOf({ value: { a: 1 }, name: 'a' }); // 1
+ ```
+ */
+function fieldOf({
+  value,
+  name,
+}: {
+  readonly value: unknown;
+  readonly name: string;
+},): unknown {
+  return ((typeof value) === 'object') && (value !== null)
+    && Object.hasOwn(
+      value,
+      name,
+    )
+    ? Object.getOwnPropertyDescriptor(
+      value,
+      name,
+    )
+      ?.value
+    : undefined;
+}
 
 /**
  The SDK's `aapt2`, in the build tools `chromapm.lock.json` names for this repository.
@@ -94,14 +142,25 @@ export function aapt2PathOf({
   /**
    The packages the lock's SDK row names.
    */
-  const packages = (lock as { readonly tools?: { readonly 'android-sdk'?: { readonly options?: { readonly androidPackages?: unknown; }; }; }; } | null)
-    ?.tools?.['android-sdk']?.options?.androidPackages;
+  const packages = fieldOf({
+    value: fieldOf({
+      value: fieldOf({
+        value: fieldOf({
+          value: lock,
+          name: 'tools',
+        },),
+        name: 'android-sdk',
+      },),
+      name: 'options',
+    },),
+    name: 'androidPackages',
+  },);
   /**
    The build tools among them.
    */
-  const buildTools = (Array.isArray(packages,) ? packages : []).find(function isBuildTools(name: unknown,): boolean {
-    return ((typeof name) === 'string') && (name as string).startsWith(BUILD_TOOLS_LEAD,);
-  },) as string | undefined;
+  const buildTools = (Array.isArray(packages,) ? packages : []).find(function isBuildTools(name: unknown,): name is string {
+    return ((typeof name) === 'string') && name.startsWith(BUILD_TOOLS_LEAD,);
+  },);
   if (buildTools === undefined) {
     throw new Error(`chromapm.lock.json names no ${BUILD_TOOLS_LEAD}<version> package on its android-sdk row, so there is no aapt2 to read an APK with`,);
   }
@@ -130,7 +189,8 @@ async function sizeOf(path: string,): Promise<number> {
   }
   catch (error) {
     // A missing file is an answer here; anything else is not.
-    if ((error instanceof Error) && ('code' in error) && (error.code === 'ENOENT')) return -1;
+    if (Error.isError(error,) && ('code' in error)
+      && (error.code === 'ENOENT')) return -1;
     throw error;
   }
 }
@@ -152,7 +212,9 @@ async function sha256Of(path: string,): Promise<string> {
    The digest the file's pieces go into.
    */
   const hash = createHash('sha256',);
-  for await (const piece of createReadStream(path,)) hash.update(piece as Uint8Array,);
+  for await (const piece of createReadStream(path,)) {
+    if (piece instanceof Uint8Array) hash.update(piece,);
+  }
   return hash.digest('hex',);
 }
 
@@ -210,29 +272,35 @@ export async function lintReportEvidenceOf({ checkout, }: { readonly checkout: s
   ),)) {
     if ((tag.name === 'issue') && (tag.kind !== 'closing')) {
       issue.severity = tag.attributes
-        .get('severity',) ?? '';
+        .get('severity',)
+        ?? '';
       issue.id = tag.attributes
-        .get('id',) ?? '';
+        .get('id',)
+        ?? '';
       issue.message = (tag.attributes
-        .get('message',) ?? '').split(
+        .get('message',)
+        ?? '').split(
         '\n',
         1,
-      )[0] ?? '';
+        )[0] ?? '';
       if (ERROR_SEVERITIES.has(issue.severity,)) count.errors += 1;
       else count.others += 1;
       continue;
     }
-    if ((tag.name !== 'location') || (tag.kind === 'closing') || (!ERROR_SEVERITIES.has(issue.severity,))) continue;
+    if ((tag.name !== 'location') || (tag.kind === 'closing')
+      || (!ERROR_SEVERITIES.has(issue.severity,))) continue;
     /**
      The file the error is in, as the repository names it.
      */
     const file = (tag.attributes
-      .get('file',) ?? '').replace(
+      .get('file',)
+      ?? '').replace(
       `${checkout}/`,
       '',
-    );
+      );
     errors.push(`${file}:${tag.attributes
-      .get('line',) ?? ''}: [${issue.id}] ${issue.message}`,);
+      .get('line',)
+      ?? ''}: [${issue.id}] ${issue.message}`,);
     // One place per error is enough to find it, and an issue may name several.
     issue.severity = '';
   }
@@ -370,7 +438,10 @@ export async function apkEvidenceOf({
     checkout,
     ANDROID_APP_APK,
   ),)) < 0
-    ? { status: 1, stdout: '', }
+    ? {
+      status: 1,
+      stdout: '',
+    }
     : await run({
       file: 'unzip',
       args: [
@@ -389,7 +460,7 @@ export async function apkEvidenceOf({
   /**
    Whether the native library of each ABI is among them.
    */
-  const libraries = ANDROID_APP_ABIS.map(function libraryOf(abi: string,) {
+  const libraries = ANDROID_APP_ABIS.map(function libraryOf(abi: string,): AbiLibrary {
     return {
       abi,
       present: entries.has(`lib/${abi}/${NATIVE_LIBRARY}`,),
@@ -398,16 +469,16 @@ export async function apkEvidenceOf({
   return {
     found: identities.every(function isFound({ found, },): boolean {
       return found;
-    },) && libraries.every(function isPresent({ present, },): boolean {
-      return present;
+    },) && libraries.every(function isPresent(library: AbiLibrary,): boolean {
+      return library.present;
     },),
     testsFailed: false,
     lines: [
       ...identities.map(function lineOf({ line, },): string {
         return line;
       },),
-      ...libraries.map(function lineOf({ abi, present, },): string {
-        return `${NATIVE_LIBRARY} for ${abi}: ${present ? 'in the app APK' : 'not in the app APK'}`;
+      ...libraries.map(function lineOf(library: AbiLibrary,): string {
+        return `${NATIVE_LIBRARY} for ${library.abi}: ${library.present ? 'in the app APK' : 'not in the app APK'}`;
       },),
     ],
   };

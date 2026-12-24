@@ -9,6 +9,8 @@
  @module
  */
 
+import { posix, } from 'node:path';
+
 import { SelectionError, } from './ci-push-checks-error.ts';
 import {
   folderOfPath,
@@ -408,12 +410,7 @@ function readManifestsOf(manifestFiles: readonly ManifestFile[],): readonly Read
     if (!folder.present) continue;
     read.push({
       from: folder.value,
-      directory: manifest.path
-        .slice(
-          0,
-          manifest.path
-            .lastIndexOf(PATH_SEPARATOR,),
-        ),
+      directory: posix.dirname(manifest.path,),
       cargo: !manifest.path
         .endsWith('/package.json',),
       text: manifest.text,

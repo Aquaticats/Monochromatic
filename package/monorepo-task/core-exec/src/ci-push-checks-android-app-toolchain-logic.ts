@@ -6,6 +6,9 @@
  that holds only these tools, beside a copy of the committed lock: chromapm rewrites the lock from that plan offline,
  keeping every locked version and digest, and installs from the result. Nothing here chooses a version or a download.
 
+ On a runner `CI` is set, and there chromapm takes `--lockfile-only` as a check of the lock, which ended the first run of
+ this job (run 51679275438), so the rewrite says `--no-frozen-lockfile`.
+
  @module
  */
 
@@ -66,6 +69,22 @@ const ENVIRONMENT_FILE = join(
 //endregion What the checks need
 
 /**
+ A parsed JSON value as an object with named fields, or an empty one when it is none.
+
+ @param value - the value
+
+ @returns its fields
+
+ @example
+ ```ts
+ recordOf(1); // {}
+ ```
+ */
+function recordOf(value: unknown,): Readonly<Record<string, unknown>> {
+  return ((typeof value) === 'object') && (value !== null) ? Object.fromEntries(Object.entries(value,),) : {};
+}
+
+/**
  The repository's plan with only some of its tools.
 
  @param planText - `chromapm.plan.jsonc` as the repository holds it
@@ -91,11 +110,13 @@ export function planOfTools({
   /**
    The whole plan.
    */
-  const plan = JSON.parse(stripJsonComments(planText,),) as { readonly tools?: Readonly<Record<string, unknown>>; };
+  const plan = recordOf(
+    JSON.parse(stripJsonComments(planText,),),
+  );
   /**
    Its tools.
    */
-  const all = plan.tools ?? {};
+  const all = recordOf(plan.tools,);
   /**
    The wanted ids the plan lacks.
    */
@@ -203,6 +224,8 @@ export async function installAndroidAppToolchain({
       'install',
       '--lockfile-only',
       '--offline',
+      // Without it chromapm only checks the lock on a runner, and refuses the narrowed plan.
+      '--no-frozen-lockfile',
     ],
     cwd: work,
     capture: false,
@@ -216,20 +239,42 @@ export async function installAndroidAppToolchain({
     capture: false,
   },);
   /**
-   The environment the install declared.
+   What the install declared.
    */
-  const environment = JSON.parse(await readFile(
-    join(
-      work,
-      ENVIRONMENT_FILE,
-    ),
-    'utf8',
-  ),) as Readonly<Record<string, string>>;
+  const declared = recordOf(
+    JSON.parse(await readFile(
+      join(
+        work,
+        ENVIRONMENT_FILE,
+      ),
+      'utf8',
+    ),),
+  );
+  /**
+   The declared names that carry a value.
+   */
+  const environment: Readonly<Record<string, string>> = Object.fromEntries(Object.keys(declared,)
+    .flatMap(function entryOf(name: string,): readonly (readonly [
+      string,
+      string
+    ])[] {
+      /**
+       The value declared under the name.
+       */
+      const value = declared[name];
+      return (((typeof value) === 'string') && (value !== '')) ? [[
+        name,
+        value,
+      ],] : [];
+    },),);
   /**
    The names the later steps need and the install did not declare.
    */
   const absent = REQUIRED_NAMES.filter(function isAbsent(name: string,): boolean {
-    return ((typeof environment[name]) !== 'string') || (environment[name] === '');
+    return !Object.hasOwn(
+      environment,
+      name,
+    );
   },);
   if (absent.length > 0) {
     throw new Error(`chromapm install declared no ${absent.join(', ',)} in ${ENVIRONMENT_FILE}, so Gradle and cargo-ndk would use the runner image's own tools instead of the locked ones`,);

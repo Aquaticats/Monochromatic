@@ -140,7 +140,11 @@ export function refusedDownloadsOf(lines: readonly string[],): readonly string[]
       );
     }
   }
-  return [...downloads,].map(function lineOf([name, status,],): string {
+  return [...downloads.keys(),].map(function lineOf(name: string,): string {
+    /**
+     The status the repository answered for this download, when the output named one.
+     */
+    const status = downloads.get(name,) ?? '';
     return status === '' ? name : `${name} (${status})`;
   },);
 }

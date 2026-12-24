@@ -37,6 +37,20 @@ const DETEKT_TASK_LINE = '> Task :detektCheck';
 //endregion The words each tool prints
 
 /**
+ Whether one ABI's build finished.
+ */
+type AbiBuild = {
+  /**
+   The ABI.
+   */
+  readonly abi: string;
+  /**
+   Whether Cargo finished its build.
+   */
+  readonly done: boolean;
+};
+
+/**
  What one task left to show that it did its work.
  */
 export type AndroidAppEvidence = {
@@ -186,7 +200,7 @@ export function clippyEvidenceOf(lines: readonly string[],): AndroidAppEvidence 
   /**
    Whether each ABI's build reached Cargo's finishing line before the next ABI started.
    */
-  const finished = ANDROID_APP_ABIS.map(function finishedOf(abi: string,) {
+  const finished = ANDROID_APP_ABIS.map(function finishedOf(abi: string,): AbiBuild {
     /**
      Where this ABI's build starts.
      */
@@ -206,12 +220,12 @@ export function clippyEvidenceOf(lines: readonly string[],): AndroidAppEvidence 
     };
   },);
   return {
-    found: finished.every(function isDone({ done, },): boolean {
-      return done;
+    found: finished.every(function isDone(build: AbiBuild,): boolean {
+      return build.done;
     },),
     testsFailed: false,
-    lines: finished.map(function lineOf({ abi, done, },): string {
-      return `Clippy ${abi}: ${done ? 'finished' : 'did not finish'}`;
+    lines: finished.map(function lineOf(build: AbiBuild,): string {
+      return `Clippy ${build.abi}: ${build.done ? 'finished' : 'did not finish'}`;
     },),
   };
 }

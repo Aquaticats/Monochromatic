@@ -29,6 +29,7 @@ import {
   checkAndroidApp,
   summaryLinesOf,
   watchedRun,
+  type WatchedRun,
 } from './ci-push-checks-android-app-run.ts';
 import {
   appendToRunnerFile,
@@ -52,11 +53,35 @@ const VERSION_PROGRAMS: readonly {
   readonly file: string;
   readonly args: readonly string[];
 }[] = [
-  { file: 'git', args: ['rev-parse', 'HEAD',], },
-  { file: 'java', args: ['--version',], },
-  { file: 'rustc', args: ['--version',], },
-  { file: 'cargo', args: ['ndk', '--version',], },
-  { file: 'cargo', args: ['nextest', '--version',], },
+  {
+    file: 'git',
+    args: [
+      'rev-parse',
+      'HEAD',
+    ],
+  },
+  {
+    file: 'java',
+    args: ['--version',],
+  },
+  {
+    file: 'rustc',
+    args: ['--version',],
+  },
+  {
+    file: 'cargo',
+    args: [
+      'ndk',
+      '--version',
+    ],
+  },
+  {
+    file: 'cargo',
+    args: [
+      'nextest',
+      '--version',
+    ],
+  },
 ];
 
 /**
@@ -88,12 +113,15 @@ async function sayInputs({
   readonly run: CapturedRun;
 },): Promise<void> {
   for (const program of VERSION_PROGRAMS) {
+    /**
+     What the program printed about itself.
+     */
     // oxlint-disable-next-line eslint/no-await-in-loop -- the lines read in one order.
     const { stdout, } = await run(program,);
     say(`${program.file} ${program.args
       .join(' ',)}: ${stdout.trim()
-      .split('\n',)
-      .join('; ',)}`,);
+        .split('\n',)
+        .join('; ',)}`,);
   }
   for (const folder of SDK_FOLDERS) {
     // oxlint-disable-next-line eslint/no-await-in-loop -- the lines read in one order.
@@ -102,6 +130,59 @@ async function sayInputs({
       folder,
     ),)).join(', ',)}`,);
   }
+}
+
+/**
+ Runs a program in the repository and reads its standard output.
+
+ @param file - the program
+
+ @param args - its arguments
+
+ @returns its status and standard output
+
+ @example
+ ```ts
+ await capture({ file: 'git', args: ['rev-parse', 'HEAD'] });
+ ```
+ */
+async function capture({
+  file,
+  args,
+}: {
+  readonly file: string;
+  readonly args: readonly string[];
+},): Promise<{
+  readonly status: number;
+  readonly stdout: string;
+}> {
+  return await runProgram({
+    file,
+    args,
+    cwd: process.cwd(),
+    captureStdout: true,
+  },);
+}
+
+/**
+ Runs one task through Pants, showing what it prints.
+
+ @param task - the task
+
+ @returns its exit status and lines
+
+ @example
+ ```ts
+ await runTaskThroughPants('//package/music-player/android-app:test:unit');
+ ```
+ */
+async function runTaskThroughPants(task: string,): Promise<WatchedRun> {
+  return await watchedRun({
+    file: PANTS_PROGRAM,
+    args: pantsTaskInvocationOf({ words: [task,], },)
+      .args,
+    cwd: process.cwd(),
+  },);
 }
 
 await runStep(async function androidAppChecks(): Promise<void> {
@@ -116,14 +197,7 @@ await runStep(async function androidAppChecks(): Promise<void> {
   /**
    Runs a program and reads its standard output.
    */
-  const run: CapturedRun = async function capture({ file, args, },) {
-    return await runProgram({
-      file,
-      args,
-      cwd: checkout,
-      captureStdout: true,
-    },);
-  };
+  const run: CapturedRun = capture;
   await sayInputs({
     androidHome,
     run,
@@ -138,14 +212,7 @@ await runStep(async function androidAppChecks(): Promise<void> {
       androidHome,
     },),
     run,
-    async runTask(task: string,) {
-      return await watchedRun({
-        file: PANTS_PROGRAM,
-        args: pantsTaskInvocationOf({ words: [task,], },)
-          .args,
-        cwd: checkout,
-      },);
-    },
+    runTask: runTaskThroughPants,
     say,
   },);
   /**
@@ -172,7 +239,10 @@ await runStep(async function androidAppChecks(): Promise<void> {
     return verdict !== 'passed';
   },);
   if (red.length > 0) {
-    sayOnStandardError(`::error::${String(red.length,)} of the Android app's ${String(results.length,)} checks did not pass: ${red.map(function nameOf({ task, verdict, },): string {
+    sayOnStandardError(`::error::${String(red.length,)} of the Android app's ${String(results.length,)} checks did not pass: ${red.map(function nameOf({
+      task,
+      verdict,
+    },): string {
       return `${task.task} (${verdict})`;
     },)
       .join(', ',)}`,);

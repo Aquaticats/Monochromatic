@@ -72,7 +72,7 @@ export type AndroidAppTask = {
   /**
    What the finished task left to show it did its work.
    */
-  readonly evidenceOf: (source: AndroidAppEvidenceSource,) => Promise<AndroidAppEvidence>;
+  readonly evidenceOf: (source: AndroidAppEvidenceSource,) => AndroidAppEvidence | Promise<AndroidAppEvidence>;
 };
 
 /**
@@ -88,7 +88,7 @@ export const ANDROID_APP_TASKS: readonly AndroidAppTask[] = [
     task: `${PACKAGE}:test:native`,
     title: 'Rust tests of the native library, on the host',
     clears: [],
-    async evidenceOf({ lines, },) {
+    evidenceOf({ lines, },): AndroidAppEvidence {
       return nativeTestEvidenceOf(lines,);
     },
   },
@@ -96,7 +96,7 @@ export const ANDROID_APP_TASKS: readonly AndroidAppTask[] = [
     task: `${PACKAGE}:lint:clippy`,
     title: 'Clippy of the native library, both ABIs',
     clears: [],
-    async evidenceOf({ lines, },) {
+    evidenceOf({ lines, },): AndroidAppEvidence {
       return clippyEvidenceOf(lines,);
     },
   },
@@ -104,7 +104,7 @@ export const ANDROID_APP_TASKS: readonly AndroidAppTask[] = [
     task: `${PACKAGE}:test:unit:app`,
     title: 'the app\'s own unit tests, all of them',
     clears: [ANDROID_APP_JUNIT_FOLDER,],
-    async evidenceOf({ checkout, },) {
+    async evidenceOf({ checkout, },): Promise<AndroidAppEvidence> {
       return suiteEvidenceOf({
         suites: await junitSuitesIn(join(
           checkout,
@@ -121,7 +121,7 @@ export const ANDROID_APP_TASKS: readonly AndroidAppTask[] = [
     task: `${PACKAGE}:test:unit`,
     title: 'TypeScript tests of the device test runner',
     clears: [],
-    async evidenceOf({ lines, },) {
+    evidenceOf({ lines, },): AndroidAppEvidence {
       return typeScriptTestEvidenceOf(lines,);
     },
   },
@@ -129,7 +129,7 @@ export const ANDROID_APP_TASKS: readonly AndroidAppTask[] = [
     task: `${PACKAGE}:lint:detekt`,
     title: 'detekt',
     clears: [],
-    async evidenceOf({ lines, },) {
+    evidenceOf({ lines, },): AndroidAppEvidence {
       return detektEvidenceOf(lines,);
     },
   },
@@ -137,7 +137,7 @@ export const ANDROID_APP_TASKS: readonly AndroidAppTask[] = [
     task: `${PACKAGE}:lint:android`,
     title: 'Android Lint',
     clears: [ANDROID_APP_LINT_REPORT,],
-    async evidenceOf({ checkout, },) {
+    async evidenceOf({ checkout, },): Promise<AndroidAppEvidence> {
       return await lintReportEvidenceOf({ checkout, },);
     },
   },
@@ -152,7 +152,7 @@ export const ANDROID_APP_TASKS: readonly AndroidAppTask[] = [
       checkout,
       aapt2,
       run,
-    },) {
+    },): Promise<AndroidAppEvidence> {
       return await apkEvidenceOf({
         checkout,
         aapt2,

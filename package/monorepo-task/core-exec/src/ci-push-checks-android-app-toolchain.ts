@@ -44,7 +44,10 @@ await runStep(async function androidAppToolchain(): Promise<void> {
       /**
        How chromapm ended, with its output when it was asked for.
        */
-      const { status, stdout, } = await runProgram({
+      const {
+        status,
+        stdout,
+      } = await runProgram({
         file: 'chromapm',
         args,
         cwd,
@@ -54,17 +57,23 @@ await runStep(async function androidAppToolchain(): Promise<void> {
       return stdout;
     },
   },);
+  /**
+   One `NAME=value` line per declared name, which is what `GITHUB_ENV` takes.
+   */
+  const lines = Object.keys(toolchain.environment,)
+    .map(function lineOf(name: string,): string {
+      return `${name}=${toolchain.environment[name] ?? ''}`;
+    },);
   await appendToRunnerFile({
     variable: 'GITHUB_ENV',
-    text: Object.entries(toolchain.environment,)
-      .map(function lineOf([name, value,],): string {
-        return `${name}=${value}\n`;
-      },)
+    text: lines.map(function ended(line: string,): string {
+      return `${line}\n`;
+    },)
       .join('',),
   },);
   await appendToRunnerFile({
     variable: 'GITHUB_PATH',
     text: `${toolchain.binFolder}\n`,
   },);
-  for (const [name, value,] of Object.entries(toolchain.environment,)) say(`${name}=${value}`,);
+  for (const line of lines) say(line,);
 },);

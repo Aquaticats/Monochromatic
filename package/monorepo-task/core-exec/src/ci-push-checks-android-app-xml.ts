@@ -36,20 +36,44 @@ const SPANS_WITHOUT_TAGS: readonly {
   readonly opening: string;
   readonly closing: string;
 }[] = [
-  { opening: '<![CDATA[', closing: ']]>', },
-  { opening: '<!--', closing: '-->', },
-  { opening: '<?', closing: '?>', },
+  {
+    opening: '<![CDATA[',
+    closing: ']]>',
+  },
+  {
+    opening: '<!--',
+    closing: '-->',
+  },
+  {
+    opening: '<?',
+    closing: '?>',
+  },
 ];
 
 /**
  The characters XML's five named entities stand for.
  */
 const NAMED_ENTITIES: ReadonlyMap<string, string> = new Map([
-  ['amp', '&',],
-  ['apos', '\'',],
-  ['gt', '>',],
-  ['lt', '<',],
-  ['quot', '"',],
+  [
+    'amp',
+    '&',
+  ],
+  [
+    'apos',
+    '\'',
+  ],
+  [
+    'gt',
+    '>',
+  ],
+  [
+    'lt',
+    '<',
+  ],
+  [
+    'quot',
+    '"',
+  ],
 ],);
 
 /**
@@ -380,12 +404,16 @@ export function xmlTagsOf(text: string,): readonly XmlTag[] {
      */
     const closeAt = text.indexOf(
       span.closing,
-      scan.at + span.opening.length,
+      scan.at
+        + span.opening
+          .length,
     );
     if (closeAt === (-1)) throw new Error(`cannot read the XML report: a stretch that starts with ${span.opening} does not end`,);
     scan.at = text.indexOf(
       '<',
-      closeAt + span.closing.length,
+      closeAt
+        + span.closing
+          .length,
     );
   }
   return tags;

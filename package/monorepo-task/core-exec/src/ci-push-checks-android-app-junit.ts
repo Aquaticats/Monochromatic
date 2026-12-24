@@ -167,25 +167,30 @@ export function junitSuiteOf(xml: string,): JunitSuite {
   for (const tag of tags) {
     if (tag.name === 'testcase') {
       inside.className = tag.kind === 'closing' ? '' : tag.attributes
-        .get('classname',) ?? '';
+        .get('classname',)
+        ?? '';
       inside.testName = tag.kind === 'closing' ? '' : tag.attributes
-        .get('name',) ?? '';
+        .get('name',)
+        ?? '';
       continue;
     }
-    if (((tag.name !== 'failure') && (tag.name !== 'error')) || (tag.kind === 'closing') || (inside.testName === '')) continue;
+    if (((tag.name !== 'failure') && (tag.name !== 'error')) || (tag.kind === 'closing')
+      || (inside.testName === '')) continue;
     failed.push({
       className: inside.className,
       testName: inside.testName,
       message: (tag.attributes
-        .get('message',) ?? '').split(
+        .get('message',)
+        ?? '').split(
         '\n',
         1,
-      )[0] ?? '',
+        )[0] ?? '',
     },);
   }
   return {
     name: suite.attributes
-      .get('name',) ?? '',
+      .get('name',)
+      ?? '',
     tests: countOf({
       attributes: suite.attributes,
       name: 'tests',
@@ -237,7 +242,8 @@ async function filesUnder(folder: string,): Promise<readonly string[]> {
   }
   catch (error) {
     // A folder that is not there holds no file, which the caller reports as a suite that found nothing.
-    if ((error instanceof Error) && ('code' in error) && (error.code === 'ENOENT')) return [];
+    if (Error.isError(error,) && ('code' in error)
+      && (error.code === 'ENOENT')) return [];
     throw error;
   }
 }
@@ -397,7 +403,8 @@ export function suiteEvidenceOf({
   /**
    Whether the whole suite ran.
    */
-  const found = (tests > 0) && (testFiles.length > 0) && (!short);
+  const found = (tests > 0) && (testFiles.length > 0)
+    && (!short);
   return {
     found,
     testsFailed: failed.length > 0,

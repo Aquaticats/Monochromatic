@@ -15,12 +15,11 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
   mkdir,
-  mkdtemp,
-  rm,
   writeFile,
 } from 'node:fs/promises';
-import { tmpdir, } from 'node:os';
 import { join, } from 'node:path';
+
+import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
   decodedXmlText,
@@ -30,7 +29,7 @@ import {
   testFilesIn,
   xmlTagsOf,
   type JunitSuite,
-} from '../dist/final/node/ci-push-checks-testing.mjs';
+} from '../dist/final/node/ci-push-checks-android-app-testing.mjs';
 
 /**
  The captured report: two failures, one ignored test, and a test that printed text shaped like tags.
@@ -262,104 +261,98 @@ await describe({
           name: 'reads every report of a results folder, and counts as test files those named *Test.kt that hold a test',
           fn: async () => {
             /**
-             A disposable checkout.
+             A disposable checkout, removed when the case ends.
              */
-            const root = await mkdtemp(join(
-              tmpdir(),
-              'android-app-junit-',
-            ),);
-            try {
-              await mkdir(
+            await using directory = await usingTempDirectory({ prefix: 'android-app-junit-', },);
+            /**
+             Gradle's results folder, which holds binary results beside its reports.
+             */
+            const results = join(
+              directory.path,
+              'results',
+            );
+            /**
+             The folder of test sources.
+             */
+            const sources = join(
+              directory.path,
+              'sources',
+            );
+            await mkdir(
+              join(
+                results,
+                'binary',
+              ),
+              { recursive: true, },
+            );
+            await mkdir(
+              join(
+                sources,
+                'a',
+              ),
+              { recursive: true, },
+            );
+            await Promise.all([
+              writeFile(
                 join(
-                  root,
-                  'results',
-                  'binary',
-                ),
-                { recursive: true, },
-              );
-              await mkdir(
-                join(
-                  root,
-                  'sources',
-                  'a',
-                ),
-                { recursive: true, },
-              );
-              await writeFile(
-                join(
-                  root,
-                  'results',
+                  results,
                   'TEST-example.FixtureTest.xml',
                 ),
                 CAPTURED_REPORT,
-              );
-              await writeFile(
+              ),
+              writeFile(
                 join(
-                  root,
-                  'results',
+                  results,
                   'binary',
                   'results.bin',
                 ),
                 'not a report',
-              );
-              await writeFile(
+              ),
+              writeFile(
                 join(
-                  root,
-                  'sources',
+                  sources,
                   'a',
                   'HasTest.kt',
                 ),
                 'class HasTest { @Test fun a() {} }',
-              );
-              await writeFile(
+              ),
+              writeFile(
                 join(
-                  root,
-                  'sources',
+                  sources,
                   'a',
                   'OnlyHelpersTest.kt',
                 ),
                 'fun helper() {}',
-              );
-              await writeFile(
+              ),
+              writeFile(
                 join(
-                  root,
-                  'sources',
+                  sources,
                   'a',
                   'WiringFixtures.kt',
                 ),
                 '// @Test is mentioned here',
-              );
-              expect((await junitSuitesIn(join(
-                root,
-                'results',
-              ),)).map(function nameOf(suite,): string {
-                return suite.name;
-              },),).toStrictEqual(['example.FixtureTest',],);
-              expect(await testFilesIn(join(
-                root,
-                'sources',
-              ),),).toStrictEqual([join(
-                'a',
-                'HasTest.kt',
-              ),],);
-              expect(await junitSuitesIn(join(
-                root,
-                'no-such-folder',
-              ),),).toStrictEqual([],);
-              expect(await testFilesIn(join(
-                root,
-                'no-such-folder',
-              ),),).toStrictEqual([],);
-            }
-            finally {
-              await rm(
-                root,
-                {
-                  recursive: true,
-                  force: true,
-                },
-              );
-            }
+              ),
+            ],);
+            /**
+             The reports read.
+             */
+            const suites = await junitSuitesIn(results,);
+            expect(suites.map(function nameOf(suite,): string {
+              return suite.name;
+            },),).toStrictEqual(['example.FixtureTest',],);
+            expect(await testFilesIn(sources,),).toStrictEqual([join(
+              'a',
+              'HasTest.kt',
+            ),],);
+            /**
+             A folder that is not there.
+             */
+            const absent = join(
+              directory.path,
+              'no-such-folder',
+            );
+            expect(await junitSuitesIn(absent,),).toStrictEqual([],);
+            expect(await testFilesIn(absent,),).toStrictEqual([],);
           },
         },),
       ],

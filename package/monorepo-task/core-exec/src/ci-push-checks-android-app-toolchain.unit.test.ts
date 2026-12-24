@@ -16,20 +16,19 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
   mkdir,
-  mkdtemp,
   readFile,
-  rm,
   writeFile,
 } from 'node:fs/promises';
-import { tmpdir, } from 'node:os';
 import { join, } from 'node:path';
 import { fileURLToPath, } from 'node:url';
+
+import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
   ANDROID_APP_TOOLS,
   installAndroidAppToolchain,
   planOfTools,
-} from '../dist/final/node/ci-push-checks-testing.mjs';
+} from '../dist/final/node/ci-push-checks-android-app-testing.mjs';
 
 /**
  The repository's own plan, which the narrowed one is made from.
@@ -59,103 +58,99 @@ type Call = {
  */
 async function installWith({ environment, }: { readonly environment: Readonly<Record<string, string>>; },) {
   /**
-   A disposable folder for the checkout and the work folder.
+   A disposable folder for the checkout and the work folder, removed when this returns.
    */
-  const root = await mkdtemp(join(
-    tmpdir(),
-    'android-app-toolchain-',
-  ),);
+  await using directory = await usingTempDirectory({ prefix: 'android-app-toolchain-', },);
   /**
    The calls, in order.
    */
   const calls: Call[] = [];
-  try {
-    /**
-     The checkout, with the repository's plan and a stand-in lock that the install only copies.
-     */
-    const checkout = join(
-      root,
-      'checkout',
-    );
-    /**
-     The folder the narrowed plan goes into.
-     */
-    const work = join(
-      root,
-      'work',
-    );
-    await mkdir(checkout,);
-    await writeFile(
+  /**
+   The checkout, with the repository's plan and a stand-in lock that the install only copies.
+   */
+  const checkout = join(
+    directory.path,
+    'checkout',
+  );
+  /**
+   The folder the narrowed plan goes into.
+   */
+  const work = join(
+    directory.path,
+    'work',
+  );
+  await mkdir(checkout,);
+  /**
+   The repository's plan, which the stand-in checkout holds.
+   */
+  const planText = await readFile(
+    REPOSITORY_PLAN,
+    'utf8',
+  );
+  await Promise.all([
+    writeFile(
       join(
         checkout,
         'chromapm.plan.jsonc',
       ),
-      await readFile(
-        REPOSITORY_PLAN,
-        'utf8',
-      ),
-    );
-    await writeFile(
+      planText,
+    ),
+    writeFile(
       join(
         checkout,
         'chromapm.lock.json',
       ),
       'the committed lock',
-    );
-    /**
-     What the install left.
-     */
-    const toolchain = await installAndroidAppToolchain({
-      checkout,
-      work,
-      async chromapm(call: Call,) {
-        calls.push(call,);
-        if (call.args.includes('--frozen-lockfile',)) {
-          await mkdir(join(
-            call.cwd,
-            '.cache',
-          ),);
-          await writeFile(
-            join(
-              call.cwd,
-              '.cache',
-              'chromapm.env.json',
-            ),
-            JSON.stringify(environment,),
-          );
-        }
-        return call.args[0] === 'bin' ? '/work/.cache/chromapm-bin\n' : '';
-      },
-    },);
-    return {
-      calls,
-      toolchain,
-      work,
-      plan: await readFile(
-        join(
-          work,
-          'chromapm.plan.jsonc',
-        ),
-        'utf8',
+    ),
+  ],);
+  /**
+   What the install left.
+   */
+  const toolchain = await installAndroidAppToolchain({
+    checkout,
+    work,
+    async chromapm(call: Call,) {
+      calls.push(call,);
+      if (call.args
+        .includes('--frozen-lockfile',)) {
+        /**
+         Where `chromapm install` writes what its tools declare.
+         */
+        const cache = join(
+          call.cwd,
+          '.cache',
+        );
+        await mkdir(cache,);
+        await writeFile(
+          join(
+            cache,
+            'chromapm.env.json',
+          ),
+          JSON.stringify(environment,),
+        );
+      }
+      return call.args[0] === 'bin' ? '/work/.cache/chromapm-bin\n' : '';
+    },
+  },);
+  return {
+    calls,
+    toolchain,
+    work,
+    plan: await readFile(
+      join(
+        work,
+        'chromapm.plan.jsonc',
       ),
-      lock: await readFile(
-        join(
-          work,
-          'chromapm.lock.json',
-        ),
-        'utf8',
+      'utf8',
+    ),
+    lock: await readFile(
+      join(
+        work,
+        'chromapm.lock.json',
       ),
-    };
-  }
-  finally {
-    await rm(
-      root,
-      {
-        recursive: true,
-        force: true,
-      },
-    );
-  }
+      'utf8',
+    ),
+  };
 }
 
 await describe({
@@ -219,10 +214,10 @@ await describe({
               .map(function argumentsOf({ args, },): string {
                 return args.join(' ',);
               },),).toStrictEqual([
-              'install --lockfile-only --offline',
-              'install --frozen-lockfile',
-              'bin',
-            ],);
+                'install --lockfile-only --offline --no-frozen-lockfile',
+                'install --frozen-lockfile',
+                'bin',
+              ],);
             expect(left.calls
               .every(function ranThere({ cwd, },): boolean {
                 return cwd === left.work;
@@ -232,7 +227,8 @@ await describe({
             expect(left.toolchain
               .binFolder,).toBe('/work/.cache/chromapm-bin',);
             expect(left.toolchain
-              .environment['JAVA_HOME'],).toBe('/store/java',);
+              .environment
+              .JAVA_HOME,).toBe('/store/java',);
           },
         },),
         it({

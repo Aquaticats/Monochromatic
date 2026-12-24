@@ -15,12 +15,8 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import {
-  mkdtemp,
-  rm,
-} from 'node:fs/promises';
-import { tmpdir, } from 'node:os';
-import { join, } from 'node:path';
+
+import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
   ANDROID_APP_TASKS,
@@ -36,7 +32,7 @@ import {
   type AndroidAppTask,
   type CapturedRun,
   type WatchedRun,
-} from '../dist/final/node/ci-push-checks-testing.mjs';
+} from '../dist/final/node/ci-push-checks-android-app-testing.mjs';
 
 /**
  What Gradle printed when Maven Central refused a download.
@@ -61,13 +57,20 @@ const KOTLIN_ERROR = "e: file:///checkout/app/src/androidTest/kotlin/PeakSweepWo
 
 /**
  A program run that no case here reaches.
+
+ @returns a failed run with no output
+
+ @example
+ ```ts
+ await noRun({ file: 'git', args: [] });
+ ```
  */
-const NO_RUN: CapturedRun = async function answerNothing() {
+async function noRun(): Promise<Awaited<ReturnType<CapturedRun>>> {
   return {
     status: 1,
     stdout: '',
   };
-};
+}
 
 /**
  A task whose evidence is given rather than read.
@@ -138,9 +141,9 @@ async function resultOf({
       found,
       testsFailed,
     },),
-    checkout: tmpdir(),
+    checkout: '/no-such-checkout',
     aapt2: 'aapt2',
-    run: NO_RUN,
+    run: noRun,
     async runTask(): Promise<WatchedRun> {
       return {
         status,
@@ -263,51 +266,37 @@ await describe({
             /**
              An empty checkout, in which no task finds its evidence.
              */
-            const root = await mkdtemp(join(
-              tmpdir(),
-              'android-app-run-',
-            ),);
-            try {
-              /**
-               The tasks the run was asked for.
-               */
-              const asked: string[] = [];
-              /**
-               Every task's result.
-               */
-              const results = await checkAndroidApp({
-                checkout: root,
-                aapt2: 'aapt2',
-                run: NO_RUN,
-                async runTask(task: string,): Promise<WatchedRun> {
-                  asked.push(task,);
-                  return {
-                    status: 1,
-                    lines: [],
-                  };
-                },
-                say() {
-                  // The case reads the results, not the printed lines.
-                },
-              },);
-              expect(asked,).toStrictEqual(ANDROID_APP_TASKS.map(function taskOf({ task, },): string {
-                return task;
-              },),);
-              expect(results.map(function verdictOf({ verdict, },): string {
-                return verdict;
-              },),).toStrictEqual(ANDROID_APP_TASKS.map(function failed(): string {
-                return 'failed';
-              },),);
-            }
-            finally {
-              await rm(
-                root,
-                {
-                  recursive: true,
-                  force: true,
-                },
-              );
-            }
+            await using checkout = await usingTempDirectory({ prefix: 'android-app-run-', },);
+            /**
+             The tasks the run was asked for.
+             */
+            const asked: string[] = [];
+            /**
+             Every task's result.
+             */
+            const results = await checkAndroidApp({
+              checkout: checkout.path,
+              aapt2: 'aapt2',
+              run: noRun,
+              async runTask(task: string,): Promise<WatchedRun> {
+                asked.push(task,);
+                return {
+                  status: 1,
+                  lines: [],
+                };
+              },
+              say() {
+                // The case reads the results, not the printed lines.
+              },
+            },);
+            expect(asked,).toStrictEqual(ANDROID_APP_TASKS.map(function taskOf({ task, },): string {
+              return task;
+            },),);
+            expect(results.map(function verdictOf({ verdict, },): string {
+              return verdict;
+            },),).toStrictEqual(ANDROID_APP_TASKS.map(function failed(): string {
+              return 'failed';
+            },),);
           },
         },),
       ],
@@ -325,9 +314,9 @@ await describe({
               file: process.execPath,
               args: [
                 '-e',
-                "process.stdout.write('one '); setTimeout(() => { process.stdout.write('line\\n'); process.stderr.write('other\\n'); process.exitCode = 3; }, 20);",
+                String.raw`process.stdout.write('one '); setTimeout(() => { process.stdout.write('line\n'); process.stderr.write('other\n'); process.exitCode = 3; }, 20);`,
               ],
-              cwd: tmpdir(),
+              cwd: import.meta.dirname,
             },);
             expect(left.status,).toBe(3,);
             expect(left.lines
