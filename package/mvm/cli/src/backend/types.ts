@@ -10,6 +10,7 @@
  */
 
 import type { DevToolsSystem, } from '../dev-tools-recipe-systems.ts';
+import type { GcloudMachineType, } from './gcloud/types.ts';
 import type { ExecResult, } from '../exec.ts';
 import type { VmInfo, } from '../list.ts';
 import type { NetworkMode, } from '../network-mode.ts';
@@ -317,6 +318,11 @@ export type Backend = {
      chose a priced offer, or omitted to try every priced option.
      */
     readonly provisioningModel?: 'SPOT' | 'STANDARD';
+    /**
+     The machine types of the Google Cloud zone in `location`, as the virtual
+     provider's offers read them, so the Google Cloud create does not ask again.
+     */
+    readonly gcloudZoneTypes?: readonly GcloudMachineType[];
     /**
      Least memory the machine may have, in gibibytes. Absent when the caller
      asked for none, in which case the backend does exactly what it did before

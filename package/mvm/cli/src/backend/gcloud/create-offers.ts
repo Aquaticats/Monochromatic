@@ -30,9 +30,10 @@ import {
   type GcloudCreatePlan,
   type GcloudProvisioningModel,
 } from './create-size.ts';
-import { resolveGcloudProject, } from './runner.ts';
 import type { GcloudMachineType, } from './types.ts';
-import { resolveGcloudZones, } from './zones.ts';
+import { resolveGcloudProjectAndZones, } from './zones.ts';
+import { gcloudTypesByZone, } from './create-attempt-builders.ts';
+import { listGcloudMachineTypes, } from './machine-presence.ts';
 
 //region Types
 
@@ -81,6 +82,11 @@ export type GcloudPricedOffer = {
    Why a stale or unavailable list fell back, when it did.
    */
   readonly priceReason?: string;
+  /**
+   Machine types the offer's zone answered when the offers were read, handed to
+   the create so it does not ask again; absent from an offer built by hand.
+   */
+  readonly zoneTypes?: readonly GcloudMachineType[];
 };
 
 //endregion Types
@@ -138,12 +144,29 @@ function offerOfOption({ option, }: { readonly option: GcloudCreateOption; },): 
  */
 export function gcloudPricedOffersFromPlan({
   plan,
+  types,
 }: {
   readonly plan: GcloudCreatePlan;
+  readonly types?: readonly GcloudMachineType[];
 },): readonly GcloudPricedOffer[] {
+  /**
+   The types grouped by zone, each group shared by that zone's offers.
+   */
+  const byZone = gcloudTypesByZone(types ?? [],);
   return plan.options
     .map(function oneOffer(option,) {
-      return offerOfOption({ option, },);
+      /**
+       The offer this option makes.
+       */
+      const offer = offerOfOption({ option, },);
+      /**
+       Types of the offer's zone, when the caller supplied any.
+       */
+      const zoneTypes = byZone.get(offer.zone,);
+      return (zoneTypes === undefined) ? offer : {
+        ...offer,
+        zoneTypes,
+      };
     },);
 }
 
@@ -199,16 +222,20 @@ export async function listGcloudPricedOffers({
     request,
   },);
   /**
-   Project the reads run in.
+   Project the reads run in and the ordered zones the offers may stand in.
    */
-  const project = await resolveGcloudProject();
-  /**
-   Ordered zones the offers may stand in.
-   */
-  const zones = await resolveGcloudZones({
-    ...((args.location === undefined) ? {} : { location: args.location, }),
+  const {
     project,
-  },);
+    zones,
+  } = await resolveGcloudProjectAndZones((args.location === undefined) ? {} : { location: args.location, },);
+  /**
+   Machine types of those zones, only the named one when the caller named one.
+   */
+  const offered = types ?? (await listGcloudMachineTypes({
+    ...((named === '') ? {} : { names: [named,], }),
+    project,
+    zones,
+  },));
   /**
    Ordered plan of priced options.
    */
@@ -220,10 +247,13 @@ export async function listGcloudPricedOffers({
     prices,
     project,
     request,
-    ...((types === undefined) ? {} : { types, }),
+    types: offered,
     zones,
   },);
-  return gcloudPricedOffersFromPlan({ plan, },);
+  return gcloudPricedOffersFromPlan({
+    plan,
+    types: offered,
+  },);
 }
 
 //endregion Building offers

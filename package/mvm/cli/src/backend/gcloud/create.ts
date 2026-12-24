@@ -56,9 +56,9 @@ import {
   orderGcloudOptionsByStandingNatPairs,
   type GcloudProvisioningModel,
 } from './create-size.ts';
-import { resolveGcloudProject, } from './runner.ts';
 import { readGcloudPublicKey, } from './ssh-key.ts';
-import { resolveGcloudZones, } from './zones.ts';
+import type { GcloudMachineType, } from './types.ts';
+import { resolveGcloudProjectAndZones, } from './zones.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -83,6 +83,9 @@ const l = tagged({ tag: 'mvm', },);
  or unreadable create left.
 
  @param deleteAfter - how long Google Cloud lets the machine run before deleting it, or omitted
+
+ @param gcloudZoneTypes - machine types the named zone offers, already read by the virtual provider's offers, or
+ omitted to ask Google Cloud
 
  @param image - image the fresh machine boots, or omitted for the default Ubuntu family
 
@@ -125,6 +128,7 @@ export async function gcloudCreate({
   memoryGiB,
   name,
   network,
+  gcloudZoneTypes,
   overrideFlag,
   provisioningModel,
   quotaWaitSeconds,
@@ -133,6 +137,7 @@ export async function gcloudCreate({
 }: {
   readonly name: string;
   readonly deleteAfter?: string;
+  readonly gcloudZoneTypes?: readonly GcloudMachineType[];
   readonly image?: string;
   readonly location?: string;
   readonly memoryGiB?: number;
@@ -190,27 +195,12 @@ export async function gcloudCreate({
     request,
   },);
   /**
-   The project the commands run in.
+   The project the commands run in and the ordered zones the create searches.
    */
-  const project = await resolveGcloudProject();
-  /**
-   Ordered zones the create searches.
-   */
-  const zones = await resolveGcloudZones({
-    ...((location === undefined) ? {} : { location, }),
+  const {
     project,
-  },);
-  try {
-    await sweepGcloudFoldersOfGoneMachines({
-      project,
-      rl,
-      zones,
-    },);
-  }
-  catch (error: unknown) {
-    // A failed folder sweep must not stop a create: the next listing or create sweeps it again.
-    rl.warn(`could not remove the folders of machines Google Cloud no longer lists: ${String(error)}`,);
-  }
+    zones,
+  } = await resolveGcloudProjectAndZones((location === undefined) ? {} : { location, },);
   /**
    Network route chosen by the owner's answer of 2026-12-19.
    */
@@ -220,52 +210,59 @@ export async function gcloudCreate({
    */
   const nowMs = Date.now();
   /**
-   Stored-image listing started before the plan so its one listing call runs
-   beside the plan's machine-type listing, or absent when the caller named an
-   image.
+   Everything the create has to know before it asks for a machine, asked at once:
+   each is a question of its own, and the machine types of every zone are the
+   slowest.
    */
-  const storedListingPromise = ((image === undefined) || (image === ''))
-    || (image === 'ubuntu')
-    ? lookUpGcloudStoredImages({
-      nowMs,
+  const [, publicKey, plan, iapNatGate, storedListing,] = await Promise.all([
+    (async function sweepFolders(): Promise<void> {
+      try {
+        await sweepGcloudFoldersOfGoneMachines({
+          project,
+          rl,
+          zones,
+        },);
+      }
+      catch (error: unknown) {
+        // A failed folder sweep must not stop a create: the next listing or create sweeps it again.
+        rl.warn(`could not remove the folders of machines Google Cloud no longer lists: ${String(error)}`,);
+      }
+    })(),
+    // The host's public key, read after ensuring its keypair exists and before any machine is made.
+    readGcloudPublicKey(),
+    // Ordered priced options and their floors, from Google Cloud's own price list read at this create's choice.
+    (async function choosePlan(): ReturnType<typeof chooseGcloudCreatePlan> {
+      return await chooseGcloudCreatePlan({
+        architecture: gcloudImageArchitectureOf(image,),
+        named,
+        ...((provisioningModel === undefined) ? {} : { model: provisioningModel, }),
+        overrideOptions,
+        prices: await readGcloudPriceList(),
+        project,
+        request,
+        ...((gcloudZoneTypes === undefined) ? {} : { types: gcloudZoneTypes, }),
+        zones,
+      },);
+    })(),
+    // Gate that checks each region's router and public NAT before a machine is made there.
+    createGcloudIapNatGate({
       project,
+      route,
       rl,
-    },)
-    : Promise.resolve(undefined);
-  /**
-   The host's public key, read after ensuring its keypair exists and before any
-   machine is made.
-   */
-  const publicKey = await readGcloudPublicKey();
-  /**
-   Google Cloud's own price list read at this create's choice.
-   */
-  const prices = await readGcloudPriceList();
-  /**
-   Ordered priced options and their floors.
-   */
-  const plan = await chooseGcloudCreatePlan({
-    architecture: gcloudImageArchitectureOf(image,),
-    named,
-    ...((provisioningModel === undefined) ? {} : { model: provisioningModel, }),
-    overrideOptions,
-    prices,
-    project,
-    request,
-    zones,
-  },);
+    },),
+    // The stored-image listing, absent when the caller named an image.
+    ((image === undefined) || (image === '')) || (image === 'ubuntu')
+      ? lookUpGcloudStoredImages({
+        nowMs,
+        project,
+        rl,
+      },)
+      : Promise.resolve(undefined,),
+  ],);
   /**
    Full machine name Compute Engine knows the machine by.
    */
   const fullName = `${VM_PREFIX}${name}`;
-  /**
-   Gate that checks each region's router and public NAT before a machine is made there.
-   */
-  const iapNatGate = await createGcloudIapNatGate({
-    project,
-    route,
-    rl,
-  },);
   /**
    Plan with options in effective hourly cost order, putting a region with a
    standing NAT pair first when its price is close.
@@ -277,10 +274,6 @@ export async function gcloudCreate({
       ...((iapNatGate.standingPairRegions === undefined) ? {} : { standingPairRegions: iapNatGate.standingPairRegions, }),
     },),
   };
-  /**
-   Stored-image listing this create read beside its plan, when it read one.
-   */
-  const storedListing = await storedListingPromise;
   /**
    Which image this create boots and whether a bake starts beside it.
    */

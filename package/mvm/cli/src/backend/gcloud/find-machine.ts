@@ -9,7 +9,7 @@
  */
 
 import { VM_PREFIX, } from '../../config.ts';
-import { listGcloudMachines, } from './machine-presence.ts';
+import { gcloudMachinesHolding, } from './machine-presence.ts';
 import type { GcloudProject, } from './runner.ts';
 import type { GcloudMachine, } from './types.ts';
 
@@ -76,12 +76,10 @@ export async function findGcloudMachine({
   /**
    Every machine the selected zones hold under that name.
    */
-  const found = gcloudMachinesNamed({
+  const { found, } = await gcloudMachinesHolding({
     fullName,
-    machines: await listGcloudMachines({
-      project,
-      zones,
-    },),
+    project,
+    zones,
   },);
   if (found.length === 0) {
     throw new Error(

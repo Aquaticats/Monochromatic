@@ -5,6 +5,7 @@
  @module
  */
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
@@ -16,9 +17,11 @@ import {
   listGcloudMachineTypes,
   readGcloudMachines,
 } from './machine-presence.ts';
-import { resolveGcloudProject, } from './runner.ts';
-import type { GcloudMachine, } from './types.ts';
-import { resolveGcloudZones, } from './zones.ts';
+import type {
+  GcloudMachine,
+  GcloudMachineType,
+} from './types.ts';
+import { resolveGcloudProjectAndZones, } from './zones.ts';
 
 //region Listing
 
@@ -73,13 +76,12 @@ function unprefixedName(machine: GcloudMachine,): string {
  */
 export async function gcloudList(): Promise<readonly VmInfo[]> {
   /**
-   The project the commands run in.
+   The project the commands run in and the ordered zones searched.
    */
-  const project = await resolveGcloudProject();
-  /**
-   Ordered zones searched for machines.
-   */
-  const zones = await resolveGcloudZones({ project, },);
+  const {
+    project,
+    zones,
+  } = await resolveGcloudProjectAndZones();
   /**
    Readable machines and row failures of the listing.
    */
@@ -90,28 +92,45 @@ export async function gcloudList(): Promise<readonly VmInfo[]> {
     project,
     zones,
   },);
+  /**
+   Logger scoped to this listing so its steps are attributable.
+   */
+  const rl = tagged({
+    tag: gcloudList.name,
+    l,
+  },);
   if ((problems.length > 0) && (machines.length === 0)) {
     /**
-     First failing record when no owned machine was readable.
+     First failure when no owned machine was readable.
      */
     const [firstProblem,] = problems;
     if (firstProblem !== undefined)
       throw firstProblem;
   }
+  for (const problem of problems) {
+    rl.warn(problem.message,);
+  }
   /**
-   Machine types offered in those zones, read best effort to show each machine's size.
+   Types of the listed machines, asked in their zones only and read best effort
+   to show each machine's size; no machine means no question.
    */
-  const offered: Awaited<ReturnType<typeof listGcloudMachineTypes>> = await (async function readTypes(): Promise<Awaited<ReturnType<typeof listGcloudMachineTypes>>> {
+  const offered: readonly GcloudMachineType[] = await (async function readTypes(): Promise<readonly GcloudMachineType[]> {
+    if (machines.length === 0)
+      return [];
     try {
       return await listGcloudMachineTypes({
+        names: [...new Set(machines.map(function typeOf(machine,) {
+          return machine.machineType;
+        },),),],
         project,
-        zones,
+        zones: [...new Set(machines.map(function zoneOf(machine,) {
+          return machine.zone;
+        },),),],
       },);
     }
     catch (error: unknown) {
       // A type listing this display read could not answer leaves the sizes unstated, not the listing failed.
-      if (!(Error.isError(error,)))
-        throw error;
+      rl.warn(`the sizes of the listed machines could not be read: ${caughtValueText(error,)}`,);
       return [];
     }
   })();
@@ -149,13 +168,6 @@ export async function gcloudList(): Promise<readonly VmInfo[]> {
       unavailable: INCOMPLETE_GCLOUD_MACHINE_LISTING_UNAVAILABLE,
     },);
   }
-  /**
-   Logger scoped to this listing so a folder sweep is attributable.
-   */
-  const rl = tagged({
-    tag: gcloudList.name,
-    l,
-  },);
   await sweepGcloudFoldersOfGoneMachines({
     machines: rows.map(function nameOf(row,) {
       return row.name;

@@ -17,6 +17,8 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import spawn from 'nano-spawn';
+
 import {
   describe,
   expect,
@@ -77,13 +79,13 @@ const TYPES = [
   },
   {
     guestCpus: 4,
-    memoryMb: 8192,
+    memoryMb: 8_192,
     name: 'n4-highcpu-4',
     zone: 'northamerica-northeast1-a',
   },
   {
     guestCpus: 2,
-    memoryMb: 4096,
+    memoryMb: 4_096,
     name: 'e2-medium',
     zone: 'northamerica-northeast1-a',
   },
@@ -122,6 +124,7 @@ async function standInCase(world: GcloudWorld,): Promise<{
   readonly state: string;
   readonly run: (args: readonly string[],) => ReturnType<typeof runCli>;
   readonly asked: () => Promise<readonly string[]>;
+  readonly env: Readonly<Record<string, string>>;
   readonly [Symbol.asyncDispose]: () => Promise<void>;
 }> {
   /**
@@ -164,7 +167,15 @@ async function standInCase(world: GcloudWorld,): Promise<{
     ),
     'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMVMstandinkey mvm-stand-in\n',
   );
+  /**
+   Variables a child needs to reach this case's stand-in and keypair.
+   */
+  const env = {
+    ...gcloudEnv({ state, }),
+    MVM_GCLOUD_DATA_DIR: keys,
+  };
   return {
+    env,
     sandbox,
     state,
     run: async function run(args: readonly string[],) {
@@ -174,10 +185,7 @@ async function standInCase(world: GcloudWorld,): Promise<{
           '--backend',
           'gcloud',
         ],
-        env: {
-          ...gcloudEnv({ state, }),
-          MVM_GCLOUD_DATA_DIR: keys,
-        },
+        env,
         sandbox,
       },);
     },
@@ -190,8 +198,8 @@ async function standInCase(world: GcloudWorld,): Promise<{
           return !word.startsWith('--',);
         },)
           .slice(
-            0,
-            3,
+          0,
+          3,
           )
           .join(' ',);
       },);
@@ -465,6 +473,13 @@ await describe({
               zoneFailures: { 'us-central1-a': ZONE_FAILURE, },
             },);
             /**
+             Folder of the machine the failed zone holds.
+             */
+            const folder = await vmFolder({
+              name: 'far',
+              sandbox: made.sandbox,
+            },);
+            /**
              What the destroy printed.
              */
             const result = await made.run([
@@ -472,6 +487,7 @@ await describe({
               '--all',
             ],);
             expect(result.exitCode,).not.toBe(0,);
+            expect(await stands(folder,),).toBe(true,);
             expect(result.stderr,).toContain(ZONE_FAILURE,);
             expect((await readGcloudWorld({ state: made.state, })).instances
               ?.map(function nameOf(instance,) {
@@ -485,6 +501,51 @@ await describe({
     describe({
       name: 'what gcloud create asks',
       children: [
+        it({
+          name: 'asks for the zone\'s types once when the virtual provider\'s offers already read them',
+          fn: async () => {
+            await using made = await standInCase({
+              instances: [],
+              machineTypes: TYPES,
+            },);
+            // A child that ends nonzero rejects, carrying what it printed.
+            await spawn(
+              process.execPath,
+              [join(
+                import.meta.dirname,
+                'fixture.gcloud-create-from-offer.ts',
+              ),],
+              {
+                env: {
+                  ...made.env,
+                  HOME: made.sandbox.home,
+                  PATH: made.sandbox.bin,
+                  XDG_CACHE_HOME: join(
+                    made.sandbox.home,
+                    '.cache',
+                  ),
+                  XDG_DATA_HOME: join(
+                    made.sandbox.home,
+                    '.local',
+                    'share',
+                  ),
+                  XDG_STATE_HOME: join(
+                    made.sandbox.home,
+                    '.local',
+                    'state',
+                  ),
+                },
+              },
+            );
+            /**
+             Calls for machine types.
+             */
+            const typeCalls = (await gcloudCalls({ state: made.state, },)).filter(function isTypes(call,) {
+              return call[1] === 'machine-types';
+            },);
+            expect(typeCalls,).toHaveLength(1,);
+          },
+        },),
         it({
           name: 'lists no machine when every folder on this host is a local machine\'s',
           fn: async () => {

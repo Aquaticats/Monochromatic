@@ -25,10 +25,11 @@ import {
   DELETE_TIMEOUT_MS,
   validateGcloudName,
 } from './config.ts';
-import { gcloudMachinesNamed, } from './find-machine.ts';
 import {
   destroyNotConfirmedMessage,
-  listGcloudMachines,
+  gcloudMachinesHolding,
+  readGcloudMachines,
+  requireWholeGcloudListing,
   waitUntilGcloudGone,
 } from './machine-presence.ts';
 import {
@@ -212,9 +213,18 @@ export async function gcloudDestroy({
    */
   const zones = await resolveGcloudZones({ project, },);
   /**
-   Machines Google Cloud's listing holds now.
+   Full name Google Cloud knows the machine by.
    */
-  const machines = await listGcloudMachines({
+  const fullName = `${VM_PREFIX}${word}`;
+  /**
+   Machines the listing holds under this name, one per zone that holds it, and
+   whether a zone did not answer.
+   */
+  const {
+    found,
+    zoneUnread,
+  } = await gcloudMachinesHolding({
+    fullName,
     project,
     zones,
   },);
@@ -223,17 +233,6 @@ export async function gcloudDestroy({
     word,
     zones,
   },);
-  /**
-   Machines the listing holds under this name, one per zone that holds it.
-   */
-  const found = gcloudMachinesNamed({
-    fullName: `${VM_PREFIX}${word}`,
-    machines,
-  },);
-  /**
-   Full name Google Cloud knows the machine by.
-   */
-  const fullName = `${VM_PREFIX}${word}`;
   if (found.length === 0) {
     rl.info(`no Google Cloud machine is named ${fullName} any more`,);
   }
@@ -263,7 +262,12 @@ export async function gcloudDestroy({
       name: word,
       project,
       rl,
-      zones,
+      // A zone that did not answer the search would keep the wait from ever reading a whole listing.
+      zones: zoneUnread
+        ? found.map(function zoneOf(machine,) {
+          return machine.zone;
+        },)
+        : zones,
     },);
     rl.info(
       `ended ${String(found.length,)} Google Cloud instance${(found.length === 1) ? '' : 's'} named ${fullName}`,
@@ -323,12 +327,22 @@ export async function gcloudDestroyAll(): Promise<void> {
    */
   const zones = await resolveGcloudZones({ project, },);
   /**
-   Every mvm-owned machine the listing holds.
+   Every mvm-owned machine the listing shows, and what went unread.
    */
-  const machines = await listGcloudMachines({
+  const read = await readGcloudMachines({
     project,
     zones,
   },);
+  /**
+   Machines to end.
+   */
+  const { machines, } = read;
+  /**
+   Whether something went unread while machines that answered can still be ended.
+   */
+  const zoneUnread = (machines.length > 0) && read.onlyZonesUnread;
+  if (!zoneUnread)
+    requireWholeGcloudListing(read,);
   if (machines.length === 0) {
     rl.info('no VMs to destroy',);
   }
@@ -387,7 +401,14 @@ export async function gcloudDestroyAll(): Promise<void> {
         name,
         project,
         rl,
-        zones,
+        zones: zoneUnread
+          ? machines.filter(function sameName(machine,) {
+            return unprefixedName(machine,) === name;
+          },)
+            .map(function zoneOf(machine,) {
+              return machine.zone;
+            },)
+          : zones,
       },);
     }
     catch (error: unknown) {
@@ -404,9 +425,10 @@ export async function gcloudDestroyAll(): Promise<void> {
     return unprefixedName(machine,);
   },);
   /**
-   Folders this host kept under names no Google Cloud machine carries.
+   Folders this host kept under names no Google Cloud machine carries, none
+   when a zone went unread and so may hold the machine of any folder.
    */
-  const leftovers = await cloudLeftoverNames({ machines: names, },);
+  const leftovers = zoneUnread ? [] : await cloudLeftoverNames({ machines: names, },);
   await sweepCloudMachineFolders({
     names: [
       ...names,
@@ -414,13 +436,20 @@ export async function gcloudDestroyAll(): Promise<void> {
     ],
     rl,
   },);
-  if (failures.length > 0) {
-    throw new Error(
-      failures.map(function oneFailure(entry,) {
-        return `the destroy of ${VM_PREFIX}${entry.name} did not confirm it gone: ${entry.failure}. It may still stand and bill; end it with: mvm --backend gcloud destroy ${entry.name}`;
-      },)
-        .join('\n',),
-    );
+  /**
+   What this sweep could not finish: machines not confirmed gone, then zones
+   whose machines it never saw.
+   */
+  const unfinished: string[] = failures.map(function oneFailure(entry,) {
+    return `the destroy of ${VM_PREFIX}${entry.name} did not confirm it gone: ${entry.failure}. It may still stand and bill; end it with: mvm --backend gcloud destroy ${entry.name}`;
+  },);
+  if (zoneUnread) {
+    for (const problem of read.problems) {
+      unfinished.push(`${problem.message}. A machine there may still stand and bill; check with: mvm --backend gcloud list`,);
+    }
+  }
+  if (unfinished.length > 0) {
+    throw new Error(unfinished.join('\n',),);
   }
   if (leftovers.length === 0) {
     rl.info('this host keeps no folder for a machine the project no longer holds',);

@@ -416,15 +416,15 @@ async function seesCommand(words: string,): Promise<boolean> {
       callsPath,
       'utf8',
     );
-    if (recorded.split('\n',)
-      .some(function asked(line,) {
-        return (line !== '') && JSON.stringify(JSON.parse(line,),)
-          .includes(JSON.stringify(words.split(' ',),)
-            .slice(
-              1,
-              -1,
-            ),);
-      },))
+    // Each recorded line holds its arguments as a JSON list, so the words stand in it as that list's inside.
+    /**
+     The words as they stand inside a recorded line's JSON list.
+     */
+    const asList = JSON.stringify(words.split(' ',),);
+    if (recorded.includes(asList.slice(
+      1,
+      -1,
+    ),))
       return true;
     // oxlint-disable-next-line no-await-in-loop -- the poll interval
     await delay(20,);

@@ -224,3 +224,5 @@ export {
   defaultRunCommitPorts,
   RUN_COMMIT_PODMAN_IMAGE,
 } from './run-commit-ports.ts';
+
+export { gcloudOfferArgs, } from './create-offer-args.ts';
