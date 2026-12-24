@@ -10,7 +10,8 @@
 /// Import the error type and kind that an injected fault answers with.
 /// What:
 ///     `io::Error` and `io::ErrorKind` are the standard error value and its class;
-/// `ErrorKind::StorageFull` stands for a full drive and `from_raw_os_error(28)` for Linux `ENOSPC`.
+/// `ErrorKind::StorageFull` stands for a full drive,
+/// and `from_raw_os_error` builds the error this system reports for one.
 /// Why:
 ///     the injected failure must be indistinguishable from the real write error the library handles.
 ///
@@ -19,6 +20,18 @@
 /// // Errors in TypeScript carry a code string such as "ENOSPC"
 /// ```
 use std::io;
+
+/// The number for a full drive on Linux and macOS:
+/// `ENOSPC`.
+#[cfg(unix)]
+const STORAGE_FULL_ERROR_NUMBER: i32 = 28;
+
+/// The number for a full drive on Windows:
+/// `ERROR_DISK_FULL`.
+/// Windows reads 28 as a printer out of paper,
+/// which the standard library does not class as a full drive.
+#[cfg(windows)]
+const STORAGE_FULL_ERROR_NUMBER: i32 = 112;
 
 /// What:
 /// `Fault` names one operation of the in-memory folders that a test can make fail once.
@@ -159,7 +172,7 @@ impl Faults {
             // ```
             self.list.remove(index);
             // What:     `match self.raw_os` answers a raw OS error when one is set, else the configured kind.
-            // Why:      the same queue produces both a plain error and Linux's `ENOSPC` error.
+            // Why:      the same queue produces both a plain error and the system's own storage-full error.
             //
             // In TS you'd write (pseudocode):
             // ```ts
@@ -204,14 +217,15 @@ impl Faults {
     }
 
     /// What:
-    /// `fn fail_with_enospc(&mut self, fault: Fault)` arms one fault and makes the queue answer Linux's storage-full error.
+    /// `fn fail_with_enospc(&mut self, fault: Fault)` arms one fault and makes the queue answer this system's
+    /// storage-full error.
     /// Why:
     /// the decision reads the no-space error as a full drive,
-    /// and the measurement's Linux number for it is 28.
+    /// and each system gives it a number of its own.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// list.push(fault); kind = "storageFull"; rawOs = 28;
+    /// list.push(fault); kind = "storageFull"; rawOs = STORAGE_FULL_ERROR_NUMBER;
     /// ```
     pub(super) fn fail_with_enospc(
         &mut self,
@@ -233,14 +247,14 @@ impl Faults {
         // self.kind = "storageFull";
         // ```
         self.kind = io::ErrorKind::StorageFull;
-        // What:     `self.raw_os = Some(28);` sets Linux's `ENOSPC` error number inside an `Option`.
+        // What:     `self.raw_os = Some(..);` puts this system's error number inside an `Option`.
         // Why:      code that reads `raw_os_error` sees the real system number.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // self.rawOs = 28;
+        // self.rawOs = STORAGE_FULL_ERROR_NUMBER;
         // ```
-        self.raw_os = Some(28);
+        self.raw_os = Some(STORAGE_FULL_ERROR_NUMBER);
     }
 
     /// What:
