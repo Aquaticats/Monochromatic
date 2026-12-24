@@ -41,6 +41,12 @@ pub mod service_files_of_a_stopped_instance_journal_entries;
 /// and the survey that sorts them by whether their worktree is gone.
 pub mod service_instances_with_units_and_their_survey;
 
+/// The removal of a journal that takes only what was listed and judged.
+pub mod service_journal_removal_of_what_was_judged;
+
+/// The pass that removes what is left of worktrees that are gone.
+pub mod service_state_cleaning_pass;
+
 /// The commit services of worktrees that no longer exist:
 /// which worktree a service belongs to,
 /// whether it is gone,
