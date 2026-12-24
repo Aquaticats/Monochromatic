@@ -3282,13 +3282,14 @@ License texts themselves are left out.
   > has no desktop to show a window on.
   > Restart Windows,
   > then start Music Player again.
-  > [log hint]
+  > {log_hint}
   - **Shown** In the Windows message box when the desktop connection failed.
   - **App** desktop
   - **Where** paths below are relative to `package/music-player/`
     - `desktop-app/src/startup_failure.rs:137`
   - **Kind** message box body
   - **Standing** neither
+    - **Note** {log_hint} is entry s8-109.
 
 - **s8-106** (258 letters)
   > Music Player could not start:
@@ -3298,15 +3299,17 @@ License texts themselves are left out.
   > Windows reported:
   > {detail} What you can do:
   > Start Music Player again.
-  > [driver advice] Restart Windows,
+  > {driver_advice} Restart Windows,
   > then start Music Player again.
-  > [log hint]
+  > {log_hint}
   - **Shown** In the Windows message box when the window could not be created.
   - **App** desktop
   - **Where** paths below are relative to `package/music-player/`
     - `desktop-app/src/startup_failure.rs:145`
   - **Kind** message box body
   - **Standing** neither
+    - **Note** {log_hint} is entry s8-109;
+      {driver_advice} is entry s8-110.
 
 - **s8-107** (319 letters)
   > Music Player stopped:
@@ -3315,16 +3318,18 @@ License texts themselves are left out.
   > Windows reported:
   > {detail} What you can do:
   > Start Music Player again.
-  > [driver advice] Let Music Player draw its window with the processor instead of the graphics card.
+  > {driver_advice} Let Music Player draw its window with the processor instead of the graphics card.
   > Open Command Prompt and type these two lines:
   > set SLINT_BACKEND=software "{executable}" The setting lasts until that Command Prompt window is closed.
-  > [log hint]
+  > {log_hint}
   - **Shown** In the Windows message box when the event loop failed.
   - **App** desktop
   - **Where** paths below are relative to `package/music-player/`
     - `desktop-app/src/startup_failure.rs:153`
   - **Kind** message box body
   - **Standing** neither
+    - **Note** {log_hint} is entry s8-109;
+      {driver_advice} is entry s8-110.
 
 - **s8-108** (246 letters)
   > Music Player stopped because of an internal error.
@@ -3335,13 +3340,15 @@ License texts themselves are left out.
   > Start Music Player again.
   > If the error comes back,
   > keep this text and the log lines that lead up to it when you report the problem.
-  > [log hint]
+  > {log_hint}
   - **Shown** In the Windows message box when the main thread panicked.
   - **App** desktop
   - **Where** paths below are relative to `package/music-player/`
     - `desktop-app/src/startup_failure.rs:162`
   - **Kind** message box body
   - **Standing** neither
+    - **Note** {log_hint} is entry s8-109;
+      {driver_advice} is entry s8-110.
 
 - **s8-109** (150 letters)
   > To see this message with the program's log lines,
@@ -4102,10 +4109,10 @@ A rule with no listed sentence is recorded as checked.
   > Windows reported:
   > {detail} What you can do:
   > Start Music Player again.
-  > [driver advice] Let Music Player draw its window with the processor instead of the graphics card.
+  > {driver_advice} Let Music Player draw its window with the processor instead of the graphics card.
   > Open Command Prompt and type these two lines:
   > set SLINT_BACKEND=software "{executable}" The setting lasts until that Command Prompt window is closed.
-  > [log hint]
+  > {log_hint}
   - **Rewrite**
     > Music Player stopped:
     > its window stopped working.
@@ -4356,10 +4363,10 @@ A rule with no listed sentence is recorded as checked.
   > Windows reported:
   > {detail} What you can do:
   > Start Music Player again.
-  > [driver advice] Let Music Player draw its window with the processor instead of the graphics card.
+  > {driver_advice} Let Music Player draw its window with the processor instead of the graphics card.
   > Open Command Prompt and type these two lines:
   > set SLINT_BACKEND=software "{executable}" The setting lasts until that Command Prompt window is closed.
-  > [log hint]
+  > {log_hint}
   - **Rewrite**
     > Music Player stopped:
     > its window stopped working.
@@ -4380,7 +4387,7 @@ A rule with no listed sentence is recorded as checked.
   > Start Music Player again.
   > If the error comes back,
   > keep this text and the log lines that lead up to it when you report the problem.
-  > [log hint]
+  > {log_hint}
   - **Rewrite**
     > Music Player stopped after an internal error,
     > not a problem with your computer or files.
