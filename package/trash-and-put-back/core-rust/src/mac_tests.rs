@@ -16,18 +16,28 @@ struct DiskImage {
     volume: PathBuf,
 }
 
-/// Runs `hdiutil` and fails the test when it does.
-fn hdiutil(arguments: &[&std::ffi::OsStr]) {
-    let status = Command::new("hdiutil")
+/// Runs `hdiutil`,
+/// fails the test when it does,
+/// and answers what it printed.
+fn hdiutil(arguments: &[&std::ffi::OsStr]) -> String {
+    let output = Command::new("hdiutil")
         .args(arguments)
-        .status()
+        .output()
         .expect("hdiutil starts");
-    assert!(status.success(), "hdiutil {arguments:?} answered {status}");
+    assert!(
+        output.status.success(),
+        "hdiutil {arguments:?} answered {}: {}",
+        output.status,
+        String::from_utf8_lossy(&output.stderr)
+    );
+    return String::from_utf8_lossy(&output.stdout).into_owned();
 }
 
 impl DiskImage {
     /// A fresh volume of the file system `kind`,
     /// as `hdiutil create -fs` names it.
+    /// It mounts under a name of its own;
+    /// macOS refused a mount point inside the build folder over ssh.
     fn new(
         tag: &str,
         kind: &str,
@@ -35,9 +45,15 @@ impl DiskImage {
         let folder = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("target/test-scratch")
             .join(format!("image-{}-{tag}", std::process::id()));
-        let volume = folder.join("volume");
-        std::fs::create_dir_all(&volume).expect("the mount point is created");
+        std::fs::create_dir_all(&folder).expect("the image's folder is created");
         let image = folder.join("image.dmg");
+        // Eleven characters at most, which a FAT volume's name may hold.
+        let name = format!(
+            "t{}{}",
+            std::process::id() % 100_000,
+            &tag[..tag.len().min(5)]
+        )
+        .to_uppercase();
         hdiutil(&[
             "create".as_ref(),
             "-quiet".as_ref(),
@@ -46,17 +62,17 @@ impl DiskImage {
             "-fs".as_ref(),
             kind.as_ref(),
             "-volname".as_ref(),
-            "trashtest".as_ref(),
+            name.as_ref(),
             image.as_ref(),
         ]);
-        hdiutil(&[
-            "attach".as_ref(),
-            "-quiet".as_ref(),
-            "-nobrowse".as_ref(),
-            "-mountpoint".as_ref(),
-            volume.as_ref(),
-            image.as_ref(),
-        ]);
+        let said = hdiutil(&["attach".as_ref(), "-nobrowse".as_ref(), image.as_ref()]);
+        // The last field of the line that holds a mount point.
+        let volume = said
+            .lines()
+            .filter_map(|line| return line.split('\t').next_back())
+            .find(|field| return field.starts_with("/Volumes/"))
+            .map(|field| return PathBuf::from(field.trim_end()))
+            .expect("hdiutil names the mount point");
         return Self {
             folder,
             volume,
@@ -160,10 +176,7 @@ fn fat_there_and_back() {
 fn a_file_that_is_gone_is_told_as_gone() {
     let image = DiskImage::new("gone", "APFS");
     let missing = image.volume.join("never-there.flac");
-    assert_eq!(
-        move_to_trash(&missing).map(|_| return ()),
-        Err(MoveFailure::Gone)
-    );
+    assert_eq!(move_to_trash(&missing).map(drop), Err(MoveFailure::Gone));
 }
 
 #[test]
@@ -174,11 +187,30 @@ fn a_folder_that_may_not_be_written_is_told_as_not_allowed() {
     let music = image.volume.join("music");
     std::fs::set_permissions(&music, std::fs::Permissions::from_mode(0o555))
         .expect("the folder is locked");
-    let told = move_to_trash(&track).map(|_| return ());
+    let told = move_to_trash(&track).map(drop);
     std::fs::set_permissions(&music, std::fs::Permissions::from_mode(0o755))
         .expect("the folder is unlocked");
     assert_eq!(told, Err(MoveFailure::NotAllowed));
     assert!(track.exists());
+}
+
+#[test]
+fn a_read_only_volume_is_told_as_not_allowed() {
+    let image = DiskImage::new("ro", "APFS");
+    let track = image.track("kept.flac", "x");
+    let file = image.folder.join("image.dmg");
+    hdiutil(&["detach".as_ref(), "-quiet".as_ref(), image.volume.as_ref()]);
+    hdiutil(&[
+        "attach".as_ref(),
+        "-nobrowse".as_ref(),
+        "-readonly".as_ref(),
+        file.as_ref(),
+    ]);
+    assert_eq!(
+        move_to_trash(&track).map(drop),
+        Err(MoveFailure::NotAllowed)
+    );
+    assert!(track.exists(), "nothing was deleted");
 }
 
 #[test]
@@ -189,7 +221,7 @@ fn a_volume_whose_trash_cannot_be_used_keeps_the_file() {
     std::fs::remove_dir_all(&trashes).ok();
     std::fs::write(&trashes, "a file where the trash folder belongs")
         .expect("the trash is blocked");
-    let told = move_to_trash(&track).map(|_| return ());
+    let told = move_to_trash(&track).map(drop);
     assert_eq!(told, Err(MoveFailure::NoTrash));
     assert!(track.exists(), "nothing was deleted");
 }

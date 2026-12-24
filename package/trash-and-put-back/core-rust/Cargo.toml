@@ -35,7 +35,7 @@ trash = { workspace = true }
 # `renamex_np` moves it back without replacing a file.
 [target.'cfg(target_os = "macos")'.dependencies]
 libc = { workspace = true }
-objc2-foundation = { workspace = true, features = ["NSError", "NSFileManager", "NSString", "NSURL"] }
+objc2-foundation = { workspace = true, features = ["NSArray", "NSError", "NSFileManager", "NSString", "NSURL"] }
 
 # Standalone crate: its own workspace root, so no ancestor Cargo.toml can absorb it.
 # Enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).

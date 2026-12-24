@@ -67,18 +67,6 @@ use objc2_foundation::NSError;
 /// import { rename } from 'node:fs/promises'; // Node has no call for the trash.
 /// ```
 use objc2_foundation::NSFileManager;
-/// Import Apple's string.
-/// What:
-///     `NSString` is Apple's string;
-/// its Rust sibling is `String`.
-/// Why:
-///     Apple's calls take it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: string.
-/// ```
-use objc2_foundation::NSString;
 /// Import Apple's address type.
 /// What:
 ///     `NSURL` is Apple's address of a file or a page.
@@ -126,9 +114,6 @@ use crate::PutBackFailure;
 /// ```
 use crate::Trashed;
 
-/// Foundation's code for "no such file" (`NSFileNoSuchFileError`,
-/// `FoundationErrors.h`).
-const NO_SUCH_FILE: isize = 4;
 /// Foundation's code for "you may not write there" (`NSFileWriteNoPermissionError`).
 const WRITE_NOT_PERMITTED: isize = 513;
 /// Foundation's code for "the volume is read-only" (`NSFileWriteVolumeReadOnlyError`).
@@ -136,6 +121,49 @@ const VOLUME_READ_ONLY: isize = 642;
 /// Foundation's code for "this cannot be done here" (`NSFeatureUnsupportedError`):
 /// the volume has no trash.
 const FEATURE_UNSUPPORTED: isize = 3328;
+
+/// Foundation's code for a write that failed for a reason told underneath (`NSFileWriteUnknownError`).
+const WRITE_FAILED: isize = 512;
+/// Carbon's code for "that is not a folder" (`errFSNotAFolder`),
+/// under Foundation's 512 when the trash folder
+/// cannot be one.
+const NOT_A_FOLDER: isize = -1407;
+
+/// What:
+///     `fn is_no_folder_underneath(error) -> bool` looks at the errors Apple packed inside this one.
+///     `iter().any(..)` is `some` on an array;
+///     `|under|` is a function written in place.
+/// Why:
+///     The outer code says only that the write failed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isNoFolderUnderneath = (error: NSError): boolean => error.underlying.some((u) => u.code === -1407);
+/// ```
+fn is_no_folder_underneath(error: &NSError) -> bool {
+    return error
+        .underlyingErrors()
+        .iter()
+        .any(|under| return under.code() == NOT_A_FOLDER);
+}
+
+/// What:
+///     `fn may_write(folder: &Path) -> bool` is false only when the system says writing there is refused.
+/// Why:
+///     A locked folder and a read-only drive answer the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const mayWrite = (folder: string): boolean => accessSync(folder, constants.W_OK);
+/// ```
+fn may_write(folder: &Path) -> bool {
+    // A name with a zero byte makes no C string; it is left to the other answers.
+    let Ok(name) = CString::new(folder.as_os_str().as_bytes()) else {
+        return true;
+    };
+    // Safety:   The string ends in a zero byte and lives until after the call.
+    return unsafe { libc::access(name.as_ptr(), libc::W_OK) } == 0;
+}
 
 /// What:
 ///     `fn move_failure(path, error) -> MoveFailure` names why the system refused.
@@ -163,11 +191,27 @@ fn move_failure(
         Err(problem) if problem.kind() == std::io::ErrorKind::NotFound => return MoveFailure::Gone,
         _ => {}
     }
+    // What:     `access` asks the system whether this program may write in the file's folder. `parent()` is that
+    //           folder, and `is_some_and` is "there is one and the test holds".
+    // Why:      On a read-only drive the trash call answers that there is no trash, which is not what a person
+    //           needs to hear.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!canWrite(dirname(path))) return 'not-allowed';
+    // ```
+    if path
+        .parent()
+        .is_some_and(|folder| return !may_write(folder))
+    {
+        return MoveFailure::NotAllowed;
+    }
     // `error.code()` is Apple's number; the named constants above say what each means.
     return match error.code() {
-        NO_SUCH_FILE => MoveFailure::Gone,
         WRITE_NOT_PERMITTED | VOLUME_READ_ONLY => MoveFailure::NotAllowed,
         FEATURE_UNSUPPORTED => MoveFailure::NoTrash,
+        // `if ..` after a pattern takes the case only when the test is true.
+        WRITE_FAILED if is_no_folder_underneath(error) => MoveFailure::NoTrash,
         // `other` keeps the number for the log; `to_string` turns Apple's record into owned text.
         code => MoveFailure::Other(format!(
             "{} {code}: {}",
@@ -179,21 +223,21 @@ fn move_failure(
 
 /// Moves `path` to the trash of its volume and keeps the place the system chose.
 pub(crate) fn move_to_trash(path: &Path) -> Result<Trashed, MoveFailure> {
-    // What:     `let Some(text) = path.to_str() else { .. };` takes the path as UTF-8 text or leaves.
-    //           `Err(..)` is the failed case of `Result`; `Some` is the "there is one" case of `Option`.
-    // Why:      Apple's string holds text only; macOS file systems name files in UTF-8.
+    // What:     `from_file_path` makes Apple's address from the name's own bytes. `let Some(address) = .. else`
+    //           leaves when there is none: `Some` is the "there is one" case of `Option`, `Err(..)` the failed
+    //           case of `Result`.
+    // Why:      An address made from a string has its accented letters split in two, and a FAT drive then answers
+    //           that the file does not exist (seen on macOS with "Track ü.flac").
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // // Every JavaScript path is a string.
+    // const address = pathToFileURL(path);
     // ```
-    let Some(text) = path.to_str() else {
+    let Some(address) = NSURL::from_file_path(path) else {
         return Err(MoveFailure::Other(
-            "the file's name is not text".to_string(),
+            "the path makes no file address".to_string(),
         ));
     };
-    // `&` lends the new Apple string to the call that makes an address of it.
-    let address = NSURL::fileURLWithPath(&NSString::from_str(text));
     // What:     `let mut landed = None;` is an empty slot the call may fill: `mut` lets it change.
     // Why:      The system answers where the file went through this slot.
     //
@@ -215,15 +259,15 @@ pub(crate) fn move_to_trash(path: &Path) -> Result<Trashed, MoveFailure> {
     // ```ts
     // const place = landed?.pathname;
     // ```
-    let Some(place) = landed.and_then(|url| return url.path()) else {
+    let Some(place) = landed.and_then(|url| return url.to_file_path()) else {
         return Err(MoveFailure::Other(
             "moved, but the system did not say where".to_string(),
         ));
     };
-    // `Ok(..)` is the worked case; `into` turns the text into an owned path, `to_path_buf` copies the old one.
+    // `Ok(..)` is the worked case; `to_path_buf` copies the borrowed path into an owned one.
     return Ok(Trashed {
         original: path.to_path_buf(),
-        place: place.to_string().into(),
+        place,
     });
 }
 
@@ -312,43 +356,44 @@ pub(crate) fn put_back(trashed: &Trashed) -> Result<(), PutBackFailure> {
     if error.raw_os_error() != Some(libc::ENOTSUP) {
         return Err(put_back_failure(&error));
     }
-    return move_where_nothing_is(&trashed.place, &trashed.original);
+    return move_onto_a_claimed_name(&trashed.place, &trashed.original);
 }
 
 /// What:
-///     `fn move_where_nothing_is(from, to)` asks the file manager,
-///     which refuses a destination that exists.
+///     `fn move_onto_a_claimed_name(from, to)` first makes an empty file under the old name,
+///     which fails when the
+///     name is taken,
+///     and then renames the trashed file over that empty file of its own.
 /// Why:
-///     The way back on a drive without the exclusive rename.
-///     It checks and then moves,
-///     so a file made in between
-///     is not guarded as tightly as with the exclusive rename.
+///     The way back on a drive without the exclusive rename:
+///     a file that has the name is never replaced.
+///     The `trash` crate restores the same way on Linux.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function moveWhereNothingIs(from: string, to: string): void
+/// writeFileSync(to, '', { flag: 'wx' });
+/// renameSync(from, to);
 /// ```
-fn move_where_nothing_is(
+fn move_onto_a_claimed_name(
     from: &Path,
     to: &Path,
 ) -> Result<(), PutBackFailure> {
-    // `symlink_metadata(..).is_ok()` asks whether anything, a broken link too, has the name.
-    if std::fs::symlink_metadata(to).is_ok() {
-        return Err(PutBackFailure::NameTaken);
+    // `create_new` is the "fail when it exists" flag; `?`-free so the failure gets its kind.
+    if let Err(error) = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(to)
+    {
+        return Err(put_back_failure(&error));
     }
-    let (Some(source), Some(target)) = (from.to_str(), to.to_str()) else {
-        return Err(PutBackFailure::Other(
-            "the file's name is not text".to_string(),
-        ));
+    let Err(error) = std::fs::rename(from, to) else {
+        return Ok(());
     };
-    // Each `&` lends a value made for this one call.
-    let moved = NSFileManager::defaultManager().moveItemAtURL_toURL_error(
-        &NSURL::fileURLWithPath(&NSString::from_str(source)),
-        &NSURL::fileURLWithPath(&NSString::from_str(target)),
-    );
-    // `map_err` turns Apple's record into this crate's failure and keeps a success as it is.
-    return moved
-        .map_err(|error| return PutBackFailure::Other(error.localizedDescription().to_string()));
+    // The empty file is this function's own; a failure to remove it is only logged.
+    if let Err(left) = std::fs::remove_file(to) {
+        tracing::warn!(path = %to.display(), %left, "an empty file could not be removed");
+    }
+    return Err(put_back_failure(&error));
 }
 
 /// Tests on disk images of their own,
