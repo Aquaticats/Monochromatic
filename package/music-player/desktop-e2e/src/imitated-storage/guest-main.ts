@@ -25,7 +25,6 @@ import {
   opensOfFilesEndingIn,
   pathExists,
   SLEEP_AFTER_MS,
-  STORAGES,
   waitedOn,
 } from '@monochromatic-dev/imitated-storage-core/ts';
 
@@ -127,15 +126,9 @@ async function main(name: string,): Promise<Record<string, unknown>> {
    The storage asked for, and whether its folder is to be read-only.
    */
   const {
-    storageName,
+    storage,
     readOnly,
   } = storageAsked(name,);
-  /**
-   The storage itself.
-   */
-  const storage = STORAGES[storageName];
-  if (storage === undefined)
-    throw new Error(`no storage named ${name}`,);
   if (!(await pathExists(LIBRARY,)))
     await writeLibrary({
       root: LIBRARY,

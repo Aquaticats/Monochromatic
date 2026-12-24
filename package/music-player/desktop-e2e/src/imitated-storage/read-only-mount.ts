@@ -6,7 +6,11 @@
  @packageDocumentation
  */
 
-import { runHoldingEventLoop, } from '@monochromatic-dev/imitated-storage-core/ts';
+import {
+  runHoldingEventLoop,
+  type Storage,
+  STORAGES,
+} from '@monochromatic-dev/imitated-storage-core/ts';
 
 /**
  Ending of a storage's name that asks for a read-only mount; only for the network storages.
@@ -23,7 +27,9 @@ const NETWORK_MOUNT = '/mnt/n';
 
  @param name - a storage's name, with or without the read-only ending
 
- @returns the storage's own name, and whether the folder is to be read-only
+ @returns the storage and whether its folder is to be read-only
+
+ @throws Error when there is no storage of that name
 
  @example
  ```ts
@@ -31,18 +37,24 @@ const NETWORK_MOUNT = '/mnt/n';
  ```
  */
 export function storageAsked(name: string,): {
-  readonly storageName: string;
+  readonly storage: Storage;
   readonly readOnly: boolean;
 } {
   /**
    Whether the ending is there.
    */
   const readOnly = name.endsWith(READ_ONLY,);
+  /**
+   The storage without the ending.
+   */
+  const storage = STORAGES[readOnly ? name.slice(
+    0,
+    -READ_ONLY.length,
+  ) : name];
+  if (storage === undefined)
+    throw new Error(`no storage named ${name}`,);
   return {
-    storageName: readOnly ? name.slice(
-      0,
-      -READ_ONLY.length,
-    ) : name,
+    storage,
     readOnly,
   };
 }
