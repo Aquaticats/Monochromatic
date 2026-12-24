@@ -1749,6 +1749,68 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### A new folder is walked before its cache is made, 2026-12-24
+
+- **Asked:**
+  the first songs of a new folder on a distant share in about two seconds.
+- **Time:**
+  89 minutes,
+  ended by itself.
+- **Done:**
+  the walk no longer waits for the player's own files,
+  and seven odd cases have a test each.
+  It dropped a guard of its own when eight tests showed that it was wrong.
+- **Report against diff:**
+  it said in its second sentence that the goal is not met every time,
+  and that it has no explanation for one slow run.
+- **Found by the session:**
+  the slow run went to the job that reads the tree.
+- **Rounds:**
+  one.
+
+### A folder walked again on Android needs no second list, 2026-12-24
+
+- **Asked:**
+  one part of a plan's step:
+  keep only what differs.
+- **Time:**
+  37 minutes,
+  ended by itself.
+- **Done:**
+  no extra memory while nothing has changed,
+  83 bytes a song before.
+  A fault older than its change came to light and is mended:
+  some songs were not found by their address after others had gone.
+- **Report against diff:**
+  it gave the case that got slower,
+  and the copies that are still made when a walk ends,
+  not counted.
+- **Found by the session:**
+  one overlap with a run beside it was passed on by the session.
+- **Rounds:**
+  one.
+
+### The open page on Android is made row by row, 2026-12-24
+
+- **Asked:**
+  opening a page costs the same with 100 and with a million songs in it,
+  and nobody sees a difference.
+- **Time:**
+  133 minutes,
+  ended by itself.
+- **Done:**
+  2.1 seconds became 1 millisecond at a million songs in one folder.
+  It met another step that landed while it ran and measured again on top of it.
+  Two faults beside the task:
+  another folder with the same titles was not seen as another page,
+  and a half letter in a folder's name ended a build.
+- **Report against diff:**
+  it lists six places that still grow with the page and are not part of opening it.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### Scan batches join one packed list, 2026-12-24
 
 - **Asked:**
@@ -4259,7 +4321,9 @@ What a review at a gate finds later is added to the run it belongs to.
   five Rust packages beside the wrapper are laid out by the locked toolchain,
   and a check that runs by itself keeps them so.
 - **Time:**
-  49 minutes.
+  49 minutes,
+and 27 for the second round,
+which did the same for the container tests.
 - **Done:**
   all but one copy of a script,
   which stood in a file it was not allowed to edit;
@@ -4276,7 +4340,12 @@ What a review at a gate finds later is added to the run it belongs to.
   The session had landed the change that broke the fuzz package,
   because its own check before a landing did not build it.
 - **Rounds:**
-  one.
+  two.
+  In the second one a test failed before any change of its own.
+  It said so,
+  and called its explanation a guess;
+  the session measured it,
+  and the guess was right.
 
 ### The gate machine prepares while it fetches, 2026-12-24
 

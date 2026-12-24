@@ -14,6 +14,14 @@
 package dev.monochromatic.musicplayer.core
 
 import dev.monochromatic.musicplayer.LibraryRows
+// What:     `import ...PackedBacked` brings in the mark of a list that is a view of one packed list.
+// Why:      [accept] takes such a list's rows as they are.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { PackedBacked } from "../PackedRowViews";
+// ```
+import dev.monochromatic.musicplayer.PackedBacked
 import dev.monochromatic.musicplayer.PackedRows
 import dev.monochromatic.musicplayer.PackedTracks
 import dev.monochromatic.musicplayer.PackedTracksBuilder
@@ -138,14 +146,36 @@ class LibraryIngest(
     // ```
     /**
      * Records one batch of newly found tracks and makes sure a publication is on the way. One scan hands over either
-     * rows of one list, each batch following the one before, or records; never both.
+     * rows of one list, each batch following the one before, or records; never both. A first batch that is a whole
+     * packed list is taken as that list's rows, and no other batch may follow it as records.
      */
     fun accept(added: List<Track>) {
         synchronized(lock) {
             if (closed || added.isEmpty()) {
                 return
             }
-            if (added is RowBatch) {
+            // What:     `added is PackedBacked` tests whether the batch is a view of a packed list, and inside the
+            //           branch Kotlin treats it as one (TS narrows a type the same way).
+            // Why:      a listing that was read whole, as the media index's listing of a chosen folder is, is its own
+            //           rows: appending its records to a list here would hold every song twice, without the sizes,
+            //           times, volumes and names its columns have.
+            // Gotcha:   only the first batch can be taken so; a later one would have to follow the rows already held.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (added instanceof PackedBacked && arrived === 0) {
+            //   rows = added.packed.rows;
+            //   order = added.packed.order;
+            // }
+            // ```
+            if (added is PackedBacked && arrived == 0) {
+                /** The listing's list, sorted already. */
+                val listed: PackedTracks = added.packed
+                sourceHoldsTheList = true
+                rows = listed.rows
+                // No publication has run, and scheduling one orders this write before the publishing thread's read.
+                order = listed.order
+            } else if (added is RowBatch) {
                 check(added.from == arrived && (sourceHoldsTheList || arrived == 0)) {
                     "a batch of rows from ${added.from} does not follow the $arrived already taken"
                 }
@@ -194,8 +224,8 @@ class LibraryIngest(
             count = arrived
             before = published
         }
-        /** The path order with the new rows inserted. */
-        val merged: IntArray = orderWith(held, order, count)
+        /** The path order with the new rows inserted; a whole listing's is the one it came with. */
+        val merged: IntArray = if (order.size == count) order else orderWith(held, order, count)
         /** The rows in path order with every derived list. */
         val built: BuiltLibrary = buildLibrary(LibraryRows(PackedTracks(held, merged)), playingUri())
         /** Whether the main thread applied the library. */

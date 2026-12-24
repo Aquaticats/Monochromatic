@@ -126,7 +126,7 @@ internal class LibraryRows(override val size: Int, private val sorted: Lazy<Pack
  * The addresses of a packed list. Finding one goes through the list's own search, which makes no string for a
  * row it passes over.
  */
-internal class PackedUris(private val packed: PackedTracks) : AbstractList<String>() {
+internal class PackedUris(val packed: PackedTracks) : AbstractList<String>() {
     /** Number of positions. */
     override val size: Int get() = packed.size
 

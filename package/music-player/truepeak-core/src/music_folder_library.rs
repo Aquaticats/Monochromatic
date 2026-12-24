@@ -23,6 +23,18 @@ pub mod traits;
 pub mod state;
 /// Opening the own two files of one installation.
 pub mod opening;
+
+/// What:
+///     `mod both_own_files;` declares the sibling file that reads this installation's two files at once.
+/// Why:
+///     Opening calls it,
+///     and `opening` stays under the line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as bothOwnFiles from "./music_folder_library/both_own_files";
+/// ```
+mod both_own_files;
 /// Whether an own file still is this copy's own.
 pub mod ownership;
 /// Writing one own file with notes,
