@@ -3,6 +3,7 @@
 
 package dev.monochromatic.musicplayer
 
+import android.content.ContentUris
 import android.net.Uri
 import android.provider.DocumentsContract
 import dev.monochromatic.musicplayer.core.compareByCodePoint
@@ -66,6 +67,10 @@ class PackedTracksTest {
         "nul\u0000and newline\n.mp3",
         "long " + "é".repeat(40_000) + ".mp3",
         "Artist/same.mp3",
+        // What percent-encoding leaves alone, what it escapes, a name that already looks encoded, and Chinese.
+        "marks/!'()*~ +&=?,:@$[].mp3",
+        "marks/a%20b.mp3",
+        "周杰倫/范特西/01 愛在西元前.flac",
     )
 
     /** The address the folder walk builds for a path below a tree of the phone's own storage. */
@@ -82,7 +87,11 @@ class PackedTracksTest {
 
     /** The address the media library source builds: the collection and the row id. */
     private fun mediaRow(path: String, id: Long, unit: String = "external_primary"): Listed = Listed(
-        Track(uri = "content://media/external/audio/media/$id", displayPath = path),
+        // Built as the media library source builds it.
+        Track(
+            uri = ContentUris.withAppendedId(Uri.parse("content://media/external/audio/media"), id).toString(),
+            displayPath = path,
+        ),
         unit = unit,
     )
 
@@ -173,6 +182,19 @@ class PackedTracksTest {
         val numbered: List<Listed> = listOf("msf:12", "audio:12", "12", "a:b:12", "msf:012", "msf:-1", "msf:99999999999", "msf:")
             .mapIndexed { index, id -> otherRow("n$index.mp3", id) }
         val rows: List<Listed> = opaque + renamed + broken + pathLike + numbered
+        check(rows, packed(rows))
+    }
+
+    /** A storage row whose document id is not its path: a composed letter against a decomposed one, another name. */
+    @Test
+    fun storageRowsWhoseIdIsNotTheirPathKeepTheirAddress() {
+        val rows: List<Listed> = listOf(
+            "caf\u00e9.mp3" to "cafe\u0301.mp3",
+            "shown.mp3" to ".trashed-1-real.mp3",
+            "a/b.mp3" to "A/b.mp3",
+        ).map { (shown, real) ->
+            Listed(Track(uri = storageRow(phoneTree, real).track.uri, displayPath = shown), name = shown)
+        }
         check(rows, packed(rows))
     }
 

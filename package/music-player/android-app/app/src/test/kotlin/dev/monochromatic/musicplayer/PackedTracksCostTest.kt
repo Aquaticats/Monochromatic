@@ -5,7 +5,9 @@ package dev.monochromatic.musicplayer
 
 import android.net.Uri
 import android.provider.DocumentsContract
+import dev.monochromatic.musicplayer.core.buildLibrary
 import dev.monochromatic.musicplayer.core.compareByCodePoint
+import dev.monochromatic.musicplayer.core.mergeSortedTracks
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -15,6 +17,14 @@ import org.robolectric.RobolectricTestRunner
 private const val TRACKS: Int = 100_000
 
 private const val BYTES_PER_TRACK_CEILING: Long = 100L
+
+private const val SMALL: Int = 10_000
+
+private const val BATCH: Int = 4096
+
+private const val SCREENS: Int = 1000
+
+private const val ROWS: Int = 20
 
 /** Characters of the invented opaque id. */
 private const val OPAQUE_ID_LENGTH: Int = 44
@@ -112,7 +122,50 @@ class PackedTracksCostTest {
             here = minOf(here, timed { assertEquals(TRACKS - 1, list.positionOfUri(last)) })
         }
         println("find the last of $TRACKS: today $today ns, packed $here ns")
+        // A media row's address says nothing about its path, so this one reads the address columns.
+        val media: PackedTracks = packed(::mediaUri)
+        val held: String = media.uriAt(TRACKS - 1)
+        var scan = Long.MAX_VALUE
+        repeat(20) { scan = minOf(scan, timed { assertEquals(TRACKS - 1, media.positionOfUri(held)) }) }
+        println("find the last media row of $TRACKS, the columns read: $scan ns")
         assertTrue("today $today ns, packed $here ns", here * FIND_ADVANTAGE < today)
+    }
+
+    /** The plan's small library: what each step must not make slower, beside today's. */
+    @Test
+    fun tenThousandTracksAreTimed() {
+        val tracks: List<Track> = List(SMALL) { index -> Track(uri = storageUri(index), displayPath = pathOf(index)) }
+        val batch: List<Track> = List(BATCH) { index ->
+            Track(uri = storageUri(SMALL + index), displayPath = "Artist %04d/New %04d.flac".format(index % 500, index))
+        }
+        fun builderOfAll(): PackedTracksBuilder {
+            val builder = PackedTracksBuilder()
+            tracks.forEach { builder.add(uri = it.uri, displayPath = it.displayPath, sizeBytes = 1L, modifiedMs = 1L) }
+            return builder
+        }
+        repeat(3) { round ->
+            val buildToday: Long = timed { buildLibrary(ArrayList(tracks)) }
+            var builder: PackedTracksBuilder? = null
+            var list: PackedTracks? = null
+            val buildPacked: Long = timed {
+                builder = builderOfAll()
+                list = builder!!.snapshot()
+            }
+            val addToday: Long = timed { buildLibrary(mergeSortedTracks(tracks, batch)) }
+            val addPacked: Long = timed {
+                batch.forEach { builder!!.add(uri = it.uri, displayPath = it.displayPath, sizeBytes = 1L, modifiedMs = 1L) }
+                builder!!.snapshot()
+            }
+            var seen = 0
+            val screens: Long = timed {
+                repeat(SCREENS) { screen ->
+                    repeat(ROWS) { row -> seen += list!![(screen * 7919 + row) % SMALL].displayPath.length }
+                }
+            }
+            println("round $round of $SMALL: build today $buildToday ns, packed $buildPacked ns; add $BATCH today " +
+                "$addToday ns, packed $addPacked ns; $SCREENS screens of packed rows $screens ns")
+            assertTrue(seen > 0)
+        }
     }
 
     @Test
