@@ -591,6 +591,10 @@ pub mod failpoints;
 #[cfg(test)]
 mod lean_unread_process_table_tests;
 
+/// The controls of what a workspace keeps once its folder cannot be read.
+#[cfg(test)]
+mod lean_remembered_pins_tests;
+
 /// The device and inode of an entry,
 /// the clock and the deadline of the lean-folder tools.
 pub mod lean_identity;
