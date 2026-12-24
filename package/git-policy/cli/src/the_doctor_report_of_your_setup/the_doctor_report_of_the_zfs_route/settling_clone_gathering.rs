@@ -27,13 +27,9 @@ use super::settling_clone_checks::{
 };
 /// What one read of the pool answered.
 use super::zfs_checks_reading::Reading;
-/// The words of the commands that move a settling clone on.
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::add_state_commands::{
-    ClonePresence,
-    NextCommand,
-    StateFacts,
-    command_for,
-};
+/// What a person can do about a settling clone,
+/// by whether its worktree is gone.
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::the_next_step_for_a_settling_clone::the_next_step_for_a_settling_clone;
 /// The record that says a clone is settling.
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 /// The phase and reason words.
@@ -242,12 +238,11 @@ fn used_bytes(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function whyAndWhatToDo(commonDir, settling, cloneStands: boolean): [string, string | undefined]
+/// function whyAndWhatToDo(commonDir, settling): [string, string | undefined]
 /// ```
 fn why_and_what_to_do(
     common_dir: &Path,
     settling: &SettlingRecord,
-    clone_stands: bool,
 ) -> (String, Option<String>) {
     let record: &BindingRecord = &settling.record;
     let slot: &str = settling.slot.as_str();
@@ -256,39 +251,31 @@ fn why_and_what_to_do(
     if let Some(sentence) = kept_settling_sentence(common_dir, slot, record) {
         return (sentence, None);
     }
+    let step: String = the_next_step_for_a_settling_clone(slot, record);
     if !the_worktree_is_gone(record) {
-        let what_to_do: String = if clone_stands {
-            // The same rule the other commands of this release name a next step by.
-            command_for(&StateFacts {
-                phase: record.phase,
-                clone: Some(ClonePresence::Stands),
-                registration_stands: true,
-                plan_head: None,
-                checkout_begun: false,
-                holds_clone_guid: record.clone_guid.is_some(),
-            })
-            .printed_line(slot)
-        } else {
-            String::from("the `clone-state` line of this slot names the command")
-        };
         return (
             String::from(
                 "the worktree still stands, and the commit service settles only a clone whose worktree is gone",
             ),
-            Some(what_to_do),
+            Some(step),
         );
     }
-    let why: &str = if record.settle_reason == Some(SettleReason::Proof) {
-        "the worktree is gone and the commit service has recorded no reason; it tries after a commit lands in this repository, and a step that stopped part-way is only in its journal"
-    } else {
-        "the worktree is gone, and the commit service settles by itself only a clone whose proof was refused"
-    };
+    // A pass of the service helps only a proof refusal.
+    if record.settle_reason == Some(SettleReason::Proof) {
+        return (
+            String::from(
+                "the worktree is gone and the commit service has recorded no reason; it tries after a commit lands in this repository, and a step that stopped part-way is only in its journal",
+            ),
+            Some(format!(
+                "commit in this repository so a pass runs; if the clone stays, {step}"
+            )),
+        );
+    }
     return (
-        String::from(why),
-        Some(format!(
-            "commit in this repository so a pass runs; if the clone stays, {}",
-            NextCommand::TheSettlingCommand.printed_line(slot)
-        )),
+        String::from(
+            "the worktree is gone, and the commit service settles by itself only a clone whose proof was refused",
+        ),
+        Some(step),
     );
 }
 
@@ -323,8 +310,7 @@ pub(crate) fn gather_settling_clones<Reads: CloneFactsReads>(
     for settling in records {
         let record: &BindingRecord = &settling.record;
         let clone_room: Result<u64, String> = used_bytes(&reads, record.clone_dataset.as_str());
-        // `.is_ok()` is true when a count came back, which only a standing dataset gives.
-        let (why, what_to_do) = why_and_what_to_do(common_dir, &settling, clone_room.is_ok());
+        let (why, what_to_do) = why_and_what_to_do(common_dir, &settling);
         clones.push(SettlingCloneFacts {
             // `.clone()` copies the owned text, because the record is still borrowed here.
             slot: settling.slot.clone(),

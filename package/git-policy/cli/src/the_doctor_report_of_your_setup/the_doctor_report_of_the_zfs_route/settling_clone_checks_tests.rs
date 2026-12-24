@@ -21,6 +21,7 @@ use super::{
     SettlingCloneFacts,
     SettlingClonesFacts,
     check_settling_clones,
+    size_in_words,
     the_longest_a_pass_takes,
 };
 use std::time::Duration;
@@ -80,13 +81,16 @@ fn a_clone_settling_longer_than_a_pass_is_listed_with_why_room_and_what_to_do() 
         line.contains("Why it is still there: the words the service recorded."),
         "{line}"
     );
-    let sum: u64 = ORIGIN_BYTES + CLONE_BYTES;
     assert!(
-        line.contains(format!("holds {ORIGIN_BYTES} bytes").as_str()),
+        line.contains(format!("holds 8.8 GiB ({ORIGIN_BYTES} bytes)").as_str()),
         "{line}"
     );
     assert!(
-        line.contains(format!("frees about {sum} bytes").as_str()),
+        line.contains(format!("snapshots 0.0 MiB ({CLONE_BYTES} bytes)").as_str()),
+        "{line}"
+    );
+    assert!(
+        line.contains("so settling it frees about 8.8 GiB."),
         "{line}"
     );
     assert!(
@@ -158,4 +162,12 @@ fn the_route_report_lists_an_overdue_settling_clone() {
             .any(|line| return line.starts_with("zfs: settling-clones: finding: overdue: ")),
         "{lines:?}"
     );
+}
+#[test]
+fn a_size_is_said_in_gib_or_mib_with_one_decimal() {
+    assert_eq!(size_in_words(9_876_543_210), "9.2 GiB");
+    assert_eq!(size_in_words(1_406_976), "1.3 MiB");
+    assert_eq!(size_in_words(1_073_741_824), "1.0 GiB");
+    assert_eq!(size_in_words(1_073_741_823), "1024.0 MiB");
+    assert_eq!(size_in_words(0), "0.0 MiB");
 }

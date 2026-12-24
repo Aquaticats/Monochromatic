@@ -594,6 +594,8 @@ fn a_proof_that_cannot_be_given_is_said_once_where_a_person_sees_it() {
         reason.contains("settle-worktree-clone-record"),
         "{reason}"
     );
+    assert!(reason.contains("`zfs destroy -r -- "), "{reason}");
+    assert!(!reason.contains("add again"), "{reason}");
     assert!(
         the_words_name_the_recorded_guid(reason.as_str(), &fixture.record),
         "the sentence names the recorded GUID: {reason}"

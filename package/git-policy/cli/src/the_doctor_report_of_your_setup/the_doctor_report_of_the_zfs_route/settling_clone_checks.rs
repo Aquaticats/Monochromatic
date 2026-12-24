@@ -188,6 +188,52 @@ fn age_in_words(age: Duration) -> String {
     );
 }
 
+/// Bytes in one mebibyte.
+const BYTES_PER_MIB: u64 = 1024 * 1024;
+
+/// Mebibytes in one gibibyte.
+const MIB_PER_GIB: u64 = 1024;
+
+/// Parts of one unit that the one decimal counts.
+const TENTHS: u64 = 10;
+
+/// What:
+///  A count of bytes in GiB,
+///  or in MiB below one GiB,
+///  rounded to one decimal.
+/// Why:
+///  "9.2 GiB" is read at a glance where "9876543210 bytes" is not.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const sizeInWords = (bytes: number) => `${(bytes / unit).toFixed(1)} ${name}`;
+/// ```
+fn size_in_words(bytes: u64) -> String {
+    // The pair is the unit's size and its name.
+    let (unit, name): (u64, &str) = if bytes >= BYTES_PER_MIB * MIB_PER_GIB {
+        (BYTES_PER_MIB * MIB_PER_GIB, "GiB")
+    } else {
+        (BYTES_PER_MIB, "MiB")
+    };
+    // Whole tenths of the unit, half a tenth rounding up; `saturating_*` stops at the largest number.
+    let tenths: u64 = bytes.saturating_mul(TENTHS).saturating_add(unit / 2) / unit;
+    return format!("{}.{} {name}", tenths / TENTHS, tenths % TENTHS);
+}
+
+/// What:
+///  A size with its exact count in brackets.
+/// Why:
+///  A small count rounds to nothing,
+///  and the exact one can be compared with what `zfs list -p` prints.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const sizeWithBytes = (bytes: number) => `${sizeInWords(bytes)} (${bytes} bytes)`;
+/// ```
+fn size_with_bytes(bytes: u64) -> String {
+    return format!("{} ({bytes} bytes)", size_in_words(bytes));
+}
+
 /// What:
 ///  The sentence about the room that would come free.
 ///  `match (a, b)` looks at both answers at once.
@@ -205,15 +251,19 @@ fn room_in_words(facts: &SettlingCloneFacts) -> String {
     return match (&facts.origin_room, &facts.clone_room) {
         // `Ok` holds a count that was read.
         (Ok(origin_bytes), Ok(clone_bytes)) => format!(
-            "by ZFS's `used`, the origin snapshot `{origin}` holds {origin_bytes} bytes and the clone with its own snapshots {clone_bytes} bytes, so settling it frees about {} bytes",
-            origin_bytes.saturating_add(*clone_bytes)
+            "by ZFS's `used`, the origin snapshot `{origin}` holds {} and the clone with its own snapshots {}, so settling it frees about {}",
+            size_with_bytes(*origin_bytes),
+            size_with_bytes(*clone_bytes),
+            size_in_words(origin_bytes.saturating_add(*clone_bytes))
         ),
         // `Err` holds the words for why there is no count.
         (Ok(origin_bytes), Err(why)) => format!(
-            "by ZFS's `used`, the origin snapshot `{origin}` holds {origin_bytes} bytes; the clone's own room could not be asked of the pool ({why})"
+            "by ZFS's `used`, the origin snapshot `{origin}` holds {}; the clone's own room could not be asked of the pool ({why})",
+            size_with_bytes(*origin_bytes)
         ),
         (Err(why), Ok(clone_bytes)) => format!(
-            "the room of the origin snapshot `{origin}` could not be asked of the pool ({why}); by ZFS's `used`, the clone with its own snapshots holds {clone_bytes} bytes"
+            "the room of the origin snapshot `{origin}` could not be asked of the pool ({why}); by ZFS's `used`, the clone with its own snapshots holds {}",
+            size_with_bytes(*clone_bytes)
         ),
         (Err(why), Err(_clone_why)) => format!(
             "the room of the origin snapshot `{origin}` and of the clone could not be asked of the pool ({why})"

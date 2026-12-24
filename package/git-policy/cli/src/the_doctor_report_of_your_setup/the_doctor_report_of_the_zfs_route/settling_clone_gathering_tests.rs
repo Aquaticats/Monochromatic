@@ -238,6 +238,7 @@ fn a_sentence_about_an_earlier_clone_of_the_slot_is_not_said() {
         what_to_do.starts_with("commit in this repository"),
         "{what_to_do}"
     );
+    assert!(what_to_do.contains("zfs destroy -r -- "), "{what_to_do}");
     assert!(
         what_to_do.contains("settle-worktree-clone-record"),
         "{what_to_do}"
@@ -276,10 +277,7 @@ fn a_standing_worktree_is_said_and_the_next_step_is_the_commands_own() {
         clone.why
     );
     let what_to_do: String = clone.what_to_do.expect("a next step");
-    assert!(
-        what_to_do.contains("git worktree remove one"),
-        "{what_to_do}"
-    );
+    assert_eq!(what_to_do, "run the add again at `one`");
     fixture.cleanup();
 }
 

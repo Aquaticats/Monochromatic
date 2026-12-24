@@ -2265,7 +2265,11 @@ fn doctor_lists_a_clone_left_in_settling_longer_than_a_pass_takes() {
     assert!(line.contains("Ways forward"), "{line}");
     assert!(line.contains("settle-worktree-clone-record"), "{line}");
     assert!(
-        line.contains(format!("the origin snapshot `{}` holds {origin_used} bytes", kept.record.origin_snapshot).as_str()),
+        line.contains(format!("the origin snapshot `{}` holds ", kept.record.origin_snapshot).as_str()),
+        "{line}"
+    );
+    assert!(
+        line.contains(format!("MiB ({origin_used} bytes)").as_str()),
         "{origin_used}: {line}"
     );
     assert!(line.contains("so settling it frees about "), "{line}");
@@ -2282,9 +2286,40 @@ fn doctor_lists_a_clone_left_in_settling_longer_than_a_pass_takes() {
     let after_shown: String = the_settling_clones_line(&fixture.doctor_report());
     println!("doctor, after the notice was said: {after_shown}");
     assert!(after_shown.contains("could not prove that the clone"), "{after_shown}");
-    for snapshot in &kept.snapshots {
-        fixture.zfs_ok(&["destroy", snapshot.as_str()]);
-    }
+    // The line names the two commands that end a clone whose worktree is gone, and they do.
+    assert!(!after_shown.contains("add again"), "{after_shown}");
+    let destroy: String = format!("`zfs destroy -r -- {}`", kept.clone);
+    assert!(after_shown.contains(destroy.as_str()), "{after_shown}");
+    let guid: String = kept.record.clone_guid.expect("a GUID").file_name();
+    let digits: &str = &guid[guid.len() - 4..];
+    let printed: String = format!(
+        "settle-worktree-clone-record {name} --confirm-removal-of {name} --confirm-clone-guid {digits}"
+    );
+    assert!(after_shown.contains(printed.as_str()), "{after_shown}");
+    fixture.zfs_ok(&["destroy", "-r", "--", kept.clone.as_str()]);
+    let checkout: PathBuf = fixture
+        .slot(name)
+        .parent()
+        .and_then(Path::parent)
+        .and_then(Path::parent)
+        .expect("the checkout")
+        .to_path_buf();
+    let settled: Output = fixture.run_wrapper_at_with_handler(
+        checkout.as_path(),
+        &["monochromatic-git-policy-cli", "settle-worktree-clone-record", name, "--confirm-removal-of", name, "--confirm-clone-guid", digits],
+    );
+    let said_by_it: String = format!(
+        "{}{}",
+        String::from_utf8_lossy(settled.stdout.as_slice()),
+        String::from_utf8_lossy(settled.stderr.as_slice())
+    );
+    println!("the settling command, after the destroy: {said_by_it}");
+    assert!(settled.status.success(), "{said_by_it}");
+    assert!(fixture.binding(name).is_none(), "the records are gone: {said_by_it}");
+    println!(
+        "the origin snapshot still stands: {}",
+        the_guest_pools_objects(&fixture).contains(&kept.record.origin_snapshot)
+    );
     fixture.clear_the_slot(name);
 }
 

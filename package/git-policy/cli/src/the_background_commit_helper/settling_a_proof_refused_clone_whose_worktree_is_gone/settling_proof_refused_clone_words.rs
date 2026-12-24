@@ -14,18 +14,22 @@
 //! ```
 
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
-/// Import the digits the settling command asks for.
+/// Import what a person can do about a settling clone.
 /// What:
-///     `the_last_four_digits` is what the command compares a typed GUID with.
+///     `the_next_step_for_a_settling_clone` words it by whether the worktree is gone.
 /// Why:
-///     The notice and the command have to agree,
-///     so both read this.
+///     The notice and `doctor` have to say the same.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { theLastFourDigits } from './settling';
+/// import { theNextStepForASettlingClone } from './next-step';
 /// ```
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::the_next_step_for_a_settling_clone::the_next_step_for_a_settling_clone;
+/// The digits a control looks for.
+#[cfg(test)]
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_words::the_last_four_digits;
+/// The one answer to whether the recorded worktree is gone.
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::whether_the_recorded_worktree_is_gone::the_worktree_is_gone;
 
 /// What:
 ///  The sentence recorded when one clone's proof cannot be given.
@@ -43,29 +47,16 @@ pub(crate) fn settling_refused_words(
     why: &str,
 ) -> String {
     let reason: &str = why.trim_end_matches(['.', ' ']);
-    let opening: String = format!(
-        "the commit service could not prove that the clone `{}` of `{slot}` holds nothing beyond the main checkout, so it left the clone in settling: {reason}. Ways forward: fix what the proof names so the service settles the clone",
-        record.clone_dataset
-    );
-    // `let Some(x) = y else { ... }` takes the recorded GUID out, or leaves through the block.
-    // The settling command refuses a record that names no clone, so none is printed for one.
-    let Some(recorded) = record.clone_guid else {
-        return opening;
+    // The service settles only a clone whose worktree is gone, so only there does mending the proof help it.
+    let before: &str = if the_worktree_is_gone(record) {
+        "fix what the proof names so the service settles the clone, or "
+    } else {
+        ""
     };
-    // What:     `shell_quote` writes a value as one word a shell reads back unchanged.
-    //           `.as_bytes()` views the text as raw bytes, which the quoter takes.
-    // Why:      The sentence prints a command a person pastes, so a slot name with a space or a quote
-    //           must stay one word. The command refuses a `--` separator, so none is written.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const quotedSlot = shellQuote(slot);
-    // ```
-    let quoted_slot: String = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(slot.as_bytes());
-    // The digits come from the function the command checks them with, so the two cannot differ.
-    let quoted_digits: String = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(the_last_four_digits(recorded).as_bytes());
+    let step: String = the_next_step_for_a_settling_clone(slot, record);
     return format!(
-        "{opening}, or, after confirming the clone may be removed, run `git monochromatic-git-policy-cli settle-worktree-clone-record {quoted_slot} --confirm-removal-of {quoted_slot} --confirm-clone-guid {quoted_digits}`"
+        "the commit service could not prove that the clone `{}` of `{slot}` holds nothing beyond the main checkout, so it left the clone in settling: {reason}. Ways forward: {before}{step}",
+        record.clone_dataset
     );
 }
 
