@@ -98,6 +98,7 @@ pub(super) struct Why {
     pub(super) words: String,
 }
 
+/// Handing the failure to a waiting reader.
 impl Why {
     /// A fresh error that says the same.
     pub(super) fn to_error(&self) -> std::io::Error {
@@ -152,6 +153,7 @@ pub(super) fn piece_of(offset: u64) -> u64 {
     return offset / PIECE_BYTES as u64;
 }
 
+/// The questions asked of the record and the changes made to it.
 impl State {
     /// How many pieces the file has;
     /// 0 until it is open.
@@ -379,6 +381,8 @@ pub(super) struct Shared {
     pub(super) moved: Condvar,
 }
 
+/// Making,
+/// taking and waiting on the record.
 impl Shared {
     /// An empty record with this much room.
     pub(super) fn new(room_bytes: usize) -> Self {

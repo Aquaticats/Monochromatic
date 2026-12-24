@@ -328,10 +328,6 @@ pub(crate) fn resolve_current(path: &Path) -> Result<Decision, TruePeakError> {
     return measure_selected(path, &mut source);
 }
 
-/// Repeatedly restarting a decoder for individual windows can cost more than reading the entire
-/// track.
-/// A pipe delivers the same samples for an exact,
-/// streaming scan with no intermediate file.
 /// The inputs of the estimate from a held file.
 /// Only a FLAC file is looked at whole,
 /// and one starts with `fLaC` or with an ID3 tag;
@@ -350,8 +346,12 @@ fn inputs_from_held(
     }
     // `Vec::new()` is an empty growable array.
     let mut bytes = Vec::new();
-    // `rewind` goes back to the first byte; `and_then` reads only when that worked.
-    let read = reader.rewind().and_then(|()| return reader.read_to_end(&mut bytes));
+    // `rewind` goes back to the first byte; the rest is read only when that worked.
+    let mut read = reader.rewind();
+    if read.is_ok() {
+        // `.map(drop)` forgets the count and keeps success or failure.
+        read = reader.read_to_end(&mut bytes).map(drop);
+    }
     if let Err(error) = read {
         tracing::warn!(cause = %error, "could not read the held file for probe inputs; using the bare bucket");
         return (truepeak_core::TrackProvenance::unknown(), None);
@@ -359,6 +359,10 @@ fn inputs_from_held(
     return probe_inputs_from_bytes(&bytes, policy);
 }
 
+/// Repeatedly restarting a decoder for individual windows can cost more than reading the entire
+/// track.
+/// A pipe delivers the same samples for an exact,
+/// streaming scan with no intermediate file.
 fn measure_selected(
     path: &Path,
     source: &mut DesktopSource,

@@ -241,8 +241,13 @@ fn list(
     file: &HeldFile,
 ) {
     let mut held = HELD.lock().unwrap_or_else(PoisonError::into_inner);
-    // `retain` keeps the entries the function answers `true` for.
-    held.retain(|(known, weak)| return known != path && weak.upgrade().is_some());
+    // Walked from the end, so that removing an entry moves none that is still to be looked at.
+    for position in (0..held.len()).rev() {
+        // `held[position].1` is the pointer of the pair, `.0` its path.
+        if held[position].0 == path || held[position].1.upgrade().is_none() {
+            held.remove(position);
+        }
+    }
     held.push((path.to_path_buf(), file.downgrade()));
 }
 
@@ -264,6 +269,7 @@ pub(crate) struct ReadAhead {
     next: Option<Kept>,
 }
 
+/// Choosing what is held as the player moves on.
 impl ReadAhead {
     /// The held file of the track that is about to be heard.
     /// It gets the whole room,
@@ -291,8 +297,11 @@ impl ReadAhead {
                 kept.file.allow(room, false);
             }
         }
-        // `unwrap_or_else` takes the value, or makes one by calling the function.
-        let file = known.unwrap_or_else(|| return start(path, room));
+        // `match` takes the value, or starts one when there is none.
+        let file = match known {
+            Some(file) => file,
+            None => start(path, room),
+        };
         file.allow(room, true);
         list(path, &file);
         self.playing = Some(Kept { path: path.to_path_buf(), file: file.clone() });

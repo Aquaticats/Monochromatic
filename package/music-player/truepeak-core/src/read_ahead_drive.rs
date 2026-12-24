@@ -50,6 +50,7 @@ pub struct Stamp {
     pub modified_nanos: i128,
 }
 
+/// Making a stamp from what the system says.
 impl Stamp {
     /// The stamp in what the system says about a file.
     #[must_use]

@@ -179,6 +179,12 @@ use symphonia::core::io::MediaSource;
 /// ```
 use truepeak_core::read_ahead::Readiness;
 
+/// The opening of the heard track over its held file.
+#[path = "decode_heard.rs"]
+mod heard;
+/// Hands the opening on under this module's name.
+pub(crate) use heard::open_heard;
+
 /// What:
 ///      `use symphonia::core::meta::MetadataOptions;` imports the tag/meta reader knobs
 ///           (we pass defaults;
@@ -522,68 +528,6 @@ pub fn open(path: &Path) -> Result<Box<dyn Source>, PlayerError> {
     // ```
     let file = File::open(path)?;
     return open_from(path, Box::new(file));
-}
-
-/// Opens the track that is heard from its held file,
-/// which reads ahead of the place.
-/// The answer says through `readiness` whether its next sound waits for the drive.
-pub(crate) fn open_heard(
-    path: &Path,
-    held: truepeak_core::read_ahead::HeldFile,
-) -> Result<Box<dyn Source>, PlayerError> {
-    // Opening the heard track counts as an opening of an audio file, like `open`.
-    #[cfg(test)]
-    AUDIO_OPENS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let reader = held.heard_reader();
-    // The size is known once the file is open; a file that does not open fails here as `File::open` does.
-    reader.size()?;
-    // `inner` is the decoder over the held bytes; `?` hands its error on.
-    let inner = open_from(path, Box::new(crate::read_ahead::HeldMedia(reader)))?;
-    // `Box::new(...)` puts the record on the heap; `Ok(...)` is the success variant.
-    return Ok(Box::new(HeardSource { inner, held }));
-}
-
-/// A decoder over a held file,
-/// which can say whether it would wait.
-struct HeardSource {
-    /// The decoder.
-    inner: Box<dyn Source>,
-    /// The bytes it reads.
-    held: truepeak_core::read_ahead::HeldFile,
-}
-
-/// Everything is the decoder's own answer,
-/// but for the readiness.
-impl Source for HeardSource {
-    /// The decoder's answer.
-    fn prefers_sequential_analysis(&self) -> bool {
-        return self.inner.prefers_sequential_analysis();
-    }
-
-    /// Ready when the piece after the place is in memory:
-    /// more than one packet of any codec,
-    /// and more than symphonia reads ahead.
-    fn readiness(&self) -> Readiness {
-        return self.held.readiness(truepeak_core::read_ahead::PIECE_BYTES);
-    }
-
-    /// The decoder's answer.
-    fn spec(&self) -> AudioSpec {
-        return self.inner.spec();
-    }
-
-    /// The decoder's answer.
-    fn next_chunk(&mut self) -> Result<Vec<f32>, PlayerError> {
-        return self.inner.next_chunk();
-    }
-
-    /// The decoder's answer.
-    fn seek(
-        &mut self,
-        secs: f64,
-    ) -> Result<(), PlayerError> {
-        return self.inner.seek(secs);
-    }
 }
 
 /// Probes the stream and picks the decoder.

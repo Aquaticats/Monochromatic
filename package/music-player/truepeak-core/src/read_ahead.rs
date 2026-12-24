@@ -28,6 +28,7 @@
 /// ```
 #[path = "read_ahead_drive.rs"]
 mod drive;
+/// What the module hands on.
 pub use drive::{
     Drive,
     Opener,
@@ -38,6 +39,7 @@ pub use drive::{
 /// and the choice of what to read next.
 #[path = "read_ahead_state.rs"]
 mod state;
+/// What the module hands on.
 pub use state::{
     FEWEST_PIECES,
     PIECE_BYTES,
@@ -163,6 +165,7 @@ pub struct WeakHeldFile {
     handle: Weak<Handle>,
 }
 
+/// The one thing a non-owning pointer can do.
 impl WeakHeldFile {
     /// The file,
     /// if somebody still holds it.
@@ -175,6 +178,7 @@ impl WeakHeldFile {
     }
 }
 
+/// What an owner of a held file can do.
 impl HeldFile {
     /// Starts to read what `opener` opens,
     /// keeping at most `room_bytes` of it.
@@ -294,6 +298,7 @@ pub struct HeldReader {
     heard: bool,
 }
 
+/// What a reader has beyond reading and seeking.
 impl HeldReader {
     /// The size of the file,
     /// waiting until it is open.
