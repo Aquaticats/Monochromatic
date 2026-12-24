@@ -119,6 +119,12 @@ impl Controller {
         if !self.restore_matches(id) {
             return;
         }
+        // A row picked while the keystore was asked stays picked.
+        if let Some(current) = self.queue.current_path()
+            && *current != path
+        {
+            return;
+        }
         let root: PathBuf = match self.source_root.as_ref() {
             Some(root) => root.clone(),
             None => PathBuf::new(),

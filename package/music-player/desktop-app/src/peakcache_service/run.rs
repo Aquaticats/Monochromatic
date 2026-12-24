@@ -28,7 +28,7 @@ use super::scheduling::{
     NextWork,
     next_work,
 };
-/// Import the queue types and wake sender from the service module.
+/// Import the request and queue types the loop serves.
 use super::{
     Read,
     SharedQueues,
@@ -83,11 +83,20 @@ pub(super) fn run(
     transient: usize,
 ) {
     let identity = crate::peakcache::cache_identity();
-    let library = open_library(root, cleanup_legacy, identity, cap, transient);
-    let degraded = library.is_none();
+    // What:     Keep what opening the store takes, to be taken once. `Some` is the present form of `Option`,
+    //           TypeScript's `T | undefined`.
+    // Why:      A cache that sleeps opens no store: the first work that needs it does.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let unopened: { root: string | undefined; cleanupLegacy: boolean } | undefined = { root, cleanupLegacy };
+    // let transientNow = transient;
+    // ```
+    let mut unopened: Option<(Option<PathBuf>, bool)> = Some((root, cleanup_legacy));
+    let mut transient_now: usize = transient;
     let wake_sender = WakeSender::from_shared(&shared);
     let mut actor = ActorState::new(
-        library,
+        None,
         keystore_source,
         keystore_is_test,
         retry_clock,
@@ -96,12 +105,12 @@ pub(super) fn run(
         gains,
         cap,
     );
-    tracing::info!(degraded, "encrypted peak cache actor started");
+    tracing::info!("encrypted peak cache actor started");
     loop {
         actor.poll_keystore_retry();
         let save_deadline = actor.save_deadline();
         let retry_deadline = actor.next_retry_deadline();
-        match next_work(
+        let work: NextWork = next_work(
             &shared,
             save_deadline,
             retry_deadline,
@@ -109,7 +118,13 @@ pub(super) fn run(
             actor.gain_fill_wants_work(),
             actor.preload_wants_work(),
             actor.relock_wants_work(),
-        ) {
+        );
+        // `take` empties the `Option` and hands out what was in it, so the store is opened once.
+        if work.needs_the_store() && let Some((store_root, cleanup)) = unopened.take() {
+            actor.library = open_library(store_root, cleanup, identity, actor.memory_cap, transient_now);
+            tracing::info!(degraded = actor.library.is_none(), "encrypted peak cache store opened");
+        }
+        match work {
             NextWork::Read(request) => match request {
                 Read::GetPath {
                     path,
@@ -160,7 +175,10 @@ pub(super) fn run(
                 Read::SetMemoryCap {
                     cap: chosen_cap,
                     transient: chosen_transient,
-                } => actor.set_memory_cap(chosen_cap, chosen_transient),
+                } => {
+                    transient_now = chosen_transient;
+                    actor.set_memory_cap(chosen_cap, chosen_transient);
+                }
                 Read::RecordGains {
                     entries,
                 } => {

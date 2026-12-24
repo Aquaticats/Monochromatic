@@ -1224,8 +1224,8 @@ fn a_long_title_at_32_px_ends_in_an_ellipsis_inside_the_pane() {
         .iter()
         .map(|name| return std::path::PathBuf::from("/nonexistent-library").join(name))
         .collect();
-    crate::ui_screen::apply_update(&app, &music_player::command::Update::Library(paths.clone()));
-    crate::ui_screen::apply_update(&app, &music_player::command::Update::Queue(names));
+    crate::ui_screen::apply_update(&app, &music_player::command::Update::Library(paths.clone().into()));
+    crate::ui_screen::apply_update(&app, &music_player::command::Update::Queue(names.into()));
     update_state(|state| {
         for path in &paths {
             state.measures.insert(

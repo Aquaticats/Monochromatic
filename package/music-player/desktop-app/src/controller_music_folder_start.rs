@@ -41,6 +41,8 @@ impl Controller {
         let _ = id;
         let previous = self.release_worker();
         self.reset_music_folder_start(&root);
+        // A folder that refused its last write keeps everything in the private cache, which starts awake.
+        self.wake_or_sleep_for(&root);
         let library = self.start_worker(request, thread::current(), previous);
         self.music_folder_start.library = Some(library);
         self.music_folder_start.pending_open = Some(PendingOpen {
@@ -85,6 +87,7 @@ impl Controller {
         self.flush_before_switch();
         let previous = self.release_worker();
         self.reset_music_folder_start(root);
+        self.wake_or_sleep_for(root);
         let library = self.start_worker(request, thread::current(), previous);
         self.music_folder_start.library = Some(library);
         self.music_folder_start.pending_open = Some(PendingOpen {
@@ -96,78 +99,6 @@ impl Controller {
             },
         });
         return true;
-    }
-
-    /// The plain folder open path,
-    /// unchanged for a library without a device cache file.
-    pub(crate) fn open_root_plain(
-        &mut self,
-        root: PathBuf,
-        select: Option<PathBuf>,
-        play: bool,
-    ) {
-        self.replace_known_facts(std::collections::HashMap::new());
-        self.begin_opening_without_the_cache(&root);
-        // The walk runs on a thread of its own; `install_plain_open` takes its answer.
-        self.ask_plain_open(root, Some((select, play)));
-    }
-
-    /// Install the list a plain open's walk found.
-    /// `look` is what the walk saw of a folder,
-    /// for the library facts;
-    /// `then` is the track to select and whether to play,
-    /// or `None` when only the list is wanted.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// installPlainOpen(tracks: string[], look?: [ObservedFile[], boolean], then?: [string | undefined, boolean]): void
-    /// ```
-    pub(crate) fn install_plain_open(
-        &mut self,
-        tracks: Vec<PathBuf>,
-        look: Option<(Vec<ObservedFile>, bool)>,
-        then: Option<(Option<PathBuf>, bool)>,
-    ) {
-        let Some(root) = self.source_root.clone() else {
-            return;
-        };
-        if let Some((observed, ended_without_error)) = look {
-            self.submit_plain_look(&root, observed, ended_without_error);
-        }
-        // Names and pages are relative to the new folder from the moment its list is installed.
-        self.queue.set_display_root(Some(root));
-        self.queue.set_tracks(tracks);
-        let Some((select, play)) = then else {
-            return;
-        };
-        self.emit(Update::Library(self.queue.tracks().to_vec()));
-        self.emit(Update::Queue(self.queue.display_paths()));
-        self.emit_source_root();
-        match select {
-            Some(sel) => match self.queue.position_of_path(&sel) {
-                Some(idx) => {
-                    self.queue.play_index(idx);
-                    let ok = self.load_current();
-                    self.set_playing(play && ok);
-                }
-                None => {
-                    self.queue.clear_selection();
-                    self.emit_no_track();
-                    self.set_playing(false);
-                }
-            },
-            None => {
-                if play && self.queue.current_path().is_some() {
-                    let ok = self.load_current();
-                    self.set_playing(ok);
-                } else {
-                    self.queue.clear_selection();
-                    self.emit_no_track();
-                    self.set_playing(false);
-                }
-            }
-        }
-        self.start_queue_measurement();
     }
 
     /// Apply every message waiting from the worker and the look thread.
@@ -195,9 +126,10 @@ impl Controller {
             self.handle_look_event(event);
         }
         self.poll_music_folder_work();
+        let handled_listing: bool = self.poll_private_listing();
         let handled_answers: bool = self.poll_folder_answers();
         let handled_names: bool = self.poll_sealed_names();
-        return handled_events || handled_look || listening_due || handled_answers || handled_names;
+        return handled_events || handled_look || listening_due || handled_listing || handled_answers || handled_names;
     }
 
     /// Route one worker message.
@@ -260,8 +192,14 @@ impl Controller {
             return;
         };
         if answer.library.paths.is_empty() {
-            self.music_folder_start.pending_open = Some(pending);
-            self.finish_pending_open_fallback();
+            if self.peaks.is_asleep() {
+                self.begin_first_opening(pending, &answer);
+            } else {
+                // A folder known to refuse writes opens as before: the saved track shows from the keystore
+                // while the folder is walked.
+                self.music_folder_start.pending_open = Some(pending);
+                self.finish_pending_open_fallback();
+            }
             return;
         }
         // `std::mem::take` moves the prepared library out and leaves an empty one in the answer.
@@ -283,8 +221,9 @@ impl Controller {
                 let (chosen_selected, chosen_position): (Option<PathBuf>, f64) =
                     self.choose_restored_place(&pending.root, &answer, selected, position, &place);
                 self.install_cached_restore(&pending.root, paths, chosen_selected.clone(), chosen_position, volume, playback_mode);
-                if chosen_selected.is_none() {
-                    self.start_cached_restore_wait(&pending.root, None, chosen_position);
+                // A sealed name that counts was written while the folder could not be.
+                if chosen_selected.is_none() && place.holds_sealed_track {
+                    self.restore_a_sealed_place(&pending.root, chosen_position);
                 }
             }
             PendingOpenKind::OpenRoot {

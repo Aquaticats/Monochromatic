@@ -1,0 +1,155 @@
+//! Opening a folder whose list is not known yet.
+
+/// Import everything the parent module imports,
+/// the controller among it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * from './controller_music_folder';
+/// ```
+use super::*;
+
+/// The controller's first opening of a folder.
+impl Controller {
+    /// What:
+    ///     `begin_first_opening` walks a folder whose list is not known yet and shows its rows while they are found.
+    ///     `match` picks the arm of the shape `pending.kind` has,
+    ///     as a `switch` on a tagged union does.
+    /// Why:
+    ///     The walk of a large library takes a long time,
+    ///     and nothing of the private cache is needed for it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// beginFirstOpening(pending: PendingOpen, answer: OpenAnswer): void
+    /// ```
+    pub(crate) fn begin_first_opening(
+        &mut self,
+        pending: PendingOpen,
+        answer: &OpenAnswer,
+    ) {
+        let root: PathBuf = pending.root;
+        self.replace_known_facts(std::collections::HashMap::new());
+        self.begin_opening_without_the_cache(&root);
+        let then: (Option<PathBuf>, bool) = match pending.kind {
+            PendingOpenKind::Restore {
+                selected,
+                position,
+                volume,
+                playback_mode,
+                place,
+            } => {
+                let (chosen, chosen_position) =
+                    self.choose_restored_place(&root, answer, selected, position, &place);
+                self.queue.set_display_root(Some(root.clone()));
+                self.queue.set_playback_mode(playback_mode);
+                let sealed: bool = chosen.is_none() && place.holds_sealed_track;
+                // `Some(...)` is the present form of `Option`: a restore is waiting.
+                self.music_folder_start.first_restore = Some(FirstRestore {
+                    selected: chosen,
+                    position: chosen_position,
+                    volume,
+                    playback_mode,
+                    sealed,
+                });
+                (None, false)
+            }
+            PendingOpenKind::OpenRoot {
+                select,
+                play,
+                ..
+            } => (select, play),
+        };
+        self.ask_plain_open(root, Some(then));
+    }
+
+    /// The plain folder open path,
+    /// unchanged for a library without a device cache file.
+    pub(crate) fn open_root_plain(
+        &mut self,
+        root: PathBuf,
+        select: Option<PathBuf>,
+        play: bool,
+    ) {
+        // No library in the folder can hold the levels, so the private cache does.
+        self.peaks.wake_up();
+        self.replace_known_facts(std::collections::HashMap::new());
+        self.begin_opening_without_the_cache(&root);
+        // The walk runs on a thread of its own; `install_plain_open` takes its answer.
+        self.ask_plain_open(root, Some((select, play)));
+    }
+
+    /// Install the list a plain open's walk found.
+    /// `look` is what the walk saw of a folder,
+    /// for the library facts;
+    /// `then` is the track to select and whether to play,
+    /// or `None` when only the list is wanted.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// installPlainOpen(tracks: string[], look?: [ObservedFile[], boolean], then?: [string | undefined, boolean]): void
+    /// ```
+    pub(crate) fn install_plain_open(
+        &mut self,
+        tracks: Vec<PathBuf>,
+        look: Option<(Vec<ObservedFile>, bool)>,
+        then: Option<(Option<PathBuf>, bool)>,
+    ) {
+        let Some(root) = self.source_root.clone() else {
+            return;
+        };
+        if let Some((observed, ended_without_error)) = look {
+            self.submit_plain_look(&root, observed, ended_without_error);
+        }
+        // Names and pages are relative to the new folder from the moment its list is installed.
+        self.queue.set_display_root(Some(root.clone()));
+        // `take` empties the `Option` and hands out what was in it.
+        if let Some(restore) = self.music_folder_start.first_restore.take() {
+            self.install_cached_restore(
+                &root,
+                tracks,
+                restore.selected,
+                restore.position,
+                restore.volume,
+                restore.playback_mode,
+            );
+            if restore.sealed {
+                self.restore_a_sealed_place(&root, restore.position);
+            }
+            self.start_queue_measurement();
+            return;
+        }
+        self.queue.set_tracks(tracks);
+        let Some((select, play)) = then else {
+            return;
+        };
+        self.emit(Update::Library(self.queue.shared_tracks()));
+        self.emit(Update::Queue(self.queue.names()));
+        self.emit_source_root();
+        match select {
+            Some(sel) => match self.queue.position_of_path(&sel) {
+                Some(idx) => {
+                    self.queue.play_index(idx);
+                    let ok = self.load_current();
+                    self.set_playing(play && ok);
+                }
+                None => {
+                    self.queue.clear_selection();
+                    self.emit_no_track();
+                    self.set_playing(false);
+                }
+            },
+            None => {
+                if play && self.queue.current_path().is_some() {
+                    let ok = self.load_current();
+                    self.set_playing(ok);
+                } else {
+                    self.queue.clear_selection();
+                    self.emit_no_track();
+                    self.set_playing(false);
+                }
+            }
+        }
+        self.start_queue_measurement();
+    }
+}

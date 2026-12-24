@@ -13,6 +13,13 @@
 /// Import the monotonic clock used to compare save and retry deadlines.
 use std::time::Instant;
 
+/// Import the test for a request that is served without a store.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { passesWhileAsleep } from './queues';
+/// ```
+use super::queues::passes_while_asleep;
 /// Import the queued request and work types owned by the service module.
 use super::{
     Read,
@@ -68,6 +75,31 @@ pub(super) enum NextWork {
     RetryTick,
     /// Flush and stop after both senders closed.
     Stop,
+}
+
+/// Which work opens the store.
+impl NextWork {
+    /// What:
+    ///     `needs_the_store` says whether this work reads or writes the cache's files.
+    /// Why:
+    ///     A sleeping cache sends none of it,
+    ///     so the first of it opens the store.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// needsTheStore(): boolean
+    /// ```
+    pub(super) fn needs_the_store(&self) -> bool {
+        // `match` picks the arm of the shape the work has.
+        return match self {
+            NextWork::Read(request) => !passes_while_asleep(request),
+            NextWork::WriteBatch(_) | NextWork::RelockUnit(_) => true,
+            // A test's flush barrier takes the queued writes with it.
+            #[cfg(test)]
+            NextWork::FlushBarrier { pending_writes, .. } => !pending_writes.is_empty(),
+            _ => false,
+        };
+    }
 }
 
 /// Wait for the next read,

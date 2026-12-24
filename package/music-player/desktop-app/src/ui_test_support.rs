@@ -352,8 +352,8 @@ pub(crate) fn load_library(app: &AppWindow) {
         .iter()
         .map(|name| return std::path::PathBuf::from("/nonexistent-library").join(name))
         .collect();
-    crate::ui_screen::apply_update(app, &Update::Library(paths));
-    crate::ui_screen::apply_update(app, &Update::Queue(names));
+    crate::ui_screen::apply_update(app, &Update::Library(paths.into()));
+    crate::ui_screen::apply_update(app, &Update::Queue(names.into()));
     crate::ui_screen::apply_update(
         app,
         &Update::NowPlaying {

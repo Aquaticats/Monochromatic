@@ -26,7 +26,17 @@ mod folder_queries;
 #[path = "peakcache_handle_forgotten_levels.rs"]
 mod forgotten_levels;
 
-/// Sealing and opening the selected track's name.
+/// Putting the cache to sleep while the music folder holds the levels,
+/// and waking it.
+#[path = "peakcache_handle_sleep.rs"]
+mod sleep;
+
+/// Import the methods that seal and open the session's selected name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import './peakcache_handle_sealed_names';
+/// ```
 #[path = "peakcache_handle_sealed_names.rs"]
 mod sealed_names;
 /// The record of those levels.

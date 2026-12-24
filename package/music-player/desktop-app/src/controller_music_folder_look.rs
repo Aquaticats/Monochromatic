@@ -4,12 +4,15 @@
 /// imports `super::*` so controller music folder look can reach the shared types and helpers it names.
 use super::*;
 
-/// Listener of one look that reports folder listings and locks to the private cache.
+/// Listener of one look:
+/// it collects what the music folder is told,
+/// and feeds a private cache that is awake.
 struct LookListener {
-    /// Private cache handle.
-    cache: crate::peakcache::CacheHandle,
     /// Opened folder.
     root: PathBuf,
+    /// The private cache's side of the walk,
+    /// when the cache is awake at its start.
+    private: Option<wake::PrivateListing>,
     /// Observed files collected from the same folder listing.
     observed: Vec<ObservedFile>,
     /// Whether any folder with audio was listed.
@@ -30,17 +33,15 @@ impl crate::scan_stream::BatchListener for LookListener {
         self.first_album_listed = true;
     }
 
-    /// Report one finished folder's rows and collect its observed files.
+    /// Collect one finished folder's observed files.
     fn on_folder_complete(
         &mut self,
         folder: &Path,
         entries: &[crate::scan_stream::FolderEntry],
     ) {
-        let chunks = crate::peakcache::pages::page_listing_chunks_for_folder(
-            &self.root, folder, entries,
-        );
-        if !chunks.is_empty() {
-            self.cache.add_page_listing(chunks);
+        // `if let Some(x) = &mut ...` runs the block only when there is a value, lending it for change.
+        if let Some(private) = &mut self.private {
+            crate::scan_stream::BatchListener::on_folder_complete(private, folder, entries);
         }
         for entry in entries {
             if let Some(path) = path_below_root(&self.root, &entry.path) {
@@ -53,14 +54,15 @@ impl crate::scan_stream::BatchListener for LookListener {
         }
     }
 
-    /// Try one finished folder's private-cache time locks.
+    /// Try one finished folder's time locks in an awake private cache.
     fn on_folder_subtree_complete(
         &mut self,
         folder: &Path,
-        _entries: &[crate::scan_stream::FolderEntry],
+        entries: &[crate::scan_stream::FolderEntry],
     ) {
-        let parts = crate::peakcache::pages::relative_folder_parts(&self.root, folder);
-        self.cache.try_folder_locks(parts);
+        if let Some(private) = &mut self.private {
+            crate::scan_stream::BatchListener::on_folder_subtree_complete(private, folder, entries);
+        }
     }
 
     /// Remember a path that gave no answer,
@@ -74,6 +76,16 @@ impl crate::scan_stream::BatchListener for LookListener {
     }
 }
 
+/// The comparison of a walk with the shown list.
+#[path = "controller_look_plan.rs"]
+mod plan;
+/// Import that comparison.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { planOfALook } from './controller_look_plan';
+/// ```
+pub(crate) use plan::plan_of_a_look;
 
 /// Methods the controller gains for the look and integration.
 impl Controller {
@@ -106,19 +118,32 @@ impl Controller {
         let id: u64 = self.music_folder_start.look_id;
         let (tx, rx) = mpsc::channel::<LookEvent>();
         let root_path: PathBuf = root.to_path_buf();
-        let cache = self.peaks.clone();
+        // `shared_tracks` lends the shown list to the thread without copying it.
+        let listed: Arc<Vec<PathBuf>> = self.queue.shared_tracks();
         let wake: Thread = thread::current();
         #[cfg(test)]
         let gate = self.music_folder_start.look_gate.clone();
         let look_root: PathBuf = root_path.clone();
+        // A cache that is awake is fed by this walk, so that it needs none of its own.
+        let private: Option<wake::PrivateListing> = if self.peaks.is_asleep() {
+            None
+        } else {
+            Some(wake::PrivateListing::new(self.peaks.clone(), root_path.clone()))
+        };
+        let (listed_in, private_done) = mpsc::channel::<()>();
+        if private.is_some() {
+            self.music_folder_start.wake_feed = Some(private_done);
+        }
         let _ = thread::spawn(move || {
             #[cfg(test)]
             if let Some(look_gate) = gate {
                 look_gate();
             }
-            cache.begin_listing();
+            if let Some(feeding) = &private {
+                feeding.begin();
+            }
             let mut listener = LookListener {
-                cache: cache.clone(),
+                private,
                 root: look_root.clone(),
                 observed: Vec::new(),
                 first_album_listed: false,
@@ -129,18 +154,33 @@ impl Controller {
                 usize::MAX,
                 &mut listener,
             );
-            cache.finish_listing();
-            cache.relock_unit(&tracks);
+            // `&listed` lends the shared list: the comparison only reads it.
+            let plan = plan_of_a_look(&listed, &tracks, &listener.unanswered);
+            // The paths the locks are rebuilt over, copied because the list is handed over next.
+            let unit: Vec<PathBuf> = if listener.private.is_some() {
+                tracks.clone()
+            } else {
+                Vec::new()
+            };
             let event = LookEvent::Done {
                 id,
                 root: look_root,
                 tracks,
+                listed,
+                plan,
                 observed: listener.observed,
                 first_album_listed: listener.first_album_listed,
                 unanswered: listener.unanswered,
             };
             if tx.send(event).is_ok() {
                 wake.unpark();
+            }
+            // Only now, with the list handed over, is the cache's thread waited for.
+            if let Some(feeding) = &listener.private {
+                feeding.end(&unit);
+                if listed_in.send(()).is_ok() {
+                    wake.unpark();
+                }
             }
         });
         self.music_folder_start.look = Some(LookRun {
@@ -160,6 +200,8 @@ impl Controller {
             id,
             root,
             tracks,
+            listed,
+            plan,
             observed,
             first_album_listed,
             unanswered,
@@ -203,7 +245,8 @@ impl Controller {
         {
             self.music_folder_start.last_observed = observed.clone();
         }
-        if first_album_listed {
+        // A cache that sleeps asks no keystore, so there is no notice to time.
+        if first_album_listed && !self.peaks.is_asleep() {
             let waits_for_keystore: bool = match self.restore_run.as_ref() {
                 Some(run) => run.cached_start && !run.keystore_answered,
                 None => false,
@@ -216,7 +259,23 @@ impl Controller {
                 self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FirstAlbumListed));
             }
         }
-        self.apply_look_tracks(&root, tracks, &unanswered);
+        // `Arc::ptr_eq` asks whether both names still point at one and the same list, as `===` does in TypeScript.
+        // The queue makes a new list for every edit, so the same one means the plan's positions still fit.
+        let same_list: bool = Arc::ptr_eq(&listed, &self.queue.shared_tracks());
+        // Given up before the list is edited, so that the edit need not copy it.
+        drop(listed);
+        if same_list {
+            self.apply_look_plan(&root, &plan);
+            // A million paths take a while to free, which a thread of its own does.
+            let _detached = thread::spawn(move || drop(tracks));
+        } else if self.music_folder_start.look_retries < MAX_LOOK_RETRIES {
+            // The list changed while the folder was walked: the look is made again.
+            self.music_folder_start.look_retry = Some((root, self.music_folder_start.rescan_generation));
+            return;
+        } else {
+            let again = plan_of_a_look(self.queue.tracks(), &tracks, &unanswered);
+            self.apply_look_plan(&root, &again);
+        }
         let look = FolderLook {
             opened_folder: Vec::new(),
             files: observed,
@@ -230,56 +289,27 @@ impl Controller {
     }
 
     /// Edit the shown list in place without a loading text or losing the selected track.
-    pub(crate) fn apply_look_tracks(
+    pub(crate) fn apply_look_plan(
         &mut self,
         root: &Path,
-        fresh: Vec<PathBuf>,
-        unanswered: &[PathBuf],
+        plan: &crate::change_plan::Plan,
     ) {
-        let old: Vec<PathBuf> = self.queue.tracks().to_vec();
-        let old_set: HashSet<&PathBuf> = old.iter().collect();
-        let fresh_set: HashSet<&PathBuf> = fresh.iter().collect();
+        if !plan.changes_the_list() {
+            return;
+        }
+        // The cache is told which rows left, which only it needs, so a sleeping one costs no copy.
         let mut removed_paths: Vec<PathBuf> = Vec::new();
-        let mut added: Vec<PathBuf> = Vec::new();
-        for path in &fresh {
-            if !old_set.contains(path) {
-                added.push(path.clone());
+        if !self.peaks.is_asleep() {
+            for range in &plan.removed {
+                // `range.clone()` copies the two ends, because slicing uses the range up.
+                removed_paths.extend_from_slice(&self.queue.tracks()[range.clone()]);
             }
         }
-        let silent = crate::drive_answer::SilentPlaces::among(unanswered);
-        let mut removed: Vec<std::ops::Range<usize>> = Vec::new();
-        let mut run_start: Option<usize> = None;
-        for (index, path) in old.iter().enumerate() {
-            // A track leaves only when the walk did not find it and could ask about it.
-            let gone: bool = !fresh_set.contains(path)
-                && !silent.cover(path);
-            if gone {
-                removed_paths.push(path.clone());
-            }
-            match (gone, run_start) {
-                (true, None) => run_start = Some(index),
-                (false, Some(start)) => {
-                    removed.push(start..index);
-                    run_start = None;
-                }
-                _ => {}
-            }
-        }
-        if let Some(start) = run_start {
-            removed.push(start..old.len());
-        }
-        let plan = crate::change_plan::Plan {
-            removed,
-            added,
-            touched: Vec::new(),
-        };
-        if plan.changes_the_list() {
-            let selected_path: Option<PathBuf> = self.queue.current_path().cloned();
-            let old_tracks = self.queue.tracks_for_edit();
-            let edited = crate::change_plan::apply_plan(old_tracks, root, &plan);
-            self.queue.install_edited_tracks(edited);
-            self.settle_selection(root, selected_path);
-        }
+        let selected_path: Option<PathBuf> = self.queue.current_path().cloned();
+        let old_tracks = self.queue.tracks_for_edit();
+        let edited = crate::change_plan::apply_plan(old_tracks, root, plan);
+        self.queue.install_edited_tracks(edited);
+        self.settle_selection(root, selected_path);
         if !removed_paths.is_empty() {
             self.peaks.remove_listings(&removed_paths);
         }
@@ -327,6 +357,8 @@ impl Controller {
             self.start_queue_measurement();
         }
         self.music_folder_start.integrated_looks = self.music_folder_start.integrated_looks.wrapping_add(1);
+        // The answer lists every record of a first look, which takes a while to free.
+        let _detached = thread::spawn(move || drop((integration.look, integration.flush, integration.takeover)));
     }
 
 

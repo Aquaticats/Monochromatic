@@ -284,7 +284,18 @@ impl Controller {
             );
             // A state of a track that is no longer selected is left: a newer one follows.
             if self.sealed_selection.is_about(&relative) {
-                self.store_listening_state_in_session(&state);
+                // A cache still being given its listing may refuse: the state then waits
+                // rather than being written again at every look here.
+                if self.music_folder_start.wake_feed.is_some()
+                    && !matches!(
+                        self.sealed_selection.take(&self.peaks, &relative, Duration::ZERO),
+                        Sealing::Sealed(_)
+                    )
+                {
+                    self.listening_unsealed = Some(state);
+                } else {
+                    self.store_listening_state_in_session(&state);
+                }
             }
         }
         return self.poll_selection_open();

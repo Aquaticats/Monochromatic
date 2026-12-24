@@ -267,8 +267,8 @@ fn load_long_library(app: &AppWindow) {
                 .join(format!("{name}.wav")),
         );
     }
-    crate::ui_screen::apply_update(app, &Update::Library(paths));
-    crate::ui_screen::apply_update(app, &Update::Queue(names));
+    crate::ui_screen::apply_update(app, &Update::Library(paths.into()));
+    crate::ui_screen::apply_update(app, &Update::Queue(names.into()));
     crate::ui_screen::apply_update(
         app,
         &Update::NowPlaying {

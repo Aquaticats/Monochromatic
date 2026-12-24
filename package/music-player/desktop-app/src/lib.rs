@@ -92,6 +92,21 @@ pub mod identity;
 pub mod queue;
 
 /// What:
+/// `mod refusing_folders;` remembers which folders refused a write (`src/refusing_folders.rs`).
+/// Why:
+/// such a folder's private cache starts awake.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as refusingFolders from "./refusing_folders";
+/// ```
+pub(crate) mod refusing_folders;
+
+/// The queue's display names,
+/// made by whoever reads them (`src/queue_names.rs`).
+pub mod queue_names;
+
+/// What:
 ///      `pub mod session;` the save/restore module.
 /// Why:
 ///       Persists the last session to disk.

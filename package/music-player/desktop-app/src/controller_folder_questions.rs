@@ -183,7 +183,10 @@ impl Controller {
     fn apply_folder_answer(&mut self, answer: Answer) {
         match answer {
             Answer::FirstAlbumListed => {
-                self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FirstAlbumListed));
+                // A cache that sleeps asks no keystore, so there is no notice to time.
+                if !self.peaks.is_asleep() {
+                    self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FirstAlbumListed));
+                }
             }
             Answer::Batch { first_index, names } => {
                 if let Some(question) = self.folder_questions.in_flight.as_mut() {

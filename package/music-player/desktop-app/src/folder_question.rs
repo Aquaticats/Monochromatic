@@ -229,7 +229,8 @@ impl BatchListener for Listener<'_> {
         // like `if (cache !== undefined)`.
         match self.cache {
             Some(cache) => {
-                if !chunks.is_empty() && !self.reply.is_abandoned() {
+                // A sleeping cache would drop the rows: the flag only spares sending them.
+                if !chunks.is_empty() && !cache.is_asleep() && !self.reply.is_abandoned() {
                     cache.add_page_listing(chunks);
                 }
             }

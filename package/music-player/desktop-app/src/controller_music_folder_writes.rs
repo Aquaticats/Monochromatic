@@ -112,6 +112,8 @@ impl Controller {
         self.music_folder_start.last_observed.clear();
         self.music_folder_start.look_retry = None;
         self.music_folder_start.look_retries = 0;
+        self.music_folder_start.wake_feed = None;
+        self.music_folder_start.first_restore = None;
         self.music_folder_start.flush_wanted = false;
         self.music_folder_start.folder_writable = None;
         self.music_folder_start.private_levels.store(true, std::sync::atomic::Ordering::Release);
@@ -236,10 +238,17 @@ impl Controller {
     ) {
         let was_writable: Option<bool> = self.music_folder_start.folder_writable;
         let Some(failure) = result.failure.as_ref() else {
+            if !result.written.is_empty() {
+                self.remember_refusal(false);
+            }
             self.music_folder_start.folder_writable = Some(true);
-            self.music_folder_start
-                .private_levels
-                .store(false, std::sync::atomic::Ordering::Release);
+            // An answer with nothing written proves nothing,
+            // so a cache that is awake keeps its levels in use until a write really worked.
+            if self.peaks.is_asleep() || !result.written.is_empty() || was_writable == Some(false) {
+                self.music_folder_start
+                    .private_levels
+                    .store(false, std::sync::atomic::Ordering::Release);
+            }
             self.music_folder_start.kept_in_private.clear();
             let measurement_wanted = self.music_folder_start.measurement_wanted;
             self.note_write_worked();
@@ -259,6 +268,9 @@ impl Controller {
             return;
         };
         self.music_folder_start.folder_writable = Some(false);
+        // Before anything is put into the private cache below: a sleeping one takes nothing.
+        self.wake_private_cache();
+        self.remember_refusal(true);
         self.music_folder_start
             .private_levels
             .store(true, std::sync::atomic::Ordering::Release);

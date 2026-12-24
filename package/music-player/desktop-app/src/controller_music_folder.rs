@@ -176,6 +176,21 @@ pub(crate) struct PendingOpen {
     pub(crate) kind: PendingOpenKind,
 }
 
+/// The restore that waits for the walk of a folder whose list is not known yet.
+pub(crate) struct FirstRestore {
+    /// Track the session names readably.
+    pub(crate) selected: Option<PathBuf>,
+    /// Position in that track.
+    pub(crate) position: f64,
+    /// Restored volume.
+    pub(crate) volume: f32,
+    /// Restored playback mode.
+    pub(crate) playback_mode: PlaybackMode,
+    /// Whether the track is named only by its sealed name,
+    /// which takes the keystore to read.
+    pub(crate) sealed: bool,
+}
+
 /// One message from the look thread.
 pub(crate) enum LookEvent {
     /// The one walk finished.
@@ -186,6 +201,11 @@ pub(crate) enum LookEvent {
         root: PathBuf,
         /// Every audio path in walk order.
         tracks: Vec<PathBuf>,
+        /// The list the walk was compared with,
+        /// lent by the queue without a copy.
+        listed: Arc<Vec<PathBuf>>,
+        /// What has to change in that list.
+        plan: crate::change_plan::Plan,
         /// Every audio file's relative path,
         /// size and time.
         observed: Vec<ObservedFile>,
@@ -266,6 +286,10 @@ pub(crate) struct MusicFolderStart {
     pub(crate) look_retry: Option<(PathBuf, u64)>,
     /// Looks started again after a stale drop for this opened folder.
     pub(crate) look_retries: u32,
+    /// Hears once that the walk which wakes the private cache has ended.
+    pub(crate) wake_feed: Option<mpsc::Receiver<()>>,
+    /// The session's place while a folder that was never opened before is being walked.
+    pub(crate) first_restore: Option<FirstRestore>,
     /// Test-only gate called before the look walks.
     #[cfg(test)]
     pub(crate) look_gate: Option<Arc<dyn Fn() + Send + Sync>>,
@@ -329,6 +353,8 @@ impl MusicFolderStart {
             notifier: None,
             look_retry: None,
             look_retries: 0,
+            wake_feed: None,
+            first_restore: None,
             #[cfg(test)]
             look_gate: None,
         };
@@ -382,6 +408,12 @@ mod look;
 /// The known facts and gain table helpers.
 #[path = "controller_music_folder_facts.rs"]
 mod facts;
+/// Opening a folder whose list is not known yet.
+#[path = "controller_first_opening.rs"]
+mod first_opening;
+/// Waking the private cache for a folder that cannot hold its levels.
+#[path = "controller_private_cache_wake.rs"]
+mod wake;
 /// The cached list installation methods.
 #[path = "controller_music_folder_install.rs"]
 mod install;
@@ -392,6 +424,11 @@ mod install;
 #[cfg(test)]
 #[path = "controller_music_folder_tests.rs"]
 mod tests;
+
+/// Tests of what touches the private cache.
+#[cfg(test)]
+#[path = "controller_private_cache_tests.rs"]
+mod private_cache_tests;
 
 /// Tests of what an answer costs the controller and that it waits for no thread.
 #[cfg(test)]

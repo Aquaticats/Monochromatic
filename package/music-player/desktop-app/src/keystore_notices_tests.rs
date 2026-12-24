@@ -426,9 +426,9 @@ fn the_window_shows_waiting_at_two_seconds_asks_once_and_the_unlock_button_asks_
     );
     crate::ui_screen::apply_update(
         &app,
-        &Update::Library(vec![std::path::PathBuf::from("/music/album/one.flac")]),
+        &Update::Library(vec![std::path::PathBuf::from("/music/album/one.flac")].into()),
     );
-    crate::ui_screen::apply_update(&app, &Update::Queue(vec!["album/one.flac".to_string()]));
+    crate::ui_screen::apply_update(&app, &Update::Queue(vec!["album/one.flac".to_string()].into()));
     crate::keystore_notices::set_test_clock(Duration::ZERO);
     crate::keystore_notices::refresh_at(&app, Duration::ZERO);
     assert_eq!(
@@ -735,8 +735,8 @@ fn a_cached_measure_without_an_exact_peak_counts_as_waiting() {
         Duration::ZERO,
     );
     let path = std::path::PathBuf::from("/music/album/one.flac");
-    crate::ui_screen::apply_update(&app, &Update::Library(vec![path.clone()]));
-    crate::ui_screen::apply_update(&app, &Update::Queue(vec!["album/one.flac".to_string()]));
+    crate::ui_screen::apply_update(&app, &Update::Library(vec![path.clone()].into()));
+    crate::ui_screen::apply_update(&app, &Update::Queue(vec!["album/one.flac".to_string()].into()));
     // What:     Apply the default measure a page lookup delivers when it has no decision for the row.
     // Why:      The measure carries no exact peak, which must keep the row classified as waiting.
     crate::ui_screen::apply_update(

@@ -491,8 +491,12 @@ fn a_folder_that_cannot_be_written_keeps_the_sealed_state_in_the_session_and_mov
     wait_until(&mut controller, |c| return c.source.is_some(), "track loaded");
     controller.handle_command(Command::Play);
     controller.handle_command(Command::Pause);
-    std::thread::sleep(Duration::from_millis(150));
-    controller.poll_music_folder_events();
+    // The failed write wakes the private cache, which seals the name once it has its listing.
+    wait_until(
+        &mut controller,
+        |_| return crate::session::Session::load().selected_sealed.is_some(),
+        "the sealed state",
+    );
     let stored = crate::session::Session::load();
     assert_eq!(stored.source_root, Some(root.clone()));
     assert!(stored.selected_sealed.is_some(), "the state was sealed in the app folder");
