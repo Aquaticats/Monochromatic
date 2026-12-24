@@ -553,7 +553,8 @@ object FolderIndexSource {
         val documentId: String = documentIdOf(folder.documentVolume, rowFolderParts, name)
         /** Per-track content URI inside the granted tree, the same address the walk gives the file. */
         val uri: String = DocumentsContract.buildDocumentUriUsingTree(treeUri, documentId).toString()
-        TrackSignatures.record(
+        // `record` hands back the one string held for this address, for the track to keep.
+        val sharedUri: String = TrackSignatures.record(
             uri,
             TrackSignatures.signatureOf(sizeBytes = size, modifiedMs = modifiedSeconds * MILLIS_PER_SECOND),
         )
@@ -567,6 +568,6 @@ object FolderIndexSource {
                 unit = treeUri.toString(),
             ),
         )
-        return Track(uri = uri, displayPath = relativeDisplayPathOf(folder.folderParts, rowFolderParts, name))
+        return Track(uri = sharedUri, displayPath = relativeDisplayPathOf(folder.folderParts, rowFolderParts, name))
     }
 }

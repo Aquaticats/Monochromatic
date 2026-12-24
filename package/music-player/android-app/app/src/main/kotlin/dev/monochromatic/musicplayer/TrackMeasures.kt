@@ -281,12 +281,14 @@ object TrackMeasures {
             val held: KnownTrack? = known.trackOf(track.uri)
             /** What the private cache holds about the row. */
             val privately: MeasurePeakReading? = kept[track.uri]
+            /** The peak the folder's file holds, read once: it is computed at every read. */
+            val heldPeak: Float? = held?.peak
             track.uri to TrackMeasure(
                 durationSec = held?.seconds ?: privately?.seconds,
-                peakDbtp = if (held?.peak == null) {
+                peakDbtp = if (heldPeak == null) {
                     privately?.dbtp
                 } else {
-                    held.peak.takeIf { peak -> peak > 0f }
+                    heldPeak.takeIf { peak -> peak > 0f }
                         ?.let { peak -> DECIBELS_PER_AMPLITUDE_DECADE * log10(peak.toDouble()) }
                 },
                 peakExact = if (held?.gain == null) {

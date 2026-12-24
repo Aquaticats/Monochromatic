@@ -1151,20 +1151,6 @@ object SafTreeSource {
                          * notes above explain its source and use.
                          */
                         val documentUri: Uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, child.id)
-                        // What:     `tracks.add(Track(uri = documentUri.toString(), displayPath = childPath))`
-                        //           appends a new `Track` to the accumulator. `Track(...)`
-                        //           constructs it (no `new`) with named args; `documentUri.toString()`
-                        //           is a TYPE-CONVERSION call turning the `Uri` into its `String`
-                        //           form (the player stores URIs as strings).
-                        // Why:      Record this audio file as a playable, displayable track.
-                        // Gotcha:   No `new` keyword: `Track(...)` IS the constructor; the
-                        //           `name = value` pairs are named args.
-                        //
-                        // In TS you'd write (pseudocode):
-                        // ```ts
-                        // tracks.push({ uri: documentUri.toString(), displayPath: childPath });
-                        // ```
-                        tracks.add(Track(uri = documentUri.toString(), displayPath = childPath))
                         // What:     `files.add(WalkedFile(...))` records this audio file's path below the opened
                         //           folder, its byte size and the provider's own millisecond time from the row already
                         //           read. Its sibling is reading the file again, which would slow the walk.
@@ -1183,7 +1169,25 @@ object SafTreeSource {
                                 modifiedMs = child.modifiedMs,
                             ),
                         )
-                        TrackSignatures.record(documentUri.toString(), child.signature)
+                        // What:     `documentUri.toString()` turns the `Uri` into its `String` form, and
+                        //           `record` notes the signature and hands back the one string
+                        //           held for that address.
+                        // Why:      the track and every map about it keep that one copy.
+                        //
+                        // In TS you'd write (pseudocode):
+                        // ```ts
+                        // const uri = TrackSignatures.record(documentUri.toString(), child.signature);
+                        // ```
+                        val uri: String = TrackSignatures.record(documentUri.toString(), child.signature)
+                        // What:     `Track(uri = uri, displayPath = childPath)` constructs a `Track` (no
+                        //           `new`) with named arguments, and `add` appends it.
+                        // Why:      Record this audio file as a playable, displayable track.
+                        //
+                        // In TS you'd write (pseudocode):
+                        // ```ts
+                        // tracks.push({ uri, displayPath: childPath });
+                        // ```
+                        tracks.add(Track(uri = uri, displayPath = childPath))
                         if (wholeSecondMillis(child.modifiedMs) != child.modifiedMs) {
                             TrackSignatures.recordExact(
                                 documentUri.toString(),

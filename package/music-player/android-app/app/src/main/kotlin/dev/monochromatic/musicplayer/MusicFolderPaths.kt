@@ -220,6 +220,18 @@ internal class MusicFolderPaths(
 
     /** Remembers one walk track so an opaque provider's URI can be found from its relative path. */
     fun rememberWalkTrack(relativePath: String, trackUri: String) {
+        // What:     `return` leaves before anything is stored.
+        // Why:      for the phone's own storage both translations are read off the address itself
+        //           (`trackUriOfOpenedPath` and `openedPathOfTrackUri` never open the maps), so
+        //           the maps would hold two entries for every track that nobody reads.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (externalAuthority) return;
+        // ```
+        if (externalAuthority) {
+            return
+        }
         /** Parsed track address. */
         val uri: Uri = Uri.parse(trackUri)
         if (uri.authority != openedTreeUri.authority) {
