@@ -216,6 +216,21 @@ type StandInWorld = {
   readonly disksDeleteFails?: string;
   readonly diskCreateFails?: string;
   readonly diskUpdateFails?: string;
+  /**
+   Text of a command line, as `compute disks create`, whose answer is held back after its
+   effect is recorded, so a case can end its caller while the command still runs.
+   */
+  readonly holdAfter?: string;
+  /**
+   As `holdAfter`, before the command does anything.
+   */
+  readonly holdBefore?: string;
+  readonly holdAfterMs?: number;
+  /**
+   Text of a command line whose next invocation a signal ends before it does
+   anything, as a signal sent while the command starts would.
+   */
+  readonly signalledOnce?: string;
   readonly attachedDiskNames?: readonly string[];
   readonly snapshotDeleteFails?: string;
   readonly snapshotFails?: string;
@@ -656,8 +671,19 @@ function listDisks({
       },);
     },)
     .map(function oneDisk(disk,) {
+      /**
+       Machines whose records name this disk.
+       */
+      const users = (world.instances ?? []).filter(function attaches(instance,) {
+        return (instance.zone === disk.zone) && (instance.disks ?? []).includes(disk.name,);
+      },);
       return {
         labels: disk.labels ?? { mvm: 'true', },
+        ...((users.length === 0) ? {} : {
+          users: users.map(function selfLinkOf(instance,) {
+            return `${API_BASE}/${project}/zones/${instance.zone}/instances/${instance.name}`;
+          },),
+        }),
         name: disk.name,
         selfLink: `${API_BASE}/${project}/zones/${disk.zone}/disks/${disk.name}`,
         status: disk.status ?? 'READY',
@@ -1329,7 +1355,11 @@ async function deleteInstance({
       ? {}
       : {
         disks: (world.disks ?? []).filter(function keepsDisk(disk,) {
-          return !((disk.name === name) && (disk.zone === target.zone));
+          if (disk.zone !== target.zone)
+            return true;
+          if (argv.includes('--delete-disks=all',) && (target.disks ?? []).includes(disk.name,))
+            return false;
+          return disk.name !== name;
         },),
       }),
     instances: (world.instances ?? []).filter(function keepsOther(instance,) {
@@ -2393,6 +2423,22 @@ await record(argv,);
  */
 const world = await readWorld();
 /**
+ This invocation's words as one line, which the holds are matched against.
+ */
+const commandLine = argv.join(' ',);
+if (((world.signalledOnce ?? '') !== '') && commandLine.includes(world.signalledOnce ?? '',)) {
+  await writeWorld({
+    ...world,
+    signalledOnce: '',
+  },);
+  process.kill(
+    process.pid,
+    'SIGKILL',
+  );
+}
+if ((world.holdBefore !== undefined) && commandLine.includes(world.holdBefore,))
+  await delay(world.holdAfterMs ?? 0,);
+/**
  Project this invocation runs in.
  */
 const project = projectOf({
@@ -2571,5 +2617,7 @@ else if ((argv[0] === 'compute')
 else {
   fail(`the stand-in does not answer: ${argv.join(' ',)}`,);
 }
+if ((world.holdAfter !== undefined) && commandLine.includes(world.holdAfter,))
+  await delay(world.holdAfterMs ?? 0,);
 
 //endregion Main

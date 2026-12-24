@@ -206,6 +206,10 @@ tasks.register<Zip>("centralBundle") {
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
+    // A release now waits for these tests, so its log names each one: a run that found none, or only a few, shows.
+    testLogging {
+        events("passed", "skipped", "failed")
+    }
     // DetektVersionSingleOwnerTest reads these files rather than the classpath, so a version
     // bump must re-run it instead of leaving the test task up to date.
     inputs.files("gradle.properties", "BUILD", "build.gradle.kts")

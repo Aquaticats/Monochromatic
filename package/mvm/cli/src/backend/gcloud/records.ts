@@ -360,6 +360,7 @@ export function diskOfRecord({
     status,
     zone,
     type,
+    users,
   } = value;
   if ((typeof name) !== 'string') {
     throw new Error(`the gcloud command for ${what} answered a record with no name`,);
@@ -380,6 +381,11 @@ export function diskOfRecord({
     region: regionOfZone(zoneName,),
     status: ((typeof status) === 'string') ? status : '',
     type: ((typeof type) === 'string') ? type : '',
+    usedBy: Array.isArray(users,)
+      ? users.flatMap(function machineNameOf(user: unknown,) {
+        return ((typeof user) === 'string') ? [basenameOf(user,),] : [];
+      },)
+      : [],
     zone: zoneName,
   };
 }
