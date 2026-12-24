@@ -15,7 +15,7 @@ name: push-checks
 # A record is written only by a push to main, so the other events run the same checks and establish nothing.
 on:
   push:
-    branches: ['main', 'fix/monorepo-task-core-exec-a-red-check-says-what-failed']
+    branches: ['main']
   pull_request:
     branches: ['main']
   merge_group:
