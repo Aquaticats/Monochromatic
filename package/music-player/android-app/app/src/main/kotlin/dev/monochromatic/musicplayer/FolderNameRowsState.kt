@@ -1,0 +1,207 @@
+// What:     `package` places this file beside the folder picker it serves.
+// Why:      The picker's names list asks here for its rows.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Module identity comes from the file path.
+// ```
+package dev.monochromatic.musicplayer
+
+// What:     The imports bring in Compose's state and effects, its text measuring, and Kotlin coroutines.
+// Why:      Widths are measured as the drawn text measures itself, and a large library is measured off the main thread.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { useState, useEffect } from "react";
+// ```
+import android.os.Build
+import android.os.SystemClock
+import android.util.Log
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFontFamilyResolver
+import androidx.compose.ui.text.ParagraphIntrinsics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.Density
+import dev.monochromatic.musicplayer.core.FolderNameRows
+import dev.monochromatic.musicplayer.core.RailCell
+import dev.monochromatic.musicplayer.core.lineStarts
+import kotlin.math.ceil
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
+
+/**
+ * Most folder names that are laid into lines during composition, so the first frame shows them.
+ *
+ * The number is the one D156 chose for the desktop's picker; a choice and no measurement.
+ */
+internal const val NAMES_LAID_OUT_AT_ONCE: Int = 256
+
+/** Names between two looks at whether the layout off the main thread is still wanted. */
+private const val NAMES_BETWEEN_CANCEL_CHECKS: Int = 512
+
+/** Log tag of the folder pane's layout. */
+private const val FOLDER_PANE_LOG_TAG: String = "MusicPlayerFolderPane"
+
+/** Everything that decides where the lines of the names list break. */
+private data class NameRowsKey(
+    /** Letter cells and their names. */
+    val cells: List<RailCell>,
+    /** Width of one line in pixels. */
+    val availablePx: Int,
+    /** Gap between two names on a line. */
+    val spacingPx: Int,
+    /** Least width of one name's target. */
+    val minimumPx: Int,
+    /** Padding on each side of one name's text. */
+    val paddingPx: Int,
+    /** Style the targets take their width from. */
+    val style: TextStyle,
+    /** Pixels per dp. */
+    val density: Float,
+    /** The person's text size. */
+    val fontScale: Float,
+    /** What else picks the font: the languages and the bold text setting. */
+    val fonts: String,
+)
+
+/** Rows together with what they were laid out from. */
+private class LaidOutNames(
+    /** What the rows were laid out from. */
+    val key: NameRowsKey,
+    /** The rows. */
+    val rows: FolderNameRows,
+)
+
+/**
+ * The last rows laid out, so a picker opened again on the same library at the same size shows its names at once.
+ *
+ * It is read and written on the main thread only, and holds no context.
+ */
+private var lastLaidOut: LaidOutNames? = null
+
+/** Lays [key]'s names into rows, measuring each name as its drawn text does; [checkpoint] may stop it. */
+private fun layOutNames(
+    key: NameRowsKey,
+    density: Density,
+    fontResolver: FontFamily.Resolver,
+    checkpoint: () -> Unit,
+): FolderNameRows {
+    /** Names measured so far. */
+    var measured = 0
+    /** First name of each line, for each cell. */
+    val starts: List<IntArray> = key.cells.map { cell ->
+        lineStarts(
+            count = cell.names.size,
+            widthAt = { at ->
+                measured += 1
+                if (measured % NAMES_BETWEEN_CANCEL_CHECKS == 0) {
+                    checkpoint()
+                }
+                /** Width of the name's text on one line, as `Text` would take it. */
+                val textPx: Int = ceil(
+                    ParagraphIntrinsics(
+                        text = cell.names[at],
+                        style = key.style,
+                        annotations = emptyList(),
+                        density = density,
+                        fontFamilyResolver = fontResolver,
+                        softWrap = true,
+                    ).maxIntrinsicWidth,
+                ).toInt()
+                maxOf(key.minimumPx, textPx + key.paddingPx + key.paddingPx)
+            },
+            availablePx = key.availablePx,
+            spacingPx = key.spacingPx,
+        )
+    }
+    return FolderNameRows(cells = key.cells, lineStartsOfCell = starts)
+}
+
+// What:     `@Composable` marks a function that may keep state between redraws, like a React hook.
+// Why:      The list needs rows, and they are only known once every name before them is measured.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function useFolderNameRows(cells, availablePx): FolderNameRows | null;
+// ```
+/**
+ * Returns the rows of the names list, or null while a large library is laid out for the first time.
+ *
+ * Up to [NAMES_LAID_OUT_AT_ONCE] names are laid out at once. More are laid out off the main thread, and the rows
+ * shown before stay until the new ones are ready (D156).
+ *
+ * @param cells letter cells in list order
+ * @param availablePx width of one line of names in pixels
+ */
+@Composable
+internal fun rememberFolderNameRows(cells: List<RailCell>, availablePx: Int): FolderNameRows? {
+    /** Density and text size of this window. */
+    val density: Density = LocalDensity.current
+    /** Finds the font files, as the drawn text does. */
+    val fontResolver: FontFamily.Resolver = LocalFontFamilyResolver.current
+    /** Languages and bold text, which change which font draws a name. */
+    val configuration = LocalConfiguration.current
+    /** Bold text setting, which older Android has not. */
+    val boldness: Int = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) configuration.fontWeightAdjustment else 0
+    /** What these rows are laid out from. */
+    val key: NameRowsKey = with(density) {
+        NameRowsKey(
+            cells = cells,
+            availablePx = availablePx,
+            spacingPx = NAME_SPACING.roundToPx(),
+            minimumPx = NAME_TARGET_MIN.roundToPx(),
+            paddingPx = NAME_TEXT_PADDING.roundToPx(),
+            style = folderNameSizingStyle(),
+            density = density.density,
+            fontScale = density.fontScale,
+            fonts = "${configuration.locales.toLanguageTags()} $boldness",
+        )
+    }
+    /** Rows shown now, which may be older than [key] while new ones are laid out. */
+    var shown: LaidOutNames? by remember { mutableStateOf(lastLaidOut?.takeIf { last -> last.key == key }) }
+    /** Whether the library is small enough to lay out during composition. */
+    val small: Boolean = remember(cells) { cells.sumOf { cell -> cell.names.size } <= NAMES_LAID_OUT_AT_ONCE }
+    /** Rows of a small library, laid out now, or null when nothing has to be laid out now. */
+    val atOnce: LaidOutNames? = if (small && shown?.key != key) {
+        remember(key) { LaidOutNames(key, layOutNames(key, density, fontResolver, checkpoint = { })) }
+    } else {
+        null
+    }
+    // `SideEffect` runs after a composition that took effect, like a `useLayoutEffect` without dependencies.
+    SideEffect {
+        if (atOnce != null) {
+            shown = atOnce
+            lastLaidOut = atOnce
+        }
+    }
+    // Restarted, and the running layout cancelled, when anything in the key changes.
+    LaunchedEffect(key) {
+        if (!small && shown?.key != key) {
+            /** When the layout began. */
+            val began: Long = SystemClock.elapsedRealtime()
+            // `withContext(Dispatchers.Default)` runs the block on a worker thread and waits for it.
+            val rows: FolderNameRows = withContext(Dispatchers.Default) {
+                layOutNames(key, density, fontResolver, checkpoint = { ensureActive() })
+            }
+            Log.i(
+                FOLDER_PANE_LOG_TAG,
+                "folder names laid out rows=${rows.size} cells=${cells.size} ms=${SystemClock.elapsedRealtime() - began}",
+            )
+            /** The finished rows and their key. */
+            val built = LaidOutNames(key, rows)
+            shown = built
+            lastLaidOut = built
+        }
+    }
+    return (atOnce ?: shown)?.rows
+}
