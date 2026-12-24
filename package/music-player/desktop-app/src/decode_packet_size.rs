@@ -29,6 +29,13 @@ use symphonia::core::codecs::audio::AudioCodecParameters;
 /// import { CODEC_ID_FLAC } from "symphonia/codecs";
 /// ```
 use symphonia::core::codecs::audio::well_known::CODEC_ID_FLAC;
+/// The set of channels a header names.
+use symphonia::core::audio::Channels;
+
+/// How many channels a header names.
+fn channel_count(channels: &Channels) -> u64 {
+    return channels.count() as u64;
+}
 
 /// What:
 ///     The answer is a `u64` (not `usize`:
@@ -48,9 +55,8 @@ use symphonia::core::codecs::audio::well_known::CODEC_ID_FLAC;
 /// function largestPacketBytes(params: AudioCodecParameters): number
 /// ```
 pub(super) fn largest_packet_bytes(params: &AudioCodecParameters) -> u64 {
-    // What:     `map_or` reads the channel count, or takes 0 when the header names no channels.
-    //           `|c|` is a short function: the arrow function of TS.
-    let channels = params.channels.as_ref().map_or(0, |c| return c.count() as u64);
+    // What:     `map_or` reads the channel count with `channel_count`, or takes 0 when the header names no channels.
+    let channels = params.channels.as_ref().map_or(0, channel_count);
     // What:     `unwrap_or(32)` takes the bits of a sample, or the widest usual ones when not said.
     let sample_bytes = u64::from(params.bits_per_sample.unwrap_or(32).div_ceil(8));
     let mut frames = params.max_frames_per_packet.unwrap_or(0);
