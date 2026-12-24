@@ -1075,6 +1075,52 @@ TARGET         SOURCE                FSTYPE
   no journal line in the 17:08 to 17:12 window names a `cargo-shadow` command
   in a ZFS worktree.
 
+## How many of the filled folders are used
+
+Added by the coordinating session at 2026-12-24T18:25:00-05:00,
+after the ranking had been written without it.
+
+Cargo keeps a build folder per workspace path,
+here below `~/.cargo/build`,
+so a filled folder that a build used holds folders younger than its delivery,
+because the filling had cleaned the workspace's own packages out of it.
+Of the worktrees between two and twenty-three hours old,
+ten were drawn at random,
+and `cargo metadata` named the build folder of each of their workspaces.
+The service had filled 38 of them.
+**One was used.**
+
+- `package/git-policy/cli.container-tests`:
+  used once in 9 fillings,
+  212,000 blocks of 32 KiB each;
+- `package/git-policy/cli.mutation`:
+  never in 5,
+  76,000 blocks each;
+- `package/chromapm/cli`:
+  never in 9,
+  5,300 blocks each;
+- `package/async-prompt/cli`:
+  never in 6,
+  2,500 blocks each;
+- `package/zfs/request-to-openzfs-kernel-device`:
+  never in 9,
+  860 blocks each.
+
+So 2.1 million blocks were cloned for nothing beside 0.25 million that a build used.
+The 80 calls the add records are its questions to Cargo;
+only a workspace whose source checkout holds a build is filled,
+between three and five for each of these worktrees.
+
+What a filling saves was measured for the largest of them,
+`package/git-policy/cli.container-tests`,
+with `cargo test --no-run --jobs 8` on eight processors:
+215 s with an empty build folder and 295 packages to compile,
+76 s with only the workspace's own packages to compile.
+
+The sample is one day on which most writers build in a folder of their own
+(`CARGO_BUILD_BUILD_DIR`) or on a rented machine;
+a person who builds in a new worktree by hand uses a filling more often than this count says.
+
 ## What the Git wrapper could do, ranked
 
 Each option says how it works,
@@ -1248,21 +1294,46 @@ and the worktree is its own dataset.
 Within one dataset a hard link would share the source build artifact's inode,
 so a build that truncates or writes the file would change the source artifact.
 
+### Option G: Fill one workspace when somebody asks for it
+
+How it works:
+the add fills nothing,
+and a command of the wrapper fills the build folder of one named workspace before a build.
+
+- Pros:
+  nothing is cloned that nobody uses;
+  the build that asks starts as warm as today.
+- Cons:
+  somebody has to know the command and type it before the first build.
+- Gives up:
+  a warm folder without asking.
+
 ### Ranking
 
 Ranking:
-B > A > C > D > E > F,
-because B removes both the clone and free BRT work for build directories while keeping warm builds,
-while A only bounds how much BRT work reaches one cycle and can waste work if a build starts first.
-A keeps every workspace's warm build and bounds the cycle,
-while C gives up warm builds in the workspaces it leaves out and still fills all 80 when all are chosen.
-C reduces the BRT work that stretches the 38.7 s cycles,
-while D only reduces how many cycles an add waits for and leaves the 38.7 s cycle for commits and other adds.
-D keeps warm builds and cuts the add's waits,
-while E removes prewarm and makes the first build compile dependencies.
-E removes the clone work without writing extra data,
-while F writes the whole build tree as plain bytes,
-which the guest rates at 210 ms per 1,000 blocks and gives up the space saving.
+E > G > B > C > A > D > F.
+The agent's own ranking put B first and E last but one;
+it had no count of the fillings that are used.
+
+- E before G:
+  the one filling in 38 that was used would have been asked for only by somebody who thinks of it first.
+- G before B:
+  B makes several more datasets and mounts for each worktree and keeps old build data alive in their snapshots,
+  for folders of which nearly none is used.
+- B before C:
+  B needs no entry per block at all,
+  and C has to guess which workspace somebody will build.
+- C before A:
+  A still clones every block that nobody uses and only spreads the work.
+- A before D:
+  A shortens the cycles,
+  and D leaves them as they are for everybody but the add.
+- D before F:
+  F writes every build folder whole.
+
+E is a change a person notices,
+a slower first build in a new worktree,
+so it waits for the owner's answer.
 
 ## What is open
 
