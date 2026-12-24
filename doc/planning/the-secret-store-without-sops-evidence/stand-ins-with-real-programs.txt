@@ -1,0 +1,8 @@
+curl:   {"results":["Fresh result 1","Fresh result 2"]}
+node:   {"results":["Fresh result 1","Fresh result 2"]}
+node without NODE_USE_ENV_PROXY: {"error":"invalid API key"}
+python: {"results":["Fresh result 1","Fresh result 2"]}
+gh (Go): Get "https://api.github.com/user": tls: failed to verify certificate: x509: certificate signed by unknown authority
+a host without a secret, passed through: {"thanks":true}
+certificate seen for that host: issuer: CN=Pretend public authority
+certificate seen for api.exa.ai: issuer: CN=secret go-between on this computer
