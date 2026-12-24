@@ -3107,7 +3107,8 @@ class PlayerController(private val engine: AudioEngine) {
         onTrackLoaded?.invoke(uri)
     }
 
-    // What:     `fun walkPastFailedRead()` takes nothing and returns nothing; `?: return` leaves when nothing is loaded.
+    // What:     `fun walkPastFailedRead()` takes nothing and returns nothing;
+    //           `?: return` leaves when nothing is loaded.
     // Why:      A failed read of a volume that stays is a file that cannot be played, met without a tap. A volume that
     //           is leaving or gone is not: its track stays paused at its place for the volume's return.
     //
