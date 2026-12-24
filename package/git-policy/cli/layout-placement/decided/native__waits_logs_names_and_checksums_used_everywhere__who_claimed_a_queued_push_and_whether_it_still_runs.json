@@ -1,0 +1,8 @@
+{
+  "native/waits_logs_names_and_checksums_used_everywhere/who_claimed_a_queued_push_and_whether_it_still_runs/claimant_record_and_its_push_programs.rs": {
+    "crate": "cli",
+    "folder": "who_claimed_a_queued_push_and_whether_it_still_runs",
+    "file": "claimant_record_and_its_push_programs",
+    "why": "It keeps the record of the process that claimed a queued push and of the push programs it started, for the queue of work, the push and the large file upload alike."
+  }
+}
