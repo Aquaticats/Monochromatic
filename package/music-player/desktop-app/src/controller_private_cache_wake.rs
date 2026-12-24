@@ -31,12 +31,34 @@ use super::*;
 /// ```ts
 /// class PrivateListing implements BatchListener { constructor(cache: CacheHandle, root: string) {} }
 /// ```
-struct PrivateListing {
+pub(super) struct PrivateListing {
     /// The cache being woken.
     cache: crate::peakcache::CacheHandle,
     /// The open folder,
     /// which every folder is named below.
     root: PathBuf,
+}
+
+/// Around the walk.
+impl PrivateListing {
+    /// One walk's listing for `cache`,
+    /// of the folder `root`.
+    pub(super) fn new(cache: crate::peakcache::CacheHandle, root: PathBuf) -> PrivateListing {
+        return PrivateListing { cache, root };
+    }
+
+    /// Say that a listing begins.
+    pub(super) fn begin(&self) {
+        self.cache.begin_listing();
+    }
+
+    /// Say that the listing ended,
+    /// which waits for the cache's thread,
+    /// and have the locks of `tracks` rebuilt.
+    pub(super) fn end(&self, tracks: &[PathBuf]) {
+        self.cache.finish_listing();
+        self.cache.relock_unit(tracks);
+    }
 }
 
 /// The walk's callbacks.
@@ -72,6 +94,44 @@ impl crate::scan_stream::BatchListener for PrivateListing {
 /// The controller's side of the waking.
 impl Controller {
     /// What:
+    ///     `wake_or_sleep_for` puts the cache to sleep for a folder being opened,
+    ///     or leaves it awake for one that refused its last write.
+    /// Why:
+    ///     Such a folder's launch shows the list and the place at once only through the private cache.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// wakeOrSleepFor(root: string): void
+    /// ```
+    pub(crate) fn wake_or_sleep_for(&mut self, root: &Path) {
+        if crate::refusing_folders::refused(root) {
+            self.peaks.wake_up();
+        } else {
+            self.peaks.sleep();
+        }
+    }
+
+    /// What:
+    ///     `remember_refusal` records what a write said about the opened folder.
+    ///     A folder that takes writes is only looked up while the cache is awake,
+    ///     since a refusal is what wakes it.
+    /// Why:
+    ///     The next launch decides by it whether the cache starts awake.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// rememberRefusal(hasRefused: boolean): void
+    /// ```
+    pub(crate) fn remember_refusal(&self, has_refused: bool) {
+        if !has_refused && self.peaks.is_asleep() {
+            return;
+        }
+        if let Some(root) = self.music_folder_start.root.as_ref() {
+            crate::refusing_folders::remember(root, has_refused);
+        }
+    }
+
+    /// What:
     ///     `wake_private_cache` wakes the cache,
     ///     if it sleeps,
     ///     and starts the thread that walks the open folder for it.
@@ -91,6 +151,8 @@ impl Controller {
             return;
         }
         self.peaks.wake_up();
+        // The sweep that shows what the cache holds is due once the listing is in.
+        self.music_folder_start.measurement_wanted = true;
         // `Ordering::Release` shows this to the sweep's threads that read the flag afterwards.
         self.music_folder_start
             .private_levels
@@ -107,14 +169,10 @@ impl Controller {
         let wake: Thread = thread::current();
         // `move || { ... }` is an arrow function that takes ownership of what it uses, run on a new thread.
         let _detached = thread::spawn(move || {
-            cache.begin_listing();
-            let mut listing = PrivateListing {
-                cache: cache.clone(),
-                root: root.clone(),
-            };
+            let mut listing = PrivateListing::new(cache, root.clone());
+            listing.begin();
             let tracks: Vec<PathBuf> = crate::scan_stream::scan_streaming(&root, usize::MAX, &mut listing);
-            cache.finish_listing();
-            cache.relock_unit(&tracks);
+            listing.end(&tracks);
             if done_in.send(()).is_ok() {
                 wake.unpark();
             }
@@ -163,7 +221,9 @@ impl Controller {
             return false;
         }
         self.music_folder_start.wake_feed = None;
-        self.start_queue_measurement();
+        if self.music_folder_start.measurement_wanted {
+            self.start_queue_measurement();
+        }
         self.tell_startable_tracks();
         return true;
     }

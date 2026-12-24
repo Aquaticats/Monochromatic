@@ -238,6 +238,9 @@ impl Controller {
     ) {
         let was_writable: Option<bool> = self.music_folder_start.folder_writable;
         let Some(failure) = result.failure.as_ref() else {
+            if !result.written.is_empty() {
+                self.remember_refusal(false);
+            }
             self.music_folder_start.folder_writable = Some(true);
             // An answer with nothing written proves nothing,
             // so a cache that is awake keeps its levels in use until a write really worked.
@@ -267,6 +270,7 @@ impl Controller {
         self.music_folder_start.folder_writable = Some(false);
         // Before anything is put into the private cache below: a sleeping one takes nothing.
         self.wake_private_cache();
+        self.remember_refusal(true);
         self.music_folder_start
             .private_levels
             .store(true, std::sync::atomic::Ordering::Release);

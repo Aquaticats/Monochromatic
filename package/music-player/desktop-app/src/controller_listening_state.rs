@@ -205,10 +205,14 @@ impl Controller {
         // A cache still being given its listing is not unlocked yet and would refuse,
         // which would leave the name readable: its answer is waited for instead.
         let waking: bool = self.music_folder_start.wake_feed.is_some();
-        let sealing: Sealing = if self.peaks.is_asleep() || waking {
+        let asked: Sealing = if self.peaks.is_asleep() {
             Sealing::NotYet
         } else {
             self.sealed_selection.take(&self.peaks, &relative, Duration::ZERO)
+        };
+        let sealing: Sealing = match asked {
+            Sealing::Refused if waking => Sealing::NotYet,
+            other => other,
         };
         match sealing {
             Sealing::Sealed(sealed) => {
@@ -258,11 +262,13 @@ impl Controller {
         }
         if result.failure.is_some() || !result.kept.is_empty() {
             self.wake_private_cache();
+            self.remember_refusal(true);
             if let Some(state) = result.kept.last() {
                 self.store_listening_state_in_session(state);
             }
             self.listening_last_sent = None;
         } else if let Some(state) = result.written.last() {
+            self.remember_refusal(false);
             self.store_listening_state_in_session(state);
         }
     }

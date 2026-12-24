@@ -5,10 +5,14 @@
 use super::*;
 
 /// Listener of one look:
-/// it collects what the music folder is told and leaves the private cache alone.
+/// it collects what the music folder is told,
+/// and feeds a private cache that is awake.
 struct LookListener {
     /// Opened folder.
     root: PathBuf,
+    /// The private cache's side of the walk,
+    /// when the cache is awake at its start.
+    private: Option<wake::PrivateListing>,
     /// Observed files collected from the same folder listing.
     observed: Vec<ObservedFile>,
     /// Whether any folder with audio was listed.
@@ -32,9 +36,13 @@ impl crate::scan_stream::BatchListener for LookListener {
     /// Collect one finished folder's observed files.
     fn on_folder_complete(
         &mut self,
-        _folder: &Path,
+        folder: &Path,
         entries: &[crate::scan_stream::FolderEntry],
     ) {
+        // `if let Some(x) = &mut ...` runs the block only when there is a value, lending it for change.
+        if let Some(private) = &mut self.private {
+            crate::scan_stream::BatchListener::on_folder_complete(private, folder, entries);
+        }
         for entry in entries {
             if let Some(path) = path_below_root(&self.root, &entry.path) {
                 self.observed.push(ObservedFile {
@@ -43,6 +51,17 @@ impl crate::scan_stream::BatchListener for LookListener {
                     time_nanos: entry.mtime_ns,
                 });
             }
+        }
+    }
+
+    /// Try one finished folder's time locks in an awake private cache.
+    fn on_folder_subtree_complete(
+        &mut self,
+        folder: &Path,
+        entries: &[crate::scan_stream::FolderEntry],
+    ) {
+        if let Some(private) = &mut self.private {
+            crate::scan_stream::BatchListener::on_folder_subtree_complete(private, folder, entries);
         }
     }
 
@@ -147,12 +166,26 @@ impl Controller {
         #[cfg(test)]
         let gate = self.music_folder_start.look_gate.clone();
         let look_root: PathBuf = root_path.clone();
+        // A cache that is awake is fed by this walk, so that it needs none of its own.
+        let private: Option<wake::PrivateListing> = if self.peaks.is_asleep() {
+            None
+        } else {
+            Some(wake::PrivateListing::new(self.peaks.clone(), root_path.clone()))
+        };
+        let (listed_in, private_done) = mpsc::channel::<()>();
+        if private.is_some() {
+            self.music_folder_start.wake_feed = Some(private_done);
+        }
         let _ = thread::spawn(move || {
             #[cfg(test)]
             if let Some(look_gate) = gate {
                 look_gate();
             }
+            if let Some(feeding) = &private {
+                feeding.begin();
+            }
             let mut listener = LookListener {
+                private,
                 root: look_root.clone(),
                 observed: Vec::new(),
                 first_album_listed: false,
@@ -165,6 +198,12 @@ impl Controller {
             );
             // `&listed` lends the shared list: the comparison only reads it.
             let plan = plan_of_a_look(&listed, &tracks, &listener.unanswered);
+            // The paths the locks are rebuilt over, copied because the list is handed over next.
+            let unit: Vec<PathBuf> = if listener.private.is_some() {
+                tracks.clone()
+            } else {
+                Vec::new()
+            };
             let event = LookEvent::Done {
                 id,
                 root: look_root,
@@ -177,6 +216,13 @@ impl Controller {
             };
             if tx.send(event).is_ok() {
                 wake.unpark();
+            }
+            // Only now, with the list handed over, is the cache's thread waited for.
+            if let Some(feeding) = &listener.private {
+                feeding.end(&unit);
+                if listed_in.send(()).is_ok() {
+                    wake.unpark();
+                }
             }
         });
         self.music_folder_start.look = Some(LookRun {

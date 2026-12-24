@@ -97,6 +97,9 @@ pub(super) fn walk_root_batched(
     }
     let mut spliced: bool = false;
     for dir in &root_listing.subdirs {
+        // A test can hold the walk here, to see what is on the screen before it ends.
+        #[cfg(test)]
+        crate::folder_question::hung_drive::wait_for(dir);
         match plan {
             PagePlan::Folder {
                 top,

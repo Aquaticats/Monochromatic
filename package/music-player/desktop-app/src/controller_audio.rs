@@ -257,17 +257,11 @@ impl Controller {
                         (None, None, position_now, position_written_at_nanos)
                     } else {
                         // This is the one place that waits for the cache's thread, and shortly.
-                        // A cache still being given its listing cannot seal yet.
-                        let sealing = if self.music_folder_start.wake_feed.is_some() {
-                            crate::controller_sealed_selection::Sealing::NotYet
-                        } else {
-                            self.sealed_selection.take(
-                                &self.peaks,
-                                relative,
-                                crate::controller_sealed_selection::QUIT_SEAL_PATIENCE,
-                            )
-                        };
-                        match sealing {
+                        match self.sealed_selection.take(
+                            &self.peaks,
+                            relative,
+                            crate::controller_sealed_selection::QUIT_SEAL_PATIENCE,
+                        ) {
                             crate::controller_sealed_selection::Sealing::Sealed(sealed_hex) => {
                                 (None, Some(sealed_hex), position_now, position_written_at_nanos)
                             }

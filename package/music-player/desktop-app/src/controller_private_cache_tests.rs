@@ -391,9 +391,9 @@ fn a_quit_that_cannot_seal_keeps_the_stored_place_whole() {
     run.open(rig.library(), 2);
     run.pick_second();
     run.until("the listing", |state| return !state.peaks.is_asleep() && state.music_folder_start.wake_feed.is_none());
-    // A walk that has not ended yet, so that nothing can be sealed.
-    let (_done_in, done) = mpsc::channel::<()>();
-    run.controller.music_folder_start.wake_feed = Some(done);
+    // A cache with no store seals nothing.
+    run.controller.peaks = CacheHandle::open_degraded();
+    run.controller.sealed_selection = Default::default();
     let before: crate::session::Session = crate::session::Session {
         source_root: Some(rig.library()),
         selected_sealed: Some("0011".to_string()),
@@ -435,6 +435,67 @@ fn a_look_compared_with_a_list_that_changed_since_is_made_again() {
     });
     assert_eq!(run.controller.queue.tracks().len(), 2, "the stale plan was not applied");
     assert!(run.controller.music_folder_start.look_retry.is_some(), "the folder is looked at again");
+}
+
+#[test]
+fn a_folder_that_refused_shows_its_saved_track_while_it_is_still_walked() {
+    crate::session::disposable_session_path();
+    let rig: Rig = Rig::new("sleep-refused-before");
+    rig.put("C/c.flac");
+    rig.refused.store(true, Ordering::SeqCst);
+    let mut first: Run = rig.launch();
+    first.open(rig.library(), 3);
+    first.until("the refusal", |state| return !state.peaks.is_asleep() && state.music_folder_start.wake_feed.is_none());
+    first.pick_second();
+    first.until("the sealed name", |_| return crate::session::Session::load().selected_sealed.is_some());
+    first.controller.save_session();
+    drop(first);
+
+    rig.asks.store(0, Ordering::SeqCst);
+    crate::folder_listing::reset_listing_counts();
+    let held = crate::folder_question::hung_drive::HungDrive::hang(&rig.library().join("C"));
+    let mut second: Run = rig.launch();
+    second.restore();
+    let saved: PathBuf = rig.library().join("B/b.flac");
+    let shown: PathBuf = saved.clone();
+    second.until("the saved track while the walk is held", move |state| {
+        return state.queue.current_path() == Some(&shown);
+    });
+    assert!(held.arrivals() > 0 && second.controller.queue.tracks().len() < 3, "the walk had not ended");
+    assert!(
+        second.updates.lock().expect("updates").iter().any(|update| return matches!(update, Update::Library(_))),
+        "the window has a list to show"
+    );
+    assert_eq!(rig.asks.load(Ordering::SeqCst), 1, "one question of the keystore");
+    held.release();
+    second.until("the whole list and its look", |state| {
+        return state.queue.tracks().len() == 3 && state.music_folder_start.integrated_looks > 0;
+    });
+    assert_eq!(crate::folder_listing::listed_folders(), 4, "each folder was walked once");
+    assert_eq!(second.controller.queue.current_path(), Some(&saved));
+}
+
+#[test]
+fn a_folder_that_takes_a_write_again_sleeps_at_the_next_opening() {
+    crate::session::disposable_session_path();
+    let rig: Rig = Rig::new("sleep-writes-again");
+    rig.refused.store(true, Ordering::SeqCst);
+    let mut first: Run = rig.launch();
+    first.open(rig.library(), 2);
+    first.until("the refusal", |state| return !state.peaks.is_asleep());
+    drop(first);
+
+    rig.refused.store(false, Ordering::SeqCst);
+    let mut second: Run = rig.launch();
+    second.open(rig.library(), 2);
+    assert!(!second.controller.peaks.is_asleep(), "a folder that refused before starts awake");
+    let library: PathBuf = rig.library();
+    second.until("a write that worked", move |_| return !crate::refusing_folders::refused(&library));
+    drop(second);
+
+    let mut third: Run = rig.launch();
+    third.open(rig.library(), 2);
+    assert!(third.controller.peaks.is_asleep(), "it sleeps again");
 }
 
 /// What:

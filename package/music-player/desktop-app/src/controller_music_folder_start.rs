@@ -41,8 +41,8 @@ impl Controller {
         let _ = id;
         let previous = self.release_worker();
         self.reset_music_folder_start(&root);
-        // Until the folder turns out not to hold its levels, the private cache has nothing to do.
-        self.peaks.sleep();
+        // A folder that refused its last write keeps everything in the private cache, which starts awake.
+        self.wake_or_sleep_for(&root);
         let library = self.start_worker(request, thread::current(), previous);
         self.music_folder_start.library = Some(library);
         self.music_folder_start.pending_open = Some(PendingOpen {
@@ -87,8 +87,7 @@ impl Controller {
         self.flush_before_switch();
         let previous = self.release_worker();
         self.reset_music_folder_start(root);
-        // Until the folder turns out not to hold its levels, the private cache has nothing to do.
-        self.peaks.sleep();
+        self.wake_or_sleep_for(root);
         let library = self.start_worker(request, thread::current(), previous);
         self.music_folder_start.library = Some(library);
         self.music_folder_start.pending_open = Some(PendingOpen {
@@ -283,7 +282,14 @@ impl Controller {
             return;
         };
         if answer.library.paths.is_empty() {
-            self.begin_first_opening(pending, &answer);
+            if self.peaks.is_asleep() {
+                self.begin_first_opening(pending, &answer);
+            } else {
+                // A folder known to refuse writes opens as before: the saved track shows from the keystore
+                // while the folder is walked.
+                self.music_folder_start.pending_open = Some(pending);
+                self.finish_pending_open_fallback();
+            }
             return;
         }
         // `std::mem::take` moves the prepared library out and leaves an empty one in the answer.

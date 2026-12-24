@@ -184,8 +184,14 @@ a single watched Source Root and broad codec coverage.
    or when the session holds a sealed track name newer than the folder's place,
    and then walks the folder once on a thread of its own to get its listing;
    it stays awake until the next folder is opened.
-   A read-only folder therefore gets its levels and its sealed track only after the list is shown and the first write failed,
-   which is after one walk of the whole folder.
+   A folder that refused a write is remembered in `folders-that-refused-writes.json` in the app's folder,
+   by a hash of its path.
+   Its next opening starts with the private cache awake and opens as before the cache learned to sleep:
+   the saved track shows while the folder is walked,
+   and the one walk feeds the cache.
+   A write that works takes the folder out of that record,
+   and the opening after it sleeps again.
+   Only the first opening of a read-only folder waits for a failed write before its levels and saved track come.
    A folder opened for the first time shows its rows in batches while it is walked.
    When the store is first needed the cache deletes legacy unencrypted `decisions.db` and `peaks.db` files and their sidecars.
    During a folder listing each finished folder's time locks are tried.
