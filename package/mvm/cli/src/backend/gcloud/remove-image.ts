@@ -10,6 +10,7 @@
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import { storedImageKindWords, } from './cachyos-image-labels.ts';
 import {
   deleteGcloudStoredImage,
   listGcloudStoredImages,
@@ -73,5 +74,5 @@ export async function gcloudRemoveStoredImage({
     imageName: name,
     project,
   },);
-  rl.info(`removed the Google Cloud ${(found.guestSystem === 'cachyos-plain') ? 'plain CachyOS' : 'dev-tools'} image ${name}`,);
+  rl.info(`removed the Google Cloud ${storedImageKindWords(found,)} image ${name}`,);
 }
