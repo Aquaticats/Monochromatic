@@ -7,6 +7,7 @@
 //! so none waits.
 
 use super::*;
+use std::time::Duration;
 use super::super::test_output::{
     FakeSpeaker,
     TRACK_RATE,
@@ -125,11 +126,11 @@ fn an_output_that_stays_away_is_tried_with_growing_waits_and_told_once() {
     while due.duration_since(lost_at) < TELL_AFTER {
         tend_output(&mut state, &control, due);
         refused += 1;
-        assert_eq!(state.recovery.as_ref().map(|recovery| return recovery.refusals), Some(refused));
+        assert_eq!(state.recovery.as_ref().map(|recovery| return recovery.refusals()), Some(refused));
         assert!(control.output_refused.load(Ordering::Acquire));
         assert_eq!(control.output_failures.load(Ordering::Acquire), 0);
         tend_output(&mut state, &control, due + just_before(wait));
-        assert_eq!(state.recovery.as_ref().map(|recovery| return recovery.refusals), Some(refused));
+        assert_eq!(state.recovery.as_ref().map(|recovery| return recovery.refusals()), Some(refused));
         due += wait;
         wait = (wait * 2).min(LONGEST_RETRY_WAIT);
     }

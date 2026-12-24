@@ -64,6 +64,25 @@ pub(crate) struct PageListingChunk {
 }
 
 /// What:
+///     `impl Drop for PageListingChunk` runs `drop` when the last owner lets go of a chunk;
+///     `#[cfg(test)]` builds it in test builds only,
+///     and `crate::walked::note` adds the rows to the running thread's count.
+/// Why:
+///     A test sees on which thread the rows are freed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // the garbage collector frees; there is nothing to hook
+/// ```
+#[cfg(test)]
+impl Drop for PageListingChunk {
+    /// One count for each row.
+    fn drop(&mut self) {
+        crate::walked::note(self.rows.len());
+    }
+}
+
+/// What:
 ///     `pub(crate) fn relative_folder_parts(root: &Path, folder: &Path) -> Vec<String>` returns the named path
 ///     components of `folder` below `root`.
 /// Why:

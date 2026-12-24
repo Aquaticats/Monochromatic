@@ -108,8 +108,8 @@ use std::thread::{
 };
 
 /// What:
-///      `use std::time::Duration;`.
-///  A span of time (here,
+///      `use std::time::{Duration, Instant};`.
+///  A span of time and a point on a clock that never goes back (here,
 ///  a sleep interval).
 /// Why:
 ///       We sleep briefly when idle to avoid busy-spinning the CPU.
@@ -118,7 +118,10 @@ use std::thread::{
 /// ```ts
 /// type Duration = number; // milliseconds
 /// ```
-use std::time::Duration;
+use std::time::{
+    Duration,
+    Instant,
+};
 
 /// What:
 ///      `use crate::command::{Command, Update};`.
@@ -149,9 +152,6 @@ use crate::command::{
 use crate::audio_meter::MeterReporter;
 /// Imports the controller that the worker thread owns.
 use crate::controller::Controller;
-/// Imports the call that raises the decode thread's scheduling priority.
-use crate::thread_priority::raise_current_thread_for_decode;
-
 /// What:
 ///      `use crate::peakcache::CacheHandle;`.
 ///  The synchronous handle to the peak-cache actor.
@@ -165,33 +165,17 @@ use crate::thread_priority::raise_current_thread_for_decode;
 /// ```
 use crate::peakcache::CacheHandle;
 
-/// What:
-///      `use crate::output::Output;`.
-///  The PipeWire output (FFI boundary).
-/// Why:
-///       `run` tries to create one and hands it to the controller.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Output } from "./output";
-/// ```
-use crate::output::Output;
+/// What the controller asks of an output,
+/// and how one is opened.
+use crate::sound_output::OpenSoundOutput;
 
-/// What:
-///      `use crate::error::PlayerError;`.
-///  The one error type all fallible functions of this crate return.
-/// Why:
-///       An audio setup reports why no output could start,
-///  and `run` turns that error into the `Update::AudioUnavailable` message.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { PlayerError } from "./error";
-/// ```
+/// The player's error type,
+/// named by the test constructor.
+#[cfg(test)]
 use crate::error::PlayerError;
 
 /// What:
-///      `type AudioSetup = Box<dyn FnOnce(Thread) -> Result<Output, PlayerError> + Send>;`.
+///      `type AudioSetup = (fn(), OpenSoundOutput);`.
 ///  The callable that starts audio on the worker thread:
 ///  it asks rtkit for the decode priority and opens the platform output.
 ///  Its siblings a reader might expect are `Rc<dyn ...>` for one thread only and a generic type parameter,
@@ -202,9 +186,9 @@ use crate::error::PlayerError;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type AudioSetup = (worker: WorkerRef) => Output;
+/// type AudioSetup = [beforeFirstOutput: () => void, open: (worker: WorkerRef) => SoundOutput];
 /// ```
-type AudioSetup = Box<dyn FnOnce(Thread) -> Result<Output, PlayerError> + Send>;
+type AudioSetup = (fn(), OpenSoundOutput);
 
 /// What:
 ///      `struct UpdateRelay { callback, reported_stopped }`.
@@ -364,6 +348,10 @@ impl UpdateRelay {
         self.send(Update::Playing(false));
     }
 }
+
+/// How the engine's first and later outputs are opened.
+#[path = "engine_sound_output.rs"]
+mod sound_output_setup;
 
 /// What:
 ///      `fn panic_payload(payload: &(dyn std::any::Any + Send)) -> String`.
@@ -688,41 +676,6 @@ impl CommandSender {
 }
 
 /// What:
-///      `fn initialize_audio(worker: Thread) -> Result<Output, PlayerError>`.
-///  Asks rtkit to raise this worker thread's nice level and then opens the platform audio output.
-/// Why:
-///       Production passes this named function as its `AudioSetup`,
-///  so the engine needs no closure for the common startup path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function initializeAudio(worker: WorkerRef): Output {
-///   raiseCurrentThreadForDecode();
-///   return Output.create(worker);
-/// }
-/// ```
-fn initialize_audio(worker: Thread) -> Result<Output, PlayerError> {
-    // What:     `raise_current_thread_for_decode();`. Ask rtkit to raise this thread's nice
-    //           level so decoding keeps up when the machine is busy.
-    // Why:      Decoding runs on this thread; refusal only logs and playback continues.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // raiseCurrentThreadForDecode();
-    // ```
-    raise_current_thread_for_decode();
-    // What:     `return Output::new(worker);`. Open PipeWire (or ALSA with the fallback
-    //           feature) and hand the worker handle to its realtime callback.
-    // Why:      The caller needs the output or the backend's own error text.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return Output.create(worker);
-    // ```
-    return Output::new(worker);
-}
-
-/// What:
 ///      `impl Engine { ... }`.
 ///  The handle's methods.
 /// Why:
@@ -776,7 +729,7 @@ impl Engine {
         // What:     Open the production peak cache with the event callback and start the worker.
         // Why:      The cache actor must exist before the worker reads it, and it reports notice facts through `events`.
         let cache: CacheHandle = CacheHandle::open_with_events(events);
-        let setup_audio: AudioSetup = Box::new(initialize_audio);
+        let setup_audio: AudioSetup = sound_output_setup::real();
         return Engine::spawn_with_relay(cache, setup_audio, updates, Some(folder_write_notifier));
     }
 
@@ -803,9 +756,9 @@ impl Engine {
     ) -> Engine
     where
         F: Fn(Update) + Send + 'static,
-        A: FnOnce(Thread) -> Result<Output, PlayerError> + Send + 'static,
+        A: FnOnce(Thread) -> Result<Box<dyn crate::sound_output::SoundOutput>, PlayerError> + Send + 'static,
     {
-        let setup_audio: AudioSetup = Box::new(audio_setup);
+        let setup_audio: AudioSetup = sound_output_setup::answering_once(audio_setup);
         let updates: Arc<UpdateRelay> = Arc::new(UpdateRelay::new(Box::new(on_update)));
         return Engine::spawn_with_relay(cache, setup_audio, updates, None);
     }
@@ -1257,53 +1210,19 @@ fn run(
         let folder_gone_now = controller.poll_folder_presence();
         let restore_worked = restore_events_worked || music_folder_worked || folder_wait_worked || folder_gone_now;
 
-        // What:     `if let Some(setup) = pending_audio_setup.take() { ... }`. Start audio once, after
-        //           the commands already queued at startup have been handled. `take()` moves the
-        //           callable out so later loop passes skip this block.
-        // Why:      A listener gets the first queue without waiting for rtkit or the audio
-        //           backend; a slow or hung backend cannot make the first queue never arrive.
+        // What:     `if let Some((before, open)) = pending_audio_setup.take()` runs once.
+        // Why:      The first output is looked for after the first queued commands were handled.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const setup = pendingAudioSetup; pendingAudioSetup = null;
-        // if (setup) { try { controller.installOutput(setup(currentWorkerRef)); } catch (e) { warn(e); controller.emit(audioUnavailable(e)); } }
+        // if (pending) { const [before, open] = pending; before(); controller.findSoundOutput(open); }
         // ```
-        if let Some(setup) = pending_audio_setup.take() {
-            // What:     `match setup(thread::current()) { ... }`. Run the audio setup with the
-            //           handle of THIS worker thread; the setup returns an output or the
-            //           backend's error.
-            // Why:      The realtime callback needs this thread's handle to wake it, and the
-            //           error text tells the window why playback stays silent.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // try { controller.installOutput(setup(currentWorkerRef)); } catch (e) { ... }
-            // ```
-            match setup(thread::current()) {
-                // What:     `Ok(output) => controller.install_output(output)`. Give the output
-                //           to the controller and reconnect any track loaded before it arrived.
-                // Why:      Playback and later loads now reach the speakers.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // controller.installOutput(output);
-                // ```
-                Ok(output) => controller.install_output(output),
-                // What:     `Err(error) => { tracing::warn!(...); controller.emit(Update::AudioUnavailable { ... }); }`.
-                //           Log the backend's error and tell the window audio is unavailable.
-                // Why:      The worker still runs in silent mode and never crashes on missing audio.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // logger.warn({ error }, "audio init failed; degrading to silent mode");
-                // controller.emit({ kind: "audioUnavailable", reason: String(error) });
-                // ```
-                Err(error) => {
-                    tracing::warn!(error = %error, "audio init failed; degrading to silent mode");
-                    controller.report_no_sound_output(error.to_string());
-                }
-            }
+        if let Some((before_first_output, open)) = pending_audio_setup.take() {
+            before_first_output();
+            controller.find_sound_output(open, thread::current(), Instant::now());
         }
+        // Notice a lost output, take an attempt's answer and start the attempt that is due.
+        controller.tend_sound_output(Instant::now());
 
         // What:     `let applied_peak = controller.poll_pending_peak();`. Poll any
         //           in-flight current-track peak measurement without blocking.
@@ -1398,3 +1317,9 @@ fn run(
 #[cfg(test)]
 #[path = "engine_tests.rs"]
 mod tests;
+
+/// The engine against a real sound server,
+/// run by a script.
+#[cfg(test)]
+#[path = "engine_real_sound_tests.rs"]
+mod real_sound_tests;
