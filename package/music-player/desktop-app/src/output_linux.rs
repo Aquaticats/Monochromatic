@@ -78,6 +78,9 @@ use cpal::traits::{
 /// The home of the sample ring's read end.
 use sound_output_recovery::RingHome;
 
+/// How a stream stands.
+use crate::sound_output::Flow;
+
 /// What:
 ///      `use crate::audio_meter::MeterSnapshot;` imports the plain record of underrun counters.
 /// Why:
@@ -393,6 +396,14 @@ impl Output {
         match self {
             Output::PipeWire(output) => return output.open(ring, rate, channels, capacity_frames),
             Output::Alsa(output) => return output.open(ring, rate, channels, capacity_frames),
+        }
+    }
+
+    /// How the active backend's stream stands.
+    pub fn flow(&self) -> Flow {
+        match self {
+            Output::PipeWire(output) => return output.flow(),
+            Output::Alsa(output) => return output.flow(),
         }
     }
 

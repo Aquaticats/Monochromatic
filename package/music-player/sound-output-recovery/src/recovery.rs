@@ -41,6 +41,15 @@ pub const FIRST_RETRY_WAIT: Duration = Duration::from_millis(100);
 /// not a measurement.
 pub const LONGEST_RETRY_WAIT: Duration = Duration::from_secs(5);
 
+/// The longest wait between two attempts while nothing is to play,
+/// for a player that keeps trying then:
+/// nobody waits for the sound,
+/// so it asks seldom.
+/// The owner's wish;
+/// the value is a choice,
+/// not a measurement.
+pub const PAUSED_LONGEST_RETRY_WAIT: Duration = Duration::from_secs(60);
+
 /// How long the output has to stay away,
 /// while the track is to play,
 /// before a person is told.
@@ -152,10 +161,30 @@ impl Recovery {
         &mut self,
         now: Instant,
     ) {
+        self.refused_up_to(now, LONGEST_RETRY_WAIT);
+    }
+
+    /// The same for an attempt refused while the player is paused:
+    /// the waits grow on to [`PAUSED_LONGEST_RETRY_WAIT`].
+    /// A press starts them over,
+    /// as at any time.
+    pub fn refused_while_paused(
+        &mut self,
+        now: Instant,
+    ) {
+        self.refused_up_to(now, PAUSED_LONGEST_RETRY_WAIT);
+    }
+
+    /// Note a refusal and double the wait up to the given longest one.
+    fn refused_up_to(
+        &mut self,
+        now: Instant,
+        longest: Duration,
+    ) {
         self.refusals += 1;
         self.next_try = now + self.wait;
         // `.min(...)` keeps the smaller of the two.
-        self.wait = (self.wait * 2).min(LONGEST_RETRY_WAIT);
+        self.wait = (self.wait * 2).min(longest);
     }
 
     /// A person already knows about this stretch,

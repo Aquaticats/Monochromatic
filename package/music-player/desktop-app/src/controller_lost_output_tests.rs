@@ -33,6 +33,7 @@ use crate::controller::Controller;
 use crate::error::PlayerError;
 use crate::peakcache::CacheHandle;
 use crate::sound_output::{
+    Flow,
     OpenSoundOutput,
     SoundOutput,
 };
@@ -56,6 +57,10 @@ struct Room {
     /// While set,
     /// asking for an output blocks until the test sends.
     hang: Option<mpsc::Receiver<()>>,
+    /// How an open stream stands,
+    /// as the test sets it;
+    /// it takes samples unless said.
+    stands: Option<Flow>,
 }
 
 /// The output the test plays.
@@ -68,6 +73,10 @@ struct Speaker {
 }
 
 impl SoundOutput for Speaker {
+    fn flow(&self) -> Flow {
+        return self.room.lock().expect("the room is not poisoned").stands.unwrap_or(Flow::Flowing);
+    }
+
     fn open(
         &mut self,
         ring: &RingHome,
@@ -103,7 +112,8 @@ impl SoundOutput for Speaker {
     }
 
     fn is_lost(&self) -> bool {
-        return self.stream <= self.room.lock().expect("the room is not poisoned").lost_up_to;
+        // Before a stream is built there is nothing to lose.
+        return self.stream != 0 && self.stream <= self.room.lock().expect("the room is not poisoned").lost_up_to;
     }
 }
 
@@ -263,6 +273,19 @@ impl Rig {
         return self.told.lock().expect("the sink is not poisoned").clone();
     }
 
+    /// The stream pauses by itself,
+    /// or goes on.
+    fn stands(
+        &self,
+        flow: Flow,
+    ) {
+        self.room.lock().expect("the room is not poisoned").stands = Some(flow);
+    }
+
+    fn streams(&self) -> usize {
+        return self.room.lock().expect("the room is not poisoned").streams;
+    }
+
     fn set_device(&self) {
         self.room.lock().expect("the room is not poisoned").device = true;
     }
@@ -395,6 +418,9 @@ fn a_paused_player_is_not_told_of_a_loss() {
     let mut rig = Rig::new("paused", true);
     let start = Instant::now();
     rig.start(start);
+    // A stream is built for a loaded track; then the person pauses.
+    rig.play();
+    rig.controller.handle_command(Command::Pause);
     rig.told.lock().expect("the sink is not poisoned").clear();
     rig.unplug(false);
     let lost_at = start + Duration::from_secs(60);
@@ -402,4 +428,89 @@ fn a_paused_player_is_not_told_of_a_loss() {
     rig.answered(lost_at + SETTLE_AFTER_LOSS);
     rig.answered(lost_at + TELL_AFTER * 2);
     assert_eq!(rig.told(), ["lost"]);
+}
+
+#[test]
+fn a_stream_that_waits_is_told_as_no_output_and_nothing_is_opened_for_it() {
+    let mut rig = Rig::new("waits", true);
+    let start = Instant::now();
+    rig.start(start);
+    rig.play();
+    rig.told.lock().expect("the sink is not poisoned").clear();
+    let (asked, streams, position) = (rig.asked(), rig.streams(), rig.controller.audible_secs());
+    rig.stands(Flow::Waiting);
+    let waits_at = start + Duration::from_secs(60);
+    rig.answered(waits_at);
+    assert_eq!(rig.told(), ["lost"], "the line says it at once");
+    rig.answered(waits_at + TELL_AFTER - Duration::from_millis(1));
+    assert_eq!(rig.told(), ["lost"]);
+    rig.answered(waits_at + TELL_AFTER);
+    rig.answered(waits_at + TELL_AFTER * 4);
+    assert_eq!(rig.told(), ["lost", "notification"]);
+    assert_eq!((rig.asked(), rig.streams()), (asked, streams), "it goes on by itself");
+    assert_eq!(rig.controller.audible_secs(), position);
+    rig.stands(Flow::Flowing);
+    rig.answered(waits_at + TELL_AFTER * 5);
+    assert_eq!(rig.told(), ["lost", "notification", "back"]);
+}
+
+#[test]
+fn a_stream_that_waits_while_paused_is_told_only_once_play_is_pressed() {
+    let mut rig = Rig::new("waits-paused", true);
+    let start = Instant::now();
+    rig.start(start);
+    // A stream is built for a loaded track; then the person pauses.
+    rig.play();
+    rig.controller.handle_command(Command::Pause);
+    rig.told.lock().expect("the sink is not poisoned").clear();
+    rig.stands(Flow::Waiting);
+    rig.answered(start + TELL_AFTER * 4);
+    assert_eq!(rig.told(), Vec::<&str>::new(), "nothing is to play, {}", rig.controller.playing);
+    rig.controller.handle_command(Command::Play);
+    rig.answered(Instant::now() + TELL_AFTER * 2);
+    assert_eq!(rig.told(), ["lost", "answer"]);
+}
+
+#[test]
+fn an_output_that_is_lost_before_it_takes_a_sample_is_still_told_about() {
+    let mut rig = Rig::new("flaps", true);
+    let start = Instant::now();
+    rig.start(start);
+    rig.play();
+    rig.told.lock().expect("the sink is not poisoned").clear();
+    // A server with no sink: every new stream is refused a moment after it was built.
+    rig.stands(Flow::Starting);
+    rig.unplug(true);
+    let mut now = start + Duration::from_secs(60);
+    rig.controller.tend_sound_output(now);
+    let end = now + TELL_AFTER * 4;
+    while now < end {
+        now += Duration::from_millis(100);
+        rig.answered(now);
+        rig.unplug(true);
+    }
+    assert_eq!(rig.told(), ["lost", "notification"]);
+}
+
+#[test]
+fn a_paused_player_asks_seldom_up_to_once_a_minute_and_a_press_asks_at_once() {
+    let mut rig = Rig::new("seldom", false);
+    let start = Instant::now();
+    rig.start(start);
+    let mut now = start;
+    let mut after_five_minutes = 0;
+    while now < start + Duration::from_secs(600) {
+        now += Duration::from_millis(500);
+        rig.answered(now);
+        if now == start + Duration::from_secs(300) {
+            after_five_minutes = rig.asked();
+        }
+    }
+    let in_the_next_five = rig.asked() - after_five_minutes;
+    assert!((4..=5).contains(&in_the_next_five), "once a minute, not {in_the_next_five} times in five");
+    let asked = rig.asked();
+    rig.controller.handle_command(Command::Play);
+    // The press hands in the real time, which is when its attempt is due.
+    rig.answered(Instant::now());
+    assert_eq!(rig.asked(), asked + 1, "a press asks at once");
 }

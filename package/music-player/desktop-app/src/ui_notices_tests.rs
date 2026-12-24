@@ -28,24 +28,22 @@ fn a_path_without_a_file_name_is_shown_whole() {
 }
 
 #[test]
-fn the_missing_audio_message_names_the_cause_and_both_ways_to_fix_it() {
-    let message = audio_unavailable_message();
-    assert!(
-        message.contains("No sound output"),
-        "the cause is stated: {message}"
-    );
-    assert!(
-        message.contains("PipeWire"),
-        "the sound server option is named: {message}"
-    );
-    assert!(
-        message.contains("ALSA"),
-        "the sound card option is named: {message}"
-    );
-    assert!(
-        message.contains("by itself"),
-        "the person is told that nothing else has to be done: {message}"
-    );
+fn linux_is_told_to_start_the_sound_server_or_set_up_a_card() {
+    let message = audio_unavailable_message_on(SoundSystem::Linux);
+    for part in ["No sound output", "PipeWire", "ALSA", "by itself"] {
+        assert!(message.contains(part), "{part}: {message}");
+    }
+}
+
+#[test]
+fn macos_and_windows_are_told_to_connect_an_output_and_nothing_of_linux() {
+    for (system, verb) in [(SoundSystem::MacOs, "Connect"), (SoundSystem::Windows, "Plug in")] {
+        let message = audio_unavailable_message_on(system);
+        for part in ["No sound output", verb, "turn on", "headphones", "by itself"] {
+            assert!(message.contains(part), "{part}: {message}");
+        }
+        assert!(!message.contains("PipeWire") && !message.contains("ALSA"), "{message}");
+    }
 }
 
 #[test]

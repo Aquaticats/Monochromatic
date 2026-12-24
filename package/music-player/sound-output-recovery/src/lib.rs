@@ -43,6 +43,7 @@ mod lent_ring;
 pub use self::recovery::{
     FIRST_RETRY_WAIT,
     LONGEST_RETRY_WAIT,
+    PAUSED_LONGEST_RETRY_WAIT,
     Recovery,
     SETTLE_AFTER_LOSS,
     TELL_AFTER,

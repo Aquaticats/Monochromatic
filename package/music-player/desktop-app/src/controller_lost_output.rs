@@ -58,6 +58,7 @@ use crate::controller::Controller;
 use crate::decode::AudioSpec;
 /// The output as the controller sees it.
 use crate::sound_output::{
+    Flow,
     OpenSoundOutput,
     SoundOutput,
 };
@@ -254,9 +255,38 @@ impl Controller {
                 tracing::warn!(error = %error, "no thread to close the sound output on");
             }
         }
+        // A stretch still running (the stream was waiting, or was opened and never took a sample) goes on,
+        // so an output that is opened and lost over and over is still told about after it stayed away.
+        if self.keeper.recovery.is_some() {
+            self.note_refused("the sound output was lost before it took a sample".to_string(), now);
+            return;
+        }
         tracing::warn!("the sound output was lost");
         self.keeper.recovery = Some(Recovery::starting_at(now, SETTLE_AFTER_LOSS));
         self.emit(Update::AudioOutputLost);
+    }
+
+    /// The stream is open and takes nothing:
+    /// no output for the line and the telling,
+    /// and nothing to open.
+    fn wait_for_the_stream(
+        &mut self,
+        now: Instant,
+    ) {
+        tracing::warn!("the sound output stopped with nowhere to play to");
+        self.keeper.cause = "the sound server has nowhere to play to".to_string();
+        self.keeper.recovery = Some(Recovery::starting_at(now, Duration::ZERO));
+        self.emit(Update::AudioOutputLost);
+    }
+
+    /// Whether an open stream waits,
+    /// while the track is to play,
+    /// and no stretch says so yet.
+    fn stream_began_to_wait(&self) -> bool {
+        let Some(output) = self.output.as_ref() else {
+            return false;
+        };
+        return self.playing && self.keeper.recovery.is_none() && output.flow() == Flow::Waiting;
     }
 
     /// A play,
@@ -265,6 +295,10 @@ impl Controller {
         &mut self,
         now: Instant,
     ) {
+        // A press on a waiting stream starts the stretch itself, so its failure is answered in the window.
+        if self.stream_began_to_wait() {
+            self.wait_for_the_stream(now);
+        }
         if let Some(recovery) = self.keeper.recovery.as_mut() {
             recovery.ask_again(now);
         }
@@ -303,6 +337,21 @@ impl Controller {
                 }
             }
         }
+        // An opened output ends the stretch only when its stream takes samples.
+        let flows = match self.output.as_ref() {
+            Some(output) => output.flow() == Flow::Flowing,
+            None => false,
+        };
+        if flows && self.keeper.recovery.is_some() {
+            self.keeper.recovery = None;
+            self.keeper.starting = false;
+            self.no_sound_output = false;
+            tracing::info!("the sound output is open");
+            self.emit(Update::AudioOutputBack);
+        }
+        if self.stream_began_to_wait() {
+            self.wait_for_the_stream(now);
+        }
         let playing = self.playing;
         let Some(recovery) = self.keeper.recovery.as_mut() else {
             return;
@@ -316,7 +365,8 @@ impl Controller {
             }
             return;
         }
-        if self.keeper.attempt.is_none()
+        if self.output.is_none()
+            && self.keeper.attempt.is_none()
             && recovery.is_due(now)
             && let Some((open, worker)) = self.keeper.open.as_ref()
         {
@@ -341,11 +391,6 @@ impl Controller {
         output.set_playing(self.playing);
         output.set_draining(self.clock.is_draining());
         self.output = Some(output);
-        self.keeper.recovery = None;
-        self.keeper.starting = false;
-        self.no_sound_output = false;
-        tracing::info!("the sound output is open");
-        self.emit(Update::AudioOutputBack);
     }
 
     /// An attempt was refused.
@@ -359,7 +404,11 @@ impl Controller {
         let Some(recovery) = self.keeper.recovery.as_mut() else {
             return;
         };
-        recovery.refused(now);
+        if self.playing {
+            recovery.refused(now);
+        } else {
+            recovery.refused_while_paused(now);
+        }
         // A player that never had an output says so at once, as it always has.
         if self.keeper.starting {
             self.keeper.starting = false;

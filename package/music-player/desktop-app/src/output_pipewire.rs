@@ -68,6 +68,7 @@ use std::mem::size_of;
 /// ```
 use std::sync::atomic::{
     AtomicBool,
+    AtomicU8,
     Ordering,
 };
 
@@ -292,6 +293,8 @@ use crate::audio_meter::{
 /// import { PlayerError } from "./error";
 /// ```
 use crate::error::PlayerError;
+/// How a stream stands.
+use crate::sound_output::Flow;
 
 /// What:
 ///      `const F32_BYTES: usize = size_of::<f32>();`.
@@ -561,6 +564,9 @@ pub struct Output {
     /// Raised when the server ends the stream or the connection;
     /// read by the engine thread.
     lost: Arc<AtomicBool>,
+    /// How the present stream stands,
+    /// as `lost_reports` notes it.
+    flow: Arc<AtomicU8>,
     /// Keeps the connection's error callback registered;
     /// dropped before the connection.
     _core_listener: pw::core::Listener,
@@ -775,6 +781,7 @@ impl Output {
             listener: None,
             stream: None,
             lost,
+            flow: Arc::new(AtomicU8::new(lost_reports::STARTING)),
             _core_listener: core_listener,
             core,
             _context: context,
@@ -902,6 +909,9 @@ impl Output {
         // const listener = stream.onProcess(processData, (stream, pd) => { ...fill buffer... });
         // ```
         let lost = Arc::clone(&self.lost);
+        // The old stream's listener is gone; the new stream has taken nothing yet.
+        self.flow.store(lost_reports::STARTING, Ordering::Release);
+        let flow = Arc::clone(&self.flow);
         let to_wake = self.worker.clone();
         let listener = stream
             .add_local_listener_with_user_data(process_data)
@@ -918,7 +928,7 @@ impl Output {
             .process(process_stream_buffer)
             // A stream the server ended, or one that lost its connection, takes no more samples.
             .state_changed(move |_stream, _data, old, new| {
-                lost_reports::note_state(&lost, &to_wake, &old, &new);
+                lost_reports::note_state(&lost, &flow, &to_wake, &old, &new);
             })
             .register()
             .at_step("listener")?;
@@ -1150,6 +1160,12 @@ impl Output {
         // Atomics.store(drainingFlag, 0, on ? 1 : 0);
         // ```
         self.draining.store(on, Ordering::Relaxed);
+    }
+
+    /// Whether the present stream takes samples,
+    /// or waits for somewhere to play to.
+    pub fn flow(&self) -> Flow {
+        return lost_reports::flow_of(&self.flow);
     }
 
     /// Whether the server ended the stream or the connection,

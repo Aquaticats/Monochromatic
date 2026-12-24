@@ -181,6 +181,8 @@ use sound_output_recovery::{
 use crate::audio_meter::MeterSnapshot;
 /// Imports the error type that the output returns on failure.
 use crate::error::PlayerError;
+/// How a stream stands.
+use crate::sound_output::Flow;
 
 /// What:
 ///      `pub const FILL_FRAMES_FLOOR: usize = 2_048;`.
@@ -722,6 +724,12 @@ impl Output {
         &self,
         _on: bool,
     ) {
+    }
+
+    /// These systems report a stream that stops,
+    /// so an open one is taken to flow.
+    pub fn flow(&self) -> Flow {
+        return Flow::Flowing;
     }
 
     /// Whether the system ended the stream,

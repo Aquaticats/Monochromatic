@@ -5,6 +5,7 @@
 /// The flag the engine thread reads.
 use std::sync::atomic::{
     AtomicBool,
+    AtomicU8,
     Ordering,
 };
 /// The flag is shared with the callbacks.
@@ -21,6 +22,25 @@ use pw::stream::StreamState;
 
 /// The output whose handles may change threads together.
 use super::Output;
+
+/// How a stream stands.
+use crate::sound_output::Flow;
+
+/// The stream has taken nothing yet.
+pub(super) const STARTING: u8 = 0;
+/// The stream takes samples.
+const FLOWING: u8 = 1;
+/// The stream stopped with no error.
+const WAITING: u8 = 2;
+
+/// Read what `note_state` noted.
+pub(super) fn flow_of(flow: &AtomicU8) -> Flow {
+    return match flow.load(Ordering::Acquire) {
+        FLOWING => Flow::Flowing,
+        WAITING => Flow::Waiting,
+        _ => Flow::Starting,
+    };
+}
 
 /// Raise the flag and wake the engine's thread when the connection itself fails.
 pub(super) fn watch_connection(
@@ -44,11 +64,23 @@ pub(super) fn watch_connection(
 /// Raise the flag and wake the engine's thread when the stream is ended.
 pub(super) fn note_state(
     lost: &AtomicBool,
+    flow: &AtomicU8,
     worker: &Thread,
     old: &StreamState,
     new: &StreamState,
 ) {
     tracing::info!(?old, ?new, "PipeWire stream state");
+    // A sink that goes with no other there unlinks the stream: it pauses with no error and is linked again
+    // by the session manager when there is a sink. Measured with PipeWire and WirePlumber.
+    let now_stands = match (old, new) {
+        (_, StreamState::Streaming) => Some(FLOWING),
+        (StreamState::Streaming, StreamState::Paused) => Some(WAITING),
+        _ => None,
+    };
+    if let Some(stands) = now_stands {
+        flow.store(stands, Ordering::Release);
+        worker.unpark();
+    }
     if matches!(new, StreamState::Error(_) | StreamState::Unconnected) {
         lost.store(true, Ordering::Release);
         worker.unpark();

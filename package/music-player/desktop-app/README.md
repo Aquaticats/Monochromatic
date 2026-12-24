@@ -430,13 +430,7 @@ music-player path/to/music-folder
   otherwise the default ALSA device (set it in `/etc/asound.conf` or `~/.asoundrc`).
   With neither,
   the player starts,
-  posts a desktop notification "No sound output" with the text "No sound output is available,
-  so nothing will be heard.
-  Start a sound server such as PipeWire,
-  or set up an ALSA sound card.
-  The player goes on by itself when an output is there."
-  (words proposed,
-  not yet accepted by the owner),
+  posts a desktop notification "No sound output" with the sentence of the system it runs on,
   and stays silent,
   with "No sound output" under the track title.
   Pressing Play shows the same sentence in the window.
@@ -2275,9 +2269,12 @@ The player notices an output that goes away while it runs and opens one again by
   which the player notices.
   A sink that goes away is handled by the session manager,
   which moves the stream to another sink,
-  or leaves it waiting until there is one;
-  the player is not told and posts nothing,
-  and the position stands until the sound goes on.
+  or leaves it waiting until there is one.
+  A waiting stream pauses with no error:
+  while the track is to play,
+  that counts as no output,
+  nothing is opened for it,
+  and it ends when the stream takes samples again.
   A stream made while there is no sink is refused ("no target node available"),
   which counts as a lost output.
 - Windows:
@@ -2301,7 +2298,28 @@ then after waits that double to five seconds,
 at once on a play,
 a seek or a load.
 A paused player keeps trying too,
-so a player started without an output finds one without a press.
+so a player started without an output finds one without a press;
+its waits grow on to one minute.
+An output that is opened and lost before it takes a sample does not start the five seconds over.
+
+The sentence a person reads,
+in the notification and in the window
+(all three proposed,
+not yet accepted by the owner):
+
+- Linux:
+  "No sound output.
+  Start PipeWire or set up an ALSA sound card;
+  the player goes on by itself."
+- macOS:
+  "No sound output.
+  Connect or turn on speakers or headphones;
+  the player goes on by itself."
+- Windows:
+  "No sound output.
+  Plug in or turn on speakers or headphones;
+  the player goes on by itself."
+
 While the track is to play,
 an output still away after five seconds is told once:
 by a notification when nothing was pressed,

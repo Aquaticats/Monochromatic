@@ -25,6 +25,21 @@ use crate::audio_meter::MeterSnapshot;
 /// The player's error type.
 use crate::error::PlayerError;
 
+/// How an open stream stands.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Flow {
+    /// The stream was built and has not taken a sample yet.
+    Starting,
+    /// The stream takes samples,
+    /// silence among them while paused.
+    Flowing,
+    /// The stream took samples and stopped with no error:
+    /// the system has nowhere to play it to,
+    /// and goes on by itself when it has.
+    /// Nothing is opened again for this.
+    Waiting,
+}
+
 /// What:
 ///     A `trait` is a named set of methods (a TS interface).
 ///     `: Send` promises the value may be moved to another thread.
@@ -38,6 +53,11 @@ use crate::error::PlayerError;
 /// interface SoundOutput { open(ring, rate, channels, capacityFrames): void; isLost(): boolean; ... }
 /// ```
 pub trait SoundOutput: Send {
+    /// Whether the open stream takes samples,
+    /// has not begun to,
+    /// or stopped by itself and will go on by itself.
+    fn flow(&self) -> Flow;
+
     /// Play what the ring holds,
     /// from the next sample on,
     /// in a stream of this format.
@@ -113,6 +133,11 @@ impl SoundOutput for crate::output::Output {
     /// Reads the underrun counters.
     fn meter_snapshot(&self) -> MeterSnapshot {
         return crate::output::Output::meter_snapshot(self);
+    }
+
+    /// The backend's own answer.
+    fn flow(&self) -> Flow {
+        return crate::output::Output::flow(self);
     }
 
     /// Whether the system took the output away.
