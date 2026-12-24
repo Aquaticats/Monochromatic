@@ -264,8 +264,8 @@ object FolderIndexWalkOverlay {
         return withContext(Dispatchers.Default) { difference.applyTo(indexed) }
     }
 
-    // What:     `suspend fun record(folderKey, indexed, walked)` replaces the remembered difference of [folderKey] with the
-    //           difference between [indexed] and [walked].
+    // What:     `suspend fun record(folderKey, indexed, walked)` replaces the remembered difference of [folderKey]
+    //           with the difference between [indexed] and [walked].
     // Why:      a newer finished walk is the only thing that may change what stays in or out.
     //
     // In TS you'd write (pseudocode):
@@ -284,7 +284,12 @@ object FolderIndexWalkOverlay {
      * @param walked tracks the folder walk listed
      * @param complete whether the walk listed every folder; an incomplete walk only adds its own tracks
      */
-    suspend fun record(folderKey: String, indexed: List<Track>, walked: List<Track>, complete: Boolean = true) {
+    suspend fun record(
+        folderKey: String,
+        indexed: List<Track>,
+        walked: List<Track>,
+        complete: Boolean = true,
+    ) {
         // What:     `val difference = FolderIndexDifference.between(indexed, walked)` computes the two sets of the
         //           finished walk.
         // Why:      every later listing of this folder lays exactly this computed difference over itself.

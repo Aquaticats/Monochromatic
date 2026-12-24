@@ -163,14 +163,17 @@ class LibraryIngest(
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // if (added instanceof PackedBacked && arrived === 0) { rows = added.packed.rows; order = added.packed.order; }
+            // if (added instanceof PackedBacked && arrived === 0) {
+            //   rows = added.packed.rows;
+            //   order = added.packed.order;
+            // }
             // ```
             if (added is PackedBacked && arrived == 0) {
                 /** The listing's list, sorted already. */
                 val listed: PackedTracks = added.packed
                 sourceHoldsTheList = true
                 rows = listed.rows
-                // No publication has run, and scheduling one below orders this write before the publishing thread's read.
+                // No publication has run, and scheduling one orders this write before the publishing thread's read.
                 order = listed.order
             } else if (added is RowBatch) {
                 check(added.from == arrived && (sourceHoldsTheList || arrived == 0)) {
