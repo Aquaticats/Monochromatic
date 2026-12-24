@@ -24,6 +24,7 @@
 use crate::remote_prepare_downloaded_release_constants::{
     RENTED_ACCOUNT_HOME,
     RENTED_GIT_TARBALL_SHA256,
+    RENTED_GIT_RELEASE,
     RENTED_GIT_TARBALL_URL,
     RENTED_MACHINE_ACCOUNT,
     RENTED_MACHINE_ROOT,
@@ -70,12 +71,59 @@ use crate::remote_prepare_machine_constants::{
     RUSTUP_INIT_RELEASE,
     RUSTUP_INIT_SHA256,
     RUSTUP_INIT_URL,
+    RENTED_REPOSITORY_DIR,
 };
 /// What:
 /// imports crate::remote_prepare_release_types::RentedMachinePins.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
 use crate::remote_prepare_release_types::RentedMachinePins;
+/// Import the step functions of a rented machine's script.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { stepFunctionLinesOf, stepHereLinesOf, stepBesideLinesOf, stepWaitLineOf } from './remote_prepare_steps_beside_each_other';
+/// ```
+use crate::remote_prepare_steps_beside_each_other::{
+    step_beside_lines_of, step_function_lines_of, step_here_lines_of, step_wait_line_of,
+};
+/// Import the gate's own pieces,
+/// which a gate call installs beside the rest of the preparation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GATE_PIECE_NAMES, gatePiecesOf } from './remote_prepare_gate_prepare_script';
+/// ```
+use crate::remote_prepare_gate_prepare_script::{GATE_PIECE_NAMES, gate_pieces_of};
+/// Import the builder of the lines that check out a commit,
+/// and its options.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { commitCheckoutLinesOf, type CommitCheckoutOptions } from './rented_commit_checkout';
+/// ```
+use crate::rented_commit_checkout::{CommitCheckoutOptions, commit_checkout_lines_of};
+/// Import the commit a call fetches.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { RentedFetchedCommit } from './rented_commit_source';
+/// ```
+use crate::rented_commit_source::RentedFetchedCommit;
+/// Import the bound of one Git command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GIT_DEADLINE_MILLISECONDS } from './rented_commit_git_query';
+/// ```
+use crate::rented_commit_git_query::GIT_DEADLINE_MILLISECONDS;
+/// Import the words that run a command as the machine's account.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ACCOUNT_WORDS, RENTED_GATE_TIMELINE } from './remote_prepare_gate_script_words';
+/// ```
+use crate::remote_prepare_gate_script_words::{ACCOUNT_WORDS, RENTED_GATE_TIMELINE};
 /// What:
 /// imports DEV_TOOLS_GIT_PREFIX,
 /// DEV_TOOLS_NEXTEST_BINARY,
@@ -107,38 +155,40 @@ fn git_make_words() -> String {
 }
 
 /// What:
-///  `prepare_script_of` returns the full preparation shell script for the pinned releases.
-/// Why:
-///  A rented machine runs this one script to become ready for a round's actions.
+///  `head_lines_of` returns the first lines of the preparation:
+///  the shell's strictness and the helpers that read the image's marker.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function prepareScriptOf({ pins }): string
+/// function headLinesOf(): string[]
 /// ```
-pub fn prepare_script_of(pins: &RentedMachinePins) -> String {
-    let package_words: String = RENTED_MACHINE_PACKAGES.join(" ");
-    let make_words: String = git_make_words();
-    let btrfs_edits: [String; 2] = [
-        String::from("scripts/config --module BTRFS_FS"),
-        String::from("scripts/config --enable BTRFS_FS_POSIX_ACL"),
-    ];
-    let mut kernel_options = default_running_release_kernel_source_options(
-        "RENTED-MACHINE",
-        "$BTRFS_TESTS_HINT",
-        "/root/linux-btrfs-tree",
-        "/root/linux-btrfs.tar.xz",
-        "/root/kernel-sha256sums.asc",
-        &btrfs_edits,
-        "btrfs modules",
-    );
-    kernel_options.define_release = false;
-    let kernel_lines: Vec<String> = running_release_kernel_source_lines(&kernel_options);
+fn head_lines_of() -> Vec<String> {
     let mut lines: Vec<String> = vec![
         String::from("set -eu"),
         String::from("export DEBIAN_FRONTEND=noninteractive"),
     ];
     lines.extend(dev_tools_marker_lines_of());
-    lines.extend(vec![
+    return lines;
+}
+
+/// How many lines at the start of `package_lines_of` are the exports of the homes.
+const PACKAGE_EXPORT_LINES: usize = 3;
+
+/// What:
+///  `package_lines_of` returns the lines that set the account's homes
+///  and install the Debian packages that are missing.
+/// Why:
+///  Every other step needs these packages,
+///  so nothing runs beside this one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function packageLinesOf(): string[]
+/// ```
+fn package_lines_of() -> Vec<String> {
+    // One space-separated word list for the shell's `for`.
+    let package_words: String = RENTED_MACHINE_PACKAGES.join(" ");
+    return vec![
         format!("export HOME={RENTED_ACCOUNT_HOME}"),
         format!("export CARGO_HOME={RENTED_ACCOUNT_HOME}/.cargo"),
         format!("export PATH={RENTED_ACCOUNT_HOME}/.cargo/bin:$PATH"),
@@ -165,8 +215,50 @@ pub fn prepare_script_of(pins: &RentedMachinePins) -> String {
         String::from("  echo \"RENTED-MACHINE: the packages this crate needs are installed\""),
         String::from("  dev_tools_record_used packages"),
         String::from("fi"),
+    ];
+}
+
+/// What:
+///  `machine_root_lines_of` returns the lines that make the folder the call writes into
+///  and hand it to the account.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function machineRootLinesOf(): string[]
+/// ```
+fn machine_root_lines_of() -> Vec<String> {
+    return vec![
         format!("mkdir --parents {RENTED_MACHINE_ROOT}"),
         format!("chown {RENTED_MACHINE_ACCOUNT}:{RENTED_MACHINE_ACCOUNT} {RENTED_MACHINE_ROOT}"),
+    ];
+}
+
+/// What:
+///  `btrfs_lines_of` returns the lines that give the machine a btrfs folder,
+///  building the kernel's modules where it ships none,
+///  and set `/bin/sh` and the user-namespace switch.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function btrfsLinesOf(): string[]
+/// ```
+fn btrfs_lines_of() -> Vec<String> {
+    let btrfs_edits: [String; 2] = [
+        String::from("scripts/config --module BTRFS_FS"),
+        String::from("scripts/config --enable BTRFS_FS_POSIX_ACL"),
+    ];
+    let mut kernel_options = default_running_release_kernel_source_options(
+        "RENTED-MACHINE",
+        "$BTRFS_TESTS_HINT",
+        "/root/linux-btrfs-tree",
+        "/root/linux-btrfs.tar.xz",
+        "/root/kernel-sha256sums.asc",
+        &btrfs_edits,
+        "btrfs modules",
+    );
+    kernel_options.define_release = false;
+    let kernel_lines: Vec<String> = running_release_kernel_source_lines(&kernel_options);
+    let mut lines: Vec<String> = vec![
         format!(
             "if ! grep --quiet --word-regexp btrfs /proc/filesystems && test -d /lib/modules/$(uname -r)/kernel/fs/btrfs; then"
         ),
@@ -184,11 +276,11 @@ pub fn prepare_script_of(pins: &RentedMachinePins) -> String {
         String::from(
             "    echo \"RENTED-MACHINE: building btrfs modules for kernel $KERNEL_RELEASE\"",
         ),
-    ]);
+    ];
     for line in &kernel_lines {
         lines.push(line.clone());
     }
-    let btrfs_tail: Vec<String> = vec![
+    lines.extend(vec![
         String::from("    make --jobs=\"$(nproc)\" KBUILD_MODPOST_WARN=1 M=fs/btrfs modules"),
         String::from("    make --jobs=\"$(nproc)\" KBUILD_MODPOST_WARN=1 M=crypto modules"),
         String::from("    make --jobs=\"$(nproc)\" KBUILD_MODPOST_WARN=1 M=lib/raid6 modules"),
@@ -251,6 +343,24 @@ pub fn prepare_script_of(pins: &RentedMachinePins) -> String {
         String::from("if test -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns; then"),
         String::from("  sysctl --quiet --write kernel.apparmor_restrict_unprivileged_userns=0"),
         String::from("fi"),
+    ]);
+    return lines;
+}
+
+/// What:
+///  `git_lines_of` returns the lines that give the machine the pinned Git.
+///  `&str` borrows the one line a caller has run before the system's Git is replaced;
+///  empty for none.
+/// Why:
+///  A fetch that runs with the system's Git has to end before that Git is replaced.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function gitLinesOf(collectBeforeTheRelink: string): string[]
+/// ```
+fn git_lines_of(collect_before_the_relink: &str) -> Vec<String> {
+    let make_words: String = git_make_words();
+    return vec![
         format!("if dev_tools_has git {}; then", crate::remote_prepare_downloaded_release_constants::RENTED_GIT_RELEASE),
         String::from("  dev_tools_record_used git"),
         format!("  rm --recursive --force {RENTED_GIT_PREFIX}"),
@@ -269,24 +379,29 @@ pub fn prepare_script_of(pins: &RentedMachinePins) -> String {
         String::from("  dev_tools_record_installed git"),
         String::from("fi"),
         format!("if test -L /usr/bin/git || ! test /usr/bin/git -ef {RENTED_GIT_PREFIX}/bin/git; then"),
-        format!("  ln --force {RENTED_GIT_PREFIX}/bin/git /usr/bin/git"),
+        format!("{collect_before_the_relink}  ln --force {RENTED_GIT_PREFIX}/bin/git /usr/bin/git"),
         String::from("fi"),
         format!("export PATH={RENTED_GIT_PREFIX}/bin:$PATH"),
         String::from("git --version"),
         String::from("/usr/bin/git --version"),
     ];
-    lines.extend(btrfs_tail);
-    lines.extend(git_manual_pages_lines_of());
-    lines.extend(git_lfs_lines_of());
-    lines.extend(pnpm_lines_of(&pins.pnpm));
-    lines.extend(pants_lines_of(&pins.pants));
-    lines.extend(launcher_lines_of());
-    lines.extend(openssh_lines_of());
-    lines.extend(vec![
+}
+
+/// What:
+///  `rust_toolchain_lines_of` returns the lines that install or link the locked Rust toolchain
+///  and then cargo-nextest,
+///  which goes into the same folder and so comes after it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function rustToolchainLinesOf(pins: RentedMachinePins): string[]
+/// ```
+fn rust_toolchain_lines_of(pins: &RentedMachinePins) -> Vec<String> {
+    let mut lines: Vec<String> = vec![
         format!("if dev_tools_has rust {}; then", pins.rust),
         format!("  export RUSTUP_HOME={DEV_TOOLS_RUSTUP_HOME}"),
         String::from("  dev_tools_record_used rust"),
-    ]);
+    ];
     lines.extend(dev_tools_link_toolchain_lines_of(
         RENTED_ACCOUNT_HOME,
         pins.rust.as_str(),
@@ -317,12 +432,254 @@ pub fn prepare_script_of(pins: &RentedMachinePins) -> String {
         String::from("  rm --force /root/cargo-nextest.tar.gz"),
         String::from("  dev_tools_record_installed cargo-nextest"),
         String::from("fi"),
+    ]);
+    return lines;
+}
+
+/// What:
+///  `end_lines_of` returns the lines that hand the account its files and say what was prepared.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function endLinesOf(): string[]
+/// ```
+fn end_lines_of() -> Vec<String> {
+    return vec![
         format!("chown --recursive {RENTED_MACHINE_ACCOUNT}:{RENTED_MACHINE_ACCOUNT} {RENTED_ACCOUNT_HOME}"),
         String::from("cargo --version"),
         String::from("cargo nextest --version"),
         dev_tools_log_line_of("RENTED-MACHINE"),
         String::from("echo \"RENTED-MACHINE: prepared\""),
         String::new(),
-    ]);
+    ];
+}
+
+/// What:
+///  `prepare_script_of` returns the full preparation shell script for the pinned releases,
+///  one step after another.
+/// Why:
+///  A rented machine runs this one script to become ready for a round's actions.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function prepareScriptOf({ pins }): string
+/// ```
+pub fn prepare_script_of(pins: &RentedMachinePins) -> String {
+    let mut lines: Vec<String> = head_lines_of();
+    lines.extend(package_lines_of());
+    lines.extend(machine_root_lines_of());
+    lines.extend(btrfs_lines_of());
+    // `""`: no fetch runs beside a round's own action, so nothing is collected before the relink.
+    lines.extend(git_lines_of(""));
+    lines.extend(git_manual_pages_lines_of());
+    lines.extend(git_lfs_lines_of());
+    lines.extend(pnpm_lines_of(&pins.pnpm));
+    lines.extend(pants_lines_of(&pins.pants));
+    lines.extend(launcher_lines_of());
+    lines.extend(openssh_lines_of());
+    lines.extend(rust_toolchain_lines_of(pins));
+    lines.extend(end_lines_of());
+    return lines.join("\n");
+}
+
+/// What:
+///  `commit_fetch_beside_lines_of` returns the lines that fetch and check out the call's commit
+///  as the machine's account,
+///  with the Git the shell variable `rented_early_git_directory` names.
+///  `&RentedFetchedCommit` borrows the commit and the address it is fetched from.
+/// Why:
+///  They are the lines the call's own fetch step runs later,
+///  which then finds the commit already checked out and proves it the same way.
+///  Each Git command is bounded,
+///  so a fetch that hangs cannot hold the preparation for ever.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function commitFetchBesideLinesOf(fetched: RentedFetchedCommit): string[]
+/// ```
+fn commit_fetch_beside_lines_of(fetched: &RentedFetchedCommit) -> Vec<String> {
+    // Whole seconds one Git command may take, from the deadline the call's own Git steps have.
+    let seconds: u64 = GIT_DEADLINE_MILLISECONDS / 1_000;
+    // What:     `.join(" ")` glues the account words; `format!` builds the text before each `git`.
+    //           The quoted variable and the `/` make `git` the program in that folder.
+    // Why:      The account owns the checkout,
+    //           and the Git the preparation does not replace is the one that fetches.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const prefix = `${ACCOUNT_WORDS.join(' ')} timeout ${seconds} "$rented_early_git_directory"/`;
+    // ```
+    let prefix: String = format!(
+        "{} timeout {seconds} \"$rented_early_git_directory\"/",
+        ACCOUNT_WORDS.join(" ")
+    );
+    // The new checkout folder is made by root and handed to the account.
+    let before_init: Vec<String> = vec![format!(
+        "chown {RENTED_MACHINE_ACCOUNT}:{RENTED_MACHINE_ACCOUNT} {RENTED_REPOSITORY_DIR}"
+    )];
+    // What:     `&fetched.commit` and the other `&` values lend the texts to the line builder.
+    // Why:      One builder writes the checkout for this step and for the call's own fetch.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lines = commitCheckoutLinesOf({ repositoryDir, remoteUrl, commit, gitPrefix, beforeInitLines });
+    // ```
+    let mut lines: Vec<String> = commit_checkout_lines_of(&CommitCheckoutOptions {
+        repository_dir: RENTED_REPOSITORY_DIR,
+        remote_url: fetched.remote_url.as_str(),
+        commit: fetched.commit.as_str(),
+        git_prefix: prefix.as_str(),
+        before_init_lines: before_init.as_slice(),
+    });
+    lines.push(format!(
+        "echo 'RENTED-MACHINE: fetched commit {} beside the preparation'",
+        fetched.commit
+    ));
+    return lines;
+}
+
+/// What:
+///  `beside_steps_lines_of` returns the lines that start every step of the preparation which needs
+///  nothing but the packages,
+///  each beside the others.
+///  `&RentedMachinePins` borrows the releases.
+/// Why:
+///  A step waits for no step it does not need.
+///  The fetch of the commit starts first,
+///  being the longest.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function besideStepsLinesOf({ pins, fetchedCommit }): string[]
+/// ```
+fn beside_steps_lines_of(
+    pins: &RentedMachinePins,
+    fetched_commit: Option<&RentedFetchedCommit>,
+) -> Vec<String> {
+    let mut lines: Vec<String> = Vec::new();
+    // What:     `if let Some(fetched)` runs the block only when there is a commit, and names it.
+    // Why:      A call that pushes a snapshot has nothing to fetch.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (fetchedCommit) { ... }
+    // ```
+    if let Some(fetched) = fetched_commit {
+        // The image's Git when it has the pinned release, else the system's, which the packages installed.
+        lines.push(format!(
+            "if dev_tools_has git {RENTED_GIT_RELEASE}; then rented_early_git_directory={DEV_TOOLS_GIT_PREFIX}/bin; else rented_early_git_directory=/usr/bin; fi"
+        ));
+        lines.extend(step_beside_lines_of(
+            "commit-fetch",
+            commit_fetch_beside_lines_of(fetched),
+        ));
+    }
+    lines.extend(step_beside_lines_of("git-manual-pages", git_manual_pages_lines_of()));
+    lines.extend(step_beside_lines_of("pants", pants_lines_of(&pins.pants)));
+    lines.extend(step_beside_lines_of("openssh", openssh_lines_of()));
+    // Later lines of this shell read the toolchain's folder, which a step beside cannot set for them.
+    lines.push(format!(
+        "if dev_tools_has rust {}; then export RUSTUP_HOME={DEV_TOOLS_RUSTUP_HOME}; else export RUSTUP_HOME={RENTED_ACCOUNT_HOME}/.rustup; fi",
+        pins.rust
+    ));
+    lines.extend(step_beside_lines_of("rust-toolchain", rust_toolchain_lines_of(pins)));
+    // What:     `for (name, body) in ..` unpacks each pair, as TS's `for (const [name, body] of ..)`.
+    // Why:      The gate's own pieces need nothing from the steps started before them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const [name, body] of gatePiecesOf(pins)) lines.push(...stepBesideLinesOf(name, body));
+    // ```
+    for (name, body) in gate_pieces_of(pins) {
+        lines.extend(step_beside_lines_of(name, body));
+    }
+    return lines;
+}
+
+/// What:
+///  `beside_steps_wait_lines_of` returns the waits for the steps `beside_steps_lines_of` starts,
+///  in the order their results are recorded.
+/// Why:
+///  What follows the preparation needs every one of them.
+///  A failed fetch does not end the preparation:
+///  the call's own fetch step asks again and answers as it always has.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function besideStepsWaitLinesOf(fetchedCommit): string[]
+/// ```
+fn beside_steps_wait_lines_of(fetched_commit: Option<&RentedFetchedCommit>) -> Vec<String> {
+    let mut lines: Vec<String> = Vec::new();
+    // `is_some` asks whether there is a commit, and so a fetch to collect.
+    if fetched_commit.is_some() {
+        lines.push(String::from("step_collect commit-fetch"));
+    }
+    for name in ["git-manual-pages", "pants", "openssh", "rust-toolchain"] {
+        lines.push(step_wait_line_of(name));
+    }
+    for name in GATE_PIECE_NAMES {
+        lines.push(step_wait_line_of(name));
+    }
+    return lines;
+}
+
+/// What:
+///  `gate_call_prepare_script_of` returns the preparation script of a gate or checks call.
+///  `Option<&RentedFetchedCommit>` is either `None` (the call pushes a snapshot) or a borrowed commit.
+/// Why:
+///  Such a call knows what follows the preparation,
+///  so the commit's fetch and the gate's own pieces run beside it,
+///  each step is timed and named,
+///  and each is waited for before the first line that needs it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function gateCallPrepareScriptOf({ pins, fetchedCommit }): string
+/// ```
+pub fn gate_call_prepare_script_of(
+    pins: &RentedMachinePins,
+    fetched_commit: Option<&RentedFetchedCommit>,
+) -> String {
+    let mut lines: Vec<String> = head_lines_of();
+    // The timeline is this call's own, so the preparation empties it and every later script appends.
+    lines.push(format!("mkdir --parents {RENTED_MACHINE_ROOT}"));
+    lines.push(format!(": > {RENTED_GATE_TIMELINE}"));
+    lines.extend(step_function_lines_of("the-preparation"));
+    // What:     `.iter().position(..)` answers the index of the first line that passes the test.
+    //           `.split_off(at)` cuts the list there and returns the second part.
+    // Why:      The homes are exported at once; the packages are the first timed step.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const exports = all.splice(0, at);
+    // ```
+    let mut exports: Vec<String> = package_lines_of();
+    let packages: Vec<String> = exports.split_off(PACKAGE_EXPORT_LINES);
+    lines.extend(exports);
+    lines.extend(step_here_lines_of("packages", packages));
+    lines.extend(machine_root_lines_of());
+    // The steps that need only the packages start here, beside each other and beside the lines below.
+    lines.extend(beside_steps_lines_of(pins, fetched_commit));
+    lines.extend(step_here_lines_of("btrfs-filesystem", btrfs_lines_of()));
+    // What:     `if .. { .. } else { .. }` is an expression, like TS's `cond ? a : b`.
+    // Why:      A fetch that runs with the system's Git ends before that Git is replaced.
+    //           The image's Git, which the other case fetches with, is not replaced.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const collect = fetchedCommit ? 'if ...; then step_collect commit-fetch; fi\n' : '';
+    // ```
+    let collect_before_the_relink: &str = if fetched_commit.is_some() {
+        "  if test \"$rented_early_git_directory\" = /usr/bin; then step_collect commit-fetch; fi\n"
+    } else {
+        ""
+    };
+    lines.extend(step_here_lines_of("git", git_lines_of(collect_before_the_relink)));
+    lines.extend(step_here_lines_of("git-lfs", git_lfs_lines_of()));
+    lines.extend(step_here_lines_of("pnpm", pnpm_lines_of(&pins.pnpm)));
+    lines.extend(launcher_lines_of());
+    // Every step started beside is waited for here, before the account's files are handed over.
+    lines.extend(beside_steps_wait_lines_of(fetched_commit));
+    lines.extend(end_lines_of());
     return lines.join("\n");
 }

@@ -206,11 +206,13 @@ pub trait RemoteGateMachineOperations: StartsProgramBuild {
         backend: &GuestBackend,
         create_words: &[String],
     ) -> Result<bool, RemoteVerdictError>;
-    /// Prepare one machine once.
+    /// Prepare one machine once,
+    /// beginning the fetch of the call's commit beside the preparation when it has one.
     fn prepare_the_machine(
         &self,
         chosen: &GuestFacts,
         backend: &GuestBackend,
+        fetched: Option<&RentedFetchedCommit>,
     ) -> Result<(), RemoteVerdictError>;
     /// Fetch one published commit in the machine.
     fn fetch_the_commit_in_the_machine(

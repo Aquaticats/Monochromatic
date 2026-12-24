@@ -792,10 +792,6 @@ fn gate_preparation_with_matching_marker_uses_image_and_installs_nothing() {
             image.join("pnpm"),
         ),
         (
-            world.root.join("home/ubuntu/git-policy-cli-rented/pants"),
-            image.join("pants"),
-        ),
-        (
             world
                 .root
                 .join("home/ubuntu/git-policy-cli-rented/monochromatic-lint"),
@@ -809,7 +805,11 @@ fn gate_preparation_with_matching_marker_uses_image_and_installs_nothing() {
         image_before,
         "the image folder changed"
     );
-    assert!(stdout.contains("used from image: podman node pnpm pants monochromatic-lint"));
+    assert!(stdout.contains("used from image: podman node pnpm monochromatic-lint"));
+    assert!(
+        !calls.contains("pants "),
+        "the gate preparation starts no second Pants: {calls}"
+    );
     assert!(stdout.contains("installed: none"), "{stdout}");
 }
 
@@ -825,7 +825,6 @@ fn gate_preparation_without_marker_installs_every_tool() {
         world.pins.node.tarball_url.as_str(),
         world.pins.pnpm.tarball_url.as_str(),
         world.pins.lint.tarball_url.as_str(),
-        world.pins.pants.tarball_url.as_str(),
     ] {
         assert!(
             calls.contains(needle),
@@ -834,18 +833,17 @@ fn gate_preparation_without_marker_installs_every_tool() {
     }
     assert!(stdout.contains("found none"), "{stdout}");
     assert!(
-        stdout.contains("installed: podman node pnpm pants monochromatic-lint"),
+        stdout.contains("installed: podman node pnpm monochromatic-lint"),
         "{stdout}"
     );
 }
 
 #[test]
 fn gate_preparation_installs_each_tool_when_marker_names_another_release() {
-    let tool_cases: [(&str, &str); 5] = [
+    let tool_cases: [(&str, &str); 4] = [
         ("podman", "podman-static"),
         ("node", "node.tar.gz"),
         ("pnpm", "pnpm.tar.gz"),
-        ("pants", "pants."),
         ("monochromatic-lint", "monochromatic-lint.tar.gz"),
     ];
     for (tool, needle) in tool_cases {
@@ -864,7 +862,6 @@ fn gate_preparation_installs_each_tool_when_marker_names_another_release() {
         let needle_text: String = match tool {
             "node" => world.pins.node.tarball_url.clone(),
             "pnpm" => world.pins.pnpm.tarball_url.clone(),
-            "pants" => world.pins.pants.tarball_url.clone(),
             "monochromatic-lint" => world.pins.lint.tarball_url.clone(),
             _ => String::from(needle),
         };

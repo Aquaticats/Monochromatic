@@ -16,6 +16,11 @@
 #[path = "remote_prepare_release_types.rs"]
 pub mod remote_prepare_release_types;
 
+/// The shell functions that run a rented machine script's steps one after another or beside each other,
+/// and the reader of their timeline marks.
+#[path = "remote_prepare_steps_beside_each_other.rs"]
+pub mod remote_prepare_steps_beside_each_other;
+
 /// Constants of the releases a rented machine downloads and installs.
 #[path = "remote_prepare_downloaded_release_constants.rs"]
 pub mod remote_prepare_downloaded_release_constants;

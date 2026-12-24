@@ -69,7 +69,7 @@ use crate::remote_verdict_run::{
     run_the_gate_without_checks,
 };
 /// Import the commit source record and its reader that decide which commit the machine fetches.
-use crate::rented_commit_source::RentedCommitSource;
+use crate::rented_commit_source::{RentedCommitSource, RentedFetchedCommit};
 /// Import the gate option record,
 /// its step words and its parser.
 use crate::rented_options_command_line::{
@@ -163,7 +163,22 @@ pub(crate) fn run_the_gate_call_after_the_machine<Machine: RemoteGateMachineOper
             machine, chosen, backend, options, source, watch, checks, console,
         );
     }
-    machine.prepare_the_machine(chosen, backend)?;
+    // What:     `match` picks the commit out of the source, or `None` for a pushed snapshot.
+    // Why:      The preparation begins the fetch of that commit beside its own steps.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // machine.prepareTheMachine(chosen, backend, source.kind === 'fetch' ? source.fetched : undefined);
+    // ```
+    let to_fetch: Option<&RentedFetchedCommit> = match source {
+        RentedCommitSource::Fetch {
+            fetched,
+        } => Some(fetched),
+        RentedCommitSource::Push {
+            ..
+        } => None,
+    };
+    machine.prepare_the_machine(chosen, backend, to_fetch)?;
     prepare_the_gate(machine, chosen, backend)?;
     let release: String = machine.read_the_machines_kernel_release(chosen, backend)?;
     console.stderr_line(gate_machine_kernel_line_of(release.as_str()).as_str());

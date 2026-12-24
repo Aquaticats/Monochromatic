@@ -178,7 +178,7 @@ fn run_local(
         }
         "prepareTheMachine" => {
             let (machine, captured) = machine_with_outputs(paths);
-            let result = machine.prepare_the_machine(&chosen, &backend);
+            let result = machine.prepare_the_machine(&chosen, &backend, None);
             let (stdout, stderr) = captured.text();
             return Observation {
                 result: result
