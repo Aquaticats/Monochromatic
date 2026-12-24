@@ -27,6 +27,8 @@ source_dir_exclude:
 - 'output'
 - 'package-paused'
 - 'package-deprecated'
+# Git's own folder holds source files too: the Git wrapper keeps discarded copies of worktree files there.
+- '.git'
 - '.claude'
 - '.factory'
 - '.serena'
