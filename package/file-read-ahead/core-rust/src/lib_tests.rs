@@ -456,6 +456,33 @@ fn the_sign_is_up_while_there_is_something_to_read_and_down_afterwards() {
     until(&mut || return Arc::strong_count(&sign) < 3);
 }
 
+/// A click starts to read a song ahead,
+/// and opening it takes a round trip to the drive:
+/// another reader that asks for its own next piece only while the sign is down gets none in that time.
+#[test]
+fn no_other_reader_takes_a_piece_while_the_song_is_being_opened() {
+    let drive = Pretended::new(LENGTH);
+    // Whoever holds a clone of the pointer holds the sign up.
+    let sign = Arc::new(());
+    let raised = Arc::clone(&sign);
+    let other_reads = Arc::new(Mutex::new(0_usize));
+    let (seen, counted) = (Arc::clone(&sign), Arc::clone(&other_reads));
+    let held = HeldFile::start(
+        Box::new(move || {
+            // Two pointers are the test's and the raising function's; this one is this closure's.
+            // With no more than these the sign is down, and the other reader takes its piece.
+            if Arc::strong_count(&seen) == 3 {
+                *counted.lock().expect("counted") += 1;
+            }
+            return Ok(Box::new(drive) as Box<dyn Drive>);
+        }),
+        AMPLE,
+        Box::new(move || return Box::new(Arc::clone(&raised))),
+    );
+    until(&mut || return held.is_whole());
+    assert_eq!(*other_reads.lock().expect("counted"), 0, "another reader read while the song was opened");
+}
+
 /// Letting a file go closes it for every holder of it:
 /// held bytes can still be read and others are an error.
 #[test]

@@ -72,7 +72,8 @@ fn first_bytes(path: std::path::PathBuf) -> std::io::Result<[u8; 4]> {
 - `downgrade` gives a `WeakHeldFile`,
   which does not keep the file held,
   so a program can list its held files and share them.
-- `RaiseSign` is called when the thread starts to read,
+- `RaiseSign` is called before the thread opens the file
+  and each time it starts to read again,
   and what it returns is dropped when there is nothing to read
   or a read failed.
   A piece that keeps failing is tried again at most about once a second,
