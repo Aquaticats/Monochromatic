@@ -704,6 +704,16 @@ a file or the fixture's kept pipe (`binary_support_fixture_service_log.rs`),
 and never the run's:
 `src/checking_the_source_tree_against_the_rules/no_test_service_is_handed_the_runs_streams_tests.rs` refuses the token in every other test source.
 
+A service a wrapped command starts itself is not such a child:
+it is detached and its working folder is `/`,
+so neither the kill of the fixture's children nor `end_processes_working_in` sees it,
+and one run of the built-program tests on 2026-12-24 left thirteen alive.
+`test_support::remove` and the drop of a `Fixture` end it by the program it runs,
+every program inside the fixture's folder
+(`src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_support_fixture_ends_started_services.rs`,
+controls in the `_tests.rs` beside it).
+A test process that is itself killed runs neither.
+
 A child that is this test binary running one named test goes through `package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/child_test_process.rs`
 and nowhere else:
 `ChildTest` is the request (`started` hands back the running child,
