@@ -1,14 +1,13 @@
 //! What:
 //! The steps of a lean-folder run that sweep profile directories,
-//! run records,
-//! toolchains and Podman,
+//! run records
+//! and toolchains,
 //! each returning its summary lines.
 //! Why:
 //! `lean_run.rs` orders the steps;
 //! each step here only wires one mechanism to the real machine
 //! (the real `/proc`,
-//! the real `rustup`,
-//! the real `podman`).
+//! the real `rustup`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
