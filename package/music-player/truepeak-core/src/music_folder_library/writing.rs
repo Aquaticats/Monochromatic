@@ -16,6 +16,19 @@ use crate::appended_records::{
 };
 /// Import the I/O result type and error kind.
 use std::io;
+/// What:
+///     `LazyCell<T, F>` is a box for a value made by the function `F` the first time someone reads it,
+///     and kept from then on (its sibling `OnceCell` is filled from outside,
+///     `LazyLock` works across threads).
+/// Why:
+///     The list of every live record is as long as the library,
+///     and only a write that makes the file anew reads it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let value: T | undefined; const get = () => value ??= make();
+/// ```
+use std::cell::LazyCell;
 /// Import the borrowed and owned file-name types.
 use std::ffi::{
     OsStr,
@@ -61,13 +74,16 @@ use super::rewrite_files::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type WritePlan = { append: Record[]; all: Record[]; rewriteDue: boolean };
+/// type WritePlan = { append: Record[]; all: () => Record[]; rewriteDue: boolean };
 /// ```
 pub(crate) struct WritePlan<'a> {
     /// Records added by this write when appending.
     pub(crate) append: &'a [Record],
-    /// Every live record when the file is written anew.
-    pub(crate) all: &'a [Record],
+    /// Every live record when the file is written anew,
+    /// collected only when such a write reads it,
+    /// so that adding a batch costs the batch and not the library.
+    /// `Box<dyn FnOnce() -> ...>` is any function that can be called once.
+    pub(crate) all: LazyCell<Vec<Record>, Box<dyn FnOnce() -> Vec<Record> + 'a>>,
     /// Whether the more-than-half rewrite rule is due.
     pub(crate) rewrite_due: bool,
 }
@@ -353,7 +369,7 @@ fn write_one_file(
     };
     let mut target_length: u64 = HEADER_LEN as u64;
     let mut target_last: Vec<u8> = Vec::new();
-    for record in plan.all {
+    for record in plan.all.iter() {
         let frame = match encode_frame(record) {
             Ok(frame) => frame,
             Err(error) => return Err(failure(error, earlier_write_worked)),
@@ -380,7 +396,8 @@ fn write_one_file(
         FileKind::ListeningState => write_new_file_unforced,
     };
     let write_result = folder.create_new_file(final_name.as_os_str(), &mut |file| {
-        if let Err(error) = writer(file, plan.all) {
+        // `&` reads through the box to the list it holds.
+        if let Err(error) = writer(file, &plan.all) {
             closure_error = Some(error);
             return Err(io::Error::other("write failed"));
         }
