@@ -62,6 +62,11 @@ compared only on explicit request.
 
 ## Building and matching
 
+1SN:
+The ideal first screen is no screen:
+a person opens the app and is already in it.
+Whatever they must get past first has to earn its place.
+
 JMP:
 Huge unnecessary layout changes are banned.
 Judge a state by the overall feel of passing into the next one,

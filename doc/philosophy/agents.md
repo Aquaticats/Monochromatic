@@ -1527,6 +1527,21 @@ a page or a settings line shows already needs no message at all.
 The sorted list of one app's messages is D148 in
 `package/music-player/design/decisions.md`.
 
+#### Visual design review: why the ideal first screen is no screen (1SN)
+
+The owner's words on 2026-12-24:
+"An ideal first screen is no screen (metaphorical)."
+It came while the music player's Android app was to get a first screen of its own,
+with a headline,
+buttons and an explanation,
+in place of the player.
+A person who opens a player for the first time wants music and not a page about the player.
+"No screen" is meant metaphorically:
+something can still be asked for,
+such as which folder to play,
+but inside the app as it always looks,
+and only when the app can neither do without it nor find it out.
+
 #### Visual design review: why a picture alone does not show whether a layout is good (JMP, VCK, RDR)
 
 On 2026-12-23 the owner got pictures of four ways for the music player to say that it has no tracks.
