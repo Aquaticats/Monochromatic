@@ -93,21 +93,21 @@ pub(crate) fn wire_notification_permission<Settings: SystemSettings>(
     changed: impl Fn() + Send + 'static,
 ) -> Option<PermissionWatch> {
     // `?` returns `None` at once when this system has no row.
-    let system = system?;
+    let played = system?;
     app.set_notifications_row(true);
     let shown = app.as_weak();
     let watch = PermissionWatch::spawn(
-        system,
+        played,
         settings,
-        Listener {
-            read: Box::new(move |permission| {
+        Listener::new(
+            move |permission| {
                 // The window is changed on its own thread only; `let _` ignores a closed event loop.
                 let _ = shown.upgrade_in_event_loop(move |window| {
                     window.set_notifications_status(status_words(permission).into());
                 });
-            }),
-            changed: Box::new(changed),
-        },
+            },
+            changed,
+        ),
     );
     // `.clone()` gives each callback its own handle to the same watch.
     let pressed = watch.clone();

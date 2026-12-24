@@ -126,3 +126,17 @@ fn a_button_of_the_notice_calls_and_the_body_or_another_key_does_not() {
     // ```
     assert_eq!(*pressed.lock().expect("no other holder"), ["learn"]);
 }
+
+/// A press on the body reaches the app's one hearer and presses no button.
+#[test]
+fn a_click_on_the_body_is_told_to_the_app() {
+    // `Arc` shares the count with the closure; `AtomicUsize` is a number threads may change.
+    let clicks = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let counted = std::sync::Arc::clone(&clicks);
+    crate::hear_body_clicks(move || {
+        counted.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    });
+    hear(&Heard::Pressed("body".to_string()), &[], None);
+    hear(&Heard::Pressed("button:learn".to_string()), &[], None);
+    assert_eq!(clicks.load(std::sync::atomic::Ordering::SeqCst), 1);
+}

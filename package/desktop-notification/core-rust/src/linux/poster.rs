@@ -56,8 +56,9 @@ use crate::what_every_system_shares::notice::{
     Sound,
     Urgency,
 };
-/// Imports the thread that reads the signals of a subscription.
+/// Imports what hears a click on a notification itself.
 use crate::what_every_system_shares::body_clicks;
+/// Imports the thread that reads the signals of a subscription.
 use crate::linux::signal_listener::{
     spawn_listener_on_stream,
     subscriber_stream,

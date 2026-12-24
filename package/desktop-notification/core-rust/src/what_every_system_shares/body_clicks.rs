@@ -44,7 +44,6 @@ pub(crate) fn somebody_hears() -> bool {
 }
 
 /// The person clicked a notification itself.
-#[cfg_attr(windows, expect(dead_code, reason = "the Windows poster does not report this click yet"))]
 pub(crate) fn clicked() {
     // `if let Some(hearer)` runs only when an app listens.
     if let Some(hearer) = HEARER.get() {

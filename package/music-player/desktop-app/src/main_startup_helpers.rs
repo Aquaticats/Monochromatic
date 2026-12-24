@@ -380,6 +380,15 @@ pub(crate) fn start_analysis_notifier() -> AnalysisNotifier {
 }
 
 /// What:
+/// `desktop_settings` builds the running system's side of the notification permission.
+/// Why:
+/// the permission watch calls it on its own thread,
+/// under the name every notification shows.
+pub(crate) fn desktop_settings() -> music_player::notification_permission::DesktopSettings {
+    return music_player::notification_permission::DesktopSettings::new(app_identity());
+}
+
+/// What:
 /// `app_identity` names the app to the desktop for every system notification it posts.
 /// Why:
 /// the analysis indicator (D107) and the "cannot be played" notification (D122) show the same name,

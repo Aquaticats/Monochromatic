@@ -107,14 +107,18 @@ impl DesktopSettings {
 
 /// The real answers.
 impl SystemSettings for DesktopSettings {
+    /// Read by the poster,
+    /// which asks nothing.
     fn permission(&mut self) -> Permission {
         return self.poster.permission();
     }
 
+    /// The one call in the player that asks the person.
     fn ask_permission(&mut self) -> Permission {
         return self.poster.ask_permission();
     }
 
+    /// Runs the system's own opener on the address of its notification settings.
     fn open_settings(&mut self) {
         // `let ... else` returns early on a system without a row.
         let Some(system) = PermissionSystem::of_this_build() else {
@@ -152,6 +156,22 @@ pub struct Listener {
     pub changed: Box<dyn Fn() + Send + 'static>,
 }
 
+/// Methods of `Listener`.
+impl Listener {
+    /// What the watch calls with every read,
+    /// and after a change.
+    pub fn new(
+        read: impl Fn(Permission) + Send + 'static,
+        changed: impl Fn() + Send + 'static,
+    ) -> Listener {
+        return Listener {
+            // `Box::new` puts a function on the heap, so that any function fits the field.
+            read: Box::new(read),
+            changed: Box::new(changed),
+        };
+    }
+}
+
 /// The cloneable handle of the watch.
 #[derive(Clone)]
 pub struct PermissionWatch {
@@ -167,12 +187,12 @@ impl PermissionWatch {
     /// `impl FnOnce() -> Settings` is "a function called once that gives the settings".
     pub fn spawn<Settings: SystemSettings>(
         system: PermissionSystem,
-        settings: impl FnOnce() -> Settings + Send + 'static,
+        make_settings: impl FnOnce() -> Settings + Send + 'static,
         listener: Listener,
     ) -> PermissionWatch {
         // `move` gives the closure what it uses; it runs on the new thread.
         let thread = NotifierThread::spawn("notification-permission", move |receiver| {
-            let mut settings = settings();
+            let mut settings = make_settings();
             // `Option` is "a value or nothing": nothing before the first read.
             let mut known: Option<Permission> = None;
             // `while let Ok(input)` runs until the queue closes.
@@ -184,8 +204,8 @@ impl PermissionWatch {
                 };
                 tracing::debug!(?now, "the notification permission was read");
                 (listener.read)(now);
-                // `is_some_and` is "there was one, and it differs".
-                if known.is_some_and(|before| return before != now) {
+                // There was a read before this one, and it differs.
+                if known.is_some() && known != Some(now) {
                     tracing::info!(?now, "the notification permission changed");
                     (listener.changed)();
                 }

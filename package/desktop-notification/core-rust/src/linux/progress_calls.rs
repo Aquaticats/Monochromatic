@@ -38,12 +38,15 @@ use crate::linux::freedesktop::{
     NOTIFICATIONS_PATH,
     owner_of,
 };
-/// Imports the two bus objects and the builders of what is sent to them.
+/// Imports the action a click on a notification is called,
+/// and its words.
 use crate::linux::poster::{
     ACTION_OF_THE_BODY,
     WORDS_FOR_THE_BODY,
 };
+/// Imports the question whether an app listens for that click.
 use crate::what_every_system_shares::body_clicks;
+/// Imports the two bus objects and the builders of what is sent to them.
 use crate::linux::progress_messages::{
     CAPABILITY_SUSPENDABLE,
     FdoNotification,

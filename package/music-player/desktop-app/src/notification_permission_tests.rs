@@ -65,14 +65,14 @@ fn stage(
     let watch = PermissionWatch::spawn(
         system,
         move || return played,
-        Listener {
-            read: Box::new(move |now| {
+        Listener::new(
+            move |now| {
                 let _ = read_sender.send(now);
-            }),
-            changed: Box::new(move || {
+            },
+            move || {
                 let _ = change_sender.send(());
-            }),
-        },
+            },
+        ),
     );
     return Stage {
         watch,

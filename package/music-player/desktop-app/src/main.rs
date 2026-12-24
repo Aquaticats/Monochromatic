@@ -307,8 +307,8 @@ mod main_startup_helpers;
 
 /// Imports the startup lookups and constructors that `main` calls.
 use main_startup_helpers::{
-    app_identity,
     color_scheme_from_env,
+    desktop_settings,
     music_dir,
     start_analysis_notifier,
     start_folder_write_notifier,
@@ -316,11 +316,8 @@ use main_startup_helpers::{
     start_unplayable_notifier,
 };
 
-/// Imports which system this build is for and the system's side of the notification permission.
-use music_player::notification_permission::{
-    DesktopSettings,
-    PermissionSystem,
-};
+/// Imports which system this build is for.
+use music_player::notification_permission::PermissionSystem;
 
 /// What:
 ///      `mod ui_font_scale;` loads the sibling `ui_font_scale.rs` module.
@@ -968,10 +965,7 @@ fn main() -> Result<()> {
     // ```
     // A click on a notification itself brings the window forward. Said before the first notification is posted,
     // because only then can it be clicked on Linux. It arrives on a thread of the crate's.
-    let clicked_window = app.as_weak();
-    monochromatic_desktop_notification::hear_body_clicks(move || {
-        let _ = clicked_window.upgrade_in_event_loop(|window| ui_window_focus::bring_to_front(&window));
-    });
+    ui_window_focus::wire_notification_clicks(&app);
     let analysis_notifier = start_analysis_notifier();
     // The row for notifications on the Permissions page (macOS and Windows). Once the permission changes, a given-up
     // analysis indicator is tried again.
@@ -979,7 +973,7 @@ fn main() -> Result<()> {
     let permission_watch = ui_permissions::wire_notification_permission(
         &app,
         PermissionSystem::of_this_build(),
-        || return DesktopSettings::new(app_identity()),
+        desktop_settings,
         move || retried_notifier.try_again(),
     );
     let update_notifier = analysis_notifier.clone();
