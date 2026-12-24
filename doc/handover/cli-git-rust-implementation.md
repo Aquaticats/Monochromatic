@@ -159,9 +159,10 @@ Still open:
     `index_update_ms` and the new `index_*_ms` in the service's line in the journal;
   - three sentences that claimed too much.
   Finished and read by the session,
-  to be joined with the others:
+  to be joined on `fix/git-policy-cli-the-review-repairs-for-alpha-140-together`:
   the advice about a settling copy never names one whose GUID is another
-  (`fix/git-policy-cli-what-the-release-review-found-in-doctor`).
+  (`fix/git-policy-cli-what-the-release-review-found-in-doctor`),
+  and the repairs of the pointer and of the index update named after this.
   It has to be in the release,
   because the wrong advice is on `main`.
   Also being written for it,
@@ -207,9 +208,9 @@ Still open:
   (`feat/cargo-shadow-cli-container-images-without-a-name-go-after-a-day`).
 - **One build of the container tests takes 7 GB before compression**:
   70 helper programs carry the same debug information.
-  A build without that of the dependencies is 65% smaller;
-  what it costs after a change to the wrapper is being measured
-  (`docs/git-policy-cli-container-tests-what-makes-one-build-four-gigabytes`).
+  A build without that of the dependencies takes half the room and is faster
+  ([the measurements](../../package/git-policy/cli.container-tests/doc/what-makes-one-build-four-gigabytes.md)).
+  The owner is asked in [the questions](questions-for-the-owner.md).
 - **The nightly file index** (`updatedb` of `plocate`) walks every worktree for hours
   and holds folders open in them.
   The owner is asked in [the questions](questions-for-the-owner.md).

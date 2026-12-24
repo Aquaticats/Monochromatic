@@ -2678,3 +2678,26 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one,
   by the writer of the change under review.
+
+### What the review found in the index update, 2026-12-24
+
+- **Asked:**
+  three findings on what a landing does under the lock and tells a waiting client,
+  and one true sentence for `SPEC.md`.
+- **Time:**
+  40 minutes.
+- **Done:**
+  all of it.
+- **Report against diff:**
+  every claim that was checked held.
+  It named two of its own earlier tests that were wrong on a busy computer,
+  one of them already on `main`,
+  and mended both.
+- **Found by the session:**
+  nothing in the change.
+  It had to end 18 commit services that tests had left running,
+  and said so without naming the tests;
+  the session found one of them from its own list of processes.
+- **Rounds:**
+  one,
+  by the writer of the change under review.
