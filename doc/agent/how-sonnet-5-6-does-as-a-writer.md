@@ -1749,6 +1749,26 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The desktop suite on Windows after the merges, 2026-12-24
+
+- **Asked:**
+  the whole suite and Clippy green on the real laptop,
+  each failure explained as the player's or the test's,
+  then the Mac run's changes merged in and checked on three systems.
+- **Time:**
+  58 minutes,
+  then 15 for the merge.
+- **Done:**
+  all of it.
+- **Report against diff:**
+  every claim that was checked held;
+  it named two rare failures it had not looked into.
+- **Found by the session:**
+  eight conflicts with the Mac run,
+  which had worked on the same places at the same time.
+- **Rounds:**
+  two.
+
 ### The desktop suite on the Mac after the merges, 2026-12-24
 
 - **Asked:**
