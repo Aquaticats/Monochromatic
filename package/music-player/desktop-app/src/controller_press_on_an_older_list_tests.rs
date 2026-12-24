@@ -108,3 +108,12 @@ fn a_toggle_of_the_row_shown_as_selected_starts_that_song_when_the_engine_has_mo
     assert_eq!(selected(&rig).as_deref(), Some("a.flac"));
     assert!(rig.controller.playing);
 }
+
+#[test]
+fn a_toggle_of_the_selected_song_pauses_it() {
+    let mut rig = opened("older-list-pause");
+    press(&mut rig, 0, "a.flac", RowActivation::SelectAndPlay);
+    assert!(rig.controller.playing);
+    press(&mut rig, 0, "a.flac", RowActivation::TogglePlay);
+    assert!(!rig.controller.playing);
+}
