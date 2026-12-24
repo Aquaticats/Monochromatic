@@ -8,6 +8,7 @@ import "fonts/InterVariable.ttf";
 import { Palette } from "std-widgets.slint";
 import { Theme } from "theme.slint";
 import { TransportDeck } from "deck.slint";
+import { ShortWindow } from "short_window.slint";
 import { FolderPickerPane, FolderRailCell, FolderName } from "folders.slint";
 import { CoverTopRow, UnfoldedFoldersHeader, UnfoldedTrackHeader, HeaderActions } from "bars.slint";
 import { Focus } from "focus.slint";
@@ -32,6 +33,24 @@ export component AppWindow inherits Window {
     // shared prefix) while audio plays, and reverts to "Music Player" when paused or idle.
     title: root.playing && root.deck-title != "" ? root.deck-title : "Music Player";
     min-width: 360px;
+    // Short window (short_window.slint). Two track rows of two lines each are what every variant must keep.
+    property <length> two-rows: 144px;
+    min-height: root.unfolded ? (ShortWindow.variant == 1 || ShortWindow.variant == 6 ? 360px : 0px)
+        : (ShortWindow.variant == 1 ? 56px + root.two-rows + deck.full-height
+        : (ShortWindow.variant == 6 ? 56px + root.two-rows + deck.smallest-height : 0px));
+    // What the cover layout leaves to the controls: the window less the header and less what must stand between them,
+    // which is two rows, or the message of a player without tracks where it fits in the list's place.
+    property <length> cover-room: ShortWindow.variant < 2 || ShortWindow.variant == 4 ? 100000px
+        : (root.first-run-state == 0 ? root.height - 56px - root.two-rows
+        : (root.height - 56px - first-run-measure.needed-height >= deck.smallest-height ? root.height - 56px - first-run-measure.needed-height : root.height - 56px));
+    // The wide layout's controls stand under the folders, which keep two folder rows.
+    property <length> side-room: ShortWindow.variant < 2 || ShortWindow.variant == 4 ? 100000px : root.height - 56px - 112px;
+    // Variant 4: how far the column of list and controls is scrolled, and how far it can be.
+    property <length> column-height: max(root.height, 56px + root.two-rows + deck.full-height - 24px);
+    property <length> side-column-height: max(root.height, 56px + 96px + side-deck.full-height - 24px);
+    property <length> column-reach: ShortWindow.variant == 4 ? (root.unfolded ? root.side-column-height : root.column-height) - root.height : 0px;
+    property <length> column-wanted: 0px;
+    property <length> column-offset: max(0px, min(root.column-wanted, root.column-reach));
     preferred-width: 480px;
     preferred-height: 600px;
     background: Theme.canvas;
@@ -47,7 +66,9 @@ export component AppWindow inherits Window {
 
     // Width at and above which the unfolded two-pane layout is used.
     property <length> unfold-width: 600px;
-    out property <bool> unfolded: root.width >= root.unfold-width;
+    // Variant 5 puts the controls beside the list from 480 px on while the window is too short for them below it.
+    out property <bool> unfolded: root.width >= root.unfold-width
+        || (ShortWindow.variant == 5 && root.width >= 480px && root.height < 520px);
     // Reports a change of the unfolded flag, so the host can fold a template editor page that a widening window
     // would otherwise leave full width (the two-pane Settings shows that editor in its right pane instead).
     callback layout-changed(bool);
@@ -503,7 +524,19 @@ export component AppWindow inherits Window {
     // Folded layout: cover top row, list area, transport deck (D44 deck takes its content height).
     // Both player layouts are hidden while Settings or its editor is open: those pages draw over them, and the wide
     // Settings fades its right pane in over the bare canvas, so no player control shows through or takes a stray click.
+    // Takes the wheel the lists leave, so variant 4 can scroll the column.
+    TouchArea {
+        enabled: ShortWindow.variant == 4;
+        scroll-event(event) => {
+            if (ShortWindow.variant != 4 || root.column-reach <= 0px) {
+                return reject;
+            }
+            root.column-wanted = max(0px, min(root.column-reach, root.column-offset - event.delta-y));
+            return accept;
+        }
     VerticalLayout {
+        y: -root.column-offset;
+        height: ShortWindow.variant == 4 ? root.column-height : root.height;
         visible: !root.unfolded && root.route < 2;
         cover-top := CoverTopRow {
             folder-title: root.folded-title;
@@ -578,6 +611,8 @@ export component AppWindow inherits Window {
             reveal-enabled: root.route == 0;
             output-missing: root.sound-output-missing;
             title-lines-taken: root.first-run-in-controls;
+            room: root.cover-room;
+            keep-lines: root.first-run-state != 0;
         }
     }
 
@@ -596,7 +631,7 @@ export component AppWindow inherits Window {
     // The message in the controls' title lines, over the switched-off deck of the narrow layout.
     if root.first-run-in-controls && root.route < 2 : FirstRunInControls {
         x: 8px;
-        y: deck.y;
+        y: deck.y - root.column-offset;
         width: root.width - 16px;
         height: deck.title-lines-height;
         title: root.first-run-title;
@@ -614,16 +649,16 @@ export component AppWindow inherits Window {
         visible: root.unfolded && root.route < 2;
         UnfoldedFoldersHeader {
             x: 0px;
-            y: 0px;
+            y: -root.column-offset;
             width: root.width / 2;
             title: root.library-name;
             open => { root.open-files(); }
         }
         FolderPickerPane {
             x: 0px;
-            y: 56px;
             width: root.width / 2;
-            height: max(0px, root.height - 56px - side-deck.height);
+            height: max(0px, (ShortWindow.variant == 4 ? root.side-column-height : root.height) - 56px - side-deck.height);
+            y: 56px - root.column-offset;
             cells: root.rail-cells;
             names: root.folder-names;
             current-folder: root.current-folder;
@@ -681,7 +716,9 @@ export component AppWindow inherits Window {
         }
         side-deck := TransportDeck {
             x: 0px;
-            y: root.height - self.height;
+            y: (ShortWindow.variant == 4 ? root.side-column-height - root.column-offset : root.height) - self.height;
+            room: root.side-room;
+            keep-lines: false;
             width: root.width / 2;
             title: root.deck-title;
             folder: root.deck-folder;
@@ -704,13 +741,15 @@ export component AppWindow inherits Window {
         }
     }
 
+    }
+
     // The search and settings buttons, last in the Tab order and in the same place in both layouts. They hide with the
     // player, and a page drawn over the player covers them. Neither D106 nor D79 sets a Tab position for them: D106 gives
     // each its own chord (Ctrl+F, Ctrl+Alt+S) and D79 only asks that leaving Search returns to the control that opened it.
     // They stay last, so Tab walks the folders, the tracks and the deck first, as the first review verified.
     HeaderActions {
         x: 0px;
-        y: 0px;
+        y: root.unfolded ? 0px : -root.column-offset;
         width: root.width;
         visible: root.route == 0;
         show-search: root.library-available;

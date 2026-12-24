@@ -4,6 +4,7 @@
 import { Theme } from "theme.slint";
 import { DeckLabels, HeadingColumn, HeadingPlan, ShuffleSplit } from "deck_labels.slint";
 import { StateLayer } from "state_layer.slint";
+import { ShortWindow } from "short_window.slint";
 import { Focus, PlayerStop, FocusRing, KeyBadge, Keys } from "focus.slint";
 
 // Position the glyph origin separately from the ink rectangle. The two lines
@@ -365,6 +366,16 @@ export component TransportDeck inherits Rectangle {
     in property <bool> title-lines-taken;
     // Height from the deck's top edge to the seek row: the room of the title and the line under it.
     out property <length> title-lines-height: root.seek-y;
+    // Short window (short_window.slint): the height the deck may take, and the two heights a smallest window size is
+    // built from. The default room is larger than any screen, so a deck whose host sets none never gives way.
+    in property <length> room: 100000px;
+    // True while the message of a player without tracks may stand in the title lines.
+    in property <bool> keep-lines;
+    out property <length> full-height;
+    out property <length> smallest-height;
+    property <bool> may-cut: ShortWindow.variant >= 2;
+    property <bool> may-tighten: ShortWindow.variant == 2 || ShortWindow.variant == 6;
+    property <bool> may-fold: ShortWindow.variant == 3 || ShortWindow.variant == 5 || ShortWindow.variant == 6;
     // What the transport buttons say about the output to assistive technology.
     property <string> output-description: root.output-missing ? "No sound output" : "";
 
@@ -381,9 +392,9 @@ export component TransportDeck inherits Rectangle {
     // Shared outside edge for the heading, clock digits and own-row mode control (D136).
     property <length> pad-x: 31px;
     // Outer vertical padding above the heading and below the mode control.
-    property <length> pad-y: 16px;
+    property <length> pad-y: 16px - root.pad-shave;
     // Vertical gap between the heading, seek row, transport row and mode control.
-    property <length> group-gap: 8px;
+    property <length> group-gap: 8px - root.gap-shave;
     // Horizontal gap between the time labels, slider and the transport buttons.
     property <length> control-gap: 8px;
     // Diameter of the drawn transport circles inside their 48px touch targets.
@@ -428,15 +439,61 @@ export component TransportDeck inherits Rectangle {
     // The confirmed desktop study leaves six logical pixels between the visible
     // slash and either name. The callback measures in the display's pixel grid.
     property <length> separator-padding: 6px;
+    // What gives way, in this order, as the room shrinks: the second title line (names are cut instead of broken), then
+    // the padding and the gaps pixel by pixel, then the four modes fold into one button.
+    property <length> line-h-1: root.font-title * 1.5;
+    property <length> sub-h: max(subtitle-text.preferred-height, root.font-sub * 1.33);
+    property <length> full-head: (root.two-lines ? 2 : 1) * root.line-h-1 + root.sub-h;
+    pure function natural(pad: length, gap: length, head: length) -> length {
+        return ceil((2 * pad + head + 2 * gap + root.target + (root.one-line ? root.line-h : root.target + gap + root.mode-h)) / 1px) * 1px;
+    }
+    property <length> height-full: root.natural(16px, 8px, root.full-head);
+    property <bool> cut: root.may-cut && root.height-full > root.room;
+    property <length> head-now: root.cut ? root.line-h-1 + root.sub-h : root.full-head;
+    property <length> over: root.may-tighten && !root.keep-lines ? max(0px, min(28px, root.natural(16px, 8px, root.head-now) - root.room)) : 0px;
+    property <length> pad-shave: ceil(min(8px, root.over / 2) / 1px) * 1px;
+    property <length> gap-shave: ceil(max(0px, min(4px, (root.over - 16px) / 3)) / 1px) * 1px;
+    property <bool> folded: root.may-fold && !root.one-line && root.natural(16px - root.pad-shave, 8px - root.gap-shave, root.head-now) > root.room;
+    // The button stands beside the transport when at least 96 px are left there, and under it otherwise.
+    property <bool> fold-beside: root.avail >= root.transport-w + root.control-gap + 96px;
+    full-height: root.natural(16px, 8px, root.two-lines ? 2 * root.line-h-1 + root.sub-h : root.line-h-1 + root.sub-h) + (root.two-lines ? 0px : root.line-h-1);
+    smallest-height: ceil((16px + root.line-h-1 + root.sub-h + 8px + 2 * root.target) / 1px) * 1px;
+
+    // The one-line heading of a short window: each name keeps its own room and is cut with an ellipsis.
+    m-folder := Text {
+        opacity: 0;
+        accessible-role: none;
+        text: root.folder;
+        font-family: root.font-family;
+        font-size: root.font-title;
+        font-weight: 500;
+        wrap: no-wrap;
+    }
+    m-title := Text {
+        opacity: 0;
+        accessible-role: none;
+        text: root.title;
+        font-family: root.font-family;
+        font-size: root.font-title;
+        font-weight: 700;
+        wrap: no-wrap;
+    }
+    property <length> cut-sep-w: root.folder == "" ? 0px : 24px;
+    property <length> folder-natural: root.folder == "" ? 0px : ceil(m-folder.preferred-width / 1px) * 1px;
+    property <length> title-natural: ceil(m-title.preferred-width / 1px) * 1px;
+    property <length> cut-folder-w: min(root.folder-natural, max(root.avail * 0.35, root.avail - root.cut-sep-w - root.title-natural));
+    property <length> cut-title-w: min(root.title-natural, root.avail - root.cut-sep-w - root.cut-folder-w);
+    property <length> cut-x: root.pad-x + (root.avail - root.cut-folder-w - root.cut-sep-w - root.cut-title-w) / 2;
+
     property <HeadingPlan> plan: DeckLabels.heading(
         root.folder, root.title, root.avail, root.font-title, root.separator-padding, root.font-family,
         { paper: Theme.deck, primary: Theme.on-surface, secondary: Theme.on-surface-variant });
     property <length> line-height: root.font-title * 1.5;
     property <bool> two-lines: root.plan.folder.last.text != "" || root.plan.title.last.text != "";
-    property <length> title-line-x: root.pad-x + root.plan.folder.edge;
-    property <length> folder-w: root.plan.folder.ink-width;
-    property <length> title-x: root.pad-x + root.plan.title.edge;
-    property <length> title-w: root.plan.title.ink-width;
+    property <length> title-line-x: root.cut ? root.cut-x : root.pad-x + root.plan.folder.edge;
+    property <length> folder-w: root.cut ? root.cut-folder-w : root.plan.folder.ink-width;
+    property <length> title-x: root.cut ? root.cut-x + root.cut-folder-w + root.cut-sep-w : root.pad-x + root.plan.title.edge;
+    property <length> title-w: root.cut ? root.cut-title-w : root.plan.title.ink-width;
     property <length> title-line-h: max(root.target, root.pad-y + title-text.height);
     // The focus and click areas follow the columns and include both lines.
     StateLayer {
@@ -463,7 +520,49 @@ export component TransportDeck inherits Rectangle {
         tint: Theme.on-surface;
     }
 
+    if root.cut: Text {
+        x: root.cut-x;
+        y: root.pad-y;
+        width: root.cut-folder-w;
+        height: root.line-h-1;
+        text: root.folder;
+        font-family: root.font-family;
+        font-size: root.font-title;
+        font-weight: 500;
+        color: Theme.on-surface-variant;
+        vertical-alignment: center;
+        overflow: elide;
+        accessible-role: none;
+    }
+    if root.cut && root.folder != "": Text {
+        x: root.cut-x + root.cut-folder-w;
+        y: root.pad-y;
+        width: root.cut-sep-w;
+        height: root.line-h-1;
+        text: "/";
+        font-family: root.font-family;
+        font-size: root.font-title;
+        color: Theme.on-surface-variant;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        accessible-role: none;
+    }
+    if root.cut: Text {
+        x: root.title-x;
+        y: root.pad-y;
+        width: root.cut-title-w;
+        height: root.line-h-1;
+        text: root.title;
+        font-family: root.font-family;
+        font-size: root.font-title;
+        font-weight: 700;
+        color: Theme.on-surface;
+        vertical-alignment: center;
+        overflow: elide;
+        accessible-role: none;
+    }
     folder-text := HeadingName {
+        visible: !root.cut;
         x: root.title-line-x;
         y: root.pad-y;
         width: root.folder-w;
@@ -476,6 +575,7 @@ export component TransportDeck inherits Rectangle {
         ink: Theme.on-surface-variant;
     }
     sep-text := Text {
+        visible: !root.cut;
         x: root.pad-x + root.plan.separator.origin;
         y: root.pad-y + (title-text.height - root.line-height) / 2;
         width: self.preferred-width;
@@ -489,10 +589,11 @@ export component TransportDeck inherits Rectangle {
         wrap: no-wrap;
     }
     title-text := HeadingName {
+        visible: !root.cut;
         x: root.title-x;
         y: root.pad-y;
         width: root.title-w;
-        height: root.two-lines ? 2 * root.line-height : root.line-height;
+        height: root.two-lines && !root.cut ? 2 * root.line-height : root.line-height;
         column: root.plan.title;
         family: root.font-family;
         size: root.font-title;
@@ -802,7 +903,9 @@ export component TransportDeck inherits Rectangle {
 
     // ---- Transport row: previous, play or pause, next, centered, or left of the mode control on the shared line. ----
     // Left edge of the three 48px targets with 8px gaps: centered in the deck, or with the mode control when they share a line.
-    property <length> transport-x: root.one-line ? (root.width - root.pair-w) / 2 : (root.width - root.transport-w) / 2;
+    property <length> fold-w: root.fold-beside ? min(160px, root.avail - root.transport-w - root.control-gap) : min(root.avail, 200px);
+    property <length> transport-x: root.one-line ? (root.width - root.pair-w) / 2
+        : (root.folded && root.fold-beside ? (root.width - root.transport-w - root.control-gap - root.fold-w) / 2 : (root.width - root.transport-w) / 2);
 
     // Previous button: outlined circle in a 48px target.
     prev-touch := TouchArea {
@@ -1188,11 +1291,113 @@ export component TransportDeck inherits Rectangle {
     property <length> outer-r: root.rows == 1 ? root.seg-h / 2 : min(root.outer-max, root.seg-h / 2);
     // Height of the whole deck, which the deck reports as its own height; the shared line replaces the transport row and the mode row.
     // Rounded up to a whole pixel so the deck's top edge, pinned to the bottom of its pane, lands on a pixel and so do the mode borders.
-    property <length> content-h: root.round-up-px(root.one-line ? root.row-y + root.line-h + root.pad-y : root.mode-y + root.mode-h + root.pad-y);
+    property <length> content-h: root.round-up-px(root.one-line ? root.row-y + root.line-h + root.pad-y
+        : (root.folded ? (root.fold-beside ? root.row-y + root.target + root.pad-y : root.mode-y + root.target + root.pad-y)
+        : root.mode-y + root.mode-h + root.pad-y));
 
     // Mode control container: the seek row's span below the transport row, or right of the transport group on the shared
     // line. In every own-row arrangement its outer edges line up with the time labels' outer edges (D136).
+    // The four modes behind one button (variants 3, 5 and 6); it names the mode in force and opens the four as rows.
+    if root.folded: fold := Rectangle {
+        x: root.fold-beside ? root.transport-x + root.transport-w + root.control-gap : (root.width - root.fold-w) / 2;
+        y: root.fold-beside ? root.transport-y : root.mode-y;
+        width: root.fold-w;
+        height: root.target;
+        border-radius: root.target / 2;
+        border-width: 1px;
+        border-color: Theme.outline;
+        background: Theme.secondary-container;
+        Text {
+            x: 14px;
+            width: parent.width - 14px - 30px;
+            height: parent.height;
+            text: root.mode == 0 ? "Repeat" : root.mode == 1 ? "In order" : root.mode == 2 ? "Shuffle " + root.shuffle-folder-label : "Shuffle all";
+            font-family: root.font-family;
+            font-size: root.font-label;
+            font-weight: 500;
+            color: Theme.on-secondary-container;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            overflow: elide;
+            accessible-role: none;
+        }
+        Path {
+            x: parent.width - 30px;
+            y: (parent.height - 18px) / 2;
+            width: 18px;
+            height: 18px;
+            viewbox-width: 24;
+            viewbox-height: 24;
+            commands: "M7 14l5-5 5 5z";
+            fill: Theme.on-secondary-container;
+        }
+        StateLayer {
+            radius: parent.height / 2;
+            hovered: fold-touch.has-hover;
+            pressed: fold-touch.pressed;
+            tint: Theme.on-secondary-container;
+        }
+        fold-touch := TouchArea {
+            mouse-cursor: pointer;
+            accessible-role: button;
+            accessible-label: "Playback mode";
+            clicked => {
+                Focus.ring-visible = false;
+                modes.show();
+            }
+        }
+        fold-stop := PlayerStop {
+            enabled: Focus.player-active && !DeckState.disabled;
+            label: "mode-group";
+            zone: 4;
+            activated => {
+                modes.show();
+            }
+        }
+        FocusRing {
+            round: true;
+            active: fold-stop.ring;
+        }
+        modes := PopupWindow {
+            x: parent.width - self.width;
+            y: -self.height - 4px;
+            width: 220px;
+            height: 4 * root.target;
+            Rectangle {
+                background: Theme.deck;
+                border-width: 1px;
+                border-color: Theme.outline;
+                for name[index] in ["Repeat", "In order", "Shuffle " + root.shuffle-folder-label, "Shuffle all"]: Rectangle {
+                    y: index * root.target;
+                    height: root.target;
+                    background: root.mode == index ? Theme.secondary-container : transparent;
+                    Text {
+                        x: 16px;
+                        width: parent.width - 32px;
+                        text: name;
+                        font-family: root.font-family;
+                        font-size: root.font-label;
+                        font-weight: 500;
+                        color: root.mode == index ? Theme.on-secondary-container : Theme.on-surface;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        accessible-role: none;
+                    }
+                    TouchArea {
+                        mouse-cursor: pointer;
+                        accessible-role: button;
+                        accessible-label: name;
+                        clicked => {
+                            root.select-mode(index);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     mode-control := Rectangle {
+        visible: !root.folded;
         x: root.one-line ? root.round-px(root.transport-x + root.transport-w + root.one-gap) : root.pad-x;
         y: root.mode-y;
         width: root.one-line ? root.one-sum : root.avail;
@@ -1201,7 +1406,7 @@ export component TransportDeck inherits Rectangle {
         // Keyboard stop of the whole group: one Tab stop. The arrows move the selection, and the ring is drawn on the
         // selected segment.
         mode-stop := PlayerStop {
-            enabled: Focus.player-active && !DeckState.disabled;
+            enabled: Focus.player-active && !DeckState.disabled && !root.folded;
             label: "mode-group";
             zone: 4;
             activates: false;

@@ -1,0 +1,7 @@
+// What gives way when the window is short: variants for the owner to choose from, none of them accepted yet.
+// The Rust side sets `variant` once at start from MUSIC_PLAYER_SHORT_WINDOW; 0, the default, is the player as it was.
+// 1 smallest height, 2 title lines give way, 3 modes become one button, 4 list and controls scroll as one,
+// 5 controls beside the list, 6 title lines, then one mode button, then a smallest height.
+export global ShortWindow {
+    in property <int> variant: 0;
+}

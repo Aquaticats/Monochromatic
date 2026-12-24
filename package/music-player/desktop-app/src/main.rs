@@ -864,6 +864,13 @@ fn main() -> Result<()> {
     // ```ts
     // app.theme.schemeOverride = colorSchemeFromEnv();
     // ```
+    // The short-window variant under comparison; unset or unreadable keeps the player as it was.
+    app.global::<ShortWindow>().set_variant(
+        std::env::var("MUSIC_PLAYER_SHORT_WINDOW")
+            .ok()
+            .and_then(|value| return value.parse::<i32>().ok())
+            .unwrap_or(0),
+    );
     app.global::<Theme>()
         .set_scheme_override(color_scheme_from_env());
     // What:     `ui_theme::apply_accent_override_from_env(&app);` then `ui_theme::install_accent_tracking(&app);`.
