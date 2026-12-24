@@ -555,8 +555,8 @@ fn play_without_a_sound_output_is_answered_each_time_it_starts() {
     let library = Library::new("play-unheard", &["A/1.flac"]);
     let mut controller = library.controller();
     open(&mut controller, &library);
-    let unheard = |library: &Library| {
-        return library
+    let unheard = |seen: &Library| {
+        return seen
             .updates()
             .iter()
             .filter(|text| return text.as_str() == "play unheard")

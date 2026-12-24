@@ -158,7 +158,7 @@ fn a_state_is_posted_once_when_it_begins_and_taken_back_when_it_ends() {
     assert_eq!(calls[0].body, "No sound output body");
     assert_eq!(calls[0].expire_timeout, EXPIRY_NEVER);
     assert_eq!(calls[0].urgency, Some(URGENCY_NORMAL));
-    assert!(calls[0].hint_names.contains(&"resident".to_string()));
+    assert!(calls[0].hint_names.iter().any(|name| return name == "resident"));
     assert_eq!(calls[0].desktop_entry.as_deref(), Some("monochromatic.music-player"));
     assert!(calls[0].actions.is_empty());
     assert_eq!(closed, vec![1], "closed once, when the state ended");
@@ -172,7 +172,7 @@ fn a_server_without_persistence_gets_a_critical_one_and_without_actions_no_butto
     assert_eq!(calls.len(), 1);
     assert_eq!(calls[0].urgency, Some(URGENCY_CRITICAL));
     assert!(calls[0].actions.is_empty());
-    assert!(!calls[0].hint_names.contains(&"resident".to_string()));
+    assert!(!calls[0].hint_names.iter().any(|name| return name == "resident"));
     assert_eq!(closed, vec![1], "quitting takes it back");
 }
 
@@ -197,7 +197,7 @@ fn an_event_is_posted_each_time_it_happens_and_never_taken_back() {
     assert_eq!(calls.len(), 1);
     assert_eq!(calls[0].expire_timeout, EXPIRY_SERVER_DEFAULT);
     assert_eq!(calls[0].urgency, Some(URGENCY_NORMAL));
-    assert!(!calls[0].hint_names.contains(&"resident".to_string()));
+    assert!(!calls[0].hint_names.iter().any(|name| return name == "resident"));
     assert!(closed.is_empty(), "the person clears it: {closed:?}");
 }
 

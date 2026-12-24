@@ -252,25 +252,29 @@ pub(crate) fn show_notice(
 }
 
 /// What:
-/// `show_notice_unless_shown` shows `text` unless a message with the same text is already there.
+/// `mod answers;` is a child module,
+/// so it may read this module's private message queue.
 /// Why:
-/// choosing a row and starting it are two commands,
-/// so one tap on a file that cannot be opened is answered twice and must show once.
-pub(crate) fn show_notice_unless_shown(
-    window: &AppWindow,
-    text: &str,
-) {
-    let shown = overlays()
-        .borrow()
-        .queue
-        .visible()
-        .iter()
-        // `.any(...)` is TS's `some`.
-        .any(|message| return message.text() == text);
-    if !shown {
-        show_notice(window, text);
-    }
-}
+/// the answers to what a person just did (D148) have a file of their own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { showNoticeUnlessShown } from "./ui_overlays_answers";
+/// ```
+#[path = "ui_overlays_answers.rs"]
+mod answers;
+/// Re-export the answer,
+/// so callers name it here.
+/// What:
+///     `pub(crate) use` offers a child's item under this module's name.
+/// Why:
+///     Every message of the window is asked of this module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { showNoticeUnlessShown } from "./ui_overlays_answers";
+/// ```
+pub(crate) use answers::show_notice_unless_shown;
 
 /// What:
 /// `dismiss` removes the message with `id` and its Undo target.

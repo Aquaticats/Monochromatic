@@ -40,8 +40,6 @@ use std::time::Duration;
 use crate::ui_test_support::{
     focus_label,
     fresh_window_at,
-    load_library,
-    settle,
     tap,
 };
 /// Imports the software-rendered window and its element box helper for pixel and geometry checks.

@@ -83,11 +83,22 @@ use crate::AppWindow;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum Report {
     /// A lasting state holds.
-    Began(LastingState, NotificationWords),
+    Began(
+        /// The state.
+        LastingState,
+        /// What its notification says.
+        NotificationWords,
+    ),
     /// A lasting state is over.
-    Ended(LastingState),
+    Ended(
+        /// The state.
+        LastingState,
+    ),
     /// Something happened once.
-    Happened(NotificationWords),
+    Happened(
+        /// What its notification says.
+        NotificationWords,
+    ),
 }
 
 thread_local! {

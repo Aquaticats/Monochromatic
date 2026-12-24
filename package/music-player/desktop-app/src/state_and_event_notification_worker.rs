@@ -163,11 +163,22 @@ pub(super) const EXPIRY_SERVER_DEFAULT: i32 = -1;
 /// One message to the notifier thread.
 pub(crate) enum Input {
     /// A lasting state holds.
-    Began(LastingState, NotificationWords),
+    Began(
+        /// The state.
+        LastingState,
+        /// What its notification says.
+        NotificationWords,
+    ),
     /// A lasting state does not hold.
-    Ended(LastingState),
+    Ended(
+        /// The state.
+        LastingState,
+    ),
     /// Something happened once.
-    Happened(NotificationWords),
+    Happened(
+        /// What its notification says.
+        NotificationWords,
+    ),
     /// Take everything lasting back and end.
     Stop,
 }
@@ -298,17 +309,19 @@ impl Worker {
         words: &NotificationWords,
         lasting: bool,
     ) -> Option<u32> {
-        // What:     `.and_then(|connection| ...)` runs the closure only when the connection succeeded.
+        // What:     `match` posts when there is a connection and passes a failure on otherwise.
         // Why:      Both failures are handled in one place.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // try { return this.notify(this.line.connection(), words, lasting); } catch (error) { ... }
         // ```
-        let outcome = self
-            .line
-            .connection()
-            .and_then(|connection| return self.notify(&connection, words, lasting));
+        let outcome = match self.line.connection() {
+            // `&` lends the connection.
+            Ok(connection) => self.notify(&connection, words, lasting),
+            // `Err` is the failure case.
+            Err(error) => Err(error),
+        };
         match outcome {
             // `Some` is the present case.
             Ok(id) => return Some(id),
@@ -349,9 +362,9 @@ impl Worker {
         // const listed: string[] = await capabilities().catch(() => []);
         // ```
         let listed: Vec<String> = step(proxy.call("GetCapabilities", &())).unwrap_or_default();
-        // `.iter().any(...)` is TS's `some`.
-        let persistence = listed.iter().any(|name| return name == "persistence");
-        let actions = listed.iter().any(|name| return name == "actions");
+        // `&listed` lends the list to the lookup.
+        let persistence = lists(&listed, "persistence");
+        let actions = lists(&listed, "actions");
         let listen = if words.unlock && actions {
             // `Some((a, b))` holds two values that are only useful together.
             Some((
@@ -425,15 +438,46 @@ impl Worker {
         &mut self,
         id: u32,
     ) {
-        let outcome: zbus::Result<()> = self.line.connection().and_then(|connection| {
-            let proxy = notification_proxy(&connection)?;
-            // `&(id,)` is a one-element tuple, the arguments of the call.
-            return step(proxy.call("CloseNotification", &(id,)));
-        });
+        let outcome: zbus::Result<()> = match self.line.connection() {
+            Ok(connection) => close_on(&connection, id),
+            Err(error) => Err(error),
+        };
         if let Err(error) = outcome {
             tracing::debug!(id, %error, "notification could not be closed");
         }
     }
+}
+
+/// What:
+///     `lists` says whether the server's capability list names `capability`.
+///     `&[String]` is a borrowed list of owned texts.
+/// Why:
+///     The server's capabilities decide the form of a notification.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lists = (listed: string[], capability: string): boolean => listed.includes(capability);
+/// ```
+fn lists(
+    listed: &[String],
+    capability: &str,
+) -> bool {
+    for name in listed {
+        if name == capability {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// Ask the service on `connection` to close the notification `id`.
+fn close_on(
+    connection: &Connection,
+    id: u32,
+) -> zbus::Result<()> {
+    let proxy = notification_proxy(connection)?;
+    // `&(id,)` is a one-element tuple, the arguments of the call.
+    return step(proxy.call("CloseNotification", &(id,)));
 }
 
 /// What:

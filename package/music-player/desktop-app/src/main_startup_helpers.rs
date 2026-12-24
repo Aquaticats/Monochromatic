@@ -76,17 +76,6 @@ use music_player::state_and_event_notification::{
 /// import type { Report } from './ui_system_notices';
 /// ```
 use crate::ui_system_notices::Report;
-/// Imports the handle that makes a weak window strong again.
-/// What:
-///     `ComponentHandle` is the trait that gives a window `as_weak`.
-/// Why:
-///     The Unlock callback upgrades the weak handle.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: WeakRef.deref().
-/// ```
-use slint::ComponentHandle as _;
 /// Imports the folder write notifier and the configuration that starts it.
 use music_player::folder_write_notification::{
     FolderWriteNotificationConfig,

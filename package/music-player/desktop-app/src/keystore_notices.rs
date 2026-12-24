@@ -110,7 +110,6 @@ use crate::AppWindow;
 /// row classifier and wording helpers of this feature.
 use crate::keystore_notices_model::{
     AppKeystoreNotices,
-    notice_text,
     screen_rows,
     settings_notice_text as settings_notice_line,
 };
