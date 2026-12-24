@@ -31,11 +31,13 @@ which a test does just before a measured click.
 
 ### The block server's model and counts
 
-The `readFileSync` of the model and the `writeFileSync` of the counts in `block-server.ts`.
+The `readFileSync` of the model and the `writeFileSync` and `renameSync` of the counts in `block-server.ts`.
 
 The model is read in the `SIGHUP` handler:
 read while holding the loop,
 no request is served between the signal and the switch to the imitated disk.
-The counts are read by another process at any moment;
-written while holding the loop,
-no request is served while the file stands cut short and not yet written.
+The counts are read by another process at any moment,
+so they are written under another name and then renamed:
+a reader finds the last whole file and never half of one.
+Both calls hold the loop,
+so no request is served between them.

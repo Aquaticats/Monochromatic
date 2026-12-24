@@ -188,7 +188,14 @@ export async function startCacheSession(
     what: `the player page of ${label}`,
     timeoutMs: READY_TIMEOUT_MS,
   },);
-  await session.findAppPid();
+  /**
+   Process id of the app, or empty when none was found.
+   */
+  const pid = await session.findAppPid();
+  expect({
+    condition: pid !== '',
+    message: `no process of the app was found for ${label}, so nothing could say later whether it is gone`,
+  },);
   return session;
 }
 
@@ -413,7 +420,7 @@ export async function killUnit(
     message: `systemctl --user kill refused ${unit}.service: ${killed.stderr}`,
   },);
   if (pid === '')
-    return true;
+    return false;
   await wait(50,);
   return !(await pathExists(`/proc/${pid}`,));
 }
@@ -442,7 +449,7 @@ export async function waitForPidGone(
   },
 ): Promise<boolean> {
   if (pid === '')
-    return true;
+    return false;
   return await pollUntil({
     attempts,
     intervalMs: 100,
