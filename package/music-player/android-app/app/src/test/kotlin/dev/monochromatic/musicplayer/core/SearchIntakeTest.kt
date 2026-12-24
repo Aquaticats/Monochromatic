@@ -61,9 +61,11 @@ class SearchIntakeTest {
     fun feedingMakesNoListOfAllPathsOrAddresses() {
         val answers = LinkedBlockingQueue<SearchAnswer>()
         val logs = CopyOnWriteArrayList<String>()
-        SearchService(deliver = { answers.put(it) }, logger = { logs.add(it) }).use { service ->
-            for (appended in listOf(false, true)) {
+        // A service for each way, so no refresh of an earlier query reads addresses of this way's list.
+        for (appended in listOf(false, true)) {
+            SearchService(deliver = { answers.put(it) }, logger = { logs.add(it) }).use { service ->
                 logs.clear()
+                answers.clear()
                 val tracks = CountedTracks(MANY)
                 if (appended) {
                     val generation = service.replaceLibrary(AppendedPathsAndAddresses())
