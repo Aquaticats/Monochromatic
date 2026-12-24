@@ -515,6 +515,16 @@ class PlayerController(private val engine: AudioEngine) {
      */
     var onUnplayableFiles: ((UnplayableReport) -> Unit)? = null
 
+    // What:     a reassignable hook, `null` until somebody sets it; `PackedTracks?` is a packed list or null.
+    // Why:      what is known of the tracks' levels is kept in the columns of the list the app holds.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // onListInstalled: ((list: PackedTracks | null) => void) | null = null;
+    // ```
+    /** Told the packed list of each library with tracks that is installed, or null for one that has none. */
+    internal var onListInstalled: ((PackedTracks?) -> Unit)? = null
+
     /** How the load now in flight was started; a failure of it walks on unless the person chose the track. */
     private var latestLoadOrigin: LoadOrigin = LoadOrigin.TAP
 
@@ -1172,6 +1182,19 @@ class PlayerController(private val engine: AudioEngine) {
         queue.setTracks(built.rawPaths, built)
         pages = built.pages
         pageLookup = built.pageOfIndex
+        // What:     `as?` answers the value when it is of that kind, else null; `?.packed` reads its packed list.
+        // Why:      what is known of the tracks is kept in the columns of the list the app holds, so whoever keeps it
+        //           is told which list that is. The empty library of a closed one says nothing: the folder switch
+        //           that follows lets the list go.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (built.tracks.length === 0) return;
+        // this.onListInstalled?.(isPackedBacked(built.tracks) ? built.tracks.packed : null);
+        // ```
+        if (built.tracks.isNotEmpty()) {
+            onListInstalled?.invoke((built.tracks as? PackedBacked)?.packed)
+        }
     }
 
     // What:     `private fun currentUri(): String? = queue.currentIndex()?.let { uris[it] }`

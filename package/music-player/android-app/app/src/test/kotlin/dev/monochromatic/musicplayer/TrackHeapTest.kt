@@ -46,9 +46,9 @@ private const val TRACKS: Int = 20_000
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const BYTES_PER_TRACK_CEILING = 590;
+// const BYTES_PER_TRACK_CEILING = 520;
 // ```
-private const val BYTES_PER_TRACK_CEILING: Long = 590L
+private const val BYTES_PER_TRACK_CEILING: Long = 520L
 
 /** The heap one track takes, and the sharing that keeps it down. */
 @RunWith(RobolectricTestRunner::class)
@@ -158,6 +158,9 @@ class TrackHeapTest {
         val known = MusicFolderKnownLevels { action -> action() }
         known.switched("folder")
         known.opened("folder", answerFor(built.tracks), failed = false)
+        // The app gives the known levels the list it holds, whose columns then take them over.
+        known.adopt((built.tracks as PackedBacked).packed)
+        // The app gives the known levels the list it holds, whose columns then take them over.
         assertTrue(built.uris.size == TRACKS && known.trackOf(built.uris[0]) != null && paths.openedPrefix.isEmpty())
         return arrayOf(Holders(built, known, paths))
     }
