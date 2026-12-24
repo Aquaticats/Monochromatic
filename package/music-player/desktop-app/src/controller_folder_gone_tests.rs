@@ -44,6 +44,19 @@ use crate::peakcache::CacheHandle;
 /// import { TempTree } from './refresh_test_support';
 /// ```
 use crate::refresh_test_support::TempTree;
+/// Import the junction maker.
+/// What:
+///     `link_to` makes a symbolic link on Unix and a junction on Windows.
+/// Why:
+///     Windows renames no folder a file is open in,
+///     so there the opened folder is a junction that is taken away.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { linkTo } from './folder_rights_and_links_for_tests';
+/// ```
+#[cfg(windows)]
+use crate::folder_rights_and_links_for_tests::link_to;
 /// Import the shared list the updates are kept in.
 /// What:
 ///     `Arc` shares a value between owners and `Mutex` lets one at a time change it.
@@ -87,11 +100,35 @@ fn fill(folder: &Path) {
     }
 }
 
+/// Make the folder of three tracks a test opens,
+/// and give its path.
+/// Windows renames no folder a track plays from,
+/// so there the files lie in `drive` and the opened folder is a junction to it,
+/// which can be taken away at any time.
+fn lay_out_a_library(tree: &TempTree) -> PathBuf {
+    let root: PathBuf = tree.root.join("library");
+    let files: PathBuf = if cfg!(windows) { tree.root.join("drive") } else { root.clone() };
+    std::fs::create_dir(&files).expect("the folder of the files");
+    fill(&files);
+    #[cfg(windows)]
+    link_to(&files, &root);
+    return root
+}
+
+/// Where the files are while the folder is away.
+fn where_it_is_put(tree: &TempTree) -> PathBuf {
+    return tree.root.join(if cfg!(windows) { "drive" } else { "pulled" })
+}
+
 /// One controller with a folder open and playing.
 struct Rig {
-    /// The folder.
+    /// The scratch folder,
+    /// removed with the rig.
     tree: TempTree,
-    /// Where the folder is put to make it go.
+    /// The opened folder.
+    root: PathBuf,
+    /// Where the folder is put to make it go,
+    /// and on Windows where its files lie all along.
     elsewhere: PathBuf,
     /// The controller under test.
     controller: Controller,
@@ -104,13 +141,13 @@ impl Rig {
     /// Open a folder of three tracks and play it.
     fn new(tag: &str) -> Rig {
         let tree = TempTree::new(tag);
-        fill(&tree.root);
-        return Rig::open(tree)
+        let root: PathBuf = lay_out_a_library(&tree);
+        return Rig::open(tree, root)
     }
 
-    /// Play the folder `tree`,
+    /// Play the folder `root`,
     /// which holds its tracks already.
-    fn open(tree: TempTree) -> Rig {
+    fn open(tree: TempTree, root: PathBuf) -> Rig {
         crate::session::disposable_session_path();
         let updates: Arc<Mutex<Vec<Update>>> = Arc::new(Mutex::new(Vec::new()));
         let sink = Arc::clone(&updates);
@@ -119,21 +156,34 @@ impl Rig {
             None,
             CacheHandle::open_degraded(),
         );
-        controller.handle_command(Command::OpenRoot { root: tree.root.clone(), select: None, play: true });
+        controller.handle_command(Command::OpenRoot { root: root.clone(), select: None, play: true });
         assert!(controller.playing, "the folder opened and plays");
-        let elsewhere: PathBuf = tree.root.with_extension("away");
-        return Rig { tree, elsewhere, controller, updates }
+        let elsewhere: PathBuf = where_it_is_put(&tree);
+        return Rig { tree, root, elsewhere, controller, updates }
     }
 
-    /// Rename the folder away,
-    /// as a person does in a file manager.
+    /// The file `name` in the opened folder.
+    fn path(&self, name: &str) -> PathBuf {
+        return self.root.join(name)
+    }
+
+    /// The folder goes,
+    /// as when a person renames it in a file manager:
+    /// nothing is at its path any more.
     fn rename_away(&self) {
-        std::fs::rename(&self.tree.root, &self.elsewhere).expect("the folder is renamed");
+        #[cfg(unix)]
+        std::fs::rename(&self.root, &self.elsewhere).expect("the folder is renamed");
+        // Removing a junction takes the junction only, not what it leads to.
+        #[cfg(windows)]
+        std::fs::remove_dir(&self.root).expect("the junction is removed");
     }
 
-    /// Give the folder its name again.
+    /// The folder is back under its name.
     fn rename_back(&self) {
-        std::fs::rename(&self.elsewhere, &self.tree.root).expect("the folder is renamed back");
+        #[cfg(unix)]
+        std::fs::rename(&self.elsewhere, &self.root).expect("the folder is renamed back");
+        #[cfg(windows)]
+        link_to(&self.elsewhere, &self.root);
     }
 
     /// How many updates so far fit `wanted`.
@@ -295,9 +345,9 @@ fn the_listening_state_is_kept_on_this_computer_until_the_folder_is_back() {
     rig.controller.handle_command(Command::Pause);
     assert!(rig.controller.listening_owed.is_some(), "the music folder is owed the state");
     let kept = crate::session::Session::load();
-    assert_eq!(kept.source_root.as_deref(), Some(rig.tree.root.as_path()));
+    assert_eq!(kept.source_root.as_deref(), Some(rig.root.as_path()));
     assert!(kept.position_written_at_nanos.is_some());
-    assert!(!rig.tree.root.exists(), "nothing was made where the folder was");
+    assert!(!rig.root.exists(), "nothing was made where the folder was");
     rig.rename_back();
     rig.turn_until("back", |seen| return seen.told(back) == 1);
     assert!(rig.controller.listening_owed.is_none(), "it was written");
@@ -324,7 +374,7 @@ fn a_playing_player_looks_at_most_once_a_minute() {
 #[test]
 fn a_file_that_cannot_be_read_is_looked_into_once_before_it_is_called_unplayable() {
     let mut rig = Rig::new("looks-failed-read");
-    std::fs::write(rig.tree.path("a2.flac"), b"no audio").expect("the file is spoiled");
+    std::fs::write(rig.path("a2.flac"), b"no audio").expect("the file is spoiled");
     let before = rig.looks();
     rig.controller.handle_command(Command::SelectIndex(1));
     assert_eq!(rig.looks(), before + 1);
@@ -335,12 +385,12 @@ fn a_file_that_cannot_be_read_is_looked_into_once_before_it_is_called_unplayable
 #[test]
 fn next_onto_a_broken_file_looks_once_and_walks_past_it() {
     let mut rig = Rig::new("looks-walked");
-    std::fs::write(rig.tree.path("a2.flac"), b"no audio").expect("the file is spoiled");
+    std::fs::write(rig.path("a2.flac"), b"no audio").expect("the file is spoiled");
     let before = rig.looks();
     rig.controller.handle_command(Command::Next);
     assert_eq!(rig.looks(), before + 1);
     assert_eq!(rig.told(unplayable), 1);
-    assert_eq!(rig.controller.queue.current_path(), Some(&rig.tree.path("a3.flac")));
+    assert_eq!(rig.controller.queue.current_path(), Some(&rig.path("a3.flac")));
     assert!(rig.controller.playing);
 }
 
@@ -393,7 +443,7 @@ fn a_folder_emptied_on_its_own_drive_is_not_gone() {
     let mut rig = Rig::new("gone-emptied");
     std::thread::sleep(Duration::from_millis(100));
     for name in NAMES {
-        std::fs::remove_file(rig.tree.path(name)).expect("removed");
+        std::fs::remove_file(rig.path(name)).expect("removed");
     }
     rig.controller.handle_command(Command::Rescan);
     assert_eq!(rig.told(gone), 0);
@@ -408,7 +458,7 @@ fn the_place_reaches_the_music_folders_cache_once_the_folder_is_back() {
     crate::session::disposable_session_path();
     let tree = TempTree::new("gone-library");
     let own = TempTree::new("gone-library-own");
-    fill(&tree.root);
+    let root: PathBuf = lay_out_a_library(&tree);
     std::fs::create_dir_all(own.root.join("home")).expect("the home folder");
     std::fs::create_dir_all(own.root.join("app")).expect("the app folder");
     let updates: Arc<Mutex<Vec<Update>>> = Arc::new(Mutex::new(Vec::new()));
@@ -419,9 +469,9 @@ fn the_place_reaches_the_music_folders_cache_once_the_folder_is_back() {
         CacheHandle::open_degraded(),
     );
     controller.music_folder_test_paths = Some((own.root.join("app"), own.root.join("home")));
-    controller.handle_command(Command::OpenRoot { root: tree.root.clone(), select: None, play: true });
-    let elsewhere: PathBuf = tree.root.with_extension("away");
-    let mut rig = Rig { tree, elsewhere, controller, updates };
+    controller.handle_command(Command::OpenRoot { root: root.clone(), select: None, play: true });
+    let elsewhere: PathBuf = where_it_is_put(&tree);
+    let mut rig = Rig { tree, root, elsewhere, controller, updates };
     rig.turn_until_with_the_library("the library opened and lists the tracks", |seen| {
         return seen.controller.queue.len() == NAMES.len() && seen.controller.music_folder_start.look.is_none()
             && seen.controller.music_folder_start.pending_open.is_none()
@@ -439,14 +489,14 @@ fn the_place_reaches_the_music_folders_cache_once_the_folder_is_back() {
         rig.controller.poll_music_folder_work();
         std::thread::sleep(Duration::from_millis(5));
     }
-    assert!(!rig.tree.root.exists(), "nothing was made where the folder was");
+    assert!(!rig.root.exists(), "nothing was made where the folder was");
     assert!(rig.controller.listening_owed.is_some());
     // What was written before the folder left is removed, so that only a write made after its return counts.
     remove_listening_records(&rig.elsewhere);
     rig.rename_back();
     rig.turn_until_with_the_library("back", |seen| return seen.told(back) == 1);
     rig.turn_until_with_the_library("the place is in the folder's own records", |seen| {
-        return seen.controller.listening_owed.is_none() && !listening_records(&seen.tree.root).is_empty()
+        return seen.controller.listening_owed.is_none() && !listening_records(&seen.root).is_empty()
     });
 }
 
@@ -520,11 +570,12 @@ fn an_unmounted_drive_keeps_the_list_and_comes_back_when_it_is_mounted_again() {
     // The mount point lies on the drive the scratch folder is on; the tracks lie on the one mounted over it.
     run("mount", &["-t", "tmpfs", "none"], &tree.root);
     fill(&tree.root);
-    let mut rig = Rig::open(tree);
+    let mount_point: PathBuf = tree.root.clone();
+    let mut rig = Rig::open(tree, mount_point);
     rig.turn_until("the watch knows the drive", |seen| {
         return seen.controller.folder_presence.as_ref().is_some_and(|watch| return watch.device().is_some())
     });
-    let root: PathBuf = rig.tree.root.clone();
+    let root: PathBuf = rig.root.clone();
     run("umount", &["--lazy"], &root);
     rig.controller.handle_command(Command::Rescan);
     assert_eq!(rig.told(gone), 1);
