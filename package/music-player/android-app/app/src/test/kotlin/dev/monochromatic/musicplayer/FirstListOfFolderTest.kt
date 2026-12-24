@@ -81,6 +81,12 @@ import org.junit.Assert.assertEquals
 // ```
 import org.junit.Assert.assertTrue
 
+/** A wait short enough for a test to sit out. */
+private const val SHORT_WAIT_MILLIS: Long = 200L
+
+/** Nanoseconds in a millisecond. */
+private const val NANOS_PER_MILLI: Long = 1_000_000L
+
 /** Size of the folder whose start was seen slow. */
 private const val KEPT_TRACKS: Int = 20_000
 
@@ -96,7 +102,9 @@ class FirstListOfFolderTest {
         fileList: CompletableDeferred<List<Pair<String, String>>>,
         walking: suspend (suspend (List<Track>) -> Unit) -> FolderWalkResult,
     ): FirstListOfFolder = runBlocking {
-        firstListOfFolder(this, fileList, walking) { batch -> shown.addAll(batch.map { track -> track.uri }) }
+        firstListOfFolder(this, fileList, walking, SHORT_WAIT_MILLIS) { batch ->
+            shown.addAll(batch.map { track -> track.uri })
+        }
     }
 
     @Test(timeout = 10_000L)
@@ -109,10 +117,16 @@ class FirstListOfFolderTest {
 
     @Test(timeout = 10_000L)
     fun aFileThatHangsLeavesTheWalkTheFirstList() {
+        /** How long the walk's offer of its first tracks took. */
+        var offered = 0L
         val answer = first(CompletableDeferred()) { show ->
+            val before: Long = System.nanoTime()
             show(walk.tracks)
+            offered = (System.nanoTime() - before) / NANOS_PER_MILLI
             walk
         }
+        // Held back for the whole wait and then shown, not held until the walk ends.
+        assertTrue("offered after $offered ms", offered in SHORT_WAIT_MILLIS..<FILE_ANSWER_LIMIT_MS)
         assertEquals(false, answer.fromFile)
         assertEquals(walk, answer.listing)
         assertEquals(listOf("uri:walked"), shown)

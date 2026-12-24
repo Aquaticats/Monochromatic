@@ -132,6 +132,15 @@ import dev.monochromatic.musicplayer.core.soundOutputLostNotice
 import dev.monochromatic.musicplayer.core.trackFileNameOf
 import android.os.Handler
 import android.os.Looper
+
+// What:     `SystemClock` reads the clocks of the device.
+// Why:      the log says how long the first list of a folder took.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// performance.now();
+// ```
+import android.os.SystemClock
 import android.provider.DocumentsContract
 import android.provider.MediaStore
 
@@ -1600,12 +1609,19 @@ class PlaybackService : MediaSessionService() {
                         onBatch(indexed)
                         FolderWalkResult(tracks = indexed, files = emptyList(), complete = true)
                     } else if (heldTree != null) {
+                        /** When the first list was asked for, on the clock that runs while the device sleeps. */
+                        val askedAt: Long = SystemClock.elapsedRealtime()
                         /** First list of a folder the media index has nothing for. */
                         val first: FirstListOfFolder = firstListOfFolder(
                             walkScope = scope,
                             fileList = MusicFolderProcessOwner.fileListOf(this@PlaybackService, heldTree),
                             walk = { shown -> LibrarySource.load(this@PlaybackService, shown) },
                             onBatch = onBatch,
+                        )
+                        Log.i(
+                            LOG_TAG,
+                            "first list of the folder: fromFile=${first.fromFile} tracks=${first.listing.tracks.size} " +
+                                "ms=${SystemClock.elapsedRealtime() - askedAt}",
                         )
                         if (first.fromFile) {
                             fromFile = first.listing.tracks

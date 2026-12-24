@@ -81,6 +81,15 @@ import kotlinx.coroutines.sync.Mutex
 // ```
 import kotlinx.coroutines.sync.withLock
 
+// What:     `withTimeoutOrNull` runs a block and gives it up after a time.
+// Why:      a file that never answers must not keep the walk's tracks from the screen.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const answer = await Promise.race([work, sleep(millis)]);
+// ```
+import kotlinx.coroutines.withTimeoutOrNull
+
 // What:     `class` of the two things the launch needs to know.
 // Why:      a list from the file is followed by a walk, as an index listing is.
 //
@@ -98,20 +107,24 @@ internal class FirstListOfFolder(
 
 /**
  * What:
- * `suspend fun` is an async function. It answers the file's list when that arrives before the walk has shown
- * anything and holds a track, and the walk's result in every other case.
+ * `suspend fun` is an async function. It answers the file's list when that holds a track and arrives before the walk
+ * has shown anything, and the walk's result in every other case. The walk's first tracks are held back until the file
+ * answered, for [fileWaitMillis] at most.
  * Why:
- * a folder whose file hangs is walked as before, and a folder that holds a file is listed at once.
+ * a folder that holds a file is listed whole at once, although the walk reads its first folder before a large file is
+ * read. A folder whose file hangs is walked and shown as it comes once the wait is over.
  *
  * In TS you'd write (pseudocode):
  * ```ts
- * async function firstListOfFolder(scope, fileList, walk, onBatch): Promise<FirstListOfFolder>;
+ * async function firstListOfFolder(scope, fileList, walk, onBatch, fileWaitMillis): Promise<FirstListOfFolder>;
  * ```
  */
 internal suspend fun firstListOfFolder(
     walkScope: CoroutineScope,
     fileList: Deferred<List<Pair<String, String>>>,
     walk: suspend (suspend (List<Track>) -> Unit) -> FolderWalkResult,
+    // The limit every per-file call of the app has: a file that takes longer is gone past.
+    fileWaitMillis: Long = FILE_ANSWER_LIMIT_MS,
     onBatch: suspend (List<Track>) -> Unit,
 ): FirstListOfFolder {
     /** Guards the two flags below. */
@@ -123,8 +136,20 @@ internal suspend fun firstListOfFolder(
     /** The walk, outside the launch's own tasks. */
     val walking: Deferred<FolderWalkResult> = walkScope.async {
         walk { batch ->
+            // What:     `join` waits until the promise is resolved; `withTimeoutOrNull` gives up after the time.
+            // Why:      tracks shown now would take the place of the file's whole list.
+            // Gotcha:   giving up cancels only this waiting, never the file's read.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // await Promise.race([fileList, sleep(fileWaitMillis)]);
+            // ```
+            withTimeoutOrNull(fileWaitMillis) { fileList.join() }
             gate.withLock {
-                if (!fileShown) {
+                // `getCompleted` reads a resolved promise's value without waiting.
+                /** Whether the file has answered with tracks, which then stand in the walk's place. */
+                val listWaits: Boolean = fileList.isCompleted && fileList.getCompleted().isNotEmpty()
+                if (!fileShown && (walkShowed || !listWaits)) {
                     walkShowed = true
                     onBatch(batch)
                 }
