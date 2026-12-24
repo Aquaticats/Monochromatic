@@ -15,13 +15,16 @@ use ::windows::core::HSTRING;
 /// a `use` with braces takes several names from one place.
 use ::windows::Win32::System::Registry::{
     HKEY,
+    HKEY_CLASSES_ROOT,
     HKEY_CURRENT_USER,
+    KEY_READ,
     KEY_WRITE,
     REG_OPTION_NON_VOLATILE,
     REG_SZ,
     RegCloseKey,
     RegCreateKeyExW,
     RegDeleteKeyW,
+    RegOpenKeyExW,
     RegSetValueExW,
 };
 /// Imports the manager of the toasts that are up,
@@ -81,6 +84,46 @@ fn set_text(
     let answered = unsafe { RegSetValueExW(key, &HSTRING::from(name), None, REG_SZ, Some(&bytes)) };
     // `.ok()` turns Windows' number into `Result`; `.map_err(explain)` into the caller's reason.
     return answered.ok().map_err(explain);
+}
+
+/// What:
+///     `is_registered` says whether the key of the app called `id` is there,
+///     for the current person or for the whole machine
+///     (`HKEY_CLASSES_ROOT` is Windows' joined view of both).
+/// Why:
+///     Windows accepts a toast of an unknown app and drops it without a word,
+///     and `ToastNotifier.Setting` cannot tell an unknown app
+///     from a known one that never showed a toast:
+///     both answer "Element not found"
+///     (seen on Windows Server 2025,
+///     build 26100).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isRegistered(id: string): boolean
+/// ```
+pub fn is_registered(id: &str) -> bool {
+    // The part of the path under `Software\\Classes` is the one the joined view starts at.
+    if key_path(id).is_err() {
+        return false;
+    }
+    let mut key = HKEY::default();
+    // `unsafe`: a call into Windows; `&mut key` lends the handle to be filled.
+    let opened = unsafe {
+        RegOpenKeyExW(
+            HKEY_CLASSES_ROOT,
+            &HSTRING::from(format!("AppUserModelId\\{id}")),
+            None,
+            KEY_READ,
+            &mut key,
+        )
+    };
+    if opened.ok().is_err() {
+        return false;
+    }
+    // `let _`: closing an opened key has no answer worth acting on.
+    let _ = unsafe { RegCloseKey(key) };
+    return true;
 }
 
 /// What:

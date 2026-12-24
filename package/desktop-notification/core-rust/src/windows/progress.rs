@@ -173,6 +173,8 @@ impl ProgressNotification {
             before.toast.retire();
         }
         toast.show(true).map_err(explain)?;
+        // Asked again: before the app's first toast Windows had no setting to report.
+        may_show(id)?;
         self.up = Some(Indicator {
             toast,
             serial,

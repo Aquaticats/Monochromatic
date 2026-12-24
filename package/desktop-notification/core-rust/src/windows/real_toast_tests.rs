@@ -91,8 +91,10 @@ fn post_replace_and_withdraw_keep_one_toast_and_then_none() {
     let who = identity("poster");
     register(&who).expect("registers");
     let mut poster = Poster::session(who.clone());
-    assert_eq!(poster.permission(), Permission::Allowed);
+    // Windows has nothing to say of an app before its first toast.
+    assert_eq!(poster.permission(), Permission::NothingToAsk);
     let mut shown = poster.post(&quiet("first", "body"), None).expect("posts");
+    assert_eq!(poster.permission(), Permission::Allowed);
     let id = who.windows_app_user_model_id.as_str();
     assert_eq!(tags(id).len(), 1);
     poster.replace(&mut shown, &quiet("second", "body")).expect("replaces");

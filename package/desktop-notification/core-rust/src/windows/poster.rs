@@ -28,6 +28,8 @@ use crate::what_every_system_shares::notification_error::NotificationError;
 use crate::what_every_system_shares::one_warning::OneWarning;
 /// Imports what a press calls.
 use crate::what_every_system_shares::press::OnPress;
+/// Imports the question whether the app is registered.
+use crate::windows::registration::is_registered;
 /// Imports the sorting of a Windows error and the two numbers that are acted on.
 use crate::windows::toast_errors::{
     NOT_REGISTERED,
@@ -62,16 +64,38 @@ const NOTICES: &str = "notices";
 /// ```
 static NEXT_ID: AtomicU32 = AtomicU32::new(1);
 
-/// Whether Windows lets the app called `id` show toasts:
-/// `Ok(())`,
-/// or the reason it does not.
-/// Asked before each showing,
-/// because Windows accepts and drops a toast of an app that is switched off.
-pub fn may_show(id: &str) -> Result<(), NotificationError> {
+/// What Windows says of the registered app called `id`:
+/// `None` while it has nothing to say,
+/// which is so until the app's first toast was shown
+/// (seen on Windows Server 2025,
+/// build 26100).
+fn setting_of(id: &str) -> Result<Option<NotificationSetting>, NotificationError> {
     // `.and_then` goes on only after a success.
-    let setting = notifier_of(id)
-        .and_then(|notifier| return notifier.Setting())
-        .map_err(explain)?;
+    let asked = notifier_of(id).and_then(|notifier| return notifier.Setting());
+    return match asked {
+        // `Some` is the present case of "a setting or nothing".
+        Ok(setting) => Ok(Some(setting)),
+        Err(error) if error.code() == NOT_REGISTERED => Ok(None),
+        Err(error) => Err(explain(error)),
+    };
+}
+
+/// Whether the app called `id` can show toasts:
+/// `Ok(())`,
+/// or the reason it cannot.
+/// Asked at each showing,
+/// because Windows accepts and drops a toast of an app that is unknown or switched off.
+pub fn may_show(id: &str) -> Result<(), NotificationError> {
+    if !is_registered(id) {
+        // `Err` is the failure case.
+        return Err(NotificationError::NoService(
+            "the app's AppUserModelID is not registered".to_string(),
+        ));
+    }
+    // `?` returns a failure; `let ... else` returns early when there is no setting yet.
+    let Some(setting) = setting_of(id)? else {
+        return Ok(());
+    };
     // `match` with `x if ...` picks the case by comparing; `_` is every other value.
     let why = match setting {
         value if value == NotificationSetting::Enabled => return Ok(()),
@@ -80,23 +104,24 @@ pub fn may_show(id: &str) -> Result<(), NotificationError> {
         value if value == NotificationSetting::DisabledByGroupPolicy => "switched off by policy",
         _ => "switched off by the app's manifest or another rule",
     };
-    // `Err` is the failure case.
     return Err(NotificationError::Refused(why.to_string()));
 }
 
 /// What Windows says of the app called `id`,
 /// as the permission every system answers with.
-/// An app that is not registered has nothing to ask about.
+/// `NothingToAsk` where Windows has no way to say:
+/// an app that is not registered,
+/// or one that never showed a toast.
 pub fn permission_of(id: &str) -> Permission {
-    let asked = notifier_of(id).and_then(|notifier| return notifier.Setting());
-    return match asked {
-        Ok(setting) if setting == NotificationSetting::Enabled => Permission::Allowed,
-        Ok(_) => Permission::Refused,
+    if !is_registered(id) {
+        return Permission::NothingToAsk;
+    }
+    return match setting_of(id) {
+        Ok(Some(setting)) if setting == NotificationSetting::Enabled => Permission::Allowed,
+        Ok(Some(_)) => Permission::Refused,
+        Ok(None) => Permission::NothingToAsk,
         Err(error) => {
-            // An unregistered app is expected; anything else is worth a line.
-            if error.code() != NOT_REGISTERED {
-                tracing::debug!(%error, "Windows' notification setting could not be read");
-            }
+            tracing::debug!(%error, "Windows' notification setting could not be read");
             Permission::NothingToAsk
         }
     };
@@ -254,7 +279,11 @@ impl Poster {
                 move |heard| hear(&heard, &keys, call.as_ref()),
             );
             match toast.show(quietly) {
-                Ok(()) => return Ok(toast),
+                Ok(()) => {
+                    // Asked again: before the app's first toast Windows had no setting to report.
+                    may_show(id)?;
+                    return Ok(toast);
+                }
                 Err(error) => {
                     // `.unwrap_or_else` computes the longest length only when no limit was set yet.
                     let tried = limit.unwrap_or_else(|| return longest_text(notice));
