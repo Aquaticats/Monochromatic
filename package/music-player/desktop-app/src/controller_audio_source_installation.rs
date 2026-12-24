@@ -304,6 +304,8 @@ impl Controller {
         // ```ts
         // const maxAttempts = this.queue.len();
         // ```
+        // What is to be heard goes first: background readers wait from here until the sound ring is full.
+        self.heard_until_sound = Some(self.shared_by_sweeps.turns.heard.raise());
         let max_attempts = self.queue.len();
         // What:     `let mut failed: Vec<PathBuf> = Vec::new();`. The files this call could not open.
         // Why:      They are announced once when the call ends, so the window can name them (PB1).

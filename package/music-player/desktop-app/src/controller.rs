@@ -40,7 +40,7 @@ pub(crate) mod controller_restore;
 /// ```ts
 /// type Path = string;
 /// ```
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 /// Imports the path types that the controller's opened folder and tracks use.
 use std::path::{
     Path,
@@ -484,9 +484,13 @@ pub(crate) struct Controller {
     /// Generation of the newest queue load;
     /// reports from older generations are dropped.
     pub(crate) analysis_generation: u64,
-    /// Fingerprints taken by the sweeps of the newest queue load,
-    /// shared with every refresh sweep of that load.
-    pub(crate) sweep_claims: Arc<Mutex<HashSet<u64>>>,
+    /// Files taken by every sweep of this controller,
+    /// kept across queue loads so that a newer sweep reads nothing an earlier one read.
+    pub(crate) shared_by_sweeps: Arc<crate::measure::shared_by_sweeps::SharedBySweeps>,
+    /// Holds the sign up from an opening or a seek until the sound ring is full,
+    /// so that no
+    /// background reader asks the drive for more until then.
+    pub(crate) heard_until_sound: Option<crate::what_is_heard_goes_first::Heard>,
     /// The last failed version of each file.
     /// A replacement or a successful decode allows a new report.
     pub(crate) reported_unplayable: Mutex<HashMap<PathBuf, Option<u64>>>,
@@ -661,7 +665,8 @@ impl Controller {
             staged: None,
             sweep_sink: noop_sink(),
             analysis_generation: 0,
-            sweep_claims: Arc::new(Mutex::new(HashSet::new())),
+            shared_by_sweeps: Arc::default(),
+            heard_until_sound: None,
             reported_unplayable: Mutex::new(HashMap::new()),
             loaded_file: None,
             refresh: crate::refresh_coalescer::RefreshCoalescer::default(),
@@ -1006,6 +1011,10 @@ impl Controller {
         // ```
         let was_playing: bool = self.playing;
         self.playing = on;
+        // Nothing is waited for when playback stops.
+        if !on {
+            self.heard_until_sound = None;
+        }
         if was_playing && !on {
             self.flush_listening_state_now();
         }

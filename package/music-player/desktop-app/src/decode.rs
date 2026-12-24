@@ -492,7 +492,8 @@ pub fn open(path: &Path) -> Result<Box<dyn Source>, PlayerError> {
     // ```ts
     // const mss = new MediaSourceStream(file, {});
     // ```
-    let mss = MediaSourceStream::new(Box::new(file), Default::default());
+    // A measuring thread's reads wait their turn; playback gets the plain file.
+    let mss = MediaSourceStream::new(crate::measure::paced_reads::source(file), Default::default());
 
     // What:     `let mut hint = Hint::new();`. `Hint::new()` is a constructor returning an
     //           empty hint. `mut` marks the binding mutable so we can add the extension below.

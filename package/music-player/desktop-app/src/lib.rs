@@ -1177,6 +1177,13 @@ pub mod scan_indicator;
 pub mod sweep_gate;
 
 /// What:
+/// `pub mod what_is_heard_goes_first;` the sign that background reading steps aside for.
+/// Why:
+/// whatever opens,
+/// seeks or fills the sound buffer raises it.
+pub mod what_is_heard_goes_first;
+
+/// What:
 /// `pub mod analysis_notification_logic;` the pure rules of the analysis indicator.
 /// Why:
 /// what to show,
