@@ -116,11 +116,15 @@ use windows_sys::Win32::{
         GetVolumePathNamesForVolumeNameW,
         OPEN_EXISTING,
     },
-    System::LibraryLoader::GetModuleHandleW,
+    System::{
+        Ioctl::GUID_DEVINTERFACE_VOLUME,
+        LibraryLoader::GetModuleHandleW,
+    },
     UI::WindowsAndMessaging::{
         CreateWindowExW,
+        DBT_DEVTYP_DEVICEINTERFACE,
         DBT_DEVTYP_HANDLE,
-        DBT_DEVTYP_VOLUME,
+        DEV_BROADCAST_DEVICEINTERFACE_W,
         DEV_BROADCAST_HANDLE,
         DEV_BROADCAST_HDR,
         DEVICE_NOTIFY_WINDOW_HANDLE,
@@ -129,15 +133,18 @@ use windows_sys::Win32::{
         DispatchMessageW,
         GetMessageW,
         HDEVNOTIFY,
+        KillTimer,
         MSG,
         PostMessageW,
         PostQuitMessage,
         RegisterClassW,
         RegisterDeviceNotificationW,
+        SetTimer,
         UnregisterDeviceNotification,
         WM_CLOSE,
         WM_DESTROY,
         WM_DEVICECHANGE,
+        WM_TIMER,
         WNDCLASSW,
     },
 };
@@ -146,6 +153,22 @@ use windows_sys::Win32::{
 /// in 16-bit units;
 /// Windows' classic `MAX_PATH` is 260 and a volume name 49.
 const NAME_ROOM: usize = 1024;
+
+/// The one timer of the window.
+const TIMER: usize = 1;
+/// How often,
+/// after a volume arrived,
+/// to look again whether the watched one has its mount point back:
+/// Windows announces the volume before the mount manager has put it at its folder,
+/// and a folder mount
+/// is not announced by itself.
+const LOOK_AGAIN_MILLISECONDS: u32 = 500;
+/// How many such looks follow one arrival,
+/// which makes ten seconds;
+/// on a virtual disk the mount point was there
+/// within the first second.
+/// An arrival of another volume just starts the count again.
+const LOOKS: u32 = 20;
 
 /// What the window thread knows.
 struct State {
@@ -163,6 +186,8 @@ struct State {
     registration: Option<HDEVNOTIFY>,
     /// The window.
     window: HWND,
+    /// Looks still to come after an arrival.
+    looks_left: u32,
 }
 
 thread_local! {
@@ -294,6 +319,61 @@ fn let_go(state: &mut State) {
     }
 }
 
+/// See where the watched volume is mounted now,
+/// and take the handle again when it came back.
+fn look(state: &mut State) {
+    let now = mounted_at(&state.volume);
+    let back = now.is_some() && state.watched.mounted_at().is_none();
+    if now.is_none() {
+        let_go(state);
+    }
+    if back && let Err(reason) = hold(state) {
+        tracing::warn!(
+            tag = "driveUnmountNotice",
+            reason,
+            "cannot watch the volume again"
+        );
+    }
+    state.watched.seen_at(now);
+}
+
+/// One tick after an arrival.
+fn tick(state: &mut State) {
+    if state.watched.mounted_at().is_none() {
+        look(state);
+    }
+    state.looks_left = state.looks_left.saturating_sub(1);
+    if (state.looks_left == 0 || state.watched.mounted_at().is_some())
+        && unsafe { KillTimer(state.window, TIMER) } == 0
+    {
+        tracing::debug!(tag = "driveUnmountNotice", "the timer was already gone");
+    }
+}
+
+/// Ask to be told whenever any volume comes or goes,
+/// with or without a drive letter.
+/// The plain announcement every window gets speaks only of drive letters.
+fn hear_of_volumes(window: HWND) -> Result<HDEVNOTIFY, String> {
+    let mut filter: DEV_BROADCAST_DEVICEINTERFACE_W = unsafe { std::mem::zeroed() };
+    filter.dbcc_size = std::mem::size_of::<DEV_BROADCAST_DEVICEINTERFACE_W>() as u32;
+    filter.dbcc_devicetype = DBT_DEVTYP_DEVICEINTERFACE;
+    filter.dbcc_classguid = GUID_DEVINTERFACE_VOLUME;
+    let registration = unsafe {
+        RegisterDeviceNotificationW(
+            window,
+            std::ptr::from_ref(&filter).cast(),
+            DEVICE_NOTIFY_WINDOW_HANDLE,
+        )
+    };
+    if registration.is_null() {
+        return Err(format!(
+            "cannot ask about volumes: {}",
+            std::io::Error::last_os_error()
+        ));
+    }
+    return Ok(registration);
+}
+
 /// Act on one device message.
 fn act(
     state: &mut State,
@@ -320,19 +400,15 @@ fn act(
             state.watched.seen_at(None);
         }
         Change::Look => {
-            let now = mounted_at(&state.volume);
-            let back = now.is_some() && state.watched.mounted_at().is_none();
-            if now.is_none() {
-                let_go(state);
-            }
-            state.watched.seen_at(now);
-            if back && let Err(reason) = hold(state) {
+            // A volume came or went. Look now, and if the watched one is away, a few more times.
+            state.looks_left = LOOKS;
+            if unsafe { SetTimer(state.window, TIMER, LOOK_AGAIN_MILLISECONDS, None) } == 0 {
                 tracing::warn!(
                     tag = "driveUnmountNotice",
-                    reason,
-                    "cannot watch the volume again"
+                    "cannot set the timer that looks again"
                 );
             }
+            look(state);
         }
     }
 }
@@ -358,6 +434,14 @@ unsafe extern "system" fn procedure(
         unsafe { PostQuitMessage(0) };
         return 0;
     }
+    if message == WM_TIMER {
+        STATE.with_borrow_mut(|slot| {
+            if let Some(state) = slot.as_mut() {
+                tick(state);
+            }
+        });
+        return 0;
+    }
     if message != WM_DEVICECHANGE || second == 0 {
         return unsafe { DefWindowProcW(window, message, first, second) };
     }
@@ -372,7 +456,7 @@ unsafe extern "system" fn procedure(
         let ours = kind == DBT_DEVTYP_HANDLE
             && state.registration
                 == Some(unsafe { &*(second as *const DEV_BROADCAST_HANDLE) }.dbch_hdevnotify);
-        if (ours || kind == DBT_DEVTYP_VOLUME)
+        if (ours || kind == DBT_DEVTYP_DEVICEINTERFACE)
             && let Some(change) = change_of(first, ours)
         {
             act(state, change);
@@ -424,8 +508,10 @@ fn serve(
             handle: None,
             registration: None,
             window,
+            looks_left: 0,
         };
-        let held = hold(&mut state);
+        // The volume announcements end with the window, so their registration is not kept.
+        let held = hear_of_volumes(window).and_then(|_volumes| return hold(&mut state));
         match held {
             Ok(()) => {
                 STATE.set(Some(state));

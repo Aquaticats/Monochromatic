@@ -40,7 +40,7 @@ libc = { workspace = true }
 
 [target.'cfg(windows)'.dependencies]
 # The hidden window, its messages, the device notification registration and the volume calls.
-windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_LibraryLoader", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Ioctl", "Win32_System_LibraryLoader", "Win32_UI_WindowsAndMessaging"] }
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 # The signal bodies the played UDisks sends; zbus already builds it.
