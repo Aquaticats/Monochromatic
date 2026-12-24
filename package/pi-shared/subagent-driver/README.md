@@ -48,9 +48,10 @@ The `rg` command reads `endReason`,
 `idle` means that Pi finished by itself with an answer,
 and the last field is that answer.
 
-**Known issue**:
-`start-pi-run-in-a-worktree` prints `the scratch folder ... held no keep/, so it was removed: nothing was removed` for an empty scratch folder
-([issue 7247](https://github.com/Aquaticats/Monochromatic/issues/7247)).
+The recording shows the line an empty scratch folder got before
+[issue 7247](https://github.com/Aquaticats/Monochromatic/issues/7247),
+`held no keep/, so it was removed: nothing was removed`;
+the line now reads `the scratch folder ... was empty, so it was removed`.
 
 See which running runs are past a limit their finished runs set:
 
@@ -918,6 +919,9 @@ a round started: <check>/runs/the-start-after-a-merge-1/summary.json holds endRe
 gh login: <check>/runs/the-start-after-a-merge-1/temporary-files-pi-wrote/gh-login.json holds gh issue view of issue 6998 answering "{\"number\":6998}", so the run's gh reached GitHub with its login
 the scratch folder <check> was removed
 ```
+
+That output is from 2026-12-07.
+The line about the run's empty scratch folder now ends `was empty, so it was removed`.
 
 A refused check keeps its scratch folder and says where,
 so the run folder and the launcher's own output stay for a reader.

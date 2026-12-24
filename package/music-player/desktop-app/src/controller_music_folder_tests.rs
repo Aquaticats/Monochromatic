@@ -908,7 +908,6 @@ fn an_incomplete_look_keeps_unlisted_tracks_and_their_levels() {
             &super::look::plan_of_a_look(controller.queue.tracks(), &[root.join("a.flac")], &[root.join("b.flac")]),
         ),
         observed: vec![observed_of(&root, "a.flac")],
-        first_album_listed: false,
         unanswered: vec![root.join("b.flac")],
         gaps: crate::drive_answer::Gaps::of(&root, &[root.join("b.flac")], &[]),
     });

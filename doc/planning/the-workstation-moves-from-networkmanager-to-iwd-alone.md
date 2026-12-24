@@ -5804,7 +5804,7 @@ which is what the option's own text now says.
 the first boot runs `AddressRandomization=disabled`,
 and the per-network file is installed once the first boot has held,
 with a restart of iwd.**
-The session's pick,
+The session's pick (**Written by an agent**),
 veto open;
 the record lists it that way.
 Record:
@@ -5827,7 +5827,7 @@ the way back is what the guard does).
 **Decided:
 the second moment waits until the first boot has held and then a week,
 and the owner's word is asked again at that moment.**
-The session's pick,
+The session's pick (**Written by an agent**),
 veto open.
 Record:
 "The move of the workstation's Wi-Fi to iwd alone",

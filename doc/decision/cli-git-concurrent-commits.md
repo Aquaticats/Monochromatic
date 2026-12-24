@@ -39,7 +39,7 @@ not a reason to disable parts of it.
 - The pending commit is protected from `gc` until landing,
   abort,
   or recovery.
-  The design session chose a private ref under `refs/cli-git/`;
+  The design session (**Written by an agent**) chose a private ref under `refs/cli-git/`;
   the implementation replaced it with a per-transaction shadow repository
   whose own object store holds the pending commit,
   so no `refs/cli-git/` ref exists
@@ -313,7 +313,7 @@ the agent-behavior gap is tracked separately.
 
 ## Implementation-time decisions
 
-Made by the agent on 2026-09-25 while the owner was asleep,
+Made by the agent (**Written by an agent**) on 2026-09-25 while the owner was asleep,
 under the owner's instruction to work autonomously
 and to build both options when two look equally good.
 Veto open.
