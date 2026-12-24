@@ -2069,6 +2069,74 @@ The red packages are written into the record step's state token so the next push
 the judgement cases,
 and the system-library mapping.
 
+### The Android app check
+
+Status:
+unapproved and non-final,
+written by the round of 2026-12-24 for issue 1024,
+no review by another vendor has read it.
+
+`music-player-android-app` is one check in a job of its own,
+`music-player-android-app`,
+which needs only `quick`.
+It runs every host check of `package/music-player/android-app`,
+each through its own task of that package's `BUILD`:
+
+- `test:native`,
+  the Rust tests of the native library on the host.
+- `lint:clippy`,
+  Clippy for both ABIs.
+- `test:unit:app`,
+  the app's own suite:
+  `:app:testDebugUnitTest` with no `--tests` filter.
+- `test:unit`,
+  the TypeScript tests of the device test runner.
+- `lint:detekt` and `lint:android`,
+  detekt and Android Lint.
+- `test:instrumented:build`,
+  the app's debug APK and the APK of the device tests.
+  They are built and not run:
+  no job here has a device or an emulator,
+  and every line that names an APK says so.
+
+`src/ci-push-checks-android-app-toolchain.ts` installs the locked JDK,
+Android SDK components,
+Rust toolchain,
+cargo-ndk,
+cargo-nextest and CMake through `chromapm`,
+from a plan narrowed to those tools beside a copy of the committed lock.
+`src/ci-push-checks-android-app-checks.ts` records the source revision and the tool versions,
+runs every task whatever the ones before it came to,
+and writes a summary to the run's page.
+A task passes when it exits 0 and also shows that it did its work
+(`src/ci-push-checks-android-app-tasks.ts` names what each one shows).
+The app's suite has to report at least one test class for each `*Test.kt` file under `app/src/test`,
+so a `--tests` filter or a moved folder turns the check red instead of passing on a handful of classes.
+
+A task that ended because a repository did not serve a download is printed as `DOWNLOAD REFUSED`,
+with the address,
+the status and
+[the record of the Maven Central refusal](../../../doc/troubleshooting/gradle-compose-plugin-rate-limit.md),
+and not as a failing test.
+The job restores the Gradle download cache of the release's Android job under the same key,
+and saves it from `main` alone
+([the caching policy](../../../doc/decision/ci-caching.md),
+"Gradle downloads for the player").
+
+The job asks for much more than any other quick or heavy check,
+so it does not start on every shared input.
+It starts on the app;
+on each crate its native library is built from,
+which the dependency graph finds through `rust/Cargo.toml`;
+on the desktop player's `Cargo.toml`,
+whose version the app's build takes;
+on detekt's rules;
+on the toolchain plan and lock;
+and on the workflow,
+the setup actions and the programs its own steps run.
+The daily run starts it whatever changed.
+`src/ci-push-checks-android-app-selection.unit.test.ts` holds these.
+
 ### The workflow permission check the lint step runs
 
 Status:
@@ -2726,6 +2794,8 @@ and the id in the step's name is what tells their records apart:
   which a `v1` record says nothing about.
 - `ci-push-checks-env-local-json-host-v1` and `ci-push-checks-env-local-json-container-v1`:
   the two `env-local-json` jobs.
+- `ci-push-checks-music-player-android-app-v1`:
+  `music-player-android-app`.
 
 ### What selects a check
 
@@ -2738,6 +2808,9 @@ What it reads is the union of three things:
 - The dependency graph:
   every package and crate folder its named folders declare through `workspace:*` entries in `package.json` files and `path =` entries in the dependency tables of `Cargo. toml` files,
   closed over the whole graph.
+  A `path =` entry starts from the folder its manifest sits in,
+  which may lie below the package folder,
+  as `package/music-player/android-app/rust` does.
   The graph is read from the commit's own tree,
   so a generated file no commit tracked can never add an edge.
 - The shared inputs,
@@ -2745,6 +2818,10 @@ What it reads is the union of three things:
   the `.github/workflows/` and `.github/actions/` folders,
   `package/monorepo-task/`,
   and the repository's root configuration and lock files.
+  A check whose job costs too much to start on every one of those names its own patterns in their place
+  (`sharedInputs`),
+  which `music-player-android-app` alone does
+  (see "The Android app check").
 
 Every replaced workflow's own `paths:` list is kept path by path,
 and `src/ci-push-checks-workflow-paths.unit.test.ts` reads those lists out of the workflows and requires each entry to select its check.
