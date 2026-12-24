@@ -50,6 +50,49 @@ use crate::lean_identity::{
     identity_of,
 };
 
+/// The one listing of the process table,
+/// and what a table that was not read whole answers.
+mod process_table;
+/// What:
+///     `pub use` hands on a name of the module declared here as if it were declared in this one.
+///     `UnreadTable` is the refusal side of the scan's `Result`,
+///     `list_process_table` the listing,
+///     and `unread_table_line` the line a step prints.
+/// Why:
+///     Every caller names them beside the scan.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { type UnreadTable, listProcessTable, unreadTableLine } from './lean-proc-scan/process-table.ts'
+/// ```
+pub use self::process_table::UnreadTable;
+/// The listing and the printed line,
+/// which the steps of this crate share with the scan.
+pub(crate) use self::process_table::{
+    list_process_table,
+    unread_table_line,
+};
+
+/// What a process's status file says about it.
+mod process_status;
+/// What:
+///     The three readers of a `/proc/<pid>/status` text:
+///     one field of it,
+///     the real user id of its `Uid:` field,
+///     and whether the process can hold no file.
+/// Why:
+///     A process whose entries cannot be read is classified by them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { holdsNoFile, realUidOf, statusField } from './lean-proc-scan/process-status.ts'
+/// ```
+use self::process_status::{
+    holds_no_file,
+    real_uid_of,
+    status_field,
+};
+
 /// The command-line evidence of the scan.
 mod command_line;
 /// Imports the command-line read and its path match.
@@ -106,9 +149,6 @@ pub struct ScanReport {
     pub foreign_namespace: usize,
     /// Every use found under a root.
     pub uses: Vec<ProcessUse>,
-    /// Whether the process table itself could not be listed,
-    /// so that no process was asked at all.
-    pub table_not_read: bool,
 }
 
 /// Reading a scan report.
@@ -313,71 +353,6 @@ fn scan_foreign(
 }
 
 /// What:
-/// `fn status_field(status: &str, name: &str) -> Option<&str>` is one field of `/proc/<pid>/status`.
-/// Why:
-/// The status of another user's process is readable where its descriptors are not,
-/// and it says as whom that process runs and whether it has any file at all.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const statusField = (status: string, name: string): string | undefined => status.split('\n').find((line) => line.startsWith(`${name}:`))?.slice(name.length + 1).trim();
-/// ```
-fn status_field<'a>(
-    status: &'a str,
-    name: &str,
-) -> Option<&'a str> {
-    for line in status.lines() {
-        let Some(rest) = line.strip_prefix(name) else {
-            continue;
-        };
-        let Some(value) = rest.strip_prefix(':') else {
-            continue;
-        };
-        return Some(value.trim());
-    }
-    return None;
-}
-
-/// What:
-/// `fn holds_no_file(status: &str) -> bool` says whether a process whose entries cannot be read still cannot hold any file:
-/// it has ended,
-/// or it is a kernel thread,
-/// which has no descriptor table.
-/// Why:
-/// Neither can hold a record,
-/// so neither is uncertainty a removal has to carry.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const holdsNoFile = (status: string): boolean => (statusField(status, 'State') ?? '').startsWith('Z') || statusField(status, 'Kthread') === '1';
-/// ```
-fn holds_no_file(status: &str) -> bool {
-    let state: &str = status_field(status, "State").unwrap_or("");
-    if state.starts_with('Z') {
-        return true;
-    }
-    return status_field(status, "Kthread") == Some("1");
-}
-
-/// What:
-/// `fn real_uid_of(field: &str) -> Option<u32>` is the real uid of a `/proc/<pid>/status` `Uid:` field,
-/// which lists the real,
-/// the effective,
-/// the saved and the file-system uid in that order.
-/// Why:
-/// The real uid says as whom the process started,
-/// which is the owner whose access decides whether it could reach a path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const realUidOf = (field: string): number | undefined => { const first = field.split(/\s+/u)[0]; return first === undefined ? undefined : Number(first); };
-/// ```
-fn real_uid_of(field: &str) -> Option<u32> {
-    let first: &str = field.split_whitespace().next()?;
-    return first.parse::<u32>().ok();
-}
-
-/// What:
 /// `pub fn other_uids_can_reach(root: &Path) -> bool` says whether a process of another user could open something under `root`.
 /// Why:
 /// The kernel hides another user's descriptors,
@@ -450,9 +425,10 @@ fn note_without_entries(
 }
 
 /// What:
-/// `pub fn scan_processes(proc_root: &Path, roots: &[&Path], identities: &[Identity], skip_pid: i32, deadline: &Deadline) -> Option<ScanReport>`
+/// `pub fn scan_processes(proc_root: &Path, roots: &[&Path], identities: &[Identity], skip_pid: i32, deadline: &Deadline) -> Option<Result<ScanReport, UnreadTable>>`
 /// reads every process of the procfs at `proc_root`,
-/// and answers nothing when the deadline passed before it read them all.
+/// and answers nothing when the deadline passed before it read them all,
+/// and `UnreadTable` in place of a report when the table could not be listed whole.
 /// Why:
 /// It finds the processes whose working directory,
 /// program,
@@ -472,7 +448,7 @@ fn note_without_entries(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function scanProcesses(procRoot: string, roots: string[], identities: Identity[], skipPid: number, deadline: Deadline): ScanReport | undefined
+/// export function scanProcesses(procRoot: string, roots: string[], identities: Identity[], skipPid: number, deadline: Deadline): ScanReport | UnreadTable | undefined
 /// ```
 pub fn scan_processes(
     proc_root: &Path,
@@ -480,7 +456,7 @@ pub fn scan_processes(
     identities: &[Identity],
     skip_pid: i32,
     deadline: &Deadline,
-) -> Option<ScanReport> {
+) -> Option<Result<ScanReport, UnreadTable>> {
     let mut report: ScanReport = ScanReport::default();
     let own_namespace: Option<PathBuf> = fs::read_link(proc_root.join("self/ns/mnt")).ok();
     // Both spellings of every root: the one a caller spelled, and the one the kernel holds.
@@ -503,18 +479,18 @@ pub fn scan_processes(
     if deadline.passed() {
         return None;
     }
-    let Ok(entries) = fs::read_dir(proc_root) else {
-        // What: `report.table_not_read = true` marks the answer as one that asked nobody.
-        // Why: an empty list of uses would otherwise read as "nothing runs from it".
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // report.tableNotRead = true
-        // ```
-        report.table_not_read = true;
-        return Some(report);
+    // What: `Some(Err(unread))` is "the scan answered, and its answer is that the table was not read".
+    // Why: `None` already means the deadline passed; an empty report would read as "nothing runs from it".
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { entries = listProcessTable(procRoot) } catch (unread) { return unread }
+    // ```
+    let entries: Vec<fs::DirEntry> = match list_process_table(proc_root) {
+        Ok(found) => found,
+        Err(unread) => return Some(Err(unread)),
     };
-    for entry in entries.flatten() {
+    for entry in entries {
         // What: `deadline.passed()` answers nothing at all, which every caller reads as "nothing is proven about this path".
         // Why: the processes this scan never reached are the uncertain part of the proof, and a scan that reported the ones it read
         // would count a use it did not see as no use.
@@ -569,7 +545,7 @@ pub fn scan_processes(
         }
         note_command_line(&mut report, pid, &path, &compared);
     }
-    return Some(report);
+    return Some(Ok(report));
 }
 
 /// What:

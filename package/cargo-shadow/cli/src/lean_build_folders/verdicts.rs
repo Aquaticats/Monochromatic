@@ -60,18 +60,22 @@ pub enum FolderKeepCause {
     GoneBeforeJudged,
     /// It changed after the survey that gave it its place.
     ChangedSinceSurveyed,
+    /// The process table was not read whole,
+    /// so no running program could be ruled out.
+    ProcessTableUnread,
     /// Another refusal kept it.
     Other,
 }
 
 /// Every keep cause in the order a report counts them.
-pub const FOLDER_KEEP_CAUSES: [FolderKeepCause; 7] = [
+pub const FOLDER_KEEP_CAUSES: [FolderKeepCause; 8] = [
     FolderKeepCause::WithinADay,
     FolderKeepCause::BuildLockHeld,
     FolderKeepCause::RunningProgram,
     FolderKeepCause::Unreadable,
     FolderKeepCause::GoneBeforeJudged,
     FolderKeepCause::ChangedSinceSurveyed,
+    FolderKeepCause::ProcessTableUnread,
     FolderKeepCause::Other,
 ];
 
@@ -94,6 +98,7 @@ impl FolderKeepCause {
             FolderKeepCause::Unreadable => "its timestamps or a profile directory could not be read",
             FolderKeepCause::GoneBeforeJudged => "it was gone before it was judged",
             FolderKeepCause::ChangedSinceSurveyed => "it changed after it was surveyed",
+            FolderKeepCause::ProcessTableUnread => "the process table could not be read",
             FolderKeepCause::Other => "another refusal kept it",
         };
     }

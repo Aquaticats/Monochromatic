@@ -129,13 +129,30 @@ fn toolchain(
     return path;
 }
 
+/// What:
+///     `no_processes` makes an empty folder in the fixture and answers its path.
+/// Why:
+///     A process table that holds no process has to exist:
+///     one that cannot be listed keeps every toolchain.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const noProcesses = (directory: string): string => { fs.mkdirSync(join(directory, 'no-processes'), { recursive: true }); return join(directory, 'no-processes') }
+/// ```
+fn no_processes(directory: &Path) -> PathBuf {
+    let proc_root: PathBuf = directory.join("no-processes");
+    // `expect` ends the test when the folder cannot be made.
+    fs::create_dir_all(&proc_root).expect("an empty process table");
+    return proc_root;
+}
+
 /// Runs the retirement over a toolchains directory with a process table that holds no process,
 /// so no real process of this machine (any of which may name a real nightly) decides a test.
 fn retire(
     directory: &Path,
     pinned: &[&str],
 ) -> (Vec<(String, ToolchainVerdict)>, Vec<String>) {
-    return retire_in(directory, pinned, &directory.join("no-processes"));
+    return retire_in(directory, pinned, &no_processes(directory));
 }
 
 /// Runs the retirement over a toolchains directory against the given process table.
@@ -187,7 +204,7 @@ fn retire_with(
     let verdicts = retire_nightlies(
         &installed,
         pins,
-        &directory.join("no-processes"),
+        &no_processes(directory),
         i32::try_from(std::process::id()).expect("pid"),
         GRACE,
         NOW,
@@ -264,7 +281,7 @@ fn a_refused_uninstall_says_the_route_was_refused_and_never_that_the_toolchain_w
     let verdicts = retire_nightlies(
         &installed,
         &Pins::from_names(&HashSet::new()),
-        &directory.join("no-processes"),
+        &no_processes(&directory),
         i32::try_from(std::process::id()).expect("pid"),
         GRACE,
         NOW,

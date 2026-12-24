@@ -43,7 +43,8 @@ fn after(cause: FolderKeepCause) -> Option<FolderKeepCause> {
         FolderKeepCause::RunningProgram => Some(FolderKeepCause::Unreadable),
         FolderKeepCause::Unreadable => Some(FolderKeepCause::GoneBeforeJudged),
         FolderKeepCause::GoneBeforeJudged => Some(FolderKeepCause::ChangedSinceSurveyed),
-        FolderKeepCause::ChangedSinceSurveyed => Some(FolderKeepCause::Other),
+        FolderKeepCause::ChangedSinceSurveyed => Some(FolderKeepCause::ProcessTableUnread),
+        FolderKeepCause::ProcessTableUnread => Some(FolderKeepCause::Other),
         FolderKeepCause::Other => None,
     };
 }

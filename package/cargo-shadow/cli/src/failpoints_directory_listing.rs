@@ -107,6 +107,65 @@ pub(crate) fn arm_listing_that_fails_at(
     });
 }
 
+// What: `Cell<usize>` is a per-thread box holding a count that is read and replaced whole; `usize` is an unsigned whole number
+// wide enough to count anything in memory (its siblings `u32` and `u64` have a width of their own).
+// Why: a step that lists one folder twice needs the failure in the second listing.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// let listingsBefore = 0
+// ```
+thread_local! {
+    static LISTINGS_BEFORE: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// What:
+///     `arm_listing_that_fails_at_after` arms the same failure for the listing of `directory` that comes after `listings` whole ones.
+/// Why:
+///     The toolchain step lists the process table for the environments and again for the uses,
+///     and the control of the second one has to let the first through.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function armListingThatFailsAtAfter(directory: string, entry: string, listings: number): void
+/// ```
+pub(crate) fn arm_listing_that_fails_at_after(
+    directory: &Path,
+    entry: &str,
+    listings: usize,
+) {
+    arm_listing_that_fails_at(directory, entry);
+    // `set` replaces the count.
+    LISTINGS_BEFORE.with(|left| left.set(listings));
+}
+
+/// What:
+///     `is_this_listing` says whether this listing of the armed folder is the one to fail,
+///     counting down the ones to let through.
+/// Why:
+///     The countdown is read where the switch is taken.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isThisListing = (): boolean => listingsBefore === 0 ? true : (listingsBefore -= 1, false)
+/// ```
+fn is_this_listing() -> bool {
+    // What: `with` lends the box to the closure, `get` reads it, and the closure's last value is the answer.
+    // Why: one call both reads and counts down.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (listingsBefore === 0) return true; listingsBefore -= 1; return false
+    // ```
+    return LISTINGS_BEFORE.with(|left| {
+        if left.get() == 0 {
+            return true;
+        }
+        left.set(left.get() - 1);
+        return false;
+    });
+}
+
 /// What:
 ///     `with_the_armed_failure` is the listing of `directory` as `entries` gives it,
 ///     with the armed entry turned into an error.
@@ -134,7 +193,7 @@ pub(crate) fn with_the_armed_failure(
     let refused: Option<OsString> = ARMED.with(|slot| {
         return slot
             .borrow_mut()
-            .take_if(|(armed, _entry)| return armed == directory)
+            .take_if(|(armed, _entry)| return armed == directory && is_this_listing())
             .map(|(_armed, entry)| return entry);
     });
     // What: `entries.map(move |listing| ...)` rewrites each entry as it is read. `move` gives the closure its own `refused`,
