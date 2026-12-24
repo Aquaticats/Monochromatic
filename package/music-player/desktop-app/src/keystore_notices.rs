@@ -106,21 +106,15 @@ use music_player::peakcache::keystore::{
 use slint::ComponentHandle;
 /// Imports the window component the notices are projected into.
 use crate::AppWindow;
-/// Imports the generated feedback item row type the overlay draws.
-use crate::FeedbackItem;
 /// Imports the pure wrapper,
 /// row classifier and wording helpers of this feature.
 use crate::keystore_notices_model::{
     AppKeystoreNotices,
-    notice_text,
-    overlay_notices,
     screen_rows,
     settings_notice_text as settings_notice_line,
 };
 /// Imports the screen state whose rows are classified.
 use crate::ui_screen::read_screen;
-/// Imports the notice name type for the overlay ids and action labels.
-use truepeak_core::KeystoreNotice;
 
 /// What:
 /// `NoticeState` is the UI thread's copy of the shared decider,
@@ -139,6 +133,9 @@ struct NoticeState {
     started: Instant,
     /// Whether a system unlock prompt is already waiting on the person.
     prompt_in_flight: bool,
+    /// Whether the person asked for the unlock that waits,
+    /// so that its failure is answered in the window.
+    asked_by_person: bool,
     /// Sender that asks the engine to retry the cache actor after a prompt opened the store.
     retry_sender: Option<CommandSender>,
 }
@@ -172,6 +169,7 @@ thread_local! {
         ui: AppKeystoreNotices::new(),
         started: Instant::now(),
         prompt_in_flight: false,
+        asked_by_person: false,
         retry_sender: None,
     })));
     /// What:
@@ -272,6 +270,13 @@ fn now() -> Duration {
 /// ```
 pub(crate) fn attach_window(app: &AppWindow) {
     *active_window_cell().borrow_mut() = Some(app.as_weak());
+    // The Unlock of the keyring's line in Settings. `move ||` keeps the weak handle for later presses.
+    let weak = app.as_weak();
+    app.on_settings_unlock_keyring(move || {
+        if let Some(window) = weak.upgrade() {
+            unlock_pressed(&window);
+        }
+    });
 }
 
 /// What:
@@ -295,6 +300,7 @@ pub(crate) fn wire(
         ui: AppKeystoreNotices::new(),
         started: Instant::now(),
         prompt_in_flight: false,
+        asked_by_person: false,
         retry_sender: Some(engine.sender()),
     };
     attach_window(app);
@@ -317,6 +323,7 @@ pub(crate) fn reset_for_test() {
         ui: AppKeystoreNotices::new(),
         started: Instant::now(),
         prompt_in_flight: false,
+        asked_by_person: false,
         retry_sender: None,
     };
     *active_window_cell().borrow_mut() = None;
@@ -429,6 +436,9 @@ fn apply(
     if old != next {
         project(window);
     }
+    // The states and events go to the notifier even when the decision did not change: the store may have opened.
+    let store_open = notice_cell().borrow().ui.store_open();
+    crate::ui_system_notices::keystore_decision(window, old, next, store_open);
     if may_ask {
         start_prompt(window);
     }
@@ -576,45 +586,6 @@ pub(crate) fn note_track_picked() {
 }
 
 /// What:
-/// `overlay_items` turns the decided overlay notices into the window's feedback rows.
-/// Why:
-/// the overlay draws these with its existing card,
-/// warning glyph,
-/// action label and colour roles.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const overlayItems = (): FeedbackItem[] =>
-///   overlayNotices(decision).map((notice) => ({
-///     id: notice === WaitingForKeyring ? "keystore-waiting" : ...,
-///     text: noticeText(notice),
-///     kind: 2,
-///     actionLabel: notice === WaitingForKeyring ? "Unlock" : "",
-///     dismissible: false,
-///   }));
-/// ```
-pub(crate) fn overlay_items() -> Vec<FeedbackItem> {
-    let decision = notice_cell().borrow().ui.decision();
-    let mut items: Vec<FeedbackItem> = Vec::new();
-    for notice in overlay_notices(decision) {
-        let (id, action_label): (&'static str, &'static str) = match notice {
-            KeystoreNotice::WaitingForKeyring => ("keystore-waiting", "Unlock"),
-            KeystoreNotice::MeasuringAgain => ("keystore-measuring", ""),
-            KeystoreNotice::LastTrackNotReopened => ("keystore-last-track", ""),
-            KeystoreNotice::NoKeyring => continue,
-        };
-        items.push(FeedbackItem {
-            id: id.into(),
-            text: notice_text(notice).as_str().into(),
-            kind: 2,
-            action_label: action_label.into(),
-            dismissible: false,
-        });
-    }
-    return items;
-}
-
-/// What:
 /// `settings_notice_text` gives the Settings-only no-keystore line,
 /// or empty when it does not show.
 /// Why:
@@ -658,6 +629,7 @@ pub(crate) fn project(window: &AppWindow) {
 /// const unlockPressed = (window: AppWindow): void => startPrompt(window);
 /// ```
 pub(crate) fn unlock_pressed(window: &AppWindow) {
+    notice_cell().borrow_mut().asked_by_person = true;
     start_prompt(window);
 }
 
@@ -717,6 +689,35 @@ fn start_prompt(window: &AppWindow) {
 }
 
 /// What:
+/// `unlock_failure_text` words an unlock that did not open the keyring,
+/// or `None` when it did.
+///     `Option<String>` is a text or nothing.
+/// Why:
+/// a lost secret is no failure of the unlock:
+/// the keyring opened and the measuring starts again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const unlockFailureText = (outcome: KeystorePromptResult): string | undefined => ...;
+/// ```
+fn unlock_failure_text(outcome: KeystorePromptResult) -> Option<String> {
+    let word = crate::keystore_notices_model::keystore_word();
+    // `match` picks by the kind of outcome.
+    return match outcome {
+        // `Some` is the present case; `|` means either pattern.
+        KeystorePromptResult::Dismissed
+        | KeystorePromptResult::Answered(KeystoreAnswer::NeedsYou) => {
+            Some(format!("Your {word} is still locked"))
+        }
+        KeystorePromptResult::Answered(KeystoreAnswer::Unreachable) => {
+            Some(format!("Your {word} isn't answering"))
+        }
+        // `None` is the absent case.
+        KeystorePromptResult::Answered(KeystoreAnswer::Opened(_) | KeystoreAnswer::Lost) => None,
+    };
+}
+
+/// What:
 /// `prompt_finished` clears the prompt guard and feeds its result back to the decider.
 /// Why:
 /// a completed prompt yields a keystore answer;
@@ -732,11 +733,27 @@ fn start_prompt(window: &AppWindow) {
 ///   if (outcome.answer.kind === "opened") retrySender?.send({ kind: "retryKeystoreUnlock" });
 /// };
 /// ```
-fn prompt_finished(
+pub(crate) fn prompt_finished(
     window: &AppWindow,
     outcome: KeystorePromptResult,
 ) {
-    notice_cell().borrow_mut().prompt_in_flight = false;
+    let asked_by_person = {
+        // `let mut` borrows the state to change it; the borrow ends with this block.
+        let mut notice = notice_cell().borrow_mut();
+        notice.prompt_in_flight = false;
+        // What:     `std::mem::take` returns the flag and leaves `false`.
+        // Why:      One request is answered once.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const asked = this.askedByPerson; this.askedByPerson = false;
+        // ```
+        std::mem::take(&mut notice.asked_by_person)
+    };
+    // What the person just asked for and did not get is answered in the window (D148).
+    if asked_by_person && let Some(text) = unlock_failure_text(outcome) {
+        crate::ui_overlays::show_notice(window, &text);
+    }
     match outcome {
         KeystorePromptResult::Dismissed => {
             observe_event(window, KeystoreNoticeEvent::PromptDismissed);

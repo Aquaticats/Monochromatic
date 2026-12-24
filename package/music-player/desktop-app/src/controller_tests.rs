@@ -489,3 +489,17 @@ fn skipped_measurements_clear_only_the_matching_failure_and_never_change_gain() 
         );
     }
 }
+
+/// A page of a restore that nobody waits for any more brings the names of its tracks with it:
+/// the controller's thread,
+/// which feeds the sound,
+/// does not free them.
+#[test]
+fn a_restore_page_nobody_waits_for_is_freed_on_another_thread() {
+    let mut controller: Controller = test_controller();
+    let tracks: Vec<PathBuf> = (0..100).map(|track| return PathBuf::from(format!("/library/A/{track}.flac"))).collect();
+    let list = crate::prepared_track_list::PreparedList::prepare(tracks, Some(std::path::Path::new("/library")));
+    let _before: u64 = crate::walked::taken();
+    controller.on_restore_page(7, list);
+    assert_eq!(crate::walked::taken(), 0, "the page was let go of on the controller's thread");
+}

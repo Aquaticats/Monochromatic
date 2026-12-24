@@ -53,6 +53,8 @@ data class PlayerContentModel(
     val deck: TransportDeckModel,
     /** Name of the opened folder, or the name of the MediaStore library, which heads the unfolded folder pane. */
     val libraryName: String = libraryDisplayName(null),
+    /** True while a chosen folder is open, whose name the narrow header shows even without tracks. */
+    val folderOpen: Boolean = false,
 )
 
 // What:     `fun buildPlayerContent(...)` turns the controller's page and playback values into the screen model.
@@ -85,6 +87,10 @@ fun buildPlayerContent(
     entries: List<TrackListEntry>? = null,
     sections: List<RailSection>? = null,
     playingPlace: PlayingPlace? = null,
+    /** Whether the sound output is missing, which the deck says under the title. */
+    outputMissing: Boolean = false,
+    /** Whether a chosen folder is open, which the narrow header names even without tracks. */
+    folderOpen: Boolean = false,
 ): PlayerContentModel {
     /** Rail sections for the picker, built from every page name unless the caller already built them. */
     val railSections: List<RailSection> = sections ?: railFor(pageLabels)
@@ -122,6 +128,9 @@ fun buildPlayerContent(
         mode = mode,
         shuffleFolderLabel = folderTitle,
         folderLabel = folderLabel,
+        outputMissing = outputMissing,
+        // Pages come from tracks, so no page means nothing to control.
+        enabled = pageLabels.isNotEmpty(),
     )
     return PlayerContentModel(
         sections = railSections,
@@ -130,6 +139,7 @@ fun buildPlayerContent(
         entries = pageEntries,
         deck = deck,
         libraryName = libraryName,
+        folderOpen = folderOpen,
     )
 }
 

@@ -173,7 +173,7 @@ fn async_current_track_measurement_populates_cache_and_returns_gain() {
     // What:     `let pending = prepare_track_gain(...)`. Start the measurement worker for
     //           an uncached fixture.
     // Why:      Empty cache should spawn current-track measurement.
-    let pending = prepare_track_gain(fixture(), &cache, generation, thread::current());
+    let pending = prepare_track_gain(fixture(), &cache, generation, thread::current(), std::sync::Arc::new(std::sync::atomic::AtomicBool::new(true)), None);
 
     // What:     `let status = wait_until_ready(&pending, Duration::from_secs(5));`. Poll for up to
     //           five seconds for the real fixture decode.

@@ -1,0 +1,161 @@
+// The first list of a chosen folder the media index has nothing for: the list in the folder's file or the walk.
+
+// What:     `package dev.monochromatic.musicplayer` is the namespace of the app's own classes.
+// Why:      the launch asks for the first list here.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Module identity comes from the file path.
+// ```
+package dev.monochromatic.musicplayer
+
+// What:     `compareByCodePoint` orders two texts by their characters' numbers.
+// Why:      every list of the app is ordered that way.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { compareByCodePoint } from "./core/Pagination";
+// ```
+import dev.monochromatic.musicplayer.core.compareByCodePoint
+
+// What:     `FolderWalkResult` is what one walk of the chosen folder found, with whether it was whole.
+// Why:      a walk is handed to the folder's library so the file in the folder follows what is there.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { FolderWalkResult } from "./core/FolderWalkResult";
+// ```
+import dev.monochromatic.musicplayer.core.FolderWalkResult
+
+// What:     `CoroutineScope` bounds how long a started task lives.
+// Why:      the walk must not be a child of the launch, which would wait for it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const controller = new AbortController();
+// ```
+import kotlinx.coroutines.CoroutineScope
+
+// What:     `Deferred<T>` is a promise of a value.
+// Why:      the file's list arrives when the folder answers.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type Deferred<T> = Promise<T>;
+// ```
+import kotlinx.coroutines.Deferred
+
+// What:     `async` starts a task and returns its promise.
+// Why:      the walk runs while the file's list is awaited.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const walking = walk();
+// ```
+import kotlinx.coroutines.async
+
+// What:     `select` takes whichever of several promises resolves first.
+// Why:      neither the file nor the walk may hold the other up.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// await Promise.race([list, walking]);
+// ```
+import kotlinx.coroutines.selects.select
+
+// What:     `Mutex` lets one task at a time through a block.
+// Why:      a walk batch and the stand-in decision must not interleave, or both would be listed.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // no equivalent: JavaScript runs one task at a time
+// ```
+import kotlinx.coroutines.sync.Mutex
+
+// What:     `withLock` holds the mutex for the block.
+// Why:      the lock is let go however the block ends.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // try { lock(); } finally { unlock(); }
+// ```
+import kotlinx.coroutines.sync.withLock
+
+// What:     `class` of the two things the launch needs to know.
+// Why:      a list from the file is followed by a walk, as an index listing is.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type FirstListOfFolder = { listing: FolderWalkResult; fromFile: boolean };
+// ```
+/** The first list of a folder and where it came from. */
+internal class FirstListOfFolder(
+    /** The tracks listed first. */
+    val listing: FolderWalkResult,
+    /** Whether they came from the folder's file, so that the walk still has to follow. */
+    val fromFile: Boolean,
+)
+
+/**
+ * What:
+ * `suspend fun` is an async function. It answers the file's list when that arrives before the walk has shown
+ * anything and holds a track, and the walk's result in every other case.
+ * Why:
+ * a folder whose file hangs is walked as before, and a folder that holds a file is listed at once.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * async function firstListOfFolder(scope, fileList, walk, onBatch): Promise<FirstListOfFolder>;
+ * ```
+ */
+internal suspend fun firstListOfFolder(
+    walkScope: CoroutineScope,
+    fileList: Deferred<List<Pair<String, String>>>,
+    walk: suspend (suspend (List<Track>) -> Unit) -> FolderWalkResult,
+    onBatch: suspend (List<Track>) -> Unit,
+): FirstListOfFolder {
+    /** Guards the two flags below. */
+    val gate = Mutex()
+    /** Whether the walk has shown tracks. */
+    var walkShowed = false
+    /** Whether the file's list is shown in its place. */
+    var fileShown = false
+    /** The walk, outside the launch's own tasks. */
+    val walking: Deferred<FolderWalkResult> = walkScope.async {
+        walk { batch ->
+            gate.withLock {
+                if (!fileShown) {
+                    walkShowed = true
+                    onBatch(batch)
+                }
+            }
+        }
+    }
+    try {
+        /** Tracks of the file, or null when the walk finished first. */
+        val listed: List<Track>? = select {
+            fileList.onAwait { pairs ->
+                pairs.map { (uri, path) -> Track(uri = uri, displayPath = path) }
+                    .sortedWith { left, right -> compareByCodePoint(left.displayPath, right.displayPath) }
+            }
+            walking.onAwait { null }
+        }
+        if (!listed.isNullOrEmpty()) {
+            /** Whether the file's list is the first one. */
+            val stands: Boolean = gate.withLock {
+                if (!walkShowed) {
+                    fileShown = true
+                    onBatch(listed)
+                }
+                fileShown
+            }
+            if (stands) {
+                return FirstListOfFolder(FolderWalkResult(tracks = listed, files = emptyList(), complete = true), true)
+            }
+        }
+        return FirstListOfFolder(walking.await(), false)
+    } finally {
+        // Ends the walk that is no longer wanted; without effect on a finished one.
+        walking.cancel()
+    }
+}

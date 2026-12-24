@@ -73,7 +73,9 @@ private suspend fun readPageOnce(
 ) {
     /** Whether any row of the page still lacks a measure or its peak. */
     val pending: Boolean = withContext(Dispatchers.Default) {
-        tracks.any { track -> measureNeedsRead(known()[track.uri]) }
+        /** The published measures, asked for once, as answering can cost a copy of them all. */
+        val published: Map<String, TrackMeasure> = known()
+        tracks.any { track -> measureNeedsRead(published[track.uri]) }
     }
     if (!pending) {
         log("page measures are complete attempted=0")

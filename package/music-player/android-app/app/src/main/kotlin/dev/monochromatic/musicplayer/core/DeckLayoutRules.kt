@@ -73,16 +73,3 @@ internal fun shuffleLabelSlotWidthPx(prefixPx: Int, referencePx: Int): Int = pre
 // ```
 /** Returns the width the folder name may use: the label's room less the fixed prefix, never below zero. */
 internal fun shuffleFolderRoomPx(labelRoomPx: Int, prefixPx: Int): Int = (labelRoomPx - prefixPx).coerceAtLeast(0)
-
-// What:     `internal fun shuffleRoomHoldsReference(labelRoomPx, prefixPx, referencePx)` decides an own-row one row.
-// Why:      D136 chooses one row only when the four segments still fit with the Shuffle label at D1's reference name,
-//           and gives the extra width to the shuffle segment only after that choice.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const shuffleRoomHoldsReference = (labelRoomPx, prefixPx, referencePx) =>
-//   shuffleFolderRoomPx(labelRoomPx, prefixPx) >= referencePx;
-// ```
-/** Returns true when the shuffle label's room still holds the reference name's width. */
-internal fun shuffleRoomHoldsReference(labelRoomPx: Int, prefixPx: Int, referencePx: Int): Boolean =
-    shuffleFolderRoomPx(labelRoomPx = labelRoomPx, prefixPx = prefixPx) >= referencePx

@@ -151,6 +151,9 @@ export async function trimDesktopTargetDirectory(): Promise<void> {
     'music_player*',
     'music-player*',
     'libmusic_player*',
+    'monochromatic_trash_and_put_back-*',
+    'libmonochromatic_trash_and_put_back-*',
+    'monochromatic-trash-and-put-back-*',
     'paired_text-*',
     'paired-text-*',
     'libpaired_text-*',
@@ -160,6 +163,12 @@ export async function trimDesktopTargetDirectory(): Promise<void> {
     'truepeak_core*',
     'truepeak-core*',
     'libtruepeak_core*',
+    'monochromatic_file_read_ahead*',
+    'monochromatic-file-read-ahead*',
+    'libmonochromatic_file_read_ahead*',
+    'monochromatic_desktop_notification*',
+    'monochromatic-desktop-notification*',
+    'libmonochromatic_desktop_notification*',
   ];
   await Promise.all(profiles.map(async function trimProfile(profile: string,): Promise<void> {
     if (!(await isDirectory(profile,)))

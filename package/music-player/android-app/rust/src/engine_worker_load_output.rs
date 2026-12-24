@@ -1,8 +1,8 @@
-//! The Android worker's implementation of the load-output seam.
+//! The worker's implementation of the load-output seam.
 //!  It closes the old decoder and output,
 //!  opens the new decoder,
 //!  publishes the new track's facts,
-//!  and starts the AAudio output for the shared `perform_load` order in `engine_worker_gain_order`.
+//!  and starts the output for the shared `perform_load` order in `engine_worker_gain_order`.
 
 /// What:
 ///      `use std::sync::atomic::Ordering;`.
@@ -70,7 +70,7 @@ use crate::engine_worker_gain_order::{
 };
 
 /// What:
-///      `use super::{fail_load, reconfigure_output, WorkerState};`.
+///      `use super::{fail_load, reconfigure_output, AudioOutput, WorkerState};`.
 ///  Imports the parent worker's state type,
 ///      its output builder,
 ///      and its failed-load reset.
@@ -79,13 +79,29 @@ use crate::engine_worker_gain_order::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { failLoad, reconfigureOutput, WorkerState } from "./engine_worker";
+/// import { failLoad, reconfigureOutput, AudioOutput, WorkerState } from "./engine_worker";
 /// ```
 use super::{
+    AudioOutput,
     WorkerState,
+    ask_for_output,
     fail_load,
+    forget_read_failure,
+    new_ring,
     reconfigure_output,
 };
+
+/// What:
+///     `use std::time::Instant;`.
+///     A point on a clock that never goes back.
+/// Why:
+///     An attempt to open the output is dated.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const now = performance.now();
+/// ```
+use std::time::Instant;
 
 /// What:
 ///      `use symphonia::core::formats::probe::Hint;`.
@@ -100,35 +116,34 @@ use super::{
 use symphonia::core::formats::probe::Hint;
 
 /// What:
-///      `pub(super) struct NativeLoadOutput<'worker> { ... }`.
+///      `pub(super) struct NativeLoadOutput<'worker, O: AudioOutput> { ... }`.
+///  `'worker` names how long the borrows last,
+///      and `O` is the worker's kind of output.
 ///  The real worker's load-output implementation,
 ///  holding exclusive access to the worker state and shared access to the control block for one load.
 ///  `file` is the file descriptor duplicate handed over by Kotlin until the decoder-open step consumes it;
-///  `play` is the play gate the new track starts with.
 /// Why:
 ///       `perform_load` drives the gain order through this value while the worker's state stays borrowed safely.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// class NativeLoadOutput {
-///   constructor(state: WorkerState, control: Control, file: File, play: boolean) {}
+///   constructor(state: WorkerState, control: Control, file: File) {}
 ///   closeOldOutput(): void { ... }
 ///   storeStartingGain(gain: number): void { ... }
 ///   ...
 /// }
 /// ```
-pub(super) struct NativeLoadOutput<'worker> {
+pub(super) struct NativeLoadOutput<'worker, O: AudioOutput> {
     /// Exclusive borrow of the worker's owned decoder,
     /// output stream,
     /// ring producer and carryover.
-    pub(super) state: &'worker mut WorkerState,
+    pub(super) state: &'worker mut WorkerState<O>,
     /// Shared borrow of the atomic control block read by Kotlin and the realtime callback.
     pub(super) control: &'worker std::sync::Arc<Control>,
     /// The open file waiting for the decoder-open step,
     /// or `None` after that step took it.
-    pub(super) file: Option<std::fs::File>,
-    /// Whether playback should start when the new output is built.
-    pub(super) play: bool,
+    pub(super) file: Option<Box<dyn symphonia::core::io::MediaSource>>,
 }
 
 /// What:
@@ -151,9 +166,9 @@ pub(crate) struct PreparedNativeSource {
 }
 
 /// What:
-///      `impl LoadOutput for NativeLoadOutput<'_> { ... }`.
+///      `impl<O: AudioOutput> LoadOutput for NativeLoadOutput<'_, O> { ... }`.
 ///  Implements each load step over the real worker state,
-///      decoder and AAudio output.
+///      decoder and output.
 /// Why:
 ///       `perform_load` calls these methods in the shared order,
 ///      and the host test checks that order with a fake.
@@ -162,7 +177,7 @@ pub(crate) struct PreparedNativeSource {
 /// ```ts
 /// // NativeLoadOutput implements LoadOutput
 /// ```
-impl LoadOutput for NativeLoadOutput<'_> {
+impl<O: AudioOutput> LoadOutput for NativeLoadOutput<'_, O> {
     /// What:
     ///      `type Prepared = PreparedNativeSource;` the opened decoder and its stream spec.
     /// Why:
@@ -212,6 +227,8 @@ impl LoadOutput for NativeLoadOutput<'_> {
         // this.state.stream = null;
         // ```
         self.state.stream = None;
+        self.state.lost = None;
+        self.state.ring_home = None;
         // What:     `self.state.prod = None;` drops the old ring producer.
         // Why:      The old ring has no consumer once the old stream closed.
         //
@@ -314,7 +331,7 @@ impl LoadOutput for NativeLoadOutput<'_> {
             // ```
             None => return Err(()),
         };
-        // What:     `let source = match decode::open_media_source(Box::new(file), Hint::new()) { ... };` moves the
+        // What:     `let source = match decode::open_media_source(file, Hint::new()) { ... };` moves the
         //           file into a heap box and asks the decoder stack to probe it with an empty hint.
         // Why:      Both path and descriptor loads share the decoder-open tail; a failure means this load is bad.
         //
@@ -324,7 +341,7 @@ impl LoadOutput for NativeLoadOutput<'_> {
         // try { source = decode.openMediaSource(file, new Hint()); }
         // catch { return; }
         // ```
-        let source = match decode::open_media_source(Box::new(file), Hint::new()) {
+        let source = match decode::open_media_source(file, Hint::new()) {
             // What:     `Ok(source) => source` unwraps the opened decoder.
             // Why:      Continue to read the stream spec.
             //
@@ -463,6 +480,14 @@ impl LoadOutput for NativeLoadOutput<'_> {
         // Atomics.store(this.control.decodeDone, 0, 0);
         // ```
         self.control.decode_done.store(false, Ordering::Release);
+        // What:     `forget_read_failure(self.control)` calls the worker's helper.
+        // Why:      The new track has not failed to be read.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // forgetReadFailure(this.control);
+        // ```
+        forget_read_failure(self.control);
         // What:     `self.control.ended.store(false, Ordering::Release);` clears the old ended flag.
         // Why:      The new track has not ended.
         //
@@ -471,15 +496,6 @@ impl LoadOutput for NativeLoadOutput<'_> {
         // Atomics.store(this.control.ended, 0, 0);
         // ```
         self.control.ended.store(false, Ordering::Release);
-        // Set the play gate before the stream opens, so the new stream's first callback reads the new state.
-        // What:     `self.control.playing.store(self.play, Ordering::Release);` writes the load's play intent.
-        // Why:      A load paused must not briefly sound at the previous track's state.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // Atomics.store(this.control.playing, 0, self.play);
-        // ```
-        self.control.playing.store(self.play, Ordering::Release);
         // What:     `self.state.source = Some(source);` moves the new decoder into the worker state.
         // Why:      The pump decodes from this source once the output starts.
         //
@@ -497,7 +513,19 @@ impl LoadOutput for NativeLoadOutput<'_> {
         // try { reconfigureOutput(this.state, this.control, spec.rate, spec.channels); }
         // catch { return Err; }
         // ```
-        if reconfigure_output(self.state, self.control, spec.rate, spec.channels).is_err() {
+        // What:     `if self.state.recovery.is_some()` asks whether an output is already being opened again.
+        //           Then the ring is made and the same attempt is used, and the load succeeds either way.
+        // Why:      An output that went away is no fault of this file, so the track is kept and tried
+        //           again instead of being reported as unplayable.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (state.recovery) { newRing(); askForOutput(); return; }
+        // ```
+        if self.state.recovery.is_some() {
+            new_ring(self.state, spec.rate, spec.channels);
+            ask_for_output(self.state, self.control, Instant::now());
+        } else if reconfigure_output(self.state, self.control, spec.rate, spec.channels).is_err() {
             return Err(());
         }
         // What:     `return Ok(());` reports that the new output started.

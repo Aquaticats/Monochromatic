@@ -16,15 +16,10 @@ package dev.monochromatic.musicplayer
 // ```ts
 // import { KeystoreAnswerKind, KeystoreNoticeController, ... } from "./core/KeystoreNotices";
 // ```
-import dev.monochromatic.musicplayer.core.FeedbackGlyph
-import dev.monochromatic.musicplayer.core.FeedbackKind
-import dev.monochromatic.musicplayer.core.FeedbackMessage
 import dev.monochromatic.musicplayer.core.KeystoreAnswerKind
 import dev.monochromatic.musicplayer.core.KeystoreNoticeController
-import dev.monochromatic.musicplayer.core.KeystoreNoticeDecision
 import dev.monochromatic.musicplayer.core.KeystoreNoticeEvent
 import dev.monochromatic.musicplayer.core.KeystoreScreenRows
-import dev.monochromatic.musicplayer.core.KEYSTORE_NOTICE_LAST_TRACK_TEXT
 import dev.monochromatic.musicplayer.core.TrackMeasure
 import dev.monochromatic.musicplayer.core.screenRowsOf
 import org.junit.Assert.assertEquals
@@ -140,32 +135,5 @@ class KeystoreNoticeControllerTest {
             KeystoreScreenRows.MEASURED,
             screenRowsOf(listOf(TrackMeasure(durationSec = 1.0, peakDbtp = -1.2, peakExact = true))),
         )
-    }
-
-    /** Both player notices show as indefinite warning pills and clear when the decision clears. */
-    @Test
-    fun feedbackMessagesShowAsWarningNoticesUntilCleared() {
-        /** Clock value the feedback host reads while this case moves it. */
-        var nowMs: Long = 2_000L
-        /** Feedback host the sync function updates. */
-        val feedback = FeedbackHostState(clockMs = { nowMs })
-        syncKeystoreFeedback(
-            decision = KeystoreNoticeDecision(measuringAgain = true, lastTrackNotReopened = true),
-            feedback = feedback,
-        )
-        /** Visible messages keyed by their stable feedback id. */
-        val visible: Map<String, FeedbackMessage> = feedback.queue.visible().associateBy { message -> message.id }
-        assertEquals(setOf(KEYSTORE_MEASURING_AGAIN_FEEDBACK_ID, KEYSTORE_LAST_TRACK_FEEDBACK_ID), visible.keys)
-        assertTrue(
-            visible.values.all { message ->
-                message.kind == FeedbackKind.KEYSTORE_NOTICE || message.kind == FeedbackKind.KEYSTORE_LINE
-            },
-        )
-        assertTrue(visible.values.all { message -> message.glyph == FeedbackGlyph.WARNING })
-        assertEquals(KEYSTORE_NOTICE_LAST_TRACK_TEXT, visible.getValue(KEYSTORE_LAST_TRACK_FEEDBACK_ID).text)
-        nowMs += Long.MAX_VALUE / 4L
-        assertEquals(2, feedback.queue.expire(nowMs).visible().size)
-        syncKeystoreFeedback(decision = KeystoreNoticeDecision.HIDDEN, feedback = feedback)
-        assertTrue(feedback.queue.visible().isEmpty())
     }
 }

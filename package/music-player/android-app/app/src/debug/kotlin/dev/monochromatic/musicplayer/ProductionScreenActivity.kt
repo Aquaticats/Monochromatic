@@ -156,6 +156,7 @@ import dev.monochromatic.musicplayer.core.FeedbackKind
 import dev.monochromatic.musicplayer.core.FeedbackMessage
 import dev.monochromatic.musicplayer.core.FeedbackQueue
 import dev.monochromatic.musicplayer.core.FirstRunState
+import dev.monochromatic.musicplayer.core.libraryDisplayName
 import dev.monochromatic.musicplayer.core.TemplateKind
 import dev.monochromatic.musicplayer.core.searchLibrary
 import dev.monochromatic.musicplayer.core.TrashRecord
@@ -255,6 +256,17 @@ private const val SAMPLE_DEVICE_MEMORY_MB: Int = 8_192
 /** Scene name of the template editor opened on the Track rows template. */
 private const val SCENE_TEMPLATE_EDITOR: String = "template-editor"
 
+// What:     `private const val SCENE_FIRST_RUN_NOT_ASKED: String = "first-run-not-asked"` draws the pane before
+//           the music permission was ever asked for.
+// Why:      The captures need each first-run state reachable by name from the intent extra.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const SCENE_FIRST_RUN_NOT_ASKED = "first-run-not-asked";
+// ```
+/** Scene name of the message without tracks before the music permission was asked for. */
+private const val SCENE_FIRST_RUN_NOT_ASKED: String = "first-run-not-asked"
+
 // What:     `private const val SCENE_FIRST_RUN_DECLINED: String = "first-run-declined"` draws the declined pane.
 // Why:      The captures need each first-run state reachable by name from the intent extra.
 //
@@ -262,7 +274,7 @@ private const val SCENE_TEMPLATE_EDITOR: String = "template-editor"
 // ```ts
 // const SCENE_FIRST_RUN_DECLINED = "first-run-declined";
 // ```
-/** Scene name of the first-run pane in the declined state. */
+/** Scene name of the message without tracks in the declined state. */
 private const val SCENE_FIRST_RUN_DECLINED: String = "first-run-declined"
 
 // What:     `private const val SCENE_FIRST_RUN_SYSTEM_EMPTY: String = "first-run-system-empty"` draws the no-audio
@@ -273,7 +285,7 @@ private const val SCENE_FIRST_RUN_DECLINED: String = "first-run-declined"
 // ```ts
 // const SCENE_FIRST_RUN_SYSTEM_EMPTY = "first-run-system-empty";
 // ```
-/** Scene name of the first-run pane for a device library with no audio. */
+/** Scene name of the message without tracks for a device library with no audio. */
 private const val SCENE_FIRST_RUN_SYSTEM_EMPTY: String = "first-run-system-empty"
 
 // What:     `private const val SCENE_FIRST_RUN_FOLDER_EMPTY: String = "first-run-folder-empty"` draws the folder pane.
@@ -283,7 +295,7 @@ private const val SCENE_FIRST_RUN_SYSTEM_EMPTY: String = "first-run-system-empty
 // ```ts
 // const SCENE_FIRST_RUN_FOLDER_EMPTY = "first-run-folder-empty";
 // ```
-/** Scene name of the first-run pane for a chosen folder with no audio. */
+/** Scene name of the message without tracks for a chosen folder with no audio. */
 private const val SCENE_FIRST_RUN_FOLDER_EMPTY: String = "first-run-folder-empty"
 
 // What:     `private const val SCENE_FEEDBACK_BOTH: String = "feedback-both"` draws Undo and Error together.
@@ -659,6 +671,7 @@ private fun productionScreenHost(startWithPicker: Boolean, scene: String) {
                 onBack = {},
                 onOpenTemplate = {},
                 onOpenLicenses = {},
+                onOpenPermissions = { },
                 trackLevelMemoryLimit = dev.monochromatic.musicplayer.core.TrackLevelMemoryLimit.Automatic,
                 deviceMemoryMb = SAMPLE_DEVICE_MEMORY_MB,
                 onChooseTrackLevelMemoryLimit = {},
@@ -674,41 +687,24 @@ private fun productionScreenHost(startWithPicker: Boolean, scene: String) {
                     onBack = {},
                 ),
             )
-            // What:     `SCENE_FIRST_RUN_DECLINED` draws the declined first-run pane with its actions unwired.
-            // Why:      The capture shows the approved declined copy and its three buttons over the same layout.
+            // What:     The first-run scenes draw the player without tracks, with one state's message in the list's
+            //           place
+            //           and its buttons unwired.
+            // Why:      The captures show each state's words and buttons where the tracks would be.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // case "first-run-declined": return <FirstRunPane state="DECLINED" />;
+            // case "first-run-declined": return <Player placeholder={messageOf("DECLINED")} />;
             // ```
-            SCENE_FIRST_RUN_DECLINED -> firstRunPane(
-                state = FirstRunState.DECLINED,
-                folderName = null,
-                actions = sampleFirstRunActions(),
-            )
-            // What:     `SCENE_FIRST_RUN_SYSTEM_EMPTY` draws the no-audio pane for the device library.
-            // Why:      The capture shows the device-library copy with Open a folder as the filled action.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // case "first-run-system-empty": return <FirstRunPane state="SYSTEM_NO_AUDIO" />;
-            // ```
-            SCENE_FIRST_RUN_SYSTEM_EMPTY -> firstRunPane(
+            SCENE_FIRST_RUN_NOT_ASKED -> sampleFirstRunScene(state = FirstRunState.NOT_ASKED, folderName = null)
+            SCENE_FIRST_RUN_DECLINED -> sampleFirstRunScene(state = FirstRunState.DECLINED, folderName = null)
+            SCENE_FIRST_RUN_SYSTEM_EMPTY -> sampleFirstRunScene(
                 state = FirstRunState.SYSTEM_NO_AUDIO,
                 folderName = null,
-                actions = sampleFirstRunActions(),
             )
-            // What:     `SCENE_FIRST_RUN_FOLDER_EMPTY` draws the no-audio pane for a chosen folder.
-            // Why:      The capture shows the folder's display name in the headline.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // case "first-run-folder-empty": return <FirstRunPane state="FOLDER_NO_AUDIO" folderName="Camellia" />;
-            // ```
-            SCENE_FIRST_RUN_FOLDER_EMPTY -> firstRunPane(
+            SCENE_FIRST_RUN_FOLDER_EMPTY -> sampleFirstRunScene(
                 state = FirstRunState.FOLDER_NO_AUDIO,
                 folderName = SAMPLE_FOLDER_NAME,
-                actions = sampleFirstRunActions(),
             )
             // What:     `SCENE_FEEDBACK_BOTH` draws the Undo message above the Error message over the player.
             // Why:      The capture shows both overlay messages at once, Undo above Error, at their content width.
@@ -742,21 +738,30 @@ private fun productionScreenHost(startWithPicker: Boolean, scene: String) {
     }
 }
 
-// What:     `private fun sampleFirstRunActions(): FirstRunActions` gives the first-run scenes callbacks that do
-//           nothing.
-// Why:      The scenes draw the pane for a capture, and nothing in them should act on the sample library.
+// What:     `private fun sampleFirstRunScene(...)` draws the player's empty frame with one state's message.
+// Why:      The scenes capture the message as the app draws it, and nothing in them should act on the sample library.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const sampleFirstRunActions = (): FirstRunActions => ({ onAllowAccess: () => {}, onOpenFolder: () => {}, onSettings:
-//           () => {} });
+// const sampleFirstRunScene = (state, folderName) => <Player model={empty} placeholder={messageOf(state)} />;
 // ```
-/** Returns first-run actions that draw the pane without acting on anything. */
-private fun sampleFirstRunActions(): FirstRunActions = FirstRunActions(
-    onAllowAccess = {},
-    onOpenFolder = {},
-    onSettings = {},
-)
+/** Draws the player without tracks and the message of [state], its buttons doing nothing. */
+@Composable
+private fun sampleFirstRunScene(state: FirstRunState, folderName: String?) {
+    startingPlayerContent(
+        libraryName = libraryDisplayName(folderName),
+        folderOpen = folderName != null,
+        placeholder = TrackListPlaceholder(
+            message = trackListMessage(
+                state = state,
+                folderName = folderName,
+                onAllowAccess = {},
+                onOpenFolder = {},
+            ),
+            loading = false,
+        ),
+    )
+}
 
 // What:     `private fun sampleFeedbackMessages(): List<FeedbackMessage>` builds the Undo and Error messages.
 // Why:      The feedback scene shows both kinds at once, and the queue orders them Undo above Error as production does.

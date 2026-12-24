@@ -120,7 +120,9 @@ pub fn label(action: TrackMenuAction) -> &'static str {
         TrackMenuAction::Details => "File details",
         TrackMenuAction::ShowInFileManager => "Show in file manager",
         TrackMenuAction::CopyFilename => "Copy filename",
-        TrackMenuAction::MoveToTrash => "Move to trash",
+        TrackMenuAction::MoveToTrash => {
+            crate::system_trash_name::move_to_trash_label(crate::system_trash_name::THIS_SYSTEM)
+        }
     };
 }
 

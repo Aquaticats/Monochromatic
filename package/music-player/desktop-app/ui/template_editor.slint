@@ -423,8 +423,18 @@ export component TemplateEditor inherits Rectangle {
                     single-line: false;
                     wrap: word-wrap;
                     vertical-alignment: center;
+                    // Where the keyboard goes back to when a message that holds it goes (see `Focus.before-message`).
+                    property <int> number;
+                    property <int> asked: Focus.return-tick;
+                    changed asked => {
+                        if (Focus.return-to == self.number) {
+                            self.focus();
+                        }
+                    }
                     init => {
                         self.text = root.text;
+                        Focus.stops-made += 1;
+                        self.number = Focus.stops-made;
                     }
                     edited => {
                         root.report-selection();
@@ -439,6 +449,7 @@ export component TemplateEditor inherits Rectangle {
                         root.focus-changed(self.has-focus);
                         // The template line is a text field (zone 7): it keeps every bare key.
                         if (self.has-focus) {
+                            Focus.before-message = self.number;
                             Focus.zone = 7;
                             Focus.label = "template-field";
                         } else if (Focus.zone == 7) {

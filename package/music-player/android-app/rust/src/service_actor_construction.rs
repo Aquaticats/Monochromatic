@@ -16,6 +16,7 @@ use std::collections::HashMap;
 use truepeak_core::{
     GainsOfTracksHeldInMemory,
     KeystoreAnswer,
+    gain_ranking::GainRanking,
     KeystoreRetryClock,
     PrivacyCacheLibrary,
 };
@@ -160,6 +161,7 @@ impl ActorState {
             gain_table,
             gain_table_reader,
             gain_table_fill: super::gain_table::GainTableFill::new(),
+            gain_ranking: GainRanking::new(),
             memory_cap,
             memory_transient,
             service_started: Instant::now(),

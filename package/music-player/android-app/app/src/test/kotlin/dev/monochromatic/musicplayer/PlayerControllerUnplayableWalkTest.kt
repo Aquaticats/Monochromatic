@@ -238,4 +238,25 @@ class PlayerControllerUnplayableWalkTest {
         assertNull(manualController.loadFailure)
         assertEquals(listOf(UnplayableReport(listOf("t1.mp3"), timedOut = true)), reports)
     }
+
+    /** A missing sound output says nothing against a file: the track stays, paused, with a message and no walk. */
+    @Test
+    fun aMissingSoundOutputPausesAndKeepsTheTrackWithoutAWalk() {
+        /** Engine double that lets the test deliver a failure by hand. */
+        val manual = FakeAudioEngine()
+        /** Controller whose engine reports no failure by itself. */
+        val manualController = PlayerController(manual)
+        manualController.onUnplayableFiles = { report -> reports += report }
+        manualController.openLibrary(shortTracks(3))
+        manualController.playIndex(0)
+        manualController.handleNaturalEnd()
+        manual.failLoad("u1", LoadFailure.NO_OUTPUT)
+        assertEquals("no further load without an output", 2, manual.loadCount)
+        assertFalse(manual.playWhenReadyValue)
+        assertEquals(LoadFailure.NO_OUTPUT, manualController.loadFailure?.reason)
+        assertTrue(reports.isEmpty())
+        manualController.togglePlay()
+        assertEquals("Play resumes the loaded track", 2, manual.loadCount)
+        assertTrue(manual.playWhenReadyValue)
+    }
 }

@@ -178,19 +178,6 @@ fn merge_keeps_earlier_paths_and_overwrites_updated_ones() {
 }
 
 #[test]
-fn lookup_by_name_keys_each_known_measure_by_its_queue_name() {
-    let names = vec!["a.flac".to_string(), "b.flac".to_string()];
-    let paths = vec![PathBuf::from("/x/a.flac"), PathBuf::from("/x/b.flac")];
-    let known = TrackMeasure {
-        duration_secs: Some(5.0),
-        ..TrackMeasure::default()
-    };
-    let measures = HashMap::from([(PathBuf::from("/x/b.flac"), known)]);
-    let lookup = lookup_by_name(&names, &paths, &measures);
-    assert_eq!(lookup, HashMap::from([("b.flac".to_string(), known)]));
-}
-
-#[test]
 fn fields_with_exact_measure_carry_length_and_peak() {
     let measure = TrackMeasure {
         duration_secs: Some(20.0),

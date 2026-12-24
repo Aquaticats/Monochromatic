@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Music Player
+GenericName=Music Player
+Comment=Plays the music in a folder
+Categories=AudioVideo;Audio;Player;
+Exec=music-player %F
+Icon=dev.monochromatic.musicplayer
+Terminal=false
+StartupNotify=true
+# Inside the Flatpak the window names itself after FLATPAK_ID (src/identity.rs, app_id); this ties it to this entry.
+StartupWMClass=dev.monochromatic.musicplayer
+MimeType=audio/flac;audio/mpeg;audio/ogg;audio/opus;audio/x-wav;audio/mp4;audio/aac;

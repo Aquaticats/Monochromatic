@@ -39,7 +39,7 @@ enum class LoadOrigin {
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// type UnplayableReport = { fileNames: string[]; timedOut: boolean };
+// type UnplayableReport = { fileNames: string[]; timedOut: boolean; readFailed: boolean };
 // ```
 /** The files one walk has passed so far, by bare file name, and whether the walk ended on a provider that stalled. */
 data class UnplayableReport(
@@ -47,6 +47,8 @@ data class UnplayableReport(
     val fileNames: List<String>,
     /** Whether the last open timed out, which says the music library was slow, not that the file is broken. */
     val timedOut: Boolean,
+    /** Whether one of the files stopped being readable while it played, so not all of them failed to open. */
+    val readFailed: Boolean = false,
 )
 
 // What:     `class UnplayableWalk` remembers which files one run of failed loads has met.
@@ -85,6 +87,17 @@ class UnplayableWalk {
     /** Number of failed loads in this walk, repeats included. */
     private var attempts: Int = 0
 
+    // What:     `var x: Boolean = false` with `private set` is a field others can read and only this class writes.
+    // Why:      A file that stopped being readable while it played was opened, and the report must not say it was not.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // #metFailedRead = false; get metFailedRead() { return this.#metFailedRead; }
+    // ```
+    /** Whether a file of this walk failed while it played. */
+    var metFailedRead: Boolean = false
+        private set
+
     // What:     `fun reset()` forgets the walk.
     // Why:      A load the person or the player starts afresh begins a new walk, and its report replaces the old one.
     //
@@ -96,6 +109,7 @@ class UnplayableWalk {
     fun reset() {
         failed.clear()
         attempts = 0
+        metFailedRead = false
     }
 
     // What:     `fun record(uri: String, limit: Int): Boolean` notes one failed load and says whether to try another.
@@ -112,9 +126,11 @@ class UnplayableWalk {
      *
      * @param uri the track whose load failed
      * @param limit number of failed loads after which the walk gives up, normally the length of the queue
+     * @param whilePlaying whether it was a read that failed while the track played, not its opening
      * @return true while the walk may try another track
      */
-    fun record(uri: String, limit: Int): Boolean {
+    fun record(uri: String, limit: Int, whilePlaying: Boolean = false): Boolean {
+        metFailedRead = metFailedRead || whilePlaying
         failed += uri
         attempts += 1
         return attempts < limit

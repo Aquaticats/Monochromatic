@@ -1,0 +1,279 @@
+//! The music files the player has open on the drive right now,
+//! and the refusal to open or read more of them while the drive is being ejected.
+//!
+//! An eject succeeds only when nothing is open,
+//! so the answer to the system waits for the count here to reach zero.
+
+/// What:
+///     `Read` is the trait (an interface) of things bytes come out of;
+///     `Seek` of things whose reading position moves;
+///     `SeekFrom` says where a move is measured from.
+/// Why:
+///     The counted file behaves as the file it wraps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { FileHandle } from 'node:fs/promises';
+/// ```
+use std::io::{
+    Read,
+    Seek,
+    SeekFrom,
+};
+/// What:
+///     `AtomicU64` is a number several threads change safely without a lock;
+///     `Ordering` says how strictly a change is seen by other threads.
+/// Why:
+///     Refusals are counted from any reading thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: one thread, so a plain number.
+/// ```
+use std::sync::atomic::{
+    AtomicU64,
+    Ordering,
+};
+/// What:
+///     `Mutex` is a value only one thread touches at a time;
+///     `Condvar` lets a thread sleep until another says the value changed.
+/// Why:
+///     The thread that answers the system sleeps until the last file closes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { once } from 'node:events';
+/// ```
+use std::sync::{
+    Condvar,
+    Mutex,
+    PoisonError,
+};
+/// What:
+///     `Duration` is a length of time and `Instant` a moment on a clock that only goes forward.
+/// Why:
+///     The wait for the last file has an end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: performance.now().
+/// ```
+use std::time::{
+    Duration,
+    Instant,
+};
+
+/// How many files are open on the drive.
+static OPEN: Mutex<usize> = Mutex::new(0);
+/// Said when `OPEN` goes down.
+static CLOSED_ONE: Condvar = Condvar::new();
+/// How many opens and reads were refused since the program started.
+static REFUSED: AtomicU64 = AtomicU64::new(0);
+
+/// One open file,
+/// counted for as long as this value lives.
+/// What:
+///     `struct OpenOnTheDrive(())` is a record with one empty field,
+///     so only `new` can make one.
+/// Why:
+///     Rust runs `drop` when a value goes away,
+///     so the count cannot be forgotten.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class OpenOnTheDrive implements Disposable {}
+/// ```
+pub(crate) struct OpenOnTheDrive(
+    /// Nothing:
+    /// the field keeps others from making one.
+    (),
+);
+
+/// Counting in.
+impl OpenOnTheDrive {
+    /// Count one more open file.
+    pub(crate) fn new() -> OpenOnTheDrive {
+        // What: `lock` waits for sole access; `unwrap_or_else(PoisonError::into_inner)` takes the number also
+        // when another thread panicked while holding it; `*` writes through the guard to the number.
+        *OPEN.lock().unwrap_or_else(PoisonError::into_inner) += 1;
+        return OpenOnTheDrive(());
+    }
+}
+
+/// Counting out.
+impl Drop for OpenOnTheDrive {
+    /// Count one file less and tell whoever waits.
+    fn drop(&mut self) {
+        *OPEN.lock().unwrap_or_else(PoisonError::into_inner) -= 1;
+        CLOSED_ONE.notify_all();
+    }
+}
+
+/// How many files are open on the drive now.
+pub(crate) fn open_now() -> usize {
+    return *OPEN.lock().unwrap_or_else(PoisonError::into_inner);
+}
+
+/// Sleep until no file is open,
+/// for at most `wait`;
+/// `true` when none is.
+pub(crate) fn wait_until_none_is_open(wait: Duration) -> bool {
+    let until: Instant = Instant::now() + wait;
+    let mut open = OPEN.lock().unwrap_or_else(PoisonError::into_inner);
+    while *open > 0 {
+        // What: `saturating_duration_since` is the time left, or zero.
+        let left: Duration = until.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return false;
+        }
+        // What: `wait_timeout` gives the lock up while asleep and takes it again; `.0` is the lock.
+        open = CLOSED_ONE
+            .wait_timeout(open, left)
+            .unwrap_or_else(PoisonError::into_inner)
+            .0;
+    }
+    return true;
+}
+
+/// How many refusals there have been.
+/// A reading that saw this number change may be cut short,
+/// so its result is not kept.
+pub(crate) fn refusals() -> u64 {
+    return REFUSED.load(Ordering::Acquire);
+}
+
+/// Note that a reading was ended by the eject.
+pub(crate) fn note_a_refusal() {
+    REFUSED.fetch_add(1, Ordering::AcqRel);
+}
+
+/// An error while the drive is being ejected,
+/// nothing otherwise.
+/// What:
+///     `std::io::Result<()>` is "it went well,
+/// with nothing to give back" or a reading error.
+/// Why:
+///     Every open and read of a background decoder asks here first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function refuseWhileTheDriveLeaves(): void // throws
+/// ```
+pub(crate) fn refuse_while_the_drive_leaves() -> std::io::Result<()> {
+    if !crate::sweep_gate::SweepGate::shared().is_drive_leaving() {
+        // What: `Ok(())` is success with no value. Why: the drive stays, so reading goes on.
+        return Ok(());
+    }
+    note_a_refusal();
+    // What: `Err` is the failure; `io::Error::other` builds one with words of our own.
+    return Err(std::io::Error::other("the drive is being ejected"));
+}
+
+/// A file on the drive that is counted while it is open.
+/// What:
+///     `<File>` is a type parameter:
+/// whatever kind of file is wrapped.
+///     `_open` is held only for what its `drop` does.
+/// Why:
+///     The background decoder and reading ahead each have their own kind of file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Counted<File> = { file: File; open: OpenOnTheDrive };
+/// ```
+pub(crate) struct Counted<File> {
+    /// The file itself.
+    file: File,
+    /// Counts this file.
+    _open: OpenOnTheDrive,
+}
+
+/// Wrapping.
+impl<File> Counted<File> {
+    /// Open a file unless the drive is leaving.
+    /// It is counted before the look at the drive and before the open,
+    /// so that an answer cannot be given between them.
+    pub(crate) fn open(path: &std::path::Path) -> std::io::Result<Counted<std::fs::File>> {
+        let counted = OpenOnTheDrive::new();
+        refuse_while_the_drive_leaves()?;
+        // What: `?` hands a failed open on to the caller; the count is then dropped with `counted`.
+        let file = std::fs::File::open(path)?;
+        // What: `Ok` is success. Why: the file and its count travel together.
+        return Ok(Counted {
+            file,
+            _open: counted,
+        });
+    }
+
+    /// Count `file` for as long as it stays open.
+    pub(crate) fn new(file: File) -> Counted<File> {
+        return Counted {
+            file,
+            _open: OpenOnTheDrive::new(),
+        };
+    }
+}
+
+/// Reading through to the file.
+impl<File: Read> Read for Counted<File> {
+    /// Refuse while the drive leaves,
+    /// else read.
+    fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
+        // What: the trailing `?` hands the error on to the caller at once.
+        refuse_while_the_drive_leaves()?;
+        return self.file.read(buffer);
+    }
+}
+
+/// Moving in the file.
+impl<File: Seek> Seek for Counted<File> {
+    /// A move reads nothing,
+    /// so it is passed on.
+    fn seek(&mut self, position: SeekFrom) -> std::io::Result<u64> {
+        return self.file.seek(position);
+    }
+}
+
+/// What:
+///     `MediaSource` is the decoder library's trait for a file it can read.
+/// Why:
+///     The counted file is handed to the decoder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class Counted implements MediaSource {}
+/// ```
+impl<File: symphonia::core::io::MediaSource> symphonia::core::io::MediaSource for Counted<File> {
+    /// As the file says.
+    fn is_seekable(&self) -> bool {
+        return self.file.is_seekable();
+    }
+
+    /// As the file says.
+    fn byte_len(&self) -> Option<u64> {
+        return self.file.byte_len();
+    }
+}
+
+/// What:
+///     `Drive` is the reading-ahead package's trait for a file it reads pieces of.
+/// Why:
+///     A file being read ahead counts too.
+///     It is not refused:
+///     reading ahead is stopped as a whole instead.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class Counted implements Drive {}
+/// ```
+impl monochromatic_file_read_ahead::Drive for Counted<std::fs::File> {
+    /// Passed on to the file.
+    fn stamp(&mut self) -> std::io::Result<monochromatic_file_read_ahead::Stamp> {
+        return self.file.stamp();
+    }
+
+    /// Passed on to the file.
+    fn read_at(&mut self, offset: u64, into: &mut [u8]) -> std::io::Result<usize> {
+        return self.file.read_at(offset, into);
+    }
+}

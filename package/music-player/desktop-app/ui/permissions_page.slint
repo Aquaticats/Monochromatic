@@ -1,0 +1,204 @@
+// The Permissions page opened by the Permissions row of Settings (D152). On macOS and Windows it holds one row, for
+// notifications; on Linux, which has no permission the player lists, it holds its title alone. On a wide window it fills Settings' right pane
+// beside the list; on a narrow window it fills the window and has a Back target in its header, in the same geometry as the
+// Licenses page.
+import { Theme } from "theme.slint";
+import { StateLayer } from "state_layer.slint";
+import { Focus, FocusStop, FocusRing, Keys } from "focus.slint";
+
+// The header (the Back target when not embedded and the page title) and, where the system has one, the notification row.
+export component PermissionsPage inherits Rectangle {
+    background: Theme.canvas;
+    clip: true;
+
+    // True when the page sits in Settings' right pane: no Back target, just the pane title.
+    in property <bool> embedded: false;
+    // Fires when the Back target in the header is tapped or pressed from the keyboard.
+    callback back();
+    // True on macOS and Windows, where the row for notifications is shown.
+    in property <bool> notifications-row: false;
+    // Whether the player may notify, in words; empty before the system was read.
+    in property <string> notifications-status: "";
+    // Fires when the row is clicked, or Space or Enter is pressed on it.
+    callback press-notifications();
+
+    // A pane too narrow for the long sentence says the short one.
+    property <bool> narrow: root.width < 480px;
+    // The row's sentence: what the notifications are for and what goes without them, in Android's words.
+    property <string> notifications-explanation: root.narrow
+        ? "For measuring and problems. Optional."
+        : "Tell you about measuring and about problems, such as a missing folder or a file that can't be played. The player works without them.";
+    // A bell on a 24 by 24 grid.
+    property <string> bell-path: "M12 3 C8.7 3 6 5.7 6 9 V15 L4 17 V18 H20 V17 L18 15 V9 C18 5.7 15.3 3 12 3 Z M10 19.5 H14 C14 20.6 13.1 21.5 12 21.5 C10.9 21.5 10 20.6 10 19.5 Z";
+
+    // Back arrow path on a 24 by 24 grid, the same as the Settings header.
+    property <string> back-path: "M20 11 H7.83 l5.59 -5.59 L12 4 l-8 8 8 8 l1.41 -1.41 L7.83 13 H20 v-2 Z";
+    // Header height and pane title inset, in the Settings page's measures.
+    property <length> header-height: 64px;
+    property <length> text-inset: 24px;
+
+    // Header drawn on the canvas with no band and no divider.
+    Rectangle {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.header-height;
+
+        if !root.embedded : Rectangle {
+            // Circular hover and pressed layer over the 56 px Back target, 16 px from the edge.
+            StateLayer {
+                x: 16px;
+                y: 4px;
+                width: 56px;
+                height: 56px;
+                radius: 28px;
+                tint: Theme.on-surface;
+                hovered: back-touch.has-hover;
+                pressed: back-touch.pressed;
+            }
+            Path {
+                x: 32px;
+                y: 20px;
+                width: 24px;
+                height: 24px;
+                viewbox-width: 24;
+                viewbox-height: 24;
+                commands: root.back-path;
+                fill: Theme.on-surface;
+            }
+            back-touch := TouchArea {
+                x: 16px;
+                y: 4px;
+                width: 56px;
+                height: 56px;
+                mouse-cursor: pointer;
+                accessible-role: button;
+                accessible-label: "Back";
+                accessible-action-default => { root.back(); }
+                clicked => {
+                    Focus.ring-visible = false;
+                    root.back();
+                }
+                Tooltip {
+                    text: @markdown("Back (\{Keys.texts.back})");
+                }
+            }
+            // The page's only control, so it takes the keyboard when the narrow page appears: Enter and Space go back, and
+            // without a focused element the window would deliver no Escape.
+            back-stop := FocusStop {
+                label: "permissions-back";
+                x: 16px;
+                y: 4px;
+                width: 56px;
+                height: 56px;
+                activated => { root.back(); }
+                init => { self.focus(); }
+            }
+            FocusRing {
+                x: 16px;
+                y: 4px;
+                width: 56px;
+                height: 56px;
+                round: true;
+                active: back-stop.ring;
+            }
+        }
+        Text {
+            x: root.embedded ? root.text-inset : 98px;
+            y: 0px;
+            width: parent.width - self.x - 16px;
+            height: root.header-height;
+            text: "Permissions";
+            font-size: Theme.title-large;
+            color: Theme.on-surface;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+
+    if root.notifications-row : notifications := Rectangle {
+        x: 16px;
+        y: root.header-height;
+        width: root.width - 32px;
+        height: max(72px, words.preferred-height);
+
+        StateLayer {
+            width: parent.width;
+            height: parent.height;
+            radius: 14px;
+            tint: Theme.on-surface;
+            hovered: notifications-touch.has-hover;
+            pressed: notifications-touch.pressed;
+        }
+        Rectangle {
+            x: 16px;
+            y: 16px;
+            width: 40px;
+            height: 40px;
+            border-radius: 20px;
+            background: Theme.secondary-container;
+            Path {
+                x: 8px;
+                y: 8px;
+                width: 24px;
+                height: 24px;
+                viewbox-width: 24;
+                viewbox-height: 24;
+                commands: root.bell-path;
+                fill: Theme.on-secondary-container;
+            }
+        }
+        words := VerticalLayout {
+            x: 72px;
+            y: 0px;
+            width: parent.width - 88px;
+            padding-top: 12px;
+            padding-bottom: 12px;
+            spacing: 4px;
+            Text {
+                text: "Notifications";
+                font-size: Theme.body-large;
+                color: Theme.on-surface;
+                wrap: word-wrap;
+            }
+            Text {
+                text: root.notifications-explanation;
+                font-size: Theme.body-medium;
+                color: Theme.on-surface-variant;
+                wrap: word-wrap;
+            }
+            Text {
+                text: root.notifications-status;
+                font-size: Theme.body-medium;
+                font-weight: 700;
+                color: Theme.on-surface;
+                wrap: word-wrap;
+            }
+        }
+        notifications-touch := TouchArea {
+            width: parent.width;
+            height: parent.height;
+            mouse-cursor: pointer;
+            accessible-role: button;
+            accessible-label: "Notifications";
+            accessible-description: root.notifications-explanation + " " + root.notifications-status;
+            accessible-action-default => { root.press-notifications(); }
+            clicked => {
+                Focus.ring-visible = false;
+                root.press-notifications();
+            }
+        }
+        notifications-stop := FocusStop {
+            label: "permissions-notifications";
+            width: parent.width;
+            height: parent.height;
+            activated => { root.press-notifications(); }
+        }
+        FocusRing {
+            width: parent.width;
+            height: parent.height;
+            radius: 14px;
+            active: notifications-stop.ring;
+        }
+    }
+}

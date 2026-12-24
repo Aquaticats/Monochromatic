@@ -84,6 +84,7 @@ function state(fields: Readonly<Record<string, unknown>> = {},): UiState {
     position: 0,
     duration: 0,
     settings_selected: 0,
+    settings_row: '',
     memory_limit_mb: NO_INDEX,
     ring_visible: false,
     focus_request: 0,

@@ -303,6 +303,54 @@ fn exact_decision(
 }
 
 /// What:
+///      `pub fn resolve_for_playback(policy: &Policy, source: &mut dyn TruePeakSource,
+///           provenance: TrackProvenance, bones_hot_bins: Option<&[usize]>,
+///           sequential_only: bool) -> Result<Decision, TruePeakError>`.
+///  Choose the one shared measurement policy for playback:
+///  a sequential-only source is scanned in full,
+///  otherwise the track is resolved with its provenance and bones inputs.
+///  `sequential_only` is a plain `bool` because only two choices exist.
+/// Why:
+///       Both apps call this one function instead of each keeping the sequential-or-probe choice in its own crate,
+///       so their measurement path cannot drift apart without changing this hashed source.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function resolveForPlayback(policy, source, provenance, bones, sequentialOnly) {
+///   return sequentialOnly ? resolveFullScan(policy, source)
+///     : resolveDecisionFor(policy, source, provenance, bones);
+/// }
+/// ```
+pub fn resolve_for_playback(
+    policy: &Policy,
+    source: &mut dyn TruePeakSource,
+    provenance: TrackProvenance,
+    bones_hot_bins: Option<&[usize]>,
+    sequential_only: bool,
+) -> Result<Decision, TruePeakError> {
+    // What:     `if sequential_only { return resolve_full_scan(policy, source); }`.
+    //           A sequential-only decoder cannot seek cheaply, so scan it once in full.
+    // Why:      Restarting a pipe per probe window costs more than one exact scan and keeps
+    //           both apps' branch in hashed code.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (sequentialOnly) return resolveFullScan(policy, source);
+    // ```
+    if sequential_only {
+        return resolve_full_scan(policy, source);
+    }
+    // What:     `resolve_decision_for(policy, source, provenance, bones_hot_bins)`. Tail -> return.
+    // Why:      The ordinary probe-or-full path uses the file's provenance and bones seeds.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return resolveDecisionFor(policy, source, provenance, bones);
+    // ```
+    return resolve_decision_for(policy, source, provenance, bones_hot_bins);
+}
+
+/// What:
 ///      `pub fn resolve_full_scan(policy: &Policy, source: &mut dyn TruePeakSource) ->
 ///           Result<Decision, TruePeakError>`.
 ///  Always scan the whole track for an exact gain,

@@ -155,6 +155,18 @@ impl PageCatalog {
         self.generation = self.generation.wrapping_add(1);
     }
 
+    /// How many tracks the catalog lists.
+    /// `usize` is the unsigned integer of a collection's length (not `u64`,
+    /// which `len` does not answer).
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// rowCount(): number { return this.rowOfPath.size; }
+    /// ```
+    pub(super) fn row_count(&self) -> usize {
+        return self.row_of_path.len();
+    }
+
     /// What:
     ///     `pub(super) fn generation(&self) -> u64` reports the count of catalog row changes.
     /// Why:
@@ -211,7 +223,7 @@ impl PageCatalog {
         // ```ts
         // for (const chunk of chunks) { ... }
         // ```
-        for chunk in chunks {
+        for mut chunk in chunks {
             // What:     Find the existing page slot or create one for this page identity.
             // Why:      Subfolders of one top-level folder append to the same page; the first row's folder sets its key.
             //
@@ -240,7 +252,8 @@ impl PageCatalog {
             // ```ts
             // for (const row of chunk.rows) { ... }
             // ```
-            for row in chunk.rows {
+            // `std::mem::take` moves the rows out and leaves an empty list, so the chunk itself stays whole.
+            for row in std::mem::take(&mut chunk.rows) {
                 // What:     Check whether this path already has a row, which a refresh without a reset can produce.
                 // Why:      Updating the existing row keeps the page's row order stable and avoids duplicate entries.
                 //

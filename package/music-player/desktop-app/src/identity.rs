@@ -72,6 +72,98 @@ use std::path::PathBuf;
 pub const APP_ID: &str = "monochromatic.music-player";
 
 /// What:
+///     `pub fn app_id_given(flatpak_id: Option<&str>) -> &str` picks the name the desktop knows the player by.
+///     `Option<&str>` is a borrowed text that may be absent,
+///     the sibling of an owned `Option<String>`.
+///     The answer borrows from the argument or is the constant.
+/// Why:
+///     Inside a Flatpak the desktop entry is named after the Flatpak's ID,
+///     not after `APP_ID`,
+///     and a taskbar matches a window and its progress to an entry by that name.
+///     An empty value counts as absent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const appIdGiven = (flatpakId?: string): string => flatpakId || APP_ID;
+/// ```
+pub fn app_id_given(flatpak_id: Option<&str>) -> &str {
+    // What:     `match` takes the value out of the `Option`; `if !id.is_empty()` narrows the first arm.
+    // Why:      The tail value of the match is the return value.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (flatpakId) return flatpakId; return APP_ID;
+    // ```
+    return match flatpak_id {
+        Some(id) if !id.is_empty() => id,
+        _ => APP_ID,
+    };
+}
+
+/// What:
+///     `fn read_flatpak_id() -> Option<String>` asks the environment;
+///     `.ok()` turns a missing variable into `None`.
+/// Why:
+///     The slot below is filled by calling it once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const readFlatpakId = (): string | undefined => process.env.FLATPAK_ID;
+/// ```
+fn read_flatpak_id() -> Option<String> {
+    return std::env::var("FLATPAK_ID").ok();
+}
+
+/// What:
+///     `pub fn flatpak_id() -> Option<&'static str>` reads `FLATPAK_ID` once.
+///     `&'static str` is text that lives as long as the program.
+///     `OnceLock<Option<String>>` is a slot filled on first use and read from any thread.
+/// Why:
+///     Flatpak sets this variable inside its sandbox and nowhere else,
+///     so it also tells whether the player runs inside one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const flatpakId = (): string | undefined => process.env.FLATPAK_ID;
+/// ```
+pub fn flatpak_id() -> Option<&'static str> {
+    /// What:
+    ///     `static` declares one slot for the whole program.
+    /// Why:
+    ///     The environment does not change while the player runs.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// let slot: string | undefined;
+    /// ```
+    static FLATPAK_ID: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+    // What:     `get_or_init` fills the slot on the first call; `.ok()` turns a missing variable into `None`;
+    //           `.as_deref()` lends the owned text as `&str`.
+    // Why:      The tail value is returned.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return (slot ??= process.env.FLATPAK_ID);
+    // ```
+    return FLATPAK_ID
+        .get_or_init(read_flatpak_id)
+        .as_deref();
+}
+
+/// What:
+///     `pub fn app_id() -> &'static str` is `app_id_given` with what this process was told.
+/// Why:
+///     The window,
+///     the taskbar progress and the notifications have to carry the same name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const appId = () => appIdGiven(flatpakId());
+/// ```
+pub fn app_id() -> &'static str {
+    return app_id_given(flatpak_id());
+}
+
+/// What:
 ///      `pub const MACOS_BUNDLE_IDENTIFIER: &str = "dev.monochromatic.musicplayer";`.
 ///           Another `const` string slice (see `APP_ID` for the `&str` vs `String` note).
 /// Why:
@@ -85,6 +177,32 @@ pub const APP_ID: &str = "monochromatic.music-player";
 /// export const MACOS_BUNDLE_IDENTIFIER = "dev.monochromatic.musicplayer";
 /// ```
 pub const MACOS_BUNDLE_IDENTIFIER: &str = "dev.monochromatic.musicplayer";
+
+/// What:
+///     `pub const APP_NAME: &str` is the name a person reads,
+///     a borrowed text built into the program.
+/// Why:
+///     Notifications show it,
+///     and Windows stores it with the player's registration.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const APP_NAME = "Music Player";
+/// ```
+pub const APP_NAME: &str = "Music Player";
+
+/// What:
+///     `pub const WINDOWS_APP_USER_MODEL_ID: &str` is the id Windows knows the app's windows and notifications by,
+///     a borrowed text built into the program.
+/// Why:
+///     A Windows toast is posted in the name of an AppUserModelID,
+///     written `Company.Product`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const WINDOWS_APP_USER_MODEL_ID = "Monochromatic.MusicPlayer";
+/// ```
+pub const WINDOWS_APP_USER_MODEL_ID: &str = "Monochromatic.MusicPlayer";
 
 /// What:
 ///      `pub const CONFIG_QUALIFIER: &str = "dev";`.
@@ -145,6 +263,17 @@ pub const CONFIG_APPLICATION: &str = "musicplayer";
 /// ```
 #[cfg(not(test))]
 pub(crate) fn config_dir() -> Option<PathBuf> {
+    // What:     `if let Some(folder) = ...` runs its block when the once-written slot holds a folder. `.clone()` makes an
+    //           owned copy of the path.
+    // Why:      A test of the binary has named a folder of its own, and nothing of the person's may then be touched.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (folderForTests !== undefined) return folderForTests;
+    // ```
+    if let Some(folder) = FOLDER_FOR_TESTS.get() {
+        return Some(folder.clone());
+    }
     // What:     `directories::ProjectDirs::from(CONFIG_QUALIFIER, CONFIG_ORGANIZATION,
     //           CONFIG_APPLICATION)`. Ask the `directories` crate for the standard
     //           per-app directories from this module's own reverse-DNS constants;
@@ -159,6 +288,69 @@ pub(crate) fn config_dir() -> Option<PathBuf> {
     let dirs =
         directories::ProjectDirs::from(CONFIG_QUALIFIER, CONFIG_ORGANIZATION, CONFIG_APPLICATION)?;
     return Some(dirs.config_dir().to_path_buf());
+}
+
+/// What:
+///      `static FOLDER_FOR_TESTS: OnceLock<PathBuf>` is one slot for the whole program,
+///      written at most once and read from any thread.
+/// Why:
+///      The tests of the binary link this library built without `cfg(test)`,
+///      so they have to name their folder while they run.
+///      The program itself never fills the slot.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let folderForTests: string | undefined;
+/// ```
+#[cfg(not(test))]
+static FOLDER_FOR_TESTS: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+
+/// What:
+///      `pub fn keep_records_in` makes `folder` the configuration folder of this run;
+///      a second call changes nothing.
+/// Why:
+///      A test of the binary calls it before it builds a window,
+///      so no test reads or writes the session file of whoever runs the suite.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const keepRecordsIn = (folder: string) => { folderForTests ??= folder; };
+/// ```
+#[cfg(not(test))]
+pub fn keep_records_in(folder: PathBuf) {
+    // What:     `.set(folder)` answers with an error when the slot is already filled, and `.ok()` drops that answer.
+    // Why:      Every window a test builds calls this, and the first folder stands.
+    FOLDER_FOR_TESTS.set(folder).ok();
+}
+
+/// What:
+///      `pub fn profile_folder` answers with the folder the session and the other records are kept in.
+///      `Option<PathBuf>` is an owned path or nothing.
+/// Why:
+///      A test of the binary checks that the folder is its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const profileFolder = (): string | undefined => configDir();
+/// ```
+#[cfg(not(test))]
+pub fn profile_folder() -> Option<PathBuf> {
+    return config_dir();
+}
+
+/// What:
+///     `is_a_test_run` is true once a test of the binary has named its own folder.
+///     `.is_some()` asks whether the slot is filled.
+/// Why:
+///     Such a test links this library without `cfg(test)` and must write nothing of the person's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const isATestRun = (): boolean => folderForTests !== undefined;
+/// ```
+#[cfg(all(windows, not(test)))]
+pub(crate) fn is_a_test_run() -> bool {
+    return FOLDER_FOR_TESTS.get().is_some();
 }
 
 /// A nextest process and all its worker threads share a fresh profile under the build directory.

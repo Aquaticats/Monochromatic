@@ -145,8 +145,20 @@ export type HostEnvironment = {
 export type SessionOptions = {
   readonly accent: string;
   readonly appArgs?: readonly string[];
+  /**
+   Command words placed before the app binary, such as an `strace` wrapper that records file opens.
+   */
+  readonly appPrefix?: readonly string[];
+  /**
+   Extra arguments given to the nested compositor, such as `--notifications freedesktop`.
+   */
+  readonly compositorArgs?: readonly string[];
   readonly extraEnv?: Readonly<Record<string, string>>;
   readonly height: number;
+  /**
+   Scratch home folder of the app; defaults to `<base>/<label>-home`.
+   */
+  readonly home?: string;
   /**
    True when the launch finds no saved settings at all, so Auto-play on select reads its default, on (D133). Every other
    launch starts with the setting saved off, because most checks click a row and expect it to only select (D124).
@@ -162,6 +174,10 @@ export type SessionOptions = {
    */
   readonly scale?: number;
   readonly width: number;
+  /**
+   Scratch XDG root of the app; defaults to `<base>/<label>-xdg`.
+   */
+  readonly xdg?: string;
 };
 
 /**
@@ -411,7 +427,9 @@ export function systemdRunArguments(
     options.scheme,
     '--accent-color',
     options.accent,
+    ...options.compositorArgs ?? [],
     '--',
+    ...options.appPrefix ?? [],
     releaseBinary,
     ...options.appArgs ?? [options.library,],
   ];

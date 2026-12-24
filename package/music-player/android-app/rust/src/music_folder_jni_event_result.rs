@@ -1,0 +1,260 @@
+//! Conversion of one worker event into the Kotlin `MusicFolderEventResult`.
+//!
+//! What:
+//! this module maps decision kinds and error kinds onto the wire values Kotlin reads
+//! and fills the result object's path,
+//! gain and progress fields.
+//! Why:
+//! the JNI entry module stays under the file line limit while the event wire shape lives in one place.
+
+/// Import the JNI environment,
+/// value wrappers and signature macros.
+use jni::{
+    Env,
+    JValue,
+    jni_sig,
+    jni_str,
+    objects::{
+        JObject,
+        JObjectArray,
+    },
+};
+/// Import the worker's event shape.
+use crate::music_folder_library_events::{
+    Event,
+    OpenSummary,
+    Problem,
+};
+/// Import the row shape.
+use truepeak_core::facts_of_a_library::LaunchEntry;
+/// Import the global reference an exception travels in.
+use jni::objects::{
+    Global,
+    JThrowable,
+};
+/// Import the decision kind used by levels.
+use truepeak_core::DecisionKind;
+
+/// Map a decision kind into its wire byte so Kotlin can rank levels.
+pub(super) fn kind_code(kind: DecisionKind) -> u8 {
+    return match kind {
+        DecisionKind::ProbeEstimate => 0_u8,
+        DecisionKind::ShortFullScan => 1_u8,
+        DecisionKind::FullScanExact => 2_u8,
+    };
+}
+
+/// Map a wire byte back into a decision kind.
+pub(super) fn kind_from_code(code: u8) -> DecisionKind {
+    return match code {
+        0 => DecisionKind::ProbeEstimate,
+        1 => DecisionKind::ShortFullScan,
+        _ => DecisionKind::FullScanExact,
+    };
+}
+
+/// Build a Java string array from owned strings.
+fn build_string_array<'local>(
+    env: &mut Env<'local>,
+    values: &[String],
+) -> jni::errors::Result<JObjectArray<'local, JObject<'local>>> {
+    let string_class = env.find_class(jni_str!("java/lang/String"))?;
+    let empty: JObject = JObject::null();
+    let array = env.new_object_array(values.len() as i32, &string_class, &empty)?;
+    for (index, value) in values.iter().enumerate() {
+        let text = env.new_string(value)?;
+        array.set_element(env, index, &text)?;
+    }
+    return Ok(array);
+}
+
+/// Set the paths,
+/// gains and rank bytes of one event on its Kotlin object.
+fn set_level_arrays<'local>(
+    env: &mut Env<'local>,
+    object: &JObject<'local>,
+    paths: &[String],
+    gains: &[f32],
+    kinds: &[u8],
+) -> jni::errors::Result<()> {
+    let path_array = build_string_array(env, paths)?;
+    env.set_field(
+        object,
+        jni_str!("paths"),
+        jni_sig!("[Ljava/lang/String;"),
+        JValue::Object(&path_array),
+    )?;
+    let gain_array = env.new_float_array(gains.len())?;
+    gain_array.set_region(env, 0, gains)?;
+    env.set_field(
+        object,
+        jni_str!("gains"),
+        jni_sig!("[F"),
+        JValue::Object(&gain_array),
+    )?;
+    let kind_array = env.byte_array_from_slice(kinds)?;
+    env.set_field(
+        object,
+        jni_str!("kinds"),
+        jni_sig!("[B"),
+        JValue::Object(&kind_array),
+    )?;
+    return Ok(());
+}
+
+/// Turn byte paths into the text Kotlin compares.
+fn texts<'a>(paths: impl Iterator<Item = &'a Vec<u8>>) -> Vec<String> {
+    return paths.map(|path| return String::from_utf8_lossy(path).into_owned()).collect();
+}
+
+/// Set one text array field.
+fn set_strings<'local>(
+    env: &mut Env<'local>,
+    object: &JObject<'local>,
+    field: &'static jni::strings::JNIStr,
+    values: &[String],
+) -> jni::errors::Result<()> {
+    let array = build_string_array(env, values)?;
+    env.set_field(object, field, jni_sig!("[Ljava/lang/String;"), JValue::Object(&array))?;
+    return Ok(());
+}
+
+/// Set the rows of one answer:
+/// paths with lengths,
+/// gains,
+/// kinds and peaks aligned;
+/// a row without a length or a level gets NaN there.
+fn set_rows<'local>(
+    env: &mut Env<'local>,
+    object: &JObject<'local>,
+    rows: &[LaunchEntry],
+) -> jni::errors::Result<()> {
+    let mut paths: Vec<String> = Vec::new();
+    let mut durations: Vec<f64> = Vec::new();
+    let mut gains: Vec<f32> = Vec::new();
+    let mut kinds: Vec<u8> = Vec::new();
+    let mut peaks: Vec<f32> = Vec::new();
+    for row in rows {
+        paths.push(String::from_utf8_lossy(&row.path).into_owned());
+        durations.push(row.duration_secs.unwrap_or(f64::NAN));
+        peaks.push(row.level.map_or(f32::NAN, |found| return found.measured_peak));
+        gains.push(row.level.map_or(f32::NAN, |found| return found.gain));
+        kinds.push(row.level.map_or(0, |found| return kind_code(found.kind)));
+    }
+    let peak_array = env.new_float_array(peaks.len())?;
+    peak_array.set_region(env, 0, &peaks)?;
+    env.set_field(object, jni_str!("peaks"), jni_sig!("[F"), JValue::Object(&peak_array))?;
+    let duration_array = env.new_double_array(durations.len())?;
+    duration_array.set_region(env, 0, &durations)?;
+    env.set_field(object, jni_str!("durations"), jni_sig!("[D"), JValue::Object(&duration_array))?;
+    return set_level_arrays(env, object, &paths, &gains, &kinds);
+}
+
+/// Set why opening or writing failed.
+fn set_problem<'local>(
+    env: &mut Env<'local>,
+    object: &JObject<'local>,
+    problem: &Problem,
+) -> jni::errors::Result<()> {
+    env.set_field(object, jni_str!("errorCode"), jni_sig!("I"), JValue::Int(problem.code))?;
+    env.set_field(object, jni_str!("errno"), jni_sig!("I"), JValue::Int(problem.errno))?;
+    env.set_field(
+        object,
+        jni_str!("earlierWriteWorked"),
+        jni_sig!("Z"),
+        JValue::Bool(problem.earlier_write_worked),
+    )?;
+    env.set_field(
+        object,
+        jni_str!("bytesNeeded"),
+        jni_sig!("J"),
+        JValue::Long(i64::try_from(problem.bytes_needed).unwrap_or(i64::MAX)),
+    )?;
+    // What:     `downcast_ref` recovers the hidden type; `and_then` is TS's `?.`.
+    let thrown: Option<&Global<JObject<'static>>> = problem
+        .exception
+        .as_ref()
+        .and_then(|held| return held.downcast_ref::<Global<JObject<'static>>>());
+    if let Some(global) = thrown {
+        let local: JObject<'local> = env.new_local_ref(global.as_obj())?;
+        let throwable: JThrowable<'local> = JThrowable::cast_local(env, local)?;
+        env.set_field(
+            object,
+            jni_str!("failure"),
+            jni_sig!("Ljava/lang/Throwable;"),
+            JValue::Object(&throwable),
+        )?;
+    }
+    return Ok(());
+}
+
+/// Set what the opened library holds.
+fn set_opened<'local>(
+    env: &mut Env<'local>,
+    object: &JObject<'local>,
+    summary: &OpenSummary,
+) -> jni::errors::Result<()> {
+    set_rows(env, object, &summary.launch_list)?;
+    env.set_field(object, jni_str!("damagedStart"), jni_sig!("Z"), JValue::Bool(summary.damaged_start))?;
+    env.set_field(object, jni_str!("newerFormat"), jni_sig!("Z"), JValue::Bool(summary.newer_format))?;
+    if let Some(place) = &summary.last_place {
+        let path = env.new_string(String::from_utf8_lossy(&place.path))?;
+        env.set_field(object, jni_str!("lastPath"), jni_sig!("Ljava/lang/String;"), JValue::Object(&path))?;
+        env.set_field(
+            object,
+            jni_str!("lastPositionSeconds"),
+            jni_sig!("D"),
+            JValue::Double(place.position_secs),
+        )?;
+        env.set_field(
+            object,
+            jni_str!("lastWrittenAtNanos"),
+            jni_sig!("J"),
+            JValue::Long(i64::try_from(place.written_at_nanos).unwrap_or(i64::MAX)),
+        )?;
+    }
+    return Ok(());
+}
+
+/// Build the Kotlin `MusicFolderEventResult` for one answer.
+/// Kind 1 is the opening answer,
+/// kind 2 the answer to a look or a write.
+pub(crate) fn event_result_object<'local>(
+    env: &mut Env<'local>,
+    event: Event,
+) -> jni::errors::Result<JObject<'local>> {
+    let class = env.find_class(jni_str!("dev/monochromatic/musicplayer/MusicFolderEventResult"))?;
+    let object = env.new_object(&class, jni_sig!("()V"), &[])?;
+    match event {
+        Event::Opened(opened) => {
+            env.set_field(&object, jni_str!("kind"), jni_sig!("I"), JValue::Int(1))?;
+            match opened {
+                Ok(summary) => set_opened(env, &object, &summary)?,
+                Err(problem) => set_problem(env, &object, &problem)?,
+            }
+        }
+        Event::Reported(report) => {
+            env.set_field(&object, jni_str!("kind"), jni_sig!("I"), JValue::Int(2))?;
+            set_rows(env, &object, &report.rows)?;
+            env.set_field(&object, jni_str!("looked"), jni_sig!("Z"), JValue::Bool(report.looked))?;
+            set_strings(env, &object, jni_str!("changedPaths"), &texts(report.changed.iter()))?;
+            set_strings(env, &object, jni_str!("keptPaths"), &texts(report.kept.iter()))?;
+            env.set_field(
+                &object,
+                jni_str!("written"),
+                jni_sig!("I"),
+                JValue::Int(i32::try_from(report.written).unwrap_or(i32::MAX)),
+            )?;
+            env.set_field(
+                &object,
+                jni_str!("kept"),
+                jni_sig!("I"),
+                JValue::Int(i32::try_from(report.kept.len()).unwrap_or(i32::MAX)),
+            )?;
+            if let Some(problem) = &report.problem {
+                set_problem(env, &object, problem)?;
+            }
+        }
+    }
+    return Ok(object);
+}

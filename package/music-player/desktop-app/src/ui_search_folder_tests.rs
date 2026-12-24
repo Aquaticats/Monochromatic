@@ -11,7 +11,7 @@ fn searching(names: &[&str]) -> ScreenState {
         ..ScreenState::default()
     };
     let owned: Vec<String> = names.iter().map(|name| return name.to_string()).collect();
-    let _shared = state.set_names(&owned);
+    let _shared = state.set_names(owned.clone());
     return state;
 }
 

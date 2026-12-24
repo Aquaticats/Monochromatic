@@ -92,6 +92,19 @@ use crate::truepeak::{
 };
 /// Imports the cached decision that selects the swap strategy.
 use truepeak_core::Decision;
+/// Import the shared flag that says whether the private cache holds levels for this folder.
+use std::sync::{
+    Arc,
+    atomic::{
+        AtomicBool,
+        Ordering,
+    },
+};
+/// Import the callback and stamp that carry a measured level into the library facts.
+use crate::sweep_report::{
+    FileStamp,
+    MeasureNotify,
+};
 
 // What:     `#[derive(Clone, Debug)]` auto-generates cloning and debug
 //           formatting for `PeakGainResult`. `Clone` duplicates the owned path,
@@ -388,6 +401,8 @@ pub(crate) fn prepare_track_gain(
     cache: &CacheHandle,
     generation: u64,
     worker: thread::Thread,
+    private_levels: Arc<AtomicBool>,
+    on_measured: Option<MeasureNotify>,
 ) -> PendingPeakMeasurement {
     // What:     `let fingerprint = peakcache::fingerprint(path);`. Compute the key
     //           once more for the worker. It may be `None`; measurement can still
@@ -415,6 +430,8 @@ pub(crate) fn prepare_track_gain(
         fingerprint,
         generation,
         worker,
+        private_levels,
+        on_measured,
     );
     // What:     Return the pending handle. Tail expression.
     // Why:      The controller stores it and polls for the measured gain without waiting.
@@ -443,6 +460,8 @@ fn spawn_current_track_measurement(
     fingerprint: Option<u64>,
     generation: u64,
     worker: thread::Thread,
+    private_levels: Arc<AtomicBool>,
+    on_measured: Option<MeasureNotify>,
 ) -> PendingPeakMeasurement {
     // What:     `let (sender, receiver) = mpsc::channel::<PeakGainResult>();`. Create
     //           a typed one-shot channel and split it into write/read halves.
@@ -471,7 +490,8 @@ fn spawn_current_track_measurement(
         // ```ts
         // const cached = cache.getPath(path);
         // ```
-        let cached: Option<Decision> = cache.get_path(&path);
+        let use_private: bool = private_levels.load(Ordering::Acquire);
+        let cached: Option<Decision> = if use_private { cache.get_path(&path) } else { None };
         // What:     Use the cached decision when there is one, otherwise measure and store the track.
         // Why:      A decode failure closes the channel, leaving the fallback gain active.
         //
@@ -481,7 +501,7 @@ fn spawn_current_track_measurement(
         // ```
         let resolved_decision: Option<Decision> = match cached {
             Some(decision) => Some(decision),
-            None => measure_and_store_gain(&path, &cache, fingerprint),
+            None => measure_and_store_gain(&path, &cache, fingerprint, use_private, on_measured.as_ref()),
         };
         // What:     Send the result when a decision exists.
         // Why:      The engine polls the pending handle for this gain.
@@ -501,8 +521,14 @@ fn spawn_current_track_measurement(
             // ```ts
             // try { sender.send({ generation, gain: decision.gain, path, decision }); } catch {}
             // ```
+            // The file is looked at again here, on the measuring thread: a result for a file that changed while it
+            // was measured carries no version, so the controller's thread need not ask the drive about it.
+            let unchanged: Option<u64> = match fingerprint {
+                Some(before) if peakcache::fingerprint(&path) == Some(before) => Some(before),
+                _ => None,
+            };
             let _ = sender.send(PeakGainResult {
-                fingerprint,
+                fingerprint: unchanged,
                 generation,
                 gain: decision.gain,
                 path,
@@ -547,7 +573,12 @@ fn measure_and_store_gain(
     path: &Path,
     cache: &CacheHandle,
     fingerprint: Option<u64>,
+    use_private: bool,
+    on_measured: Option<&MeasureNotify>,
 ) -> Option<Decision> {
+    // What:     Read the file's size and time before decoding, on the thread that reads it.
+    // Why:      a file changed since is not written down with a level of its old content.
+    let stamp: Option<FileStamp> = peakcache::file_stamp(path);
     // What:     `let decision = resolve_current(path).ok()?;`. Resolve the foreground
     //           decision and convert `Result` to `Option`; `?` returns `None` on failure.
     // Why:      A failed measurement should not replace the fallback gain.
@@ -556,7 +587,12 @@ fn measure_and_store_gain(
     // ```ts
     // let decision; try { decision = resolveCurrent(path); } catch { return null; }
     // ```
+    let refused_before: u64 = crate::files_on_the_drive::refusals();
     let decision = resolve_current(path).ok()?;
+    // A reading that an eject ended may have measured only a part of the track.
+    if crate::files_on_the_drive::refusals() != refused_before {
+        return None;
+    }
     // What:     `if let Some(key) = fingerprint { ... }`. Cache only when a fingerprint was
     //           available; this consumes the optional `u64`.
     // Why:      Unstatable files can still produce a gain for this play, but cannot be
@@ -566,8 +602,11 @@ fn measure_and_store_gain(
     // ```ts
     // if (fingerprint) { ... }
     // ```
-    if fingerprint.is_some() {
+    if fingerprint.is_some() && use_private {
         cache.upsert_path(path, decision);
+    }
+    if let (Some(notify), Some(file_stamp)) = (on_measured, stamp) {
+        notify(path, file_stamp, &decision);
     }
     // What:     `Some(decision)`. Tail expression returns the decision, which carries
     //           the gain as well as its path measure.

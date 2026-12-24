@@ -46,7 +46,7 @@ fn state_with(
     current: Option<usize>,
 ) -> ScreenState {
     return ScreenState {
-        paths: Vec::new(),
+        paths: std::sync::Arc::default(),
         names: std::sync::Arc::new(names.iter().map(|name| return name.to_string()).collect()),
         current_index: current,
         ..ScreenState::default()
@@ -235,7 +235,7 @@ fn view_rows_lose_the_prefix_their_folder_shares() {
 #[test]
 fn loose_tracks_sit_in_virtual_letter_folders_in_natural_order() {
     let mut state = ScreenState::default();
-    state.set_names(&[
+    state.set_names(vec![
         "Loose 10.wav".to_string(),
         "Loose 2.wav".to_string(),
         "Rock/x.wav".to_string(),
@@ -278,7 +278,7 @@ fn loose_tracks_sit_in_virtual_letter_folders_in_natural_order() {
 #[test]
 fn a_single_loose_file_is_still_a_virtual_letter_folder() {
     let mut state = ScreenState::default();
-    state.set_names(&["The only track.wav".to_string()]);
+    state.set_names(vec!["The only track.wav".to_string()]);
     let shown = view(&state, &no_supporting_line);
     assert_eq!(shown.folder_title, "T");
     assert_eq!(shown.rows.len(), 1);
@@ -287,7 +287,7 @@ fn a_single_loose_file_is_still_a_virtual_letter_folder() {
 #[test]
 fn the_opened_folder_name_arriving_later_does_not_change_the_pages_or_the_selection() {
     let mut state = ScreenState::default();
-    state.set_names(&["Rock/a.wav".to_string()]);
+    state.set_names(vec!["Rock/a.wav".to_string()]);
     state.selected_key = identity_at(&state, 0);
     state.set_source_root_name(Some("Music".to_string()));
     assert_eq!(label_at(&state, 0), "Rock");

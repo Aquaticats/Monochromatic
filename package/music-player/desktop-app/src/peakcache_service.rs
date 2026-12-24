@@ -240,6 +240,15 @@ mod actor_listing;
 /// Sliced lock rebuilding from the actor's listings and the cache's records.
 #[path = "peakcache_service/actor_relock.rs"]
 mod actor_relock;
+/// The cost of one renewal in a large listing,
+/// measured by name.
+#[cfg(test)]
+#[path = "peakcache_service/relock_scale_tests.rs"]
+mod relock_scale_tests;
+/// Which tracks a renewal covers,
+/// and whether one is due.
+#[path = "peakcache_service/actor_relock_scope.rs"]
+mod actor_relock_scope;
 /// Quiet keystore retries and answer handling.
 #[path = "peakcache_service/actor_keystore_retry.rs"]
 mod actor_keystore_retry;
@@ -285,6 +294,9 @@ mod actor_gain_fill_order;
 /// and bounded fill slices on the actor thread.
 #[path = "peakcache_service/actor_gains.rs"]
 mod actor_gains;
+/// Gain-table decision ranking between the music folder and the private cache.
+#[path = "peakcache_service/actor_gain_ranking.rs"]
+mod actor_gain_ranking;
 
 /// Unit tests for the encrypted peak-cache actor.
 #[cfg(test)]

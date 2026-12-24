@@ -39,6 +39,33 @@ import android.net.Uri
 // ```
 import android.util.Log
 
+// What:     `DocumentsContract` reads the document id out of an address.
+// Why:      a track's path below the folder is its id without the folder's.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const path = id.slice(top.length + 1);
+// ```
+import android.provider.DocumentsContract
+
+// What:     `FolderWalkResult` is what a walk of the folder hands its owner.
+// Why:      the run hands the owner a look without walking.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { FolderWalkResult } from "./core/FolderWalkResult";
+// ```
+import dev.monochromatic.musicplayer.core.FolderWalkResult
+
+// What:     `WalkedFile` is one file of such a look: path, size and time.
+// Why:      the tracks about to be measured are shown this way.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { WalkedFile } from "./core/FolderWalkResult";
+// ```
+import dev.monochromatic.musicplayer.core.WalkedFile
+
 // What:     `import androidx.core.net.toUri` turns a track's stored address back into a Uri for measuring.
 // Why:      `Track.uri` is plain text while `measureAndCache` takes a parsed Uri.
 //
@@ -102,6 +129,50 @@ private const val BACKGROUND_TAG: String = "PeakSweep"
 /** Fresh measurements between flush callbacks; the native cache commits each write itself. */
 private const val BACKGROUND_FLUSH_BATCH: Int = 16
 
+/**
+ * Has the folder's owner read its file and waits for the answer, so the run knows what stands in it.
+ *
+ * The look it sends names no file and is not complete, so no folder is walked and nothing is taken for gone: files
+ * the media index lacks are found by the walk of the app's next start.
+ */
+private suspend fun lookAtFolder(context: Context, root: Uri): MusicFolderPlace {
+    // What:     `emptyList()` is a list with nothing in it, typed by where it goes.
+    // Why:      the owner answers where levels belong only after a look, and this one costs no query.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // walked(app, root, { tracks: [], files: [], complete: false });
+    // ```
+    MusicFolderProcessOwner.walked(context, root.toString(), FolderWalkResult(emptyList(), emptyList(), false))
+    return MusicFolderMeasuring.answerFor(context, root.toString())
+}
+
+/**
+ * Shows the folder's file the tracks about to be measured, each asked of the provider once: these are the new ones
+ * of a changed library. Without a record of its file, a level with a time in whole seconds would be held back until
+ * a walk showed that file, and lost if the process ended first.
+ */
+private suspend fun showToFolder(context: Context, root: Uri, tracks: List<Track>, stopped: () -> Boolean) {
+    /** Document id of the chosen folder, which every id below it starts with. */
+    val top: String = DocumentsContract.getTreeDocumentId(root)
+    /** The files as a walk would have listed them. */
+    val files: MutableList<WalkedFile> = ArrayList()
+    for (track in tracks) {
+        if (stopped()) {
+            return
+        }
+        /** Address of the track. */
+        val uri: Uri = track.uri.toUri()
+        /** Size and time as the provider gives them; null when it does not tell in time. */
+        val stamp: FileStamp = MusicFolderMeasuring.stampNow(context, uri) ?: continue
+        /** Path below the chosen folder. */
+        val path: String = DocumentsContract.getDocumentId(uri).removePrefix(top).removePrefix("/")
+        files.add(WalkedFile(path, stamp.sizeBytes, stamp.modifiedMs))
+    }
+    MusicFolderProcessOwner.walked(context, root.toString(), FolderWalkResult(tracks, files, false))
+    MusicFolderMeasuring.answerFor(context, root.toString())
+}
+
 // What:     `enum class BackgroundSweepResult` names how one background run ended.
 // Why:      the worker logs the outcome and the host tests assert the exact branch taken.
 //
@@ -161,6 +232,7 @@ internal enum class BackgroundSweepResult {
  * @param listIndex lists the held folder from the media index; defaults to the one index query
  * @param readLedger reads the stored sweep ledger; defaults to the sealed ledger file
  * @param writeLedger saves the sweep ledger; defaults to the sealed ledger file
+ * @param showFiles shows the folder's file the tracks about to be measured
  * @param registerViews registers the library views with the peak cache
  * @param exactPeaks asks the peak cache which wanted tracks already carry an exact peak
  * @param measure measures one planned track, or reports it already cached
@@ -177,6 +249,12 @@ internal class BackgroundSweepRun(
     private val listIndex: suspend (Context, Uri) -> List<Track>? = FolderIndexSource::query,
     private val readLedger: (Context) -> SweepLedgerRead = ::readSweepLedger,
     private val writeLedger: (Context, SweepLedger) -> Unit = ::writeSweepLedger,
+    private val placeOfFolder: suspend (Context, Uri) -> MusicFolderPlace = ::lookAtFolder,
+    private val measuredInFolder: (Context, String) -> Boolean = { appContext, uri ->
+        MusicFolderProcessOwner.of(appContext).known.measuredWhole(uri)
+    },
+    private val showFiles: suspend (Context, Uri, List<Track>, () -> Boolean) -> Unit = ::showToFolder,
+    private val flushFolder: (Context) -> Unit = { appContext -> MusicFolderProcessOwner.of(appContext).flush() },
     private val registerViews: suspend (Context, List<Track>) -> Unit = { appContext, tracks ->
         TruePeakGain.registerViews(appContext, tracks)
     },
@@ -191,6 +269,8 @@ internal class BackgroundSweepRun(
         AnalysisFailures.report(appContext, names)
     },
     private val needCache: () -> Unit = ProcessStartCacheGate::needCache,
+    private val accessTaken: (Context) -> Boolean = { appContext -> LibraryRoot.folderAccessTaken(appContext) != null },
+    private val withdrawNotice: (Context) -> Unit = AnalysisFailures::withdraw,
 ) {
     /** Runs the decision, index listing, ledger planning and the sweep of the planned tracks. */
     suspend fun run(): BackgroundSweepResult {
@@ -232,19 +312,52 @@ internal class BackgroundSweepRun(
             return BackgroundSweepResult.INDEX_UNAVAILABLE
         }
         needCache()
+        // The one owner of the folder looks and answers before anything is measured; nothing it uses is closed.
+        /** Where the folder's levels belong. */
+        val place: MusicFolderPlace = placeOfFolder(context, root)
+        if (place == MusicFolderPlace.GONE) {
+            return BackgroundSweepResult.INDEX_UNAVAILABLE
+        }
+        // Levels measured as a card left are written before anything is planned as unmeasured.
+        MusicFolderMeasuring.settle(context, folderKey)
+        /** Whether the folder's file is the place for levels. */
+        val inFile: Boolean = place == MusicFolderPlace.FILE
         /** Stored ledger, or null when the cache stayed locked. */
-        val storedLedger: SweepLedger = readLedger(context).ledgerOrNull() ?: run {
+        val ledgerRead: SweepLedger? = readLedger(context).ledgerOrNull()
+        /** The ledger to plan against; a folder's file needs no key, so a locked cache stops nothing there. */
+        val readBack: SweepLedger = ledgerRead ?: if (inFile) {
+            SweepLedger.EMPTY
+        } else {
             Log.i(BACKGROUND_TAG, "PeakSweepWorker kept the stored ledger because the cache stayed locked")
             return BackgroundSweepResult.LEDGER_LOCKED
         }
+        /** The same, without failures for files whose folder's file holds their level by now. */
+        val storedLedger: SweepLedger = if (inFile) {
+            readBack.record(
+                done = indexed.filter { track -> measuredInFolder(context, track.uri) }
+                    .map { track -> track.uri to TrackSignatures.of(track.uri) },
+                failures = emptyList(),
+                noteSwept = false,
+            ).ledger
+        } else {
+            readBack
+        }
         /** New and changed tracks, plus earlier failures when the library gained new work. */
-        val plan = storedLedger.plan(
-            uris = indexed.map { track -> track.uri },
+        val plan = (if (inFile) storedLedger.failuresOnly() else storedLedger).plan(
+            uris = indexed.map { track -> track.uri }
+                .filterNot { uri -> inFile && measuredInFolder(context, uri) },
             signatureOf = TrackSignatures::of,
             retryFailed = false,
             exactSignatureOf = TrackSignatures::exactOf,
         )
         if (plan.todo.isEmpty()) {
+            // Failures that their folder's file has made good since are forgotten, and their notice with the last.
+            if (ledgerRead != null && storedLedger.failedCount != readBack.failedCount) {
+                writeLedger(context, storedLedger)
+                if (storedLedger.failedCount == 0) {
+                    withdrawNotice(context)
+                }
+            }
             writeSweepLook(context, folderKey, mark, trackCount = indexed.size)
             Log.i(BACKGROUND_TAG, "PeakSweepWorker found no new or changed tracks in the media index")
             return BackgroundSweepResult.NOTHING_NEW
@@ -255,13 +368,20 @@ internal class BackgroundSweepRun(
         val planned: List<Track> = plan.todo.mapNotNull { uri -> byUri[uri] }
         /** Planned URIs the cache is asked about before decoding. */
         val wanted: Set<String> = plan.todo.toSet()
+        if (inFile) {
+            showFiles(context, root, planned.take(maxTracks), stopped)
+        }
         registerViews(context, indexed)
         /** Planned URIs the cache already holds an exact peak for. */
-        val exact: Set<String> = exactPeaks(context, indexed, wanted)
+        val exact: Set<String> = if (inFile) emptySet() else exactPeaks(context, indexed, wanted)
         /** Planned tracks that were measured or found cached, with their signatures. */
         val done: MutableList<Pair<String, Long>> = ArrayList()
         /** Planned tracks that could not be decoded, with their signatures. */
         val failures: MutableList<Pair<String, Long>> = ArrayList()
+        /** Whether a track was passed over, which leaves this look unfinished. */
+        var passedOver = false
+        /** Planned tracks no key could be made for, so nothing of them was read and no notice names them. */
+        val unread: MutableSet<String> = HashSet()
         /** Outcome tally of this run's planned tracks. */
         val tally = sweepTracksInParallel(
             items = planned,
@@ -275,25 +395,41 @@ internal class BackgroundSweepRun(
                 val outcome: SweepOutcome = measure(context, track, exact)
                 /** Signature of the file the index listed. */
                 val signature: Long = TrackSignatures.of(track.uri)
+                if (outcome == SweepOutcome.UNFINGERPRINTABLE) {
+                    unread.add(track.uri)
+                }
                 if (outcome == SweepOutcome.FAILED || outcome == SweepOutcome.UNFINGERPRINTABLE) {
                     failures.add(track.uri to signature)
-                } else {
+                } else if (outcome != SweepOutcome.SKIPPED) {
                     done.add(track.uri to signature)
+                } else {
+                    passedOver = true
                 }
                 outcome
             },
-            onFlush = { },
+            onFlush = { flushFolder(context) },
             onProgress = { _, _ -> },
         )
         /** Ledger with this run's results and the failures that are new. */
-        val record = storedLedger.record(done = done, failures = failures)
-        writeLedger(context, record.ledger)
-        if (record.newFailures.isNotEmpty()) {
-            Log.w(BACKGROUND_TAG, "PeakSweepWorker could not decode ${record.newFailures.size} files")
+        // While the folder may not be read, nothing is held against a file of it.
+        val record = storedLedger.record(
+            done = done,
+            failures = if (accessTaken(context)) emptyList() else failures,
+            noteSwept = !inFile,
+        )
+        if (ledgerRead != null) {
+            writeLedger(context, record.ledger)
+        }
+        /** Files that were read and could not be decoded, for the first time. */
+        val undecodable: List<String> = record.newFailures.filterNot { uri -> uri in unread }
+        if (undecodable.isNotEmpty()) {
+            Log.w(BACKGROUND_TAG, "PeakSweepWorker could not decode ${undecodable.size} files")
             reportFailures(
                 context,
-                record.newFailures.map { uri -> trackFileNameOf(byUri[uri]?.displayPath ?: uri) },
+                undecodable.map { uri -> trackFileNameOf(byUri[uri]?.displayPath ?: uri) },
             )
+        } else if (ledgerRead != null && record.ledger.failedCount == 0) {
+            withdrawNotice(context)
         }
         viewLookupsDone(context, indexed)
         /** Whether the run visited every planned track and was not stopped by WorkManager. */
@@ -303,6 +439,11 @@ internal class BackgroundSweepRun(
                 BACKGROUND_TAG,
                 "PeakSweepWorker look cut short processed=${tally.processed}/${tally.total} stopped=${stopped()}",
             )
+            return BackgroundSweepResult.SWEPT_PARTIAL
+        }
+        // A track passed over for a leaving card is still unmeasured: not noting the look makes the next run take it.
+        if (passedOver) {
+            Log.i(BACKGROUND_TAG, "PeakSweepWorker passed tracks over; the look is not noted")
             return BackgroundSweepResult.SWEPT_PARTIAL
         }
         writeSweepLook(context, folderKey, mark, trackCount = indexed.size)

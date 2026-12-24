@@ -94,6 +94,7 @@ import android.util.Log
 // ```ts
 // import { CancellationException } from "kotlinx/coroutines";
 // ```
+import dev.monochromatic.musicplayer.core.FolderWalkResult
 import kotlinx.coroutines.CancellationException
 
 // What:     `object LibrarySource { ... }` declares a SINGLETON. The `object`
@@ -200,7 +201,7 @@ object LibrarySource {
         // onBatch: ((batch: readonly Track[]) => Promise<void>) | null = null,
         // ```
         onBatch: (suspend (List<Track>) -> Unit)? = null,
-    ): List<Track> {
+    ): FolderWalkResult {
         // What:     `val root: Uri? = LibraryRoot.heldRoot(context)`.
         //           - `val` is a read-only binding (cannot be reassigned).
         //           - `: Uri?` is the type, and the trailing `?` makes it NULLABLE:
@@ -238,6 +239,17 @@ object LibrarySource {
         //   return scanRoot(context, root);
         // }
         // ```
+        // What:     `if (...) { return ... }` answers "nothing was read" for a chosen folder without its grant.
+        // Why:      Nothing was listed, so nothing may be concluded: `complete = false` keeps every track, and
+        //           the device's own library does not take the folder's place.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (remembered !== null && root === null) return { tracks: [], files: [], complete: false };
+        // ```
+        if (root == null && LibraryRoot.rememberedRoot(context) != null) {
+            return FolderWalkResult(tracks = emptyList(), files = emptyList(), complete = false)
+        }
         return when {
             root != null -> {
             // What:     `return scanRoot(context, root, onBatch)` calls the sibling function
@@ -284,7 +296,11 @@ object LibrarySource {
             // ```ts
             // return await MediaStoreSource.query(context.contentResolver, onBatch);
             // ```
-            MediaStoreSource.query(context.contentResolver, onBatch)
+            FolderWalkResult(
+                tracks = MediaStoreSource.query(context.contentResolver, onBatch),
+                files = emptyList(),
+                complete = true,
+            )
             }
         // What:     `return emptyList()` calls Kotlin's standard-library helper
         //           `emptyList()`, which returns a shared, immutable, zero-element
@@ -300,7 +316,7 @@ object LibrarySource {
         // ```ts
         // return [];
         // ```
-            else -> emptyList()
+            else -> FolderWalkResult(tracks = emptyList(), files = emptyList(), complete = true)
         }
     }
 
@@ -383,7 +399,7 @@ object LibrarySource {
         // onBatch: ((batch: readonly Track[]) => Promise<void>) | null = null,
         // ```
         onBatch: (suspend (List<Track>) -> Unit)? = null,
-    ): List<Track> =
+    ): FolderWalkResult =
         // What:     `try { ... } catch (...) { ... }` runs the folder scan and, if
         //           it throws, routes the error to a matching `catch` clause. Here
         //           the WHOLE `try`/`catch` is an EXPRESSION whose value becomes the
@@ -470,7 +486,7 @@ object LibrarySource {
             // ```ts
             // Log.w(SOURCE_TAG, `scan of folder ${treeUri} failed; treating as empty`, expectedFailure);
             // ```
-            Log.w(SOURCE_TAG, "scan of folder $treeUri failed; treating as empty", expectedFailure)
+            Log.w(SOURCE_TAG, "scan of folder $treeUri failed; nothing was read", expectedFailure)
             // What:     `emptyList()` returns the shared immutable zero-element
             //           `List<Track>` (element type inferred from `scanRoot`'s
             //           return type). It is the last expression in this `catch`
@@ -489,6 +505,8 @@ object LibrarySource {
             // ```ts
             // return [];
             // ```
-            emptyList()
+            // The folder's library still gets its look, so whoever waits for the answer goes on.
+            FolderWalkResult(tracks = emptyList(), files = emptyList(), complete = false)
+                .also { walk -> ChosenFolderWalks.hand(treeUri, walk) }
         }
 }

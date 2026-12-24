@@ -143,6 +143,9 @@ struct StateSnapshot {
     zone: &'static str,
     /// Name of the element that holds keyboard focus.
     focus: String,
+    /// Name of the Settings row the keyboard position is on while the Settings list has the keyboard,
+    /// empty otherwise.
+    settings_row: String,
     /// Whether the window is on the unfolded layout.
     unfolded: bool,
     /// Whether the folder picker overlay is open.
@@ -193,6 +196,9 @@ struct StateSnapshot {
     duration: f64,
     /// Index of the selected Settings row.
     settings_selected: i32,
+    /// The line Settings shows while the music folder cannot be written,
+    /// empty while it can.
+    folder_write_line: String,
     /// Whether the focus ring is turned on.
     ring_visible: bool,
     /// The element a focus request named.
@@ -260,6 +266,11 @@ pub(crate) fn emit(
             route: format!("{:?}", state.route),
             zone: zone_name(zone),
             focus: window.global::<Focus>().get_label().to_string(),
+            settings_row: if zone == FocusZone::SettingsList {
+                window.global::<Focus>().get_settings_row().to_string()
+            } else {
+                String::new()
+            },
             unfolded: window.get_unfolded(),
             picker_open: state.picker_open,
             menu_open: window.get_menu_open(),
@@ -282,6 +293,7 @@ pub(crate) fn emit(
             position: state.position,
             duration: state.duration,
             settings_selected: window.get_settings_selected(),
+            folder_write_line: window.get_folder_write_notice_settings_line().to_string(),
             ring_visible: window.global::<Focus>().get_ring_visible(),
             focus_request: window.get_focus_request(),
             badges,

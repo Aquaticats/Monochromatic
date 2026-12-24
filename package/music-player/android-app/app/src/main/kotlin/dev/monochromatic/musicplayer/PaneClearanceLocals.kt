@@ -97,36 +97,3 @@ internal fun paneStartInset(ordinary: Dp): Dp =
 @Composable
 internal fun paneEndInset(ordinary: Dp): Dp =
     paneTextInsetDp(ordinaryDp = ordinary.value, clearanceDp = LocalPaneEndClearance.current.value).dp
-
-// What:     `@Composable internal fun rightPaneOnCreasedScreen(...)` draws a notice in the right pane only.
-// Why:      A notice centered over the whole window would sit on the crease, so on a creased unfolded screen it is
-//           centered in the right pane instead, with that pane's start clearance, and elsewhere it keeps the window.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const RightPaneOnCreasedScreen = ({ layout, crease, children }) =>
-//   unfoldedWithCrease ? <Row><Gap/><Pane/></Row> : children;
-// ```
-/** Draws [content] over the right half of a creased unfolded screen, or over the whole window otherwise. */
-@Composable
-internal fun rightPaneOnCreasedScreen(
-    keyLayout: HostKeyLayout,
-    creaseWidthPx: Float?,
-    content: @Composable () -> Unit,
-) {
-    if (keyLayout != HostKeyLayout.UNFOLDED || creaseWidthPx == null) {
-        content()
-        return
-    }
-    /** Clearance of the right pane at the current density. */
-    val clearance: PaneClearance = rightPaneClearance(
-        creaseWidthPx = creaseWidthPx,
-        density = LocalDensity.current.density,
-    )
-    Row(modifier = Modifier.fillMaxSize()) {
-        Spacer(modifier = Modifier.weight(1f))
-        Box(modifier = Modifier.weight(1f).fillMaxHeight().padding(start = clearance.startDp.dp)) {
-            content()
-        }
-    }
-}

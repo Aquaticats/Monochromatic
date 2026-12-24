@@ -44,17 +44,6 @@ use std::path::Path;
 /// import { Update } from "./command";
 /// ```
 use crate::command::Update;
-/// Import the shared keystore notice event type the first album listing reports.
-/// What:
-///     `KeystoreNoticeEvent` is `truepeak_core`'s description of one notice fact.
-/// Why:
-///     the batch announcer tells the window when the first album folder was listed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { KeystoreNoticeEvent } from "truepeak-core";
-/// ```
-use truepeak_core::KeystoreNoticeEvent;
 /// Import the late gain movement state that a seek returns to with the audible track.
 use truepeak_core::LateGainChange;
 
@@ -166,138 +155,6 @@ pub(crate) struct StagedTrack {
 }
 
 /// What:
-///      `struct ScanBatchAnnouncer { controller, root, next_index, pause }`.
-///  The listener that tells the window about each batch of tracks the folder walk finds.
-/// Why:
-///       Search works while the library is still being scanned (D111),
-/// so each batch is announced with its queue position as the walk goes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class ScanBatchAnnouncer implements BatchListener { onBatch(batch) { emit({ firstIndex: this.nextIndex, names: batchNames(root, batch) }); this.nextIndex += batch.length; } }
-/// ```
-struct ScanBatchAnnouncer<'controller> {
-    /// The controller that sends the updates.
-    controller: &'controller Controller,
-    /// The opened folder that the names are relative to.
-    root: &'controller std::path::Path,
-    /// The queue position of the next batch's first track.
-    next_index: usize,
-    /// The pause after each batch,
-    /// which tests lengthen to imitate a slow scan.
-    pause: std::time::Duration,
-}
-
-/// The announcer receives the batches of the walk.
-impl crate::scan_stream::BatchListener for ScanBatchAnnouncer<'_> {
-    /// Report that the launch's first album folder has been listed.
-    /// What:
-    ///     `on_first_album_listed` emits the shared `FirstAlbumListed` event once.
-    /// Why:
-    ///     the last-track notice needs that moment to decide whether the sealed part ever opened.
-    fn on_first_album_listed(&mut self) {
-        self.controller.emit(Update::KeystoreEvent(
-            KeystoreNoticeEvent::FirstAlbumListed,
-        ));
-    }
-
-    /// What:
-    /// `on_batch` announces one batch and advances the queue position.
-    /// Why:
-    /// the window and the Search index learn the new names while the walk goes on.
-    fn on_batch(
-        &mut self,
-        batch: &[PathBuf],
-    ) {
-        self.controller.emit(Update::ScanBatch {
-            first_index: self.next_index,
-            names: crate::scan_stream::batch_names(self.root, batch),
-        });
-        self.next_index += batch.len();
-        if !self.pause.is_zero() {
-            std::thread::sleep(self.pause);
-        }
-    }
-
-    /// What:
-    ///     `on_folder_complete` forwards one completed folder's listing rows to the peak-cache actor.
-    /// Why:
-    ///     The cache computes each page's clusters from its folder listing as folders complete,
-    ///     before its subfolders.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// onFolderComplete(folder, entries) {
-    ///   const chunks = pageListingChunksForFolder(this.root, folder, entries);
-    ///   if (chunks.length > 0) this.controller.peaks.addPageListing(chunks);
-    /// }
-    /// ```
-    fn on_folder_complete(
-        &mut self,
-        folder: &std::path::Path,
-        entries: &[crate::scan_stream::FolderEntry],
-    ) {
-        // What:     Turn this folder's sorted files into per-page listing chunks.
-        // Why:      Loose root files split across letter pages while a subfolder's files belong to its top folder page.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const chunks = pageListingChunksForFolder(this.root, folder, entries);
-        // ```
-        let chunks = crate::peakcache::pages::page_listing_chunks_for_folder(
-            self.root, folder, entries,
-        );
-        // What:     Queue the chunks when the folder held any audio file.
-        // Why:      An empty folder has no rows to append.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (chunks.length > 0) this.controller.peaks.addPageListing(chunks);
-        // ```
-        if !chunks.is_empty() {
-            self.controller.peaks.add_page_listing(chunks);
-        }
-    }
-
-    /// What:
-    ///     `on_folder_subtree_complete` reports one finished folder to the cache service so it tries that folder's
-    ///     time locks at once.
-    /// Why:
-    ///     The first album folder's locks usually open the store while the rest of the tree is still being listed.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// onFolderSubtreeComplete(folder, entries) {
-    ///   const parts = relativeFolderParts(this.root, folder);
-    ///   this.controller.peaks.tryFolderLocks(parts);
-    /// }
-    /// ```
-    fn on_folder_subtree_complete(
-        &mut self,
-        folder: &std::path::Path,
-        _entries: &[crate::scan_stream::FolderEntry],
-    ) {
-        // What:     Convert the finished folder's absolute path to its components relative to the opened root.
-        // Why:      The cache lock record is named by relative folder components, never an absolute path.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const parts = relativeFolderParts(this.root, folder);
-        // ```
-        let parts: Vec<String> =
-            crate::peakcache::pages::relative_folder_parts(self.root, folder);
-        // What:     Queue the folder for an immediate time-lock attempt in the cache service.
-        // Why:      Locks are tried without reading any audio file as soon as the folder finishes listing.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.controller.peaks.tryFolderLocks(parts);
-        // ```
-        self.controller.peaks.try_folder_locks(parts);
-    }
-}
-
-/// What:
 ///      `impl Controller { ... }`.
 ///  The loading/audio half of the behaviour (a SECOND inherent `impl` block for `Controller`,
 ///  whose other half is in `controller.rs`).
@@ -306,32 +163,9 @@ impl crate::scan_stream::BatchListener for ScanBatchAnnouncer<'_> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class Controller { /* current_session, save_session, load_current, install_source, seek, pump_audio, on_track_end, tick_playback, stage_next_track, cross_track_boundary */ }
+/// class Controller { /* save_session, load_current, install_source, seek, pump_audio, on_track_end, tick_playback, stage_next_track, cross_track_boundary */ }
 /// ```
 impl Controller {
-    /// What:
-    ///      `fn current_session(&self) -> Session`.
-    ///  Snapshot the playback state into a serializable `Session`.
-    /// Why:
-    ///       Persist where the user left off.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// currentSession(): Session { ... }
-    /// ```
-    fn current_session(&self) -> Session {
-        // What:     `Session::load()` reads the saved template texts and the Auto-play on select setting from the
-        //           existing session before the playback snapshot replaces it.
-        // Why:      They belong to the UI rather than the audio controller, but controller shutdown must preserve the
-        //           independently saved values.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return this.sessionOver(Session.load());
-        // ```
-        return self.session_over(Session::load());
-    }
-
     /// What:
     /// `session_over` snapshots the playback state on top of the `stored` session.
     /// Why:
@@ -339,11 +173,15 @@ impl Controller {
     /// the Auto-play on select setting and the text sizes) come from `stored`,
     /// so a save at shutdown cannot erase them;
     /// taking `stored` as an argument lets a test prove that without the user's session file.
-    fn session_over(
-        &self,
+    pub(crate) fn session_over(
+        &mut self,
         stored: Session,
     ) -> Session {
         let position_secs = self.audible_secs();
+        let position_written_at_nanos: Option<u64> = Some(
+            self.time_of_the_present_place()
+                .max(stored.position_written_at_nanos.unwrap_or(0)),
+        );
         // What:     `Session { ... }`. Build the record from the Source Root + state.
         //           `self.source_root.clone()` copies the owned root option;
         //           `self.queue.current_path().cloned()` is the Selected Track's path (or
@@ -357,27 +195,88 @@ impl Controller {
         //          positionSecs, volume: this.volume, shuffle: this.queue.shuffleMode(),
         //          repeatTrack: this.queue.repeatTrack() };
         // ```
-        let (selected, selected_sealed) = match self.queue.current_path() {
-            Some(path) => {
-                let relative = match self.source_root.as_ref() {
-                    Some(root) => match path.strip_prefix(root) {
-                        Ok(relative) => relative,
-                        Err(_) => path.as_path(),
-                    },
-                    None => path.as_path(),
-                };
-                match self.peaks.seal_selected(relative) {
-                    Some(sealed_hex) => (None, Some(sealed_hex)),
-                    None => (None, stored.selected_sealed),
+        // A restored track still being opened keeps its stored position.
+        let position_now: f64 = if self.selection_open.is_some() && self.queue.current_path().is_none() {
+            stored.position_secs
+        } else {
+            position_secs
+        };
+        // What:     The sealed name, the position and its time are one place, so they are chosen together,
+        //           as one tuple (a fixed-length array in TypeScript).
+        // Why:      A name kept from before with a new position and time would be another track's place.
+        //           No name is ever written readable: a track that cannot be sealed comes back by the hash
+        //           in `last_place`.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const [selectedSealed, position, writtenAt] = this.placeToKeep(stored);
+        // ```
+        // `.cloned()` copies the path, so that asking for its sealed name may change the controller.
+        let (selected_sealed, kept_position_secs, kept_written_at_nanos) =
+            match self.queue.current_path().cloned() {
+                Some(path) => {
+                    let relative = match self.source_root.as_ref() {
+                        Some(root) => match path.strip_prefix(root) {
+                            Ok(relative) => relative,
+                            Err(_) => path.as_path(),
+                        },
+                        None => path.as_path(),
+                    };
+                    // The folder holds the place of a cache that sleeps, so no name is sealed.
+                    if self.peaks.is_asleep() {
+                        (None, position_now, position_written_at_nanos)
+                    } else {
+                        // This is the one place that waits for the cache's thread, and shortly.
+                        match self.sealed_selection.take(
+                            &self.peaks,
+                            relative,
+                            crate::controller_sealed_selection::QUIT_SEAL_PATIENCE,
+                        ) {
+                            crate::controller_sealed_selection::Sealing::Sealed(sealed_hex) => {
+                                (Some(sealed_hex), position_now, position_written_at_nanos)
+                            }
+                            // The name cannot be sealed: a sealed name already stored keeps its own place.
+                            crate::controller_sealed_selection::Sealing::Refused
+                            | crate::controller_sealed_selection::Sealing::NotYet => {
+                                if stored.source_root != self.source_root {
+                                    (None, 0.0, None)
+                                } else if stored.selected_sealed.is_some() {
+                                    (
+                                        stored.selected_sealed.clone(),
+                                        stored.position_secs,
+                                        stored.position_written_at_nanos,
+                                    )
+                                } else {
+                                    (None, position_now, position_written_at_nanos)
+                                }
+                            }
+                        }
+                    }
                 }
-            }
-            None => (None, None),
+                None => (stored.selected_sealed.clone(), position_now, position_written_at_nanos),
+            };
+        // The place by hash follows the selected track; without one the stored one of the same folder stays.
+        let present: Option<Vec<u8>> = match (self.source_root.as_ref(), self.queue.current_path()) {
+            (Some(root), Some(path)) => crate::music_folder_library_service::path_below_root(root, path),
+            _ => None,
+        };
+        let last_place: Option<crate::session::PlaceByHash> = match present {
+            Some(below) => Some(crate::session::PlaceByHash {
+                track: crate::session::hash_of_a_track(&below),
+                position_secs: position_now,
+                written_at_nanos: position_written_at_nanos.unwrap_or(0),
+            }),
+            // A name an older session holds readable goes now, so its hash is kept in its place.
+            None if stored.source_root == self.source_root => crate::session::place_by_hash_of(&stored),
+            None => None,
         };
         return Session {
+            last_place,
             source_root: self.source_root.clone(),
-            selected,
+            selected: None,
             selected_sealed,
-            position_secs,
+            position_secs: kept_position_secs,
+            position_written_at_nanos: kept_written_at_nanos,
             volume: self.volume,
             playback_mode: self.queue.playback_mode(),
             track_rows_template: stored.track_rows_template,
@@ -387,6 +286,22 @@ impl Controller {
             text_sizes: stored.text_sizes,
             memory_limit_mb: stored.memory_limit_mb,
         };
+    }
+
+    /// Put the playback state into the stored session,
+    /// keeping what the player does not know better.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// putThePlayback(session: Session): void
+    /// ```
+    fn put_the_playback(session: &mut Session, controller: &mut Controller) {
+        // `clone()` duplicates the stored record, one copy for each of the two calls.
+        let stored: Session = session.clone();
+        // The next session is made first, because making it may take a sealed name into the controller.
+        let next: Session = controller.session_over(stored.clone());
+        // `*session = ...` writes into the borrowed record.
+        *session = controller.keeping_what_is_not_known(stored, next);
     }
 
     /// What:
@@ -401,17 +316,19 @@ impl Controller {
     /// ```ts
     /// saveSession(): void { try { this.currentSession().save(); } catch (e) { console.error(e); } }
     /// ```
-    pub(crate) fn save_session(&self) {
-        // What:     `if let Err(e) = self.current_session().save() { ... }`. `save` returns
-        //           `io::Result<()>`; the `if let Err(e)` runs the body only on the error
-        //           variant, binding the error to `e`.
-        // Why:      Best-effort persistence.
+    pub(crate) fn save_session(&mut self) {
+        self.flush_listening_state_now();
+        // What:     `Session::update` reads the saved session, hands it and `self` to the named function and
+        //           writes the session back.
+        // Why:      The templates and settings belong to the window: they are taken from the file as it is now,
+        //           with no other writer able to change it until the playback snapshot is in it.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // try { this.currentSession().save(); } catch (e) { console.error(e); }
+        // Session.update(this, putThePlayback);
         // ```
-        if let Err(e) = self.current_session().save() {
+        let saved = Session::update(self, Controller::put_the_playback);
+        if let Err(e) = saved {
             tracing::warn!(error = %e, "session save failed");
         }
     }
@@ -440,15 +357,15 @@ impl Controller {
     /// }
     /// ```
     pub(crate) fn emit_reconciled(&self) {
-        // What:     `let names = self.queue.display_paths();`. The reconciled queue as display
-        //           paths, computed once and moved into the update below.
+        // What:     `let names = self.queue.names();`. The reconciled queue as display names that are
+        //           built when somebody first reads them, moved into the update below.
         // Why:      The list itself may have gained or lost rows.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const names = this.queue.displayPaths();
+        // const names = this.queue.names();
         // ```
-        let names = self.queue.display_paths();
+        let names = self.queue.names();
         // What:     `let index = self.queue.current_index();`. The current track's load-order
         //           position (`Option<usize>`), which may have shifted after the rescan.
         // Why:      Drives the row highlight.
@@ -458,7 +375,7 @@ impl Controller {
         // const index = this.queue.currentIndex();
         // ```
         let index = self.queue.current_index();
-        // What:     `let name = match index { Some(position) => names.get(position).cloned().unwrap_or_default(),
+        // What:     `let name = match index { Some(position) => self.queue.display_name_at(position).unwrap_or_default(),
         //           None => String::new() };` is the display path at that index (cloned from `names`), or an empty
         //           string when no track stays selected.
         // Why:      The window title and label use this same relative-path string.
@@ -468,7 +385,7 @@ impl Controller {
         // const name = index != null ? names[index] ?? "" : "";
         // ```
         let name = match index {
-            Some(position) => names.get(position).cloned().unwrap_or_default(),
+            Some(position) => self.queue.display_name_at(position).unwrap_or_default(),
             None => String::new(),
         };
         // What:     `let duration = if index.is_some() { self.spec...duration_secs } else { 0.0 };`.
@@ -497,7 +414,7 @@ impl Controller {
         // ```ts
         // this.emit({ kind: "reconciled", names, index, name, duration });
         // ```
-        self.emit(Update::Library(self.queue.tracks().to_vec()));
+        self.emit(Update::Library(self.queue.shared_tracks()));
         self.emit(Update::Reconciled {
             names,
             index,

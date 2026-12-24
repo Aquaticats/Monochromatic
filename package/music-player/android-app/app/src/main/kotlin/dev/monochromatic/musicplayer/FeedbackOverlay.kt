@@ -78,8 +78,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import dev.monochromatic.musicplayer.core.TRACK_LOAD_ERROR_ID
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -90,7 +92,6 @@ import androidx.compose.ui.unit.dp
 // ```ts
 // import { FeedbackMessage, FeedbackKind } from "core/FeedbackQueue";
 // ```
-import dev.monochromatic.musicplayer.core.FeedbackGlyph
 import dev.monochromatic.musicplayer.core.FeedbackKind
 import dev.monochromatic.musicplayer.core.FeedbackMessage
 import dev.monochromatic.musicplayer.core.FocusRingPlacement
@@ -227,7 +228,7 @@ internal const val FEEDBACK_ICON_TAG: String = "feedback-icon"
 internal fun feedbackDismissDescription(kind: FeedbackKind): String = when (kind) {
     FeedbackKind.ERROR -> "Dismiss message"
     FeedbackKind.UNDO -> "Dismiss Undo message"
-    FeedbackKind.NOTICE, FeedbackKind.KEYSTORE_NOTICE, FeedbackKind.KEYSTORE_LINE -> "Dismiss notice"
+    FeedbackKind.NOTICE -> "Dismiss notice"
 }
 
 // What:     `internal fun feedbackExceedsTextLimit(lineCount, hasVisualOverflow): Boolean` applies the D83 limit.
@@ -254,38 +255,6 @@ internal fun feedbackExceedsTextLimit(lineCount: Int, hasVisualOverflow: Boolean
     // ```
     require(lineCount >= 1) { "Measured feedback must have at least one line, was $lineCount." }
     return lineCount > FEEDBACK_TEXT_MAX_LINES || hasVisualOverflow
-}
-
-// What:     `internal fun feedbackTextMaxLines(kind)` gives the line cap of one message kind.
-// Why:      Keystore notices must show their whole wording at any overlay width, while D83 keeps every other kind at
-//           [FEEDBACK_TEXT_MAX_LINES]; Compose's Int.MAX_VALUE removes the line cap.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function feedbackTextMaxLines(kind: FeedbackKind): number {
-//   return kind === "KEYSTORE_NOTICE" || kind === "KEYSTORE_LINE" ? Number.MAX_SAFE_INTEGER : FEEDBACK_TEXT_MAX_LINES;
-// }
-// ```
-/** Maximum visible lines of [kind]: unlimited for keystore notices, [FEEDBACK_TEXT_MAX_LINES] otherwise. */
-internal fun feedbackTextMaxLines(kind: FeedbackKind): Int = when (kind) {
-    FeedbackKind.KEYSTORE_NOTICE, FeedbackKind.KEYSTORE_LINE -> Int.MAX_VALUE
-    FeedbackKind.ERROR, FeedbackKind.UNDO, FeedbackKind.NOTICE -> FEEDBACK_TEXT_MAX_LINES
-}
-
-// What:     `internal fun feedbackTextOverflow(kind)` gives how one message kind ends text that exceeds its width.
-// Why:      Keystore notices never end in an ellipsis, while the two-line kinds keep D83's ellipsis where they exceed
-//           their line cap.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function feedbackTextOverflow(kind: FeedbackKind): TextOverflow {
-//   return kind === "KEYSTORE_NOTICE" || kind === "KEYSTORE_LINE" ? TextOverflow.Clip : TextOverflow.Ellipsis;
-// }
-// ```
-/** How [kind] shows text that exceeds its width: no ellipsis for keystore notices, ellipsis otherwise. */
-internal fun feedbackTextOverflow(kind: FeedbackKind): TextOverflow = when (kind) {
-    FeedbackKind.KEYSTORE_NOTICE, FeedbackKind.KEYSTORE_LINE -> TextOverflow.Clip
-    FeedbackKind.ERROR, FeedbackKind.UNDO, FeedbackKind.NOTICE -> TextOverflow.Ellipsis
 }
 
 // What:     `internal class FeedbackColors(container, content, action)` holds the three colors one message draws with.
@@ -332,7 +301,7 @@ internal fun feedbackColors(kind: FeedbackKind, scheme: ColorScheme): FeedbackCo
         content = scheme.inverseOnSurface,
         action = scheme.inversePrimary,
     )
-    FeedbackKind.NOTICE, FeedbackKind.KEYSTORE_NOTICE, FeedbackKind.KEYSTORE_LINE -> FeedbackColors(
+    FeedbackKind.NOTICE -> FeedbackColors(
         container = scheme.inverseSurface,
         content = scheme.inverseOnSurface,
         action = scheme.inversePrimary,
@@ -380,7 +349,7 @@ internal fun feedbackRing(kind: FeedbackKind): FeedbackRing = when (kind) {
         placement = FocusRingPlacement.INSIDE,
         colors = FocusRingColors.INVERSE,
     )
-    FeedbackKind.NOTICE, FeedbackKind.KEYSTORE_NOTICE, FeedbackKind.KEYSTORE_LINE -> FeedbackRing(
+    FeedbackKind.NOTICE -> FeedbackRing(
         placement = FocusRingPlacement.INSIDE,
         colors = FocusRingColors.INVERSE,
     )
@@ -400,9 +369,9 @@ internal fun feedbackRing(kind: FeedbackKind): FeedbackRing = when (kind) {
  * The overlay takes no width of its own: the column wraps its widest message, so the caller's container is what bounds
  * it, and the overlay never reserves space in the content beneath it.
  * [onAction] receives the message id; the caller decides whether that action also dismisses the message.
- * [onInUseChange] reports that the pointer is over a pill or that keyboard focus is inside it, and that neither is true
- * once both have left, so the caller can stop and restart the pill's visible time (D8 as amended on 2026-12-04); the
- * error message reports nothing, because D83 keeps its own timing.
+ * [onInUseChange] reports that the pointer is over a pill or that keyboard focus or the screen reader's focus is inside
+ * it, and that none of these is true once all have left, so the caller can stop and restart the pill's visible time
+ * (D8 as amended on 2026-12-04); the error message reports nothing, because D83 keeps its own timing.
  */
 @Composable
 fun feedbackOverlay(
@@ -419,6 +388,15 @@ fun feedbackOverlay(
     // ```ts
     // column({ gap: 16, align: "start" }, messages.map(renderMessage));
     // ```
+    // What:     `rememberScreenReaderFocusName(messages)` says what a screen reader such as TalkBack is on.
+    // Why:      Its focus is neither the keyboard's nor the pointer, and it must hold a pill's time as they do.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const readerOn = useScreenReaderFocusName(messages);
+    // ```
+    /** Name of what the screen reader is on, or null. */
+    val readerOn: String? = rememberScreenReaderFocusName(changesWith = messages)
     Column(verticalArrangement = Arrangement.spacedBy(FEEDBACK_OWNER_GAP)) {
         messages.forEach { message ->
             key(message.id) {
@@ -436,6 +414,7 @@ fun feedbackOverlay(
                         onDismiss = onDismiss,
                         onAction = onAction,
                         onInUseChange = onInUseChange,
+                        screenReaderInside = readerOn == feedbackPartTag(message.id),
                         textBounds = textBounds,
                     )
                 }
@@ -461,6 +440,7 @@ private fun feedbackMessageSurface(
     onDismiss: (String) -> Unit,
     onAction: (String) -> Unit,
     onInUseChange: (id: String, inUse: Boolean) -> Unit,
+    screenReaderInside: Boolean,
     textBounds: Modifier = Modifier,
 ) {
     // What:     `val colors` takes this message's three colors from the theme roles its kind draws with.
@@ -513,15 +493,16 @@ private fun feedbackMessageSurface(
     val hovered: Boolean by interactionSource.collectIsHoveredAsState()
     /** Whether keyboard focus is inside this surface, which is true while one of its controls holds focus. */
     var focusInside: Boolean by remember { mutableStateOf(false) }
-    // What:     `inUse` is true while the pointer is over the pill or keyboard focus is inside it.
+    // What:     `inUse` is true while the pointer is over the pill, or keyboard focus or the screen reader's focus is
+    //           inside it.
     // Why:      The error message keeps its own timing (D83), so only a pill of this overlay reports being in use.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const inUse = message.kind.isPill && (hovered || focusInside);
+    // const inUse = message.kind.isPill && (hovered || focusInside || screenReaderInside);
     // ```
     /** Whether the user is on this message, which stops its visible time. */
-    val inUse: Boolean = message.kind.isPill && (hovered || focusInside)
+    val inUse: Boolean = message.kind.isPill && (hovered || focusInside || screenReaderInside)
     // What:     `rememberUpdatedState(onInUseChange)` keeps the effect below reporting through the newest callback.
     // Why:      The host's callback is a new lambda on every recomposition, and restarting the effect for that would
     //           report the same state again.
@@ -573,25 +554,16 @@ private fun feedbackMessageSurface(
     }
     /** Shape of the message container. */
     val shape = RoundedCornerShape(FEEDBACK_CORNER_RADIUS)
-    // What:     `val textMaxLines` and `val textOverflow` hold the line cap and overflow behavior of this kind.
-    // Why:      Keystore notices show every word without an ellipsis at any width, while other kinds keep D83's
-    //           two-line limit; both values come from the kind's own helpers so the drawing and tests read one place.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const textMaxLines = feedbackTextMaxLines(message.kind);
-    // const textOverflow = feedbackTextOverflow(message.kind);
-    // ```
-    /** Line cap of this message's text. */
-    val textMaxLines: Int = feedbackTextMaxLines(message.kind)
-    /** How this message's text ends when it exceeds its width. */
-    val textOverflow: TextOverflow = feedbackTextOverflow(message.kind)
     // A Surface would clip its children to the shape and cut off the focus ring of its buttons (D117), so the
     // container is a shadow and a fill; every child draws its own content color.
     Box(
         modifier = Modifier
             .testTag(FEEDBACK_MESSAGE_TAG)
-            .semantics { liveRegion = LiveRegionMode.Polite }
+            // `testTagsAsResourceId` makes the tags below names that a screen reader's focus can be asked for.
+            .semantics {
+                liveRegion = LiveRegionMode.Polite
+                testTagsAsResourceId = true
+            }
             .then(inUseModifier)
             .shadow(elevation = FEEDBACK_SHADOW_ELEVATION, shape = shape)
             .background(color = container, shape = shape),
@@ -607,7 +579,7 @@ private fun feedbackMessageSurface(
             modifier = Modifier.padding(start = FEEDBACK_START_INSET, end = FEEDBACK_END_INSET),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (message.kind == FeedbackKind.ERROR || message.glyph == FeedbackGlyph.WARNING) {
+            if (message.kind == FeedbackKind.ERROR) {
                 Icon(
                     imageVector = FEEDBACK_WARNING_ICON,
                     contentDescription = null,
@@ -622,8 +594,10 @@ private fun feedbackMessageSurface(
                 text = message.text,
                 color = content,
                 style = MaterialTheme.typography.bodyMedium,
-                maxLines = textMaxLines,
-                overflow = textOverflow,
+                // Why a track failed is the whole point of its message, so at a large font or in a narrow window
+                // the card grows instead of ending that sentence in an ellipsis.
+                maxLines = if (message.id == TRACK_LOAD_ERROR_ID) Int.MAX_VALUE else FEEDBACK_TEXT_MAX_LINES,
+                overflow = TextOverflow.Ellipsis,
                 // What:     The message's own words report themselves, and the hop is answered from them (E3).
                 // Why:      The surface's buttons are taller than its text, so a box would answer the strip too low.
                 //
@@ -633,6 +607,7 @@ private fun feedbackMessageSurface(
                 // ```
                 modifier = Modifier.weight(1f, fill = false)
                     .padding(vertical = FEEDBACK_TEXT_VERTICAL_INSET)
+                    .testTag(feedbackPartTag(message.id))
                     .then(textBounds),
             )
             // What:     `message.actionLabel?.let` draws the action only when the message carries a label.
@@ -665,7 +640,7 @@ private fun feedbackMessageSurface(
                         modifier = Modifier.defaultMinSize(
                             minWidth = FEEDBACK_TOUCH_TARGET,
                             minHeight = FEEDBACK_TOUCH_TARGET,
-                        ).focusRing(CircleShape, ring.placement, ring.colors),
+                        ).focusRing(CircleShape, ring.placement, ring.colors).testTag(feedbackPartTag(message.id)),
                     ) {
                         Text(text = label, fontWeight = FontWeight.Bold)
                     }
@@ -683,7 +658,10 @@ private fun feedbackMessageSurface(
             CompositionLocalProvider(LocalContentColor provides colors.content) {
                 IconButton(
                     onClick = { onDismiss(message.id) },
-                    modifier = Modifier.size(FEEDBACK_TOUCH_TARGET).focusRing(CircleShape, ring.placement, ring.colors),
+                    modifier = Modifier
+                        .size(FEEDBACK_TOUCH_TARGET)
+                        .focusRing(CircleShape, ring.placement, ring.colors)
+                        .testTag(feedbackPartTag(message.id)),
                 ) {
                     Icon(
                         imageVector = FEEDBACK_CLOSE_ICON,

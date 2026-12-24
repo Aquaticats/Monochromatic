@@ -66,6 +66,20 @@ mod ui_screen_rows;
 /// a file that left the folder.
 mod ui_notices;
 
+/// What:
+/// `mod ui_system_notices;` words what came about by itself and reports it to the system notification (D148).
+/// Why:
+/// these messages are not drawn in the window.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as uiSystemNotices from "./ui_system_notices";
+/// ```
+mod ui_system_notices;
+
+/// The window's answers to a folder that goes away while the player runs.
+mod ui_folder_gone;
+
 /// Page selection on the screen state:
 /// the cached page index,
 /// the selected page,
@@ -85,6 +99,9 @@ mod ui_screen_view;
 
 /// Window binding for the Licenses page that the Licenses row of Settings opens.
 mod ui_licenses;
+
+/// Window binding for the Permissions page that the Permissions row of Settings opens.
+mod ui_permissions;
 
 /// Window binding for the Search route:
 /// opens and closes it,
@@ -137,12 +154,19 @@ mod ui_search_apply;
 /// each user action becomes engine commands.
 mod ui_wire;
 
+/// Window focus callback that reports a lost front.
+mod ui_window_focus;
+
 /// Platform file actions behind the track menu:
 /// show in the file manager,
 /// copy the file name,
 /// move to the trash,
 /// and restore from the trash for Undo.
 mod ui_files;
+
+/// The trash asked for on a thread of its own,
+/// so the window draws and answers while a track goes to the trash or comes back.
+mod ui_trash;
 
 /// Keyboard shortcuts for the player:
 /// each key becomes a `ShortcutRequest`,
@@ -223,6 +247,7 @@ pub(crate) use test_modules::{
     test_scratch,
     ui_focus_ring_tests,
     ui_render_support,
+    ui_test_shortcuts,
     ui_test_support,
 };
 
@@ -236,6 +261,10 @@ mod ui_menu;
 /// icons and dividers for one track.
 mod ui_menu_model;
 
+/// The file size of the track menu,
+/// read away from the window thread.
+mod ui_menu_size;
+
 /// Window binding for the broken-keystore notices and the system unlock prompt.
 mod keystore_notices;
 
@@ -245,6 +274,9 @@ mod keystore_notices_model;
 
 /// Window binding for the feedback messages and the first-run pane.
 mod ui_overlays;
+
+/// Window binding for the folder write failure notice and its preview entry.
+mod ui_folder_write_notice;
 
 /// Pure models for the first-run pane and the feedback messages.
 mod ui_overlays_model;
@@ -284,10 +316,16 @@ mod main_startup_helpers;
 /// Imports the startup lookups and constructors that `main` calls.
 use main_startup_helpers::{
     color_scheme_from_env,
+    desktop_settings,
     music_dir,
     start_analysis_notifier,
+    start_folder_write_notifier,
+    start_state_and_event_notifier,
     start_unplayable_notifier,
 };
+
+/// Imports which system this build is for.
+use music_player::notification_permission::PermissionSystem;
 
 /// What:
 ///      `mod ui_font_scale;` loads the sibling `ui_font_scale.rs` module.
@@ -315,27 +353,6 @@ mod ui_font_scale;
 /// ```
 mod ui_deck_labels;
 
-/// What:
-///      `use std::path::PathBuf;`.
-///  The OWNED filesystem path type:
-///  a heap- allocated,
-///  growable path buffer.
-///  Sibling:
-///  `&Path`,
-///  a BORROWED view
-///           that does not own its bytes (the `String` vs `&str` distinction,
-///  but
-///           for paths).
-/// Why:
-///       Picked folders and the music dir become owned `PathBuf`s,
-///  and the two path helpers below return `Option<PathBuf>`;
-///  `PathBuf` (not `&Path`) because these paths outlive the calls that produce them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // no import needed; a path is just a string
-/// ```
-use std::path::PathBuf;
 
 /// What:
 ///      `use anyhow::Result;` imports `anyhow`'s one-parameter application result alias.
@@ -954,16 +971,39 @@ fn main() -> Result<()> {
     // ```ts
     // const engine = Engine.spawn(update => postToUiThread(() => applyUpdate(app, update)));
     // ```
+    // A click on a notification itself brings the window forward. Said before the first notification is posted,
+    // because only then can it be clicked on Linux. It arrives on a thread of the crate's.
+    ui_window_focus::wire_notification_clicks(&app);
     let analysis_notifier = start_analysis_notifier();
+    // The row for notifications on the Permissions page (macOS and Windows). Once the permission changes, a given-up
+    // analysis indicator is tried again.
+    let retried_notifier = analysis_notifier.clone();
+    let permission_watch = ui_permissions::wire_notification_permission(
+        &app,
+        PermissionSystem::of_this_build(),
+        desktop_settings,
+        move || retried_notifier.try_again(),
+    );
     let update_notifier = analysis_notifier.clone();
     let unplayable_notifier = start_unplayable_notifier();
     let unplayable_engine_notifier = unplayable_notifier.clone();
+    let folder_write_notifier = start_folder_write_notifier();
+    let engine_folder_write_notifier = folder_write_notifier.clone();
+    // What:     `start_state_and_event_notifier(app.as_weak())` starts the notifications for what came about by itself
+    //           and tells the window's handlers where to report. A weak handle does not keep the window alive.
+    // Why:      D148; the Unlock button of the notification comes back to this window.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stateNotifier = startStateAndEventNotifier(new WeakRef(app));
+    // ```
+    let state_notifier = start_state_and_event_notifier(app.as_weak());
     // The Search service answers on its own thread and takes scan batches from the engine thread (D111, D112).
     let search_service = ui_search::start_service(&app);
     // Joins the service's threads when `main` ends, before the thread-local handle is dropped during process exit.
     let _search_shutdown = ui_search::ServiceShutdown;
     let scan_service = search_service.clone();
-    let engine = Rc::new(Engine::spawn(move |update| {
+    let engine = Rc::new(Engine::spawn(engine_folder_write_notifier, move |update| {
         // What:     post the sweep's progress to the system indicator before the window sees the update.
         // Why:      D107: the indicator runs on its own thread, so this only queues a message; the window draws no
         //           analysis indicator at all.
@@ -974,16 +1014,17 @@ fn main() -> Result<()> {
         {
             update_notifier.report(*done, *total);
         }
-        // What:     hand the files that cannot be played to the system notification, before the window sees the update.
+        // What:     hand the files that cannot be played, and the measures of those that play again, to the system
+        //           notification, before the window sees the update.
         // Why:      D122: the window marks the rows and draws no message; the notifier thread posts the notification,
-        //           so this only queues a message on the engine thread.
-        if let Update::Unplayable(paths) = &update {
-            unplayable_engine_notifier.report(paths);
-        }
-        #[cfg(target_os = "linux")]
-        if let Update::Measures(measures) = &update {
-            unplayable_engine_notifier.measured(measures);
-        }
+        //           so this only queues a message on the engine thread.  The notifier picks what concerns it, the
+        //           same on every system.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // unplayableEngineNotifier.hear(update);
+        // ```
+        unplayable_engine_notifier.hear(&update);
         // What:     hand tracks the folder walk has found to the Search index, on the engine thread.
         // Why:      D111: Search works while the library is still being scanned; the window needs no part in it.
         if matches!(update, Update::ScanBatch { .. }) {
@@ -1088,106 +1129,84 @@ fn main() -> Result<()> {
         });
     }));
     ui_wire::wire(&app, &engine);
+    // The permission is read again when the window comes to the front, not on a clock.
+    let front_watch = permission_watch.clone();
+    ui_window_focus::wire_front(&app, &engine, move || {
+        if let Some(watch) = front_watch.as_ref() {
+            watch.read_again();
+        }
+    });
 
-    // What:     `match cli.path { Some(path) => ..., None => ... }`. The single optional
-    //           positional path was parsed into `cli` at the top of `main`. A CLI path
-    //           takes precedence over a saved session; with no path, restore the session.
-    // Why:      Opening a path explicitly should override resuming.
+    // What:     `match cli.path { Some(path) => ..., None => ... }`. The single optional positional path.
+    // Why:      A named path takes precedence over the saved session.
+    //           Nothing here asks the music's drive: the engine does that on a thread of its own,
+    //           so the window comes at once.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // if (cli.path) { ... } else { ... }
     // ```
     match cli.path {
-        // What:     `Some(path) => { ... }`. A CLI path: `open_target` turns a directory into
-        //           the Source Root with nothing selected, and a file into its parent folder as
-        //           the Source Root with the path the walk queues preselected.
-        // Why:      Exactly one directory Source Root, and a bare relative filename opens the
-        //           working folder rather than the empty path `""`.
+        // What:     `Some(path) => ...`, a path was named.
+        // Why:      The engine tells a folder from a file.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const [root, select] = openTarget(path);
-        // engine.send(OpenRoot({ root, select, play: cli.start_playing }));
+        // engine.send({ kind: 'openPath', path, play: cli.startPlaying });
         // ```
         Some(path) => {
-            let (root, select): (PathBuf, Option<PathBuf>) = music_player::cli::open_target(&path);
-            engine.send(Command::OpenRoot {
-                root,
-                select,
+            engine.send(Command::OpenPath {
+                path,
                 play: cli.start_playing,
             });
         }
-        // What:     `None => { ... }`. No CLI path: restore the saved session, falling back
-        //           to the music directory.
-        // Why:      Resume where the user left off when nothing was named on the CLI.
+        // What:     `None => { ... }`, nothing was named.
+        // Why:      Resume where the user left off.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // else { /* restore or auto-load music dir */ }
+        // else { /* restore or open the music folder */ }
         // ```
         None => {
-            // What:     `let session = Session::load();`. Read the saved session (defaults
-            //           if none/corrupt). It no longer prunes; the engine re-scans the root.
-            // Why:      Resume where the user left off.
+            // What:     `Session::load()` reads the saved session, defaults if none.
+            // Why:      It lies in the app's own folder, not on the music's drive.
             //
             // In TS you'd write (pseudocode):
             // ```ts
             // const session = Session.load();
             // ```
             let session = Session::load();
-            // What:     `let root = match session.source_root.clone() { Some(saved) if saved.is_dir() =>
-            //           Some(saved), _ => None };` keeps the saved Source Root only when it is still a folder.
-            // Why:      A missing root falls back to the music directory (and is replaced on
-            //           the next save), so a non-directory root is treated as absent.
+            crate::keystore_notices::launch_folder_reopened(&app);
+            // What:     `if let Some(root) = session.source_root { ... } else { ... }` runs the first block
+            //           when a folder is saved.
+            // Why:      A saved folder is waited for while it is away and never replaced by the music folder:
+            //           the music folder is for a player that never had one.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const root = (session.sourceRoot && isDir(session.sourceRoot)) ? session.sourceRoot : null;
+            // if (session.sourceRoot) restoreWhenThere(...); else restoreDefault(musicDir, ...);
             // ```
-            let root = match session.source_root.clone() {
-                Some(saved) if saved.is_dir() => Some(saved),
-                _ => None,
-            };
-            // What:     `if let Some(saved_root) = root { ... } else if let Some(music_dir) = music_dir() { ... }`.
-            //           Restore the saved root with its Selected Track and position, else
-            //           restore the music directory carrying the saved settings but no
-            //           selection, else leave the queue empty. The present path keeps its
-            //           own name so it never shadows the filtered `Option`.
-            // Why:      Keep the user's settings even when the saved root is gone, and never
-            //           leave a usable launch empty when a music directory exists.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // if (root) restore(root, session.selected, ...);
-            // else if (musicDir()) restore(musicDir(), null, settingsOnly);
-            // ```
-            if let Some(saved_root) = root {
-                crate::keystore_notices::launch_folder_reopened(&app);
-                engine.send(Command::Restore {
-                    root: saved_root,
+            if let Some(root) = session.source_root {
+                engine.send(Command::RestoreWhenThere {
+                    root,
                     selected: session.selected,
                     position: session.position_secs,
                     volume: session.volume,
                     playback_mode: session.playback_mode,
                 });
-            } else if let Some(music_dir) = music_dir() {
-                crate::keystore_notices::launch_folder_reopened(&app);
-                engine.send(Command::Restore {
-                    root: music_dir,
-                    selected: None,
-                    position: 0.0,
+            } else {
+                // What:     `music_dir` without parentheses hands over the function itself.
+                // Why:      It asks the drive, so the looking thread calls it.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // engine.send({ kind: 'restoreDefault', find: musicDir });
+                // ```
+                engine.send(Command::RestoreDefault {
+                    find: music_dir,
                     volume: session.volume,
                     playback_mode: session.playback_mode,
                 });
-            } else {
-                // What:     `engine.send(Command::NoLibrary);`. Say that there is nothing to open.
-                // Why:      The window shows "No folder is open" only when told so (EM1); the engine no longer says it
-                //           at start, before this decision.
-                tracing::info!(
-                    "no saved folder and no music folder; the window offers to open one"
-                );
-                engine.send(Command::NoLibrary);
             }
         }
     }
@@ -1213,8 +1232,32 @@ fn main() -> Result<()> {
         Ok(()) => app.run(),
         Err(error) => Err(error),
     };
+    // What:     `end_the_process_after` starts a thread that ends the process after that time.
+    // Why:      The window is closed; a thread that waits for a drive or the session bus must not keep the process.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // setTimeout(() => process.exit(0), processExitWait).unref();
+    // ```
+    music_player::engine::end_the_process_after(music_player::engine::PROCESS_EXIT_WAIT);
+    // What:     `engine.quit()` stops the sound and saves the session, within its stated time.
+    // Why:      It comes first of all the closing, so nothing that can stall stands before it.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // engine.quit();
+    // ```
+    engine.quit();
+    // A move asked for just before the quit gets its moment; a drive that never answers is left behind.
+    // `_` drops the answer: the warning is logged where the wait ends.
+    let _ = ui_trash::finish_within(ui_trash::QUIT_WAIT);
+
     analysis_notifier.shutdown();
+    if let Some(watch) = permission_watch.as_ref() {
+        watch.shutdown();
+    }
     unplayable_notifier.shutdown();
+    folder_write_notifier.shutdown();
+    // Takes the lasting notifications back.
+    state_notifier.shutdown();
     SweepGate::shared().close();
     finish_step(StartupStep::EventLoop, run_result)?;
     return Ok(());

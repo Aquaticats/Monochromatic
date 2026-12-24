@@ -208,8 +208,8 @@ fn render_window_with(
         .iter()
         .map(|name| return std::path::PathBuf::from("/nonexistent-library").join(name))
         .collect();
-    crate::ui_screen::apply_update(&app, &Update::Library(paths));
-    crate::ui_screen::apply_update(&app, &Update::Queue(names.to_vec()));
+    crate::ui_screen::apply_update(&app, &Update::Library(paths.into()));
+    crate::ui_screen::apply_update(&app, &Update::Queue(names.to_vec().into()));
     if let Some(index) = playing {
         crate::ui_screen::apply_update(
             &app,

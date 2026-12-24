@@ -5,7 +5,6 @@ use super::{
     Cache,
     FAMILY_IDS,
     FAMILY_MEASURE,
-    MAX_IDENTITY_DIRS,
 };
 /// Import key derivation helpers.
 use crate::cache_derive::{
@@ -25,21 +24,45 @@ use std::fs;
 /// Import the standard I/O result type.
 use std::io;
 /// Import the path type.
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::Path;
 
-/// Import the atomic write helper.
-use super::atomic_write;
-/// Import the sealed units reader.
-use super::units::read_units;
+/// Import the unforced replacing write.
+use super::replace_through_rename;
+
+/// What:
+///     `fn whole_check(bytes: &[u8]) -> Option<[u8; 8]>` answers the stored check,
+///     or `None` for one a power loss left empty,
+///     cut short or zeroed.
+///     `&[u8]` is a borrowed byte slice (not an owned `Vec<u8>`) and `[u8; 8]` exactly eight bytes.
+/// Why:
+///     A torn check must not refuse the store's own secret.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const wholeCheck = (bytes) => bytes.length === 8 && bytes.some((b) => b !== 0) ? bytes : undefined;
+/// ```
+pub(super) fn whole_check(bytes: &[u8]) -> Option<[u8; 8]> {
+    let check: [u8; 8] = bytes.try_into().ok()?;
+    return (check != [0_u8; 8]).then_some(check);
+}
 
 /// Store accessors and secret installation for the unlocked generation.
 impl Cache {
     /// Whether a store has been initialized in this directory (`check` exists).
     pub fn has_store(&self) -> bool {
-        return self.root.join("check").exists();
+        // What:     A check that reads but is torn counts as absent; one that cannot be read at all does not.
+        //           `is_none_or` is true when there is no error kind to object to.
+        // Why:      The check is not forced to the disk, so a power loss can leave it empty.
+        //           A permission or input/output error must not look like a new store.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // try { return whole(readFileSync(check)); } catch (error) { return error.code !== "ENOENT"; }
+        // ```
+        return match fs::read(self.root.join("check")) {
+            Ok(bytes) => whole_check(&bytes).is_some(),
+            Err(error) => error.kind() != io::ErrorKind::NotFound,
+        };
     }
 
     /// Whether `key` matches this store's `check` file (true when no store exists yet).
@@ -48,7 +71,7 @@ impl Cache {
         key: &Key,
     ) -> bool {
         match fs::read(self.root.join("check")) {
-            Ok(bytes) => return bytes == cache_derive::secret_check(key),
+            Ok(bytes) => return whole_check(&bytes).is_none_or(|expected| return expected == cache_derive::secret_check(key)),
             Err(_) => return true,
         }
     }
@@ -169,14 +192,16 @@ impl Cache {
     }
 
     /// Install the unlocked secret and open `ids/` and `measure/<identity>/`.
-    /// Retains up to `MAX_IDENTITY_DIRS` identity folders so a temporary downgrade preserves newer rows.
+    /// Deletes every other identity folder:
+    /// a changed identity measures again,
+    /// with no downgrade cache.
     pub(super) fn set_secret(
         &mut self,
         key: Key,
     ) -> io::Result<()> {
         self.lib = Some(key);
         if !self.has_store() {
-            atomic_write(&self.root.join("check"), &cache_derive::secret_check(&key))?;
+            replace_through_rename(&self.root.join("check"), &cache_derive::secret_check(&key))?;
         }
         let ids_store = Store::open(
             &self.root.join("ids"),
@@ -193,21 +218,16 @@ impl Cache {
         let measure_root = self.root.join("measure");
         let mine = cache_derive::identity_dir(&key, self.identity);
         if let Ok(entries) = fs::read_dir(&measure_root) {
-            let mut others: Vec<(std::time::SystemTime, PathBuf)> = Vec::new();
             for entry in entries.flatten() {
                 if entry.file_name().to_string_lossy() == mine {
                     continue;
                 }
-                let modified = entry
-                    .metadata()
-                    .and_then(|meta| return meta.modified())
-                    .unwrap_or(std::time::UNIX_EPOCH);
-                others.push((modified, entry.path()));
-            }
-            others.sort_by(|left, right| return right.0.cmp(&left.0));
-            let keep_others = MAX_IDENTITY_DIRS.saturating_sub(1);
-            for (_, path) in others.into_iter().skip(keep_others) {
-                fs::remove_dir_all(path)?;
+                let path = entry.path();
+                if path.is_dir() {
+                    fs::remove_dir_all(path)?;
+                } else {
+                    fs::remove_file(path)?;
+                }
             }
         }
         let measure_store = Store::open(
@@ -224,7 +244,8 @@ impl Cache {
         )?;
         self.ids = Some(ids_store);
         self.measure = Some(measure_store);
-        self.units = read_units(&self.root, &key)?;
+        // The next renewal reads the unit table under this secret.
+        self.units = None;
         return Ok(());
     }
 

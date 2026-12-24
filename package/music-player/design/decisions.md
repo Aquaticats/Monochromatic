@@ -2183,6 +2183,9 @@ track viewport or deck.
 Do not reinterpret an accepted request as successful trash or log capture
 as actual storage recovery.
 
+D155 (2026-12-24) amends the automatic expiry on desktop:
+a message that holds the keyboard does not run out.
+
 The current work remains an isolated authored design study.
 No production storage,
 playback,
@@ -5534,3 +5537,61 @@ This is part of the reason I started this monorepo."
   `doc/planning/music-player-parts-that-can-stand-on-their-own.md` once it is written.
 - When a part comes out,
   the copies of the same job elsewhere in the repository move onto it.
+
+### D155. What the review before the merge of 2026-12-24 settled (2026-12-24)
+
+An overall review in eight parts,
+and two rounds on Android emulators after it,
+found faults that were mended the same night.
+Some mends needed a choice.
+None of these choices is the owner's:
+the session and the writers it ran made them,
+and the owner can overrule each.
+
+On every system:
+
+- What the folder holds is named by the provider or the system,
+  never by an id nobody can read.
+  Until a provider has said a name,
+  the folder is called "Selected folder".
+- A setting,
+  the chosen folder and the last place are written by one operation under one lock.
+  A settings file that cannot be understood is put aside as `session.json.unreadable` before a new one is written,
+  and one that cannot be read is left alone.
+
+On desktop:
+
+- A message that holds the keyboard does not run out,
+  error cards included;
+  when it goes,
+  the keyboard is back where it was before.
+  This amends D83.
+- A track pressed while a folder is still being walked sounds at once.
+  Next,
+  Previous and the end of the track wait until the list for it is made.
+- A quit waits for the levels just measured,
+  within the time a quit had already.
+
+On Android:
+
+- A read that fails while a track plays,
+  with no card leaving,
+  goes on to the next track after a second and a half,
+  with a notification:
+  `Its file could not be read.`,
+  and `They could not be read.` for several files.
+  The second and a half is a choice and no measurement:
+  it lets the news of a pulled card come first.
+- The app takes the signal with which Android asks a process to let go of a card,
+  and closes its files on every removable volume,
+  because Android does not say which one is meant.
+  A track on a second removable volume can pause for some seconds.
+
+Known and left:
+
+- On Android a library of a million tracks does not fit into the memory a phone gives an app;
+  by reckoning the end comes at about 400,000 tracks.
+  The plan for the rest is in `plan-a-million-tracks-on-android.md` beside this file once it is written.
+- A folder that cannot be written keeps only the place that was saved last when another folder is chosen,
+  because the session has room for one folder.
+- Two copies of the desktop player that run at once can undo each other's settings.

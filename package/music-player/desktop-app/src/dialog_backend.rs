@@ -217,7 +217,7 @@ pub(crate) fn portal_is_available() -> bool {
             return false;
         }
     };
-    let owned: Result<bool, ()> = match crate::analysis_notification_wire::has_owner(&connection, PORTAL) {
+    let owned: Result<bool, ()> = match monochromatic_desktop_notification::linux::freedesktop::has_owner(&connection, PORTAL) {
         Ok(owned) => Ok(owned),
         Err(error) => {
             tracing::debug!(%error, "the portal owner query failed; the portal may exist");

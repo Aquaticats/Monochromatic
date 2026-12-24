@@ -234,7 +234,7 @@ class AnalysisFailureNoticeTest {
     /** A walk that ended on a timeout says the music library was slow, for one file and for several. */
     @Test
     fun aTimeoutSaysTheLibraryDidNotAnswer() {
-        val slow = "The music library did not answer in time. Try again in a moment."
+        val slow = "The music library did not answer."
         assertEquals(slow, unplayableFilesNotice(listOf("a.mp3"), timedOut = true).text)
         assertEquals(slow, unplayableFilesNotice(listOf("a.mp3", "b.mp3"), timedOut = true).text)
     }

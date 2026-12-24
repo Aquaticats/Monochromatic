@@ -21,9 +21,16 @@ use crate::measure_peek::{
 };
 /// Import the sweep job and the report the sink receives.
 use crate::sweep_report::{
+    KnownFact,
     SweepJob,
     SweepReport,
 };
+/// Import the known-fact measure builder and the duration probe for one missing length.
+use crate::measure_peek::measure_from_known_fact;
+/// Import the header probe that reads a missing length once.
+use crate::duration_probe::probe_duration_secs;
+/// Import the file stamp helper for recording a probed length into the facts.
+use crate::peakcache::file_stamp;
 /// Import the decision kind that separates exact decisions from probe estimates.
 use truepeak_core::DecisionKind;
 
@@ -131,6 +138,120 @@ pub(super) fn report_decisions(
             generation: job.generation,
             measures: chunk.to_vec(),
         });
+    }
+}
+
+
+/// Copy out the known facts of a few tracks.
+/// What:
+///     `&[PathBuf]` lends a slice of paths;
+/// the result holds one optional fact for each,
+/// in order.
+/// Why:
+///     The controller changes the map while the sweep runs,
+///     so the lock is held for these rows only and never for a loop that reads files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function knownRows(job: SweepJob, tracks: string[]): (KnownFact | undefined)[]
+/// ```
+fn known_rows(job: &SweepJob, tracks: &[PathBuf]) -> Vec<Option<KnownFact>> {
+    // What:     `lock()` waits for the lock; `unwrap_or_else` takes it even after a thread failed holding it.
+    //           The lock opens when the function ends.
+    // Why:      A half-written row cannot exist in this map.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return tracks.map((p) => knownFacts.get(p));
+    // ```
+    let facts = job.known_facts.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    // `with_capacity` reserves room for one row per path.
+    let mut rows: Vec<Option<KnownFact>> = Vec::with_capacity(tracks.len());
+    for path in tracks {
+        // `.copied()` turns a borrowed fact into an owned one.
+        rows.push(facts.get(path).copied());
+    }
+    return rows;
+}
+
+/// Add to `known` every queued track that already has a level,
+/// so that no worker measures it.
+/// What:
+///     `&mut HashSet<PathBuf>` lends the set for change.
+/// Why:
+///     This runs on the sweep's thread,
+/// so the controller copies no set of a million paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function noteKnownLevels(job: SweepJob, known: Set<string>): void
+/// ```
+pub(super) fn note_known_levels(job: &SweepJob, known: &mut HashSet<PathBuf>) {
+    // The same chunk size as the reports keeps each hold of the lock short.
+    for chunk in job.tracks.chunks(MEASURE_REPORT_CHUNK) {
+        for (path, stored) in chunk.iter().zip(known_rows(job, chunk)) {
+            // `if let` runs for a fact that is there; `is_some()` asks whether it has a level.
+            if let Some(fact) = stored
+                && fact.level.is_some()
+            {
+                known.insert(path.clone());
+            }
+        }
+    }
+}
+
+/// Report rows the library file knows from there,
+/// never asking the private cache or opening a file except once for a missing length.
+/// Why:
+/// the file is the only place for levels while the folder can be written.
+pub(super) fn report_known_facts(
+    job: &SweepJob,
+    tracks: &[PathBuf],
+    known: &mut HashSet<PathBuf>,
+) {
+    for chunk in tracks.chunks(MEASURE_REPORT_CHUNK) {
+        let mut measures: Vec<(PathBuf, crate::track_measure::TrackMeasure)> = Vec::new();
+        // The rows are copied out first, so the lock is open again before any file is touched.
+        let stored_rows: Vec<Option<KnownFact>> = known_rows(job, chunk);
+        for (path, stored) in chunk.iter().zip(stored_rows) {
+            let Some(mut fact) = stored else {
+                continue;
+            };
+            if let Some(level) = fact.level {
+                known.insert(path.clone());
+                let duration_missing: bool = match fact.duration_secs {
+                    Some(secs) => !(secs.is_finite() && secs > 0.0),
+                    None => true,
+                };
+                if duration_missing
+                    && let Some(secs) = probe_duration_secs(path)
+                    && secs.is_finite()
+                    && secs > 0.0
+                {
+                    fact.duration_secs = Some(secs);
+                    if let Some(on_measured) = job.on_measured.as_ref()
+                        && let Some(stamp) = file_stamp(path)
+                    {
+                        let decision = truepeak_core::Decision {
+                            gain: level.gain,
+                            kind: level.kind,
+                            measured_peak: level.measured_peak,
+                            duration_secs: secs,
+                        };
+                        on_measured(path, stamp, &decision);
+                    }
+                }
+            }
+            if fact.level.is_some() || fact.duration_secs.is_some() {
+                measures.push((path.clone(), measure_from_known_fact(&fact)));
+            }
+        }
+        if !measures.is_empty() {
+            (job.sink)(SweepReport::Peeked {
+                generation: job.generation,
+                measures,
+            });
+        }
     }
 }
 

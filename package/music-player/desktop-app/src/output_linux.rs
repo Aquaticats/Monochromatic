@@ -75,18 +75,11 @@ use cpal::traits::{
     HostTrait,
 };
 
-/// What:
-///      `use ringbuf::HeapProd;` imports the WRITE end of the lock-free ring buffer that carries samples to the
-///           realtime audio callback.
-/// Why:
-///       `reconfigure` returns it to the controller,
-///  so this file must name the type in the signature it forwards.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { RingWriter } from "ringbuf";
-/// ```
-use ringbuf::HeapProd;
+/// The home of the sample ring's read end.
+use sound_output_recovery::RingHome;
+
+/// How a stream stands.
+use crate::sound_output::Flow;
 
 /// What:
 ///      `use crate::audio_meter::MeterSnapshot;` imports the plain record of underrun counters.
@@ -383,36 +376,42 @@ impl Output {
     }
 
     /// What:
-    ///      `pub fn reconfigure(&mut self, rate, channels, capacity_frames)` forwards to the active backend.
-    ///  `&mut self` lends this value out for changing (siblings:
-    ///  `&self` read only,
-    /// `self` consumes it).
+    ///      `open` forwards to the active backend.
+    ///  `&mut self` lends this value out for changing.
     /// Why:
-    ///       The controller calls it once per track format;
-    ///  it returns the write end of the ring buffer.
+    ///       The controller calls it per track,
+    ///      seek and reopening.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// reconfigure(rate: number, channels: number, capacityFrames: number): RingWriter {
-    ///   return this.inner.reconfigure(rate, channels, capacityFrames);
-    /// }
+    /// open(ring, rate, channels, capacityFrames): void { this.inner.open(ring, rate, channels, capacityFrames); }
     /// ```
-    pub fn reconfigure(
+    pub fn open(
         &mut self,
+        ring: &RingHome,
         rate: u32,
         channels: u16,
         capacity_frames: usize,
-    ) -> Result<HeapProd<f32>, PlayerError> {
-        // What:     `match self { ... }` picks the variant and borrows the inner backend mutably (`output`).
-        // Why:      One forwarding arm per backend.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return this.kind === "pipewire" ? this.inner.reconfigure(...) : this.inner.reconfigure(...);
-        // ```
+    ) -> Result<(), PlayerError> {
         match self {
-            Output::PipeWire(output) => return output.reconfigure(rate, channels, capacity_frames),
-            Output::Alsa(output) => return output.reconfigure(rate, channels, capacity_frames),
+            Output::PipeWire(output) => return output.open(ring, rate, channels, capacity_frames),
+            Output::Alsa(output) => return output.open(ring, rate, channels, capacity_frames),
+        }
+    }
+
+    /// How the active backend's stream stands.
+    pub fn flow(&self) -> Flow {
+        match self {
+            Output::PipeWire(output) => return output.flow(),
+            Output::Alsa(output) => return output.flow(),
+        }
+    }
+
+    /// Whether the active backend lost its output.
+    pub fn is_lost(&self) -> bool {
+        match self {
+            Output::PipeWire(output) => return output.is_lost(),
+            Output::Alsa(output) => return output.is_lost(),
         }
     }
 

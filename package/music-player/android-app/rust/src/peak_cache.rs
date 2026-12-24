@@ -40,8 +40,9 @@ use crate::service_jni_support::{
     read_listed,
 };
 
-/// Number of floats in the reply array (peak in dBTP and peak-kind code).
-const PEAK_READING_LEN: usize = 2;
+/// Number of floats in the reply array (peak in dBTP,
+/// peak-kind code and length in seconds).
+const PEAK_READING_LEN: usize = 3;
 /// Float code for an exact measured peak.
 const KIND_CODE_EXACT: f32 = 1.0;
 /// Float code for a sampled or estimated peak.
@@ -55,13 +56,13 @@ fn kind_code(kind: PeakKind) -> f32 {
     };
 }
 
-/// Helper body allocating the two-float peak reply array.
+/// Helper body allocating the peak reply array.
 struct PeakReplyBody<'a> {
     /// Peak value and kind code to copy into the array.
     slots: &'a [f32; PEAK_READING_LEN],
 }
 
-/// Copy the two peak reply values into a Java float array.
+/// Copy the peak reply values into a Java float array.
 impl<'local> JniBody<'local, JFloatArray<'local>> for PeakReplyBody<'_> {
     /// Build the Java float array for this reply.
     fn run(
@@ -124,6 +125,7 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativePee
     let slots: [f32; PEAK_READING_LEN] = [
         peak_dbtp(f64::from(decision.measured_peak)) as f32,
         kind_code(decision.peak_kind()),
+        decision.duration_secs as f32,
     ];
     let reply = run_with_env(
         &mut env,

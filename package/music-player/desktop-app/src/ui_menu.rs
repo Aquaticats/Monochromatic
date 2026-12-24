@@ -32,9 +32,7 @@ use slint::ComponentHandle;
 /// Imports the file actions and their error type.
 use crate::ui_files::{
     FileActionError,
-    can_restore_from_trash,
     copy_text,
-    move_to_trash,
     show_in_file_manager,
 };
 /// Imports the host through which actions leave the window.
@@ -44,6 +42,7 @@ use crate::ui_menu_model::{
     copied_text,
     human_size,
     menu_items,
+    moved_to_trash_text,
     shown_in_file_manager_text,
 };
 /// Imports the overlays that report the outcome of an action.
@@ -51,7 +50,6 @@ use crate::ui_overlays::{
     show_error,
     show_file_error,
     show_notice,
-    show_trash_notice,
     show_undo,
 };
 /// Imports the model builder and the state accessors of the screen.
@@ -132,7 +130,7 @@ pub(crate) fn wire_request(app: &AppWindow) {
 /// `fill_menu` writes the title and rows of the menu for the library row `index`.
 /// Why:
 /// the details row shows the file size,
-/// which is read from disk when the menu opens.
+/// which `ui_menu_size` asks the drive for away from this thread.
 fn fill_menu(
     window: &AppWindow,
     index: Option<usize>,
@@ -154,10 +152,8 @@ fn fill_menu(
     let Some((_index, name, path)) = target else {
         return;
     };
-    let size = match std::fs::metadata(&path) {
-        Ok(meta) => Some(human_size(meta.len())),
-        Err(_error) => None,
-    };
+    // The size when the drive has it at once; a later answer fills its row by itself.
+    let size = crate::ui_menu_size::ask(window, &path);
     let mut rows: Vec<TrackMenuItem> = Vec::new();
     for row in menu_items(size.as_deref(), crate::ui_keys::platform()) {
         rows.push(TrackMenuItem {
@@ -279,7 +275,8 @@ pub(crate) fn run_action_with(
                 Err(error) => show_error(window, &error.to_string()),
             }
         }
-        TrackMenuAction::MoveToTrash => move_track_to_trash(window, &name, &path),
+        // The trash is asked on its own thread, and the message comes with its answer.
+        TrackMenuAction::MoveToTrash => crate::ui_trash::ask_to_move(window, &name, &path),
     }
 }
 
@@ -419,26 +416,22 @@ fn show_details(
 }
 
 /// What:
-/// `move_track_to_trash` moves the file to the trash and offers Undo where the platform can restore it.
+/// `show_moved_to_trash` says that the file moved,
+/// with Undo only when there is a way back.
 /// Why:
-/// D8 deletes immediately;
-/// Undo restores from the OS trash,
-/// and macOS offers no Undo because the trash crate cannot restore there.
-fn move_track_to_trash(
+/// the move is done either way,
+/// and an Undo known to fail is not offered.
+pub(crate) fn show_moved_to_trash(
     window: &AppWindow,
     name: &str,
     path: &Path,
+    way_back: bool,
 ) {
-    match move_to_trash(path) {
-        Ok(()) => {
-            let message = format!("Moved {} to the trash", file_name_of(name));
-            if can_restore_from_trash() {
-                show_undo(window, &message, path.to_path_buf());
-            } else {
-                show_trash_notice(window, &message);
-            }
-        }
-        Err(error) => show_file_error(window, &error),
+    let message = moved_to_trash_text(&file_name_of(name));
+    if way_back {
+        show_undo(window, &message, path.to_path_buf());
+    } else {
+        show_notice(window, &message);
     }
 }
 
