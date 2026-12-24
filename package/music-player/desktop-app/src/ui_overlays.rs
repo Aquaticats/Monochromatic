@@ -199,6 +199,8 @@ pub(crate) fn show_file_error(
     window: &AppWindow,
     error: &FileActionError,
 ) {
+    // The message cuts a long name or detail in the middle, so the whole of it is kept here.
+    tracing::warn!(?error, "a file action failed");
     show_error(window, &error.to_string());
 }
 

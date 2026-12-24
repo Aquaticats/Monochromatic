@@ -925,7 +925,9 @@ export component AppWindow inherits Window {
     // covers the transport of the left pane.
     FeedbackOverlay {
         x: root.unfolded ? root.width / 2 + 12px : 12px;
-        y: (root.unfolded ? root.height : deck.y) - self.preferred-height - Theme.feedback-owner-separation;
+        // In the smallest window the deck leaves no room above itself, so a message stops just under the window's top
+        // edge and lies over the header and the deck's title lines, above the playback buttons.
+        y: max(8px, (root.unfolded ? root.height : deck.y) - self.preferred-height - Theme.feedback-owner-separation);
         width: (root.unfolded ? root.width / 2 : root.width) - 24px;
         available-width: (root.unfolded ? root.width / 2 : root.width) - 24px;
         items: root.feedback-items;

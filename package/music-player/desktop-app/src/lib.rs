@@ -463,6 +463,19 @@ pub mod dialog_backend;
 pub mod folder_chooser;
 
 /// What:
+///      `pub mod shortened_in_the_middle;` cutting a long name or detail that stands in a message of the window
+///  (`src/shortened_in_the_middle.rs`).
+/// Why:
+///      A file name can be any length,
+///  and the sentence around it has to stay whole.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as shortenedInTheMiddle from "./shortened_in_the_middle";
+/// ```
+pub mod shortened_in_the_middle;
+
+/// What:
 ///      `pub mod engine;` the worker-thread front door (`src/engine.rs`).
 /// Why:
 ///       Spawns the worker and drives a `Controller` from the command channel.

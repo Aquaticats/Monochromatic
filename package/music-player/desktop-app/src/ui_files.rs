@@ -12,6 +12,12 @@
 
 /// Imports the formatting traits that render `FileActionError` as text.
 use std::fmt;
+
+use music_player::shortened_in_the_middle::{
+    SHOWN_DETAIL_MOST_CLUSTERS,
+    SHOWN_NAME_MOST_CLUSTERS,
+    shortened_in_the_middle,
+};
 /// Imports the path types that name the files acted on.
 use std::path::{
     Path,
@@ -68,17 +74,34 @@ impl fmt::Display for FileActionError {
         &self,
         formatter: &mut fmt::Formatter<'_>,
     ) -> fmt::Result {
+        // A path and a line the system wrote can be any length; the whole of each is logged where the error is shown.
+        let detail_shown = |detail: &str| {
+            return shortened_in_the_middle(detail, SHOWN_DETAIL_MOST_CLUSTERS);
+        };
         return match self {
-            Self::NoParent(path) => write!(formatter, "{} has no folder to open", path.display()),
+            Self::NoParent(path) => write!(
+                formatter,
+                "{} has no folder to open",
+                shortened_in_the_middle(&path.display().to_string(), SHOWN_NAME_MOST_CLUSTERS)
+            ),
             Self::Spawn(detail) => {
-                write!(formatter, "The file manager could not be started: {detail}")
+                write!(
+                    formatter,
+                    "The file manager could not be started: {}",
+                    detail_shown(detail)
+                )
             }
             Self::Clipboard(detail) => {
-                write!(formatter, "The clipboard could not be written: {detail}")
+                write!(
+                    formatter,
+                    "The clipboard could not be written: {}",
+                    detail_shown(detail)
+                )
             }
             Self::Trash(detail) => write!(
                 formatter,
-                "The file could not be moved to the trash: {detail}"
+                "The file could not be moved to the trash: {}",
+                detail_shown(detail)
             ),
             Self::Restore(sentence) => formatter.write_str(sentence),
         };
@@ -319,10 +342,12 @@ pub fn can_restore_from_trash() -> bool {
     )
 ))]
 pub fn restore_from_trash(path: &Path) -> Result<(), FileActionError> {
-    let name: String = match path.file_name() {
+    let full_name: String = match path.file_name() {
         Some(file) => file.to_string_lossy().into_owned(),
         None => path.display().to_string(),
     };
+    // Cut in the middle, so the message keeps the end of its sentence; the log lines here carry the whole path.
+    let name: String = shortened_in_the_middle(&full_name, SHOWN_NAME_MOST_CLUSTERS);
     let items = match trash::os_limited::list() {
         Ok(items) => items,
         Err(error) => {

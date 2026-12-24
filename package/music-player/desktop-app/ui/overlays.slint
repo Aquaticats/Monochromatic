@@ -9,7 +9,7 @@ import { Focus, FocusStop, FocusRing } from "focus.slint";
 export struct FeedbackItem {
     // Stable key the caller uses to dismiss the message and to report its action.
     id: string,
-    // Message text; wraps to two lines and elides beyond that.
+    // Message text; wraps to as many lines as it needs. A caller cuts a long name in it in the middle.
     text: string,
     // 0 for an error, 1 for the Undo and notice pill.
     kind: int,
@@ -24,7 +24,7 @@ export struct FeedbackItem {
 export component FeedbackOverlay inherits Rectangle {
     // Messages in display order, top to bottom.
     in property <[FeedbackItem]> items: [];
-    // Widest a message may be; a message wraps to two lines within it. Zero leaves messages unbounded.
+    // Widest a message may be; a message wraps within it. Zero leaves messages unbounded.
     in property <length> available-width: 0px;
     // True for the app; preview captures set false so the card is drawn without waiting for the fade to advance.
     in property <bool> animate-enter: true;
@@ -65,7 +65,10 @@ export component FeedbackOverlay inherits Rectangle {
             horizontal-stretch: 0;
             // Content width, capped by the caller's width.
             width: root.available-width > 0px ? min(row.preferred-width, root.available-width) : row.preferred-width;
-            height: max(48px, row.preferred-height);
+            // The message's own box is asked for by name: the row's preferred height does not know the width the text
+            // wraps at.
+            height: max(48px, message-height);
+            property <length> message-height: message-text.height + Theme.touch-target - Theme.body-medium * 2.5;
             background: card.container;
             border-radius: 24px;
             // Fade in when the message appears, so it does not pop onto the deck (D83). It starts at 0 and `init` raises it
@@ -142,20 +145,24 @@ export component FeedbackOverlay inherits Rectangle {
                     }
                 }
 
-                // Message text: two lines maximum, elided beyond that. The column centres the two-line box on the row, so a
-                // one-line message sits level with the 48 px Undo and dismiss controls rather than at the top of the row.
+                // Message text: never cut off. Its box is at least two lines high, and grows with a longer message, taking the
+                // card with it. The column centres the box on the row, so a one-line message sits level with the 48 px Undo
+                // and dismiss controls rather than at the top of the row. The padding is what a two-line box leaves of a
+                // 48 px card, so a longer message keeps the same room above and below it.
                 VerticalLayout {
                     horizontal-stretch: 1;
                     alignment: center;
+                    padding-top: (Theme.touch-target - Theme.body-medium * 2.5) / 2;
+                    padding-bottom: (Theme.touch-target - Theme.body-medium * 2.5) / 2;
                     message-text := Text {
                         horizontal-stretch: 1;
                         text: item.text;
                         color: card.content;
                         font-size: Theme.body-medium;
                         wrap: word-wrap;
-                        // Slint 1.17 has no max-lines; a two-line height clips a third line.
-                        overflow: clip;
-                        height: Theme.body-medium * 2.5;
+                        // The height the words take at the width the layout gave. A nested layout asks for it before it
+                        // knows that width, so the card below would otherwise size for one line.
+                        height: max(Theme.body-medium * 2.5, self.preferred-height);
                         vertical-alignment: center;
                     }
                 }
