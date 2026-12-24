@@ -33,7 +33,10 @@ export type GcloudRunCommitAttemptState = {
  */
 export type GcloudRunCommitCandidate = {
   created: boolean;
-  diskName: string;
+  /**
+   Whether any disk create was asked for, so a removal has something to look for.
+   */
+  asked: boolean;
   zone: string;
 };
 
