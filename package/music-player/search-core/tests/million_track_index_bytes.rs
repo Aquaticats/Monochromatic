@@ -35,13 +35,13 @@ fn search_index_bytes_of_a_track() {
         // `format!` is a template string and `Vec<String>` a growable array of owned strings (not borrowed `&str`).
         let names: Vec<String> = (0..count)
             .map(|index| {
-                format!(
+                return format!(
                     "Artist {:04}/Album {:02}/{:02} - A Track Titlé {:07}.flac",
                     index / 120,
                     index / 12 % 10,
                     index % 12,
                     index
-                )
+                );
             })
             .collect();
         // `::new(0)` makes an empty index of generation zero.
