@@ -100,6 +100,7 @@ import android.content.ServiceConnection
 // import { Uri } from "android/net";
 // ```
 import android.net.Uri
+import android.provider.DocumentsContract
 
 // What:     `import android.os.Bundle` pulls in `Bundle`, Android's key/value state bag
 //           passed to `onCreate` (for saved instance state).
@@ -430,6 +431,7 @@ import androidx.compose.runtime.LaunchedEffect
 
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 // What:     `import androidx.compose.runtime.getValue` imports the `getValue` OPERATOR
@@ -785,8 +787,42 @@ class MainActivity : ComponentActivity() {
     // ```ts
     // private heldFolderName: string | null = null; // observable
     // ```
-    /** Display name of the folder whose grant is held, or null when no folder grant is held. */
+    /** Display name of the chosen folder, also when its access was taken away, or null when none is chosen. */
     private var heldFolderName: String? by mutableStateOf(null)
+
+    /** The chosen folder that Android no longer lets the app read, or null. */
+    private var folderAccessTaken: Uri? by mutableStateOf(null)
+
+    /** The read of the chosen folder in progress, which a folder picked meanwhile cancels. */
+    private var chosenFolderRead: Job? = null
+
+    /**
+     * Reads the chosen folder's name and whether its access was taken away, which can change while the app is not in
+     * front.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * readChosenFolder(): void
+     * ```
+     */
+    private fun readChosenFolder() {
+        // What:     `?.cancel()` stops an earlier read that has not finished.
+        // Why:      Only the newest answer may be shown.
+        chosenFolderRead?.cancel()
+        // What:     `launch` starts a coroutine; `withContext(Dispatchers.IO)` reads on a background thread.
+        // Why:      The preference file and Android's grant list are disk reads.
+        chosenFolderRead = lifecycleScope.launch {
+            /** The chosen folder and whether it may be read, together. */
+            val read: Pair<String?, Uri?> = withContext(Dispatchers.IO) {
+                /** The folder that may not be read, or null. */
+                val taken: Uri? = LibraryRoot.folderAccessTaken(this@MainActivity)
+                LibraryRoot.rememberedRoot(this@MainActivity)?.let { tree -> heldFolderNameOf(tree) } to taken
+            }
+            heldFolderName = read.first
+            folderAccessTaken = read.second
+            heldFolderRead = true
+        }
+    }
 
     // What:     `private var heldFolderRead: Boolean by mutableStateOf(false)` turns true once the held folder was
     //           read.
@@ -1045,21 +1081,6 @@ class MainActivity : ComponentActivity() {
         // ```
         super.onCreate(savedInstanceState)
         ProcessStartCacheGate.needCache()
-        // What:     `heldFolderName = LibraryRoot.heldRoot(this)?.let { ... }` reads the remembered folder's name.
-        // Why:      The first-run copy names the held folder on the first frame, before any folder is picked again.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.heldFolderName = heldRoot(this)?.name ?? null;
-        // ```
-        // The grant is read on the I/O dispatcher (its preference file and permission list are disk reads), so the
-        // library heading shows its generic name for the first frame when a folder is held.
-        lifecycleScope.launch {
-            heldFolderName = withContext(Dispatchers.IO) {
-                LibraryRoot.heldRoot(this@MainActivity)?.let { treeUri -> heldFolderNameOf(treeUri) }
-            }
-            heldFolderRead = true
-        }
         // What:     `Log.i(LOG_TAG, "MainActivity.onCreate")` logs an info line at activity
         //           creation. There is no variant suffix because the current build has one engine
         //           and no `BuildConfig.FLAVOR` constant.
@@ -1235,7 +1256,16 @@ class MainActivity : ComponentActivity() {
                                     // The true-peak analysis starts from the playback service after every completed
                                     // library load or rescan, for the tracks it has not looked at yet (M9).
                                 },
-                                onChooseFolder = { folderPicker.launch(null) },
+                                // The picker starts in the folder whose access was taken away, to open it again.
+                                onChooseFolder = {
+                                    folderPicker.launch(folderAccessTaken?.let { tree ->
+                                        DocumentsContract.buildDocumentUriUsingTree(
+                                            tree,
+                                            DocumentsContract.getTreeDocumentId(tree),
+                                        )
+                                    })
+                                },
+                                folderAccessTaken = folderAccessTaken != null,
                                 feedback = feedback,
                                 folderName = heldFolderName,
                                 folderKnown = heldFolderRead,
@@ -1270,6 +1300,7 @@ class MainActivity : ComponentActivity() {
         // super.onStart();
         // ```
         super.onStart()
+        readChosenFolder()
         // What:     `binder?.rescan()` SAFE-CALLs the service's `rescan` (the live-update entry
         //           point) when the binder is present. On the very first foreground the bind
         //           from `onCreate` may not have completed yet (`binder` null), so this no-ops
@@ -1480,7 +1511,10 @@ class MainActivity : ComponentActivity() {
         // ```ts
         // this.heldFolderName = heldFolderNameOf(treeUri);
         // ```
+        chosenFolderRead?.cancel()
         heldFolderName = heldFolderNameOf(treeUri)
+        folderAccessTaken = null
+        heldFolderRead = true
         // What:     `val bound = binder` declares a local `bound` (inferred nullable
         //           `PlaybackService.LocalBinder?`) snapshotting the current binder.
         // Why:      Snapshot lets us branch on bound-vs-unbound and smart-cast below.
@@ -1579,6 +1613,7 @@ private fun appRoot(
     feedback: FeedbackHostState,
     folderName: String?,
     folderKnown: Boolean,
+    folderAccessTaken: Boolean,
 ) {
     // What:     `val access = rememberAudioAccess()` reads the facts about music access (FirstRunAccess.kt).
     // Why:      The decision below needs them; asking happens only through `access.allowAccess` (D151).
@@ -1619,6 +1654,7 @@ private fun appRoot(
         askedBefore = access.askedBefore,
         libraryUnavailable = controller.uiState.libraryUnavailable,
         heldFolderKnown = folderKnown,
+        folderAccessTaken = folderAccessTaken,
     )
     /** First-run screen to draw, or null when the player shows, with the Allow access action. */
     val decision: FirstRunDecision = firstRunDecisionFor(inputs)

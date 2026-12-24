@@ -428,6 +428,26 @@ fun postReadOnlyFolderNotification(
 //   if (posted) Log.i(TAG, `read-only folder notification posted situation=${situation.name}`);
 // }
 // ```
+/**
+ * Takes the notifications about [folders] out of the shade; one that is not there is left alone.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * function withdrawReadOnlyFolderNotifications(app: App, ...folders: string[]): void
+ * ```
+ */
+internal fun withdrawReadOnlyFolderNotifications(context: Context, vararg folders: String) {
+    // What:     `vararg` takes any number of values, like `...folders`.
+    // Why:      A written folder ends its own message and the one about the media library, whose place it took.
+    /** The system's notification service. */
+    val manager: NotificationManager = context.getSystemService(NotificationManager::class.java)
+    for (folder in folders) {
+        // Each notification is tagged with the fingerprint of its folder, as it was posted.
+        manager.cancel(readOnlyFolderFingerprint(folder), READ_ONLY_FOLDER_NOTIFICATION_ID)
+    }
+}
+
+
 /** Runs one read-only folder notification task on the worker thread. */
 private fun postReadOnlyFolderNotificationOnWorker(
     context: Context,

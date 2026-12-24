@@ -903,6 +903,9 @@ object SafTreeSource {
         //   Log.w(SOURCE_TAG, `skipping unreadable directory ${frame.documentId}`, e);
         // }
         // ```
+        // What:     `var listedWhole` can be reassigned (`let`).
+        // Why:      A provider can hand out rows and say in the same answer that they are not all of them.
+        var listedWhole: Boolean = true
         try {
             // What:     `resolver.query(childrenUri, PROJECTION, null, null, null)?.use { cursor -> ... }`.
             //           `.query(...)` runs the children query and returns a `Cursor?`
@@ -940,6 +943,16 @@ object SafTreeSource {
                 return false
             }
             cursor.use { cursor ->
+                // What:     `cursor.extras` is a bundle the provider may attach to the rows.
+                // Why:      The provider protocol says `EXTRA_LOADING` for "more will come" and `EXTRA_ERROR` for a
+                //           listing that failed; either way the rows are not the whole folder, so nothing missing
+                //           from them counts as removed.
+                if (cursor.extras.getBoolean(DocumentsContract.EXTRA_LOADING, false) ||
+                    cursor.extras.getString(DocumentsContract.EXTRA_ERROR) != null
+                ) {
+                    Log.w(SOURCE_TAG, "directory ${frame.documentId} was listed only in part")
+                    listedWhole = false
+                }
                 // What:     `val idColumn: Int = cursor.getColumnIndexOrThrow(Document.COLUMN_DOCUMENT_ID)`
                 //           looks up the integer POSITION of the document-id column in each
                 //           row (throws if missing). `: Int` is the 32-bit index type (a
@@ -1263,13 +1276,14 @@ object SafTreeSource {
             // ```
             return false
         }
-        // What:     `return true` reports that this directory's cursor was read to its end without an error.
+        // What:     `return listedWhole` is true when the cursor was read to its end and the provider did not say
+        //           that the rows are a part.
         // Why:      the walk is whole only when every directory returns true.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // return true;
         // ```
-        return true
+        return listedWhole
     }
 }
