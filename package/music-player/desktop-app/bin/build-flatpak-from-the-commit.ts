@@ -171,6 +171,32 @@ function cargoSources(crates: readonly LockedCrate[],): readonly object[] {
 }
 
 /**
+Writes the version of `Cargo.toml` and the date of the commit into the MetaInfo file of the staged sources,
+so neither is typed by hand.
+
+@param root - checkout
+
+@param commit - commit that is built
+
+@param source - folder the sources of the commit were unpacked into
+
+@throws Error when `Cargo.toml` states no version, or the file has no place for one
+*/
+function stampRelease({ root, commit, source, }: Readonly<{ root: string; commit: string; source: string; }>,): void {
+  const manifest = readFileSync(join(source, PLAYER_FOLDER, 'Cargo.toml',), 'utf8',);
+  const version = /^version = "(?<version>[^"]+)"/mu.exec(manifest,)?.groups?.['version'];
+  if (version === undefined)
+    throw new Error(`${PLAYER_FOLDER}/Cargo.toml states no version for the release entry of the MetaInfo file`,);
+  const date = execFileSync('git', ['-C', root, 'show', '--no-patch', '--format=%cs', commit,], { encoding: 'utf8', },)
+    .trim();
+  const metainfo = join(source, PLAYER_FOLDER, 'flatpak', `${APPLICATION_ID}.metainfo.xml`,);
+  const text = readFileSync(metainfo, 'utf8',);
+  if (!text.includes('@VERSION@',) || !text.includes('@DATE@',))
+    throw new Error(`${metainfo} has no @VERSION@ and @DATE@ to fill in`,);
+  writeFileSync(metainfo, text.replace('@VERSION@', version,).replace('@DATE@', date,),);
+}
+
+/**
 Runs a program with its output on this program's own output.
 
 @param program - program found on `PATH`
@@ -214,6 +240,8 @@ function main(): void {
   run({ program: 'tar', args: ['--extract', `--file=${archive}`, `--directory=${source}`,], },);
   if (values.notices !== undefined)
     copyFileSync(resolve(values.notices,), join(source, 'third-party-licenses.txt',),);
+
+  stampRelease({ root, commit, source, },);
 
   const lockText = readFileSync(join(source, PLAYER_FOLDER, 'Cargo.lock',), 'utf8',);
   writeFileSync(join(work, 'cargo-sources.json',), JSON.stringify(cargoSources(lockedCrates(lockText,),),),);

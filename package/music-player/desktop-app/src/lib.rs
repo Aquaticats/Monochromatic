@@ -1205,6 +1205,9 @@ pub(crate) mod controller_following_the_folder;
 /// The controller methods for a folder that has not answered or is not there.
 pub(crate) mod controller_waiting_for_the_folder;
 
+/// The controller method that saves a chosen folder at once inside a Flatpak.
+pub(crate) mod controller_chosen_folder;
+
 /// What is remembered about the music folder's drive,
 /// and the mark in the hidden folder.
 pub(crate) mod drive_of_the_folder;

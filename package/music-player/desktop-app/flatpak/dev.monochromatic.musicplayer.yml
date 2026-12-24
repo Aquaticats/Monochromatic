@@ -28,6 +28,9 @@ finish-args:
   # The Music folder, from the installation on: its tracks are listed and played, a track can be moved to the trash,
   # and the measured levels are written beside them. Any other folder is chosen in the system's dialog.
   - --filesystem=xdg-music
+  # The folder of that name in the home folder: on a system that names no Music folder (no user-dirs.dirs),
+  # xdg-music grants nothing, and the player looks for ~/Music itself.
+  - --filesystem=~/Music
   # The keyring, which holds the key of the private store of measured levels.
   - --talk-name=org.freedesktop.secrets
   # Notifications: the progress of measuring, a folder that cannot be written, a file that cannot be played.
@@ -70,3 +73,7 @@ modules:
         path: ../target/flatpak/source
       # One entry for each crate of Cargo.lock, with its checksum.
       - ../target/flatpak/cargo-sources.json
+      # Without this the player reaches no session bus on a system with xdg-dbus-proxy before 0.1.6 (Ubuntu 24.04):
+      # no keyring, no notifications, no taskbar progress. A newer zbus in Cargo.lock stops the build here.
+      - type: patch
+        path: zbus-6.8.0-send-begin-after-the-replies.patch
