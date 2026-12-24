@@ -342,7 +342,7 @@ fn the_other_mounts_at_unmount(
     return Ok(Some(the_report_of_the_root_scan(
         &scan,
         lines.as_slice(),
-        told.followers_not_named,
+        &told,
     )));
 }
 
@@ -357,20 +357,27 @@ fn the_other_mounts_at_unmount(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const report = theReportOfTheRootScan(scan, lines, followersNotNamed);
+/// const report = theReportOfTheRootScan(scan, lines, told);
 /// ```
 fn the_report_of_the_root_scan(
     scan: &HolderScan,
     lines: &[String],
-    followers_not_named: usize,
+    told: &TheHoldersARefusalNames,
 ) -> String {
-    let followers: String = if followers_not_named == 0 {
+    let followers_not_named: usize = told.followers_not_named;
+    let mut followers: String = if followers_not_named == 0 {
         String::new()
     } else {
         format!(
             "\n{followers_not_named} further mount namespace(s) hold a copy of the clone's mount that follows the host's unmount, and nothing read there shows a process using the clone, so they are not listed."
         )
     };
+    if told.followers_unread > 0 {
+        followers.push_str(&format!(
+            " This command could not read the open files of a process in {} of them.",
+            told.followers_unread
+        ));
+    }
     if lines.is_empty() {
         return format!(
             "At {} the root scan of `{}` named no holder whose copy of the mount stays or whose process uses the clone. {} namespace read(s) were incomplete.{followers}\nWhat kept the clone busy ended before the scan, or the scan could not see it.",

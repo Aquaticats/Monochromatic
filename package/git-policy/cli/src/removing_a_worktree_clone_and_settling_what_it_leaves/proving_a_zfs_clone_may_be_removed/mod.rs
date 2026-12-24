@@ -364,7 +364,7 @@ pub(crate) mod held_worktree_record;
 pub mod fresh_holder_scan;
 mod the_holder_lines_a_scan_prints;
 
-pub mod waiting_for_a_holder_to_leave;
+mod waiting_for_a_holder_to_leave;
 
 pub mod holder_report;
 

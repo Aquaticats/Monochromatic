@@ -7614,7 +7614,16 @@ so the copy goes when the host unmounts,
 and no process of it has its working folder,
 its root,
 an open file or a mapped file under the clone.
-The counted namespaces are one number.
+The handler reads,
+as root,
+the processes of every holder namespace after a busy unmount,
+and files each one it sees standing in that namespace's copy as a further entry of the namespace,
+which the report names.
+This is how a user of another account is found,
+whose open files the removal's own command may not read.
+An installed handler that predates this files no such entry.
+The counted namespaces are one number,
+and the report says in how many of them this command could not read a process.
 A table this account cannot read,
 a copy the table no longer lists
 and a mount number that now belongs to another filesystem prove nothing,

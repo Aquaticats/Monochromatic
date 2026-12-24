@@ -18,7 +18,10 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::holder_scan_file::ScanFile;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fresh_holder_scan::check_the_root_scan_before_a_delete;
-use std::os::unix::fs::MetadataExt;
+use std::os::unix::fs::{
+    MetadataExt,
+    PermissionsExt,
+};
 use std::path::{
     Path,
     PathBuf,
@@ -116,6 +119,44 @@ fn eighty_copies_that_follow_and_are_not_used_are_one_number() {
     );
     assert!(!said.contains("mnt:[10"), "{said}");
     assert!(said.contains("named no holder"), "{said}");
+}
+
+/// The handler files a second entry for a namespace whose process it saw standing in the clone,
+/// which this command may not be able to read for itself.
+#[test]
+fn a_process_the_handler_filed_is_named_though_its_copy_follows() {
+    let root: PathBuf = fixture("handler-filed-user");
+    let tasks: PathBuf = root.join("tasks");
+    let base: NamespaceHolder = a_holder(&tasks, 3001, "shared:12 master:3", "/");
+    let filed: NamespaceHolder = NamespaceHolder {
+        namespace: base.namespace.clone(),
+        ..a_holder(&tasks, 3002, "shared:12 master:3", "/")
+    };
+    let filed_task: String = filed.task.display().to_string();
+    let base_task: String = base.task.display().to_string();
+    let idle: NamespaceHolder = a_holder(&tasks, 3003, "master:12", "/");
+    let said: String = refusal_of(&root, vec![base, idle, filed]);
+    assert!(said.contains(&filed_task), "{said}");
+    assert!(!said.contains(&base_task), "{said}");
+    assert!(said.contains("1 further mount namespace(s) hold a copy"), "{said}");
+}
+
+/// A process whose open files this command may not read is said as that and not as one that uses nothing.
+#[test]
+fn a_counted_copy_with_a_process_this_command_may_not_read_is_said() {
+    let root: PathBuf = fixture("unread-follower");
+    let tasks: PathBuf = root.join("tasks");
+    let unread: NamespaceHolder = a_holder(&tasks, 3101, "master:12", "/");
+    let descriptors: PathBuf = unread.task.join("fd");
+    std::fs::set_permissions(&descriptors, std::fs::Permissions::from_mode(0o000))
+        .expect("the descriptors close");
+    let said: String = refusal_of(&root, vec![unread]);
+    std::fs::set_permissions(&descriptors, std::fs::Permissions::from_mode(0o700))
+        .expect("the descriptors open again");
+    assert!(
+        said.contains("could not read the open files of a process in 1 of them"),
+        "{said}"
+    );
 }
 
 #[test]

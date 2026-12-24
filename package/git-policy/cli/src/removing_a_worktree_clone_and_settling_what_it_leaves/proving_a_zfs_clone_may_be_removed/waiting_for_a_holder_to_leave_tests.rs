@@ -260,7 +260,7 @@ fn complete_over(
         &unmount,
         force,
     )
-    .map(|_done| return ());
+    .map(drop);
 }
 
 #[test]

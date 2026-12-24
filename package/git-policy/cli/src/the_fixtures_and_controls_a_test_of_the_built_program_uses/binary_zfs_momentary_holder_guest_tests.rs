@@ -1,8 +1,9 @@
 //! What:
-//!  Three real-pool guest scenes of a removal whose unmount a process of its own namespace refuses:
-//!  the holder leaves while the removal waits,
-//!  it stays,
-//!  and the removal is killed while it waits.
+//!  Real-pool guest scenes of a removal whose unmount a process refuses:
+//!  a holder that leaves while the removal waits,
+//!  one that stays,
+//!  a kill during the wait,
+//!  and an open folder held in a mount namespace whose copy follows the host.
 //! Why:
 //!  Only the shipped handler shows that a second unmount request of one removal is answered
 //!  after the first was rolled back (issue 7256),
@@ -151,5 +152,41 @@ fn zfs_momentary_holder_guest_a_kill_during_the_wait_leaves_a_removable_worktree
     assert_eq!(removed.status.code(), Some(0), "{said}");
     assert!(mount_row(slot.as_path()).is_none(), "{said}");
     println!("MOMENTARY-HOLDER arm=killed done");
+    arm.tear_down();
+}
+
+/// The shape a walker of the whole disk holds a worktree in:
+/// a mount namespace of its own that follows the host,
+/// an open folder of the clone and a working folder outside it.
+#[test]
+fn zfs_momentary_holder_guest_an_open_folder_behind_a_following_copy_is_named() {
+    if !in_the_guest() {
+        return;
+    }
+    let arm: Arm = Arm::make(234);
+    arm.attach_at_the_slot();
+    let slot: PathBuf = arm.place.slot.clone();
+    let mut command: Command = Command::new("unshare");
+    command
+        .args(["--mount", "--propagation", "slave", "sh", "-c"])
+        .arg("exec 3<\"$1\"; cd /; exec sleep 600")
+        .args(["sh", shown(slot.as_path())]);
+    let holder: Child = spawn_owned(&mut command).expect("the holder of an open folder starts");
+    let number: u32 = holder.id();
+    let descriptor: String = format!("/proc/{number}/fd/3");
+    let deadline: Instant = Instant::now() + THE_NOTICES_DEADLINE;
+    while std::fs::read_link(descriptor.as_str()).ok().as_deref() != Some(slot.as_path()) {
+        assert!(Instant::now() < deadline, "the holder never opened the folder");
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    let removed: std::process::Output = remove_with_handler(&arm);
+    let said: String = Arm::said(&removed);
+    println!("MOMENTARY-HOLDER arm=follower said={said}");
+    end_the_holder(holder);
+    assert_eq!(removed.status.code(), Some(1), "{said}");
+    assert!(said.contains(WAITING_WORDS), "{said}");
+    assert!(said.contains(&format!("process {number}")), "{said}");
+    assert!(mount_row(slot.as_path()).is_some(), "{said}");
+    println!("MOMENTARY-HOLDER arm=follower done");
     arm.tear_down();
 }

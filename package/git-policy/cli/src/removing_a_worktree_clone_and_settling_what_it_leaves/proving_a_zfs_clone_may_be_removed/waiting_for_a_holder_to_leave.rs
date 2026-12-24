@@ -18,6 +18,7 @@
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_arm_numbers::RELEASE_WAIT;
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LONGEST_SELF_RELEASED_FOREIGN_LOCK_WAIT;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 use std::cell::Cell;
 use std::time::{
     Duration,
@@ -55,7 +56,7 @@ pub struct TheWaitForAHolderToLeave {
 
 impl TheWaitForAHolderToLeave {
     /// A wait of `span` with tries `pause` apart.
-    pub fn over(
+    pub(crate) fn over(
         span: Duration,
         pause: Duration,
     ) -> TheWaitForAHolderToLeave {
@@ -80,7 +81,7 @@ impl TheWaitForAHolderToLeave {
     /// ```ts
     /// const wait = TheWaitForAHolderToLeave.forATypedRemoval();
     /// ```
-    pub fn for_a_typed_removal() -> TheWaitForAHolderToLeave {
+    pub(crate) fn for_a_typed_removal() -> TheWaitForAHolderToLeave {
         return TheWaitForAHolderToLeave::over(
             LONGEST_SELF_RELEASED_FOREIGN_LOCK_WAIT,
             PAUSE_BETWEEN_TRIES,
@@ -106,7 +107,7 @@ impl TheWaitForAHolderToLeave {
     /// await sleep(Math.min(pause, ends - now()));
     /// return true;
     /// ```
-    pub fn another_try(
+    pub(crate) fn another_try(
         &self,
         slot: &str,
         blocked_by: &str,
@@ -131,8 +132,15 @@ impl TheWaitForAHolderToLeave {
         if now >= ends {
             return false;
         }
-        std::thread::sleep(self.pause.min(ends - now));
-        return true;
+        // What: the pause as a job of the async runtime, which this function waits for.
+        // Why:  a sleeping clock would hold the thread, and a runtime that cannot run ends the wait.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // await sleep(Math.min(pause, ends - now));
+        // ```
+        let pause: Duration = self.pause.min(ends - now);
+        return run_on_runtime(async move { tokio::time::sleep(pause).await }).is_ok();
     }
 }
 

@@ -133,7 +133,7 @@ impl LiveRemovalUnmount {
     /// ```ts
     /// const unmount = open(commonDir, clone).withTheWait(wait);
     /// ```
-    pub fn with_the_wait(
+    pub(crate) fn with_the_wait(
         mut self,
         wait: Option<TheWaitForAHolderToLeave>,
     ) -> LiveRemovalUnmount {

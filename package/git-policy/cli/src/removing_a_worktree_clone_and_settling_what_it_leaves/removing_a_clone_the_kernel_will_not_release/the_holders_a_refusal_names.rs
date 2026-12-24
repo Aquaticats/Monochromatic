@@ -39,7 +39,10 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_other_mo
 };
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::namespace_holder::NamespaceHolder;
 use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file;
-use std::collections::HashMap;
+use std::collections::{
+    HashMap,
+    HashSet,
+};
 use std::path::{
     Path,
     PathBuf,
@@ -62,6 +65,8 @@ pub(crate) struct TheHoldersARefusalNames {
     pub(crate) named: HolderScan,
     /// Namespaces whose copy follows the host's unmount and that nothing read shows using the clone.
     pub(crate) followers_not_named: usize,
+    /// How many of those have a process this command could not read.
+    pub(crate) followers_unread: usize,
 }
 
 /// What:
@@ -93,6 +98,9 @@ pub(crate) fn the_holders_a_refusal_names(
     let mut named: Vec<NamespaceHolder> = Vec::new();
     let mut followers_not_named: usize = 0;
     let listed: HashMap<String, Vec<PathBuf>> = the_processes_by_namespace(records_root);
+    let filed: HashSet<&str> = the_namespaces_filed_twice(scan);
+    let mut met: HashSet<&str> = HashSet::new();
+    let mut followers_unread: usize = 0;
     for holder in &scan.holders {
         // What: `as_deref` reads the optional owned text as optional borrowed text, so both sides of `==` match.
         // Why:  the reader's own namespace is never counted.
@@ -106,18 +114,31 @@ pub(crate) fn the_holders_a_refusal_names(
             named.push(holder.clone());
             continue;
         }
+        // The first entry of such a namespace is the scan's row and is left out:
+        // the handler's entries after it name the processes that use the clone.
+        if filed.contains(holder.namespace()) {
+            if !met.insert(holder.namespace()) {
+                named.push(holder.clone());
+            }
+            continue;
+        }
         // The task the scan read through comes first, then every process listed in the namespace now.
         // A listing that fails leaves the scan's own task.
         let mut tasks: Vec<PathBuf> = vec![holder.task.clone()];
         if let Some(processes) = listed.get(holder.namespace()) {
             tasks.extend_from_slice(processes.as_slice());
         }
-        if every_copy_of_the_holder_follows(holder, scan.source.as_str(), tasks.as_slice())
-            && !a_task_uses_the_clone(holder, tasks.as_slice(), &namespaces)
-        {
-            followers_not_named += 1;
-        } else {
+        if !every_copy_of_the_holder_follows(holder, scan.source.as_str(), tasks.as_slice()) {
             named.push(holder.clone());
+            continue;
+        }
+        match what_the_tasks_show(holder, tasks.as_slice(), &namespaces) {
+            WhatTheTasksShow::AUse => named.push(holder.clone()),
+            WhatTheTasksShow::NoUse => followers_not_named += 1,
+            WhatTheTasksShow::NoUseAmongThoseRead => {
+                followers_not_named += 1;
+                followers_unread += 1;
+            }
         }
     }
     return TheHoldersARefusalNames {
@@ -133,7 +154,41 @@ pub(crate) fn the_holders_a_refusal_names(
             ..scan.clone()
         },
         followers_not_named,
+        followers_unread,
     };
+}
+
+/// What:
+///  The namespaces the scan holds more than one entry for.
+///  The scan itself files one entry for each namespace,
+///  so a second one is a process root's handler saw standing in the clone.
+/// Why:
+///  That is evidence this command may not be able to read for itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const filed = namespacesFiledTwice(scan);
+/// ```
+fn the_namespaces_filed_twice(scan: &HolderScan) -> HashSet<&str> {
+    let mut once: HashSet<&str> = HashSet::new();
+    let mut twice: HashSet<&str> = HashSet::new();
+    for holder in &scan.holders {
+        if !once.insert(holder.namespace()) {
+            twice.insert(holder.namespace());
+        }
+    }
+    return twice;
+}
+
+/// What the reads of one namespace's tasks show about the clone.
+enum WhatTheTasksShow {
+    /// A task uses the clone.
+    AUse,
+    /// Every task was read and none uses it.
+    NoUse,
+    /// No task read uses it,
+    /// and at least one could not be read.
+    NoUseAmongThoseRead,
 }
 
 /// What:
@@ -150,7 +205,7 @@ pub(crate) fn the_holders_a_refusal_names(
 /// ```ts
 /// function theProcessesByNamespace(procRoot: string): Map<string, string[]>
 /// ```
-fn the_processes_by_namespace(records_root: &Path) -> HashMap<String, Vec<PathBuf>> {
+pub(super) fn the_processes_by_namespace(records_root: &Path) -> HashMap<String, Vec<PathBuf>> {
     let mut listed: HashMap<String, Vec<PathBuf>> = HashMap::new();
     let Ok(entries) = std::fs::read_dir(records_root) else {
         return listed;
@@ -218,35 +273,36 @@ fn every_copy_of_the_holder_follows(
 }
 
 /// What:
-///  Whether a task of the namespace is shown to use the clone:
-///  its working folder,
+///  What the namespace's tasks show:
+///  a working folder,
 ///  root,
-///  an open file or a mapped file lies under a mount point of the holder.
+///  open file or mapped file under a mount point of the holder is a use.
 /// Why:
 ///  Every task is asked,
 ///  with no bound on their number,
 ///  because a user left unasked would be counted among copies nothing uses.
+///  A task this account may not read is said apart from one that uses nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const used = tasks.some((task) => whyThisTaskHolds(task, points).kind === 'holds');
+/// const shown = whatTheTasksShow(holder, tasks, procTable);
 /// ```
-fn a_task_uses_the_clone(
+fn what_the_tasks_show(
     holder: &NamespaceHolder,
     tasks: &[PathBuf],
     namespaces: &TheLiveProcessTable<'_>,
-) -> bool {
+) -> WhatTheTasksShow {
     let mut points: Vec<PathBuf> = Vec::new();
     for mount in &holder.mounts {
         points.push(mount.mount_point.clone());
     }
+    let mut shown: WhatTheTasksShow = WhatTheTasksShow::NoUse;
     for task in tasks {
-        if matches!(
-            namespaces.why_this_task_holds(task.as_path(), points.as_slice()),
-            TaskHolds::Holds(_)
-        ) {
-            return true;
+        match namespaces.why_this_task_holds(task.as_path(), points.as_slice()) {
+            TaskHolds::Holds(_) => return WhatTheTasksShow::AUse,
+            TaskHolds::Unreadable(_) => shown = WhatTheTasksShow::NoUseAmongThoseRead,
+            TaskHolds::DoesNotHold | TaskHolds::Gone => {}
         }
     }
-    return false;
+    return shown;
 }
