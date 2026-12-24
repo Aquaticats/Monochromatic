@@ -302,6 +302,32 @@ fn start_the_units_program(
 }
 
 /// What:
+///     `fn a_listener_at(address: &Path) -> UnixListener` listens at a socket file and never waits when it is asked for a connection.
+///     A socket file that stands there already is removed first,
+///     because a closed listener leaves its file and `bind` refuses a path that exists.
+/// Why:
+///     The stand-in listens a second time after a start that failed,
+///     and both times have to be the same.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function listenerAt(address: string): Server { rmSync(address, { force: true }); return createServer().listen(address); }
+/// ```
+fn a_listener_at(address: &Path) -> UnixListener {
+    match std::fs::remove_file(address) {
+        Ok(()) => {}
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+        Err(error) => panic!("the socket file of the stand-in's last listener stays: {error}"),
+    }
+    let listener: UnixListener =
+        UnixListener::bind(address).expect("the stand-in holds the worktree's address");
+    listener
+        .set_nonblocking(true)
+        .expect("the stand-in asks its address without waiting");
+    return listener;
+}
+
+/// What:
 ///  A stand-in for the service manager,
 ///  holding one worktree's address as a socket unit does,
 ///  and starting the program the unit's `ExecStart=` names on a connection.
@@ -320,8 +346,11 @@ fn start_the_units_program(
 ///  so a connection that was queued before the service ran is accepted by the service itself;
 ///  this stand-in accepts the one connection that asks for a start,
 ///  closes it at once,
-///  and drops its listener once the program runs,
-///  so a connection that arrives in that window is reset and the client dials again.
+///  and lets go of the address before it starts the program,
+///  because the program asks who holds it and ends itself where somebody does
+///  (that failed this control under load on 2026-12-24).
+///  A connection that arrives in that window is refused and the client dials again.
+///  Where the program cannot be started the stand-in listens again.
 ///  By this code that costs a client one try and never a whole start wait,
 ///  which no kept log of a red measures;
 ///  the difference is kept because a control cannot pass a manager's descriptor to a program it starts:
@@ -343,11 +372,7 @@ fn stand_in_for_the_unit(
     stderr: std::os::fd::OwnedFd,
 ) {
     let (program, words) = the_units_program(unit, instance, state);
-    let listener: UnixListener =
-        UnixListener::bind(address).expect("the stand-in holds the worktree's address");
-    listener
-        .set_nonblocking(true)
-        .expect("the stand-in asks its address without waiting");
+    let mut listener: UnixListener = a_listener_at(address);
     let mut failures: usize = 0;
     loop {
         if stop.load(Ordering::SeqCst) {
@@ -363,6 +388,8 @@ fn stand_in_for_the_unit(
             // ```
             Ok((connection, _)) => {
                 drop(connection);
+                // The address goes before the start: a program that finds it held ends itself.
+                drop(listener);
                 match start_the_units_program(
                     &program, &words, address, home, runtime, state, &stderr,
                 ) {
@@ -379,6 +406,7 @@ fn stand_in_for_the_unit(
                             record_a_line(record, "start-limit-hit");
                             return;
                         }
+                        listener = a_listener_at(address);
                     }
                 }
             }
@@ -388,8 +416,6 @@ fn stand_in_for_the_unit(
             Err(_refused) => return,
         }
     }
-    // The program holds the address now, so the listener goes: nothing else may hold it.
-    drop(listener);
     // What: The program's group is this thread's to end, so the thread waits here until the control is over.
     // Why:  a thread that returned now would end the service it started before the commit that needs it was made.
     //

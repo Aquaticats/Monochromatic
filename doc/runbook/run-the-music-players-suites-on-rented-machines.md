@@ -49,12 +49,24 @@ Some of this line is needed because the command runs as root and without a login
   root is refused by no folder,
   so the tests with folders that may not be read would fail.
 
+On Beam the same line works with three changes:
+`--backend beam`,
+`--vcpus 14` (two such machines fit into the account's 30 processors),
+and no `sudo` and no `setpriv`,
+which a Beam container refuses.
+The tests with folders that may not be read or written then see root,
+end at once and say so.
+
 The end-to-end scenarios need the nested compositor and a graphics card and stay on this computer.
 
 ## When a machine does not come
 
-Beam refuses more processors than the account may use at once,
-and `mvm` waits for room and says so.
+Beam and Google Cloud refuse more processors than the account may use at once
+(30 on Beam and 32 on Google Cloud on 2026-12-24,
+for all sessions together),
+and `mvm` waits for room and says so in its output,
+where nobody looks while a run is taken for a slow one.
+`mvm --backend gcloud list` shows who holds them.
 Take the other backend instead of waiting.
 
 ## Measured
@@ -70,6 +82,10 @@ on machines with 16 processors:
   9 minutes the first time,
   under 4 minutes the second time,
   4.5 minutes with Clippy and the suite of `truepeak-core` added.
+- Desktop on Beam on 2026-12-24,
+  the first time,
+  with Clippy and the suite of `truepeak-core`:
+  under 6 minutes on 14 processors.
 - The price `mvm` named was 0.144 USD per hour on Beam and 0.077 USD per hour on Google Cloud.
 
 ## The Mac and the Windows laptop
