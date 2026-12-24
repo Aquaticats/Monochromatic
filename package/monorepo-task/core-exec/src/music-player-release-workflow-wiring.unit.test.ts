@@ -208,6 +208,59 @@ const MATRIX_JOBS: readonly (readonly [string, string, string])[] = [
   ['build-desktop', 'desktop_matrix', 'build_desktop',],
 ];
 
+/**
+ The step programs that take the step's name as their argument.
+ */
+const STEP_PROGRAMS = [
+  'music-player-android-job.ts',
+  'music-player-release-publish.ts',
+] as const;
+
+/**
+ The step names the workflow passes to a program.
+
+ @param program - File name of the step program
+
+ @returns One name per step of the workflow that runs the program
+
+ @example
+ ```ts
+ const names = stepsAskedOf('music-player-release-publish.ts',);
+ ```
+ */
+function stepsAskedOf(program: string,): readonly string[] {
+  const command = `run: node package/monorepo-task/core-exec/src/${program} `;
+  return LINES.flatMap(function stepNameOf(line: string,): readonly string[] {
+    const trimmed = line.trim();
+    return trimmed.startsWith(command,) ? [trimmed.slice(command.length,),] : [];
+  },);
+}
+
+/**
+ The step names a program knows, read from what it answers when it is given none.
+
+ @param program - File name of the step program
+
+ @returns The names it lists
+
+ @example
+ ```ts
+ const names = await stepsOf('music-player-release-publish.ts',);
+ ```
+ */
+async function stepsOf(program: string,): Promise<readonly string[]> {
+  await using fixture = await createReleaseStepFixture();
+  const run = await fixture.run({
+    program: join(import.meta.dirname, program,),
+    env: {},
+  },);
+  const list = run.stderr.slice(
+    run.stderr.indexOf('one of: ',) + 'one of: '.length,
+    run.stderr.lastIndexOf('.',),
+  );
+  return list.split(', ',);
+}
+
 //endregion The workflow and the plan it reads
 
 await describe({
@@ -374,6 +427,23 @@ await describe({
 
     //endregion The jobs with no matrix
 
+    //region The steps the workflow asks its programs for
+
+    describe({
+      name: 'the step programs with one subcommand per step',
+      children: STEP_PROGRAMS.map(function wired(program: string,) {
+        return it({
+          name: `${program} has every step the workflow names, and the workflow runs every step it has`,
+          // A step of main only, such as the cache trim, never runs on a branch: a misspelt name would first fail there.
+          fn: async function stepsMatch() {
+            expect(stepsAskedOf(program,).toSorted(),).toEqual((await stepsOf(program,)).toSorted(),);
+          },
+        },);
+      },),
+    },),
+
+    //endregion The steps the workflow asks its programs for
+
     //region The two jobs that decide whether a release happens
 
     describe({
@@ -419,9 +489,11 @@ await describe({
             const create = lines.indexOf('Create the GitHub pre-release',);
             expect(check,).toBeGreaterThan(-1,);
             expect(create,).toBeGreaterThan(-1,);
-            const verify = lines.indexOf('sha256sum -- music-player-* | cmp -- - SHA256SUMS',);
+            const verify = lines.indexOf('music-player-release-publish.ts verify-checksums',);
+            const notes = lines.indexOf('music-player-release-publish.ts write-notes',);
             expect(check,).toBeLessThan(verify,);
-            expect(verify,).toBeLessThan(create,);
+            expect(verify,).toBeLessThan(notes,);
+            expect(notes,).toBeLessThan(create,);
             expect(lines,).toContain('needs.checksums.result == \'success\'',);
           },
         },),
@@ -454,14 +526,6 @@ await describe({
                 return job.id;
               },);
             expect(jobsThatRunAProgramUncheckedOut,).toEqual([],);
-          },
-        },),
-        it({
-          name: 'reads the Alpine release from whichever musl archives this run built, so a subset run prints notes',
-          fn: async function alpineLoopTolerant() {
-            const release = jobOf('release',).lines.join('\n',);
-            expect(release,).toContain(`if [ ! -f "assets/\${stage}.tar.gz" ]; then`,);
-            expect(release,).toContain('musl_archives=0',);
           },
         },),
       ],
