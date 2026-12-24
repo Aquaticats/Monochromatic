@@ -610,11 +610,11 @@ fn a_push_the_auto_push_landed_while_it_waited_ends_with_success() {
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped());
-    let held: std::process::Child =
+    let typed: std::process::Child =
         spawn_owned(&mut held_command).expect("the wrapped push starts");
     let held_group: libc::pid_t =
-        libc::pid_t::try_from(held.id()).expect("a pid fits the pid type");
-    let held: std::process::Child = wait_for_the_hook(started.as_path(), held, &held_command);
+        libc::pid_t::try_from(typed.id()).expect("a pid fits the pid type");
+    let held: std::process::Child = wait_for_the_hook(started.as_path(), typed, &held_command);
     // The auto-push of the same commit lands it, so the origin no longer stands where the held push found it.
     git(
         &fixture,
