@@ -1749,6 +1749,30 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### Why the saved track sometimes shows only when the walk ends, 2026-12-24
+
+- **Asked:**
+  the order of events behind a rare failure of one test,
+  shown by planted delays,
+  and mended.
+- **Time:**
+  31 minutes,
+  ended by itself.
+- **Done:**
+  about twenty delays planted one at a time,
+  two rare failures of other tests explained and mended.
+- **Report against diff:**
+  every claim that was checked held;
+  it said plainly that the cause was not found.
+- **Found by the session:**
+  nothing to send back;
+  slower writes,
+  tried afterwards by the session,
+  did not lead there either.
+- **Rounds:**
+  one,
+  without the cause.
+
 ### The desktop suite on Windows after the merges, 2026-12-24
 
 - **Asked:**
@@ -2727,3 +2751,24 @@ What a review at a gate finds later is added to the run it belongs to.
   and that route has its own line.
 - **Rounds:**
   one.
+
+### What the second review found in the named holders, 2026-12-24
+
+- **Asked:**
+  one finding:
+  a process that root saw using a worktree was counted as nobody,
+  and the report said that nobody held it.
+- **Time:**
+  63 minutes.
+- **Done:**
+  all of it,
+  with seven scenes on a real pool in a guest.
+- **Report against diff:**
+  every claim that was checked held.
+  It corrected one step of the review from the code,
+  and said which of its checks was never seen red.
+- **Found by the session:**
+  nothing.
+- **Rounds:**
+  one,
+  by the writer of the change under review.
