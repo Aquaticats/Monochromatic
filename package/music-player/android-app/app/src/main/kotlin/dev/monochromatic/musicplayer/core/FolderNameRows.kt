@@ -72,6 +72,35 @@ internal fun lineStarts(count: Int, widthAt: (Int) -> Int, availablePx: Int, spa
     return starts.copyOf(lines)
 }
 
+// What:     `fun cellsOfFirstView(...)` returns the cells with their name lists cut down to the names of a first view.
+// Why:      A large library takes long to lay out, and the first view needs only the names from the opened letter on.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function cellsOfFirstView(cells: RailCell[], from: number, most: number): RailCell[];
+// ```
+/**
+ * Returns [cells] holding at most [most] names between them: those of the cell at [from] and after it come first,
+ * then those of the cells before it, nearest first, so that a view at the end of the list is filled too.
+ *
+ * @param cells letter cells in list order
+ * @param from position of the cell the view opens at
+ * @param most number of names to keep
+ */
+internal fun cellsOfFirstView(cells: List<RailCell>, from: Int, most: Int): List<RailCell> {
+    /** Names kept of each cell. */
+    val kept = IntArray(cells.size)
+    /** Names still to hand out. */
+    var left: Int = most
+    // `(from until size) + (from - 1 downTo 0)` is TS's two loops in one: forward from `from`, then backward.
+    for (at in (from until cells.size) + (from - 1 downTo 0)) {
+        kept[at] = minOf(left, cells[at].names.size)
+        left -= kept[at]
+    }
+    // `subList` is a view of the names, which copies nothing.
+    return cells.mapIndexed { at, cell -> cell.copy(names = cell.names.subList(0, kept[at])) }
+}
+
 // What:     `class FolderNameRows` is the names list as rows: one row for each letter's heading, then one for each line of names.
 // Why:      A lazy list composes only the rows in view, so a letter of a thousand names costs what a screen shows.
 //
@@ -89,6 +118,8 @@ internal class FolderNameRows(
     val cells: List<RailCell>,
     /** For each cell, the index in its names of the first name on each line. */
     lineStartsOfCell: List<IntArray>,
+    /** Whether these rows hold only the names of a first view, shown while all are laid out. */
+    val standsIn: Boolean = false,
 ) {
     /** Row of each cell's heading. */
     private val headingRows = IntArray(cells.size)

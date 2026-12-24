@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.dp
+import dev.monochromatic.musicplayer.NAMES_LAID_OUT_AT_ONCE
 import dev.monochromatic.musicplayer.core.RailSection
 import dev.monochromatic.musicplayer.core.railFor
 import dev.monochromatic.musicplayer.folderPickerPane
@@ -17,6 +18,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLog
 
 /** Width of the pane each case renders, a phone's width. */
 private const val PANE_WIDTH_DP: Int = 360
@@ -38,6 +40,10 @@ private const val LAYOUT_WAIT_MS: Long = 120_000
 
 /** Small, middling and million-track library sizes, in folders. */
 private val FOLDER_COUNTS: List<Int> = listOf(100, 1_000, 100_000)
+
+/** Whether the layout off the main thread has said it is done; Robolectric empties its log between cases. */
+internal fun wholeRowsLaidOut(): Boolean =
+    ShadowLog.getLogsForTag("MusicPlayerFolderPane").any { line -> line.msg.startsWith("folder names laid out") }
 
 /** Renders the folder picker over invented libraries and counts the names it composes. */
 @RunWith(RobolectricTestRunner::class)
@@ -68,7 +74,9 @@ class FolderPickerComposesWhatIsSeenWiringTest {
         }
         val matcher = hasText("folder", substring = true)
         composeTestRule.waitUntil(timeoutMillis = LAYOUT_WAIT_MS) {
-            composeTestRule.onAllNodes(matcher, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+            // Up to 256 names are whole at once; more are whole only when laid out off the main thread.
+            (names.size <= NAMES_LAID_OUT_AT_ONCE || wholeRowsLaidOut()) &&
+                composeTestRule.onAllNodes(matcher, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         }
         composeTestRule.waitForIdle()
         val openedMs: Long = (System.nanoTime() - began) / 1_000_000

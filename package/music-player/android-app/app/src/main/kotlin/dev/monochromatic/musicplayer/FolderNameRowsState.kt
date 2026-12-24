@@ -35,6 +35,7 @@ import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.unit.Density
 import dev.monochromatic.musicplayer.core.FolderNameRows
 import dev.monochromatic.musicplayer.core.RailCell
+import dev.monochromatic.musicplayer.core.cellsOfFirstView
 import dev.monochromatic.musicplayer.core.lineStarts
 import kotlin.math.ceil
 import kotlinx.coroutines.Dispatchers
@@ -98,6 +99,7 @@ private fun layOutNames(
     key: NameRowsKey,
     density: Density,
     fontResolver: FontFamily.Resolver,
+    standsIn: Boolean = false,
     checkpoint: () -> Unit,
 ): FolderNameRows {
     /** Names measured so far. */
@@ -130,7 +132,7 @@ private fun layOutNames(
             spacingPx = key.spacingPx,
         )
     }
-    return FolderNameRows(cells = key.cells, lineStartsOfCell = starts)
+    return FolderNameRows(cells = key.cells, lineStartsOfCell = starts, standsIn = standsIn)
 }
 
 // What:     `@Composable` marks a function that may keep state between redraws, like a React hook.
@@ -138,19 +140,21 @@ private fun layOutNames(
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function useFolderNameRows(cells, availablePx): FolderNameRows | null;
+// function useFolderNameRows(cells, availablePx, openingKey): FolderNameRows;
 // ```
 /**
- * Returns the rows of the names list, or null while a large library is laid out for the first time.
+ * Returns the rows of the names list.
  *
  * Up to [NAMES_LAID_OUT_AT_ONCE] names are laid out at once. More are laid out off the main thread, and the rows
- * shown before stay until the new ones are ready (D156).
+ * shown before stay until the new ones are ready (D156). Where none were shown before, rows that stand in are
+ * returned: they hold that many names from the cell with [openingKey] on.
  *
  * @param cells letter cells in list order
  * @param availablePx width of one line of names in pixels
+ * @param openingKey key of the cell the list opens at, or null for its start
  */
 @Composable
-internal fun rememberFolderNameRows(cells: List<RailCell>, availablePx: Int): FolderNameRows? {
+internal fun rememberFolderNameRows(cells: List<RailCell>, availablePx: Int, openingKey: String?): FolderNameRows {
     /** Density and text size of this window. */
     val density: Density = LocalDensity.current
     /** Finds the font files, as the drawn text does. */
@@ -212,5 +216,15 @@ internal fun rememberFolderNameRows(cells: List<RailCell>, availablePx: Int): Fo
             lastLaidOut = built
         }
     }
-    return (atOnce ?: shown)?.rows
+    return (atOnce ?: shown)?.rows ?: remember(key, openingKey) {
+        /** Position of the cell the view opens at. */
+        val from: Int = cells.indexOfFirst { cell -> cell.key == openingKey }.coerceAtLeast(0)
+        layOutNames(
+            key.copy(cells = cellsOfFirstView(cells = cells, from = from, most = NAMES_LAID_OUT_AT_ONCE)),
+            density,
+            fontResolver,
+            standsIn = true,
+            checkpoint = { },
+        )
+    }
 }

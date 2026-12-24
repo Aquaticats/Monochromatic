@@ -4,6 +4,7 @@ package dev.monochromatic.musicplayer
 import dev.monochromatic.musicplayer.core.FolderNameRows
 import dev.monochromatic.musicplayer.core.FolderNamesPlace
 import dev.monochromatic.musicplayer.core.RailCell
+import dev.monochromatic.musicplayer.core.cellsOfFirstView
 import dev.monochromatic.musicplayer.core.lineStarts
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
@@ -63,6 +64,16 @@ class FolderNameRowsTest {
         assertEquals(0, rows.rowOf(place.copy(name = "gone")))
         assertNull(rows.rowOf(place.copy(cellKey = "latinZ")))
         assertNull(rows.placeAt(row = rows.size, offsetPx = 0))
+    }
+
+    /** The names of a first view come from the opened letter on, then from the letters before, nearest first. */
+    @Test
+    fun aFirstViewTakesTheOpenedLetterFirst() {
+        fun kept(from: Int, most: Int): List<Int> =
+            cellsOfFirstView(cells = rows.cells, from = from, most = most).map { cell -> cell.names.size }
+        assertEquals(listOf(3, 0), kept(from = 0, most = 3))
+        assertEquals(listOf(2, 1), kept(from = 1, most = 3))
+        assertEquals(listOf(5, 1), kept(from = 1, most = 10))
     }
 
     /** A rail tap made before there are rows is where the list stands once they come. */

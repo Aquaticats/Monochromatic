@@ -40,6 +40,7 @@ import dev.monochromatic.musicplayer.core.railFor
 import dev.monochromatic.musicplayer.folderPickerPane
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -84,6 +85,17 @@ class FolderPickerRowsBehaviourWiringTest {
     /** Input-mode manager of the rendered pane. */
     private lateinit var inputModes: InputModeManager
 
+    /**
+     * Forgets the rows kept from the case before, which had the same library: each case then lays its own out off
+     * the main thread, and [wholeRowsLaidOut] can tell when it has.
+     */
+    @Before
+    fun forgetKeptRows() {
+        val kept = Class.forName("dev.monochromatic.musicplayer.FolderNameRowsStateKt").getDeclaredField("lastLaidOut")
+        kept.isAccessible = true
+        kept.set(null, null)
+    }
+
     /** The pane under test, with the host's key state around it when [keys] is set. */
     @androidx.compose.runtime.Composable
     private fun pane(band: TabletopBand? = null, keys: Boolean = false) {
@@ -112,10 +124,10 @@ class FolderPickerRowsBehaviourWiringTest {
         zone = HostKeyZone.NAMES,
     )
 
-    /** Waits until the name is composed, which for a first showing is once the rows are laid out. */
+    /** Waits until all the library's rows are laid out, not only those of a first view, and the name is composed. */
     private fun awaitName(name: String) {
         composeTestRule.waitUntil(ROWS_WAIT_MS) {
-            composeTestRule.onAllNodes(hasText(name), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+            wholeRowsLaidOut() && composeTestRule.onAllNodes(hasText(name), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         }
         composeTestRule.waitForIdle()
     }

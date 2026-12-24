@@ -373,16 +373,28 @@ internal fun folderNameList(
         val availablePx: Int = with(LocalDensity.current) {
             (constraints.maxWidth - NAMES_START.roundToPx() - endInset.roundToPx()).coerceAtLeast(1)
         }
-        /** Rows to show, or null while a large library is laid out for the first time. */
-        val rows: FolderNameRows? = rememberFolderNameRows(cells = cells, availablePx = availablePx)
-        if (rows != null) {
+        /** Key of the cell at the top of the view when the list is first shown. */
+        val openingKey: String? = scroll.place()?.cellKey ?: currentCellKey
+        /** Rows to show: while a large library is first laid out, those of the first view alone. */
+        val rows: FolderNameRows =
+            rememberFolderNameRows(cells = cells, availablePx = availablePx, openingKey = openingKey)
+        // Rows that stand in leave the kept place alone, for the whole rows to go to.
+        if (!rows.standsIn) {
             scroll.show(
                 next = rows,
                 opening = currentCellKey?.let { key -> FolderNamesPlace(cellKey = key, name = null, offsetPx = 0) },
             )
         }
-        /** Scroll state of the list. */
-        val listState: LazyListState = scroll.listState
+        /** Scroll state of the list; rows that stand in have their own, which opens at the same letter. */
+        val listState: LazyListState = if (rows.standsIn) {
+            remember(rows) {
+                /** Position of the opening letter, or the first. */
+                val cell: Int = rows.cells.indexOfFirst { listed -> listed.key == openingKey }.coerceAtLeast(0)
+                LazyListState(firstVisibleItemIndex = rows.headingRowOf(cell))
+            }
+        } else {
+            scroll.listState
+        }
         /** Space in pixels above a heading's text, which the heading keeps as padding. */
         val headingInsetPx: Int = with(LocalDensity.current) { HEADING_TOP.roundToPx() }
         /** Space in pixels under a cell's last line of names. */
@@ -397,7 +409,7 @@ internal fun folderNameList(
         /** The strip the list opens, from the text of every row it laid out, recomputed only when it changes. */
         val gridHop: TabletopRowHop by remember(listState, rows, tabletopBand, gridBounds, headingInsetPx, namesInsetPx) {
             derivedStateOf {
-                if (tabletopBand == null || rows == null) {
+                if (tabletopBand == null) {
                     TabletopRowHop.ABSENT
                 } else {
                     tabletopRowHopFor(
@@ -421,11 +433,11 @@ internal fun folderNameList(
             }
         }
         // The line of the ringed name must be on screen for the ring to be seen.
-        LaunchedEffect(ringName, rows != null) {
+        LaunchedEffect(ringName, rows.standsIn) {
             /** Name the ring is on. */
             val ringed: String = ringName ?: return@LaunchedEffect
-            /** Rows shown now. */
-            val shown: FolderNameRows = rows ?: return@LaunchedEffect
+            /** Rows shown now; those that stand in may lack the name, and are soon gone. */
+            val shown: FolderNameRows = rows.takeUnless { it.standsIn } ?: return@LaunchedEffect
             /** Cell that lists the name. */
             val cell: Int = shown.cells.indexOfFirst { listed -> ringed in listed.names }
             if (cell < 0) {
@@ -468,9 +480,6 @@ internal fun folderNameList(
                 // One list of all the names, though only those in view exist (D156).
                 .semantics { collectionInfo = CollectionInfo(rowCount = names.size, columnCount = 1) },
         ) {
-            if (rows == null) {
-                return@LazyColumn
-            }
             items(
                 count = rows.size,
                 key = { row -> "${rows.cells[rows.cellOf(row)].key} ${rows.fromOf(row)}" },
