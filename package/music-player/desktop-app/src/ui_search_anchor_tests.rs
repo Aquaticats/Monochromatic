@@ -80,6 +80,7 @@ fn results_are_keyed_by_position_or_name() {
         name: "Song".to_string(),
         parent_context: None,
         index_in_library: Some(7),
+        name_in_library: String::new(),
         folder_name: "S".to_string(),
         tier: 0,
         name_highlights: Vec::new(),
@@ -88,6 +89,7 @@ fn results_are_keyed_by_position_or_name() {
     let folder = SearchResult {
         kind: SearchResultKind::Folder,
         index_in_library: None,
+        name_in_library: String::new(),
         name: "Abba".to_string(),
         ..track.clone()
     };

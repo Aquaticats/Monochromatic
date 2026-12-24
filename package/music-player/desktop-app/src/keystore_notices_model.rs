@@ -52,6 +52,9 @@ use truepeak_core::{
 /// import { KeystoreAnswer } from "truepeak-core";
 /// ```
 use truepeak_core::KeystoreAnswer as Answer;
+/// Import the result of the system's unlock prompt,
+/// which the failure wording reads.
+use music_player::peakcache::keystore::KeystorePromptResult;
 /// Import the screen state whose selected page's rows are classified.
 /// What:
 ///     `ScreenState` holds the paths,
@@ -91,6 +94,9 @@ pub(crate) struct AppKeystoreNotices {
     store_open: bool,
     /// The screen-row state last reported to the decider.
     rows: KeystoreScreenRows,
+    /// Whether the open folder's levels go through the private cache,
+    /// which is what a keyring is for.
+    levels_need_keyring: bool,
 }
 
 /// Methods of `AppKeystoreNotices`.
@@ -114,6 +120,8 @@ impl AppKeystoreNotices {
             decision: KeystoreNoticeDecision::default(),
             store_open: false,
             rows: KeystoreScreenRows::Measured,
+            // Until the controller says otherwise, a locked keyring holds the levels back.
+            levels_need_keyring: true,
         };
     }
 
@@ -137,9 +145,9 @@ impl AppKeystoreNotices {
         now: std::time::Duration,
     ) -> KeystoreNoticeDecision {
         self.remember_store_open(event);
-        let decision = self.decider.observe(event, now);
-        self.decision = decision;
-        return decision;
+        self.decision = self.decider.observe(event, now);
+        // `may_ask_unlock` needs waiting rows, which a folder that needs no keyring never reports.
+        return self.decision();
     }
 
     /// What:
@@ -158,9 +166,8 @@ impl AppKeystoreNotices {
         &mut self,
         now: std::time::Duration,
     ) -> KeystoreNoticeDecision {
-        let decision = self.decider.decide(now);
-        self.decision = decision;
-        return decision;
+        self.decision = self.decider.decide(now);
+        return self.decision();
     }
 
     /// What:
@@ -168,7 +175,30 @@ impl AppKeystoreNotices {
     /// Why:
     ///     the projection reads the current notice flags on every redraw without advancing the latches.
     pub(crate) fn decision(&self) -> KeystoreNoticeDecision {
-        return self.decision;
+        let mut decision = self.decision;
+        // The decider keeps a shown waiting notice until another folder opens;
+        // a folder that stops needing the keyring while it is open takes it down here.
+        decision.waiting_for_keyring &= self.levels_need_keyring;
+        return decision;
+    }
+
+    /// What:
+    ///     `levels_need_keyring` tells whether the open folder's levels go through the private cache.
+    /// Why:
+    ///     a folder that holds its levels itself waits for no keyring and measures nothing again for one.
+    pub(crate) fn levels_need_keyring(&self) -> bool {
+        return self.levels_need_keyring;
+    }
+
+    /// What:
+    ///     `set_levels_need_keyring` records what the controller said about the open folder.
+    /// Why:
+    ///     the row classification and both keyring notices read it.
+    pub(crate) fn set_levels_need_keyring(
+        &mut self,
+        needed: bool,
+    ) {
+        self.levels_need_keyring = needed;
     }
 
     /// What:
@@ -307,6 +337,35 @@ pub(crate) fn keystore_word() -> &'static str {
     {
         return "keystore";
     }
+}
+
+/// What:
+/// `unlock_failure_text` words an unlock that did not open the keyring,
+/// or `None` when it did.
+///     `Option<String>` is a text or nothing.
+/// Why:
+/// a lost secret is no failure of the unlock:
+/// the keyring opened and the measuring starts again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const unlockFailureText = (outcome: KeystorePromptResult): string | undefined => ...;
+/// ```
+pub(crate) fn unlock_failure_text(outcome: KeystorePromptResult) -> Option<String> {
+    let word = keystore_word();
+    // `match` picks by the kind of outcome.
+    return match outcome {
+        // `Some` is the present case; `|` means either pattern.
+        KeystorePromptResult::Dismissed
+        | KeystorePromptResult::Answered(Answer::NeedsYou) => {
+            Some(format!("Your {word} is still locked"))
+        }
+        KeystorePromptResult::Answered(Answer::Unreachable) => {
+            Some(format!("Your {word} isn't answering"))
+        }
+        // `None` is the absent case.
+        KeystorePromptResult::Answered(Answer::Opened(_) | Answer::Lost) => None,
+    };
 }
 
 /// What:

@@ -547,6 +547,18 @@ changes the tag.
 task-playwright-image
 ```
 
+### playwright-image.yml start check
+
+`.github/workflows/playwright-image.yml` starts the image it built before it pushes it
+(`src/playwright-image-start-check.ts`,
+and `src/playwright-image-start-check-inside-the-image.ts` inside the container):
+the pinned bun and `npx` answer,
+and Chromium,
+Firefox and WebKit each open a page and read it.
+What it needs,
+what a failure means and how to run it on a local image:
+`doc/runbook/publish-playwright-image.md`.
+
 ### task-chromapm
 
 The root `chromapm:*` tasks use the Node entry in `src/chromapm.ts`.

@@ -1,0 +1,474 @@
+# The secret store without sops reads and changes one secret at a time
+
+## Status
+
+Under discussion since 2026-12-24.
+The owner chose that day to write our own tool in Rust,
+with one file per secret.
+The rest is still being worked out,
+and no code,
+dependency or store has changed.
+The accepted design is still
+[`doc/decision/env-local-json-store-loading.md`](../decision/env-local-json-store-loading.md).
+The research and the leanings on this page are **Written by Claude**.
+
+## What the owner asked for
+
+- Remove sops,
+  because `sops --version` contacts the network by default.
+- Read one secret without retrieving all of them.
+- Remove or update one secret without seeing the others,
+  and without the old value of that secret being shown.
+- Whatever replaces sops meets all of these.
+- Look deeper into whether an existing tool does this,
+  because the owner doubts the claim that one has to be written.
+- Reading or changing one secret leaves the others encrypted
+  ("Others stay encrypted",
+  the owner's pick of 2026-12-24).
+  This rules out sops,
+  which decrypts every entry on each read.
+- DeepSeek searches for existing tools,
+  and its findings are not rechecked.
+  Meanwhile a design of our own is drafted.
+- If we write our own,
+  its language brings no unavoidable delay of 20 ms or more,
+  and it is not Go.
+- Moving to a new key is fine.
+- fnox's weak spots
+  (a swapped entry goes unnoticed,
+  its size,
+  settings merged from parent folders)
+  "kinda bother" the owner.
+- The tool can say which secrets are always or never put into the shell,
+  and in which folders,
+  and fills and clears them on `cd`,
+  "and more".
+  The reason is what Mise did from `~/.bashrc`:
+  it put every secret,
+  decrypted,
+  into every shell.
+- "Personal rule file allows every rule;
+  rule file co-located with a secrets file in a project allows only rules applying to the secrets in the secrets file.
+  Co-locate here means the rule file and the secrets file are siblings."
+- An agent started from a shell that holds secrets gets them:
+  "Let agents have them;
+  this is sometimes considered misconfiguration and sometimes considered delibrately convenient."
+- "Write our own in Rust",
+  over adopting dotsecenv or fnox.
+- "One file per secret",
+  over one file holding all of them.
+- "Work right away,
+  and a project's rules can only DICTATE the secrets beside them
+  AND cannot set its own env vars not named like the secrets."
+- Rules files are arranged by what gets the secrets,
+  and a project's file names no folder,
+  because it covers its own.
+  The personal file may name folders.
+- There is no "never" setting:
+  the owner called it dead on arrival,
+  since a secret that is not listed goes nowhere.
+- A program with a rule gets its secrets when typed as usual.
+- Present secrets are split between the personal store and the project by where they are used.
+- The command is `secret`.
+- "Only our program" can read the key file.
+- No time limit on loaded secrets,
+  and no log of which program read what.
+  Hiding secret values in a started program's output stays.
+
+The first round of questions,
+answered 2026-12-24,
+also asked about readable secret names,
+other tools that contact the network,
+and silencing the check meanwhile.
+The owner answered "N/A" to those three,
+so they are undecided and nothing follows from them.
+
+## What sops does today
+
+Measured on 2026-12-24 with sops 3.13.3,
+a throwaway key and a throwaway store,
+inside `unshare --net`,
+with `strace --trace=connect` counting connection attempts.
+
+- `sops --version` tried `github.com` and then `api.github.com`.
+  `SOPS_DISABLE_VERSION_CHECK=true` or `--disable-version-check` stops it.
+  Its own warning says a future version will stop checking by default.
+- `sops --decrypt` and `sops set` opened no connection,
+  and neither did `age --version`.
+- `sops decrypt --extract '["A"]'` printed only that value.
+- `sops set --value-stdin` replaced one value and printed nothing.
+- `sops unset` removed one value and printed nothing.
+- With another entry damaged,
+  `--extract` failed,
+  so sops decrypts every entry to return one.
+
+The all-at-once experience therefore comes from `env-local-json`:
+its command line offers `edit`,
+`exec` and `migrate-age-identity`,
+and `edit` opens the whole decrypted store
+(`package/env-local-json/core/src/cli-arguments.ts`).
+
+Two places in the repository still ask for the version without switching the check off:
+the `sops` `system_binary` in the root `BUILD`,
+and the terminal recorder
+(`package/terminal-recording/recorder/Containerfile`,
+`package/terminal-recording/recorder/src/container-package-and-module-checks.ts`).
+
+## Tools read so far
+
+These came from memory and repository records,
+not from a full search.
+sops,
+age and fnox were run on 2026-12-24;
+the others were read in source that day.
+The search's own page will be
+`doc/audit/existing-tools-that-store-secrets-one-at-a-time-search-2026-12-24.md`.
+
+### fnox 1.54.0
+
+- Encrypts each value separately with age,
+  in `fnox.toml`,
+  with the names readable.
+- `fnox get NAME`,
+  `fnox set NAME` (hidden prompt or stdin) and `fnox remove NAME` exist.
+- Its age provider decrypts the requested value,
+  plus any secret that one refers to.
+- Run in a `bwrap` box without network,
+  `fnox` `version`,
+  `--version`,
+  `get`,
+  `set`,
+  `list` and `remove` made no internet connection attempt,
+  while `sops --version` made some in the same box.
+- `fnox get` took 5.1 ms in the middle of 40 starts,
+  where `true` took 1.1 ms in the same box.
+- With another entry damaged,
+  it still read the healthy one.
+- With two entries' ciphertext swapped,
+  it returned the wrong secret with no message.
+- Its shell hook was run in Bash and fish on 2026-12-24:
+  it set the secrets on entering a folder and cleared them on leaving.
+  By default it sets every secret,
+  which is what Mise did.
+  With `env = "exec"` at the top of `fnox.toml`,
+  only secrets marked `env = true` reached the shell,
+  and one marked `env = false` reached neither the shell nor `fnox exec`.
+- A subfolder cannot change only that setting:
+  a `fnox.toml` there holding just `env = true` for a secret replaced the whole entry,
+  and the secret was no longer found.
+  The encrypted value has to be copied into each folder.
+- `fnox exec --only NAME` limits what one command gets.
+- Its guide tells the reader to review the settings of an unfamiliar checkout before using the shell hook.
+  No approval step was found in its guides.
+- Its guide says `fnox set` stores plain text when no provider is configured;
+  this version refused instead.
+- It merges the configuration of parent folders,
+  so a store depends on where the command is run.
+- It is large:
+  it also carries cloud providers,
+  a proxy,
+  a daemon that is off by default,
+  and an MCP server.
+- [`doc/philosophy/secrets.md`](../philosophy/secrets.md) turned it down over its mise integration.
+  mise has left this repository,
+  so that reason no longer holds.
+
+### passage
+
+- A Bash script over the age program,
+  with one encrypted file per secret.
+- `show`,
+  `insert` and `rm` act on one secret.
+- Its source calls no network program.
+- Its last commit is from 2024-08-30.
+
+### gopass
+
+- Handles secrets one at a time,
+  with an age backend its docs call experimental.
+- `gopass version` checks for updates by default (`updater.check`),
+  the behavior sops is being removed for.
+
+### dotenvx
+
+- `dotenvx get NAME` and `dotenvx set NAME` act on one value.
+- Sends anonymous telemetry unless switched off,
+  so it fails the same requirement.
+
+### age-encryption, the age library for JavaScript
+
+- Encrypts and decrypts inside our own reader,
+  with no program to start.
+- Used on the whole store,
+  it does not give access to one secret at a time.
+  The first round recommended that,
+  and the recommendation is withdrawn.
+- One encrypted value per secret would work,
+  with a file format and commands of our own.
+
+### What the search found
+
+[The search page](../audit/existing-tools-that-store-secrets-one-at-a-time-search-2026-12-24.md)
+lists the tools that store secrets one at a time.
+Claude read these two in source and documentation on 2026-12-24
+for what the owner asked after the search began.
+Neither was run.
+
+- **ks** keeps one post-quantum age file per secret and refuses a swapped one,
+  which is close to the storage drafted on this page.
+  It has no shell hook and no rules.
+  On Linux it opens only with a passphrase typed by a person,
+  or with a session that expires,
+  so programs started without a person could not read secrets.
+- **dotsecenv** has a shell plugin for Bash,
+  Zsh and fish that loads on `cd`,
+  clears on leaving,
+  puts previous values back,
+  and asks before trusting a folder's file.
+  An approved file can name any secret in the vaults,
+  not only those beside it.
+  No rule for a program and no "never" rule was found.
+  It needs GnuPG,
+  does not support Windows,
+  and keeps old and removed values,
+  still encrypted,
+  until its vault is compacted.
+
+No tool found meets the whole list.
+
+## A design of our own, in draft
+
+**Written by Claude**,
+to compare with what the search finds.
+Nothing in it is accepted.
+
+### Storage
+
+One file per secret,
+`.secrets.local.d/<NAME>.age` in a project,
+with the project's `rules.jsonc` in the same folder.
+The `*.local.*` line of `.gitignore` already covers it,
+and the tool also writes a `.gitignore` inside the folder for other repositories.
+The personal secrets and rules are kept the same way in the owner's own settings folder.
+Each secret's file is a standard age file,
+so the `age` program opens it without our code.
+Inside is the secret's name,
+its value,
+and a proof that needs the private key to make.
+
+- Reading or changing one secret opens one file,
+  so the others stay encrypted.
+- A change is written to a new file that then takes the old one's name,
+  so two commands changing different secrets never touch the same file and need no lock.
+- The name inside is compared with the file's name,
+  so a swapped or renamed file is refused instead of returning the wrong secret.
+- The proof is checked before a secret is used.
+  A project's rules work without approval,
+  so without the proof a downloaded project could bring a "secret" named `LD_PRELOAD`,
+  encrypted for the owner's public key,
+  and run its own code from the owner's next command.
+  The proof uses an existing library,
+  not cryptography of our own.
+- A deleted file,
+  or one put back from an older copy,
+  is not noticed.
+- Names are readable without the key,
+  as they are today.
+
+### Commands
+
+- `env-local-json list` prints names only.
+- `env-local-json get NAME` prints one value.
+- `env-local-json set NAME` takes the value from a hidden prompt or standard input,
+  and never opens the old value.
+- `env-local-json remove NAME` deletes one.
+- `env-local-json exec --keys A,B -- program` stays as it is.
+- `edit` goes,
+  because it exists to show everything at once.
+
+### Language
+
+Rust,
+with the `age` crate.
+Node.js is out by the owner's limit:
+an empty program already takes longer than that.
+Times are the middle and slowest of 38 starts,
+taken in turns with the other programs on 2026-12-24
+on this machine under load (load average about 73 on 30 threads),
+as two runs:
+
+- `true`,
+  which only starts and exits:
+  1.5 and 2.0 ms,
+  slowest 5.4 ms.
+- Rust,
+  reading one secret with a post-quantum key:
+  1.9 and 2.3 ms,
+  slowest 6.6 ms.
+- The `age` program,
+  reading one secret with the present kind of key:
+  4.0 and 5.0 ms.
+- Node.js,
+  empty program:
+  28.1 and 34.1 ms.
+- Node.js,
+  the throwaway version reading one secret:
+  125.0 and 148.6 ms.
+
+The Rust program made no connection attempt while reading.
+The finished program needs a test of its own that times a read against `true`,
+so the limit stays met.
+
+### Which programs and folders get a secret
+
+A secret goes nowhere by itself unless a rule names it.
+A rule names secrets,
+and either folders,
+where the shell gets them,
+or programs,
+which get them when started.
+
+- The personal rules file can hold any rule about any secret.
+- A rules file beside a project's secrets can only name the secrets beside it.
+  A rule there naming any other secret is an error,
+  not ignored.
+  The variable always has the secret's own name;
+  only a personal rule can give it another.
+- Programs started from a shell get what the shell holds,
+  agents included.
+
+- A rules file covers the folders inside its own too.
+- A hook for Bash and fish runs the program when the folder changes.
+  It sets what the new folder allows,
+  clears what it does not,
+  and puts back any value a variable had before.
+- It prints the names it set and cleared,
+  never the values.
+- When a shell starts,
+  a stored secret inherited from the program that started it is cleared too,
+  unless a rule allows it there.
+
+A project's `rules.jsonc`:
+
+```jsonc
+// ~/Monochromatic/.secrets.local.d/rules.jsonc
+{
+  // loaded in the shell anywhere inside this project
+  "shell": ["IPINFO_TOKEN"],
+  // given to tofu when it is started inside this project
+  "programs": { "tofu": ["HCLOUD_TOKEN"] }
+}
+```
+
+The personal one:
+
+```jsonc
+// ~/.config/secret/rules.jsonc
+{
+  "shell": ["EDITOR_LICENSE"],
+  "programs": { "gh": ["GH_TOKEN"] },
+  // a personal secret for one folder only
+  "folders": { "~/work/client": { "shell": ["CLIENT_TOKEN"] } }
+}
+```
+
+What this cannot do:
+a program already running keeps the secrets it was started with,
+and another program running as the same person can read them from it.
+
+### Who can read the key
+
+The key belongs to a system group of its own,
+and only the installed `secret` program runs with that group.
+Tested on 2026-12-24 in a container:
+the installed program read a secret,
+while `cat`,
+another program with the same code,
+and a copy of the installed program were refused.
+A program that ran the installed one still got the secret.
+
+- Installing,
+  and updating the part that holds this right,
+  needs the administrator password,
+  so that part is kept small and separate.
+- CI and containers use an ordinary key file.
+- macOS and Windows are not tested.
+
+### Who may ask for a secret, in other tools
+
+Read on 2026-12-24.
+
+- [GNOME Keyring](https://wiki.gnome.org/Projects/GnomeKeyring/SecurityPhilosophy)
+  answers every program of the same person,
+  and calls hiding secrets between them "security theater"
+  as long as the desktop cannot tell programs apart.
+- [KDE Wallet](https://docs.kde.org/stable_kf6/en/kwalletmanager/kwalletmanager/introduction.html)
+  says an open wallet "can be read by any user process",
+  and has an [option to prompt](https://docs.kde.org/stable_kf6/en/kwalletmanager/kwalletmanager/wallet-access-control.html)
+  when a program asks.
+- [`ssh-add -c`](https://man.openbsd.org/ssh-add.1)
+  marks single keys that need confirmation at each use;
+  the others always answer.
+- [1Password's command line](https://developer.1password.com/docs/cli/app-integration-security/)
+  asks once for each terminal,
+  and on Linux proves itself to the app with a group of its own,
+  the method chosen here for the key.
+- [Chrome on Windows](https://security.googleblog.com/2024/07/improving-security-of-chrome-cookies-on.html)
+  has a privileged service check which program asks.
+
+### Readers
+
+`readEnvLocalJson({ keys })` already asks for secrets by name,
+so the packages that call it keep their code.
+The Pi driver takes the names from the folder listing instead of the sops file.
+The reader starts the Rust program,
+because loading the `age-encryption` library into a running Node.js program took 39.7 to 195.9 ms over five tries,
+far more than starting the Rust program.
+So the program has to be installed wherever secrets are read,
+as sops is today.
+
+### Key
+
+A new post-quantum key replaces the present one,
+and only that kind is supported.
+The `age` crate already calls the present kind legacy
+and says its support will be off by default in a later release
+(`CHANGELOG.md` of version 0.13.0).
+
+### What a throwaway version showed
+
+Run on 2026-12-24 with age-encryption 0.4.0 and Node.js,
+before the language limit was set.
+It checks the storage and the commands,
+not the program that would ship:
+
+- `list`,
+  `get`,
+  `set` from standard input and from a hidden terminal prompt,
+  and `remove` worked.
+- With another secret's file damaged,
+  the healthy one was still read.
+- A swapped file was refused,
+  naming the secret it really held.
+- The `age` program opened a file it wrote.
+- Decrypting as many secrets as the present store holds took 47.3 to 54.8 ms over three runs,
+  inside one process on this machine.
+- `age` warns that a file made for the present kind of key could be opened by a future quantum computer.
+
+### What it costs
+
+We own the commands,
+the file layout and their tests,
+where fnox would bring its commands ready made.
+
+## Open
+
+- Whether `secret get` answers every program,
+  or asks the owner for some secrets.
+- Which present secret goes to which store.
+- A review of this page by another vendor's model,
+  before the owner is asked to confirm the whole.
+- After that:
+  how the present store is moved to the new key,
+  and when sops is taken out of the installs,
+  CI and the recorder image.

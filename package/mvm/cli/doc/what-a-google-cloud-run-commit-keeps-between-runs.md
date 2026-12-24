@@ -61,6 +61,13 @@ and removes the unclaimed candidate disk it made;
 a create failure,
 an interrupted first run or a run interrupted before the
 template was saved removes the unclaimed candidate disk it made.
+What an interrupted or killed run leaves,
+and what the next run does with it,
+is in the package's `README.md`,
+beside `mvm --backend gcloud remove-template`;
+the controls are in
+`package/mvm/cli/src/backend/gcloud/a-run-commit-ended-early-leaves-no-disk.unit.test.ts`,
+which run against the `gcloud` stand-in only.
 A second machine attaching the same disk is refused by Compute Engine's
 single-writer attachment and reported as a busy template without deleting the disk.
 The local lock under `~/.local/share/mvm/run-commit-locks/` keeps two callers on

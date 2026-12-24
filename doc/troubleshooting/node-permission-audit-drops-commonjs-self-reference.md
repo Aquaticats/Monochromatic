@@ -444,6 +444,72 @@ root entry and deep path.
 - `import.meta.resolve` still succeeds for all three paths on 26.15.0,
   so it cannot be used as a probe for the CommonJS resolver.
 
+## Second symptom: an ESM file in a `"type": "commonjs"` package exits 0 and runs nothing
+
+Added 2026-12-24T18:03:30-05:00 by a Claude writer agent,
+from the installed Node.js `v26.15.1`.
+This section is unapproved and non-final.
+
+A `.ts` or `.js` file that uses ESM syntax (`import` or top-level `await`),
+in a package whose manifest says `"type": "commonjs"`,
+prints nothing and exits 0 under `--permission-audit`.
+Without the flag it warns,
+throws `SyntaxError` and exits 1.
+A test file in that shape passes on this machine without running one case.
+`package/pnpm-override/shim-ungap-structured-clone` was such a package when it got its first test.
+
+### Reproduction
+
+```sh
+# run in an empty scratch folder
+printf '{"type":"commonjs"}\n' > package.json
+printf "console.log('before');\nawait 1;\n" > case.ts
+# prints only the status line: status 0
+env -u NODE_OPTIONS node --permission-audit case.ts; echo "status $?"
+# prints the warning and "SyntaxError: await is only valid in async functions ...", then status 1
+env -u NODE_OPTIONS node case.ts; echo "status $?"
+```
+
+Also observed with the same result under the flag:
+`case.js` with the same two lines,
+and a `.ts` or `.js` file holding a static `import`.
+Not affected (status 1 with and without the flag):
+a `.cts` file with top-level `await`,
+a `.cjs` file with a syntax error or a `throw`,
+and a `.mjs` file with a syntax error.
+A package with no `type` field ran the file the same way with and without the flag.
+
+### Cause, as far as it was read
+
+The loader trace (`NODE_DEBUG=module,esm`) under the flag shows the CommonJS loader load the file,
+then the ESM loader translate the same file as `commonjs-typescript`,
+wrap the module the CommonJS loader already marks as loaded,
+with empty `exports`,
+and finish.
+
+The reading that joins this to the `Root cause` section of this record is an inference,
+not traced in the source:
+the CommonJS loader's package lookup misses the `"type": "commonjs"` field under the flag,
+so it treats the file as of unknown format and hands it to the ESM loader,
+whose own lookup does find the field.
+No source of `v26.15.1` was read for this section.
+
+### Workarounds
+
+- Give the package `"type": "module"`,
+  which files named `.cjs` and `.d.cts` ignore.
+  Tradeoff:
+  a `.js` file of that package would change format;
+  the shim package has none.
+- Run the file with `env -u NODE_OPTIONS`.
+  Tradeoff:
+  it drops every flag the session put there.
+  The Pants test tasks pass only the variables in their `extra_env_vars`,
+  which does not list `NODE_OPTIONS`,
+  so the flag does not reach them.
+
+Nothing was filed or posted for this symptom either.
+
 ## Verified workarounds
 
 ### Unset `NODE_OPTIONS` for the command
