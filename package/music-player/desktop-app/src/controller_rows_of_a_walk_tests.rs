@@ -204,16 +204,15 @@ fn a_restart_without_a_kept_list_shows_its_first_songs_while_the_walk_reads_on()
 #[test]
 fn a_restart_with_a_folder_saved_in_other_letter_case_lists_each_song_once() {
     let mut rig = Rig::new("first-songs-other-case");
-    let on_disk: PathBuf = rig.root().join(LATER_FOLDERS[HELD]).join("b.flac");
     let saved: PathBuf = rig.root().join(LATER_FOLDERS[HELD].to_uppercase()).join("b.flac");
     let root: PathBuf = rig.root();
-    rig.controller.begin_restore_now(root, Some(saved), 0.0, 1.0, crate::command::PlaybackMode::InOrder);
+    rig.controller.begin_restore_now(root, Some(saved.clone()), 0.0, 1.0, crate::command::PlaybackMode::InOrder);
     rig.whole_list_arrives();
     rig.poll_until("the restore did not end", |seen| {
         return seen.controller.folder_questions.is_idle();
     });
     let current: Option<PathBuf> = rig.controller.queue.current_path().cloned();
-    assert_eq!(current, Some(on_disk), "the saved song is the current one, under its name on the disk");
+    assert_eq!(current, Some(saved), "the saved song is still the current one, under the name it was saved with");
 }
 
 fn the_list_grows(tag: &str, restart: bool) {

@@ -96,6 +96,34 @@ pub(super) fn plan_page(
     return PagePlan::Letter { tracks };
 }
 
+/// Which listed folder is `top`.
+///
+/// Windows opens a folder under any upper and lower case,
+/// so the saved song's folder may be listed under another one than it was asked for,
+/// and must not be listed a second time.
+/// A name alone does not decide:
+/// the drive is asked whether both are one folder.
+fn listed_as<'listing>(top: &Path, subdirs: &'listing [PathBuf]) -> Option<&'listing Path> {
+    if let Some(same) = subdirs.iter().find(|dir| return dir.as_path() == top) {
+        return Some(same);
+    }
+    let asked: PathBuf = match std::fs::canonicalize(top) {
+        Ok(asked) => asked,
+        Err(error) => {
+            tracing::debug!(folder = %top.display(), error = %error, "the saved song's folder is not there to compare");
+            return None;
+        }
+    };
+    let asked_name: String = top.file_name()?.to_string_lossy().to_lowercase();
+    return subdirs
+        .iter()
+        .filter(|dir| {
+            return dir.file_name().is_some_and(|name| return name.to_string_lossy().to_lowercase() == asked_name);
+        })
+        .find(|dir| return std::fs::canonicalize(dir).is_ok_and(|listed| return listed == asked))
+        .map(PathBuf::as_path);
+}
+
 /// Walks the root in final order.
 /// The selected folder's page is spliced at its place in walk order.
 pub(super) fn walk_root_batched(
@@ -107,15 +135,19 @@ pub(super) fn walk_root_batched(
         return false;
     }
     let mut spliced: bool = false;
+    let page_folder: Option<&Path> = match plan {
+        PagePlan::Folder { top, .. } => listed_as(top, &root_listing.subdirs),
+        _ => None,
+    };
     for dir in &root_listing.subdirs {
         // A test can hold the walk here, to see what is on the screen before it ends.
         #[cfg(test)]
         crate::folder_question::hung_drive::wait_for(dir);
         match plan {
             PagePlan::Folder {
-                top,
                 tracks,
-            } if top == dir => {
+                ..
+            } if page_folder == Some(dir.as_path()) => {
                 if !sink.push_folder(tracks) {
                     return false;
                 }
