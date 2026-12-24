@@ -1297,3 +1297,46 @@ What a review at a gate finds later is added to the run it belongs to.
   which it removed and reported.
 - **Rounds:**
   one.
+
+### A folder that refuses or hangs still shows its list and levels on Android, 2026-12-24
+
+- **Asked:**
+  three faults of the second emulator test mended
+  (`package/music-player/android-app`).
+- **Time:**
+  22 minutes,
+  then 25 for a second round.
+- **Done:**
+  all of it.
+  It found that the emulator report's guess about one of the causes was wrong,
+  and named the storing of track names in clear text as a point to check.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  the names in clear text went against the plan,
+  the list was kept for folders that need none,
+  and in the second round an opening's whole answer stayed in memory.
+- **Rounds:**
+  two.
+
+### Desktop messages told by the system, 2026-12-24
+
+- **Asked:**
+  what came about by itself leaves the window and becomes a system notification
+  (`package/music-player/desktop-app`).
+- **Time:**
+  35 minutes for the first round.
+- **Done:**
+  all that the code allows;
+  its first line says which message has no code that detects it.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  on macOS and Windows,
+  where the package has no notifications,
+  the messages were shown nowhere;
+  the report had said so,
+  and the brief had not said what to do then.
+- **Rounds:**
+  two,
+  the second under way at the time of writing.
