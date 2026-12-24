@@ -115,16 +115,15 @@ fn run_restore_walk(
     events: Sender<RestoreEvent>,
     wake: Thread,
 ) {
-    // What:     `std::fs::metadata(&root)` asks what the saved path is and returns `Ok` with the answer or `Err`
-    //           with the failure. `.map(|found| return found.is_dir())` turns an `Ok` answer into "is it a folder"
-    //           and passes a failure through; `|found|` is the arrow function's parameter.
+    // What:     `is_folder(&root)` returns `Ok` with whether the saved path is a folder, or `Err` with why that
+    //           cannot be told.
     // Why:      A folder that does not answer must not be taken for a single file.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // let rootIsDir: boolean | Error; try { rootIsDir = statSync(root).isDirectory(); } catch (error) { rootIsDir = error; }
+    // let rootIsDir: boolean | Error; try { rootIsDir = isFolder(root); } catch (error) { rootIsDir = error; }
     // ```
-    let root_kind: std::io::Result<bool> = std::fs::metadata(&root).map(|found| return found.is_dir());
+    let root_kind: std::io::Result<bool> = crate::drive_answer::is_folder(&root);
     let root_listing: Option<FolderListing> = if matches!(root_kind, Ok(true)) {
         Some(read_folder(&root, &root))
     } else {

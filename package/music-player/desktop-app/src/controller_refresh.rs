@@ -441,7 +441,7 @@ impl Controller {
     /// ```
     pub(crate) fn apply_walk(
         &mut self,
-        fresh: Vec<PathBuf>,
+        mut fresh: Vec<PathBuf>,
         observed_files: Vec<truepeak_core::facts_of_a_library::ObservedFile>,
         chunks: Vec<crate::peakcache::pages::PageListingChunk>,
         drive: DriveNow,
@@ -450,16 +450,14 @@ impl Controller {
         let Some(root) = self.source_root.clone() else {
             return;
         };
-        // What:     `let mut fresh = fresh;` takes the walked list again under a name that may be changed, and the
-        //           call then adds back every listed track the walk could not ask about. `&mut fresh` lends it for
-        //           changing.
+        // What:     The call adds back to the walked list every listed track the walk could not ask about.
+        //           `&mut fresh` lends the list for changing.
         // Why:      Silence from a drive takes no track off the list.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // keepWhatGaveNoAnswer(root, this.queue.tracks(), fresh, unanswered);
         // ```
-        let mut fresh: Vec<PathBuf> = fresh;
         crate::drive_answer::keep_what_gave_no_answer(&root, self.queue.tracks(), &mut fresh, unanswered);
         // The walk's page rows reach the cache here, so a walk of a closed folder adds none.
         if !chunks.is_empty() {

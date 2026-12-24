@@ -347,9 +347,8 @@ pub(crate) fn ask(asked: Asked, cache: &CacheHandle, reply: &Reply) {
         }
         Question::PlainOpen => {
             let mut listening: Listener<'_> = listener(&root, reply, Some(cache));
-            // `std::fs::metadata` asks what the path is: `Ok` with the answer, `Err` when there is none.
-            // `.map(...)` turns an answer into "is it a folder"; `|found|` is the arrow function's parameter.
-            let kind: std::io::Result<bool> = std::fs::metadata(&root).map(|found| return found.is_dir());
+            // `Ok` carries whether it is a folder, `Err` why that cannot be told. `&` lends the path.
+            let kind: std::io::Result<bool> = crate::drive_answer::is_folder(&root);
             // A named audio file that is missing is still handed to the player, which says why it cannot play it.
             // Any other silent path is read as a folder that gave no answer, so no track is made of the folder's name.
             let was_folder: bool = match kind {

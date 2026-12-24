@@ -114,7 +114,7 @@ impl Controller {
     pub(crate) fn on_restore_walk_done(
         &mut self,
         id: u64,
-        tracks: Vec<PathBuf>,
+        mut tracks: Vec<PathBuf>,
         observed: Vec<truepeak_core::facts_of_a_library::ObservedFile>,
         unanswered: Vec<PathBuf>,
     ) {
@@ -124,7 +124,6 @@ impl Controller {
         let Some(run) = self.restore_run.take() else {
             return;
         };
-        let mut tracks: Vec<PathBuf> = tracks;
         if let Some(root) = self.source_root.clone() {
             // The saved track stays in the list when the walk could not ask about it, so it is not stopped.
             // `.as_slice()` lends the one-or-no-element list made from the saved path.

@@ -80,6 +80,28 @@ pub(crate) fn opened_folder_answers(opened: &Path) -> bool {
     };
 }
 
+/// Whether `path` is a folder,
+/// or the failure of asking.
+/// A link is followed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isFolder = (path: string): boolean => statSync(path).isDirectory();
+/// ```
+pub(crate) fn is_folder(path: &Path) -> std::io::Result<bool> {
+    // What:     `std::fs::metadata(path)?` asks what the path is; `?` returns a failure to the caller at once, like a
+    //           thrown error, and otherwise unwraps the answer.
+    // Why:      Unlike `Path::is_dir`, which answers `false` to every failure, silence must be told apart.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const found = statSync(path);
+    // ```
+    let found: std::fs::Metadata = std::fs::metadata(path)?;
+    // `Ok(...)` is the success case of the result.
+    return Ok(found.is_dir());
+}
+
 /// Whether this failure at `path` is an answer:
 /// nothing is there for the player.
 ///
@@ -190,11 +212,12 @@ pub(crate) fn keep_what_gave_no_answer(
     crate::walk_order::sort_in_walk_order(root, found);
 }
 
-// The tests of the decision, against real folders and made-up failures.
+/// The tests of the decision,
+/// against real folders and made-up failures.
 #[cfg(test)]
 #[path = "drive_answer_tests.rs"]
 pub(crate) mod tests;
-// The same from the controller's side.
+/// The same from the controller's side.
 #[cfg(test)]
 #[path = "drive_answer_controller_tests.rs"]
 mod controller_tests;
