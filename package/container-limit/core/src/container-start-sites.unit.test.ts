@@ -231,6 +231,9 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
   // BUILD_* and CONTAINER_EXTRA_OPTIONS variables.
   { path: 'package/monorepo-task/core-exec/src/music-player-alpine-action-package.ts', role: 'starts' as const, },
   { path: 'package/monorepo-task/core-exec/src/music-player-alpine-action-smoke.ts', role: 'starts' as const, },
+  // A release build's probe of the image that compiles it, whose run lines carry the step's memory and CPU bounds and
+  // the workflow's CONTAINER_EXTRA_OPTIONS.
+  { path: 'package/monorepo-task/core-exec/src/record-rust-toolchain-of-container-image.ts', role: 'starts' as const, },
   // The step of playwright-image.yml that starts the freshly built image before it is pushed, with the helper's bounds.
   { path: 'package/monorepo-task/core-exec/src/playwright-image-start-check.ts', role: 'starts' as const, },
   // Task files and scripts that start containers with the limits spelled in the file or taken from a helper.
