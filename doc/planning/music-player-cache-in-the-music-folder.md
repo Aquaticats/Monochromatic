@@ -219,6 +219,10 @@ and the rules here answer them.
 - On Android everything that needs the library in the folder shares one owner,
   because its parts run in one process and write under one number.
 - A look is whole only when every folder below the opened one was listed without an error.
+  A folder below it that refuses to be read is an answer:
+  it counts as listed and empty.
+  Silence from the drive is no answer:
+  what the list holds there stays.
   Only a whole look marks a file as gone;
   from another one what it found counts,
   and the shown list keeps the tracks of what could not be listed.
