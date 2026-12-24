@@ -62,7 +62,7 @@ old-tool: works (key ends in 3a91)
 /usr/local/bin/look-inside: line 2: /proc/1/environ: Permission denied
 /usr/local/bin/look-inside: line 2: /proc/139/environ: Permission denied
 /usr/local/bin/look-inside: line 2: /proc/140/environ: Permission denied
-/usr/local/bin/look-inside: line 2: /proc/142/environ: Permission denied
+/usr/local/bin/look-inside: line 2: /proc/141/environ: Permission denied
 /usr/local/bin/look-inside: line 2: /proc/143/environ: Permission denied
 thief read EXA_API_KEY=exa-REAL-7f3a91
 @@give-ask
@@ -129,7 +129,19 @@ To allow it, add it to the "apps" of an app password in ~/.config/secret/rules.j
 then run: sudo secret approve
 # a rule with a short name
 $ secret run web-search
-secret: the rules file has a mistake: "web-search" is not a full path
+secret: the rules file has a mistake: "web-search" must begin with / or ~/
+@@home
+$ secret run ~/tools/my-tool
+my-tool 1: works (key ends in 3a91)
+# a thief sets HOME to a folder of its own
+$ HOME=/tmp/fake secret run ~/tools/my-tool
+secret: blocked. No app password lists /tmp/fake/tools/my-tool.
+To allow it, add it to the "apps" of an app password in ~/.config/secret/rules.jsonc:
+  "apps": ["/usr/local/bin/web-search", "/tmp/fake/tools/my-tool"]
+then run: sudo secret approve
+# a pattern under ~/
+$ secret run ~/tools/my-tool
+my-tool 1: works (key ends in 3a91)
 @@two-app-passwords
 $ secret run notes
 notes: opened EXA_API_KEY

@@ -41,6 +41,7 @@ and the base for everything explored next.
   against the drawing.
 - "My impression:
   apps should always be full paths."
+  "Paths can also begin with ~/".
 
 ```jsonc
 // ~/.config/secret/rules.jsonc
@@ -84,6 +85,9 @@ keystore or session bus:
 - A program of the same short name placed first on the search path was refused,
   because the rules are compared with the full path after links are followed.
 - An app listed by two app passwords was given both.
+- `~/` worked in a plain path and in a pattern.
+  It has to mean the home folder recorded for the account:
+  a program that changed `HOME` to point at a folder of its own was refused.
 - A Node.js tool has to be listed by its own file:
   listing `/usr/bin/node` would allow every Node.js program.
 
