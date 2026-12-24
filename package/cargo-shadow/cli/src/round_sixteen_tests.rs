@@ -1213,8 +1213,7 @@ fn the_stated_wait(refusal: &str) -> Duration {
 
 /// Acceptance row V6 (certification group 1):
 /// an unsuccessful shutdown has a deadline and produces uncertainty.
-/// A member survives every signal (the stop runs its real loop,
-/// which signals again every interval),
+/// A member survives the stop (which runs its real loop and sends it neither `cgroup.kill` nor a signal),
 /// the writer is ready before the stop,
 /// and the run returns `NotQuiescent` only once the quiescence bound has passed,
 /// and not much later;
@@ -1245,7 +1244,10 @@ fn an_unsuccessful_shutdown_returns_not_quiescent_at_the_quiescence_bound() {
         // The writer makes the gate; where it fails to, the loop gives up instead of polling for ever (issue 6576).
         looks = crate::cgroup_test_support::gate_looks(Duration::from_millis(20))
     );
-    crate::failpoints::arm(crate::failpoints::Point::ContainmentSurvivor);
+    // The member has to stay alive for the stop to meet it: the stop's `cgroup.kill` is left out, not only its answer changed.
+    // A member that the kill did end empties the scope, and systemd may remove an empty scope before the stop has read it;
+    // the stop then finds it gone and answers that nothing is left, so how fast the computer is would decide the outcome.
+    crate::failpoints::arm(crate::failpoints::Point::ContainmentUnkillableMember);
     let started = std::time::Instant::now();
 
     let result = output_within(
@@ -1259,7 +1261,7 @@ fn an_unsuccessful_shutdown_returns_not_quiescent_at_the_quiescence_bound() {
     let scope: PathBuf = crate::cgroup_test_support::scope_directory_of(&groups);
     let _ = fs::write(scope.join("cgroup.kill"), "1");
     assert!(
-        !crate::failpoints::fires(crate::failpoints::Point::ContainmentSurvivor),
+        !crate::failpoints::fires(crate::failpoints::Point::ContainmentUnkillableMember),
         "the surviving member was never reached"
     );
     assert!(
