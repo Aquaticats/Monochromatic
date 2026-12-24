@@ -1387,6 +1387,45 @@ jobs:
       - name: record music-player-android-app ci-push-checks-music-player-android-app-v1
         if: ${{ !cancelled() && needs.quick.outputs.check-music-player-android-app-record == 'on-success' && needs.quick.outputs.check-music-player-android-app-runs == 'true' && steps.music-player-android-app.outcome == 'success' }}
         run: echo The Android music player checks passed at this commit
+  rust-lint-probe:
+    name: rust lint probe (temporary)
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      PACKAGES: package/before-enter/cli package/file-manager/app package/fs-id/core-rust package/git-policy/cli package/forbidden-strings/cli package/nested-wayland-session/cli package/browser-selector/desktop-app package/windows-firewall/pop-up-app package/linter/monochromatic-lint package/linter/monochromatic-lint-closure package/browserslist/core-rust package/terminal/app package/music-player/desktop-app package/ide/app
+      SHARD: 1/1
+    steps:
+      - name: Check out this commit
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Resolve the Ubuntu libraries
+        id: libraries
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-rust-lint-job-libraries.ts
+      - name: Install the system libraries
+        env:
+          LIBRARIES: ${{ steps.libraries.outputs.libraries }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-system-libraries-install.ts
+      - name: Install the pinned Rust toolchain
+        uses: ./.github/actions/rust-toolchain-setup
+        with:
+          components: clippy rustfmt rustc-dev llvm-tools
+      - name: Set up node, pnpm and Pants
+        uses: ./.github/actions/pants-setup
+      - name: Install the tools
+        uses: ./.github/actions/repo-tools-setup
+        with:
+          tools: zig cargo-dylint dylint-link monochromatic-lint
+      - name: Make the locked toolchain the default
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-rust-lint-job-toolchain.ts
+      - name: Probe
+        env:
+          TIMED: package/before-enter/cli package/file-manager/app package/fs-id/core-rust package/git-policy/cli package/forbidden-strings/cli
+          LINT_ONLY: package/nested-wayland-session/cli package/browser-selector/desktop-app package/windows-firewall/pop-up-app package/linter/monochromatic-lint package/linter/monochromatic-lint-closure package/browserslist/core-rust package/terminal/app package/music-player/desktop-app package/ide/app
+          SHARED: package/before-enter/cli package/file-manager/app package/fs-id/core-rust package/git-policy/cli package/forbidden-strings/cli
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-rust-lint-probe.ts
   status:
     name: one status for this commit
     needs:
