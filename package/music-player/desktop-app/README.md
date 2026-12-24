@@ -298,6 +298,8 @@ a single watched Source Root and broad codec coverage.
 ## A drive that is slow, hangs or is away
 
 The saved folder is never replaced by another one unless one is chosen.
+A chosen folder is saved at once,
+so a player that is ended before it can quit opens it again.
 While it is not there,
 the window says
 "The folder “Music” is not there right now.

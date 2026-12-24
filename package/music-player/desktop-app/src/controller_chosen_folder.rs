@@ -1,10 +1,9 @@
 //! The folder a person chose,
-//! written into the session as soon as it is opened inside a Flatpak.
+//! written into the session as soon as it is opened.
 //!
 //! The session otherwise learns of a folder when the player quits or when a place in it is kept.
-//! A folder chosen in the system's dialog is reached inside a Flatpak only through the path the dialog gave,
-//! so a player that is ended before either (the computer restarting,
-//! say) would open the Music folder again.
+//! A player that is ended before either (the computer restarting,
+//! say) would open the earlier folder again.
 
 /// What:
 ///     `Path` is a borrowed file path.
@@ -75,6 +74,8 @@ fn session_naming_the_folder(stored: Session, root: &Path) -> Option<Session> {
     next.selected_sealed = None;
     next.position_secs = 0.0;
     next.position_written_at_nanos = None;
+    // The place kept by hash is one of the earlier folder too, and would be taken for one of this folder.
+    next.last_place = None;
     return Some(next);
 }
 
@@ -86,24 +87,20 @@ fn session_naming_the_folder(stored: Session, root: &Path) -> Option<Session> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class Controller { keepAChosenFolder(root: string, inFlatpak: boolean): void {} }
+/// class Controller { keepAChosenFolder(root: string): void {} }
 /// ```
 impl Controller {
     /// What:
-    ///     `pub(crate) fn keep_a_chosen_folder(&self, root: &Path, in_flatpak: bool)` saves the folder just opened.
+    ///     `pub(crate) fn keep_a_chosen_folder(&self, root: &Path)` saves the folder just opened.
     ///     `&self` borrows the controller without changing it.
     /// Why:
-    ///     Outside a Flatpak nothing is written here:
-    ///     `in_flatpak` is then false.
+    ///     The next start opens it also when this run never gets to quit.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// keepAChosenFolder(root: string, inFlatpak: boolean): void
+    /// keepAChosenFolder(root: string): void
     /// ```
-    pub(crate) fn keep_a_chosen_folder(&self, root: &Path, in_flatpak: bool) {
-        if !in_flatpak {
-            return;
-        }
+    pub(crate) fn keep_a_chosen_folder(&self, root: &Path) {
         // What:     `let ... else` takes the value out of the `Option` or leaves the function.
         // Why:      The folder may be saved already.
         // In TS you'd write (pseudocode):
