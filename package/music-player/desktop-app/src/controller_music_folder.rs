@@ -107,10 +107,18 @@ const SECONDS_PER_DAY: u64 = 86_400;
 /// ```
 pub(crate) enum AwaitedTrack {
     /// Known by its path.
-    Path(PathBuf),
+    Path(
+        /// The path,
+        /// whole or below the folder.
+        PathBuf,
+    ),
     /// Known by the hash of its path below the folder,
     /// as the session keeps it.
-    Hash(String),
+    Hash(
+        /// The hash,
+        /// as hexadecimal digits.
+        String,
+    ),
 }
 
 /// The session file's saved place and the library and track it belongs to.

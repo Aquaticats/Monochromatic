@@ -17,6 +17,34 @@ use super::*;
 use crate::prepared_track_list::PreparedList;
 
 /// Methods the controller gains for installing cached rows.
+/// Where in `tracks` the track with this hash of its path below `root` stands.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const indexOfTheHashedTrack = (tracks: string[], root: string, hash: string): number | undefined =>
+///   tracks.findIndex((path) => hashOfATrack(below(root, path)) === hash);
+/// ```
+fn index_of_the_hashed_track(
+    tracks: &[PathBuf],
+    root: &Path,
+    hash: &str,
+) -> Option<usize> {
+    // What:     `enumerate` walks the list with each entry's index.
+    // Why:      The index is what the queue selects by.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const [index, path] of tracks.entries()) { ... }
+    // ```
+    for (index, path) in tracks.iter().enumerate() {
+        if let Some(below) = path_below_root(root, path)
+            && crate::session::hash_of_a_track(&below) == hash
+        {
+            return Some(index);
+        }
+    }
+    return None
+}
+
 impl Controller {
     /// Choose the track and position a restore takes from the music folder or the session.
     /// Why:
@@ -177,11 +205,7 @@ impl Controller {
                 Ok(index) => Some(index),
                 Err(_) => self.queue.position_of_path(path),
             },
-            // `position` answers the index of the first entry the closure accepts.
-            AwaitedTrack::Hash(hash) => self.queue.tracks().iter().position(|path| {
-                return path_below_root(root, path)
-                    .is_some_and(|below| return &crate::session::hash_of_a_track(&below) == hash)
-            }),
+            AwaitedTrack::Hash(hash) => index_of_the_hashed_track(self.queue.tracks(), root, hash),
         };
         let Some(index) = found else {
             if !last_chance {

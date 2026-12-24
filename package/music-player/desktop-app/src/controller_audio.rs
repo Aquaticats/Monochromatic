@@ -287,16 +287,15 @@ impl Controller {
                 None => (stored.selected, stored.selected_sealed, position_now, position_written_at_nanos),
             };
         // The place by hash follows the selected track; without one the stored one of the same folder stays.
-        let present: Option<(Vec<u8>, f64, u64)> = match (self.source_root.as_ref(), self.queue.current_path()) {
-            (Some(root), Some(path)) => crate::music_folder_library_service::path_below_root(root, path)
-                .map(|below| return (below, position_now, position_written_at_nanos.unwrap_or(0))),
+        let present: Option<Vec<u8>> = match (self.source_root.as_ref(), self.queue.current_path()) {
+            (Some(root), Some(path)) => crate::music_folder_library_service::path_below_root(root, path),
             _ => None,
         };
         let last_place: Option<crate::session::PlaceByHash> = match present {
-            Some((below, secs, written_at_nanos)) => Some(crate::session::PlaceByHash {
+            Some(below) => Some(crate::session::PlaceByHash {
                 track: crate::session::hash_of_a_track(&below),
-                position_secs: secs,
-                written_at_nanos,
+                position_secs: position_now,
+                written_at_nanos: position_written_at_nanos.unwrap_or(0),
             }),
             None if stored.source_root == self.source_root => stored.last_place.clone(),
             None => None,
