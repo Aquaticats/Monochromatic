@@ -113,7 +113,7 @@ const LINES_ALLOWED_TO_NAME_A_PLACE: &[(&str, &str, WhatALineDoesWithAPlace, &st
     ),
     (
         "what_the_wrapper_and_the_commit_helper_say_to_each_other/reaching_the_service_of_a_worktree/service_host_of_a_worktree.rs",
-        "let named: Option<PathBuf> = environment_value(environment, \"XDG_RUNTIME_DIR\").map(PathBuf::from);",
+        "environment_value(environment, \"XDG_RUNTIME_DIR\").map(PathBuf::from);",
         WhatALineDoesWithAPlace::ReadsTheEnvironmentTheCallerHandedIn,
         "finds the runtime directory of a command from what the invocation handed in, for `service status` and for \
          `doctor`'s count of units, and asks no manager",

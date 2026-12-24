@@ -437,9 +437,10 @@ pub(crate) fn runtime_directory_of_this_session() -> Option<PathBuf> {
     // `cfg!(test)` is true only in the library's own test build.
     let home: Option<PathBuf> = match cfg!(test) {
         true => None,
-        false => std::env::var_os("HOME")
-            .filter(|value| return !value.is_empty())
-            .map(PathBuf::from),
+        false => match std::env::var_os("HOME") {
+            Some(value) if !value.is_empty() => Some(PathBuf::from(value)),
+            _ => None,
+        },
     };
     return runtime_directory(named.as_deref(), home.as_deref());
 }

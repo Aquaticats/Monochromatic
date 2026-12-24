@@ -15,7 +15,7 @@
 //!  `0 0 4294967295` that `/proc/self/uid_map` shows only in the initial namespace.
 //!  A process namespace of its own hides the other programs as completely,
 //!  in a rootful container whose user namespace is still the first one:
-//!  the same header names the first process namespace's inode
+//!  the same header names that namespace's inode too,
 //!  `PID_NS_INIT_INO = 0xEFFFFFFC` (`pid:[4026531836]`),
 //!  read from `/proc/<pid>/ns/pid`.
 //!  A container whose user namespace is not the first one is such a place too:
