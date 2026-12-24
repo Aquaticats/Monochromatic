@@ -66,9 +66,9 @@ impl ScreenState {
     /// Returns the shared names so the Search index can be fed from them without another copy.
     pub fn set_names(
         &mut self,
-        names: &[String],
+        names: impl Into<Arc<Vec<String>>>,
     ) -> Arc<Vec<String>> {
-        let shared: Arc<Vec<String>> = Arc::new(names.to_vec());
+        let shared: Arc<Vec<String>> = names.into();
         self.names = Arc::clone(&shared);
         self.queue_generation += 1;
         self.page_index = PageIndex::build(&shared);
@@ -86,7 +86,7 @@ impl ScreenState {
     /// The nearest folder keeps the user in the same part of the list.
     pub fn set_names_keeping_place(
         &mut self,
-        names: &[String],
+        names: impl Into<Arc<Vec<String>>>,
     ) -> Arc<Vec<String>> {
         let previous_position: usize = self.selected_page_position();
         let had_selection: bool = !self.selected_key.is_empty();

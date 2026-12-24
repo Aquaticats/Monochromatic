@@ -364,15 +364,11 @@ pub(crate) fn wire_pill_hold(app: &AppWindow) {
 }
 
 /// What:
-/// `wire` registers the feedback,
-/// first-run and expiry behaviour on the window.
+/// `wire_messages` registers what a message's controls and its holding ask for.
 /// Why:
-/// the first-run button opens the folder dialog (D10 wording),
-/// and Undo restores from the trash.
-pub(crate) fn wire(
-    app: &AppWindow,
-    engine: &Rc<Engine>,
-) {
+/// none of it needs the engine,
+/// so a window test registers what the application does.
+pub(crate) fn wire_messages(app: &AppWindow) {
     let dismiss_weak = app.as_weak();
     app.on_feedback_dismiss(move |id| {
         if let Some(window) = dismiss_weak.upgrade() {
@@ -386,11 +382,24 @@ pub(crate) fn wire(
             run_feedback_action(&window, id.as_str());
         }
     });
+    wire_pill_hold(app);
+}
+
+/// What:
+/// `wire` registers the feedback,
+/// first-run and expiry behaviour on the window.
+/// Why:
+/// the first-run button opens the folder dialog (D10 wording),
+/// and Undo restores from the trash.
+pub(crate) fn wire(
+    app: &AppWindow,
+    engine: &Rc<Engine>,
+) {
+    wire_messages(app);
     let primary_sender = engine.sender();
     app.on_first_run_primary(move || {
         crate::ui_wire::open_folder_dialog(primary_sender.clone());
     });
-    wire_pill_hold(app);
     start_expiry_timer(app);
 }
 

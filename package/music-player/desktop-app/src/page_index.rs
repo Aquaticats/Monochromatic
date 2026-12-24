@@ -284,6 +284,38 @@ impl PageIndex {
         }
     }
 
+    /// The queue positions of the first `count` names that sit in a folder,
+    /// in queue order,
+    /// or fewer when the queue holds fewer.
+    ///
+    /// The pages are made in the order their first name appears,
+    /// so the first `count` folder pages hold them all
+    /// and the answer costs no more in a longer queue.
+    #[must_use]
+    pub fn first_indices_in_folders(
+        &self,
+        count: usize,
+    ) -> Vec<usize> {
+        let mut found: Vec<usize> = Vec::new();
+        let mut folders: usize = 0;
+        for group in &self.groups {
+            // A name that begins with a slash has a folder page with an empty name, which is no folder to a template.
+            if group.group != FOLDER_GROUP || group.label.is_empty() {
+                continue;
+            }
+            for index in group.indices.iter().take(count) {
+                found.push(*index as usize);
+            }
+            folders += 1;
+            if folders == count {
+                break;
+            }
+        }
+        found.sort_unstable();
+        found.truncate(count);
+        return found;
+    }
+
     /// What:
     /// `page_count` is the number of pages.
     /// Why:

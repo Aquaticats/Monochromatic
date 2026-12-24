@@ -1104,9 +1104,10 @@ fn nothing_is_cut_or_overlaps_at_both_size_ends_in_the_narrowest_window() {
 fn two_line_window_at(width: f32) -> AppWindow {
     let app = window_at(width);
     update_state(|state| {
-        for path in state.paths.clone() {
+        let paths = std::sync::Arc::clone(&state.paths);
+        for path in paths.iter() {
             state.measures.insert(
-                path,
+                path.clone(),
                 TrackMeasure {
                     duration_secs: Some(200.0),
                     peak_dbtp: Some(-1.0),
