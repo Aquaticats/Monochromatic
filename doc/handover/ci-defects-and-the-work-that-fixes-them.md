@@ -201,6 +201,45 @@ so each gap is confirmed before a test is written.
   instead of the locked one.
   In work.
 
+## Releases that no test ran against
+
+Found by a review on 2026-12-24 and confirmed at the source.
+
+- **No crate's tests run before it is published.**
+  `cargo-publish.yml` and `crate-release.yml` only compile;
+  an alpha version skips even `cargo check`
+  (`package/crate-release/cli/src/release-steps.ts:350`).
+  Open.
+- **The pnpr registry gets every package version after a build alone**
+  (`package/config/pnpr/src/publish-planned-package.ts`).
+  Open.
+- **The Playwright image is pushed without being started once**,
+  and its tag is never replaced.
+  Open.
+- **The music player's Linux and Android files ship without their suites**;
+  Windows,
+  macOS and Alpine run theirs.
+  Open.
+- **The IDE release runs none of the IDE's suites.**
+  [The decision](../decision/ide-releases.md) records why;
+  which of them could run is open.
+- **`npm-publish.yml` and `site-publish.yml` skip tests their packages declare** beside `test.unit`.
+  Open.
+- **`npm-publish.yml` offers two packages**,
+  so any other public package can only be published around it.
+  Open.
+- **Ten of eleven build jobs compile released binaries with the runner's own Rust**,
+  not the locked toolchain
+  ([owner decision of 2026-11-15](../../.github/actions/rust-toolchain-setup/action.yml)).
+  In work.
+- **The archives of `forbidden-strings` and `monochromatic-lint` are never started or inspected** before their release.
+  In work.
+- **Node and pnpm are installed without a checksum in every job**,
+  though the lock file holds one.
+  In work.
+- **`async-prompt-speed.yml` starts a downloaded release** without checking its attestation.
+  Open.
+
 ## Tools that say yes without looking
 
 - **`pants export-codegen` on a `run_shell_command` target does nothing and exits 0.**
