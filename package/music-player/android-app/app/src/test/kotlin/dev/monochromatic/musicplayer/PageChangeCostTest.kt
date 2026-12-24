@@ -16,8 +16,6 @@ import dev.monochromatic.musicplayer.core.playingRowOrderOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 
 private const val SHORT_PAGE: Int = 1_000
 private const val LONG_PAGE: Int = 20_000
@@ -28,7 +26,7 @@ private const val ALBUM: Int = 10
 /** What a page change may allocate more on the long page than on the short one. */
 private const val MARGIN_BYTES: Long = 64L * 1024L
 
-@RunWith(RobolectricTestRunner::class)
+// A plain JVM test: it needs no Android, and so loads nothing into the sandbox where other tests weigh the heap.
 class PageChangeCostTest {
     private fun libraryOf(count: Int, albums: Boolean): BuiltLibrary = buildLibrary(
         List(count) { index ->
