@@ -21,16 +21,8 @@ use std::path::Path;
 use symphonia::core::audio::Channels;
 /// Imports the hint that tells the format probe the file extension.
 use symphonia::core::formats::probe::Hint;
-/// Imports the format options,
-/// and the track type that read the container header.
-use symphonia::core::formats::{
-    FormatOptions,
-    TrackType,
-};
-/// Imports the media source stream that wraps the file for the probe.
-use symphonia::core::io::MediaSourceStream;
-/// Imports the metadata options that the probe is called with.
-use symphonia::core::meta::MetadataOptions;
+/// Imports the track type that asks the container header for its audio.
+use symphonia::core::formats::TrackType;
 
 /// What:
 ///      `pub fn probe_duration_secs(path: &Path) -> Option<f64>`.
@@ -110,17 +102,12 @@ pub fn probe_audio_header(path: &Path) -> Option<AudioHeader> {
             return None;
         }
     };
-    let stream = MediaSourceStream::new(crate::measure::paced_reads::source(file), Default::default());
     let mut hint = Hint::new();
     if let Some(extension) = path.extension().and_then(std::ffi::OsStr::to_str) {
         hint.with_extension(extension);
     }
-    let format = match symphonia::default::get_probe().probe(
-        &hint,
-        stream,
-        FormatOptions::default(),
-        MetadataOptions::default(),
-    ) {
+    // Recognised without a look for tags at the file's end (`decode_recognise.rs`).
+    let format = match crate::decode::recognise::recognise(&hint, crate::measure::paced_reads::source(file)) {
         Ok(format) => format,
         Err(error) => {
             tracing::debug!(path = %path.display(), error = %error, "duration probe could not read the format");

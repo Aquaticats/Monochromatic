@@ -313,8 +313,7 @@ impl monochromatic_file_read_ahead::Drive for HeldBack {
     /// the rest when released.
     fn read_at(&mut self, offset: u64, into: &mut [u8]) -> std::io::Result<usize> {
         let piece = monochromatic_file_read_ahead::PIECE_BYTES as u64;
-        // The end of the file is given too: opening a WAV looks there for tags.
-        if offset >= 2 * piece && offset < self.bytes.len() as u64 - piece {
+        if offset >= 2 * piece {
             // A read that is never let go fails the test instead of hanging it.
             let end = Instant::now() + Duration::from_secs(20);
             while !self.released.load(Ordering::Acquire) {
@@ -353,15 +352,14 @@ fn silent_wav(data: u32) -> Vec<u8> {
 fn what_is_held_is_heard_while_the_next_piece_is_slow() {
     let piece = monochromatic_file_read_ahead::PIECE_BYTES;
     let released = Arc::new(std::sync::atomic::AtomicBool::new(false));
-    let drive = HeldBack { bytes: silent_wav(8 * piece as u32 - 44), released: released.clone() };
+    let drive = HeldBack { bytes: silent_wav(8 * piece as u32), released: released.clone() };
     let held = monochromatic_file_read_ahead::HeldFile::start(
         Box::new(move || return Ok(Box::new(drive) as Box<dyn monochromatic_file_read_ahead::Drive>)),
         64 * piece,
         Box::new(|| return Box::new(())),
     );
     let mut source = open_heard(Path::new("slow.wav"), held.clone()).expect("open");
-    // The two first pieces and the last one.
-    until(&mut || return held.held_bytes() == 3 * piece);
+    until(&mut || return held.held_bytes() == 2 * piece);
     let mut heard_bytes = 0;
     while source.readiness() == Readiness::Ready {
         let chunk = source.next_chunk().expect("sound that is held");
@@ -375,4 +373,57 @@ fn what_is_held_is_heard_while_the_next_piece_is_slow() {
         "only {heard_bytes} bytes of sound were given out of {} held",
         2 * piece,
     );
+}
+
+/// A drive that writes down where it was asked to read.
+struct Recording {
+    /// The whole file.
+    bytes: Vec<u8>,
+    /// Where each read began.
+    asked: Arc<std::sync::Mutex<Vec<u64>>>,
+}
+
+/// Reading it.
+impl monochromatic_file_read_ahead::Drive for Recording {
+    /// Its size;
+    /// the time does not matter.
+    fn stamp(&mut self) -> std::io::Result<monochromatic_file_read_ahead::Stamp> {
+        return Ok(monochromatic_file_read_ahead::Stamp { size: self.bytes.len() as u64, modified_nanos: 0 });
+    }
+
+    /// The bytes from there on,
+    /// noted down.
+    fn read_at(&mut self, offset: u64, into: &mut [u8]) -> std::io::Result<usize> {
+        self.asked.lock().expect("asked").push(offset);
+        let from = (offset as usize).min(self.bytes.len());
+        let count = into.len().min(self.bytes.len() - from);
+        into[..count].copy_from_slice(&self.bytes[from..from + count]);
+        return Ok(count);
+    }
+}
+
+/// Opening a song to hear it asks the drive for nothing near its end,
+/// where only tags would be,
+/// which the player never reads.
+/// On a mount without a cache a look there costs two new requests before the first sound.
+#[test]
+fn opening_a_song_asks_the_drive_for_nothing_near_its_end() {
+    let piece = monochromatic_file_read_ahead::PIECE_BYTES;
+    for name in ["tone.wav", "tone.flac", "tone.mp3"] {
+        // Padded far past what a start reads, so a look at the end is told apart from reading on.
+        let mut bytes = std::fs::read(fixture(name)).expect("fixture");
+        bytes.resize(16 * piece, 0);
+        let asked = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let drive = Recording { bytes, asked: asked.clone() };
+        let held = monochromatic_file_read_ahead::HeldFile::start(
+            Box::new(move || return Ok(Box::new(drive) as Box<dyn monochromatic_file_read_ahead::Drive>)),
+            // The smallest room, so reading ahead stays near the start.
+            0,
+            Box::new(|| return Box::new(())),
+        );
+        let mut source = open_heard(Path::new(name), held).expect(name);
+        assert!(!source.next_chunk().expect(name).is_empty(), "{name}: sound");
+        let far: Vec<u64> = asked.lock().expect("asked").iter().copied().filter(|at| return *at >= 8 * piece as u64).collect();
+        assert!(far.is_empty(), "{name}: read near the end at {far:?}");
+    }
 }
