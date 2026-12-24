@@ -18,12 +18,20 @@ which holds facts and levels
   nothing until the end,
   a link kept busy with uploads that are cancelled and never arrive,
   or the whole file after every write.
-- For a million songs measured at 2 a second by the phone's service,
-  that is about 0.5 TB at 10 Mbit/s and 1.5 TB at 50 Mbit/s,
-  none of it arriving before the measuring ends;
-  at 0.5 songs a second and 50 Mbit/s it is about 5.9 TB.
-- The desktop writes once per measuring run,
-  so the desktop alone causes none of this.
+- Writes under 5 s apart end in one upload.
+  Slower ones are costly:
+  for a million songs at 2 a second,
+  a write every 32 comes to about 0.5 TB at 10 Mbit/s and 1.5 TB at 50 Mbit/s,
+  none of it arriving before the measuring ends.
+- **The desktop,
+  where `rclone mount` runs,
+  writes once per measuring run**
+  (and after the first walk),
+  so it pays about 0.4 GB for a million songs today.
+- The large totals need a device that writes after every batch into a drive that sends whole files.
+  Only the phone writes so,
+  no cloud app's way of receiving its writes is known,
+  and nobody has reported meeting this.
 - The sync clients of Google Drive,
   OneDrive for work or school and Dropbox say they send only changed parts.
 
@@ -35,6 +43,11 @@ pauses or the folder is left,
 not after every batch;
 keep the levels that wait in a journal in the app's own folder.
 One file per device stays.
+
+The need for it is narrow today:
+see who meets the cost under "What a first measuring costs".
+The journal also keeps a killed desktop player from losing the levels it has not written yet,
+which reaches every user.
 
 ## When the player writes
 
@@ -160,8 +173,7 @@ as soon as the file is changed
 ([rclone's write-back](https://github.com/rclone/rclone/blob/v1.76.1/vfs/vfscache/writeback/writeback.go#L259-L283)),
 and what was sent by then is thrown away.
 `--vfs-cache-mode full` gave the same numbers as `writes`.
-A write itself took at most 3.2 s,
-and the uploads did not hold the player up beyond that.
+A write itself took at most 3.2 s.
 
 With `--vfs-cache-mode off`,
 rclone's default,
@@ -186,13 +198,35 @@ times the number of writes).
 They are estimates,
 not runs of that length.
 
+Who meets which of these:
+
+- The desktop writes the walk's facts and then once when measuring ends:
+  two uploads,
+  about 0.4 GB for a million songs and 38 MB for 100,000,
+  plus one for each rescan or quit in between.
+  This is the program that runs on an `rclone mount` or beside a sync client.
+- The phone writes after every batch.
+  It reaches a cloud drive only through a cloud app's document provider
+  or through an app that syncs a folder of the phone,
+  and what either of them sends is unknown.
+  The figures below are what it would pay where the drive behaved as `rclone mount` does.
+- A million songs do not fit the phone app today
+  ([the plan for a million tracks](plan-a-million-tracks-on-android.md)).
+
 How fast songs are measured decides everything.
-The one long figure for a phone is about 130 songs a minute from local storage,
+On the owner's Pixel 6,
+from the phone's own storage,
+the sweep first did about 130 songs a minute,
 some 2 a second
-([the sweep's benchmark](../android-app/DECISION.peak-sweep-parallelism.md)).
-From a cloud drive the songs have to come down first,
-so the rate there is lower,
-and nobody has measured it.
+([the sweep's benchmark](../android-app/DECISION.peak-sweep-parallelism.md)),
+and 483 to 588 a minute,
+8 to 10 a second,
+once it read only windows of long songs
+([the sweep's handover](../android-app/HANDOVER.peak-sweep-optimization.md)).
+At the newer pace a write comes every 3 to 4 s and one upload follows the end.
+The slower rates below stand for songs that have to come down from a drive first,
+or a hot or slower phone;
+nobody has measured either on a cloud folder.
 
 ### Phone's service, a write every 32 songs
 
@@ -229,11 +263,11 @@ with no upload finishing before the end:
 less traffic than with 32,
 because each upload is cut off sooner.
 
-At 6 songs a second or more with a write every 32,
+Above some 6 songs a second with a write every 32,
 the writes are under 5 s apart and one upload follows the end:
 27 MB or 271 MB,
 4 minutes at 10 Mbit/s for the million.
-The desktop writes once per measuring run and does the same at any pace.
+The desktop does the same at any pace.
 
 ## The sync clients
 
