@@ -207,14 +207,39 @@ tasks.register<Zip>("centralBundle") {
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
     // A release now waits for these tests, so its log names each one: a run that found none, or only a few, shows.
+    // What the large-input tests print (how long the walk took, how far two equal runs differ) goes there too.
     testLogging {
-        events("passed", "skipped", "failed")
+        events("passed", "skipped", "failed", "standardOut")
     }
     // DetektVersionSingleOwnerTest reads these files rather than the classpath, so a version
     // bump must re-run it instead of leaving the test task up to date.
     inputs.files("gradle.properties", "BUILD", "build.gradle.kts")
         .withPropertyName("detektVersionSources")
         .withPathSensitivity(PathSensitivity.RELATIVE)
+    // What:     The test run is given what RequireKDocThroughDetektCommandLineTest starts: detekt's
+    //           command line program (`detektCli`), this build's jar of the rule, and detekt.yml.
+    //           `jvmArgumentProviders` adds `-Dname=value` arguments when the tests start;
+    //           `inputs` makes a change to any of them run the tests again.
+    // Why:      The test loads the rule the way a user's detekt does, from the jar.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test.env = { DETEKT_CLI: cliClasspath, DETEKT_RULE_JAR: ruleJar, DETEKT_CONFIG: configPath };
+    // ```
+    val ruleJar = tasks.jar.flatMap { it.archiveFile }
+    val configFile = layout.projectDirectory.file("detekt.yml")
+    inputs.files(detektCli)
+    inputs.file(ruleJar)
+    inputs.file(configFile)
+    jvmArgumentProviders.add(
+        CommandLineArgumentProvider {
+            listOf(
+                "-Ddetekt.cli.classpath=${detektCli.asPath}",
+                "-Ddetekt.rule.jar=${ruleJar.get().asFile.absolutePath}",
+                "-Ddetekt.config=${configFile.asFile.absolutePath}",
+            )
+        },
+    )
 }
 
 // Run detekt with the custom require-kdoc rule set and detekt's default config
