@@ -45,6 +45,29 @@ import {
  */
 const OPEN_FILE_LIMIT = 4_096;
 
+/**
+ The limits of each probe container that the workflow gives in variables: memory, CPUs and the further options of
+ `CONTAINER_EXTRA_OPTIONS`, the process limit among them.
+
+ @returns One argument per limit
+
+ @throws {@link StepExitError} With status 1 when the memory or CPU variable is not set
+
+ @example
+ ```ts
+ const limits = runLimitArguments(); // ['--memory=12g', '--cpus=4', '--pids-limit=1024']
+ ```
+ */
+function runLimitArguments(): readonly string[] {
+  return [
+    `--memory=${requiredEnvironment('CONTAINER_MEMORY',)}`,
+    `--cpus=${requiredEnvironment('CONTAINER_CPUS',)}`,
+    ...wordsOf(process.env
+      .CONTAINER_EXTRA_OPTIONS
+      ?? '',),
+  ];
+}
+
 await runStep(async function recordRustToolchain(): Promise<void> {
   /**
    The image that compiles the release.
@@ -54,16 +77,6 @@ await runStep(async function recordRustToolchain(): Promise<void> {
       message: '::error::No image was named. Pass the image that compiles the release as the argument of this step.',
       status: 1,
     },);
-  /**
-   The memory and CPU bound of each probe container.
-   */
-  const bounds = [
-    `--memory=${requiredEnvironment('CONTAINER_MEMORY',)}`,
-    `--cpus=${requiredEnvironment('CONTAINER_CPUS',)}`,
-    ...wordsOf(process.env
-      .CONTAINER_EXTRA_OPTIONS
-      ?? '',),
-  ];
   await runProgramOrEnd({
     file: 'podman',
     args: ['--version',],
@@ -77,7 +90,7 @@ await runStep(async function recordRustToolchain(): Promise<void> {
       '--network=none',
       '--security-opt',
       'label=disable',
-      ...bounds,
+      ...runLimitArguments(),
       '--ulimit',
       `nofile=${String(OPEN_FILE_LIMIT,)}:${String(OPEN_FILE_LIMIT,)}`,
       image,
@@ -96,7 +109,7 @@ await runStep(async function recordRustToolchain(): Promise<void> {
       'run',
       '--rm',
       '--network=none',
-      ...bounds,
+      ...runLimitArguments(),
       '--security-opt',
       'label=disable',
       image,
