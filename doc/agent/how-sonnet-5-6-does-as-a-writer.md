@@ -4233,3 +4233,28 @@ What a review at a gate finds later is added to the run it belongs to.
   which is why it took so long.
 - **Rounds:**
   one.
+
+### The other Rust packages stay formatted, 2026-12-24
+
+- **Asked:**
+  five Rust packages beside the wrapper are laid out by the locked toolchain,
+  and a check that runs by itself keeps them so.
+- **Time:**
+  49 minutes.
+- **Done:**
+  all but one copy of a script,
+  which stood in a file it was not allowed to edit;
+  it named the three lines to change there.
+  It showed for each file that the commit holds exactly what the formatter writes,
+  and it mended the fuzz package,
+  which had not compiled on `main`.
+- **Report against diff:**
+  every claim that was checked held.
+  It named a hole in the check it had just built:
+  the formatter leaves a whole block of imports alone when one path in it is too long.
+- **Found by the session:**
+  nothing in the code.
+  The session had landed the change that broke the fuzz package,
+  because its own check before a landing did not build it.
+- **Rounds:**
+  one.
