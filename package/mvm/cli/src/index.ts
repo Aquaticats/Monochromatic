@@ -570,6 +570,9 @@ export * from './update.ts';
 export * from './vm-sizes.ts';
 export * from './virsh-wait.ts';
 export * from './wait-for-a-linux-template-bake.ts';
+export * from './guest-disk-writes.ts';
+export * from './wait-for-a-guest-to-shut-down.ts';
+export * from './shut-down-a-windows-bake-machine.ts';
 /**
  The virsh wrapper, exposed for built-artifact verification.
 

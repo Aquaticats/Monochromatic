@@ -32,11 +32,8 @@ import {
   type FileTransferRoute,
 } from '../../meta.ts';
 import { qemuImg as runQemuImg, } from '../../qemu-img.ts';
-import {
-  shutdownVm,
-  waitForShutdown,
-} from '../../virsh-wait.ts';
 import { machineDiskPath, } from '../../vm-folder.ts';
+import { shutDownVm, } from '../../wait-for-a-guest-to-shut-down.ts';
 import { writeCacheFileIntoPlace, } from '../../write-cache-file-into-place.ts';
 import { isLocalCapacityFailure, } from '../local-capacity-failure.ts';
 import type {
@@ -142,13 +139,13 @@ function diskPathOfDefault(name: string,): string {
 
 /**
  Stops one guest gracefully through the guest agent and waits for libvirt to
- report it shut off, so its disk is consistent before it is converted.
+ report it shut off, so its disk is consistent before it is converted. A guest
+ that hangs fails the save, which leaves the old template in place.
 
  @param name - machine name without mvm's prefix
  */
 async function defaultStopMachine(name: string,): Promise<void> {
-  await shutdownVm({ name, },);
-  await waitForShutdown({ name, },);
+  await shutDownVm({ name, },);
 }
 
 /**
