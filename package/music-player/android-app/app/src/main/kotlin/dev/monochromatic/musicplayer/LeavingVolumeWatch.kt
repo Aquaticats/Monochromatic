@@ -169,6 +169,7 @@ internal fun interrupted(handler: Handler, storage: StorageManager) {
     // ```ts
     // const folders = storage.volumes.filter(isThere).map(mountFolderOf).filter(Boolean);
     // ```
+    /** Mount folders of the removable volumes that are there. */
     val folders: List<String> = storage.storageVolumes
         .filter { volume -> isMounted(volume) || volume.state == Environment.MEDIA_EJECTING }
         .mapNotNull(::mountFolderOf)
