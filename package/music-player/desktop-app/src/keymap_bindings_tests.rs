@@ -56,6 +56,7 @@ fn request_for_row(
         // Scope.MemoryPage => [KeyRoute.Memory, FocusZone.Button, false, false],
         // ```
         Scope::MemoryPage => (KeyRoute::Memory, FocusZone::Button, false, false),
+        Scope::PermissionsPage => (KeyRoute::Permissions, FocusZone::Button, false, false),
     };
     return ShortcutRequest {
         platform,

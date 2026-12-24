@@ -122,6 +122,9 @@ pub enum Scope {
     /// type Scope = "text-size-page" | "memory-page" | /* ... */;
     /// ```
     MemoryPage,
+    /// The Permissions page,
+    ///  whatever holds focus.
+    PermissionsPage,
     /// The Settings page and the template editor page.
     EditorOrSettings,
 }
