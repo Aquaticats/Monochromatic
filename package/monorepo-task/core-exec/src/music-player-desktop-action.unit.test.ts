@@ -656,6 +656,7 @@ process.exit(0);
         await writeFile(join(targetRelease, 'deps/search_core-abc.rlib',), 'x',);
         await writeFile(join(targetRelease, 'deps/search-core-abc.rlib',), 'x',);
         await writeFile(join(targetRelease, 'deps/libsearch_core-abc.rlib',), 'x',);
+        await writeFile(join(targetRelease, 'deps/libmonochromatic_desktop_notification-abc.rlib',), 'x',);
         await writeFile(join(targetRelease, 'deps/other.rlib',), 'x',);
         const run = await runDesktop({
           fixture,
@@ -677,6 +678,9 @@ process.exit(0);
         ).toBe(false,);
         expect(
           await exists(join(targetRelease, 'deps/libpaired_text-abc.rlib',),),
+        ).toBe(false,);
+        expect(
+          await exists(join(targetRelease, 'deps/libmonochromatic_desktop_notification-abc.rlib',),),
         ).toBe(false,);
         expect(
           await exists(join(targetRelease, 'deps/search_core-abc.rlib',),),
