@@ -87,6 +87,22 @@ import dev.monochromatic.musicplayer.core.treeDocumentPathOf
 /// // An `Error` whose `code` is "ENOENT".
 /// ```
 import java.io.FileNotFoundException
+// What:     `File` names a file by its path.
+// Why:      the table of mounts is one.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { readFileSync } from "node:fs";
+// ```
+import java.io.File
+// What:     `IOException` is the failure of reading a file.
+// Why:      an unreadable table answers "not read only" and is logged.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// class IOError extends Error {}
+// ```
+import java.io.IOException
 
 /** Tag of this file's log lines. */
 private const val FOLDER_ANSWER_LOG_TAG: String = "FolderAnswer"
@@ -309,6 +325,68 @@ private fun askProvider(context: Context, treeUri: Uri): FolderProbe {
         }
     }
 }
+
+/**
+ * Whether the card or stick the folder of [treeUri] lies on is mounted read only: Android's volume says so, or the
+ * system's table of mounts does.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * function volumeIsMountedReadOnly(app: App, treeUri: URL): boolean
+ * ```
+ */
+internal fun volumeIsMountedReadOnly(context: Context, treeUri: Uri): Boolean {
+    /** Volume part of the tree's document id, such as `primary` or `1A2B-3C4D`. */
+    val volume: String = treeDocumentPathOf(DocumentsContract.getTreeDocumentId(treeUri)).documentVolume
+    if (volume in BUILT_IN_VOLUME_IDS) {
+        return false
+    }
+    /** The system's storage service. */
+    val storage: StorageManager = context.getSystemService(StorageManager::class.java)
+    /** State of the mounted volume, or null when the system lists none with this id. */
+    val state: String? = storage.storageVolumes.firstOrNull { it.uuid.equals(volume, ignoreCase = true) }?.state
+    if (state == Environment.MEDIA_MOUNTED_READ_ONLY) {
+        return true
+    }
+    // What:     `File(...).readText()` reads a whole small text file; this one the kernel writes, listing every mount.
+    // Why:      a card remounted read only after its mount keeps the state "mounted" in the volume list.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { return mountsReadOnly(readFileSync("/proc/self/mounts", "utf8"), volume); } catch { return false; }
+    // ```
+    return try {
+        mountsReadOnly(File("/proc/self/mounts").readText(), volume)
+    } catch (expectedFailure: IOException) {
+        Log.w(FOLDER_ANSWER_LOG_TAG, "the table of mounts could not be read", expectedFailure)
+        false
+    }
+}
+
+/**
+ * Whether [mounts], in the form of `/proc/mounts`, mounts the volume [volume] read only.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * function mountsReadOnly(mounts: string, volume: string): boolean
+ * ```
+ */
+internal fun mountsReadOnly(mounts: String, volume: String): Boolean =
+    // What:     `lineSequence().any { ... }` asks whether one line passes, like `lines.some`.
+    // Why:      a line is `device point type options 0 0`, and `ro` among the options means read only.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return mounts.split("\n").some((line) => { const [, point, , options] = line.split(" "); ... });
+    // ```
+    mounts.lineSequence().any { line ->
+        /** Fields of one mount. */
+        val fields: List<String> = line.split(' ')
+        fields.size > 3 &&
+            fields[1].substringAfterLast('/').equals(volume, ignoreCase = true) &&
+            (fields[1].startsWith("/mnt/media_rw/") || fields[1].startsWith("/storage/")) &&
+            "ro" in fields[3].split(',')
+    }
 
 /**
  * Names the chosen folder that [trackUri] lies in, when that folder is gone or its access was taken away; null when

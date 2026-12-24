@@ -192,6 +192,9 @@ fun gatherReadOnlyFolderWriteFailureFacts(
         folderSupportsCreate = if (errorCode == MUSIC_FOLDER_ERROR_CREATE_UNSUPPORTED) false else supportsCreate,
         providerIsSystemStorage = systemStorage,
         providerAppName = appName,
+        // Only for a folder never written: one that turns read-only later has its own messages.
+        cardWriteProtected = grantHeld && systemStorage && !earlierWriteWorked &&
+            volumeIsMountedReadOnly(context, remembered),
         bytesAvailable = bytesAvailable,
         bytesNeeded = bytesNeeded,
         earlierWriteWorked = earlierWriteWorked,
@@ -263,6 +266,17 @@ private fun readOnlyFolderWriteErrorKindOf(
             return ReadOnlyFolderWriteErrorKind.STORAGE_FULL
         }
         current = current.cause
+    }
+    // What:     `==` compares the store's result code with its full-card code and answers early.
+    // Why:      another app's provider reports a full drive as a `FileNotFoundException` with no error number as its
+    //           cause; the store has read the words and said "full", which the rule below would turn into a refusal.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (errorCode === FULL_CARD) return "STORAGE_FULL";
+    // ```
+    if (errorCode == MUSIC_FOLDER_ERROR_FULL_CARD) {
+        return ReadOnlyFolderWriteErrorKind.STORAGE_FULL
     }
     if (failure is FileNotFoundException) {
         /** Message of the missing-file exception, used only to recognize a missing root. */
