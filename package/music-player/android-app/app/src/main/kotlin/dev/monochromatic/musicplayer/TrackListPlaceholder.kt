@@ -405,6 +405,15 @@ import dev.monochromatic.musicplayer.core.TabletopRowHop
 // import { firstRunCopy } from './core/FirstRunState';
 // ```
 import dev.monochromatic.musicplayer.core.firstRunCopy
+// What:     `import dev.monochromatic.musicplayer.core.tieShortWords` brings in the rule that keeps a short word on the
+//           line of the word after it.
+// Why:      Headline and sentence are drawn through it, the one place for every state's words.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { tieShortWords } from './core/ShortWords';
+// ```
+import dev.monochromatic.musicplayer.core.tieShortWords
 // What:     `import kotlinx.coroutines.delay` brings in the suspending wait.
 // Why:      A fast load shows no notice.
 //
@@ -676,7 +685,7 @@ internal fun trackListPlaceholder(
                     if (message != null) {
                         Box(modifier = Modifier.tabletopRowOffset(child = TITLE_BLOCK, hop = hop)) {
                             Text(
-                                text = message.copy.title,
+                                text = tieShortWords(message.copy.title),
                                 color = MaterialTheme.colorScheme.onSurface,
                                 style = MaterialTheme.typography.titleLarge.copy(lineBreak = LineBreak.Heading),
                                 modifier = Modifier.tabletopChildBounds(TITLE_BLOCK, textHop, drawnUnder = hop),
@@ -684,7 +693,7 @@ internal fun trackListPlaceholder(
                         }
                         Box(modifier = Modifier.tabletopRowOffset(child = BODY_BLOCK, hop = hop)) {
                             Text(
-                                text = message.copy.body,
+                                text = tieShortWords(message.copy.body),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 style = MaterialTheme.typography.bodyLarge,
                                 modifier = Modifier.tabletopChildBounds(BODY_BLOCK, textHop, drawnUnder = hop),

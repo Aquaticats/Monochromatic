@@ -42,6 +42,14 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+// What:     `import androidx.compose.material3.LocalContentColor` reads the ink color that content inherits here.
+// Why:      The switched-off caret is that ink, faded.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const ink = 'currentColor';
+// ```
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -86,6 +94,9 @@ private val TOP_BAR_MIN_HEIGHT: Dp = 56.dp
 // ```
 /** Minimum width and height of each tappable control in the bars. */
 private val TOUCH_TARGET: Dp = 48.dp
+
+/** Opacity of the caret while there is no folder to pick, Material's disabled content. */
+private const val DISABLED_CARET_ALPHA: Float = 0.38f
 
 // What:     `private val BAR_START_PADDING: Dp = 16.dp` is the start inset of each bar row.
 // Why:      The row starts at the same 16dp inset as the folder names and the transport deck.
@@ -171,6 +182,7 @@ private fun folderTitleTrigger(
         folderTitleContent(
             folderTitle = folderTitle,
             pickerOpen = pickerOpen,
+            enabled = enabled,
             titleModifier = Modifier.weight(1f, fill = false),
         )
     }
@@ -190,7 +202,12 @@ private fun folderTitleTrigger(
  * @param titleModifier layout modifier for the title text, which the trigger gives its leftover room
  */
 @Composable
-private fun folderTitleContent(folderTitle: String, pickerOpen: Boolean, titleModifier: Modifier) {
+private fun folderTitleContent(
+    folderTitle: String,
+    pickerOpen: Boolean,
+    titleModifier: Modifier,
+    enabled: Boolean = true,
+) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         // The title is always one line and a name too long for the room loses its middle, so both ends stay readable.
         // A second line, or reserving one, left the caret under a short name and the actions on a row of their own
@@ -205,6 +222,8 @@ private fun folderTitleContent(folderTitle: String, pickerOpen: Boolean, titleMo
         Icon(
             imageVector = if (pickerOpen) ARROW_DROP_UP_ICON else ARROW_DROP_DOWN_ICON,
             contentDescription = null,
+            // Switched off, the caret fades while the word beside it stays as readable as any heading.
+            tint = if (enabled) LocalContentColor.current else LocalContentColor.current.copy(alpha = DISABLED_CARET_ALPHA),
         )
     }
 }

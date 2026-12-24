@@ -19,6 +19,8 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -41,6 +43,7 @@ import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.LocalTabletopBand
 import dev.monochromatic.musicplayer.PlayerController
+import dev.monochromatic.musicplayer.RAIL_BOUNDARY_TAG
 import dev.monochromatic.musicplayer.ReportingAudioEngine
 import dev.monochromatic.musicplayer.SessionStore
 import dev.monochromatic.musicplayer.TRACK_LIST_PLACEHOLDER_TAG
@@ -49,11 +52,14 @@ import dev.monochromatic.musicplayer.TRANSPORT_DECK_TAG
 import dev.monochromatic.musicplayer.Track
 import dev.monochromatic.musicplayer.TrackListMessage
 import dev.monochromatic.musicplayer.TrackListPlaceholder
+import dev.monochromatic.musicplayer.folderTriggerContentDescription
 import dev.monochromatic.musicplayer.core.ALLOW_ACCESS_LABEL
 import dev.monochromatic.musicplayer.core.FirstRunState
 import dev.monochromatic.musicplayer.core.OPEN_FOLDER_LABEL
+import dev.monochromatic.musicplayer.core.SYSTEM_LIBRARY_NAME
 import dev.monochromatic.musicplayer.core.TabletopBand
 import dev.monochromatic.musicplayer.core.TemplateKind
+import dev.monochromatic.musicplayer.core.tieShortWords
 import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.playerTheme
 import dev.monochromatic.musicplayer.spokenMessage
@@ -223,6 +229,29 @@ class PlayerWithoutTracksWiringTest {
     @Config(qualifiers = SIDEWAYS)
     fun noPassageMovesTheFrameSideways() = assertPassagesKeepTheFrame()
 
+    /** Without a folder the narrow bar names the library and its trigger is switched off; a folder's name replaces it. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theNarrowBarNamesTheLibraryUntilThereIsAFolder() {
+        show()
+        composeTestRule.onNodeWithContentDescription(folderTriggerContentDescription(SYSTEM_LIBRARY_NAME))
+            .assertIsNotEnabled()
+        composeTestRule.runOnIdle { controller.openLibrary(tracks()) }
+        val folder: String = controller.uiState.pageLabels[controller.uiState.selectedPage]
+        composeTestRule.onNodeWithContentDescription(folderTriggerContentDescription(folder)).assertIsEnabled()
+        composeTestRule.onNodeWithContentDescription(folderTriggerContentDescription(SYSTEM_LIBRARY_NAME))
+            .assertDoesNotExist()
+    }
+
+    /** The rule beside the letter rail belongs to the letters: none without folders, there with them. */
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = UNFOLDED)
+    fun theRailRuleStandsOnlyWithLetters() {
+        show()
+        composeTestRule.onNodeWithTag(RAIL_BOUNDARY_TAG, useUnmergedTree = true).assertDoesNotExist()
+        composeTestRule.runOnIdle { controller.openLibrary(tracks()) }
+        composeTestRule.onNodeWithTag(RAIL_BOUNDARY_TAG, useUnmergedTree = true).assertExists()
+    }
+
     @Test(timeout = CASE_LIMIT_MS)
     fun thePlaybackControlsAreSwitchedOffUntilThereAreTracks() {
         show()
@@ -251,8 +280,8 @@ class PlayerWithoutTracksWiringTest {
         spoken.assert(live)
         spoken.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
         assertEquals("the element that spoke", silent.id, spoken.fetchSemanticsNode().id)
-        composeTestRule.onNodeWithText(shown.copy.title).assertDoesNotExist()
-        composeTestRule.onNodeWithText(shown.copy.body).assertDoesNotExist()
+        composeTestRule.onNodeWithText(tieShortWords(shown.copy.title)).assertDoesNotExist()
+        composeTestRule.onNodeWithText(tieShortWords(shown.copy.body)).assertDoesNotExist()
     }
 
     /** Every state draws its own buttons only, each at least 48 dp both ways, and each runs its action. */
@@ -384,7 +413,12 @@ class PlayerWithoutTracksWiringTest {
                 }
             }
         }
-        val texts: List<String> = listOf(shown.copy.title, shown.copy.body, ALLOW_ACCESS_LABEL, OPEN_FOLDER_LABEL)
+        val texts: List<String> = listOf(
+            tieShortWords(shown.copy.title),
+            tieShortWords(shown.copy.body),
+            ALLOW_ACCESS_LABEL,
+            OPEN_FOLDER_LABEL,
+        )
         fun boxes(): List<Rect> = texts.map { text ->
             composeTestRule.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         }
