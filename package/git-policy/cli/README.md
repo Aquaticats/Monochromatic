@@ -8340,6 +8340,10 @@ Real Git keeps the normal standard streams.
    commit or engine failure.
 - When real Git runs,
    its exit status is preserved.
+  A typed `git worktree remove` that leaves something of the folder behind is the exception:
+  it ends with `2`,
+  also where Git ended with `0`,
+  as [Folders without the write bit, and what cannot be deleted](#folders-without-the-write-bit-and-what-cannot-be-deleted) says.
   A landed commit that a post-commit policy then blocks exits `2` and stays local:
   it stays local past later commits of the same branch,
    because the automatic push of that branch stops before it and

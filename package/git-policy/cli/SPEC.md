@@ -4961,6 +4961,19 @@ the file is gone,
 a registration's back-link names it
 and the worktree and its registration are the ones the removal began on
 (`worktree_removal_puts_back_the_pointer_git_deleted.rs`).
+The back-link is read as Git's list reads it,
+so a relative one and one through a symbolic link name the worktree too.
+The file is written beside its place,
+under `.git.monochromatic-git-policy-cli-being-written`,
+flushed and renamed onto `.git` without replacing anything,
+so a kill or a full disk leaves no file at `.git`.
+A write that failed leaves the removal to be tried again,
+as often as any queued removal is tried.
+A kill during the write leaves the file beside the name,
+and the next try removes it before anything asks Git about the worktree.
+Nothing else removes it:
+where a person brings the pointer back by hand first,
+Git reports that file as untracked.
 
 A typed removal killed during Git's own deletion,
 before Git ended the registration,
