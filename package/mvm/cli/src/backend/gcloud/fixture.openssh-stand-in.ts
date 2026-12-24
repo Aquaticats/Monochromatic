@@ -850,6 +850,16 @@ async function client({
     operands,
   } = readWords(words,);
   /**
+   File of `-E`, which OpenSSH makes as it starts.
+   */
+  const messageFile = flags.get('-E',);
+  if (messageFile !== undefined) {
+    await appendFile(
+      messageFile,
+      '',
+    );
+  }
+  /**
    Socket of this call, empty when it uses none.
    */
   const controlPath = flags.get('ControlPath',) ?? 'none';

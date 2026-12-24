@@ -620,22 +620,58 @@ await describe({
         },
       },);
     },),
-    it({
-      name: 'destroying the machine ends its connection at once',
-      timeout: 60_000,
-      fn: async () => {
-        await using box = await connectionCase();
-        await box.exec('true',);
-        const [pid = 0,] = await box.tunnels();
-        expect((await box.sockets()).length,).toBe(1,);
-        const destroyed = await box.mvm([
+    ...[
+      {
+        name: 'destroying the machine',
+        words: [
           'destroy',
           NAME,
-        ],);
-        expect(destroyed.exitCode,).toBe(0,);
-        expect(await box.sockets(),).toEqual([],);
-        expect(await until(() => !runs(pid,),),).toBe(true,);
+        ],
+        gone: false,
+        exitCode: 0,
       },
+      {
+        name: 'destroying every machine',
+        words: [
+          'destroy',
+          '--all',
+        ],
+        gone: false,
+        exitCode: 0,
+      },
+      {
+        name: 'destroying a machine already gone from the listing',
+        words: [
+          'destroy',
+          NAME,
+        ],
+        gone: true,
+        exitCode: 1,
+      },
+    ].map(function destroyed({
+      name,
+      words,
+      gone,
+      exitCode,
+    },) {
+      return it({
+        name: `${name} ends its connection at once`,
+        timeout: 60_000,
+        fn: async () => {
+          // A tunnel that stays when its machine goes, so only the destroy can
+          // end the connection.
+          await using box = await connectionCase({ world: { tunnelOutlivesMachine: true, }, },);
+          await box.exec('true',);
+          const [pid = 0,] = await box.tunnels();
+          expect((await box.sockets()).length,).toBe(1,);
+          if (gone)
+            await box.world({ instances: [], },);
+          const run = await box.mvm(words,);
+          expect(run.exitCode,).toBe(exitCode,);
+          expect(await box.sockets(),).toEqual([],);
+          expect(await until(() => !runs(pid,),),).toBe(true,);
+        },
+      },);
     },),
     it({
       name: 'a connection with no call on it ends by itself',

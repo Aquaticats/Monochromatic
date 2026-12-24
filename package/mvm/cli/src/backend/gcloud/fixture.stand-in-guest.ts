@@ -374,10 +374,10 @@ export async function serveStandInTunnel({
    Ends the tunnel when its machine is no longer the one it reached.
    */
   async function look(): Promise<void> {
-    if ((await instanceIdNow({
+    if ((world.tunnelOutlivesMachine !== true) && ((await instanceIdNow({
       name,
       state,
-    },)) !== id) {
+    },)) !== id)) {
       requests.close();
       process.stdin
         .destroy();
