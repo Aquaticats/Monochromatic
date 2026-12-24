@@ -2156,7 +2156,8 @@ fn a_podman_where_a_removal_takes_the_parent(
              'ps '*|'volume '*) printf '%s\\n' '[]' ;;\n\
              'rmi cccccccccccc') : > \"{taken}\" ;;\n\
              'image exists') if gone \"$3\"; then exit 1; fi ;;\n\
-             'image inspect') if gone \"$5\"; then echo \"Error: $5: image not known\" >&2; exit 125; fi\n\
+             'image inspect') if [ \"$4\" = '{{{{json .RepoTags}}}}' ]; then printf '[]\\n'; exit 0; fi\n\
+             if gone \"$5\"; then echo \"Error: $5: image not known\" >&2; exit 125; fi\n\
              if [ \"$5\" = eeeeeeeeeeee ]; then echo 'Error: a made-up storage failure' >&2; exit 125; fi\n\
              printf 'sha256:%s\\n' \"$5\" ;;\n\
              *) exit 99 ;;\n\
