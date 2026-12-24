@@ -2,7 +2,8 @@
 //!
 //! What:
 //! `show` makes the picker's data for the list the window holds,
-//! and only while the picker is on screen,
+//! while the picker is on screen,
+//! or for a large list once the window has rested,
 //! once per list and name size;
 //! the pane then asks `drawn` for the rows in view.
 //! Why:
@@ -48,6 +49,8 @@ use crate::{
     PickerLayout,
 };
 
+/// Making a large list ready while the picker is closed.
+mod ahead;
 /// Everything the picker knows about one list.
 mod data;
 /// The pane's questions about the list it draws.
@@ -110,11 +113,14 @@ struct Order {
 /// A finished build.
 type Made = (Arc<PickerData>, Option<Arc<flow::Flow>>);
 
+/// The build running on another thread and which list it is for.
+type Pending = Option<(PickerBuilt, Receiver<Made>)>;
+
 thread_local! {
     /// The build running on another thread and which list it is for.
-    static PENDING: RefCell<Option<(PickerBuilt, Receiver<Made>)>> = const { RefCell::new(None) };
+    static PENDING: RefCell<Pending> = const { RefCell::new(None) };
     /// Looks for the finished build while one is pending.
-        static POLLER: &'static slint::Timer = Box::leak(Box::new(slint::Timer::default()));
+    static POLLER: &'static slint::Timer = Box::leak(Box::new(slint::Timer::default()));
 }
 
 /// This thread's poll timer.
@@ -129,7 +135,7 @@ fn make(mut order: Order) -> Made {
         Some(pages) => pages,
         None => Arc::new(PageIndex::build(&order.names)),
     };
-        let data = PickerData::build(&pages, &mut order.widths);
+    let data = PickerData::build(&pages, &mut order.widths);
     let mut lines: Option<Arc<flow::Flow>> = None;
     if let Some((line_width, heading_height)) = order.lines_at {
         let rows = flow::Rows {
@@ -159,25 +165,51 @@ pub(crate) fn building() -> bool {
     return PENDING.with_borrow(Option::is_some);
 }
 
-/// Brings the window's picker up to the shown list and folder;
-/// does nothing while the picker is closed.
+/// Brings the window's picker up to the shown list and folder.
+/// While the picker is closed nothing is shown,
+/// and a large list is made ready once the window has rested.
 pub(crate) fn show(app: &AppWindow) {
     if !on_screen(app) {
+        ahead::make_ahead(app);
         return;
     }
-    let (wanted, built): (PickerBuilt, bool) = {
-        let state = read_screen();
-        let wanted = PickerBuilt {
-            of: Arc::downgrade(&state.names),
-            size: state.text_sizes.get(TextElement::FolderName),
-        };
-        let built: bool = state.picker_built == wanted;
-        (wanted, built)
-    };
+    ahead::stop_resting();
+    let (wanted, built): (PickerBuilt, bool) = wanted_now();
     if !built {
         build(app, wanted);
     }
     mark_current(app);
+}
+
+/// Which data the picker should have now,
+/// and whether it has it.
+fn wanted_now() -> (PickerBuilt, bool) {
+    let state = read_screen();
+    let wanted = PickerBuilt {
+        of: Arc::downgrade(&state.names),
+        size: state.text_sizes.get(TextElement::FolderName),
+    };
+    let built: bool = state.picker_built == wanted;
+    return (wanted, built);
+}
+
+/// The held list:
+/// its pages when the screen state has them,
+/// its names,
+/// and how many folders it has at most.
+/// It costs the same at any size.
+fn held_list() -> (Option<Arc<PageIndex>>, Arc<Vec<String>>, usize) {
+    let state = read_screen();
+    let mut pages: Option<Arc<PageIndex>> = None;
+    if state.page_index.covered() == state.names.len() {
+        pages = Some(Arc::clone(&state.page_index));
+    }
+    // Without the pages every track may be a folder of its own.
+    let folders: usize = match &pages {
+        Some(held) => held.page_count(),
+        None => state.names.len(),
+    };
+    return (pages, Arc::clone(&state.names), folders);
 }
 
 /// Circles the rail cell of the shown folder.
@@ -195,19 +227,7 @@ fn build(
     app: &AppWindow,
     wanted: PickerBuilt,
 ) {
-    let (pages, names): (Option<Arc<PageIndex>>, Arc<Vec<String>>) = {
-        let state = read_screen();
-                let mut pages: Option<Arc<PageIndex>> = None;
-        if state.page_index.covered() == state.names.len() {
-            pages = Some(Arc::clone(&state.page_index));
-        }
-        (pages, Arc::clone(&state.names))
-    };
-    // Without the pages every track may be a folder of its own.
-        let folders: usize = match &pages {
-        Some(held) => held.page_count(),
-        None => names.len(),
-    };
+    let (pages, names, folders) = held_list();
     // One thread at a time: copying the fonts for a build that cannot start yet would be paid at every projection.
     if folders > INLINE_FOLDERS && PENDING.with_borrow(Option::is_some) {
         return;
@@ -242,7 +262,7 @@ fn build(
     PENDING.set(Some((wanted, receive)));
     app.global::<PickerLayout>().set_pending(true);
     let window = app.as_weak();
-        poller().start(slint::TimerMode::Repeated, POLL, move || {
+    poller().start(slint::TimerMode::Repeated, POLL, move || {
         if let Some(shown) = window.upgrade() {
             take_finished(&shown);
         }
