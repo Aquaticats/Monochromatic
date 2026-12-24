@@ -418,3 +418,24 @@ fn a_refused_bus_post_is_not_remembered_after_restart() {
     let saved = std::fs::read_to_string(root.join("unplayable-notices.json")).expect("saved notice versions");
     assert!(!saved.contains(".mp4"), "never store the media names");
 }
+
+/// A file that was told,
+/// then measured with a real peak,
+/// is told again when it fails later,
+/// by the updates as the engine sends them.
+#[test]
+fn a_measure_heard_from_the_engine_releases_the_notice_history() {
+    let bus = PrivateBus::start();
+    let (_service, calls) = bus.serve_notifications(Duration::ZERO);
+    let paths = files(&["Heals Later.flac"]);
+    let notifier = UnplayableNotifier::spawn(config_for(&bus, Duration::from_secs(3)));
+    notifier.hear(&crate::command::Update::Unplayable(paths.clone()));
+    let good = crate::track_measure::TrackMeasure {
+        peak_dbtp: Some(0.0),
+        ..crate::track_measure::TrackMeasure::default()
+    };
+    notifier.hear(&crate::command::Update::Measures(vec![(paths[0].clone(), good)]));
+    notifier.hear(&crate::command::Update::Unplayable(paths));
+    notifier.shutdown();
+    assert_eq!(calls.lock().expect("not poisoned").len(), 2, "the later failure is told again");
+}

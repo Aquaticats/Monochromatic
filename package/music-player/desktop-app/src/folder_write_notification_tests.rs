@@ -376,3 +376,16 @@ fn the_change_messages_carry_normal_urgency_and_ordinary_ones_low() {
     assert_eq!(seen[0].urgency, Some(1), "a full drive is a change message");
     assert_eq!(seen[1].urgency, Some(0), "a shared folder is ordinary");
 }
+
+/// The opener runs on a thread of its own:
+/// the caller is back while the program still runs.
+#[test]
+fn the_help_page_opener_is_not_waited_for() {
+    let mut command = std::process::Command::new("sleep");
+    command.arg("2");
+    let started = Instant::now();
+    let thread = run_on_a_thread(command).expect("a thread starts");
+    assert!(started.elapsed() < Duration::from_secs(1), "the caller did not wait for the program");
+    assert!(!thread.is_finished(), "the program is still running");
+    thread.join().expect("the opener's thread ends");
+}

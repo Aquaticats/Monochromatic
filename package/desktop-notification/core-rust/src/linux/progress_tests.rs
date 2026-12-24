@@ -306,6 +306,70 @@ fn the_indicator_falls_back_to_a_notification_reads_its_own_button_and_closes() 
     assert_eq!(*closed.lock().expect("not poisoned"), vec![2]);
 }
 
+/// The indicator on a private bus,
+/// with the signals it hears.
+fn indicator_on(bus: &PrivateBus) -> (ProgressNotification, mpsc::Receiver<ProgressSignal>) {
+    let address = bus.address.clone();
+    let (sender, receiver) = mpsc::channel();
+    let shown = ProgressNotification::on_bus(
+        look(),
+        Box::new(move || {
+            return crate::linux::dbus_step_bound::connect(
+                zbus::connection::Builder::address(address.as_str()),
+                METHOD_TIMEOUT,
+            );
+        }),
+        move |signal| return sender.send(signal).is_ok(),
+    );
+    return (shown, receiver);
+}
+
+/// The person dismisses while an update is under way:
+/// the server answers the update with a new notification,
+/// and the dismissal of the old one is read afterwards.
+/// Then the dismissal counts and the new one goes too.
+#[test]
+fn a_dismissal_an_update_overtook_is_read_and_the_new_notification_is_taken_away() {
+    let bus = PrivateBus::start();
+    let (service, _calls, closed) = bus.serve_recording_closes(Default::default(), &["actions"]);
+    let (mut shown, receiver) = indicator_on(&bus);
+    shown.open(&view(10, "1 of 10", false)).expect("the notification opens");
+    // The recording service answers the replacement with the second id, as for a notification that was gone.
+    shown.update(&view(20, "2 of 10", false)).expect("it is replaced");
+    crate::linux::dbus_step_bound::step(service.emit_signal(
+        None::<&str>,
+        NOTIFICATIONS_PATH,
+        NOTIFICATIONS_INTERFACE,
+        "NotificationClosed",
+        &(1_u32, CLOSED_BY_USER),
+    ))
+    .expect("the dismissal is sent");
+    let signal = receiver.recv_timeout(METHOD_TIMEOUT).expect("the dismissal is forwarded");
+    assert_eq!(shown.read(&signal), Some(ProgressAction::Dismissed));
+    assert_eq!(*closed.lock().expect("not poisoned"), vec![2], "the new notification is taken away");
+}
+
+/// A server that keeps the id shows the dismissed notification again with the update that overtook the dismissal,
+/// so it is taken away when the dismissal is read.
+#[test]
+fn a_dismissal_takes_away_what_an_update_may_have_shown_again() {
+    let bus = PrivateBus::start();
+    let (service, _calls, closed) = bus.serve_recording_closes(Default::default(), &["actions"]);
+    let (mut shown, receiver) = indicator_on(&bus);
+    shown.open(&view(10, "1 of 10", false)).expect("the notification opens");
+    crate::linux::dbus_step_bound::step(service.emit_signal(
+        None::<&str>,
+        NOTIFICATIONS_PATH,
+        NOTIFICATIONS_INTERFACE,
+        "NotificationClosed",
+        &(1_u32, CLOSED_BY_USER),
+    ))
+    .expect("the dismissal is sent");
+    let signal = receiver.recv_timeout(METHOD_TIMEOUT).expect("the dismissal is forwarded");
+    assert_eq!(shown.read(&signal), Some(ProgressAction::Dismissed));
+    assert_eq!(*closed.lock().expect("not poisoned"), vec![1]);
+}
+
 #[test]
 fn a_bus_with_no_notification_service_fails_the_open_and_is_not_tried_again() {
     let bus = PrivateBus::start();

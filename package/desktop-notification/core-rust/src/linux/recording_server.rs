@@ -131,6 +131,7 @@ fn answer_notify_calls(
     calls: &Calls,
     closed: &Closed,
     behavior: Behavior,
+    refuse_replacements: bool,
     capabilities: Vec<String>,
 ) {
     zbus::block_on(answer_notify_calls_async(
@@ -139,6 +140,7 @@ fn answer_notify_calls(
         calls,
         closed,
         behavior,
+        refuse_replacements,
         capabilities,
     ));
 }
@@ -153,6 +155,7 @@ async fn answer_notify_calls_async(
     calls: &Calls,
     closed: &Closed,
     behavior: Behavior,
+    refuse_replacements: bool,
     capabilities: Vec<String>,
 ) {
     let mut refused = 0;
@@ -193,6 +196,21 @@ async fn answer_notify_calls_async(
             continue;
         };
         std::thread::sleep(behavior.delay);
+        // The second field of the body is the id of the notification to replace, zero for a new one.
+        if refuse_replacements && body.1 != 0 {
+            if connection
+                .reply_error(
+                    &header,
+                    "org.freedesktop.DBus.Error.Failed",
+                    &("replacement refused on purpose",),
+                )
+                .await
+                .is_err()
+            {
+                return;
+            }
+            continue;
+        }
         if refused < behavior.refuse_first {
             refused += 1;
             if connection
@@ -260,6 +278,22 @@ impl PrivateBus {
         behavior: Behavior,
         capabilities: &[&str],
     ) -> (Connection, Calls, Closed) {
+        return self.serve(behavior, capabilities, false);
+    }
+
+    /// A service that takes a new notification and every close,
+    /// and refuses with an error reply each call that would replace a notification already up.
+    pub fn serve_refusing_replacements(&self) -> (Connection, Calls, Closed) {
+        return self.serve(Behavior::default(), &["actions"], true);
+    }
+
+    /// Starts the recording service as the two methods above describe it.
+    fn serve(
+        &self,
+        behavior: Behavior,
+        capabilities: &[&str],
+        refuse_replacements: bool,
+    ) -> (Connection, Calls, Closed) {
         let closed: Closed = Arc::new(Mutex::new(Vec::new()));
         let recorded_closed = Arc::clone(&closed);
         let calls: Calls = Arc::new(Mutex::new(Vec::new()));
@@ -285,6 +319,7 @@ impl PrivateBus {
                 &recorded,
                 &recorded_closed,
                 behavior,
+                refuse_replacements,
                 answered,
             )
         });

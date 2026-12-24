@@ -124,6 +124,23 @@ fn a_folder_gone_is_one_lasting_notification_and_a_press_is_answered_in_the_wind
     assert_eq!(names(&reports)[1], "ended FolderNotThere");
 }
 
+/// A person who ejected the drive gets no notification,
+/// and the line under the title still says the folder is away.
+#[test]
+fn a_folder_gone_by_eject_is_said_under_the_title_and_posts_nothing() {
+    let app = window();
+    let reports = super::record();
+    crate::ui_screen::apply_update(
+        &app,
+        &Update::FolderGone { name: "Music".to_string(), ejected: true },
+    );
+    assert!(app.get_folder_missing(), "the line under the title says it");
+    assert!(reports.borrow().is_empty(), "nothing is posted after an eject");
+    assert!(texts(&app).is_empty(), "nothing is drawn for what the person just did");
+    crate::ui_screen::apply_update(&app, &Update::FolderBack);
+    assert!(!app.get_folder_missing(), "the line goes when the folder is back");
+}
+
 #[test]
 fn a_tapped_file_that_cannot_be_opened_is_answered_in_the_window_once_and_marked() {
     let app = window();

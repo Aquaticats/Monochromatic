@@ -1,6 +1,7 @@
 //! The true-peak analysis indicator (D107):
-//! a Plasma job,
-//! or else a freedesktop notification,
+//! a Plasma job or else a freedesktop notification on Linux,
+//! a notification on macOS,
+//! a toast on Windows,
 //! never an in-app banner.
 //!
 //! `AnalysisNotifier` is the handle the app keeps.

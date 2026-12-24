@@ -109,6 +109,11 @@ pub struct FdoNotification {
     /// Identifier that the service gave the notification,
     /// which later calls and signals use.
     pub(crate) id: u32,
+    /// The identifier before the service last answered a replacement with another one,
+    /// which it may do for a notification that was gone;
+    /// `Option<u32>` is "one or none".
+    /// A dismissal of that one can still be on its way.
+    pub(crate) former: Option<u32>,
     /// Unique name of the service,
     /// which signals are checked against.
     pub(crate) owner: String,

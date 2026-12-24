@@ -17,7 +17,8 @@
 //!   until the state has ended and begun anew.
 //! - When a state ends,
 //!   and when the player quits,
-//!   its notification is taken back.
+//!   its notification is taken back;
+//!   a quit waits half a second at most for the server.
 //! - A state that lasts is posted in the most lasting form the server has:
 //!   never expiring,
 //!   `resident` when it offers buttons,
@@ -28,9 +29,11 @@
 //!   or a silent one,
 //!   one warning is logged and nothing is drawn in the window.
 //!
-//! The handle is the same on every system:
-//! on macOS and Windows the notification crate answers that it cannot post yet (D122),
-//! and each message is only logged.
+//! The handle is the same on every system,
+//! and the notification crate posts on Linux,
+//! macOS and Windows;
+//! where the system shows none,
+//! one warning is logged.
 
 /// What:
 ///     `Arc` is a pointer to one value that several owners share,

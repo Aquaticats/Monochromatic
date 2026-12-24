@@ -396,7 +396,14 @@ impl ProgressNotification {
                     tracing::debug!(id, reason, "close signal ignored: not ours or not a user action");
                     return None;
                 }
-                self.notification = None;
+                // An update that was under way at the dismissal may have shown the notification again, under the same
+                // id or a new one, so it is taken away. `.take()` moves it out and leaves `None`; `&& let Err(..)`
+                // runs only when the server refuses, as it does for a notification that is gone already.
+                if let Some(open) = self.notification.take()
+                    && let Err(error) = open.close()
+                {
+                    tracing::debug!(error = %error, "nothing was left of the dismissed notification");
+                }
                 return Some(ProgressAction::Dismissed);
             }
         }
