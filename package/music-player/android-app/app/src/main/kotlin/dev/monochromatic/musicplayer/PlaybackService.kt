@@ -524,7 +524,10 @@ class PlaybackService : MediaSessionService() {
     private val volumeListener: LeavingVolumeListener = object : LeavingVolumeListener {
         /** Pauses a track that still reads from the volume. */
         override fun leaving(folder: String) {
-            handler.post { controller.volumeLeaving(folder) }
+            // The player lives on the main thread, and it must have read its place before this returns.
+            if (!runAndWait(post = { work -> handler.post(work) }, work = { controller.volumeLeaving(folder) })) {
+                Log.w(LOG_TAG, "the main thread was busy; the files are closed before the player paused")
+            }
         }
 
         /** Loads the waiting track again. */

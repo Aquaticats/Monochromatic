@@ -2,6 +2,9 @@
 
 package dev.monochromatic.musicplayer
 
+import java.util.Collections
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -12,6 +15,9 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+
+/** How long the stand-in main thread is busy, well inside the bound. */
+private const val BUSY_MS: Long = 20L
 
 /** Mount folder of the card. */
 private const val CARD: String = "/storage/CEAD-B0B7"
@@ -63,6 +69,46 @@ class LeavingVolumesTest {
     @After
     fun forget() {
         LeavingVolumes.resetForTests()
+    }
+
+    /** What a listener does on another thread is over before the first file is closed. */
+    @Test
+    fun theFilesAreClosedOnlyAfterTheOtherThreadHasPaused() {
+        /** Stands in for the main thread, busy for a while before it takes the work. */
+        val main = Executors.newSingleThreadExecutor()
+        /** What happened, in order. */
+        val order: MutableList<String> = Collections.synchronizedList(mutableListOf())
+        LeavingVolumes.closeFiles = {
+            order.add("closed")
+            0
+        }
+        LeavingVolumes.add(
+            object : LeavingVolumeListener {
+                override fun leaving(folder: String) {
+                    runAndWait(post = { work -> main.execute(work) }, work = {
+                        Thread.sleep(BUSY_MS)
+                        order.add("paused")
+                    })
+                }
+
+                override fun returned(folder: String, ejected: Boolean) = Unit
+            },
+        )
+        LeavingVolumes.leaving(CARD)
+        main.shutdown()
+        main.awaitTermination(PAUSE_BEFORE_CLOSE_MS, TimeUnit.MILLISECONDS)
+        assertEquals(listOf("paused", "closed"), order)
+    }
+
+    /** A thread that never takes the work is waited for only so long. */
+    @Test
+    fun aThreadThatStaysBusyIsWaitedForNoLongerThanTheBound() {
+        /** Reading of the clock before the wait. */
+        val before: Long = System.nanoTime()
+        assertFalse(runAndWait(post = { }, work = { }))
+        /** How long the wait took. */
+        val tookMs: Long = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - before)
+        assertTrue("waited $tookMs ms", tookMs >= PAUSE_BEFORE_CLOSE_MS)
     }
 
     @Test

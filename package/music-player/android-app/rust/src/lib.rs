@@ -115,6 +115,19 @@ mod engine;
 /// ```
 #[cfg(target_os = "android")]
 mod engine_jni;
+/// What:
+///     `mod engine_jni_read_stopped;` adds the file of that name to the crate,
+///     on Android only (`#[cfg(...)]`).
+/// Why:
+///     The entry for a failed read stands beside `engine_jni.rs`,
+///     which is as long as a file may be.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import "./engine_jni_read_stopped";
+/// ```
+#[cfg(target_os = "android")]
+mod engine_jni_read_stopped;
 
 /// The paired-text library uses the caller's live Compose text measurements.
 mod heading_jni;

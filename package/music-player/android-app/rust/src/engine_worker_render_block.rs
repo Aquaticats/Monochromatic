@@ -228,7 +228,21 @@ pub(super) fn render_block(
             // ```ts
             // Atomics.store(control.ended, 0, 1 /* true */);
             // ```
-            control.ended.store(true, Ordering::Release);
+            // What:     `.load` reads a shared yes or no; `.swap(false, ...)` writes `false` and answers what
+            //           was there, in one step, so only one block acts on it.
+            // Why:      A file that could not be read pauses the player at the last sound heard; only a file that
+            //           was read to its end ends the track.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (!control.readFailed) control.ended = true;
+            // else if (takeOnce(control.pauseForFailedRead)) control.playing = false;
+            // ```
+            if !control.read_failed.load(Ordering::Acquire) {
+                control.ended.store(true, Ordering::Release);
+            } else if control.pause_for_failed_read.swap(false, Ordering::AcqRel) {
+                control.playing.store(false, Ordering::Release);
+            }
         }
     }
     // What:     `if let Some(played_frames) = popped.checked_div(channels) { ... }`.

@@ -120,14 +120,14 @@ pub(crate) fn close_files_under(roots: &[PathBuf]) -> Closing {
     for number in &found {
         // `*number` copies the integer out of the borrowed list; `to_vec` gives the thread its own copy of the
         // folders, because it can outlive this call.
-        let (number, roots) = (*number, roots.to_vec());
+        let (file_number, searched) = (*number, roots.to_vec());
         let spawned = std::thread::Builder::new()
             .name("close-volume-file".to_owned())
             // `move || ...` is an arrow function that takes what it uses with it.
-            .spawn(move || return close_one(number, &roots));
+            .spawn(move || return close_one(file_number, &searched));
         match spawned {
             Ok(thread) => threads.push(thread),
-            Err(error) => tracing::warn!(cause = %error, number, "no thread to close a file of a leaving volume"),
+            Err(error) => tracing::warn!(cause = %error, file_number, "no thread to close a file of a leaving volume"),
         }
     }
     return Closing {
@@ -207,9 +207,9 @@ fn close_one(
     // `O_PATH` opens a name only: reading, writing and syncing through it fail.
     // A stand-in that could be read would look like the end of the track, and one that could be written would
     // swallow a half-written record that is then renamed over the whole one.
-    let stand_in: std::io::Result<File> =
+    let opened: std::io::Result<File> =
         OpenOptions::new().read(true).custom_flags(libc::O_PATH).open("/dev/null");
-    let stand_in = match stand_in {
+    let stand_in = match opened {
         Ok(stand_in) => stand_in,
         Err(error) => {
             tracing::warn!(cause = %error, number, "no stand-in for a file of a leaving volume");
