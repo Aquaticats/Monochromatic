@@ -127,36 +127,43 @@ Still open:
     look in the timing records for an add during which a commit landed on `main`;
   - a settling clone comes to its end by itself (issue 7259,
     points one and two).
-- **What goes into the release after it**,
-  one branch each:
-  - a merge,
-    pull,
-    cherry-pick,
-    revert or am on a branch without an upstream is pushed (issue 6389):
-    read,
-    being merged since 2026-12-24T00:28-05:00;
-  - a commit is refused while the references are kept elsewhere (issue 7270):
-    read,
-    merged after it;
-  - a read-only folder does not stop a removal (issue 7269):
-    second round,
-    because a late finish could delete what was written after a kill;
-  - `doctor` lists clones that are still settling (issue 7259,
-    point three):
-    read,
-    two wordings left;
-  - a branch that others are built from keeps its worktree (issue 7271):
-    begun 2026-12-24T00:27-05:00.
-    The unit `music-player-integration-folder-is-in-use.service` of the music player session
-    keeps such a worktree until the repair is installed;
-    tell that session then.
-  - Issue 7256 has two open points on typed removals that nobody works on yet.
-- **A push that a killed service had claimed may stay claimed** for as long as the lease of 120 seconds,
-  or longer.
-  Seen once in a test on 2026-12-23
-  (`a_killed_service_begins_the_landed_sweep_again`,
-  in a run with all tests in one process);
-  the cause is not known and nobody works on it yet.
+- **What goes into the release after it,
+  `0.6.1-alpha.140`** (state of 2026-12-24T03:55-05:00).
+  On `main` and read by the release review:
+  the push of what a merge,
+  pull,
+  cherry-pick,
+  revert or am added (issue 6389),
+  the refusal beside a moved reference store (issue 7270),
+  read-only folders in a removal (issue 7269),
+  a base branch that keeps its worktree (issue 7271),
+  and `doctor` on settling copies (issue 7259,
+  point three).
+  Joined on `fix/git-policy-cli-the-changes-for-alpha-140-together`,
+  with the gate `rg-r15`,
+  the local checks and three review parts running on it:
+  - what the review found in pushing and in removals;
+  - a blocked removal tries again for eight seconds and names only what holds it (issue 7256).
+    Its scan of other accounts' processes needs root's handler of the same release;
+  - the push of a killed service is taken up at once,
+    and after 120 seconds where a push still hangs;
+  - the index refresh of a landing runs before the lock (issue 7272).
+    The issue closes when no landing here holds the lock for seconds any more:
+    `index_update_ms` and the new `index_*_ms` in the service's line in the journal;
+  - three sentences that claimed too much.
+  Being written:
+  the advice about a settling copy never names one whose GUID is another
+  (`fix/git-policy-cli-what-the-release-review-found-in-doctor`).
+  It has to be in the release,
+  because the wrong advice is on `main`.
+  After the release:
+  tell the music player session to stop `music-player-integration-folder-is-in-use.service`.
+  Not begun:
+  `settle-worktree-clone-record` cannot finish where the worktree's registration is gone,
+  and other printed advice still names it.
+- **The nightly file index** (`updatedb` of `plocate`) walks every worktree for hours
+  and holds folders open in them.
+  The owner is asked in [the questions](questions-for-the-owner.md).
 - **The home drive filled up** at 2026-12-23T12:47-05:00.
   [What the owner decided](../decision/owner-answers-of-2026-12-23-on-the-full-home-drive.md)
   names the causes.
@@ -177,8 +184,10 @@ Still open:
   - Of the 1,189 GB of build folders on 2026-12-24,
     657 GB belonged to worktrees that are gone
     ([whose they are](../../package/cargo-shadow/cli/doc/why-one-day-makes-thousands-of-build-folders.md)).
-    A folder going with its workspace is being built on
-    `feat/cargo-shadow-cli-a-build-folder-goes-with-its-workspace`.
+    A folder goes with its worktree from release `0.1.5-alpha.64` of `cargo-shadow` on,
+    which is on its way since 2026-12-24T03:50-05:00.
+    It names only the folders of worktrees that stood while a pass looked,
+    so those 657 GB go by the bar of a day.
   - The clean of `~/temp` works since 2026-12-23T15:27:12-05:00
     ([why it did not](../troubleshooting/systemd-tmpfiles-cannot-empty-a-folder-its-owner-may-not-write-to.md)).
 - **Beam's images of `mvm`**:
