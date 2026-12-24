@@ -58,7 +58,10 @@ fn first_bytes(path: std::path::PathBuf) -> std::io::Result<[u8; 4]> {
   but a seek from the end waits for the file to be open.
 - `readiness` says whether the leading reader would wait for its next bytes:
   `Ready`,
-  `Waiting` or `Failing`.
+  `Waiting`
+  or `Failing`.
+  `Waiting` means they are still being read,
+  `Failing` that a read of them answers an error at once.
   It never waits for the drive.
   `wake_on_news` names one thread to unpark when a piece arrives or a read fails.
 - `allow` changes the room and whether to read ahead at all.
@@ -72,6 +75,8 @@ fn first_bytes(path: std::path::PathBuf) -> std::io::Result<[u8; 4]> {
 - `RaiseSign` is called when the thread starts to read,
   and what it returns is dropped when there is nothing to read
   or a read failed.
+  A piece that keeps failing is tried again at most about once a second,
+  and raises the sign for each try.
   A program that has other readers of the same drive can make them step aside meanwhile.
 
 ## Letting a file go
@@ -117,7 +122,10 @@ The drive is asked for one piece at a time:
 4.  the rest ahead of the leading reader,
     and then,
     when the whole file fits,
-    the rest from the start.
+    the rest from the start;
+5.  with nothing else to read,
+    a piece that failed before,
+    the one tried the fewest times first.
 
 With reading ahead turned off by `allow`,
 only what readers wait for is read.
@@ -138,7 +146,7 @@ the file fails like one that does not open.
 
 The thread ends when nobody holds the file.
 A thread inside a call to the drive ends after that call returns,
-and one waiting before a retry ends after the wait.
+and one waiting before a retry ends at once.
 
 The drive,
 the opener and the sign must not panic:
@@ -165,12 +173,25 @@ and readers waiting for a piece would wait for ever.
   so a later change is not noticed here.
   Compare `stamp` with `Stamp::of` the file's metadata before using it again.
 - **A read fails:**
-  a reader waiting for that piece gets the error,
-  and `readiness` answers `Failing` while the bytes it asks about are missing.
-  The thread tries again,
+  the thread tries the piece again,
   after a tenth of a second at first,
   doubling up to one second,
   for as long as the file is held.
+  A reader waits through the first tries,
+  so a drive that stumbles once or twice costs no one an error.
+- **A piece is known to fail:**
+  after three tries of it have failed,
+  with no read of the drive answering between them
+  (about three tenths of a second after the first,
+  plus what the drive takes to refuse),
+  a reader waiting for it gets the error,
+  a later reader of it gets the error at once,
+  and `readiness` answers `Failing` where it is the first missing piece ahead.
+  The thread goes on trying it.
+  Any piece that arrives ends this for every piece.
+- **A pause after a failed read** ends early
+  when there is another piece to read that is not known to fail,
+  such as the one at a place just sought.
 - **The drive gives no answer:**
   the reading thread stays in that call.
   Held pieces are still given.
