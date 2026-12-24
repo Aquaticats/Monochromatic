@@ -9,4 +9,12 @@ the gate's [README](../cli/README.md#the-gate-on-a-rented-machine) describes it.
 
 Use `pants --no-pantsd export-codegen //package/git-policy/cli.container-tests:lint` to check all Cargo targets.
 Use `pants --no-pantsd export-codegen //package/git-policy/cli.container-tests:test` for nextest.
+
+`pants --no-pantsd export-codegen //package/git-policy/cli.container-tests:format.rust` lays the Rust out as the root `rustfmt.toml` says,
+with the `rustfmt` of the toolchain `chromapm.lock.json` names,
+and `pants --no-pantsd export-codegen //package/git-policy/cli.container-tests:format.rust.check` is the check,
+which changes nothing.
+The check is part of `test`,
+which `//package/git-policy/cli:test.unit` runs for a push that touches this package.
+Words after `--` do not reach these two tasks.
 The existing commands remain active until the comparisons are complete.
