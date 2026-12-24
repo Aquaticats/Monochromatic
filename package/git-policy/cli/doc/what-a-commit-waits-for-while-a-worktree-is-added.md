@@ -306,11 +306,15 @@ on line 99 it reports `submitMs` 23,169 and `answerWaitMs` 23,169 out of 27,910 
 The overlap method also finds a real overlap when one is present:
 line 99 and add line 320 overlap by 1,012 ms and the method reports it,
 while line 124 reports zero overlapping adds.
-For the step-alignment arithmetic a stand-in window inside add line 320's `zfsClone` step
-(5,000 to 12,000 ms from the add start) returns `zfsClone`,
-and a window at 100 to 500 ms returns
-`git ls-files`;
-the step offsets are cumulative durations of the record's own steps.
+For the step-alignment arithmetic a probe at 5,000 ms from add line 320's start returns
+`zfsSnapshot`,
+at 12,000 ms `zfsClone`,
+at 20,000 ms `zfsLeaveOuts`,
+at 40,000 ms
+`git checkout-index`,
+and at 100 and 500 ms `git ls-files`;
+the step offsets are cumulative durations of the record's own steps,
+and the summed steps plus otherMs match `totalMs` within 22.48 ms on that record.
 
 The reading was made with Python over the frozen copies;
 the core computation is:
@@ -366,3 +370,218 @@ print('slow', len(slow),
 The line numbers in this file are from the frozen copy;
 a later read of the live files has more
 lines and may have rotated the current file.
+
+## Answer 2: what the source says the commit write and the add do
+
+This section cites the tree of this branch,
+OpenZFS tag `zfs-2.4.4` and Git tag `v2.56.1`.
+
+### The commit service's write and the steps around it
+
+`land_batch_body` in
+`package/git-policy/cli/src/the_background_commit_helper/landing_commits/service_land_batch_body.rs:56`
+runs one batch in this order:
+read what the branch holds,
+build the batch,
+hold the index lock,
+move the branch,
+and finish the attempt.
+
+- **The branch write** is `git update-ref -m <reflog> --stdin` with the transaction built by
+  `reference_move_transaction`:
+  `start`,
+  `update <ref> <new> <old>`,
+  removal of the batch's
+  scratch reference,
+  `prepare`,
+  `commit`
+  (`package/git-policy/cli/src/the_background_commit_helper/landing_commits/service_land_attempt_branch_move.rs:74`,
+  `package/git-policy/cli/src/the_background_commit_helper/landing_commits/service_land_branch_move_transaction.rs:64`).
+  It runs through `run_words` on the landing thread
+  (`service_land_attempt_branch_move.rs:100`).
+  The step is announced in the current-step record
+  (`service_land_attempt_branch_move.rs:99`,
+  `package/git-policy/cli/src/running_the_real_git_program/the_decisions_records_and_answer_of_one_git_step/transaction_git_step_about_to_start.rs:230`),
+  which is what the client's `waitingNotices` and its inside-write sentence come from
+  (`package/git-policy/cli/src/asking_the_commit_service_to_save_a_commit/sending_a_commit_request_to_the_service_and_starting_it/service_client_wait_for_the_answer.rs:464`).
+- **The index lock** is `index.lock`,
+  placed by exclusive creation (a rename that does not replace,
+  else a hard link) and held from `hold_the_index_lock` to the instalment of the new index
+  (`package/git-policy/cli/src/the_background_commit_helper/landing_commits/service_land_take_index_lock.rs:56`,
+  `package/git-policy/cli/src/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/putting_the_marked_file_in_place_as_the_lock.rs:66`,
+  `package/git-policy/cli/src/the_background_commit_helper/landing_commits/service_land_finish_after_the_move.rs:119`).
+  Its duration is the record's `landing.lockHoldMs`:
+  `the.timing.hold += held.since.elapsed()`
+  (`package/git-policy/cli/src/the_background_commit_helper/landing_commits/service_land_attempt_after_the_move.rs:74`).
+  The hold covers the branch write and the index build and instalment,
+  so a long branch write or a
+  long index update both appear as `lockHoldMs`.
+- **The commit's objects** come from `git fast-import` or from an already built commit;
+  the import
+  gets a `core.fsync` value only where the repository flushes loose objects
+  (`package/git-policy/cli/src/running_the_real_git_program/reading_every_git_setting_once_and_looking_them_up/config_snapshot.rs:322`),
+  and this repository sets no `core.fsync` (`git config --get core.fsync` exited 1 on
+  2026-12-24).
+- **The side reference** `refs/worktree/cli-git-service/<batch>` is written by the landing itself:
+  lock file,
+  value,
+  rename
+  (`package/git-policy/cli/src/the_background_commit_helper/landing_commits/side_reference_written_here.rs:347`).
+  It is left to Git when `core.fsync` names the reference
+  (`side_reference_written_here.rs:146`),
+  which this repository does not.
+- **The journal records** are `write_intent` (temporary file,
+  rename,
+  with flush of file and folder),
+  `mark_indexed` (file flush and folder flush) and `mark_done` (rename and folder flush)
+  (`package/git-policy/cli/src/the_background_commit_helper/landing_commits/service_journal.rs:208`,
+  `:242`,
+  `:294`).
+  While a landing runs,
+  `service_durable::begin` is active
+  (`package/git-policy/cli/src/the_background_commit_helper/landing_commits/service_land.rs:167`),
+  so `flush_file` and `flush_directory` only queue cloned handles and return
+  (`package/git-policy/cli/src/waiting_your_turn_to_change_git_files/deciding_whether_a_commit_waits_for_the_disk/service_durable.rs:314`).
+  `deferral.settle(published)` at `service_land.rs:221` hands the queue to the background task
+  for a landing that published a commit,
+  and forces the syncs only for a landing that published
+  nothing (`service_durable.rs:233`).
+- **The index marker** for the next batch is flushed in the background too:
+  `marker_of_the_next_batch::start` uses `sync_file`,
+  which calls `defer_file`
+  (`package/git-policy/cli/src/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/marker_of_the_next_batch.rs:260`,
+  `package/git-policy/cli/src/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/putting_the_marked_file_in_place_as_the_lock.rs:124`).
+- **The installed index** is flushed by `flush_index` only when `core.fsync` names the index
+  (`package/git-policy/cli/src/waiting_your_turn_to_change_git_files/deciding_whether_a_commit_waits_for_the_disk/service_durable.rs:373`,
+  `package/git-policy/cli/src/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/holding_the_lock_after_it_is_placed.rs:304`).
+  This repository does not name it;
+  the configuration snapshot's default set is objects and
+  derived metadata without loose objects (`config_snapshot.rs:278`,
+  `package/git-policy/cli/src/running_the_real_git_program/reading_one_git_setting_the_way_git_reads_it/which_parts_git_flushes_to_disk.rs:34`)
+  and `hardens_index` is false when `core.fsync` names no index.
+
+Git's own `update-ref` writes the reference by writing a lock file and renaming it,
+and it
+calls `fsync_component(FSYNC_COMPONENT_REFERENCE, ...)` only when `core.fsync` names the reference
+(`refs/files-backend.c:2069` in Git `v2.56.1`).
+Git's default component set excludes both the reference and loose objects
+(`write-or-die.h:34` in Git `v2.56.1`,
+assigned at `environment.c:51`).
+So on this repository `git update-ref --stdin` of the branch makes no `fsync`.
+The records agree:
+all 33,249 landed records have `waited: false` and `ms: 0` for every entry of
+`landing.syncs`,
+so no landed commit in the records waited for a flush.
+
+What remains for the write are the locks and the filesystem's own turn:
+
+- Git's `refs/heads/<branch>.lock` beside the branch is taken and renamed by `update-ref`
+  itself.
+- File and folder changes on ZFS are committed through `dmu_tx_assign(DMU_TX_WAIT)`,
+  which waits
+  for a new transaction group when the open one is full or over a dirty-data limit
+  (`module/zfs/dmu_tx.c:1191` and `:1358` in `zfs-2.4.4`).
+- `txg_quiesce` takes every `tc_open_lock` before it advances the open transaction group
+  (`module/zfs/txg.c:398`),
+  so a write that needs a transaction while a group is quiescing waits
+  there too.
+
+### What the add does at the steps the records put the wait on
+
+The ZFS route runs `zfsSnapshot`,
+`zfsClone`,
+`zfsMount` and `zfsFill` in a loop
+(`package/git-policy/cli/src/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_attempts.rs:109`).
+
+- **`zfsSnapshot`**:
+  `step_snapshot` calls `snapshot_the_checkout`
+  (`package/git-policy/cli/src/extra_working_folders_for_one_project/what_one_zfs_add_asks_the_pool_proves_and_writes_down/add_route_steps_snapshot_and_capture.rs:45`,
+  `add_zfs.rs:194`) which sends the snapshot request through the opened ZFS device
+  (`add_zfs.rs:200`).
+  OpenZFS handles it in `dsl_dataset_snapshot`,
+  which runs `dsl_sync_task`
+  (`module/zfs/dsl_dataset.c:1991`);
+  `dsl_sync_task_common` ends in `txg_wait_synced`
+  (`module/zfs/dsl_synctask.c:101`).
+  The snapshot therefore waits for the transaction group it was assigned to reach disk.
+- **`zfsClone`**:
+  `step_clone` calls `clone_the_origin` (`add_route_steps.rs:59`,
+  `add_zfs.rs:236`)
+  which sends the clone request (`add_zfs.rs:254`).
+  OpenZFS runs `dsl_sync_task` in `dsl_dataset_clone` (`module/zfs/dsl_dataset.c:3413`),
+  so the
+  clone waits for its transaction group too.
+  Right after the clone,
+  the same step calls `record_what_the_new_clone_counts_as_written`
+  (`add_route_steps.rs:111`),
+  which calls `written_after_a_sync`
+  (`package/git-policy/cli/src/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_untouched_clone.rs:150`).
+  `written_after_a_sync` first calls `sync_pool`
+  (`add_proof_untouched_clone.rs:99`,
+  `add_zfs.rs:287`),
+  which sends `ZFS_IOC_POOL_SYNC` with
+  `force=false` (`package/zfs/request-to-openzfs-kernel-device/src/requests/read_requests.rs:167`,
+  `package/zfs/request-to-openzfs-kernel-device/src/kernel_device/read_requests.rs:128`).
+  OpenZFS `zfs_ioc_pool_sync` ends in `txg_wait_synced(spa_get_dsl(spa), 0)`
+  (`module/zfs/zfs_ioctl.c:7306`).
+  With `txg=0`,
+  `txg_wait_synced_flags` waits for `tx_open_txg + TXG_DEFER_SIZE`
+  (`module/zfs/txg.c:714`),
+  so the add pushes the pool's open group to disk and waits for the
+  sync thread to run `spa_sync` and mark it synced (`txg.c:602`,
+  `:607`,
+  `:704`).
+  Every other writer that needs a transaction in that interval is throttled by the same open
+  group and dirty-data limits described above.
+- **`zfsMount`**:
+  the add writes a mount request and waits for the root handler's receipt
+  (`add_zfs.rs:370`);
+  this is a mount and does not itself call a ZFS sync task.
+- **`zfsFill`**:
+  prove,
+  leave outs,
+  private index,
+  restore,
+  exchange and check
+  (`package/git-policy/cli/src/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_fill.rs:158`).
+  The fresh-clone proof path calls `sync_the_folder` and then `device.sync_pool` again
+  (`package/git-policy/cli/src/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_fresh_clone.rs:306`).
+  The fill also writes metadata and files through `zfsLeaveOuts`,
+  `git checkout-index`,
+  `zfsRestore` and the conversion steps.
+- **`zfsLeaveOuts`,
+  `zfsFinish` and the Git steps** are ordinary file and metadata work on the
+  same pool:
+  removals,
+  checkout writes,
+  conversions and a final cleanup.
+  They do not call
+  `dsl_sync_task`,
+  but they add dirty data to the pool whose transaction groups the commit's
+  writes must join.
+
+For ZFS's own account of a flush waiting on another operation of its pool,
+the manual
+`zfsprops(7)` says `sync=standard` ensures synchronous requests are written to stable storage
+and devices are flushed,
+while `sync=disabled` commits only periodically and ignores synchronous
+demands.
+The kernel source shows the wait points:
+`zfs_fsync` calls `zil_commit`
+(`module/os/linux/zfs/zfs_vnops.c:112` at `:120` in `zfs-2.4.4`),
+which normally writes the
+intent log,
+and falls back to `txg_wait_synced` only when the log crashed or is suspended
+(`module/zfs/zil.c:4014`,
+`:4028`,
+`:4062`).
+The add's `ZFS_IOC_POOL_SYNC` is the stronger case:
+`zfs_ioc_pool_sync` calls `txg_wait_synced` (`zfs_ioctl.c:7306`),
+which waits on
+`tx_sync_done_cv` until `tx_synced_txg` reaches the target (`txg.c:704`),
+and the sync thread
+runs `spa_sync` for each group in sequence (`txg.c:520`,
+`:602`).
+A write needing a transaction
+meanwhile waits for the open group or for dirty space (`dmu_tx.c:1191`,
+`:1358`).
