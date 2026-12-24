@@ -139,6 +139,9 @@ pub(crate) struct Session {
     unseen: HashMap<Vec<u8>, Measured>,
     /// A listening place whose write failed.
     kept_place: Option<ListeningState>,
+    /// Whether the last facts write failed,
+    /// so records wait for the folder to take writing again.
+    facts_refused: bool,
     /// Paths below the folder holding the cache of the tracks whose facts were touched since the last answer
     /// to a look or a flush.
     /// The next such answer carries these rows and no others,
@@ -160,6 +163,7 @@ impl Session {
             opened_path_of,
             unseen: HashMap::new(),
             kept_place: None,
+            facts_refused: false,
             // `BTreeSet::new()` is an empty set, TS's `new Set()`.
             touched: BTreeSet::new(),
         };
@@ -328,7 +332,17 @@ impl Session {
             position_secs: place.position_secs,
             written_at_nanos: place.written_at_nanos,
         };
-        return self.write_place(state);
+        let report: Report = self.write_place(state);
+        // This write worked while facts wait from a refused one: the folder takes writing again,
+        // and nothing else may write them before the app ends, so they go now.
+        // Facts that only wait for their batch are left to it.
+        if report.written == 0 || !self.facts_refused {
+            return report;
+        }
+        // `mut` lets the lines below change the answer.
+        let mut facts: Report = self.flush();
+        facts.written += report.written;
+        return facts;
     }
 
     /// Write one place and keep it when that failed.
@@ -350,6 +364,8 @@ impl Session {
     /// and answer with the rows of the tracks touched since the last such answer.
     fn flush(&mut self) -> Report {
         let result: FlushResult = self.library.flush_facts();
+        // `is_some` is true when there is a failure, as TS's `!== undefined`.
+        self.facts_refused = result.failure.is_some();
         let problem: Option<Problem> = result.failure.as_ref().map(|failure| {
             tracing::warn!(
                 kind = ?failure.error.kind(),
