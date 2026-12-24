@@ -249,6 +249,7 @@ export function gcloudEnv({ state, }: { readonly state: string; },): {
   readonly MVM_GCLOUD_DESTROY_POLL_MS: string;
   readonly MVM_GCLOUD_QUOTA_RETRY_MS: string;
   readonly MVM_GCLOUD_SSH_READY_POLL_MS: string;
+  readonly XDG_RUNTIME_DIR: string;
 } {
   return {
     MVM_FAKE_GCLOUD_DIR: state,
@@ -259,6 +260,9 @@ export function gcloudEnv({ state, }: { readonly state: string; },): {
     MVM_GCLOUD_DESTROY_POLL_MS: '1',
     MVM_GCLOUD_QUOTA_RETRY_MS: '1',
     MVM_GCLOUD_SSH_READY_POLL_MS: '1',
+    // No runtime folder, so no connection is kept and none is made in the
+    // account's own.
+    XDG_RUNTIME_DIR: '',
   };
 }
 

@@ -32,6 +32,7 @@ import {
   requireWholeGcloudListing,
   waitUntilGcloudGone,
 } from './machine-presence.ts';
+import { closeGcloudConnections, } from './kept-ssh-connection.ts';
 import {
   gcloudRunCommitTemplateLines,
   refuseGcloudTemplateNameAsMachine,
@@ -136,7 +137,7 @@ function deleteFailureOf({
  const answer = await deleteGcloudInstance({ fullName: 'mvm-dev', project, zone: 'us-central1-a' });
  ```
  */
-export function deleteGcloudInstance({
+export async function deleteGcloudInstance({
   fullName,
   project,
   zone,
@@ -145,7 +146,10 @@ export function deleteGcloudInstance({
   readonly project: GcloudProject;
   readonly zone: string;
 },): Promise<GcloudAnswer> {
-  return runGcloud({
+  /**
+   What the delete answered.
+   */
+  const answer = await runGcloud({
     args: [
       'compute',
       'instances',
@@ -157,6 +161,12 @@ export function deleteGcloudInstance({
     ],
     deadlineMs: DELETE_TIMEOUT_MS,
   },);
+  if (answer.status === 0) {
+    await closeGcloudConnections({
+      name: fullName.slice(VM_PREFIX.length,),
+    },);
+  }
+  return answer;
 }
 
 //endregion Helpers
@@ -269,6 +279,9 @@ export async function gcloudDestroy({
     );
     rl.info(`VM ${word} destroyed: Google Cloud's listing no longer names ${fullName}`,);
   }
+  // A connection opened while the listings were read, or left to a machine
+  // already gone, ends with this destroy too.
+  await closeGcloudConnections({ name: word, },);
   /**
    Whether a folder stood under the machine's name on this host and went.
    */

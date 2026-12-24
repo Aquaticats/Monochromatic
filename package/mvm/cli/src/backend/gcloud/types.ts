@@ -58,6 +58,17 @@ export type GcloudMachine = {
    Names of the disks the instance's record lists as attached.
    */
   readonly attachedDiskNames: readonly string[];
+  /**
+   Number Compute Engine gave this instance, which a machine made again under
+   the same name does not share. SSH knows the machine's host key by it, and it
+   reaches no listing or message.
+   */
+  readonly instanceId?: string;
+  /**
+   Ephemeral external address, when the instance has one, held only to connect
+   by the `external-ip` route; it reaches no listing or message.
+   */
+  readonly externalAddress?: string;
 };
 
 /**
