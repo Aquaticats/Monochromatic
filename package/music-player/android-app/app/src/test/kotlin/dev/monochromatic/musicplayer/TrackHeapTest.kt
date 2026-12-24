@@ -41,9 +41,9 @@ private const val TRACKS: Int = 20_000
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const BYTES_PER_TRACK_CEILING = 640;
+// const BYTES_PER_TRACK_CEILING = 600;
 // ```
-private const val BYTES_PER_TRACK_CEILING: Long = 640L
+private const val BYTES_PER_TRACK_CEILING: Long = 600L
 
 /** The heap one track takes, and the sharing that keeps it down. */
 @RunWith(RobolectricTestRunner::class)
