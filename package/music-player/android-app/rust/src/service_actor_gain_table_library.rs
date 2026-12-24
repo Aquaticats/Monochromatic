@@ -98,7 +98,7 @@ impl ActorState {
         for (index, (uri, listed)) in rows.iter().enumerate() {
             let key = track_gain_key(uri);
             if self.gain_table_reader.gain(key).is_some()
-                && !self.gain_ranking.entry_from_music_folder(key)
+                && !self.gain_ranking.entry_from_music_folder(&self.gain_table, key)
             {
                 continue;
             }
@@ -179,8 +179,8 @@ impl ActorState {
                     false,
                 ),
                 Some(None) => {
-                    if self.gain_ranking.keeps_missing_decision(key) {
-                        if let Some((gain, kind)) = self.gain_ranking.music_folder_level(key) {
+                    if self.gain_ranking.keeps_missing_decision(&self.gain_table, key) {
+                        if let Some((gain, kind)) = self.gain_ranking.music_folder_level(&self.gain_table, key) {
                             self.gain_ranking.record(
                                 &mut self.gain_table,
                                 key,
@@ -328,7 +328,6 @@ impl ActorState {
         // ```
         self.unlocked = false;
         self.gain_table.clear();
-        self.gain_ranking.restore_after_clear(&mut self.gain_table);
         // What:     Restart the fill cursors so the walk runs again after unlock.
         // Why:      The walk runs again only after a listing change or a lock in between.
         //

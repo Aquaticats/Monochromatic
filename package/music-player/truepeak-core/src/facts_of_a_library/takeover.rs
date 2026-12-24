@@ -447,16 +447,14 @@ pub(super) fn take_over(
             next.duration_secs = length;
             next.measured_by = Some(library.current_identity);
         }
-        // What:     Store a taken content ID when ours had none.
-        // Why:      A content ID saves a read when the file is later measured.
+        // What:     Store the decided content ID over whatever the copy of the foreign fields left.
+        // Why:      Ours stays when a foreign level is taken; a taken one saves a read when the file is measured.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (ownContent === undefined && finalContent !== undefined) next.contentId = finalContent;
+        // next.contentId = finalContent;
         // ```
-        if own_content.is_none() && final_content.is_some() {
-            next.content_id = final_content;
-        }
+        next.content_id = final_content;
         // What:     Store the fact and append its record when it changed.
         // Why:      An unchanged library adds no record.
         //
