@@ -533,8 +533,7 @@ pub fn open(path: &Path) -> Result<Box<dyn Source>, PlayerError> {
     // const file = await fsOpen(path);
     // ```
     // Nothing is opened from a drive that is being ejected.
-    crate::files_on_the_drive::refuse_while_the_drive_leaves()?;
-    let file = crate::files_on_the_drive::Counted::new(File::open(path)?);
+    let file = crate::files_on_the_drive::Counted::<File>::open(path)?;
     // A measuring thread's reads wait their turn; any other thread gets the plain file.
     return open_from(path, crate::measure::paced_reads::source(file));
 }

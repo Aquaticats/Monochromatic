@@ -186,6 +186,21 @@ pub(crate) struct Counted<File> {
 
 /// Wrapping.
 impl<File> Counted<File> {
+    /// Open a file unless the drive is leaving.
+    /// It is counted before the look at the drive and before the open,
+    /// so that an answer cannot be given between them.
+    pub(crate) fn open(path: &std::path::Path) -> std::io::Result<Counted<std::fs::File>> {
+        let counted = OpenOnTheDrive::new();
+        refuse_while_the_drive_leaves()?;
+        // What: `?` hands a failed open on to the caller; the count is then dropped with `counted`.
+        let file = std::fs::File::open(path)?;
+        // What: `Ok` is success. Why: the file and its count travel together.
+        return Ok(Counted {
+            file,
+            _open: counted,
+        });
+    }
+
     /// Count `file` for as long as it stays open.
     pub(crate) fn new(file: File) -> Counted<File> {
         return Counted {
