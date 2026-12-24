@@ -136,21 +136,46 @@ internal fun probeFolder(context: Context, treeUri: Uri): FolderProbe {
     // ```ts
     // try { return askProvider(app, treeUri); } catch (e) { return answerOf(e); }
     // ```
+    // What:     `LimitedProviderCalls.call(key) { ... }` runs the block on another thread and stops waiting for it
+    //           after the limit every file of a provider gets, throwing `FileNotReached`.
+    // Why:      A query of another app cannot be interrupted, and one that hangs would hold the message about a
+    //           track, and the thread that decides what a failed write means, for good.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { return await withTimeout(limitMs, () => answerOfProvider(app, treeUri)); }
+    // catch { return { answer: "SILENT" }; }
+    // ```
     return try {
-        askProvider(context, treeUri)
-    } catch (denied: SecurityException) {
-        Log.w(FOLDER_ANSWER_LOG_TAG, "the folder may not be read", denied)
-        FolderProbe(FolderAnswer.DENIED)
-    } catch (gone: FileNotFoundException) {
-        Log.w(FOLDER_ANSWER_LOG_TAG, "the folder is not there", gone)
-        FolderProbe(FolderAnswer.GONE)
-    } catch (failure: IllegalArgumentException) {
-        unanswered(failure)
-    } catch (failure: IllegalStateException) {
-        unanswered(failure)
-    } catch (failure: UnsupportedOperationException) {
-        unanswered(failure)
+        LimitedProviderCalls.call(treeUri.toString()) { answerOfProvider(context, treeUri) }
+    } catch (late: FileNotReached) {
+        Log.w(FOLDER_ANSWER_LOG_TAG, "the folder did not answer in time", late)
+        FolderProbe(FolderAnswer.SILENT)
     }
+}
+
+/**
+ * Asks the provider, and names what it threw as one of the answers.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * function answerOfProvider(app: App, treeUri: URL): FolderProbe
+ * ```
+ */
+private fun answerOfProvider(context: Context, treeUri: Uri): FolderProbe = try {
+    askProvider(context, treeUri)
+} catch (denied: SecurityException) {
+    Log.w(FOLDER_ANSWER_LOG_TAG, "the folder may not be read", denied)
+    FolderProbe(FolderAnswer.DENIED)
+} catch (gone: FileNotFoundException) {
+    Log.w(FOLDER_ANSWER_LOG_TAG, "the folder is not there", gone)
+    FolderProbe(FolderAnswer.GONE)
+} catch (failure: IllegalArgumentException) {
+    unanswered(failure)
+} catch (failure: IllegalStateException) {
+    unanswered(failure)
+} catch (failure: UnsupportedOperationException) {
+    unanswered(failure)
 }
 
 /**
@@ -286,8 +311,8 @@ private fun askProvider(context: Context, treeUri: Uri): FolderProbe {
 }
 
 /**
- * Names the chosen folder that [trackUri] lies in, when that folder is not there; null when it is there, or the track
- * is none of it.
+ * Names the chosen folder that [trackUri] lies in, when that folder is gone or its access was taken away; null when
+ * it is there, when its provider does not say, or when the track is none of it.
  *
  * In TS you'd write (pseudocode):
  * ```ts
@@ -308,7 +333,8 @@ internal fun nameOfFolderNotThere(context: Context, trackUri: String): String? {
     if (!trackUri.startsWith("$tree/document/")) {
         return null
     }
-    if (LibraryRoot.heldRoot(context) != null && probeFolder(context, tree).answer == FolderAnswer.THERE) {
+    // Only a folder known to be gone is blamed: a provider that hangs or refuses leaves the reason unsaid.
+    if (LibraryRoot.heldRoot(context) != null && probeFolder(context, tree).answer != FolderAnswer.GONE) {
         return null
     }
     return SafTreeSource.treeFolderNameOf(tree)

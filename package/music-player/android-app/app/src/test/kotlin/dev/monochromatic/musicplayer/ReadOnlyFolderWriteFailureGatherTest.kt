@@ -353,8 +353,9 @@ class ReadOnlyFolderWriteFailureGatherTest {
         val track = "$tree/document/primary%3AMusic%2FCard%20Album%2Fsong.flac"
         assertNull("the folder is there, so the file is the trouble", nameOfFolderNotThere(application, track))
         provider.queryReturnNullAtCall = provider.queryCallCount + 1
+        assertNull("no answer says nothing about the folder", nameOfFolderNotThere(application, track))
+        provider.queryFailure = IllegalArgumentException("java.io.FileNotFoundException: No root for primary")
         assertEquals("Card Album", nameOfFolderNotThere(application, track))
-        provider.queryReturnNullAtCall = provider.queryCallCount + 1
         assertNull("a track of no chosen folder", nameOfFolderNotThere(application, "content://media/external/7"))
     }
 
