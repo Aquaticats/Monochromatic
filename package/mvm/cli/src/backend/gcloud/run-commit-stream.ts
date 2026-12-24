@@ -7,7 +7,6 @@
  */
 
 import { spawn as startProcess, } from 'node:child_process';
-import { StringDecoder, } from 'node:string_decoder';
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
@@ -22,124 +21,13 @@ import {
   GCLOUD_REMEDY,
   gcloudCommand,
 } from './config.ts';
-import { shortProjectForm, } from './masking.ts';
+import { projectIdMaskingWriter, } from './project-id-masking-writer.ts';
 import { GCLOUD_EXEC_TIMEOUT_MS, } from './ssh.ts';
 import {
   targetSshArgs,
   type GcloudTarget,
 } from './target.ts';
 import { gcloudGuestCommandWords, } from './run-commit-disk-weight.ts';
-
-//region Masking
-
-/**
- One chunked stream writer that replaces the project id wherever it appears,
- carrying a tail across chunk boundaries so a split id is still masked.
-
- @param projectId - project id to mask, or empty when none is known
-
- @returns write and end functions taking one chunk and the destination sink
- */
-function projectIdMaskingWriter(projectId: string,): {
-  readonly write: (
-    chunk: Buffer,
-    sink: { write: (text: string,) => unknown; },
-  ) => void;
-  readonly end: (sink: { write: (text: string,) => unknown; },) => void;
-} {
-  /**
-   Masked form printed in the project id's place.
-   */
-  const short = shortProjectForm(projectId,);
-  /**
-   Decoder keeping multi-byte characters whole across chunks.
-   */
-  const decoder = new StringDecoder('utf8',);
-  /**
-   Tail held for the next chunk so a split project id is masked.
-   */
-  const pending = { carry: '', };
-  /**
-   Replaces every project id occurrence in one text.
-
-   @param text - decoded text to mask
-
-   @returns the masked text
-   */
-  function replace(text: string,): string {
-    return (projectId === '') ? text : text.replaceAll(
-      projectId,
-      short,
-    );
-  }
-  return {
-    end(sink,): void {
-      /**
-       Decoded tail flushed at the end of the stream.
-       */
-      const rest = replace(`${pending.carry}${decoder.end()}`,);
-      pending.carry = '';
-      if (rest !== '')
-        sink.write(rest,);
-    },
-    write(
-      chunk,
-      sink,
-    ): void {
-      /**
-       Decoded text including the carried tail.
-       */
-      const text = `${pending.carry}${decoder.write(chunk,)}`;
-      /**
-       Characters kept back until the next chunk could complete a project id.
-       */
-      const keep = Math.max(
-        0,
-        projectId.length - 1,
-      );
-      /**
-       Characters that can be written now without risking a split id.
-       */
-      const safeCut = Math.max(
-        0,
-        text.length - keep,
-      );
-      /**
-       Length of a project-id prefix that a suffix of the safe head would
-       start, so the cut moves back before it and the split id stays whole.
-       */
-      const guardLength = Math.min(
-        projectId.length - 1,
-        safeCut,
-      );
-      /**
-       Adjusted cut that leaves no partial project-id prefix at the head's end.
-       */
-      const cut = (function adjustedCut(): number {
-        for (let length = guardLength; length > 0; length -= 1) {
-          if (projectId.startsWith(text.slice(
-            safeCut - length,
-            safeCut
-          ),))
-            return safeCut - length;
-        }
-        return safeCut;
-      })();
-      /**
-       Text safe to mask and write now.
-       */
-      const head = text.slice(
-        0,
-        cut,
-      );
-      pending.carry = text.slice(cut,);
-      if (head !== '')
-        sink.write(replace(head,),);
-    },
-  };
-}
-
-//endregion Masking
 
 //region Streaming
 
