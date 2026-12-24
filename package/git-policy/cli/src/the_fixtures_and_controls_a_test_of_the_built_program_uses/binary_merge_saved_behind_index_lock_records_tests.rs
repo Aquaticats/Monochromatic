@@ -42,10 +42,21 @@ use crate::support_running_a_command_and_reading_the_answer::{
     repository,
 };
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::PHASE_SIGNAL_VARIABLE;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use std::ffi::OsStr;
 use std::path::{
     Path,
     PathBuf,
+};
+use std::process::{
+    Child,
+    Command,
+    Stdio,
+};
+use std::time::{
+    Duration,
+    Instant,
 };
 
 /// What:
@@ -170,10 +181,6 @@ fn side_ref_of(said: &str) -> String {
 /// type SavedMerge = { said: string; sideRef: string; oldOid: string; newOid: string };
 /// ```
 struct SavedMerge {
-    /// The command's standard error.
-    said: String,
-    /// The side ref that keeps the merge commit.
-    side_ref: String,
     /// The branch's commit before the merge.
     old_oid: String,
     /// The merge commit the side ref names.
@@ -218,8 +225,6 @@ fn save_merge_behind_held_lock(
         .trim()
         .to_owned();
     return SavedMerge {
-        said,
-        side_ref,
         old_oid,
         new_oid,
     };
@@ -273,8 +278,6 @@ fn save_merge_behind_held_lock_in_remote_world(world: &RemoteWorld) -> SavedMerg
     .trim()
     .to_owned();
     return SavedMerge {
-        said,
-        side_ref,
         old_oid,
         new_oid,
     };
@@ -850,9 +853,8 @@ fn a_command_killed_between_the_two_records_is_finished_once_by_the_next() {
             refs_under(&fixture, repo.as_path(), "refs/cli-git/kept");
         let carried_refs: Vec<String> =
             refs_under(&fixture, repo.as_path(), "refs/cli-git/carried");
-        let push_records: usize = push_records(repo.as_path());
         println!(
-            "killed between order side_first={side_first}: records_after_kill={after_kill_records} head_after_kill_is_saved_merge={} later_code={:?} head_is_saved_merge={} merge_commits={merges} records_left={records_left} kept_refs={} carried_refs={} push_records={push_records} person_line_kept={} feature_line_kept={} stderr={said:?}",
+            "killed between order side_first={side_first}: records_after_kill={after_kill_records} head_after_kill_is_saved_merge={} later_code={:?} head_is_saved_merge={} merge_commits={merges} records_left={records_left} kept_refs={} carried_refs={} person_line_kept={} feature_line_kept={} stderr={said:?}",
             after_kill_head == saved.new_oid,
             later.code,
             head == saved.new_oid,
@@ -868,12 +870,204 @@ fn a_command_killed_between_the_two_records_is_finished_once_by_the_next() {
         assert!(side_refs.is_empty(), "the side ref is gone");
         assert!(carried_refs.is_empty(), "the capture ref is gone");
         assert_eq!(
-            push_records, 1,
-            "one push record stands for the merge"
+            push_records(repo.as_path()),
+            0,
+            "the fixture has no remote, so nothing was queued to push"
         );
         assert_both_edits_are_kept(repo.as_path());
         remove_settled(&fixture);
     }
+}
+
+/// What:
+///  A saved merge that carries the person's edit,
+///  with the lock still held:
+///  the next wrapped `status` starts waiting for the index lock
+///  although nothing of the merge is in the checkout,
+///  and the wait notice names the lock.
+/// Why:
+///  The record with no side ref restores the captured work before it is dropped,
+///  and that restore waits for a held lock with the finishing wait's one-minute ceiling.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// write(stderr, ''); const child = spawn(status); await seen(stderr, 'waits for the index lock of this repository');
+/// expect(child.alive).toBe(true); child.kill(); release(lock); await wrapped(['status']); expect(merges).toBe(1);
+/// ```
+#[test]
+fn a_command_with_a_carried_saved_merge_waits_for_a_held_lock_that_nothing_of_the_merge_met() {
+    let fixture: Fixture = fixture("merge-held-lock-wait-carried");
+    let repo: PathBuf = carried_edit_repository(&fixture, "repo");
+    let saved: SavedMerge = save_merge_behind_held_lock(&fixture, repo.as_path());
+    let log: PathBuf = fixture.root.join("status.stderr");
+    let mut command: Command = wrapped_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    command
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::from(
+            std::fs::File::create(log.as_path()).expect("the status log"),
+        ));
+    let mut child: Child = spawn_owned(&mut command).expect("status starts");
+    let began: Instant = Instant::now();
+    let mut seen: String = String::new();
+    while began.elapsed() < Duration::from_secs(30) {
+        seen = std::fs::read_to_string(log.as_path()).unwrap_or_default();
+        if seen.contains("waits for the index lock of this repository") {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    println!("carried saved merge with lock held, status stderr: {seen:?}");
+    assert!(
+        seen.contains("waits for the index lock of this repository"),
+        "the command waits for the held lock: {seen:?}"
+    );
+    let still_running: bool = child.try_wait().expect("status state").is_none();
+    println!("carried saved merge, status still running after the wait notice: {still_running}");
+    assert!(
+        still_running,
+        "the command does not return at once while the lock is held: {seen:?}"
+    );
+    assert!(
+        repo.join(".git/index.lock").exists(),
+        "the held lock is still in place"
+    );
+    let after_kill_records: usize = records_in(
+        repo.join(".git/monochromatic-git-policy-cli-merges")
+            .as_path(),
+    )
+    .len();
+    println!("carried saved merge, records while the command waits: {after_kill_records}");
+    assert_eq!(after_kill_records, 2, "both records wait with the held lock");
+    let _killed = child.kill();
+    let _ended = wait_within(child, Duration::from_secs(30));
+    release_held_lock(repo.as_path());
+    let status: Observed = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    assert_eq!(status.code, Some(0));
+    let head: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"])
+        .trim()
+        .to_owned();
+    let merges: usize = merge_count(&fixture, repo.as_path());
+    let records_left: usize = records_in(
+        repo.join(".git/monochromatic-git-policy-cli-merges")
+            .as_path(),
+    )
+    .len();
+    println!(
+        "carried saved merge, after the lock is released: head_is_saved_merge={} merge_commits={merges} records_left={records_left} carried_refs={}",
+        head == saved.new_oid,
+        refs_under(&fixture, repo.as_path(), "refs/cli-git/carried").len()
+    );
+    assert_eq!(head, saved.new_oid, "the branch names the saved merge");
+    assert_eq!(merges, 1, "one merge commit stands");
+    assert_eq!(records_left, 0, "both records are gone");
+    assert_both_edits_are_kept(repo.as_path());
+    remove_settled(&fixture);
+}
+
+/// What:
+///  A saved merge with nothing to carry,
+///  with the lock still held:
+///  the next wrapped `status` returns at once,
+///  drops the record with no side ref,
+///  keeps the record with the side ref and the lock,
+///  and leaves the branch where it was.
+/// Why:
+///  This is the contrast with the carried merge:
+///  no record wait is made when there is no capture to restore,
+///  and the saved merge stays for the command after the lock frees.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const began = now(); const status = await wrapped(['status']); expect(now() - began).toBeLessThan(30s);
+/// expect(records()).toHaveLength(1); expect(head()).toBe(old);
+/// ```
+#[test]
+fn a_command_with_an_unloaded_saved_merge_returns_at_once_with_the_lock_still_held() {
+    let fixture: Fixture = fixture("merge-held-lock-wait-clean");
+    let repo: PathBuf = diverged(&fixture, "repo");
+    let lock: PathBuf = repo.join(".git/index.lock");
+    std::fs::write(lock.as_path(), b"").expect("an empty index.lock");
+    let saved: Observed =
+        run_commit(&fixture, repo.as_path(), &["merge", "--no-edit", "feature"]);
+    assert_eq!(saved.code, Some(0));
+    let records_dir: PathBuf = repo.join(".git/monochromatic-git-policy-cli-merges");
+    assert_eq!(records_in(records_dir.as_path()).len(), 2);
+    let old_head: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"])
+        .trim()
+        .to_owned();
+    let began: Instant = Instant::now();
+    let status: Observed = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    let took: Duration = began.elapsed();
+    let said: String = String::from_utf8_lossy(status.stderr.as_slice()).into_owned();
+    let left: Vec<PathBuf> = records_in(records_dir.as_path());
+    let head: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"])
+        .trim()
+        .to_owned();
+    println!(
+        "unloaded saved merge with lock held, status: code={:?} took_ms={} records_left={} head_still_old={} lock_still_held={} stderr={said:?}",
+        status.code,
+        took.as_millis(),
+        left.len(),
+        head == old_head,
+        lock.exists()
+    );
+    assert_eq!(status.code, Some(0), "status exits 0: {said}");
+    assert!(
+        took < Duration::from_secs(30),
+        "status returns without waiting the locked-merge ceiling: {took:?}"
+    );
+    assert_eq!(
+        left.len(),
+        1,
+        "the record with no side ref goes and the saved record stays"
+    );
+    assert_eq!(head, old_head, "the branch has not moved while the lock stands");
+    assert!(lock.exists(), "the held lock is still in place");
+    let saved_tip: String = saved_merge_tip(&fixture, repo.as_path());
+    assert!(
+        !saved_tip.is_empty(),
+        "the saved side ref still names the merge commit"
+    );
+    release_held_lock(repo.as_path());
+    let landed: Observed = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    assert_eq!(landed.code, Some(0));
+    assert_eq!(
+        records_in(records_dir.as_path()),
+        Vec::<PathBuf>::new(),
+        "the saved record goes after the lock frees"
+    );
+    assert_eq!(
+        git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"])
+            .trim(),
+        saved_tip,
+        "the saved merge landed once"
+    );
+    assert_eq!(merge_count(&fixture, repo.as_path()), 1);
+    remove_settled(&fixture);
+}
+
+/// What:
+///  The commit the repository's saved side ref names.
+/// Why:
+///  The unloaded-merge control did not keep its saved line,
+///  so it reads the side-ref record's own `newOid` for the merge commit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const savedMergeTip = (fixture, repo) => git(['for-each-ref', '--format=%(objectname)', 'refs/cli-git/kept']).trim();
+/// ```
+fn saved_merge_tip(
+    fixture: &Fixture,
+    repo: &Path,
+) -> String {
+    return git_text(
+        fixture,
+        repo,
+        &["for-each-ref", "--format=%(objectname)", "refs/cli-git/kept"],
+    )
+    .trim()
+    .to_owned();
 }
 
 /// What:
