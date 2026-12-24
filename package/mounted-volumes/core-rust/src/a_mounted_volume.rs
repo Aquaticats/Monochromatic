@@ -83,11 +83,20 @@ pub struct MountedVolume {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum SystemDetails {
     /// A line of `/proc/self/mountinfo`.
-    Linux(LinuxMount),
+    Linux(
+        /// The Linux fields.
+        LinuxMount,
+    ),
     /// A record of `getfsstat`.
-    Macos(MacosMount),
+    Macos(
+        /// The macOS fields.
+        MacosMount,
+    ),
     /// A volume or drive letter of Windows.
-    Windows(WindowsMount),
+    Windows(
+        /// The Windows fields.
+        WindowsMount,
+    ),
 }
 
 /// The fields of a Linux mount that the other systems have no like of.

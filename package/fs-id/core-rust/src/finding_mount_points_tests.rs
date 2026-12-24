@@ -10,18 +10,6 @@
 //! describe('mountPointsOf', () => { ... });
 //! ```
 
-/// The code under test.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { mountPointsOf, mountPointsOn, ... } from './finding_mount_points.ts';
-/// ```
-use super::{
-    MountPoints,
-    MountPointsError,
-    MountedComputer,
-    mount_points_on,
-};
 /// The public call,
 /// which only the control on a real Linux uses.
 ///
@@ -31,6 +19,20 @@ use super::{
 /// ```
 #[cfg(target_os = "linux")]
 use super::mount_points_of;
+/// The code under test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { mountPointsOf, mountPointsOn, ... } from './finding_mount_points.ts';
+/// ```
+use super::mount_points_on;
+/// The trait a test answers and the types of the answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type MountedComputer, type MountPoints, MountPointsError } from './finding_mount_points.ts';
+/// ```
+use crate::asking_about_mounted_volumes::MountedComputer;
 /// The identity.
 ///
 /// In TS you'd write (pseudocode):
@@ -38,6 +40,16 @@ use super::mount_points_of;
 /// import { type FsId } from './identity_text.ts';
 /// ```
 use crate::identity_text::FsId;
+/// The answer and the error.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type MountPoints, MountPointsError } from './the_answer_about_mount_points.ts';
+/// ```
+use crate::the_answer_about_mount_points::{
+    MountPoints,
+    MountPointsError,
+};
 /// The list of volumes and the readers that build it from captures.
 ///
 /// In TS you'd write (pseudocode):
@@ -244,7 +256,11 @@ impl MountedComputer for Played {
         }
         return Ok(vec![
             windows("C:\\", WindowsMountKind::LocalVolume, Some(0xae19_26e4)),
-            windows("C:\\music\\", WindowsMountKind::LocalVolume, Some(0x0b0b_0001)),
+            windows(
+                "C:\\music\\",
+                WindowsMountKind::LocalVolume,
+                Some(0x0b0b_0001),
+            ),
             windows("E:\\", WindowsMountKind::LocalVolume, None),
             // A share that reports the same number is another thing.
             windows("Z:\\", WindowsMountKind::Network, Some(0x0b0b_0001)),
@@ -257,7 +273,10 @@ impl MountedComputer for Played {
         arguments: &[&OsStr],
         _deadline: Duration,
     ) -> io::Result<String> {
-        self.started.lock().expect("the list").push(program.to_string());
+        self.started
+            .lock()
+            .expect("the list")
+            .push(program.to_string());
         if program == "findmnt" {
             return Ok(FINDMNT.to_string());
         }
@@ -338,10 +357,16 @@ fn macos_matches_a_volume_uuid_and_reports_the_device_that_never_answers() {
     assert!(started.elapsed() < DEADLINE * 10);
     assert_eq!(
         answer.found,
-        [Path::new("/System/Volumes/Data"), Path::new("/Volumes/Drive A")]
+        [
+            Path::new("/System/Volumes/Data"),
+            Path::new("/Volumes/Drive A")
+        ]
     );
     assert_eq!(answer.unanswered.len(), 1);
-    assert_eq!(answer.unanswered[0].mount_point, Path::new("/Volumes/Silent"));
+    assert_eq!(
+        answer.unanswered[0].mount_point,
+        Path::new("/Volumes/Silent")
+    );
     // The share is not asked at all.
     assert_eq!(computer.programs().len(), 3);
 }
@@ -366,9 +391,11 @@ fn an_identity_that_does_not_last_is_refused_with_its_reason() {
     for text in ["f-fsid_1a2b", "device-number_2049"] {
         // `expect_err` takes the error or fails the test.
         let error: MountPointsError =
-            mount_points_on(Played::of("linux"), &identity(text), DEADLINE)
-                .expect_err("a refusal");
-        assert!(matches!(error, MountPointsError::NotLasting { .. }), "{error}");
+            mount_points_on(Played::of("linux"), &identity(text), DEADLINE).expect_err("a refusal");
+        assert!(
+            matches!(error, MountPointsError::NotLasting { .. }),
+            "{error}"
+        );
         assert!(error.to_string().contains("after a restart"), "{error}");
     }
 }
@@ -381,7 +408,10 @@ fn an_identity_of_another_system_is_refused_not_answered_as_absent() {
         DEADLINE,
     )
     .expect_err("a refusal");
-    assert!(matches!(error, MountPointsError::OfAnotherSystem { .. }), "{error}");
+    assert!(
+        matches!(error, MountPointsError::OfAnotherSystem { .. }),
+        "{error}"
+    );
 }
 
 #[test]

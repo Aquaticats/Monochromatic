@@ -91,7 +91,12 @@ fn a_name_that_is_not_unicode_keeps_its_bytes() {
         panic!("a Linux line has Linux details");
     };
     assert_eq!(
-        (details.mount_id, details.parent_id, details.device_major, details.device_minor),
+        (
+            details.mount_id,
+            details.parent_id,
+            details.device_major,
+            details.device_minor
+        ),
         (7, 1, 8, 2)
     );
     assert_eq!(details.root, Path::new("/sub"));

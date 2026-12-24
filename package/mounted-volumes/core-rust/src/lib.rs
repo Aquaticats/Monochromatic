@@ -27,21 +27,31 @@
 
 // `mod name;` pulls the file `name.rs` into the crate; without it the file is not compiled.
 // `pub mod` also lets users of the crate reach into it.
+/// The record of one mounted volume.
 pub mod a_mounted_volume;
+/// Questions and programs that may never answer.
 pub mod answering_within_a_deadline;
+/// The reader of Linux's mount table.
 pub mod linux_mount_table;
+/// The records of macOS.
 pub mod macos_mounts;
+/// The order of the questions to Windows.
 pub mod windows_volumes;
 
+/// Bytes into the operating system's text.
 mod text_of_the_operating_system;
 
 // `#[cfg(...)]` compiles the next item only for that operating system.
+/// The call of macOS.
 #[cfg(target_os = "macos")]
 mod asking_macos;
+/// The calls of Windows.
 #[cfg(windows)]
 mod asking_windows;
 
+/// The one call for this computer.
 mod reading_this_computer;
 
-// `pub use` hands the name on, like `export { x } from`.
+/// The call,
+/// handed on under the crate's own name.
 pub use crate::reading_this_computer::mounted_volumes;

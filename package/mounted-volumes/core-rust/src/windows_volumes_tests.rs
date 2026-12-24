@@ -106,7 +106,9 @@ impl WindowsQuestions for Laptop {
         return ['C', 'P', 'Z']
             .iter()
             // `fold` is `reduce`; the letter's distance from `A` is its bit.
-            .fold(0, |bits, &letter| return bits | 1 << (u32::from(letter) - u32::from('A')));
+            .fold(0, |bits, &letter| {
+                return bits | 1 << (u32::from(letter) - u32::from('A'));
+            });
     }
 
     /// The lines of `mountvol` that name a volume.
@@ -190,15 +192,24 @@ fn a_silent_network_drive_does_not_hold_the_others() {
         .map(|volume| return volume.mount_point.as_path())
         .collect();
     // Volumes without a mount path are not mounted.
-    assert_eq!(points, [Path::new("C:\\"), Path::new("P:\\"), Path::new("Z:\\")]);
+    assert_eq!(
+        points,
+        [Path::new("C:\\"), Path::new("P:\\"), Path::new("Z:\\")]
+    );
     assert_eq!(volumes[0].file_system.as_deref(), Some("NTFS".as_ref()));
-    assert_eq!(volumes[0].source, "\\\\?\\Volume{7d6bd7c3-0000-0000-0000-000000000003}\\");
+    assert_eq!(
+        volumes[0].source,
+        "\\\\?\\Volume{7d6bd7c3-0000-0000-0000-000000000003}\\"
+    );
     assert_eq!(volumes[0].read_only, Some(false));
     assert_eq!(volumes[0].silence, None);
     assert_eq!(volumes[1].file_system.as_deref(), Some("exFAT".as_ref()));
     assert_eq!(volumes[2].file_system, None);
     assert_eq!(volumes[2].read_only, None);
-    assert_eq!(volumes[2].silence.as_deref(), Some("no answer within 300ms"));
+    assert_eq!(
+        volumes[2].silence.as_deref(),
+        Some("no answer within 300ms")
+    );
     assert_eq!(
         volumes[2].details,
         SystemDetails::Windows(WindowsMount {

@@ -276,11 +276,7 @@ pub fn windows_volumes(
                 target,
                 information: Err(error),
             }) => (target, None, Some(error.to_string())),
-            None => (
-                None,
-                None,
-                Some(format!("no answer within {deadline:?}")),
-            ),
+            None => (None, None, Some(format!("no answer within {deadline:?}"))),
         };
         volumes.push(MountedVolume {
             mount_point: PathBuf::from(mount.path),

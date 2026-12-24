@@ -12,20 +12,21 @@
 //! export function mountPointsOf(identity: FsId, deadline: number): MountPoints; // throws MountPointsError
 //! ```
 
-/// What:
-///     The questions of the other direction;
-///     `Computer` is used for the one about ZFS.
-/// Why:
-///     The number of a ZFS dataset is read the same way in both directions.
+/// The trait that asks,
+/// and the real computer behind it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { type Computer, thisComputer } from './asking_this_computer.ts';
+/// import { type MountedComputer } from './asking_about_mounted_volumes.ts';
 /// ```
-use crate::asking_this_computer::{
-    Computer,
-    ThisComputer,
-};
+use crate::asking_about_mounted_volumes::MountedComputer;
+/// The real computer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { thisComputer } from './asking_this_computer.ts';
+/// ```
+use crate::asking_this_computer::ThisComputer;
 /// The identity and its mechanism.
 ///
 /// In TS you'd write (pseudocode):
@@ -44,6 +45,17 @@ use crate::identity_text::{
 /// import { volumeUuid } from './reading_command_output.ts';
 /// ```
 use crate::reading_command_output::volume_uuid;
+/// What the search gives back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type MountPoints, MountPointsError, type Unanswered } from './the_answer_about_mount_points.ts';
+/// ```
+use crate::the_answer_about_mount_points::{
+    MountPoints,
+    MountPointsError,
+    Unanswered,
+};
 /// What:
 ///     The list of mounted volumes and the helpers that ask with a deadline,
 ///     from the crate beside this one.
@@ -63,13 +75,11 @@ use monochromatic_mounted_volumes::a_mounted_volume::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { answersWithin, outputWithin, type Question } from 'monochromatic-mounted-volumes';
+/// import { answersWithin, type Question } from 'monochromatic-mounted-volumes';
 /// ```
 use monochromatic_mounted_volumes::answering_within_a_deadline::{
-    ProgramOutput,
     Question,
     answers_within,
-    output_within,
 };
 /// What:
 ///     `HashMap` is a key to value table,
@@ -94,19 +104,6 @@ use std::collections::HashMap;
 /// ```
 use std::ffi::OsStr;
 /// What:
-///     `Display` and `Formatter` are what printing with `{}` uses.
-/// Why:
-///     The error is shown to people.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // `toString()`.
-/// ```
-use std::fmt::{
-    Display,
-    Formatter,
-};
-/// What:
 ///     `io` holds the file errors.
 /// Why:
 ///     Reading the mount list and starting programs fail that way.
@@ -125,20 +122,7 @@ use std::io;
 /// ```ts
 /// // Strings.
 /// ```
-use std::path::{
-    Path,
-    PathBuf,
-};
-/// What:
-///     `Command` describes a program to start.
-/// Why:
-///     `findmnt` and `diskutil` are programs.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { spawn } from 'node:child_process';
-/// ```
-use std::process::Command;
+use std::path::PathBuf;
 /// What:
 ///     `Arc` is a shared owner that several threads may hold.
 /// Why:
@@ -162,200 +146,6 @@ use std::time::{
     Duration,
     Instant,
 };
-
-/// A volume that did not say which it is,
-/// so it may or may not be the one asked for.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct Unanswered {
-    /// Where it is mounted.
-    pub mount_point: PathBuf,
-    /// Why it said nothing.
-    pub reason: String,
-}
-
-/// What:
-///     The answer:
-///     where the volume is mounted,
-///     in the order of the system's list,
-///     and which volumes could not be asked.
-/// Why:
-///     An empty `found` means "not mounted" only when `unanswered` is empty too.
-#[derive(Clone, Debug, Default, Eq, PartialEq)]
-pub struct MountPoints {
-    /// Every mount point of a volume with the identity.
-    pub found: Vec<PathBuf>,
-    /// The volumes that stayed silent or failed to answer.
-    pub unanswered: Vec<Unanswered>,
-}
-
-/// Why no answer could be given at all.
-#[derive(Debug)]
-pub enum MountPointsError {
-    /// The identity changes at a restart,
-    /// so another volume may carry it by now.
-    NotLasting {
-        /// The refused identity.
-        identity: FsId,
-    },
-    /// This operating system never names a volume by that mechanism.
-    OfAnotherSystem {
-        /// The refused identity.
-        identity: FsId,
-        /// The system asked,
-        /// as `std::env::consts::OS` spells it.
-        operating_system: &'static str,
-    },
-    /// The list of mounted volumes could not be read.
-    MountTable(
-        /// What failed.
-        io::Error,
-    ),
-    /// The one program that names all volumes failed.
-    Question(
-        /// What failed.
-        io::Error,
-    ),
-}
-
-/// The messages of the errors.
-impl Display for MountPointsError {
-    /// `match` picks the arm of the variant,
-    /// like an exhaustive `switch`.
-    fn fmt(
-        &self,
-        output: &mut Formatter<'_>,
-    ) -> std::fmt::Result {
-        match self {
-            MountPointsError::NotLasting {
-                identity,
-            } => {
-                return write!(
-                    output,
-                    "{identity} is a number of the running system, which another volume may carry after a restart: keep a path instead, or a mark stored on the volume"
-                );
-            }
-            MountPointsError::OfAnotherSystem {
-                identity,
-                operating_system,
-            } => {
-                return write!(
-                    output,
-                    "{identity} was not made on {operating_system}, which names volumes another way: ask on the system that made it, or resolve the folder again here"
-                );
-            }
-            MountPointsError::MountTable(source) => {
-                return write!(output, "cannot read which volumes are mounted: {source}");
-            }
-            MountPointsError::Question(source) => {
-                return write!(output, "cannot ask which volumes these are: {source}");
-            }
-        }
-    }
-}
-
-/// Marks the type as an error,
-/// and hands out the error behind it.
-impl std::error::Error for MountPointsError {
-    /// `Option<&(dyn Error)>` lends some error or nothing.
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        match self {
-            MountPointsError::MountTable(source) | MountPointsError::Question(source) => {
-                return Some(source);
-            }
-            MountPointsError::NotLasting {
-                ..
-            }
-            | MountPointsError::OfAnotherSystem {
-                ..
-            } => return None,
-        }
-    }
-}
-
-/// What:
-///     The questions to the computer.
-///     `Send + Sync + 'static` lets the asking threads share the value for as long as they live.
-/// Why:
-///     A test answers from captures and never answers where it plays a silent drive.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// interface MountedComputer { ... }
-/// ```
-pub(crate) trait MountedComputer: Send + Sync + 'static {
-    /// As `std::env::consts::OS` spells it.
-    fn operating_system(&self) -> &'static str;
-
-    /// The list of mounted volumes.
-    fn mounted_volumes(
-        &self,
-        deadline: Duration,
-    ) -> io::Result<Vec<MountedVolume>>;
-
-    /// What a program prints,
-    /// or an error when it fails or outlasts the deadline.
-    fn command_output_within(
-        &self,
-        program: &str,
-        arguments: &[&OsStr],
-        deadline: Duration,
-    ) -> io::Result<String>;
-
-    /// The number ZFS stores for the dataset at a path,
-    /// or nothing when it is no ZFS.
-    /// It may wait for as long as the file system does.
-    fn zfs_number(
-        &self,
-        path: &Path,
-    ) -> io::Result<Option<String>>;
-}
-
-/// The answers of the computer the program runs on.
-impl MountedComputer for ThisComputer {
-    /// Fixed when the program is built.
-    fn operating_system(&self) -> &'static str {
-        return std::env::consts::OS;
-    }
-
-    /// The call of the crate beside this one.
-    fn mounted_volumes(
-        &self,
-        deadline: Duration,
-    ) -> io::Result<Vec<MountedVolume>> {
-        return monochromatic_mounted_volumes::mounted_volumes(deadline);
-    }
-
-    /// Runs a program that is stopped at the deadline.
-    fn command_output_within(
-        &self,
-        program: &str,
-        arguments: &[&OsStr],
-        deadline: Duration,
-    ) -> io::Result<String> {
-        // `?` returns the error at once; `&mut` lends the command for changing.
-        let output: ProgramOutput =
-            output_within(Command::new(program).args(arguments), deadline)?;
-        if !output.status.success() {
-            // `from_utf8_lossy` reads bytes as text; `Err` is the failure side of a result.
-            return Err(io::Error::other(format!(
-                "{program} ended with {}: {}",
-                output.status,
-                String::from_utf8_lossy(&output.stderr).trim()
-            )));
-        }
-        return Ok(String::from_utf8_lossy(&output.stdout).into_owned());
-    }
-
-    /// The same two kernel questions the forward direction asks.
-    fn zfs_number(
-        &self,
-        path: &Path,
-    ) -> io::Result<Option<String>> {
-        let kernel = Computer::kernel_filesystem(self, path)?;
-        // `then_some` gives `Some(value)` when the condition holds and `None` otherwise.
-        return Ok(kernel.is_zfs.then_some(kernel.f_fsid));
-    }
-}
 
 /// What:
 ///     Where the volume with this identity is mounted now.

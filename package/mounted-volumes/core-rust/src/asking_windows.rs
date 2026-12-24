@@ -222,9 +222,8 @@ impl WindowsQuestions for ThisWindows {
         let mut target: Vec<u16> = vec![0; LONGEST];
         let mut size: u32 = length(&target);
         // SAFETY: `letter` ends in zero and `target` holds `size` units.
-        let network = unsafe {
-            WNetGetConnectionW(letter.as_mut_ptr(), target.as_mut_ptr(), &raw mut size)
-        };
+        let network =
+            unsafe { WNetGetConnectionW(letter.as_mut_ptr(), target.as_mut_ptr(), &raw mut size) };
         // Zero is `NO_ERROR`.
         if network == 0 {
             return Ok(up_to_zero(&target));
