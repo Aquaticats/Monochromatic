@@ -1,0 +1,84 @@
+#!/usr/bin/env node
+
+/**
+ The step of `.github/workflows/push-checks.yml` that readies the locked toolchain for the Pants tasks of one leg of the
+ Rust lint job.
+
+ Pants runs each task without `RUSTUP_TOOLCHAIN`, so the locked toolchain becomes rustup's default, and the compiler
+ targets the leg's Clippy commands name (`--target`) are added to it.
+
+ @example
+ ```bash
+ PACKAGES='package/fs-id/cli' SHARD='1/1' RUSTUP_TOOLCHAIN=nightly-2026-12-24 \
+   node package/monorepo-task/core-exec/src/ci-push-checks-rust-lint-job-toolchain.ts
+ ```
+ */
+
+import { parsePackageShard, } from './ci-push-checks-per-package-shards.ts';
+import { crateBuildText, } from './ci-push-checks-rust-lint-job-run.ts';
+import { crateLintTargetsOf, } from './ci-push-checks-rust-lint-job-targets.ts';
+import { rustLintShardFoldersOf, } from './ci-push-checks-rust-lint-shards.ts';
+import {
+  requiredEnvironment,
+  runProgramOrEnd,
+  runStep,
+  say,
+} from './github-actions-step-support.ts';
+
+await runStep(async function readyRustLintToolchain(): Promise<void> {
+  /**
+   The checkout root.
+   */
+  const cwd = process.cwd();
+  /**
+   The toolchain the lock names, which the setup action installed.
+   */
+  const toolchain = requiredEnvironment('RUSTUP_TOOLCHAIN',);
+  /**
+   The crates this leg lints.
+   */
+  const folders = rustLintShardFoldersOf({
+    packages: requiredEnvironment('PACKAGES',),
+    shard: parsePackageShard({ text: process.env
+      .SHARD
+      ?? '', },),
+  },);
+  /**
+   The compiler targets their Clippy commands name.
+   */
+  const compilerTargets = [
+    ...new Set((await Promise.all(folders.map(async function targetsOfCrate(folder: string,) {
+      return crateLintTargetsOf({
+        folder,
+        buildText: await crateBuildText({
+          folder,
+          cwd,
+        },),
+      },)
+        .compilerTargets;
+    },),))
+      .flat(),),
+  ];
+  if (compilerTargets.length > 0) {
+    await runProgramOrEnd({
+      file: 'rustup',
+      args: [
+        'target',
+        'add',
+        ...compilerTargets,
+        '--toolchain',
+        toolchain,
+      ],
+      cwd,
+    },);
+  }
+  await runProgramOrEnd({
+    file: 'rustup',
+    args: [
+      'default',
+      toolchain,
+    ],
+    cwd,
+  },);
+  say(`The Pants tasks of this leg run ${toolchain}${compilerTargets.length === 0 ? '' : ` with ${compilerTargets.join(' ',)}`}`,);
+},);

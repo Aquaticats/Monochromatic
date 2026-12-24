@@ -5,6 +5,7 @@
  */
 
 import { SHARED_INPUT_PATTERNS, } from './ci-push-checks-catalogue.ts';
+import { toolRowsOf, } from './ci-push-checks-tool-lock-rows.ts';
 
 /**
  The lock of the workspace's dependencies, whose change reaches the packages whose resolved dependencies changed.
@@ -69,28 +70,8 @@ export const PACKAGE_TESTS_SHARED_INPUT_PATTERNS: readonly string[] = SHARED_INP
  ```
  */
 export function testToolsOf(text: string,): string {
-  try {
-    /**
-     The lock as a value.
-     */
-    const lock: unknown = JSON.parse(text,);
-    if (((typeof lock) !== 'object') || (lock === null)
-      || (!('tools' in lock))) return '';
-    /**
-     The lock's tool rows.
-     */
-    const { tools, } = lock;
-    if (((typeof tools) !== 'object') || (tools === null)) return '';
-    return JSON.stringify(TOOLS_THAT_RUN_TESTS.map(function rowOf(name: string,): unknown {
-      return Reflect.get(
-        tools,
-        name,
-      ) ?? null;
-    },),);
-  }
-  catch (error) {
-    // A lock that is not JSON reads as no tool lock, which the caller answers by testing every package.
-    void String(error,);
-    return '';
-  }
+  return toolRowsOf({
+    text,
+    names: TOOLS_THAT_RUN_TESTS,
+  },);
 }

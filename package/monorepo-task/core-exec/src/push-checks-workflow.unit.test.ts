@@ -1147,7 +1147,8 @@ await describe({
                  */
                 const guard = record.step.fields.get('if',) ?? '';
                 expect(guard,).toContain(`check-${check.id}-runs == 'true'`,);
-                if ((check.id === 'oxlint-packages') || (check.id === 'closure-rust') || (check.id === 'package-tests')) {
+                if ((check.id === 'oxlint-packages') || (check.id === 'closure-rust') || (check.id === 'package-tests')
+                  || (check.id === 'rust-lint')) {
                   // The record steps of the per-package checks record the packages that passed even when another
                   // package is red, so they run whenever the check's step wrote its state rather than only on a green
                   // outcome.

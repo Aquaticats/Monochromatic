@@ -9,7 +9,10 @@
  @module
  */
 
-import { decodePackageRecordState, } from './ci-push-checks-per-package-record-state.ts';
+import {
+  decodeFoldersRecordState,
+  isPackageFolder,
+} from './ci-push-checks-per-package-record-state.ts';
 import type { PackageSelection, } from './ci-push-checks-per-package-selection.ts';
 import {
   NOTHING_FOUND,
@@ -38,6 +41,10 @@ export type PackageCheckWords = {
    What of a package a change must reach: `lint reads`, `tests read`.
    */
   readonly reads: string;
+  /**
+   What the check's packages are: `TypeScript packages`, `Rust crates`.
+   */
+  readonly subject: string;
 };
 
 /**
@@ -62,6 +69,11 @@ export type PerPackageCheck = {
    which is what a heavy check does.
    */
   readonly unreadableStore: 'runs-every-package' | 'fails';
+  /**
+   Whether one folder can stand in the check's record as a red package, for a check whose packages are not all
+   `package/<category>/<name>` folders. Absent means that shape alone.
+   */
+  readonly isRecordedFolder?: (folder: string,) => boolean;
   /**
    The packages one range selects, the red ones among them.
    */
@@ -190,11 +202,17 @@ async function requestDecision({
   if (selection.packages
     .length
     === 0) {
+    /**
+     What the check's packages are and what of them it reads.
+     */
+    const {
+      subject,
+      reads,
+    } = check.words;
     return {
       ...shared,
       run: false,
-      reason: `nothing the TypeScript packages' ${check.words
-        .reads} changed in the request`,
+      reason: `nothing the ${subject}' ${reads} changed in the request`,
       packages: '',
     };
   }
@@ -303,7 +321,10 @@ export async function decidePackageCheck({
   /**
    The red packages the record's state token holds, or why it cannot be read.
    */
-  const decoded = decodePackageRecordState(recordState,);
+  const decoded = decodeFoldersRecordState({
+    state: recordState,
+    isFolder: check.isRecordedFolder ?? isPackageFolder,
+  },);
   if (!decoded.present) {
     return everyPackageDecision({
       check,

@@ -1,0 +1,361 @@
+/**
+ The plan's decision for the Rust lint check: which crates a push or a request can have changed, so their Clippy and
+ rustfmt targets run again, and which of them are still red.
+
+ A crate is selected by a change to its own sources, manifest, lock, `BUILD` file or lint settings, and by a change to
+ the sources or manifest of a crate it depends on. A change to the settings every crate reads, to the toolchain the lock
+ pins or to the job's own programs selects every crate. The closure rule check beside it selects in the same way and
+ walks the same graph (`ci-push-checks-rust-crates.ts`).
+
+ This module runs inside the push-checks quick job, so it imports `node:` builtins and sibling modules only.
+
+ @module
+ */
+
+import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
+import {
+  decidePackageCheck,
+  type PackageDecision,
+} from './ci-push-checks-per-package-decision.ts';
+import {
+  isAmongSharedPaths,
+  type PackageSelection,
+} from './ci-push-checks-per-package-selection.ts';
+import {
+  isRustCrateFolder,
+  orderedCrateFoldersOf,
+  reachedCratesOf,
+  type CrateReach,
+} from './ci-push-checks-rust-crates.ts';
+import { RUST_LINT_SHARED_INPUT_PATTERNS, } from './ci-push-checks-rust-lint-inputs.data.ts';
+import { toolRowsOf, } from './ci-push-checks-tool-lock-rows.ts';
+import {
+  WHOLE_TREE_START,
+  type ChangedPaths,
+  type RecordState,
+} from './ci-push-checks-types.ts';
+
+//region Constants
+
+/**
+ The id of the Rust lint check in the catalogue.
+ */
+export const RUST_LINT_CHECK_ID = 'rust-lint';
+
+/**
+ The marker the Rust lint check's record step carries.
+ */
+export const RUST_LINT_MARKER = 'ci-push-checks-rust-lint-v1';
+
+/**
+ The lock of the repository's tools.
+ */
+const TOOL_LOCK_PATH = 'chromapm.lock.json';
+
+/**
+ The rows of the tool lock that decide what a lint says: the Rust toolchain, whose Clippy and rustfmt change with it, and
+ the Zig that builds a crate's native library before Clippy reads it.
+ */
+const TOOLS_THAT_LINT_RUST: readonly string[] = [
+  'rust',
+  'zig',
+];
+
+/**
+ The crates this check leaves to another check, with the reason for each. A crate that only fails is never here: it stays
+ and reads red.
+ */
+export const RUST_LINT_LEFT_OUT_CRATES: Readonly<Record<string, string>> = {
+  'package/music-player/android-app/rust':
+    'the music-player-android-app check runs its lint.clippy with the Android NDK and cargo-ndk no other job has',
+};
+
+/**
+ The manifest and lock of a crate, whose change reaches the crates depending on it, as a change to its sources does.
+ */
+const SOURCE_AND_MANIFEST_NAMES: ReadonlySet<string> = new Set([
+  'Cargo.toml',
+  'Cargo.lock',
+],);
+
+/**
+ The files that configure how a crate's own lint reads it and reach no other crate.
+ */
+const CRATE_SETTING_NAMES: ReadonlySet<string> = new Set([
+  'BUILD',
+  'clippy.toml',
+  '.clippy.toml',
+  'rustfmt.toml',
+  '.rustfmt.toml',
+  'rust-toolchain',
+  'rust-toolchain.toml',
+],);
+
+//endregion Constants
+
+//region The crates of the check
+
+/**
+ Whether one folder is a crate this check lints.
+
+ @param folder - the candidate folder
+
+ @returns whether it is a crate of a package that no other check lints
+
+ @example
+ ```ts
+ isRustLintCrateFolder('package/logger/core'); // true
+ ```
+ */
+export function isRustLintCrateFolder(folder: string,): boolean {
+  return isRustCrateFolder(folder,) && (!Object.hasOwn(
+    RUST_LINT_LEFT_OUT_CRATES,
+    folder,
+  ));
+}
+
+/**
+ Every crate the check lints, ordered.
+
+ @param cargoFolders - every folder the commit's tree holds a `Cargo.toml` for
+
+ @returns the crate folders
+
+ @example
+ ```ts
+ rustLintCratesOf({ cargoFolders: new Set(['package/a/core']) }); // ['package/a/core']
+ ```
+ */
+export function rustLintCratesOf({ cargoFolders, }: {
+  readonly cargoFolders: ReadonlySet<string>;
+},): readonly string[] {
+  return orderedCrateFoldersOf([...cargoFolders,].filter(isRustLintCrateFolder,),);
+}
+
+/**
+ How far one changed path reaches for a lint: a source, manifest or lock reaches the crates depending on its crate, a
+ lint setting or a UI file only its own crate, and anything else nowhere.
+
+ @param path - repository-relative changed path
+
+ @returns how far it reaches
+
+ @example
+ ```ts
+ rustLintReachOf('package/logger/core/src/lib.rs'); // 'crate-and-dependents'
+ rustLintReachOf('package/logger/core/BUILD'); // 'crate'
+ rustLintReachOf('package/logger/core/README.md'); // 'none'
+ ```
+ */
+export function rustLintReachOf(path: string,): CrateReach {
+  /**
+   The path's own last part.
+   */
+  const name = path.slice(path.lastIndexOf('/',) + 1,);
+  if (SOURCE_AND_MANIFEST_NAMES.has(name,)) return 'crate-and-dependents';
+  if (path.endsWith('.rs',)) return 'crate-and-dependents';
+  if (CRATE_SETTING_NAMES.has(name,)) return 'crate';
+  if (path.endsWith('.slint',)) return 'crate';
+  return path.endsWith('/.cargo/config.toml',) ? 'crate' : 'none';
+}
+
+//endregion The crates of the check
+
+//region Selecting the crates one range lints
+
+/**
+ Reads one file's text at one commit, or an empty string when the commit holds no such file.
+ */
+export type ToolLockReader = (request: {
+  readonly commit: string;
+  readonly path: string;
+},) => Promise<string>;
+
+/**
+ The crates one range lints: those its paths reach and the red ones, or every crate.
+
+ @param changed - the check's range, or `start: whole-tree` for every crate
+
+ @param redPackages - crates the last record said were red
+
+ @param graph - the dependency graph of the commit under test
+
+ @param cargoFolders - every folder the commit's tree holds a `Cargo.toml` for
+
+ @param headCommit - the commit under test
+
+ @param textAt - reads one file at one commit
+
+ @returns every crate, or the selected crate folders ordered
+
+ @example
+ ```ts
+ await selectRustLintCrates({ changed, redPackages: [], graph, cargoFolders, headCommit, textAt });
+ ```
+ */
+export async function selectRustLintCrates({
+  changed,
+  redPackages,
+  graph,
+  cargoFolders,
+  headCommit,
+  textAt,
+}: {
+  readonly changed: ChangedPaths;
+  readonly redPackages: readonly string[];
+  readonly graph: DependencyGraph;
+  readonly cargoFolders: ReadonlySet<string>;
+  readonly headCommit: string;
+  readonly textAt: ToolLockReader;
+},): Promise<PackageSelection> {
+  /**
+   The changed paths, in the order the range listed them.
+   */
+  const paths = [...changed.paths,];
+  if ((changed.start === WHOLE_TREE_START)
+    || paths.some(function isShared(path: string,): boolean {
+      return isAmongSharedPaths({
+        path,
+        patterns: RUST_LINT_SHARED_INPUT_PATTERNS,
+      },);
+    },)) {
+    return {
+      all: true,
+      packages: [],
+    };
+  }
+  if (paths.includes(TOOL_LOCK_PATH,)) {
+    /**
+     The lock at each end of the range.
+     */
+    const [before, after,] = await Promise.all([
+      textAt({
+        commit: changed.start,
+        path: TOOL_LOCK_PATH,
+      },),
+      textAt({
+        commit: headCommit,
+        path: TOOL_LOCK_PATH,
+      },),
+    ],);
+    /**
+     The rows that lint Rust at the start of the range.
+     */
+    const rowsBefore = toolRowsOf({
+      text: before,
+      names: TOOLS_THAT_LINT_RUST,
+    },);
+    if ((rowsBefore === '') || (rowsBefore !== toolRowsOf({
+      text: after,
+      names: TOOLS_THAT_LINT_RUST,
+    },))) {
+      return {
+        all: true,
+        packages: [],
+        reason: 'the tool lock changed the Rust toolchain or Zig, so it lints every crate',
+      };
+    }
+  }
+  return {
+    all: false,
+    packages: reachedCratesOf({
+      changed,
+      graph,
+      cargoFolders,
+      redPackages,
+      isOwnCrate: isRustLintCrateFolder,
+      reachOf: rustLintReachOf,
+    },),
+  };
+}
+
+//endregion Selecting the crates one range lints
+
+//region The plan's decision for this check
+
+/**
+ The plan's decision for the Rust lint check on one run.
+
+ The check is heavy, so a record store that cannot be read fails it without running anything.
+
+ @param record - what the record store answered for this check
+
+ @param kind - the kind of run being decided
+
+ @param requestChanged - the request's cumulative range, or no range when it has none
+
+ @param changedPathsFrom - reads the range from one commit to this head, at most once per commit
+
+ @param graph - the dependency graph of the commit under test
+
+ @param cargoFolders - every folder the commit's tree holds a `Cargo.toml` for
+
+ @param headCommit - the commit under test
+
+ @param textAt - reads one file at one commit
+
+ @returns the check's decision, with its crate list when it runs
+
+ @example
+ ```ts
+ await decideRustLintCheck({ record, kind: 'push-main', requestChanged, changedPathsFrom, graph, cargoFolders, headCommit, textAt });
+ ```
+ */
+export async function decideRustLintCheck({
+  record,
+  kind,
+  requestChanged,
+  changedPathsFrom,
+  graph,
+  cargoFolders,
+  headCommit,
+  textAt,
+}: {
+  readonly record: RecordState;
+  readonly kind: 'push-main' | 'push-other' | 'request' | 'schedule' | 'dispatch';
+  readonly requestChanged: ChangedPaths;
+  readonly changedPathsFrom: (start: string,) => Promise<ChangedPaths>;
+  readonly graph: DependencyGraph;
+  readonly cargoFolders: ReadonlySet<string>;
+  readonly headCommit: string;
+  readonly textAt: ToolLockReader;
+},): Promise<PackageDecision> {
+  return await decidePackageCheck({
+    check: {
+      id: RUST_LINT_CHECK_ID,
+      words: {
+        does: 'lints',
+        reads: 'Clippy and rustfmt read',
+        subject: 'Rust crates',
+      },
+      everyPackage: function everyCrate(): string {
+        return rustLintCratesOf({ cargoFolders, },)
+          .join(' ',);
+      },
+      unreadableStore: 'fails',
+      isRecordedFolder: isRustLintCrateFolder,
+      select: async function selectForLint({
+        changed,
+        redPackages,
+      }: {
+        readonly changed: ChangedPaths;
+        readonly redPackages: readonly string[];
+      },): Promise<PackageSelection> {
+        return await selectRustLintCrates({
+          changed,
+          redPackages,
+          graph,
+          cargoFolders,
+          headCommit,
+          textAt,
+        },);
+      },
+    },
+    record,
+    kind,
+    requestChanged,
+    changedPathsFrom,
+  },);
+}
+
+//endregion The plan's decision for this check

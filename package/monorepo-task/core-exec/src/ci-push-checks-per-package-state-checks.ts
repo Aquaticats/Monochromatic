@@ -15,6 +15,10 @@ import {
 import { OXLINT_PACKAGES_CHECK_ID, } from './ci-push-checks-oxlint-record-state.ts';
 import { PACKAGE_TESTS_CHECK_ID, } from './ci-push-checks-package-tests-check.ts';
 import { mergePackageRecordStates, } from './ci-push-checks-per-package-record-state.ts';
+import {
+  isRustLintCrateFolder,
+  RUST_LINT_CHECK_ID,
+} from './ci-push-checks-rust-lint-check.ts';
 
 /**
  Joins one state token from every shard of a run into the token of the whole run.
@@ -36,5 +40,14 @@ export const STATE_MERGE_OF_CHECK: ReadonlyMap<string, StateMerge> = new Map<str
   [
     PACKAGE_TESTS_CHECK_ID,
     mergePackageRecordStates,
+  ],
+  [
+    RUST_LINT_CHECK_ID,
+    function mergeRustLintRecordStates({ states, }: { readonly states: readonly string[]; },): string {
+      return mergePackageRecordStates({
+        states,
+        isFolder: isRustLintCrateFolder,
+      },);
+    },
   ],
 ],);

@@ -6,22 +6,14 @@
  @module
  */
 
-import { spawn, } from 'node:child_process';
-import { once, } from 'node:events';
-
 import { packageUnitTestTaskOf, } from './ci-push-checks-package-tests-targets.ts';
 import {
-  PANTS_PROGRAM,
-  pantsExportCodegenArgsOf,
-} from './pants-task-invocation.ts';
+  PANTS_RAN_NOTHING,
+  runCapturedPantsTask,
+  type CapturedPantsRun,
+} from './pants-task-run.ts';
 
 //region Constants
-
-/**
- The line Pants prints when a goal found nothing to run, and it then ends with status 0: a run that printed it ran no
- test.
- */
-const PANTS_RAN_NOTHING = 'No codegen files/targets matched';
 
 /**
  How many of a red package's failing lines the run's last lines repeat.
@@ -64,16 +56,7 @@ const FAILING_LINE_MARK_TIERS: readonly (readonly string[])[] = [
 /**
  What one package's test task left: its exit status and everything it printed.
  */
-export type PackageTestRun = {
-  /**
-   The exit status.
-   */
-  readonly status: number;
-  /**
-   Standard output and standard error, in the order they arrived.
-   */
-  readonly output: string;
-};
+export type PackageTestRun = CapturedPantsRun;
 
 /**
  Runs one package's unit test task.
@@ -108,54 +91,10 @@ export async function runPackageTest({
   readonly folder: string;
   readonly cwd: string;
 },): Promise<PackageTestRun> {
-  /**
-   The Pants process.
-   */
-  const child = spawn(
-    PANTS_PROGRAM,
-    [...pantsExportCodegenArgsOf({ task: packageUnitTestTaskOf({ folder, },), },),],
-    {
-      cwd,
-      stdio: [
-        'ignore',
-        'pipe',
-        'pipe',
-      ],
-    },
-  );
-  /**
-   Everything it prints, as it arrives.
-   */
-  const pieces: string[] = [];
-  for (const stream of [
-    child.stdout,
-    child.stderr,
-  ]) {
-    stream.setEncoding('utf8',)
-      .on(
-      'data',
-      function collectAndPrint(chunk: string,): void {
-        pieces.push(chunk,);
-        process.stdout
-          .write(chunk,);
-      },
-      );
-  }
-  /**
-   How the child ended.
-   */
-  const ended: readonly unknown[] = await once(
-    child,
-    'close',
-  );
-  /**
-   The exit status, which a signal replaces with 1.
-   */
-  const [code,] = ended;
-  return {
-    status: (typeof code) === 'number' ? code : 1,
-    output: pieces.join('',),
-  };
+  return await runCapturedPantsTask({
+    task: packageUnitTestTaskOf({ folder, },),
+    cwd,
+  },);
 }
 
 //endregion Running a test task
