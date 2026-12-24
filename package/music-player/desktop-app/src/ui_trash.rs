@@ -152,6 +152,12 @@ use crate::ui_files::{
 /// an empty file at the old name and the rename over it (`trash` crate,
 /// `freedesktop.rs`,
 /// `restore_all`).
+/// Inside a Flatpak a track of a chosen folder is copied instead,
+/// which can take seconds
+/// (`flatpak_home_trash.rs` and `flatpak_put_back.rs` of `package/trash-and-put-back/core-rust`).
+/// A quit in the middle of that copy leaves an unfinished part beside the whole file,
+/// never in its place,
+/// so the end does not wait for it either.
 /// It is the time a quit already gives the music folder for its writes (`FOLDER_WRITE_WAIT` in `engine_quit.rs`),
 /// and together with the engine's waits it stays below `PROCESS_EXIT_WAIT`.
 pub(crate) const QUIT_WAIT: Duration = Duration::from_millis(500);
