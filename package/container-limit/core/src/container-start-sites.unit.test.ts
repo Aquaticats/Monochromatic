@@ -580,6 +580,8 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/git-policy/cli.container-tests/src/remote_prepare_gate_images_context.rs',
     'package/git-policy/cli.container-tests/src/remote_prepare_gate_images_failed_build.rs',
     'package/git-policy/cli.container-tests/src/remote_prepare_gate_images_pull.rs',
+    // Reads the command lines the program's build records; it starts nothing.
+    'package/git-policy/cli.container-tests/src/remote_ready_program_build_tests.rs',
     // Removes the build container of a gate that ended early.
     'package/git-policy/cli.container-tests/src/remote_ready_program_thread.rs',
     'package/git-policy/cli.container-tests/src/remote_verdict_program_operations.rs',
