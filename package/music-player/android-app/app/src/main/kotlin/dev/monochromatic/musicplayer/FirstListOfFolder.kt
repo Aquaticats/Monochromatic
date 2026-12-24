@@ -141,6 +141,16 @@ internal fun rowsOfFileList(
     facts: Map<String, FileFacts>,
     unit: String,
 ): List<Track> {
+    // What:     `is` checks the type at run time, like `instanceof`, and Kotlin then treats `pairs` as that type.
+    // Why:      The folder's owner packed this list already, so the app holds the same rows and builds nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (pairs instanceof PackedFileList) return new LibraryRows(pairs.tracks);
+    // ```
+    if (pairs is PackedFileList) {
+        return LibraryRows(pairs.tracks)
+    }
     /** Columns being filled. */
     val rows = PackedTracksBuilder()
     for ((uri, path) in pairs.sortedWith { left, right -> compareByCodePoint(left.second, right.second) }) {
