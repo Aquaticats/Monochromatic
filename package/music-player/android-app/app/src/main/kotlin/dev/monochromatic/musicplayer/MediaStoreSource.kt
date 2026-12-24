@@ -119,8 +119,6 @@ import dev.monochromatic.musicplayer.core.isAndroidTrashedName
 // ```
 import dev.monochromatic.musicplayer.core.liesInATrashFolder
 
-import dev.monochromatic.musicplayer.core.TrackSignatures
-
 
 // What:     Imports `Dispatchers`, a Kotlin coroutines object that names the thread pools
 //           coroutines can run on. We use `Dispatchers.IO`, the pool meant for blocking
@@ -610,21 +608,6 @@ object MediaStoreSource {
                         ),
                     )
                 }
-                // What:     `TrackSignatures.record(uri, ...)` keeps this address's signature, made of size and time,
-                //           in a map shared by the whole app. The `name = value` form passes arguments by name.
-                // Why:      the analysis asks for a track's signature by its address.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // TrackSignatures.record(uri, TrackSignatures.signatureOf(sizeBytes, modifiedSeconds * 1000));
-                // ```
-                TrackSignatures.record(
-                    uri,
-                    TrackSignatures.signatureOf(
-                        sizeBytes = sizeBytes,
-                        modifiedMs = modifiedSeconds * MILLIS_PER_SECOND,
-                    ),
-                )
                 TrackCacheMetadata.record(
                     uri,
                     TrackFingerprint.CacheMeta(

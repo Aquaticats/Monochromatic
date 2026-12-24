@@ -104,8 +104,6 @@ import android.util.Log
 // import { FolderWalkResult } from "./core/FolderWalkResult";
 // ```
 import dev.monochromatic.musicplayer.core.FolderWalkResult
-import dev.monochromatic.musicplayer.core.TrackSignatures
-import dev.monochromatic.musicplayer.core.wholeSecondMillis
 import dev.monochromatic.musicplayer.core.wholeSecondNanos
 
 // What:     `import dev.monochromatic.musicplayer.core.isAudioFile` imports the app's
@@ -319,7 +317,6 @@ object SafTreeSource {
         val mimeType: String?,
         val size: Long,
         val modifiedMs: Long,
-        val signature: Long,
     )
 
     // What:     `suspend fun query(resolver, treeUri, onBatch): List<Track> = withContext(Dispatchers.IO) { ... }`
@@ -641,7 +638,6 @@ object SafTreeSource {
             mimeType = cursor.getString(mimeColumn),
             size = size,
             modifiedMs = modifiedMs,
-            signature = TrackSignatures.signatureOf(sizeBytes = size, modifiedMs = wholeSecondMillis(modifiedMs)),
         )
     }
 
@@ -1047,23 +1043,8 @@ object SafTreeSource {
                          * notes above explain its source and use.
                          */
                         val documentUri: Uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, child.id)
-                        // What:     `documentUri.toString()` turns the `Uri` into its `String` form, and
-                        //           `record` notes the signature and hands back the one string
-                        //           held for that address.
-                        // Why:      the track and every map about it keep that one copy.
-                        //
-                        // In TS you'd write (pseudocode):
-                        // ```ts
-                        // const uri = TrackSignatures.record(documentUri.toString(), child.signature);
-                        // ```
-                        /** The one string held for this address. */
-                        val uri: String = TrackSignatures.record(documentUri.toString(), child.signature)
-                        if (wholeSecondMillis(child.modifiedMs) != child.modifiedMs) {
-                            TrackSignatures.recordExact(
-                                documentUri.toString(),
-                                TrackSignatures.signatureOf(sizeBytes = child.size, modifiedMs = child.modifiedMs),
-                            )
-                        }
+                        /** The address the list holds the song by. */
+                        val uri: String = documentUri.toString()
                         /** Parent folder name shared with the media library's view of the same file. */
                         val parentFolder: String = if (frame.prefix.isEmpty()) {
                             rootFolderName

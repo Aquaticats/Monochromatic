@@ -108,16 +108,40 @@ class SweepLedger private constructor(private val swept: LongArray, private val 
         retryFailed: Boolean,
         exactSignatureOf: (String) -> Long = { 0L },
         unreached: (String) -> Boolean = { false },
+    ): SweepPlan = planByPlace(
+        uris = uris,
+        signatureAt = { at -> signatureOf(uris[at]) },
+        retryFailed = retryFailed,
+        exactSignatureAt = { at -> exactSignatureOf(uris[at]) },
+        unreached = unreached,
+    )
+
+    /**
+     * [plan] with each signature asked for by the track's place in [uris], for a caller that reads them from the rows
+     * of a list and would otherwise search it once for each track. A track [passedBy] is left out altogether.
+     */
+    fun planByPlace(
+        uris: List<String>,
+        signatureAt: (Int) -> Long,
+        retryFailed: Boolean,
+        exactSignatureAt: (Int) -> Long = { 0L },
+        unreached: (String) -> Boolean = { false },
+        passedBy: (String) -> Boolean = { false },
     ): SweepPlan {
         /** Tracks the analysis never saw, or saw with another signature. */
         val fresh = ArrayList<String>()
         /** Tracks that failed before with the same signature. */
         val earlierFailures = ArrayList<String>()
-        for (uri in uris) {
+        for (at in uris.indices) {
+            /** The track. */
+            val uri: String = uris[at]
+            if (passedBy(uri)) {
+                continue
+            }
             /** Key of this track with its current signature. */
-            val key: Long = keyOf(uri, signatureOf(uri))
+            val key: Long = keyOf(uri, signatureAt(at))
             /** Signature an earlier version would have recorded, or 0 when it is the same or unknown. */
-            val exact: Long = exactSignatureOf(uri)
+            val exact: Long = exactSignatureAt(at)
             /** Key an earlier version recorded this track under, or [key] when there is no other. */
             val earlierKey: Long = if (exact == 0L) key else keyOf(uri, exact)
             if (swept.binarySearch(key) >= 0 || swept.binarySearch(earlierKey) >= 0) {

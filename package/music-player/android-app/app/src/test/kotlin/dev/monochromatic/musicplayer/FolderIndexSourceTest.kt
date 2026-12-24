@@ -425,6 +425,7 @@ class FolderIndexSourceTest {
                 treeUri,
             ).tracks
         }
+        HeldTrackFacts.hold("walk", walked.packedRows())
         /** Metadata the walk recorded, by track address. */
         val walkMeta: Map<String, TrackFingerprint.CacheMeta?> = walked.associate { track ->
             track.uri to TrackCacheMetadata.of(track.uri)
@@ -434,6 +435,9 @@ class FolderIndexSourceTest {
         /** Tracks the media index lists for the same folder. */
         val indexed: List<Track>? = runBlocking { LibrarySource.loadFromIndex(ApplicationProvider.getApplicationContext<android.content.Context>(), treeUri) }
         assertEquals("the index lists the same tracks in the same order", walked, indexed)
+        // The index listing is the one asked from here on.
+        HeldTrackFacts.release("walk")
+        HeldTrackFacts.hold("index", indexed!!.packedRows())
         for (track in walked) {
             assertEquals("metadata agrees for ${track.displayPath}", walkMeta[track.uri], TrackCacheMetadata.of(track.uri))
             assertEquals("signature agrees for ${track.displayPath}", walkSignatures[track.uri], TrackSignatures.of(track.uri))

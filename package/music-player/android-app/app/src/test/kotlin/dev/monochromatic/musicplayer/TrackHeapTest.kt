@@ -71,14 +71,12 @@ class TrackHeapTest {
     private fun uriOf(path: String): String =
         DocumentsContract.buildDocumentUriUsingTree(tree, "primary:Music/$path").toString()
 
-    /** Records one track in the two process-wide maps as the folder walk does, and returns it. */
+    /** Records what the folder walk still records beside its list for one track, and returns it. */
     private fun walked(index: Int): Track {
         /** Path below the tree. */
         val path: String = pathOf(index)
         /** Address of the track. */
         val uri: String = uriOf(path)
-        TrackSignatures.record(uri, index.toLong() + 1L)
-        TrackSignatures.recordExact(uri, index.toLong() + 2L)
         TrackCacheMetadata.record(
             uri,
             TrackFingerprint.CacheMeta(
@@ -123,13 +121,20 @@ class TrackHeapTest {
             executor = Executors.newSingleThreadScheduledExecutor(),
             minIntervalNanos = Long.MAX_VALUE / 8,
         )
+        /** The walk's own list, as the folder walk fills it. */
+        val listed = PackedTracksBuilder()
+        /** Rows the batches before have carried. */
+        var handed = 0
         try {
             (0 until TRACKS).chunked(LIBRARY_BATCH_SIZE).forEach { numbers ->
-                ingest.accept(
-                    numbers.map { index ->
-                        walked(index).also { track -> paths.rememberWalkTrack(track.displayPath, track.uri) }
-                    },
-                )
+                for (index in numbers) {
+                    /** The song as the walk read it. */
+                    val track: Track = walked(index)
+                    paths.rememberWalkTrack(track.displayPath, track.uri)
+                    listed.add(track.uri, track.displayPath, sizeBytes = index.toLong(), modifiedMs = index * 1_000L)
+                }
+                ingest.accept(AddedRows(rows = listed.rowsAdded(), from = handed, to = handed + numbers.size))
+                handed += numbers.size
             }
             return ingest.finish().built
         } finally {
@@ -180,21 +185,6 @@ class TrackHeapTest {
         println("heap per track counted as growth since the start: ${(with - before) / TRACKS} bytes")
         println("heap changed beside the songs: ${without - before} bytes")
         assertTrue("one track takes $perTrack bytes of heap", perTrack <= BYTES_PER_TRACK_CEILING)
-    }
-
-    /** The folder's file's answer keeps the walk's own address string, not a second copy of it. */
-    @Test
-    fun knownLevelsKeepTheAddressTheWalkHolds() {
-        /** The walked track. */
-        val track: Track = walked(0)
-        /** The keys the known levels hand back. */
-        val told: MutableList<String> = ArrayList()
-        /** Known levels running their callbacks at once. */
-        val known = MusicFolderKnownLevels { action -> action() }
-        known.changed = { uris -> told.addAll(uris) }
-        known.switched("folder")
-        known.opened("folder", mapOf(uriOf(track.displayPath) to KnownTrack(gain = 0.5f)), failed = false)
-        assertSame(track.uri, told.single())
     }
 
     /** Two tracks of one album share the album's name and the tree's address. */

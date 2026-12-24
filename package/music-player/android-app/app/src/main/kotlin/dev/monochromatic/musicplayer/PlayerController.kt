@@ -1166,6 +1166,8 @@ class PlayerController(private val engine: AudioEngine) {
     /** Adopts the URIs, queue, pages and page lookup of [built]. */
     private fun installParts(built: BuiltLibrary) {
         libraryUnavailable = false
+        // The list's columns are what is known of each song's file; the playing song keeps its facts if it leaves.
+        HeldTrackFacts.hold(this, (built.uris as? PackedUris)?.packed, playing = loadedUri)
         uris = built.uris
         queue.setTracks(built.rawPaths, built)
         pages = built.pages
@@ -1544,7 +1546,17 @@ class PlayerController(private val engine: AudioEngine) {
         }
         /** The scan built as a library, or null when it equals the library now. */
         val built: BuiltLibrary? = withContext(Dispatchers.Default) {
-            if (sameLibrary(tracks, currentUris, currentPaths)) null else buildLibrary(tracks, playingUri)
+            if (sameLibrary(tracks, currentUris, currentPaths)) {
+                // The library stays; what the scan read about the files is written into its rows.
+                /** The scan's rows, when it has some. */
+                val newer: PackedTracks? = tracks.packedRows()
+                if (newer != null) {
+                    packed?.takeFactsOf(newer)
+                }
+                null
+            } else {
+                buildLibrary(tracks, playingUri)
+            }
         }
         if (built == null) {
             // What:     `return` ends the reconcile without rebuilding the snapshot, so an unchanged library leaves the
@@ -2929,6 +2941,7 @@ class PlayerController(private val engine: AudioEngine) {
         // this.engine.release();
         // ```
         engine.release()
+        HeldTrackFacts.release(this)
     }
 
     // What:     `internal fun handleNaturalEnd()` asks the queue for the track after a natural end

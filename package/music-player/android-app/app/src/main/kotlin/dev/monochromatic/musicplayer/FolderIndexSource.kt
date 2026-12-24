@@ -146,15 +146,6 @@ import kotlinx.coroutines.Dispatchers
 // ```
 import kotlinx.coroutines.withContext
 
-// What:     `import dev.monochromatic.musicplayer.core.TrackSignatures` imports the process-wide size and time
-//           signatures the analysis compares a replaced file by.
-// Why:      The index listing records the same signature the folder walk records for the same file.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { TrackSignatures } from "./core/TrackSignatures";
-// ```
-import dev.monochromatic.musicplayer.core.TrackSignatures
 import dev.monochromatic.musicplayer.core.wholeSecondNanosOfSeconds
 
 // What:     `import dev.monochromatic.musicplayer.core.MediaStoreMark` brings the pure pair of version and generation
@@ -561,18 +552,6 @@ object FolderIndexSource {
         val documentId: String = documentIdOf(folder.documentVolume, rowFolderParts, name)
         /** Per-track content URI inside the granted tree, the same address the walk gives the file. */
         val uri: String = DocumentsContract.buildDocumentUriUsingTree(treeUri, documentId).toString()
-        // What:     `TrackSignatures.record(uri, ...)` keeps this address's signature, made of size and time, in a
-        //           map shared by the whole app.
-        // Why:      the analysis asks for a track's signature by its address.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // TrackSignatures.record(uri, TrackSignatures.signatureOf(size, modifiedSeconds * 1000));
-        // ```
-        TrackSignatures.record(
-            uri,
-            TrackSignatures.signatureOf(sizeBytes = size, modifiedMs = modifiedSeconds * MILLIS_PER_SECOND),
-        )
         TrackCacheMetadata.record(
             uri,
             TrackFingerprint.CacheMeta(
