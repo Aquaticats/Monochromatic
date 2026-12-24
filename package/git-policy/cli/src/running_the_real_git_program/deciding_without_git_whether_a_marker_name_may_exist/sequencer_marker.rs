@@ -17,6 +17,18 @@
 //! const maybePresent = names.map((name) => lookupPlaces(layout, name).some(exists) || packedRefs.includes(name));
 //! ```
 
+/// Import the question whether the environment names another store for references or objects.
+/// What:
+///  A function of this package;
+///  it reads three variables of Git's.
+/// Why:
+///  Markers of a moved ref store are not under these folders.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { environmentNamesAnotherStore } from './whether-the-refs-or-objects-are-kept-elsewhere';
+/// ```
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::whether_the_refs_or_objects_are_kept_elsewhere::environment_names_another_store;
 /// The path of a name Git printed,
 /// read as a path this process can hand to the file system.
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_metadata::path_from_git_bytes;
@@ -183,7 +195,8 @@ pub fn markers_maybe_present(
     layout: &RefFilesLayout<'_>,
     names: &[&str],
 ) -> Vec<bool> {
-    if layout.ref_format != RefFormat::Files {
+    // A `files://<folder>` store is still the files format, so the variable is asked beside the format.
+    if layout.ref_format != RefFormat::Files || environment_names_another_store() {
         return vec![true; names.len()];
     }
     let packed: Option<Vec<u8>> = packed_refs_bytes(layout.common_dir);

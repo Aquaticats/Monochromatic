@@ -947,6 +947,7 @@ fn variables_that_can_change_an_answer_are_not_plain() {
         "GIT_QUARANTINE_PATH",
         "GIT_REF_STORAGE_FORMAT",
         "GIT_REFERENCE_BACKEND",
+        "GIT_OBJECT_STORAGE_FORMAT",
         "GIT_REF_PARANOIA",
         "GIT_LITERAL_PATHSPECS",
         "GIT_GLOB_PATHSPECS",
