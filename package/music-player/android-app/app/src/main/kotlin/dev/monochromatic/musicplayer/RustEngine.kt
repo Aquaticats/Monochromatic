@@ -111,6 +111,7 @@ import android.os.Handler
 // // No equivalent — JS has a single implicit event loop.
 // ```
 import android.os.Looper
+import android.os.SystemClock
 
 // What:     `import android.os.ParcelFileDescriptor` brings in `ParcelFileDescriptor` (a `Closeable`
 //           open-file-descriptor wrapper exposing `.fd`).
@@ -483,6 +484,12 @@ class RustEngine(context: Context) : AudioEngine {
     /** Told when a track opened behind the loaded one has taken over. */
     private var onOpened: ((String) -> Unit)? = null
 
+    /** Track the engine worker last took, which is the one a stuck open goes back to; null before the first. */
+    private var takenUri: String? = null
+
+    /** Known gain of [takenUri] when it was taken. */
+    private var takenGain: Float? = null
+
     /** Counts the loads queued with the native engine, to tell a decode failure of the latest one from an old one. */
     private val queuedLoads: QueuedLoadLedger = QueuedLoadLedger()
 
@@ -633,6 +640,13 @@ class RustEngine(context: Context) : AudioEngine {
             poller.postDelayed(this, POLL_MS)
         }
     }
+
+    /** Waits for the worker to take a load, its pauses growing to the poller's step. */
+    private val takeOverWatch: TakeOverWatch = TakeOverWatch(
+        nowMs = SystemClock::elapsedRealtime,
+        later = { pauseMs, step -> poller.postDelayed(step, pauseMs) },
+        longestPauseMs = POLL_MS,
+    )
 
     // What:     `private val audioManager: AudioManager = appContext.getSystemService(Context.AUDIO_SERVICE) as
     //           AudioManager`
@@ -975,6 +989,7 @@ class RustEngine(context: Context) : AudioEngine {
             play = play,
             savedGain = savedSessionGain,
             keepsCurrent = keepsCurrent,
+            askedAtMs = SystemClock.elapsedRealtime(),
             tableGain = tableGain,
         )
         // A failure of an older queued load belongs to a replaced request from here on, queued or not.
@@ -1234,7 +1249,15 @@ class RustEngine(context: Context) : AudioEngine {
             NativeBridge.nativeEngineSetNormalizationGain(handle, lateGain)
         }
         if (load.keepsCurrent) {
-            tellWhenTakenOver(uri = load.uri, loadNumber = queuedLoads.count())
+            awaitTakeOver(
+                uri = load.uri,
+                gain = knownGainValue,
+                loadNumber = queuedLoads.count(),
+                deadlineMs = load.askedAtMs + OPEN_TIMEOUT_MS,
+            )
+        } else {
+            takenUri = load.uri
+            takenGain = knownGainValue
         }
     }
 
@@ -1254,18 +1277,58 @@ class RustEngine(context: Context) : AudioEngine {
 
     /**
      * Tells [onOpened] once the engine worker has taken load [loadNumber]: from then the engine's seconds are those
-     * of that track. Asked again on the main thread until then, without waiting on any thread.
+     * of that track. A worker that sits on the file past [deadlineMs] makes the open a failed one, see
+     * [giveUpOnWorker]. Nothing here waits on a thread.
      */
-    private fun tellWhenTakenOver(uri: String, loadNumber: Long) {
-        // An unload since has dropped the track, which must not come back as the loaded one.
-        if (handle == 0L || unloaded) {
-            return
+    private fun awaitTakeOver(uri: String, gain: Float?, loadNumber: Long, deadlineMs: Long) {
+        takeOverWatch.watch(
+            load = object : TakeOverWatch.Load {
+                // An unload since has dropped the track, which must not come back as the loaded one; a load handed
+                // over later is waited for by its own watch.
+                /** Unloaded or overtaken by a later hand-over. */
+                override fun dropped(): Boolean = handle == 0L || unloaded || queuedLoads.count() > loadNumber
+
+                /** The worker has finished with this load. */
+                override fun taken(): Boolean = NativeBridge.nativeEngineHandledLoad(handle) >= loadNumber
+
+                /** A newer open may still fail, after which this one is the one to give up. */
+                override fun heldBack(): Boolean = pendingLoad != null
+
+                /** Remembers the track as the one a stuck open goes back to, and tells the controller. */
+                override fun onTaken() {
+                    takenUri = uri
+                    takenGain = gain
+                    onOpened?.invoke(uri)
+                }
+
+                /** Ends the open as a failed one. */
+                override fun onGivenUp() {
+                    giveUpOnWorker(uri)
+                }
+            },
+            deadlineMs = deadlineMs,
+        )
+    }
+
+    /**
+     * Fails the open of [uri], which the worker holds and does not finish. The worker closed the output of the track
+     * that went on before it began to read, so that track is opened again, paused at its second: it is shown and
+     * saved as before, and the worker returns to it if it ever comes free.
+     */
+    private fun giveUpOnWorker(uri: String) {
+        Log.w(LOG_TAG, "the engine worker did not take ${uri.substringAfterLast('/')} in time")
+        transport.pauseForGood()
+        /** Track the worker last took, or null when there is none to go back to. */
+        val before: String? = takenUri
+        if (before == null) {
+            unloaded = true
+        } else {
+            /** Where that track stood; the worker has moved nothing since. */
+            val second: Double = NativeBridge.nativeEnginePositionSec(handle)
+            startOpening(uri = before, play = false, savedSessionGain = takenGain, keepsCurrent = false)
+            seekTo(second)
         }
-        if (NativeBridge.nativeEngineHandledLoad(handle) < loadNumber) {
-            poller.postDelayed({ tellWhenTakenOver(uri = uri, loadNumber = loadNumber) }, TAKE_OVER_CHECK_MS)
-            return
-        }
-        onOpened?.invoke(uri)
+        onLoadFailed?.invoke(uri, LoadFailure.TIMED_OUT)
     }
 
     // What:     `private suspend fun resolveNormalizationGain(uri: String): Float? = ...` declares a
@@ -2086,7 +2149,5 @@ class RustEngine(context: Context) : AudioEngine {
         /** How long a track may wait for its descriptor before the load is reported as stalled. */
         private const val OPEN_TIMEOUT_MS: Long = 8_000L
 
-        /** Pause between two looks at whether the engine worker has taken a load; far under one frame. */
-        private const val TAKE_OVER_CHECK_MS: Long = 5L
     }
 }

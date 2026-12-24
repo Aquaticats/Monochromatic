@@ -441,6 +441,8 @@ internal class PendingLoad(
     val savedGain: Float? = null,
     /** Whether the loaded track goes on, and is the one reported, until this file is open. */
     val keepsCurrent: Boolean = false,
+    /** Reading of the elapsed-time clock when the load was asked for, from which its time limit runs. */
+    val askedAtMs: Long = 0L,
     /** Gain read from the shared table for this track, or null on a table miss. */
     val tableGain: Float? = null,
     /** Gain resolved while the file opened, or null while no answer has arrived. */

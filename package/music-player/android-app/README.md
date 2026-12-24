@@ -2014,7 +2014,8 @@ shown,
 saved and given to the media session,
 with its own time,
 until the new file has opened and its header reads as audio.
-The asked row shows a small circle over its end inset,
+Once the open has lasted as long as the loading notice waits (`LOADING_NOTICE_DELAY_MS`),
+the asked row shows a small circle over its end inset,
 which moves nothing,
 and tells a screen reader `Opening` (proposed wording).
 Another request takes the place of the one under way,
@@ -2034,6 +2035,9 @@ The engine holds the open (`PlayerController`,
 `OpeningBehind.kt`),
 looks at the header on the thread that opens files (`rust/src/opening_probe.rs`),
 and tells the controller once the worker has taken the load.
+A worker that does not take it within the load's time limit (`TakeOverWatch.kt`) makes the open a failed one.
+The worker has closed the old output by then,
+so the old track is shown paused at its second and opened again behind the stuck load.
 
 ## Tapping a track row (D124)
 

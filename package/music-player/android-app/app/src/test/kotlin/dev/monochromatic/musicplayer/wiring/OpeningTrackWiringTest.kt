@@ -3,6 +3,7 @@
 package dev.monochromatic.musicplayer.wiring
 
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -13,6 +14,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.text.TextLayoutResult
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.HeldOpenEngine
+import dev.monochromatic.musicplayer.LOADING_NOTICE_DELAY_MS
 import dev.monochromatic.musicplayer.LoadFailure
 import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.Track
@@ -88,13 +90,55 @@ class OpeningTrackWiringTest {
         val playingBefore: List<Rect> = boundsOf("Playing")
         assertEquals(0, waitingRows())
         composeTestRule.runOnIdle { controller.activateRow(1, autoPlayOnSelect = true) }
-        composeTestRule.waitForIdle()
+        composeTestRule.waitUntil(WAIT_LIMIT_MS) { waitingRows() == 1 }
         assertEquals("rows saying they are being opened", 1, waitingRows())
         assertEquals("the tapped row moved", rowsBefore, boundsOf(BLOCKED_ROW))
         assertEquals("the playing track's texts moved", playingBefore, boundsOf("Playing"))
         composeTestRule.runOnIdle { engine.fail() }
         composeTestRule.waitForIdle()
         assertEquals(0, waitingRows())
+    }
+
+    private fun circles(): Int = composeTestRule
+        .onAllNodes(
+            SemanticsMatcher.expectValue(SemanticsProperties.ProgressBarRangeInfo, ProgressBarRangeInfo.Indeterminate),
+            useUnmergedTree = true,
+        )
+        .fetchSemanticsNodes()
+        .size
+
+    /** Plays frames until [milliseconds] have passed, and reports the most circles and waiting rows any showed. */
+    private fun mostShownWithin(milliseconds: Long): Int {
+        val end: Long = composeTestRule.mainClock.currentTime + milliseconds
+        var most = 0
+        while (composeTestRule.mainClock.currentTime < end) {
+            composeTestRule.mainClock.advanceTimeByFrame()
+            most = maxOf(most, circles(), waitingRows())
+        }
+        return most
+    }
+
+    @Test(timeout = CASE_LIMIT_MS)
+    fun anOpenThatIsQuickShowsNoCircleInAnyFrame() {
+        show(second = "$BLOCKED_ROW.mp3")
+        composeTestRule.mainClock.autoAdvance = false
+        composeTestRule.runOnUiThread { controller.activateRow(1, autoPlayOnSelect = true) }
+        assertEquals(0, mostShownWithin(LOADING_NOTICE_DELAY_MS / 2))
+        composeTestRule.runOnUiThread { engine.open() }
+        assertEquals(0, mostShownWithin(LOADING_NOTICE_DELAY_MS * 2))
+    }
+
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aSlowOpenShowsTheCircleAndItGoesWithTheTakeover() {
+        show(second = "$BLOCKED_ROW.mp3")
+        composeTestRule.mainClock.autoAdvance = false
+        composeTestRule.runOnUiThread { controller.activateRow(1, autoPlayOnSelect = true) }
+        assertEquals("before the wait is over", 0, mostShownWithin(LOADING_NOTICE_DELAY_MS / 2))
+        assertTrue("after it", mostShownWithin(LOADING_NOTICE_DELAY_MS) > 0)
+        assertEquals(1, circles())
+        composeTestRule.runOnUiThread { engine.open() }
+        composeTestRule.mainClock.advanceTimeByFrame()
+        assertEquals("after the takeover", 0, mostShownWithin(LOADING_NOTICE_DELAY_MS))
     }
 
     private fun assertMessageIsWhole() {

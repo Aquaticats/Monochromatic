@@ -430,7 +430,8 @@ internal const val TRACK_LIST_PLACEHOLDER_TAG: String = "track-list-placeholder"
 internal const val LOADING_NOTICE_TEXT: String = "Loading your library…"
 
 /**
- * Wait before the loading notice appears, so a launch whose media index answer arrives first never shows it.
+ * Wait before the app says that it is loading: the loading notice, and the waiting circle on a row whose track is
+ * being opened. A launch whose media index answer arrives first, and a file that opens at once, never show it.
  *
  * On the owner's Pixel 6 the media index answered in about 0.1 s and the first frame came after 500 to 650 ms, while
  * the folder walk took about 10 s for 4,414 tracks

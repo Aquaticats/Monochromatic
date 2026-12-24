@@ -145,6 +145,7 @@ import dev.monochromatic.musicplayer.core.railFor
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
@@ -2081,11 +2082,20 @@ fun playerHost(
                         } else {
                             null
                         }
+                        /** Row whose open has lasted long enough to be worth showing, so a quick one shows nothing. */
+                        var waitedFor: Int? by remember { mutableStateOf<Int?>(null) }
+                        LaunchedEffect(state.openingIndex) {
+                            waitedFor = null
+                            /** Row asked for, or none. */
+                            val asked: Int = state.openingIndex ?: return@LaunchedEffect
+                            delay(LOADING_NOTICE_DELAY_MS)
+                            waitedFor = asked
+                        }
                         CompositionLocalProvider(
                             LocalTrackRowMenuOpener provides { index, anchor -> openMenu(index, anchor) },
                             LocalTrackRowLines provides rowLines,
                             LocalPlayingIndex provides state.currentIndex,
-                            LocalOpeningIndex provides state.openingIndex,
+                            LocalOpeningIndex provides waitedFor?.takeIf { row -> row == state.openingIndex },
                             LocalFirstVisibleTrack provides firstVisibleTrack,
                             LocalVisibleTrackCount provides visibleTrackCount,
                             LocalVisibleTrackIndices provides visibleTrackIndices,
