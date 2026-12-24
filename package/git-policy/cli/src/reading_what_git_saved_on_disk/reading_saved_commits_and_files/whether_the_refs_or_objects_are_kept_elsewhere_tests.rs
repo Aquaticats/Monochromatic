@@ -12,7 +12,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 use std::path::PathBuf;
 
 /// Every variable that names another store for references or objects.
-const STORE_VARIABLES: [&str; 3] = [
+const STORE_VARIABLES: &[&str] = &[
     "GIT_REF_STORAGE_FORMAT",
     "GIT_REFERENCE_BACKEND",
     "GIT_OBJECT_STORAGE_FORMAT",
@@ -56,7 +56,7 @@ pub(crate) fn under_each_variable_that_names_another_store<Fixture>(
     }
     // The positive control: with nothing set the reader answers by itself.
     answers(&build(), false);
-    for name in STORE_VARIABLES {
+    for &name in STORE_VARIABLES {
         for value in ["files://elsewhere", "files"] {
             let environment: [(&str, &OsStr); 2] = [
                 (VARIABLE_MARKER, OsStr::new(name)),
