@@ -302,6 +302,7 @@ class TrackLevelMemorySettingWiringTest {
                             onBack = { },
                             onOpenTemplate = { },
                             onOpenLicenses = { },
+                            onOpenPermissions = { },
                             trackLevelMemoryLimit = limit,
                             deviceMemoryMb = TEST_DEVICE_MEMORY_MB,
                             onChooseTrackLevelMemoryLimit = { next ->

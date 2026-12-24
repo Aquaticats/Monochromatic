@@ -301,6 +301,7 @@ class TabletopTextCoverageWiringTest {
                 onBack = { },
                 onOpenTemplate = { },
                 onOpenLicenses = { },
+                onOpenPermissions = { },
                 trackLevelMemoryLimit = TrackLevelMemoryLimit.Automatic,
                 deviceMemoryMb = 2048,
                 onChooseTrackLevelMemoryLimit = { },

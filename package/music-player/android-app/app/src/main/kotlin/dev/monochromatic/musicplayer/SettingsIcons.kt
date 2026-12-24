@@ -318,3 +318,81 @@ internal val SETTINGS_INVERT_THEME_ICON: ImageVector = settingsIcon(
     pathData = "M480 -880a400 400 0 1 0 0 800a400 400 0 1 0 0 -800Z" +
         "M480 -800a320 320 0 0 1 0 640Z",
 )
+
+// What:     `private val SHIELD_PATH: String` holds the Material Symbols `shield` outline.
+// Why:      The text is the `d` attribute of
+//           `symbols/web/shield/materialsymbolsoutlined/shield_24px.svg` (weight 400, grade 0, optical size 24,
+//           unfilled) from google/material-design-icons at commit 49d4db35df873165d6bd6ba09b063c7dafbac2f4,
+//           copied unchanged; Apache 2.0, see `LICENSES/Apache-2.0.txt`.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const SHIELD_PATH = "M...Z";
+// ```
+/** SVG path data for the `shield` icon on the upstream 960 unit grid, whose y axis starts at -960. */
+private val SHIELD_PATH: String = "M480-80q-139-35-229.5-159.5T160-516v-244l320-120 320 120v244q0 152-90.5 276.5T480-80Zm0-84q104-33 172-132t68-220v-189l-240-90-240 90v189q0 121 68 220t172 132Zm0-316Z"
+
+// What:     `internal val SETTINGS_PERMISSIONS_ICON: ImageVector` is a ready vector image built from the path.
+// Why:      The Permissions row and its entries draw their icon like every Settings row.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const SETTINGS_PERMISSIONS_ICON = settingsIcon("Settings.Permissions", SHIELD_PATH);
+// ```
+/** Shield, the icon of the Permissions row. */
+internal val SETTINGS_PERMISSIONS_ICON: ImageVector = settingsIcon(
+    name = "Settings.Permissions",
+    pathData = SHIELD_PATH,
+)
+
+// What:     `private val LIBRARY_MUSIC_PATH: String` holds the Material Symbols `library_music` outline.
+// Why:      The text is the `d` attribute of
+//           `symbols/web/library_music/materialsymbolsoutlined/library_music_24px.svg` (weight 400, grade 0, optical size 24,
+//           unfilled) from google/material-design-icons at commit 49d4db35df873165d6bd6ba09b063c7dafbac2f4,
+//           copied unchanged; Apache 2.0, see `LICENSES/Apache-2.0.txt`.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const LIBRARY_MUSIC_PATH = "M...Z";
+// ```
+/** SVG path data for the `library_music` icon on the upstream 960 unit grid, whose y axis starts at -960. */
+private val LIBRARY_MUSIC_PATH: String = "M500-360q42 0 71-29t29-71v-220h120v-80H560v220q-13-10-28-15t-32-5q-42 0-71 29t-29 71q0 42 29 71t71 29ZM320-240q-33 0-56.5-23.5T240-320v-480q0-33 23.5-56.5T320-880h480q33 0 56.5 23.5T880-800v480q0 33-23.5 56.5T800-240H320Zm0-80h480v-480H320v480ZM160-80q-33 0-56.5-23.5T80-160v-560h80v560h560v80H160Zm160-720v480-480Z"
+
+// What:     `internal val SETTINGS_MUSIC_ACCESS_ICON: ImageVector` is a ready vector image built from the path.
+// Why:      The Permissions row and its entries draw their icon like every Settings row.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const SETTINGS_MUSIC_ACCESS_ICON = settingsIcon("Settings.MusicAccess", LIBRARY_MUSIC_PATH);
+// ```
+/** Stacked music note, the icon of the music entry. */
+internal val SETTINGS_MUSIC_ACCESS_ICON: ImageVector = settingsIcon(
+    name = "Settings.MusicAccess",
+    pathData = LIBRARY_MUSIC_PATH,
+)
+
+// What:     `private val NOTIFICATIONS_PATH: String` holds the Material Symbols `notifications` outline.
+// Why:      The text is the `d` attribute of
+//           `symbols/web/notifications/materialsymbolsoutlined/notifications_24px.svg` (weight 400, grade 0, optical size 24,
+//           unfilled) from google/material-design-icons at commit 49d4db35df873165d6bd6ba09b063c7dafbac2f4,
+//           copied unchanged; Apache 2.0, see `LICENSES/Apache-2.0.txt`.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const NOTIFICATIONS_PATH = "M...Z";
+// ```
+/** SVG path data for the `notifications` icon on the upstream 960 unit grid, whose y axis starts at -960. */
+private val NOTIFICATIONS_PATH: String = "M160-200v-80h80v-280q0-83 50-147.5T420-792v-28q0-25 17.5-42.5T480-880q25 0 42.5 17.5T540-820v28q80 20 130 84.5T720-560v280h80v80H160Zm320-300Zm0 420q-33 0-56.5-23.5T400-160h160q0 33-23.5 56.5T480-80ZM320-280h320v-280q0-66-47-113t-113-47q-66 0-113 47t-47 113v280Z"
+
+// What:     `internal val SETTINGS_NOTIFICATIONS_ICON: ImageVector` is a ready vector image built from the path.
+// Why:      The Permissions row and its entries draw their icon like every Settings row.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const SETTINGS_NOTIFICATIONS_ICON = settingsIcon("Settings.Notifications", NOTIFICATIONS_PATH);
+// ```
+/** Bell, the icon of the notifications entry. */
+internal val SETTINGS_NOTIFICATIONS_ICON: ImageVector = settingsIcon(
+    name = "Settings.Notifications",
+    pathData = NOTIFICATIONS_PATH,
+)
