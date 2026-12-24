@@ -171,7 +171,7 @@ fn a_copy_that_stays_or_is_used_or_cannot_be_read_is_named_and_the_followers_are
     std::fs::remove_file(unreadable.task.join("mountinfo")).expect("the table is gone");
     let handlers_own: NamespaceHolder = NamespaceHolder {
         namespace: String::from("mnt:[1]"),
-        ..a_holder(&tasks, 2006, "shared:12", POINT)
+        ..a_holder(&tasks, 2006, "shared:12", "/")
     };
     let said: String = refusal_of(
         &root,
