@@ -67,6 +67,12 @@ pub(crate) fn on_screen(app: &AppWindow) -> bool {
     return app.get_unfolded() || read_screen().picker_open;
 }
 
+/// Baseline stub for the cost test.
+#[cfg(test)]
+pub(crate) fn building() -> bool {
+    return false;
+}
+
 /// Brings the window's picker up to the shown list and folder;
 /// does nothing while the picker is closed.
 pub(crate) fn show(app: &AppWindow) {

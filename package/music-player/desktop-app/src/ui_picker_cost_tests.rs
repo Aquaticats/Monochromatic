@@ -27,6 +27,7 @@ use crate::ui_screen::{
 };
 use crate::ui_test_support::{
     RecordingHost,
+    advance,
     fresh_window_at,
     settle,
 };
@@ -53,6 +54,128 @@ fn updates(folders: usize) -> (Vec<PathBuf>, [Update; 2]) {
     let tracks: Vec<PathBuf> = library(folders);
     let queue: Queue = engine_queue(&tracks);
     return (tracks, [Update::Library(queue.shared_tracks()), Update::Queue(queue.names())]);
+}
+
+/// A library of `folders` artists with one track each,
+/// every name ending in the number of folders,
+/// so a name on screen says which list it came from.
+fn tagged_library(folders: usize) -> Vec<PathBuf> {
+    let letters: [char; 26] = std::array::from_fn(|at| return char::from(b'A' + at as u8));
+    return (0..folders)
+        .map(|folder| {
+            let letter: char = letters[folder % letters.len()];
+            return PathBuf::from(format!("/library/{letter} artist {folder:06} of {folders}/track.flac"));
+        })
+        .collect();
+}
+
+/// Lets the window's timers run until no picker is being made on another thread.
+/// It asks a flag only,
+/// so the wait itself costs next to nothing to count.
+fn wait_for_the_picker() {
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(120);
+    loop {
+        advance(16);
+        if !crate::ui_picker::building() {
+            break;
+        }
+        assert!(std::time::Instant::now() < deadline, "the picker was never made");
+        std::thread::sleep(std::time::Duration::from_millis(1));
+    }
+    advance(64);
+}
+
+/// Shows the list of `folders` tagged artists and waits for the picker.
+fn show_list(
+    app: &AppWindow,
+    queue: &Queue,
+) {
+    apply_update(app, &Update::Library(queue.shared_tracks()));
+    apply_update(app, &Update::Queue(queue.names()));
+    wait_for_the_picker();
+}
+
+/// Fails unless a name on screen came from the list of `folders` artists.
+fn assert_shows_names_of(
+    app: &AppWindow,
+    folders: usize,
+) {
+    let tag: String = format!(" of {folders}");
+    let found: bool = ElementHandle::find_by_element_id(app, "FolderPickerPane::name-touch")
+        .any(|name| return name.accessible_label().is_some_and(|label| return label.ends_with(&tag)));
+    assert!(found, "a name of the list of {folders} folders is on screen");
+}
+
+/// What the four steps of a person ask of the allocator on this thread,
+/// each with the frame it makes and the wait for the picker:
+/// opening the folded picker,
+/// a new list on two panes,
+/// a change of track,
+/// and a typed letter.
+fn drawn_costs(folders: usize) -> [u64; 4] {
+    let queue: Queue = engine_queue(&tagged_library(folders));
+    let (folded, _host) = fresh_window_at(400.0, 800.0);
+    show_list(&folded, &queue);
+    let open: Cost = cost_of(|| {
+        folded.invoke_toggle_picker();
+        settle();
+        wait_for_the_picker();
+        let _built: usize = names_built(&folded);
+    });
+    assert_shows_names_of(&folded, folders);
+    drop(folded);
+    let (wide, host) = fresh_window_at(1280.0, 800.0);
+    let other: Queue = engine_queue(&tagged_library(folders + 1));
+    show_list(&wide, &other);
+    let new_list: Cost = cost_of(|| {
+        show_list(&wide, &queue);
+        let _built: usize = names_built(&wide);
+    });
+    assert_shows_names_of(&wide, folders);
+    let change: Cost = cost_of(|| {
+        apply_update(
+            &wide,
+            &Update::NowPlaying {
+                index: Some(1),
+                name: format!("B artist 000001 of {folders}/track.flac"),
+                duration: 100.0,
+            },
+        );
+        settle();
+        advance(64);
+        let _built: usize = names_built(&wide);
+    });
+    let letter: Cost = cost_of(|| {
+        let _taken: bool = crate::ui_lists::apply(
+            &wide,
+            host.as_ref() as &dyn Host,
+            FocusZone::FolderList,
+            ShortcutAction::ListLetter('m'),
+        );
+        settle();
+        advance(64);
+        let _built: usize = names_built(&wide);
+    });
+    return [open.allocations, new_list.allocations, change.allocations, letter.allocations];
+}
+
+#[test]
+fn the_drawn_picker_costs_the_same_at_any_number_of_folders() {
+    let _first: [u64; 4] = drawn_costs(100);
+    let few: [u64; 4] = drawn_costs(100);
+    let steps: [&str; 4] = ["opening the picker", "a new list", "a track change", "a typed letter"];
+    for folders in [1_000, 100_000] {
+        let many: [u64; 4] = drawn_costs(folders);
+        println!("100: {few:?}, {folders}: {many:?}");
+        for (at, step) in steps.iter().enumerate() {
+            assert!(
+                many[at] < few[at] * 2 + 64,
+                "{step}: {} allocations at 100 folders, {} at {folders}",
+                few[at],
+                many[at]
+            );
+        }
+    }
 }
 
 /// How many folder names the window has built.
