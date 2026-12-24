@@ -52,6 +52,9 @@ use truepeak_core::{
 /// import { KeystoreAnswer } from "truepeak-core";
 /// ```
 use truepeak_core::KeystoreAnswer as Answer;
+/// Import the result of the system's unlock prompt,
+/// which the failure wording reads.
+use music_player::peakcache::keystore::KeystorePromptResult;
 /// Import the screen state whose selected page's rows are classified.
 /// What:
 ///     `ScreenState` holds the paths,
@@ -334,6 +337,35 @@ pub(crate) fn keystore_word() -> &'static str {
     {
         return "keystore";
     }
+}
+
+/// What:
+/// `unlock_failure_text` words an unlock that did not open the keyring,
+/// or `None` when it did.
+///     `Option<String>` is a text or nothing.
+/// Why:
+/// a lost secret is no failure of the unlock:
+/// the keyring opened and the measuring starts again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const unlockFailureText = (outcome: KeystorePromptResult): string | undefined => ...;
+/// ```
+pub(crate) fn unlock_failure_text(outcome: KeystorePromptResult) -> Option<String> {
+    let word = keystore_word();
+    // `match` picks by the kind of outcome.
+    return match outcome {
+        // `Some` is the present case; `|` means either pattern.
+        KeystorePromptResult::Dismissed
+        | KeystorePromptResult::Answered(Answer::NeedsYou) => {
+            Some(format!("Your {word} is still locked"))
+        }
+        KeystorePromptResult::Answered(Answer::Unreachable) => {
+            Some(format!("Your {word} isn't answering"))
+        }
+        // `None` is the absent case.
+        KeystorePromptResult::Answered(Answer::Opened(_) | Answer::Lost) => None,
+    };
 }
 
 /// What:

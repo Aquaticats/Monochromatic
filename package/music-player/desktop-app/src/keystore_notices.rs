@@ -112,6 +112,7 @@ use crate::keystore_notices_model::{
     AppKeystoreNotices,
     screen_rows,
     settings_notice_text as settings_notice_line,
+    unlock_failure_text,
 };
 /// Imports the screen state whose rows are classified.
 use crate::ui_screen::read_screen;
@@ -568,57 +569,11 @@ pub(crate) fn launch_folder_reopened(window: &AppWindow) {
     observe_event(window, KeystoreNoticeEvent::LaunchFolderReopened);
 }
 
-/// What:
-/// `set_levels_need_keyring` takes the controller's word on whether the open folder's levels
-/// go through the private cache,
-/// and brings both keyring notices in line with it.
-/// Why:
-/// a folder that holds its levels itself needs no keyring,
-/// whatever the keyring answered for another folder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const setLevelsNeedKeyring = (window: AppWindow, needed: boolean): void => { ... };
-/// ```
-pub(crate) fn set_levels_need_keyring(
-    window: &AppWindow,
-    needed: bool,
-) {
-    let old = {
-        let mut notice = notice_cell().borrow_mut();
-        if notice.ui.levels_need_keyring() == needed {
-            return;
-        }
-        let shown = notice.ui.decision();
-        notice.ui.set_levels_need_keyring(needed);
-        shown
-    };
-    let (_, next, may_ask) = step(now(), None);
-    apply(window, old, next, may_ask);
-}
-
-/// What:
-/// `another_folder_opened` drops what the decider timed for the folder that was open.
-/// Why:
-/// "Measuring again" is about the folder whose rows were being measured when the cache started anew,
-/// so it must not come for the next folder.
-/// Reporting measured rows is the decider's own way of dropping it,
-/// and the next step reports the screen's rows again.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const anotherFolderOpened = (window: AppWindow): void => observeEvent(window, { kind: "rowsChanged", rows: "measured" });
-/// ```
-pub(crate) fn another_folder_opened(window: &AppWindow) {
-    notice_cell()
-        .borrow_mut()
-        .ui
-        .set_rows(truepeak_core::KeystoreScreenRows::Measured);
-    observe_event(
-        window,
-        KeystoreNoticeEvent::RowsChanged(truepeak_core::KeystoreScreenRows::Measured),
-    );
-}
+/// What the controller says about the open folder moved to a sibling to keep this file under the limit.
+#[path = "keystore_notices_open_folder.rs"]
+mod open_folder;
+/// The one way the window's update loop reaches what that sibling does.
+pub(crate) use open_folder::apply_update;
 
 /// What:
 /// `note_track_picked` tells the decider the person picked a track and clears the last-track line.
@@ -748,35 +703,6 @@ fn start_prompt(window: &AppWindow) {
         tracing::warn!(%error, "could not start the keystore unlock prompt worker");
         notice_cell().borrow_mut().prompt_in_flight = false;
     }
-}
-
-/// What:
-/// `unlock_failure_text` words an unlock that did not open the keyring,
-/// or `None` when it did.
-///     `Option<String>` is a text or nothing.
-/// Why:
-/// a lost secret is no failure of the unlock:
-/// the keyring opened and the measuring starts again.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const unlockFailureText = (outcome: KeystorePromptResult): string | undefined => ...;
-/// ```
-fn unlock_failure_text(outcome: KeystorePromptResult) -> Option<String> {
-    let word = crate::keystore_notices_model::keystore_word();
-    // `match` picks by the kind of outcome.
-    return match outcome {
-        // `Some` is the present case; `|` means either pattern.
-        KeystorePromptResult::Dismissed
-        | KeystorePromptResult::Answered(KeystoreAnswer::NeedsYou) => {
-            Some(format!("Your {word} is still locked"))
-        }
-        KeystorePromptResult::Answered(KeystoreAnswer::Unreachable) => {
-            Some(format!("Your {word} isn't answering"))
-        }
-        // `None` is the absent case.
-        KeystorePromptResult::Answered(KeystoreAnswer::Opened(_) | KeystoreAnswer::Lost) => None,
-    };
 }
 
 /// What:

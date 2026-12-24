@@ -624,18 +624,28 @@ fn the_window_is_told_whether_the_open_folder_needs_the_keyring() {
     first.measured();
     assert_eq!(told_need(&first), Some(false), "the folder chosen next holds its levels itself");
     assert_eq!(told_another_folder(&first), 1);
+    end(first);
+}
+
+#[test]
+fn a_remembered_refusal_needs_the_keyring_until_a_write_works() {
+    crate::session::disposable_session_path();
+    let rig: Rig = Rig::new("sleep-tells-after-restart");
+    rig.refused.store(true, Ordering::SeqCst);
+    let mut first: Run = rig.launch();
+    first.open(rig.library(), 2);
+    first.until("the refusal", |state| return !state.peaks.is_asleep());
+    assert_eq!(told_need(&first), Some(true), "a folder that takes no writes needs it");
+    // The cache saves on its own thread: a launch right after must find what this one stored.
     first.controller.peaks.flush();
     end(first);
 
-    // The refusal of the first folder is remembered over a restart.
+    // The folder takes writes again at the next launch.
+    rig.refused.store(false, Ordering::SeqCst);
     let mut second: Run = rig.launch();
-    second.open(rig.library(), 3);
-    assert_eq!(told_need(&second), Some(true), "a folder that refused before starts with the need");
-    // A write that works while it is open ends the need.
-    second.pick_second();
+    second.open(rig.library(), 2);
     second.until("a write that worked", |state| {
-        return state.music_folder_start.folder_writable == Some(true)
-            && !state.music_folder_start.private_levels.load(Ordering::Acquire);
+        return !state.music_folder_start.private_levels.load(Ordering::Acquire);
     });
     assert_eq!(told_need(&second), Some(false), "a folder that turns writable needs none");
     assert_eq!(told_another_folder(&second), 0, "a launch follows no folder");

@@ -353,16 +353,8 @@ pub(crate) fn apply_update(
             app.set_playback_mode(playback_mode_to_int(*mode));
             crate::ui_state_log::emit(app, "playback-mode");
         }
-        Update::KeystoreEvent(event) => {
-            crate::keystore_notices::observe_event(app, *event);
-            return;
-        }
-        Update::LevelsNeedKeyring(needed) => {
-            crate::keystore_notices::set_levels_need_keyring(app, *needed);
-            return;
-        }
-        Update::AnotherFolderOpened => {
-            crate::keystore_notices::another_folder_opened(app);
+        Update::KeystoreEvent(_) | Update::LevelsNeedKeyring(_) | Update::AnotherFolderOpened => {
+            crate::keystore_notices::apply_update(app, update);
             return;
         }
         Update::FolderWriteNotice(view) => {
