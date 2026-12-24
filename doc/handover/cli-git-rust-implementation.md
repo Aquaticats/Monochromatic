@@ -181,7 +181,7 @@ Still open:
     The first cleaning of the real folder starts a minute after the release's service does
     and takes about 39 minutes.
 - **Running since 2026-12-24T13:03-05:00**,
-  before the last two parts are in:
+  before the last part is in:
   - a rehearsal of the gate,
     `rg-r23`,
     on `test/git-policy-cli-a-rehearsal-of-the-gate-for-the-next-release`;
