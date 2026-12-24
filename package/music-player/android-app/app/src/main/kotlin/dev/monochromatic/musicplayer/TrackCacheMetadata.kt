@@ -12,7 +12,6 @@ package dev.monochromatic.musicplayer
 // ```ts
 // import { TrackSignatures } from "./core/TrackSignatures";
 // ```
-import dev.monochromatic.musicplayer.core.TrackSignatures
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -53,7 +52,7 @@ object TrackCacheMetadata {
         // ```ts
         // entries.set(uri, { ...meta, folder: shared(meta.folder), unit: shared(meta.unit) });
         // ```
-        entries[TrackSignatures.sharedUri(uri)] = meta.copy(folder = shared(meta.folder), unit = shared(meta.unit))
+        entries[uri] = meta.copy(folder = shared(meta.folder), unit = shared(meta.unit))
     }
 
     /** Returns the recorded cache metadata for one track URI, or null when no scan has seen it. */

@@ -38,15 +38,6 @@ private const val MODIFIED_MIX: Long = -7046029254386353131L
 /** Signatures of the tracks of the lists held now, asked by URI. */
 object TrackSignatures {
     /**
-     * Returns [uri] itself. No string is kept for an address; [MusicFolderKnownLevels] still asks through this and
-     * [heldUri] until its levels stand in the list's columns.
-     */
-    fun sharedUri(uri: String): String = uri
-
-    /** Returns [uri] itself, as [sharedUri] does. */
-    fun heldUri(uri: String): String = uri
-
-    /**
      * Combines a size and a modification time into one signature.
      *
      * @param sizeBytes file size, or 0 when the source did not report one

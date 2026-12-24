@@ -81,26 +81,15 @@ internal fun PackedTracks.takeFactsOf(newer: PackedTracks) {
 internal fun walkedAndKept(walked: List<Track>, previous: List<Track>): List<Track> {
     /** The rows of both. */
     val builder = PackedTracksBuilder()
-    /** The levels of each row, by place. */
-    val levels = ArrayList<KnownTrack?>()
     /** Addresses the walk listed. */
     val walkedUris: MutableSet<String> = HashSet()
-    builder.addSongs(walked, levels) { uri -> walkedUris.add(uri); true }
-    builder.addSongs(previous, levels) { uri -> uri !in walkedUris }
-    /** The merged list, in path order. */
-    val merged: PackedTracks = builder.snapshot()
-    for (position in merged.indices) {
-        levels[merged.order[position]]?.let { known -> merged.setKnown(position, known) }
-    }
-    return LibraryRows(merged)
+    builder.addSongs(walked) { uri -> walkedUris.add(uri); true }
+    builder.addSongs(previous) { uri -> uri !in walkedUris }
+    return LibraryRows(builder.snapshot())
 }
 
 /** Adds each song of [songs] that [wanted] takes, with what its row holds when it has one. */
-private inline fun PackedTracksBuilder.addSongs(
-    songs: List<Track>,
-    levels: MutableList<KnownTrack?>,
-    wanted: (String) -> Boolean,
-) {
+private inline fun PackedTracksBuilder.addSongs(songs: List<Track>, wanted: (String) -> Boolean) {
     /** The list behind the songs, when there is one. */
     val list: PackedTracks? = songs.packedRows()
     for (position in songs.indices) {
@@ -121,6 +110,5 @@ private inline fun PackedTracksBuilder.addSongs(
                 unit = list.unitAt(position),
             )
         }
-        levels.add(list?.knownAt(position))
     }
 }

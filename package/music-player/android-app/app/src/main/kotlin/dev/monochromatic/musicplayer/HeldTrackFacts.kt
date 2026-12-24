@@ -69,8 +69,8 @@ internal object HeldTrackFacts {
 
     /** The facts of [uri] in [list], or null when the list does not have it. */
     private fun factsIn(list: PackedTracks, uri: String): SongFacts? {
-        /** Where the list has it. */
-        val position: Int = list.positionOfUri(uri)
+        /** Where the list has it, through the list's one index, so that asking for many songs stays cheap. */
+        val position: Int = list.byAddress.positionOf(uri)
         return if (position < 0) null else list.factsAt(position, uri)
     }
 }
