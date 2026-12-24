@@ -309,34 +309,35 @@ export const maximumShaLength = 40;
 export const detectProgramPath = 'package/crate-release/cli/bin/detect-publish-state.ts';
 
 /**
- The facts a publish chain reads about its crate, by the output name each one carries in the workflow: what to do,
- which version, where it goes, and whether the answer could be computed at all, which a job that waits for another
- crate's publish chain reads because that chain may be skipped for a reason that is not a failure.
-
- One output per fact per crate, so a job reads `needs.detect.outputs.<crate>_<field>` and a name the workflow reads
- but the detect job does not declare reads as an empty text, which is why a unit test compares the two sets.
+ Names of the detect job's outputs that carry the jobs of a run, each a JSON list a job reads as its matrix. The publish
+ jobs have one output per stage, the prefix and the stage counted from one.
  */
-export const publishStateFields = {
-  shouldPublish: 'should_publish',
-  version: 'version',
-  goesToCratesIo: 'goes_to_crates_io',
-  detected: 'detected',
+export const planOutputFields = {
+  publishStagePrefix: 'publish_stage_',
+  builds: 'build_binaries',
+  releases: 'releases',
+  speedChecks: 'speed_checks',
 } as const;
 
 /**
- Text between the crate part and the field part of a detect job's output name.
+ Environment variable that says whether the run is a rehearsal, as the workflow's `dry-run` input gives it.
  */
-export const outputNameSeparator = '_';
+export const dryRunVariable = 'DRY_RUN';
 
 /**
- Text that marks a crate name inside an output name: a crate name holds hyphens, which an expression would read as a
- subtraction, so each hyphen is written as this separator.
+ Environment variable GitHub sets to the repository as `owner/name`, which the release tag lookup asks about.
  */
-export const outputNameCrateNameReplacement = '_';
+export const repositoryVariable = 'GITHUB_REPOSITORY';
 
 /**
- Outputs of the detect job that are not one crate's fact: whether any crate's state could not be computed, and which
- crates those are.
+ Text `gh api` prints for a resource that does not exist, which is how an absent release tag is told from a lookup that
+ failed.
+ */
+export const notFoundAnswer = 'HTTP 404';
+
+/**
+ Outputs of the detect job that report a crate whose state or release tag could not be computed, and which crates those
+ are.
  */
 export const detectionOutputFields = {
   failed: 'detection_failed',
@@ -523,3 +524,79 @@ export const versionIdentifierCharacters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghij
 export const shellPlainCharacters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_@%+=:,./-';
 
 //endregion Accepted characters
+
+/**
+ Characters of a short name such as a publish cache or a speed check job.
+ */
+export const slugCharacters = 'abcdefghijklmnopqrstuvwxyz0123456789-';
+
+/**
+ Characters of a GitHub runner label such as `ubuntu-24.04-arm`.
+ */
+export const runnerLabelCharacters = 'abcdefghijklmnopqrstuvwxyz0123456789.-';
+
+/**
+ Characters of an Ubuntu package name such as `libwayland-dev`.
+ */
+export const systemPackageCharacters = 'abcdefghijklmnopqrstuvwxyz0123456789+.-';
+
+/**
+ The Rust targets a release archive of this repository may be built for. Apple targets are arm64 only (`AGENTS.md` rule
+ `IMB`), so `x86_64-apple-darwin` is not one.
+ */
+export const releaseTargets: readonly string[] = [
+  'x86_64-unknown-linux-gnu',
+  'aarch64-unknown-linux-gnu',
+  'x86_64-unknown-linux-musl',
+  'aarch64-unknown-linux-musl',
+  'aarch64-apple-darwin',
+  'x86_64-pc-windows-msvc',
+  'aarch64-pc-windows-msvc',
+];
+
+/**
+ How a release's binary is checked, the first being the check of an entry that names none: the exact version line
+ (`<bin> <version>`), a version line that goes on to name the shadowed tools, a JSON line naming the version, or the Git
+ wrapper's own checks (`release_smoke` of `package/git-policy/cli.container-tests`).
+ */
+export const smokeKinds = [
+  'version-line',
+  'version-then-shadowed-tools',
+  'version-json-line',
+  'git-policy-release-smoke',
+] as const;
+
+/**
+ How many publish jobs the workflow has one after another, so that a crate which builds on another is uploaded after it.
+ */
+export const publishStageCount = 3;
+
+/**
+ The part of a release target that says its archive is a `.zip`: the Windows targets.
+ */
+export const archiveExtensionOfTargetMarker = 'windows';
+
+/**
+ Extension of an archive for Linux and macOS.
+ */
+export const gzipArchiveExtension = '.tar.gz';
+
+/**
+ Extension of an archive for Windows.
+ */
+export const zipArchiveExtension = '.zip';
+
+/**
+ What joins a crate name and a version into the name of its release tag, `<crate>-v<version>`.
+ */
+export const releaseTagSeparator = '-v';
+
+/**
+ Repository-relative path of the publish workflow, whose crate lists are written from the registry.
+ */
+export const publishWorkflowPath = `.github/workflows/${defaultWorkflow}`;
+
+/**
+ Repository-relative path of the release workflow, whose crate choices are written from the registry.
+ */
+export const releaseWorkflowPath = `.github/workflows/${releaseWorkflow}`;

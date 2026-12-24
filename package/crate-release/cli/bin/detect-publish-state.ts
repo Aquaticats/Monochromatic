@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 /**
- Compute the state of every crate the publish workflow releases, and write it as that workflow's `detect` job outputs.
+ Decide what every job of a publish run does, and write it as the outputs of that workflow's `detect` job: one job
+ matrix per kind of job (the publish jobs by stage, the builds, the GitHub releases) and the speed checks to run.
 
- One job runs this program for the whole registry, where one job per crate ran a script of its own with its own
- checkout: a trigger bills one job's minute instead of one per crate, and every publish chain reads its answer here.
+ One job runs this program for the whole registry, so a trigger bills one job's minute however many crates there are.
 
- The event, the commit a push started from and the crate a dispatch names arrive in the environment the workflow step
- passes (`EVENT_NAME`, `BEFORE_SHA`, `INPUT_CRATE`), and each crate's three facts are appended to the step's output file
- (`GITHUB_OUTPUT`). A crate whose state cannot be computed publishes nothing, is named in the `detection_errors` output,
- and fails the run through the workflow's own job for that, so one crate's defect never ends another crate's chain.
+ The event, the commit a push started from, the crate a dispatch names and whether the run is a rehearsal arrive in the
+ environment the workflow step passes (`EVENT_NAME`, `BEFORE_SHA`, `INPUT_CRATE`, `DRY_RUN`), and the outputs are appended
+ to the step's output file (`GITHUB_OUTPUT`). A crate whose state cannot be computed publishes nothing, a crate whose
+ release tag cannot be looked up builds and releases nothing, both are named in the `detection_errors` output, and the
+ workflow's own job for that fails the run, so one crate's defect never ends another crate's work.
 
  Run it from the repository root: a crate manifest is read at its repository-relative path below the working directory,
  and the registry is this package's `releasable-crates.json`.
@@ -27,9 +28,10 @@ import {
 } from '../src/crate-registry.ts';
 import {
   detectionFailedAnnotation,
-  detectionOutputFields,
+  dryRunVariable,
   failureExitCode,
   registryFileName,
+  repositoryVariable,
 } from '../src/constants.ts';
 import {
   type DetectionEffects,
@@ -42,11 +44,13 @@ import {
   environment,
   eventVariable,
   inputCrateVariable,
+  releaseTagExists,
 } from '../src/detect-publish-state-readers.ts';
 import {
   describeCrateState,
+  emptyPlanOutputs,
   outputFileText,
-  publishStateOutputs,
+  planOutputs,
 } from '../src/detect-publish-outputs.ts';
 import { CrateReleaseError } from '../src/error.ts';
 import {
@@ -55,6 +59,7 @@ import {
   missingValue,
 } from '../src/lookup.ts';
 import { verifyPublishCommitIfRequested } from '../src/publish-commit-guard-step.ts';
+import { planPublish, } from '../src/publish-plan.ts';
 
 /**
  The repository root, which every repository-relative path of this program is read below.
@@ -92,45 +97,15 @@ async function writeOutputs(text: string): Promise<void> {
 }
 
 /**
- Write every output that says nothing published, for a run whose whole detection could not be made.
+ Write every output that says nothing is to be done, for a run whose whole detection or plan could not be made.
 
- The crate names are still known, so every chain gets an answer and is skipped, and the workflow's own job for a failed
- detection names the reason and fails the run.
+ Every job matrix is empty, so every job is skipped, and the workflow's own job for a failed detection names the reason
+ and fails the run.
 
- @param registry - the registry the run has already read
-
- @param reason - why no crate's state could be computed
+ @param reason - why nothing could be decided
  */
-async function writeFailedDetection({
-  registry,
-  reason,
-}: {
-  readonly registry: CrateRegistry;
-  readonly reason: string;
-}): Promise<void> {
-  /**
-   One state per crate, each publishing nothing.
-   */
-  const detection = {
-    crates: new Map([...registry.keys()].map(function failedCrate(crate) {
-      return [
-        crate,
-        {
-          shouldPublish: false,
-          version: '',
-          goesToCratesIo: false,
-          beforeVersion: '',
-          error: reason,
-        },
-      ] as const;
-    })),
-    failedCrates: [...registry.keys()],
-  };
-  /**
-   Each output must fit on one line before anything reaches the workflow.
-   */
-  const pairs = publishStateOutputs(detection);
-  await writeOutputs(outputFileText(pairs));
+async function writeFailedDetection(reason: string): Promise<void> {
+  await writeOutputs(outputFileText(emptyPlanOutputs({ errors: ['every crate'] })));
   console.error(`::error::${reason}`);
 }
 
@@ -180,16 +155,7 @@ async function execute(): Promise<number> {
   const registry = await readRegistry();
   if (!registry.found) {
     console.error(`::error::${registry.reason}`);
-    await writeOutputs(outputFileText([
-      [
-        detectionOutputFields.failed,
-        'true',
-      ],
-      [
-        detectionOutputFields.errors,
-        `${registryFileName} could not be read`,
-      ],
-    ]));
+    await writeOutputs(outputFileText(emptyPlanOutputs({ errors: [`${registryFileName} could not be read`] })));
     return 0;
   }
   /**
@@ -213,7 +179,11 @@ async function execute(): Promise<number> {
    The event summary includes the size of the checked registry.
    */
   const { size } = registry.value;
-  console.log(`detect: ${eventVariable}=${inputs.eventName} ${beforeShaVariable}=${inputs.beforeSha === '' ? '(none)' : inputs.beforeSha} ${inputCrateVariable}=${inputs.selectedCrate === '' ? '(none)' : inputs.selectedCrate} crates=${String(size)}`);
+  /**
+   Whether the run uploads, attests and releases nothing. A push gives no input, so it is no rehearsal.
+   */
+  const dryRun = environment(dryRunVariable) === 'true';
+  console.log(`detect: ${eventVariable}=${inputs.eventName} ${beforeShaVariable}=${inputs.beforeSha === '' ? '(none)' : inputs.beforeSha} ${inputCrateVariable}=${inputs.selectedCrate === '' ? '(none)' : inputs.selectedCrate} ${dryRunVariable}=${String(dryRun)} crates=${String(size)}`);
   try {
     /**
      What the detection decided for the whole registry.
@@ -232,9 +202,43 @@ async function execute(): Promise<number> {
         console.log(`::notice::${state.note}`);
     }
     /**
+     The jobs the run does.
+     */
+    const plan = await planPublish({
+      registry: registry.value,
+      detection,
+      dryRun,
+      tagExists: function tagExists(tag) {
+        return releaseTagExists({
+          root,
+          repository: environment(repositoryVariable),
+          tag,
+        });
+      },
+    });
+    for (const note of plan.notes)
+      console.log(`::notice::${note}`);
+    for (const { crate, unread } of plan.held)
+      console.log(`::notice::${crate} publishes and releases nothing: the state of ${unread.join(', ')}, which it builds on, could not be computed.`);
+    for (const { crate, reason } of plan.failedTagLookups)
+      console.error(`::error::${crate} builds and releases nothing: ${reason}`);
+    for (const [index, legs] of plan.publishStages.entries())
+      console.log(`publish stage ${String(index + 1)}: ${legs.map(function nameOf(leg) {
+        return leg.crate;
+      }).join(', ')}`);
+    console.log(`builds: ${plan.builds.map(function nameOf(leg) {
+      return `${leg.crate} ${leg.target}`;
+    }).join(', ')}`);
+    console.log(`releases: ${plan.releases.map(function nameOf(leg) {
+      return leg.tag;
+    }).join(', ')}`);
+    /**
      Validate every output before writing the file.
      */
-    const pairs = publishStateOutputs(detection);
+    const pairs = planOutputs({
+      detection,
+      plan,
+    });
     await writeOutputs(outputFileText(pairs));
     /**
      The annotation names the same crates the failure output lists.
@@ -247,10 +251,7 @@ async function execute(): Promise<number> {
   catch (error) {
     if (!(error instanceof CrateReleaseError))
       throw error;
-    await writeFailedDetection({
-      registry: registry.value,
-      reason: error.message,
-    });
+    await writeFailedDetection(error.message);
     return 0;
   }
 }

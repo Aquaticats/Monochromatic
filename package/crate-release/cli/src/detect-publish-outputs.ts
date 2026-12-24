@@ -2,86 +2,130 @@ import { CrateReleaseError } from './error.ts';
 import {
   detectionErrorSeparator,
   detectionOutputFields,
-  publishStateFields,
+  planOutputFields,
+  publishStageCount,
 } from './constants.ts';
-import {
-  type CratePublishState,
-  outputName,
-  type PublishStateDetection,
+import type {
+  CratePublishState,
+  PublishStateDetection,
 } from './detect-publish-state.ts';
+import type { PublishPlan, } from './publish-plan.ts';
 
 //region What the job writes and logs
 
 /**
- Everything the detect job appends to its output file, one entry per declared output.
+ One output of the detect job: its name and its value, which holds no line break.
+ */
+export type OutputPair = readonly [
+  string,
+  string,
+];
+
+/**
+ Everything the detect job appends to its output file: one job matrix per kind of job, as JSON, and the two outputs that
+ report what could not be computed.
 
  @param detection - what the detection decided
+
+ @param plan - the jobs the run does
 
  @returns the output name and value pairs, in the order the outputs are declared
 
  @example
  ```ts
- publishStateOutputs(detection);
+ planOutputs({ detection, plan });
  ```
  */
-export function publishStateOutputs(detection: PublishStateDetection): readonly (readonly [
-  string,
-  string,
-])[] {
+export function planOutputs({
+  detection,
+  plan,
+}: {
+  readonly detection: PublishStateDetection;
+  readonly plan: PublishPlan;
+}): readonly OutputPair[] {
   /**
-   One pair per fact of every crate, then the two that report a failed crate.
+   Every crate something could not be told about, a crate with an unreadable release tag saying so.
    */
-  const pairs: [
-    string,
-    string,
-  ][] = [];
-  for (const [crate, state] of detection.crates) {
-    pairs.push(
-      [
-        outputName({
-          crate,
-          field: publishStateFields.shouldPublish,
-        }),
-        String(state.shouldPublish),
-      ],
-      [
-        outputName({
-          crate,
-          field: publishStateFields.version,
-        }),
-        state.version,
-      ],
-      [
-        outputName({
-          crate,
-          field: publishStateFields.goesToCratesIo,
-        }),
-        String(state.goesToCratesIo),
-      ],
-      [
-        outputName({
-          crate,
-          field: publishStateFields.detected,
-        }),
-        String(state.error === undefined),
-      ],
-    );
-  }
-  /**
-   Both failure outputs describe the same crates in registry order.
-   */
-  const { failedCrates } = detection;
-  pairs.push(
+  const errors = [
+    ...detection.failedCrates,
+    ...plan.failedTagLookups.map(function unreadTag({ crate }) {
+      return `${crate} (release tag)`;
+    }),
+  ];
+  return [
+    ...plan.publishStages.map(function stageOutput(legs, index): OutputPair {
+      return [
+        `${planOutputFields.publishStagePrefix}${String(index + 1)}`,
+        JSON.stringify(legs),
+      ];
+    }),
+    [
+      planOutputFields.builds,
+      JSON.stringify(plan.builds),
+    ],
+    [
+      planOutputFields.releases,
+      JSON.stringify(plan.releases),
+    ],
+    [
+      planOutputFields.speedChecks,
+      JSON.stringify(plan.speedChecks),
+    ],
     [
       detectionOutputFields.failed,
-      String(failedCrates.length > 0),
+      String(errors.length > 0),
     ],
     [
       detectionOutputFields.errors,
-      failedCrates.join(detectionErrorSeparator),
+      errors.join(detectionErrorSeparator),
     ],
-  );
-  return pairs;
+  ];
+}
+
+/**
+ The outputs of a run that could compute nothing: no job has anything to do, and the run fails naming why.
+
+ @param errors - what could not be computed
+
+ @returns every declared output, with empty job lists
+
+ @example
+ ```ts
+ emptyPlanOutputs({ errors: ['releasable-crates.json could not be read'] });
+ ```
+ */
+export function emptyPlanOutputs({ errors }: { readonly errors: readonly string[]; }): readonly OutputPair[] {
+  return [
+    ...Array.from(
+      { length: publishStageCount },
+      function emptyStage(_unused, index): OutputPair {
+        return [
+          `${planOutputFields.publishStagePrefix}${String(index + 1)}`,
+          '[]',
+        ];
+      },
+    ),
+    [
+      planOutputFields.builds,
+      '[]',
+    ],
+    [
+      planOutputFields.releases,
+      '[]',
+    ],
+    [
+      planOutputFields.speedChecks,
+      '[]',
+    ],
+    [
+      detectionOutputFields.failed,
+      'true',
+    ],
+    [
+      detectionOutputFields.errors,
+      errors.join(detectionErrorSeparator),
+    ],
+  ];
 }
 
 /**
@@ -96,13 +140,10 @@ export function publishStateOutputs(detection: PublishStateDetection): readonly 
 
  @example
  ```ts
- outputFileText(publishStateOutputs(detection));
+ outputFileText(planOutputs({ detection, plan }));
  ```
  */
-export function outputFileText(pairs: readonly (readonly [
-  string,
-  string,
-])[]): string {
+export function outputFileText(pairs: readonly OutputPair[]): string {
   return pairs
     .map(function line([name, value]) {
       /**
@@ -119,13 +160,13 @@ export function outputFileText(pairs: readonly (readonly [
 }
 
 /**
- One logged line that says what the detection decided for a crate, naming every fact the outputs carry.
+ One logged line that says what the detection decided for a crate.
 
  @param crate - crate name
 
  @param state - what the detection decided
 
- @returns the line, for the job's log, naming every fact the outputs carry
+ @returns the line, for the job's log, naming every fact
 
  @example
  ```ts
@@ -141,7 +182,7 @@ export function describeCrateState({
 }): string {
   if (state.error !== undefined)
     return `${crate}: FAILED: ${state.error}`;
-  return `${crate}: before=${state.beforeVersion} after=${state.version} ${publishStateFields.goesToCratesIo}=${String(state.goesToCratesIo)} ${publishStateFields.shouldPublish}=${String(state.shouldPublish)}${state.note === undefined ? '' : ` (${state.note})`}`;
+  return `${crate}: before=${state.beforeVersion} after=${state.version} goes_to_crates_io=${String(state.goesToCratesIo)} should_publish=${String(state.shouldPublish)}${state.note === undefined ? '' : ` (${state.note})`}`;
 }
 
 //endregion What the job writes and logs

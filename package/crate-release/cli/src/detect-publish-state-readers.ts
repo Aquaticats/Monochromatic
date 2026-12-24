@@ -14,9 +14,12 @@ import {
   curlProgram,
   defaultCurlMaxTimeSeconds,
   defaultUserAgent,
+  ghProgram,
   gitCatFileExistsOption,
   gitProgram,
+  notFoundAnswer,
   originRemote,
+  repositoryVariable,
 } from './constants.ts';
 import {
   type DetectionEffects,
@@ -262,6 +265,59 @@ async function indexListsVersion({
     });
 }
 
+
+/**
+ Ask GitHub whether a release tag exists. Releases are immutable here, so a tag that exists cannot be given other files.
+
+ @param root - directory `gh` runs in
+
+ @param repository - the repository as `owner/name`
+
+ @param tag - tag name
+
+ @returns whether the tag exists, or why that could not be told: a rate limit or an outage must not read as absent
+
+ @example
+ ```ts
+ await releaseTagExists({ root: process.cwd(), repository: 'Aquaticats/Monochromatic', tag: 'a-v1.0.0' });
+ ```
+ */
+export async function releaseTagExists({
+  root,
+  repository,
+  tag,
+}: {
+  readonly root: string;
+  readonly repository: string;
+  readonly tag: string;
+}): Promise<Lookup<boolean>> {
+  if (repository === '')
+    return missingValue(`${repositoryVariable} is not set, so the tag ${tag} could not be looked up; run this program as a workflow step.`);
+  try {
+    /**
+     How the lookup ended.
+     */
+    const result = await spawnProgram({
+      program: ghProgram,
+      args: [
+        'api',
+        `repos/${repository}/git/ref/tags/${tag}`,
+      ],
+      cwd: root,
+      capture: true,
+    });
+    if (result.status === 0)
+      return foundValue(true);
+    if (`${result.stdout}${result.stderr}`.includes(notFoundAnswer))
+      return foundValue(false);
+    return missingValue(`gh could not say whether the tag ${tag} exists: ${result.stderr.trim()}`);
+  }
+  catch (error) {
+    if (!(error instanceof CrateReleaseError))
+      throw error;
+    return missingValue(`gh could not say whether the tag ${tag} exists: ${caughtValueText(error)}`);
+  }
+}
 
 /**
  Build the readers and index query for one repository root.
