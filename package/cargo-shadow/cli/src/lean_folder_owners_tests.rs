@@ -262,6 +262,95 @@ fn a_package_only_a_worktree_has_is_learned_too() {
     assert!(!folder.exists(), "a package that is on a branch only is named while its worktree stands");
 }
 
+/// The folder of a workspace under a toolchain,
+/// with what the shadow leaves in it.
+fn toolchain_tree(
+    fixture: &Fixture,
+    workspace: &Path,
+) -> PathBuf {
+    let folder: PathBuf = keyed_build_dir(&fixture.base, "nightly-x", workspace);
+    let relative: PathBuf = folder.strip_prefix(&fixture.base).expect("below").to_path_buf();
+    make_tree(&fixture.base, relative.to_str().expect("text"), None);
+    crate::lean_keyed_folder::leave_ledger(&folder, workspace);
+    return folder;
+}
+
+#[test]
+fn a_package_missing_while_its_worktree_stands_keeps_its_folders() {
+    let fixture: Fixture = fixture();
+    let worktree: PathBuf = add_worktree(&fixture, "switching");
+    let manifest: PathBuf = write_manifest(&worktree, "kept");
+    let package: PathBuf = manifest.parent().expect("package").to_path_buf();
+    // A second package stays beside it: a folder that holds nothing answers as a mount point does.
+    write_manifest(&worktree, "beside");
+    let by_cargo: PathBuf = cargo_tree(&fixture, &manifest);
+    let under_toolchain: PathBuf = toolchain_tree(&fixture, &package);
+    pass(&fixture, false);
+    // A branch switch, a merge in progress or a rename.
+    fs::remove_dir_all(&package).expect("remove the package");
+    pass(&fixture, false);
+    assert!(by_cargo.exists(), "the worktree stands, so the folder Cargo named waits its day");
+    assert!(under_toolchain.exists(), "the worktree stands, so the toolchain folder waits its day");
+    remove_worktree(&fixture, "switching");
+    pass(&fixture, false);
+    assert!(!by_cargo.exists(), "the worktree is gone");
+    assert!(!under_toolchain.exists(), "the worktree is gone");
+}
+
+#[test]
+fn a_package_missing_from_a_checkout_of_another_repository_keeps_its_folders() {
+    let fixture: Fixture = fixture();
+    let other: PathBuf = fixture.repository.parent().expect("top").join("other");
+    fs::create_dir_all(other.join(".git")).expect("another repository");
+    let manifest: PathBuf = write_manifest(&other, "kept");
+    // A second package stays beside it: a folder that holds nothing answers as a mount point does.
+    write_manifest(&other, "beside");
+    let package: PathBuf = manifest.parent().expect("package").to_path_buf();
+    let by_cargo: PathBuf = cargo_tree(&fixture, &manifest);
+    let under_toolchain: PathBuf = toolchain_tree(&fixture, &package);
+    note_cargo_folder(&fixture.base, &[OsString::from("build")], &package);
+    pass(&fixture, false);
+    fs::remove_dir_all(&package).expect("remove the package");
+    pass(&fixture, false);
+    assert!(by_cargo.exists(), "the checkout the shadow recorded stands");
+    assert!(under_toolchain.exists(), "the checkout the ledger names stands");
+    fs::remove_dir_all(&other).expect("remove the checkout");
+    pass(&fixture, false);
+    assert!(!by_cargo.exists(), "the checkout is gone");
+    assert!(!under_toolchain.exists(), "the checkout is gone");
+}
+
+#[test]
+fn a_workspace_in_no_checkout_is_judged_by_its_root_folder() {
+    let fixture: Fixture = fixture();
+    let workspace: PathBuf = fixture.repository.parent().expect("top").join("loose");
+    fs::create_dir_all(&workspace).expect("workspace");
+    fs::write(workspace.join("Cargo.toml"), "[workspace]\n").expect("manifest");
+    // Something else stays in the folder: one that holds nothing answers as a mount point does.
+    fs::write(workspace.join("notes"), "").expect("another file");
+    let by_cargo: PathBuf = cargo_tree(&fixture, &workspace.join("Cargo.toml"));
+    note_cargo_folder(&fixture.base, &[OsString::from("build")], &workspace);
+    fs::remove_file(workspace.join("Cargo.toml")).expect("remove the manifest alone");
+    pass(&fixture, false);
+    assert!(by_cargo.exists(), "its root folder stands");
+    fs::remove_dir_all(&workspace).expect("remove the root folder");
+    pass(&fixture, false);
+    assert!(!by_cargo.exists(), "its root folder is gone");
+}
+
+#[test]
+fn a_removed_worktree_no_pass_saw_standing_is_not_taken_for_the_main_checkout() {
+    let fixture: Fixture = fixture();
+    let never: PathBuf = fixture.repository.join(".claude/worktrees/never-seen");
+    let manifest: PathBuf = never.join("package/group/kept/Cargo.toml");
+    let under_toolchain: PathBuf = toolchain_tree(&fixture, manifest.parent().expect("package"));
+    pass(&fixture, false);
+    assert!(
+        !under_toolchain.exists(),
+        "a folder of `.claude/worktrees` is a checkout of its own, and it is gone"
+    );
+}
+
 #[test]
 fn a_young_folder_under_a_toolchain_goes_when_its_workspace_is_gone() {
     let fixture: Fixture = fixture();
