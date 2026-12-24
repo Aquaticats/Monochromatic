@@ -46,7 +46,6 @@ use ringbuf::HeapRb;
 /// The rules shared with the Android player.
 use sound_output_recovery::{
     Recovery,
-    RingHome,
     SETTLE_AFTER_LOSS,
 };
 
@@ -63,23 +62,18 @@ use crate::sound_output::{
     SoundOutput,
 };
 
-/// The ring the producer feeds,
-/// as the output needs to know it.
-#[derive(Clone)]
-struct Ring {
-    /// Where the read end is when no output holds it.
-    home: RingHome,
-    /// Frames each second.
-    rate: u32,
-    /// Samples each frame.
-    channels: u16,
-}
+/// One attempt to open an output,
+/// on a thread of its own.
+#[path = "controller_lost_output_attempt.rs"]
+mod attempt_thread;
 
-/// One attempt's answer:
-/// the output,
-/// or why there is none,
-/// and the ring it was opened around.
-type Answer = (Result<Box<dyn SoundOutput>, String>, Option<Ring>);
+/// What an attempt is handed and answers with.
+use attempt_thread::{
+    Answer,
+    Ring,
+    attempt_on_a_thread,
+    same_ring,
+};
 
 /// What the controller keeps to open an output again.
 #[derive(Default)]
@@ -115,64 +109,6 @@ impl OutputKeeper {
     pub(crate) fn forget_ring(&mut self) {
         self.ring = None;
     }
-}
-
-/// Builds the output's stream around the ring,
-/// when there is one.
-fn opened_around(
-    mut output: Box<dyn SoundOutput>,
-    ring: Option<&Ring>,
-) -> Result<Box<dyn SoundOutput>, String> {
-    if let Some(held) = ring
-        && let Err(error) = output.open(&held.home, held.rate, held.channels, held.rate as usize)
-    {
-        return Err(error.to_string());
-    }
-    return Ok(output);
-}
-
-/// Opens (or takes over) an output and builds its stream around the ring,
-/// on a thread of its own.
-fn attempt_on_a_thread(
-    open: &OpenSoundOutput,
-    worker: &Thread,
-    held: Option<Box<dyn SoundOutput>>,
-    ring: Option<Ring>,
-) -> mpsc::Receiver<Answer> {
-    let (answer, answered) = mpsc::channel::<Answer>();
-    let opener = Arc::clone(open);
-    let to_wake = worker.clone();
-    let spawned = std::thread::Builder::new().name("open-sound-output".to_string()).spawn(move || {
-        let found = match held {
-            Some(output) => Ok(output),
-            None => opener(to_wake.clone()),
-        };
-        let outcome = match found {
-            Ok(output) => opened_around(output, ring.as_ref()),
-            Err(error) => Err(error.to_string()),
-        };
-        // A dropped receiver means the controller is gone: the output closes here.
-        if answer.send((outcome, ring)).is_err() {
-            tracing::debug!("the player quit while a sound output was opening");
-        }
-        to_wake.unpark();
-    });
-    if let Err(error) = spawned {
-        tracing::warn!(error = %error, "no thread to open the sound output on");
-    }
-    return answered;
-}
-
-/// Whether two looks at the ring saw the same one.
-fn same_ring(
-    one: Option<&Ring>,
-    other: Option<&Ring>,
-) -> bool {
-    return match (one, other) {
-        (Some(first), Some(second)) => Arc::ptr_eq(&first.home, &second.home),
-        (None, None) => true,
-        _ => false,
-    };
 }
 
 /// Keeping the output.
