@@ -23,6 +23,15 @@ import androidx.compose.foundation.layout.Arrangement
 // <div />
 // ```
 import androidx.compose.foundation.layout.Box
+// What:     `import androidx.compose.foundation.layout.BoxWithConstraints` brings in a box whose content can read the
+//           room it was given.
+// Why:      An area too short for pinned buttons scrolls as a whole.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const { height } = useElementSize(ref);
+// ```
+import androidx.compose.foundation.layout.BoxWithConstraints
 // What:     `import androidx.compose.foundation.layout.Column` brings in a container that lays children out top to bottom, a flexbox column.
 // Why:      Words above, buttons below.
 //
@@ -504,8 +513,8 @@ internal fun spokenMessage(copy: FirstRunCopy): String = copy.title + "\n" + cop
 /**
  * Draws the list area of a player without tracks: the message and its buttons, or the loading notice.
  *
- * The headline starts where the first track's title would. The words scroll when the area is too short for them, and
- * the buttons stay under them in view.
+ * The headline starts where the first track's title would. The words scroll above the buttons when the area is too short for
+ * them; in an area too short even for that, words and buttons scroll together, the headline first.
  *
  * @param placeholder message and load state to draw
  * @param reachesScreenEdge true when the area ends at the window's bottom edge, whose navigation bar it then clears
@@ -577,101 +586,124 @@ internal fun trackListPlaceholder(
     } else {
         Modifier
     }
-    Column(
+    /** Least height that leaves the headline its two lines above buttons that may wrap into two rows. */
+    val leastPinned: Dp = with(LocalDensity.current) {
+        /** Height of one button, which grows with its label at large text sizes. */
+        val button: Dp = maxOf(
+            MIN_TARGET,
+            MaterialTheme.typography.labelLarge.lineHeight.toDp() + BUTTON_SPACING + BUTTON_SPACING,
+        )
+        MaterialTheme.typography.titleLarge.lineHeight.toDp() * 2 + BUTTONS_GAP + button * 2 + BUTTON_SPACING
+    }
+    BoxWithConstraints(
         modifier = modifier
             .testTag(TRACK_LIST_PLACEHOLDER_TAG)
             .fillMaxSize()
             .then(edge)
             .padding(start = paneStartInset(TITLE_INSET), end = paneEndInset(TITLE_INSET)),
     ) {
-        // What:     `weight(1f, fill = false)` lets the words take up to the room the buttons leave, and no more
-        //           than they need.
-        // Why:      Short words keep the buttons right under them; long words scroll above buttons that stay in
-        //           view.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const style = { flex: '0 1 auto', overflowY: 'auto' };
-        // ```
-        Column(
-            modifier = Modifier
-                .weight(weight = 1f, fill = false)
-                .verticalScroll(rememberScrollState())
-                .padding(top = top),
-        ) {
-            // What:     `clearAndSetSemantics { ... }` replaces what a screen reader learns from this subtree
-            //           with the block's own words.
-            // Why:      The headline and the sentence are read once, as one thing.
+        /** Whether the buttons stay in view under scrolling words; a shorter area scrolls as a whole instead. */
+        // In tabletop posture the area always scrolls as a whole: a block that hops moves past its own place, and a
+        // scrolling box of the words alone would cut it off.
+        val pinned: Boolean = band == null && maxHeight >= leastPinned
+        /** Room under the last block for the strip the hop opens. */
+        val hopRoom: Dp = with(LocalDensity.current) { hop.heightPx.toDp() }
+        /** The column that scrolls as a whole, or stands still while the words scroll by themselves. */
+        val whole: Modifier = if (pinned) {
+            Modifier
+        } else {
+            Modifier.verticalScroll(rememberScrollState()).padding(bottom = hopRoom)
+        }
+        Column(modifier = whole) {
+            // What:     `weight(1f, fill = false)` lets the words take up to the room the buttons leave, and no more
+            //           than they need.
+            // Why:      Short words keep the buttons right under them; long words scroll above buttons that stay in
+            //           view.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // <div aria-live="polite" aria-label={spoken}><h2 aria-hidden />...</div>
+            // const style = { flex: '0 1 auto', overflowY: 'auto' };
             // ```
-            Column(
-                verticalArrangement = Arrangement.spacedBy(WORDS_GAP),
-                modifier = Modifier.clearAndSetSemantics {
-                    liveRegion = LiveRegionMode.Polite
-                    if (spoken.isNotEmpty()) {
-                        contentDescription = spoken
-                        heading()
-                    }
-                },
-            ) {
-                if (message != null) {
-                    Box(modifier = Modifier.tabletopRowOffset(child = TITLE_BLOCK, hop = hop)) {
-                        Text(
-                            text = message.copy.title,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            style = MaterialTheme.typography.titleLarge.copy(lineBreak = LineBreak.Heading),
-                            modifier = Modifier.tabletopChildBounds(TITLE_BLOCK, textHop, drawnUnder = hop),
-                        )
-                    }
-                    Box(modifier = Modifier.tabletopRowOffset(child = BODY_BLOCK, hop = hop)) {
-                        Text(
-                            text = message.copy.body,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodyLarge,
-                            modifier = Modifier.tabletopChildBounds(BODY_BLOCK, textHop, drawnUnder = hop),
-                        )
-                    }
-                }
+            /** Where the words stand: scrolling above pinned buttons, or as part of the area that scrolls. */
+            val wordsPlace: Modifier = if (pinned) {
+                Modifier.weight(weight = 1f, fill = false).verticalScroll(rememberScrollState())
+            } else {
+                Modifier
             }
-            if (loadingShown && reading) {
-                loadingNotice()
-            }
-        }
-        if (message != null) {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(BUTTON_SPACING),
-                verticalArrangement = Arrangement.spacedBy(BUTTON_SPACING),
-                modifier = Modifier
-                    .tabletopRowOffset(child = BUTTON_BLOCK, hop = hop)
-                    .verticalScroll(rememberScrollState())
-                    .padding(top = BUTTONS_GAP, bottom = BOTTOM_GAP)
-                    .tabletopChildBounds(BUTTON_BLOCK, textHop, drawnUnder = hop),
-            ) {
-                Button(
-                    onClick = message.onPrimary,
-                    modifier = Modifier.heightIn(min = MIN_TARGET).focusRing(CircleShape),
-                ) {
-                    Text(message.copy.primaryAction)
-                }
-                // What:     `val second = ...; if (label != null && second != null)` copies the two nullable
-                //           values into locals, which Kotlin then treats as non-null inside the branch.
-                // Why:      Only the states without access have a second button.
+            Column(modifier = wordsPlace.padding(top = top)) {
+                // What:     `clearAndSetSemantics { ... }` replaces what a screen reader learns from this subtree
+                //           with the block's own words.
+                // Why:      The headline and the sentence are read once, as one thing.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // if (label !== null && second !== null) { ... }
+                // <div aria-live="polite" aria-label={spoken}><h2 aria-hidden />...</div>
                 // ```
-                val label: String? = message.copy.secondaryAction
-                val second: (() -> Unit)? = message.onSecondary
-                if (label != null && second != null) {
-                    OutlinedButton(
-                        onClick = second,
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(WORDS_GAP),
+                    modifier = Modifier.clearAndSetSemantics {
+                        liveRegion = LiveRegionMode.Polite
+                        if (spoken.isNotEmpty()) {
+                            contentDescription = spoken
+                            heading()
+                        }
+                    },
+                ) {
+                    if (message != null) {
+                        Box(modifier = Modifier.tabletopRowOffset(child = TITLE_BLOCK, hop = hop)) {
+                            Text(
+                                text = message.copy.title,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                style = MaterialTheme.typography.titleLarge.copy(lineBreak = LineBreak.Heading),
+                                modifier = Modifier.tabletopChildBounds(TITLE_BLOCK, textHop, drawnUnder = hop),
+                            )
+                        }
+                        Box(modifier = Modifier.tabletopRowOffset(child = BODY_BLOCK, hop = hop)) {
+                            Text(
+                                text = message.copy.body,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodyLarge,
+                                modifier = Modifier.tabletopChildBounds(BODY_BLOCK, textHop, drawnUnder = hop),
+                            )
+                        }
+                    }
+                }
+                if (loadingShown && reading) {
+                    loadingNotice()
+                }
+            }
+            if (message != null) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(BUTTON_SPACING),
+                    verticalArrangement = Arrangement.spacedBy(BUTTON_SPACING),
+                    modifier = Modifier
+                        .tabletopRowOffset(child = BUTTON_BLOCK, hop = hop)
+                        .padding(top = BUTTONS_GAP, bottom = BOTTOM_GAP)
+                        .tabletopChildBounds(BUTTON_BLOCK, textHop, drawnUnder = hop),
+                ) {
+                    Button(
+                        onClick = message.onPrimary,
                         modifier = Modifier.heightIn(min = MIN_TARGET).focusRing(CircleShape),
                     ) {
-                        Text(label)
+                        Text(message.copy.primaryAction)
+                    }
+                    // What:     `val second = ...; if (label != null && second != null)` copies the two nullable
+                    //           values into locals, which Kotlin then treats as non-null inside the branch.
+                    // Why:      Only the states without access have a second button.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // if (label !== null && second !== null) { ... }
+                    // ```
+                    val label: String? = message.copy.secondaryAction
+                    val second: (() -> Unit)? = message.onSecondary
+                    if (label != null && second != null) {
+                        OutlinedButton(
+                            onClick = second,
+                            modifier = Modifier.heightIn(min = MIN_TARGET).focusRing(CircleShape),
+                        ) {
+                            Text(label)
+                        }
                     }
                 }
             }

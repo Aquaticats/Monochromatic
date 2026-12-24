@@ -3,6 +3,7 @@
 package dev.monochromatic.musicplayer.wiring
 
 import android.content.Context
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -29,6 +30,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
@@ -37,6 +39,7 @@ import androidx.compose.ui.unit.width
 import androidx.compose.ui.unit.toSize
 import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.FeedbackHostState
+import dev.monochromatic.musicplayer.LocalTabletopBand
 import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.ReportingAudioEngine
 import dev.monochromatic.musicplayer.SessionStore
@@ -45,13 +48,16 @@ import dev.monochromatic.musicplayer.TRACK_LIST_TAG
 import dev.monochromatic.musicplayer.TRANSPORT_DECK_TAG
 import dev.monochromatic.musicplayer.Track
 import dev.monochromatic.musicplayer.TrackListMessage
+import dev.monochromatic.musicplayer.TrackListPlaceholder
 import dev.monochromatic.musicplayer.core.ALLOW_ACCESS_LABEL
 import dev.monochromatic.musicplayer.core.FirstRunState
 import dev.monochromatic.musicplayer.core.OPEN_FOLDER_LABEL
+import dev.monochromatic.musicplayer.core.TabletopBand
 import dev.monochromatic.musicplayer.core.TemplateKind
 import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.playerTheme
 import dev.monochromatic.musicplayer.spokenMessage
+import dev.monochromatic.musicplayer.trackListPlaceholder
 import dev.monochromatic.musicplayer.trackListMessage
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -344,5 +350,54 @@ class PlayerWithoutTracksWiringTest {
         assertEquals("left edge", title.left.value, words.left.value, 0.5f)
         // Line heights of the title style (28 sp) and the body style (24 sp) at font scale 1.
         assertEquals("first line's middle", title.top.value + 12f, words.top.value + 14f, 0.5f)
+    }
+
+    /** In an area too short for pinned buttons the whole message scrolls, so both buttons can still be brought up. */
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = "w360dp-h640dp-xhdpi")
+    fun aShortAreaScrollsBothButtonsIntoView() {
+        RuntimeEnvironment.setFontScale(2f)
+        show()
+        composeTestRule.runOnIdle {
+            controller.openLibrary(emptyList())
+            message = messageOf(FirstRunState.DECLINED)
+        }
+        for (label in listOf(ALLOW_ACCESS_LABEL, OPEN_FOLDER_LABEL)) {
+            composeTestRule.onNodeWithText(label).performScrollTo()
+            composeTestRule.onNodeWithText(label).assertIsDisplayed()
+        }
+    }
+
+    /** In tabletop posture no text of the message or its buttons stays on the hinge (E3). */
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = "w400dp-h800dp-mdpi")
+    fun theMessageHopsTheHinge() {
+        var band: TabletopBand? by mutableStateOf(null)
+        val shown: TrackListMessage = messageOf(FirstRunState.DECLINED)
+        composeTestRule.setContent {
+            playerTheme {
+                CompositionLocalProvider(LocalTabletopBand provides band) {
+                    trackListPlaceholder(
+                        placeholder = TrackListPlaceholder(message = shown, loading = false),
+                        reachesScreenEdge = false,
+                    )
+                }
+            }
+        }
+        val texts: List<String> = listOf(shown.copy.title, shown.copy.body, ALLOW_ACCESS_LABEL, OPEN_FOLDER_LABEL)
+        fun boxes(): List<Rect> = texts.map { text ->
+            composeTestRule.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        }
+        composeTestRule.waitForIdle()
+        /** A hinge strip of the crease floor's height across the middle of the sentence. */
+        val cut = TabletopBand(
+            topPx = boxes()[1].center.y.toInt(),
+            bottomPx = boxes()[1].center.y.toInt() + 40,
+        )
+        fun onBand(): List<Rect> = boxes().filter { box -> box.top < cut.bottomPx && box.bottom > cut.topPx }
+        assert(onBand().isNotEmpty()) { "control: the strip cuts no text" }
+        composeTestRule.runOnIdle { band = cut }
+        composeTestRule.waitForIdle()
+        assert(onBand().isEmpty()) { "text stays on the hinge: ${onBand()}" }
     }
 }

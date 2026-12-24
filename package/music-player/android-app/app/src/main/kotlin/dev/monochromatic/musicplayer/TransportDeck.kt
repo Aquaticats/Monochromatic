@@ -885,6 +885,7 @@ private fun seekRow(positionSec: Double, durationSec: Double, enabled: Boolean, 
             thumb = {
                 SliderDefaults.Thumb(
                     interactionSource = sliderSource,
+                    enabled = enabled,
                     modifier = Modifier.focusRingOf(sliderSource, CircleShape),
                 )
             },
@@ -1286,6 +1287,12 @@ private fun variableWidthModeSegment(
         colors = ButtonDefaults.buttonColors(
             containerColor = containerColor,
             contentColor = contentColor,
+            // Switched off, only the chosen segment keeps a fill, so it still stands out beside its check mark.
+            disabledContainerColor = if (isSelected) {
+                MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_FILL_ALPHA)
+            } else {
+                Color.Transparent
+            },
         ),
         border = BorderStroke(
             width = SegmentedButtonDefaults.BorderWidth,
@@ -1755,6 +1762,9 @@ private val DECK_LINE_GAP = 4.dp
 // ```ts
 // const DeckEnabled = createContext(true);
 // ```
+/** Opacity of the chosen segment's fill while the controls are switched off, Material's disabled container. */
+private const val DISABLED_FILL_ALPHA: Float = 0.12f
+
 /** Whether the deck's controls are switched on. */
 private val LocalDeckEnabled: ProvidableCompositionLocal<Boolean> = compositionLocalOf { true }
 
