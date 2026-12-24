@@ -239,12 +239,10 @@ It also reads the trace and runs the commands of the guest.
 
 A network folder also stops answering for 12 s while a track plays.
 
-Two things do not work yet.
+One thing does not work yet.
 On `sleeping-disk` the disk never stands idle long enough,
 because the app is still measuring when the run waits,
 so no spin up is seen.
-`smb-distant` has not given a result:
-its last try ended with `Terminated` and the cause is not known.
 The times of one run are one sample;
 nothing repeats a storage to show their spread.
 
