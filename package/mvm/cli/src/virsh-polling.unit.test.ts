@@ -24,7 +24,7 @@ import {
 type FakeVirshMode =
   | 'guest-ready-second'
     | 'guest-timeout'
-      | 'shutdown-second';
+    | 'shutdown-second';
 
 type FakeVirshFixture = AsyncDisposable & {
   readonly counterPath: string;

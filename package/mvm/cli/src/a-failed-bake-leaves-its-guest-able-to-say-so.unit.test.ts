@@ -10,7 +10,8 @@
  @module
  */
 
-import { execFile, } from 'node:child_process';
+import { spawn, } from 'node:child_process';
+import { once, } from 'node:events';
 import {
   chmod,
   mkdtemp,
@@ -21,7 +22,6 @@ import {
   delimiter,
   join,
 } from 'node:path';
-import { promisify, } from 'node:util';
 
 import {
   describe,
@@ -34,10 +34,9 @@ import {
   GUEST_AGENT_BAKE_GATE_DROP_IN_PATH,
   GUEST_BAKE_READY_MARKER_PATH,
   IMAGES,
+  type LinuxImageSpec,
   templateUserData,
 } from '../dist/final/node/index.mjs';
-
-const run = promisify(execFile,);
 
 /**
  One disposable guest: stand-in programs, the files they record into, and where
@@ -106,6 +105,13 @@ async function guest({
     0o700,
   );
   /**
+   Where the guest's agent gate stands.
+   */
+  const gate = join(
+    folder,
+    'gate',
+  );
+  /**
    Where the guest's marker stands.
    */
   const marker = join(
@@ -117,40 +123,48 @@ async function guest({
     marker,
     /**
      Runs one command text of the user-data as the guest would.
+
+     @returns the command's exit status
      */
-    async runs(command: string,): Promise<number> {
-      try {
-        await run(
-          '/bin/sh',
-          [
-            '-c',
-            command
-              .replaceAll(
-                GUEST_BAKE_READY_MARKER_PATH,
-                marker,
-              )
-              .replaceAll(
-                GUEST_AGENT_BAKE_GATE_DROP_IN_PATH,
-                join(
-                  folder,
-                  'gate',
-                ),
-              ),
-          ],
-          {
-            env: {
-              PATH: [
-                folder,
-                String(process.env.PATH,),
-              ].join(delimiter,),
-            },
-          },
+    async runs(command: string,): Promise<unknown> {
+      /**
+       The command with the guest's paths moved into this folder.
+       */
+      const moved = command
+        .replaceAll(
+        GUEST_BAKE_READY_MARKER_PATH,
+        marker,
+        )
+        .replaceAll(
+        GUEST_AGENT_BAKE_GATE_DROP_IN_PATH,
+        gate,
         );
-        return 0;
-      }
-      catch (error) {
-        return Number((error as { readonly code: number }).code,);
-      }
+      /**
+       Search path with the stand-ins first.
+       */
+      const path = [
+        folder,
+        String(process.env.PATH,),
+      ].join(delimiter,);
+      /**
+       The guest's shell running the command.
+       */
+      const shell = spawn(
+        '/bin/sh',
+        [
+          '-c',
+          moved,
+        ],
+        { env: { PATH: path, }, },
+      );
+      /**
+       What the close event carries; the exit status first.
+       */
+      const closed: readonly unknown[] = await once(
+        shell,
+        'close',
+      );
+      return closed[0];
     },
   };
 }
@@ -177,6 +191,40 @@ function bakeCommand(userData: string,): string {
 }
 
 /**
+ The bake command of one built-in image's user-data.
+ */
+function bakeOf(image: 'alpine' | 'fedora' | 'ubuntu',): string {
+  /**
+   User-data a plain bake of the image writes.
+   */
+  const userData = templateUserData({
+    guest: IMAGES[image] as LinuxImageSpec,
+    name: 'bake',
+  },);
+  return bakeCommand(userData,);
+}
+
+/**
+ The condition of the power state, as the command cloud-init runs, or empty text.
+ */
+function powerStateCondition(userData: string,): string {
+  /**
+   What stands before the command.
+   */
+  const start = "condition: [ sh, -c, '";
+  /**
+   Where the command begins.
+   */
+  const from = userData.indexOf(start,);
+  if (from < 0)
+    return '';
+  return userData.slice(
+    (from + start.length),
+    userData.indexOf("' ]", from,),
+  );
+}
+
+/**
  Whether the guest's marker was written.
  */
 async function written(path: string,): Promise<boolean> {
@@ -197,12 +245,12 @@ await describe({
     ...[
       {
         failing: 'systemctl enable --now qemu-guest-agent',
-        image: IMAGES.ubuntu,
+        image: 'ubuntu' as const,
         label: 'a systemd guest whose agent will not start',
       },
       {
         failing: 'service qemu-guest-agent start',
-        image: IMAGES.alpine,
+        image: 'alpine' as const,
         label: 'an OpenRC guest whose agent will not start',
       },
     ].map(function marksNothing({
@@ -217,10 +265,11 @@ await describe({
            The guest the command runs in.
            */
           const machine = await guest({ failing, },);
-          expect(await machine.runs(bakeCommand(templateUserData({
-            guest: image!,
-            name: 'bake',
-          },),),),).not.toBe(0,);
+          /**
+           The bake command of this image.
+           */
+          const command = bakeOf(image,);
+          expect(await machine.runs(command,),).not.toBe(0,);
           expect(await written(machine.marker,),).toBe(false,);
         },
       },);
@@ -232,14 +281,22 @@ await describe({
          The guest the command runs in.
          */
         const machine = await guest({},);
-        expect(await machine.runs(bakeCommand(templateUserData({
-          guest: IMAGES.ubuntu!,
+        /**
+         User-data whose removal script is not there, so that step fails.
+         */
+        const userData = templateUserData({
+          guest: IMAGES.ubuntu as LinuxImageSpec,
           machineTraces: {
             script: 'exit 1',
             scriptPath: '/nonexistent/removal.sh',
           },
           name: 'bake',
-        },),),),).not.toBe(0,);
+        },);
+        /**
+         Its bake command.
+         */
+        const command = bakeCommand(userData,);
+        expect(await machine.runs(command,),).not.toBe(0,);
         expect(await readFile(machine.calls, 'utf8',),).toContain('systemctl restart qemu-guest-agent',);
         expect(await written(machine.marker,),).toBe(false,);
       },
@@ -255,10 +312,11 @@ await describe({
            The guest the command runs in.
            */
           const machine = await guest({},);
-          expect(await machine.runs(bakeCommand(templateUserData({
-            guest: IMAGES[image]!,
-            name: 'bake',
-          },),),),).toBe(0,);
+          /**
+           The bake command of this image.
+           */
+          const command = bakeOf(image,);
+          expect(await machine.runs(command,),).toBe(0,);
           expect(await written(machine.marker,),).toBe(true,);
           return await readFile(machine.calls, 'utf8',);
         }
@@ -270,12 +328,16 @@ await describe({
       name: 'powers the guest off only when the bake is unfinished and no agent runs',
       fn: async () => {
         /**
-         The condition of the power state, as the command cloud-init runs.
+         User-data of a plain bake.
          */
-        const [, condition = '',] = /condition: \[ sh, -c, '([^']*)' \]/u.exec(templateUserData({
-          guest: IMAGES.alpine!,
+        const userData = templateUserData({
+          guest: IMAGES.alpine as LinuxImageSpec,
           name: 'bake',
-        },),) ?? [];
+        },);
+        /**
+         Command cloud-init asks before it powers off.
+         */
+        const condition = powerStateCondition(userData,);
         expect(condition,).not.toBe('',);
         /**
          A guest with no agent and no marker.

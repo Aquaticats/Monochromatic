@@ -53,13 +53,33 @@ const l = tagged({ tag: 'mvm', },);
 //region Limits
 
 /**
+ Minutes of {@link LINUX_BAKE_STALL_MS}.
+ */
+const STALL_MINUTES = 20;
+
+/**
+ Mebibytes of {@link LINUX_BAKE_PROGRESS_BYTES}.
+ */
+const PROGRESS_MEBIBYTES = 16;
+
+/**
+ Bytes in one kibibyte, and kibibytes in one mebibyte.
+ */
+const BYTES_PER_KIBIBYTE = 1_024;
+
+/**
+ Seconds between two looks at the guest.
+ */
+const POLL_SECONDS = 5;
+
+/**
  Longest a bake may go without writing {@link LINUX_BAKE_PROGRESS_BYTES} before
  its guest counts as hanging. Twenty minutes: measured on 2026-12-23 on this
  computer, idle guests booted from the Ubuntu and Fedora templates wrote 1.1 MiB
  and 3.8 MiB in eight minutes, so an idle guest writes about 10 MiB in this
  window, less than the bytes that count as progress.
  */
-export const LINUX_BAKE_STALL_MS: number = 20 * MS_PER_MINUTE;
+export const LINUX_BAKE_STALL_MS: number = STALL_MINUTES * MS_PER_MINUTE;
 
 /**
  Bytes a guest must write within {@link LINUX_BAKE_STALL_MS} to count as
@@ -67,13 +87,15 @@ export const LINUX_BAKE_STALL_MS: number = 20 * MS_PER_MINUTE;
  A download slower than this asks for, about 14 KB each second for twenty
  minutes on end with nothing else written, is read as a hang.
  */
-export const LINUX_BAKE_PROGRESS_BYTES: number = 16 * 1_024 * 1_024;
+export const LINUX_BAKE_PROGRESS_BYTES: number = PROGRESS_MEBIBYTES
+  * BYTES_PER_KIBIBYTE
+  * BYTES_PER_KIBIBYTE;
 
 /**
  Milliseconds between two looks at the guest. Each look runs `cloud-init status`
  in the guest, so it is not made every second.
  */
-const LINUX_BAKE_POLL_INTERVAL_MS = 5 * MS_PER_SECOND;
+const LINUX_BAKE_POLL_INTERVAL_MS = POLL_SECONDS * MS_PER_SECOND;
 
 /**
  Limits of one wait for a bake.
@@ -292,24 +314,26 @@ async function writtenBytes(domain: string,): Promise<number> {
     '--block',
     domain,
   ], },);
-  return stats
-    .split('\n',)
-    .reduce(
-      function addWritten(
-        total,
-        line,
-      ) {
-        /**
-         Name and value of one statistic.
-         */
-        const [name = '', value = '',] = line.trim()
-          .split('=',);
-        return (name.startsWith('block.',) && name.endsWith('.wr.bytes',))
-          ? total + Number(value,)
-          : total;
-      },
-      0,
-    );
+  /**
+   One statistic a line.
+   */
+  const lines = stats.split('\n',);
+  return lines.reduce(
+    function addWrittenBytes(
+      total,
+      line,
+    ) {
+      /**
+       Name and value of one statistic.
+       */
+      const [name = '', value = '',] = line.trim()
+        .split('=',);
+      return (name.startsWith('block.',) && name.endsWith('.wr.bytes',))
+        ? total + Number(value,)
+        : total;
+    },
+    0,
+  );
 }
 
 //endregion What the guest shows from outside
@@ -373,7 +397,7 @@ export async function waitForLinuxTemplateBake({
   /**
    Bytes written and the time, at the last look that showed the guest working.
    */
-  let progress = {
+  const progress = {
     at: startTime,
     bytes: 0,
   };
@@ -425,10 +449,8 @@ export async function waitForLinuxTemplateBake({
      */
     const now = Date.now();
     if ((bytes - progress.bytes) >= limits.progressBytes) {
-      progress = {
-        at: now,
-        bytes,
-      };
+      progress.at = now;
+      progress.bytes = bytes;
     }
     else if ((now - progress.at) >= limits.stallMs) {
       throw new LinuxTemplateBakeError(
