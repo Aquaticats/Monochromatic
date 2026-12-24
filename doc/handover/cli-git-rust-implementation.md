@@ -195,19 +195,28 @@ Still open:
 - **Being written beside it**,
   needed by no release (writers' ids in `keep/sonnet-writers.txt` of the session's scratch):
   - a call to a machine at Google takes as long as its command (`perf/mvm-cli-a-call-to-a-machine-at-google-takes-as-long-as-its-command`);
-  - Podman's leftovers get a tool of their own,
-    and `cargo-shadow` keeps only what its own builds leave
-    (issue 7277,
-    `feat/podman-leftover-cleanup-a-tool-of-its-own-cleans-up-after-podman`;
-    the finished rule for stopped containers is in it).
-    The owner named it `podman-lean` and wants one pass an hour.
-    After it:
-    its user timer,
-    its release and install,
+  - `podman-lean` (`package/podman/lean`,
+    issue 7277) is on `main` since 2026-12-24T17:45-05:00
+    and is neither released nor installed.
+    Its command `service-install` for the timer of one pass an hour is being written
+    (`feat/podman-lean-installs-its-own-hourly-timer`).
+    Then come its release
+    (an alpha goes out as archives only,
+    so no name has to be registered at crates.io first)
+    and its install,
     and only then a release of `cargo-shadow` without the Podman part,
-    so that no day is without a cleaner.
+    so that no day is without a cleaner:
+    **no `cargo-shadow` release before `podman-lean` runs here**.
     That release also brings the working `cargo fetch` of issue 7213,
     which is on `main`;
+  - the two containers of the gate's early program build get limits,
+    and the unit test of `package/container-limit/core`,
+    red on `main` and one of the push checks,
+    passes again (`fix/git-policy-cli-container-tests-the-early-program-build-has-limits`);
+    then tell the session "CI setup coverage and rule enforcement";
+  - two tests of `cargo-shadow` hold on a busy computer (`test/cargo-shadow-two-tests-hold-on-a-busy-computer`);
+    the quota tests of `mvm` have the same fault,
+    five real seconds of waiting in which a second pass must come;
   - an ordinary worktree add takes less time:
     41 s at the median over 63 adds of 2026-12-24,
     15 of them for setting folders aside (`perf/git-policy-cli-an-ordinary-worktree-add-sets-folders-aside-quickly`);

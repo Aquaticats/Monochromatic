@@ -21,6 +21,7 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { spawnSync, } from 'node:child_process';
 import {
   mkdir,
   readdir,
@@ -157,6 +158,45 @@ async function writeInWorkFolder(
   );
 }
 
+/**
+ Runs `git` in the work folder, with the fixture's own `HOME` and settings.
+
+ @param fixture - fixture that holds the work folder
+
+ @param words - the words after `git`
+
+ @throws Error when Git refused, with what it printed
+
+ @example
+ ```ts
+ gitInWorkFolder({ fixture, words: ['init', '--quiet',], });
+ ```
+ */
+function gitInWorkFolder(
+  {
+    fixture,
+    words,
+  }: {
+    readonly fixture: HookFixture;
+    readonly words: readonly string[];
+  },
+): void {
+  /**
+   What Git left.
+   */
+  const run = spawnSync(
+    'git',
+    [...words,],
+    {
+      cwd: fixture.workFolder,
+      env: fixture.environment,
+      encoding: 'utf8',
+    },
+  );
+  if (run.status !== 0)
+    throw new Error(`git ${words.join(' ',)} ended with ${String(run.status,)}: ${run.stderr}`,);
+}
+
 await describe({
   name: 'committed session-start-housekeeping bundle',
   concurrency: 1,
@@ -165,9 +205,15 @@ await describe({
       name: 'cleans a checkout at a start, brings its local files up to date and relays the daily update',
       fn: async function testHousekeeping(): Promise<void> {
         await using fixture = await makeHookFixture();
+        gitInWorkFolder({
+          fixture,
+          words: [
+            'init',
+            '--quiet',
+          ],
+        },);
         await Promise.all(
           [
-            ['.git/HEAD', 'ref: refs/heads/main\n',],
             ['file-enforcer.config.jsonc', '{}\n',],
             ['package/monorepo-task/core-exec/src/daily-update-status.ts',
               `process.stdout.write('${STAND_IN_NOTICE}\\n',);\n`,],
@@ -234,11 +280,49 @@ await describe({
       },
     },),
     it({
+      name: 'keeps a .mcp.json that Git tracks',
+      fn: async function testKeepsTracked(): Promise<void> {
+        await using fixture = await makeHookFixture();
+        gitInWorkFolder({
+          fixture,
+          words: [
+            'init',
+            '--quiet',
+          ],
+        },);
+        await writeInWorkFolder({
+          fixture,
+          path: '.mcp.json',
+          content: '{}\n',
+        },);
+        gitInWorkFolder({
+          fixture,
+          words: [
+            'add',
+            '--',
+            '.mcp.json',
+          ],
+        },);
+        const run = await runAsTheManifestDoes({
+          fixture,
+          pluginRoot: PLUGIN_ROOT,
+          event: sessionStart({
+            fixture,
+            source: 'startup',
+          },),
+          extraEnvironment: sandboxRedirect(fixture,),
+        },);
+        expect(run.exitCode,).toBe(0,);
+        expect(await readdir(fixture.workFolder,),).toContain('.mcp.json',);
+      },
+    },),
+    it({
       name: 'says nothing and keeps the files of a folder that is no checkout',
       fn: async function testLeavesAlone(): Promise<void> {
         await using fixture = await makeHookFixture();
         await Promise.all(
           [
+            '.mcp.json',
             'HEAD',
             'config',
             'notes/refs',
@@ -270,6 +354,7 @@ await describe({
           { recursive: true, },
         );
         expect(left.toSorted(),).toStrictEqual([
+          '.mcp.json',
           'HEAD',
           'config',
           'notes',

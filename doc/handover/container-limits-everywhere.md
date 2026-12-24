@@ -899,6 +899,11 @@ after the first dry runs of the two release workflows on `main`:
   `package/music-player/desktop-app/bin/third-party-notices.mjs`;
   neither starts a container or reads this branch's files.
 
+Update 2026-12-24:
+`playwright-image.yml` also starts the image it built,
+before pushing it (`core-exec`'s `playwright-image-start-check.ts`),
+with the browser suites' bound and `CONTAINER_LIMIT_DISK_WEIGHT=off`.
+
 Earlier reasoning,
 kept for the record (superseded by the update dated 2026-11-08 in "Workflow decisions"):
 - On a dedicated hosted runner the job is the only tenant,
