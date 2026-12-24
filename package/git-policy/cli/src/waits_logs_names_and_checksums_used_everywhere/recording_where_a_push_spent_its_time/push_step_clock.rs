@@ -276,9 +276,23 @@ impl PushTimes {
             text.push_str(format!(" {name}={}", whole_milliseconds(*spent)).as_str());
         }
         text.push_str(format!(" git_lfs={}", self.git_lfs).as_str());
-        // The last line without a `;` is the returned value.
-        text
+        return text;
     }
+}
+
+/// What:
+///     An atomic number holding 0.
+///     `_at` is the position in the array,
+///     which the leading underscore says is not used.
+/// Why:
+///     `std::array::from_fn` hands each position to the function that fills it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const noTime = (_at: number) => 0;
+/// ```
+fn no_time(_at: usize) -> AtomicU64 {
+    return AtomicU64::new(0);
 }
 
 /// What:
@@ -292,7 +306,7 @@ impl PushTimes {
 /// const wholeMilliseconds = (ns: number) => Math.floor(ns / 1e6);
 /// ```
 fn whole_milliseconds(nanoseconds: u64) -> u64 {
-    nanoseconds / 1_000_000
+    return nanoseconds / 1_000_000;
 }
 
 impl PushStepClock {
@@ -300,8 +314,8 @@ impl PushStepClock {
     ///     A clock that starts now,
     ///     in the step of planning,
     ///     behind an `Arc`.
-    ///     `std::array::from_fn` builds an array by calling the closure once per position,
-    ///     and `|_| ...` is a closure that ignores the position it is given.
+    ///     `std::array::from_fn` builds an array by calling a function once per position,
+    ///     here the function `no_time`.
     /// Why:
     ///     An atomic cannot be copied,
     ///     so the array is built one element at a time.
@@ -312,16 +326,16 @@ impl PushStepClock {
     /// ```
     pub(crate) fn starting() -> Arc<PushStepClock> {
         // `Arc::new` moves the clock to the heap and counts its owners.
-        Arc::new(PushStepClock {
+        return Arc::new(PushStepClock {
             started: Instant::now(),
             marked_ns: AtomicU64::new(0),
             step: AtomicUsize::new(PushStep::Planning as usize),
-            spent_ns: std::array::from_fn(|_| AtomicU64::new(0)),
+            spent_ns: std::array::from_fn(no_time),
             scan: AtomicUsize::new(GitLfsWord::FoundObjects as usize),
             git_lfs: AtomicUsize::new(GitLfsWord::NotStarted as usize),
             #[cfg(test)]
             entered: AtomicUsize::new(0),
-        })
+        });
     }
 
     /// What:
@@ -342,7 +356,7 @@ impl PushStepClock {
         self: &Arc<Self>,
         push: F,
     ) -> F::Output {
-        CLOCK.scope(Arc::clone(self), push).await
+        return CLOCK.scope(Arc::clone(self), push).await;
     }
 
     /// What:
@@ -367,7 +381,7 @@ impl PushStepClock {
         let before: u64 = self.marked_ns.swap(now, Ordering::Relaxed);
         let ran: usize = self.step.swap(next, Ordering::Relaxed);
         self.spent_ns[ran].fetch_add(now.saturating_sub(before), Ordering::Relaxed);
-        now
+        return now;
     }
 
     /// Whether the push began `step`.
@@ -377,7 +391,7 @@ impl PushStepClock {
         step: PushStep,
     ) -> bool {
         // `&` between two numbers keeps the bits both have.
-        self.entered.load(Ordering::Relaxed) & (1 << step as usize) != 0
+        return self.entered.load(Ordering::Relaxed) & (1 << step as usize) != 0;
     }
 
     /// What:
@@ -394,33 +408,56 @@ impl PushStepClock {
     pub(crate) fn close(&self) -> PushTimes {
         // The step that was running keeps being the current one; only its time is brought up to now.
         let total_ns: u64 = self.change(self.step.load(Ordering::Relaxed));
-        PushTimes {
-            total_ns,
-            spent_ns: std::array::from_fn(|at| self.spent_ns[at].load(Ordering::Relaxed)),
-            git_lfs: GIT_LFS_WORDS[self.git_lfs.load(Ordering::Relaxed)],
+        let mut spent_ns: [u64; STEPS] = [0; STEPS];
+        // `.zip` pairs each place to fill (`&mut` lends it for writing) with the atomic it is read from.
+        for (filled, spent) in spent_ns.iter_mut().zip(self.spent_ns.iter()) {
+            // `*filled =` writes through the lent place.
+            *filled = spent.load(Ordering::Relaxed);
         }
+        return PushTimes {
+            total_ns,
+            spent_ns,
+            git_lfs: GIT_LFS_WORDS[self.git_lfs.load(Ordering::Relaxed)],
+        };
     }
 }
 
 /// What:
-///     The push begins `step`.
-///     `try_with` runs the closure with the task's clock and answers `Err` where there is none;
-///     `let _` discards that answer.
+///     The clock of the push this task is running,
+///     if it runs one.
+///     `Option<T>` is TS's `T | undefined`.
+///     `try_with` hands the task's value to `Arc::clone` and answers `Err` where there is none,
+///     and `.ok()` turns that answer into an `Option`.
 /// Why:
-///     A push with no clock is no failure.
+///     A push with no clock is no failure,
+///     so each mark below asks first.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const enter = (step) => clockStore.getStore()?.change(step);
+/// const running = () => clockStore.getStore();
+/// ```
+fn running_clock() -> Option<Arc<PushStepClock>> {
+    return CLOCK.try_with(Arc::clone).ok();
+}
+
+/// What:
+///     The push begins `step`.
+///     `if let Some(clock) = ...` runs the block only where there is a clock.
+/// Why:
+///     The step's time starts here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const enter = (step) => running()?.change(step);
 /// ```
 pub(crate) fn enter(step: PushStep) {
-    let _ = CLOCK.try_with(|clock| {
+    if let Some(clock) = running_clock() {
         // `as usize` turns the variant into its position.
         clock.change(step as usize);
         // `1 << n` is the number whose bit `n` is set, and `fetch_or` sets it in place.
         #[cfg(test)]
         clock.entered.fetch_or(1 << step as usize, Ordering::Relaxed);
-    });
+    }
 }
 
 /// What:
@@ -432,12 +469,12 @@ pub(crate) fn enter(step: PushStep) {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const scanSaid = (word) => { const clock = clockStore.getStore(); if (clock) clock.scan = word; };
+/// const scanSaid = (word) => { const clock = running(); if (clock) clock.scan = word; };
 /// ```
 pub(crate) fn scan_said(word: GitLfsWord) {
-    let _ = CLOCK.try_with(|clock| {
+    if let Some(clock) = running_clock() {
         clock.scan.store(word as usize, Ordering::Relaxed);
-    });
+    }
 }
 
 /// What:
@@ -453,11 +490,12 @@ pub(crate) fn scan_said(word: GitLfsWord) {
 /// const gitLfsStarted = () => { if (clock.gitLfs <= FOUND_OBJECTS) clock.gitLfs = clock.scan; };
 /// ```
 pub(crate) fn git_lfs_started() {
-    let _ = CLOCK.try_with(|clock| {
-        if clock.git_lfs.load(Ordering::Relaxed) <= GitLfsWord::FoundObjects as usize {
-            clock
-                .git_lfs
-                .store(clock.scan.load(Ordering::Relaxed), Ordering::Relaxed);
-        }
-    });
+    let Some(clock) = running_clock() else {
+        return;
+    };
+    if clock.git_lfs.load(Ordering::Relaxed) <= GitLfsWord::FoundObjects as usize {
+        clock
+            .git_lfs
+            .store(clock.scan.load(Ordering::Relaxed), Ordering::Relaxed);
+    }
 }

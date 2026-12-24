@@ -5044,13 +5044,13 @@ fn the_line_of_a_refused_or_stopped_push_keeps_the_wait_under_git_push() {
 
     let stopped: Stage = stage("push-line-stopped");
     let stall: Duration = Duration::from_secs(STALL_SECONDS_NUMBER);
-    let line: String = line_of_one_push(
+    let stopped_line: String = line_of_one_push(
         &stopped,
         &[("CLI_GIT_PUSH_DEADLINE_SECONDS", STALL_SECONDS)],
     );
-    let read: PushLine = read_adding_up(line.as_str());
-    assert!(line.contains("outcome=retrying"), "{line}");
-    assert!(read.step("git_push_ms") >= stall.as_millis(), "{line}");
+    let stopped_read: PushLine = read_adding_up(stopped_line.as_str());
+    assert!(stopped_line.contains("outcome=retrying"), "{stopped_line}");
+    assert!(stopped_read.step("git_push_ms") >= stall.as_millis(), "{stopped_line}");
     remove(stopped.root.as_path());
 }
 
