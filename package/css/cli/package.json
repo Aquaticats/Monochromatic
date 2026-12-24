@@ -36,6 +36,7 @@
     "@monochromatic-dev/config-typescript": "workspace:*",
     "@monochromatic-dev/terminal-recording-recorder": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
+    "@monochromatic-dev/test-harness-core-expect": "workspace:*",
     "@types/node": "catalog:",
     "nano-spawn": "catalog:"
   },
