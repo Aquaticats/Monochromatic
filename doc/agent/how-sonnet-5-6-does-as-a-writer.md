@@ -4097,3 +4097,24 @@ What a review at a gate finds later is added to the run it belongs to.
   and it was the session that had read the log so.
 - **Rounds:**
   one.
+
+### A landed worktree compared where its work went on to, 2026-12-24
+
+- **Asked:**
+  a landed worktree finds the checkout its work is in now,
+  also when the branch it landed on has gone on into another one.
+- **Time:**
+  34 minutes.
+- **Done:**
+  all of it,
+  as a rule with one answer that asks Git only where the first place has no checkout.
+  It saw by itself that two worktrees landed at one commit could each be compared with the other and both be removed,
+  and closed that with a test.
+- **Report against diff:**
+  every claim that was checked held.
+  It named eight red tests that need a ZFS guest,
+  and a case it left alone (the branch landed on is deleted).
+- **Found by the session:**
+  nothing.
+- **Rounds:**
+  one.
