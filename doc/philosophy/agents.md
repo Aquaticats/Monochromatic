@@ -1539,8 +1539,18 @@ A person who opens a player for the first time wants music and not a page about 
 "No screen" is meant metaphorically:
 something can still be asked for,
 such as which folder to play,
-but inside the app as it always looks,
-and only when the app can neither do without it nor find it out.
+but inside the app as it always looks.
+
+The session first wrote that whatever comes before the app "has to earn its place".
+The owner:
+"'earn its place' - too weak.
+'block core app functions' is better."
+Nearly every welcome page can claim to earn its place;
+whether a core function is blocked without it can be checked.
+The owner also:
+"System dialogs are exempt because they aren't really app screens."
+The rule therefore says nothing about when a system dialog may open;
+for permissions the music player's D151 does.
 
 #### Visual design review: why a picture alone does not show whether a layout is good (JMP, VCK, RDR)
 
