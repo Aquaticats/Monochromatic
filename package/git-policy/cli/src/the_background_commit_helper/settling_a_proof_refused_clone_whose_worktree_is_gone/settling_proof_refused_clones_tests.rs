@@ -50,6 +50,17 @@ use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_af
     write_settle_marker,
 };
 use std::cell::RefCell;
+/// Import the runner that waits for a command no longer than a bound.
+/// What:
+///     `output_of_within_bound` starts a command and answers what it printed.
+/// Why:
+///     A control never waits without an end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { execFile } from 'node:child_process';
+/// ```
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 /// Import the borrowed path type.
 /// What:
 ///     `Path` is the borrowed sibling of the owned `PathBuf`.
@@ -74,7 +85,7 @@ use std::path::Path;
 /// ```ts
 /// import { putThePrivateSlotFolderAway } from './settling-proof-mounted-at-a-private-slot';
 /// ```
-use super::settling_proof_mounted_at_a_private_slot::put_the_private_slot_folder_away;
+use super::putting_the_private_proof_slot_away::put_the_private_slot_folder_away;
 use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_recovery_slot_cleanup::the_recovery_pointer;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::{
     ObjectId,
@@ -773,11 +784,11 @@ fn the_command_the_notice_prints_is_one_the_settling_command_accepts() {
         .expect("the sentence prints the settling command");
     // `&line[n..]` is the text from byte `n` on: the words after the command's own.
     let rest: &str = &line[SETTLING_COMMAND_WORDS.len()..];
-    let split: std::process::Output = std::process::Command::new("/bin/sh")
-        .arg("-c")
-        // `printf` writes each word the shell made, each ended by a zero byte.
-        .arg(format!("printf '%s\\0' {rest}"))
-        .output()
+    let mut shell: std::process::Command = std::process::Command::new("/bin/sh");
+    // `printf` writes each word the shell made, each ended by a zero byte.
+    shell.arg("-c").arg(format!("printf '%s\\0' {rest}"));
+    // `&mut` lends the command to the runner, which gives up after the bound.
+    let split: std::process::Output = output_of_within_bound(&mut shell, THE_SHELLS_BOUND)
         .expect("the shell splits the words");
     assert!(split.status.success(), "the shell accepts the line: {line}");
     // `.split(...)`, `.filter(...)`, `.map(...)`, `.collect()` turn the bytes back into a list of words.
@@ -987,3 +998,6 @@ fn the_private_slot_folder_goes_only_as_the_specification_says() {
     assert!(!private_path.exists(), "the empty private slot is gone");
     fixture.cleanup();
 }
+
+/// How long the shell may take to split one line into words.
+const THE_SHELLS_BOUND: std::time::Duration = std::time::Duration::from_secs(60);

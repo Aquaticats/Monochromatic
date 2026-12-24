@@ -220,18 +220,19 @@ pub(crate) fn end_the_notices_of_ended_settlings(common_dir: &Path) {
         let Some(text) = name.to_str() else {
             continue;
         };
-        // `.or_else(...)` tries the second ending when the first is not there.
+        // `.or(...)` takes the second ending when the first is not there.
         let Some(stem) = text
             .strip_suffix(NOTICE_SUFFIX)
-            .or_else(|| return text.strip_suffix(SHOWN_SUFFIX))
+            .or(text.strip_suffix(SHOWN_SUFFIX))
         else {
             continue;
         };
         // `.rsplit_once('.')` cuts at the last dot: a slot's name may hold dots, a clone's word none.
-        // `.is_some_and(...)` is true only for a pair the closure answers `true` for.
-        let stands: bool = stem.rsplit_once('.').is_some_and(|(slot, clone)| {
-            return the_settling_still_stands(common_dir, slot, clone);
-        });
+        // `match` takes the two halves when there is a dot.
+        let stands: bool = match stem.rsplit_once('.') {
+            Some((slot, clone)) => the_settling_still_stands(common_dir, slot, clone),
+            None => false,
+        };
         if !stands {
             let _removed: std::io::Result<()> = std::fs::remove_file(folder.join(&name));
         }

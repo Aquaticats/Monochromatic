@@ -34,6 +34,9 @@
 //!   the list of gone-worktree proof settles,
 //!   the snapshot split,
 //!   and the record removals.
+//! - `putting_the_private_proof_slot_away.rs`:
+//!   the unmount of what a dead pass left at the private slot,
+//!   and the removal of that slot's folder.
 //! - `settling_proof_mounted_at_a_private_slot.rs`:
 //!   the gone clone's tree proved at a private slot the root handler can mount without its worktree.
 //! - `the_live_settling_clone_pool.rs`:
@@ -49,6 +52,7 @@ pub mod settling_clone_notices;
 pub mod settling_clone_pool;
 pub mod settling_proof_refused_clone_words;
 pub mod settling_proof_refused_clone_steps;
+pub mod putting_the_private_proof_slot_away;
 pub mod settling_proof_mounted_at_a_private_slot;
 pub mod the_live_settling_clone_pool;
 pub mod settling_proof_refused_clones;

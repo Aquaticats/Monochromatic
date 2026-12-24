@@ -14,19 +14,17 @@
 //! ```
 
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
-/// Import the command a person types and the digits it asks for.
+/// Import the digits the settling command asks for.
 /// What:
-///     `SETTLING_COMMAND_WORDS` is the command's own first words,
-///     `the_last_four_digits` is what it compares a typed GUID with.
+///     `the_last_four_digits` is what the command compares a typed GUID with.
 /// Why:
 ///     The notice and the command have to agree,
-/// so both read these.
+///     so both read this.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { SETTLING_COMMAND_WORDS, theLastFourDigits } from './settling';
+/// import { theLastFourDigits } from './settling';
 /// ```
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::add_state_commands::SETTLING_COMMAND_WORDS;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_words::the_last_four_digits;
 
 /// What:
@@ -67,7 +65,7 @@ pub(crate) fn settling_refused_words(
     // The digits come from the function the command checks them with, so the two cannot differ.
     let quoted_digits: String = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(the_last_four_digits(recorded).as_bytes());
     return format!(
-        "{opening}, or, after confirming the clone may be removed, run `{SETTLING_COMMAND_WORDS} {quoted_slot} --confirm-removal-of {quoted_slot} --confirm-clone-guid {quoted_digits}`"
+        "{opening}, or, after confirming the clone may be removed, run `git monochromatic-git-policy-cli settle-worktree-clone-record {quoted_slot} --confirm-removal-of {quoted_slot} --confirm-clone-guid {quoted_digits}`"
     );
 }
 

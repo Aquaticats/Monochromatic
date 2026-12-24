@@ -52,5 +52,11 @@
     "folder": "settling_a_proof_refused_clone_whose_worktree_is_gone",
     "file": "the_live_settling_proof_refused_clones",
     "why": "It is the pass the commit service runs on the live pool."
+  },
+  "native/the_background_commit_helper/settling_a_proof_refused_clone_whose_worktree_is_gone/putting_the_private_proof_slot_away.rs": {
+    "crate": "cli",
+    "folder": "settling_a_proof_refused_clone_whose_worktree_is_gone",
+    "file": "putting_the_private_proof_slot_away",
+    "why": "It unmounts and removes the private slot a proof used."
   }
 }

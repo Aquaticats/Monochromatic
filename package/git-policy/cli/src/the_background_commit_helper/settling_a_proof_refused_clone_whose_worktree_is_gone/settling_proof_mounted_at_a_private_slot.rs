@@ -13,6 +13,21 @@
 //!  so a refused proof leaves the clone and its properties as it found them.
 
 use super::settling_clone_pool::TheSettleProofRequest;
+/// Import the two steps that put the private slot away.
+/// What:
+///     The module of the neighbouring file unmounts a leftover and removes the folder.
+/// Why:
+///     This file mounts and proves;
+/// that one cleans up.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { unmountWhatADeadPassLeft } from './putting-the-private-proof-slot-away';
+/// ```
+use super::putting_the_private_proof_slot_away::{
+    put_the_private_slot_folder_away,
+    unmount_what_a_dead_pass_left,
+};
 /// Import the one read of a test-only switch.
 /// What:
 ///     `test_only_switches` is a module of this program.
@@ -29,18 +44,6 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_te
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::OpenedDevice;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::FillTreeProof;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_mount::wait_for_the_mount;
-/// Import the reader of one dataset's mount at one folder.
-/// What:
-///     `the_mount_at` answers the identity of the mount when that dataset is mounted there,
-/// else `None`.
-/// Why:
-///     A mount a dead pass left has to be seen before the slot is prepared.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { theMountAt } from './add-mount';
-/// ```
-use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_mount::the_mount_at;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_fresh_clone::{
@@ -73,8 +76,6 @@ use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_af
 /// import { waitForTheHandlerSlotRecordToEnd, removeTheRecoverySlot } from './recovery-slot-cleanup';
 /// ```
 use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_recovery_slot_cleanup::{
-    remove_the_recovery_slot,
-    the_recovery_pointer,
     wait_for_the_handler_slot_record_to_end,
 };
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId;
@@ -182,63 +183,6 @@ fn mount_the_clone_at_the_private_slot(
     return Ok(());
 }
 
-/// What:
-///     Remove the private slot folder the way the fresh comparison clone's recovery does:
-///     after the root handler has ended its record of the slot,
-///     only the folder that was prepared,
-///     and only while it holds nothing but the pointer written for it.
-///     `&dyn Fn(&str) -> bool` is a borrowed function,
-///     here the wait for the handler.
-/// Why:
-///     A folder removed while the handler still holds its identity is refused when it is made again,
-///     and a person's entry in it is not this program's to remove.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function putThePrivateSlotFolderAway(privatePath, identity, record, recordEnded): void
-/// ```
-///
-/// # Errors
-/// The handler still holds its record of the slot,
-/// the record names no checkout,
-/// or the folder cannot be examined or removed.
-pub(super) fn put_the_private_slot_folder_away(
-    private_path: &Path,
-    identity: &ObjectId,
-    record: &BindingRecord,
-    record_ended: &dyn Fn(&str) -> bool,
-) -> Result<(), String> {
-    // `.parent()` and `.file_name()` answer `Option`s; a pair of them is taken apart at once.
-    let (Some(worktrees_parent), Some(private_slot)) = (
-        private_path.parent(),
-        private_path.file_name().and_then(|name| return name.to_str()),
-    ) else {
-        return Err(String::from("the private proof slot names no folder"));
-    };
-    // The checkout is the folder holding the repository's `.git`.
-    let Some(checkout) = record
-        .repository_path()
-        .and_then(|common| return common.parent().map(Path::to_path_buf))
-    else {
-        return Err(String::from("the record names no checkout folder"));
-    };
-    // `!` is "not": the folder stays while the handler holds its record.
-    if !record_ended(private_slot) {
-        return Err(format!(
-            "the root handler still holds its record of the private proof slot {}, so the folder stays for the next pass",
-            private_path.display()
-        ));
-    }
-    // `.as_str()` lends the pointer's text to the remover, which compares the file with it.
-    let pointer: String = the_recovery_pointer(checkout.as_path(), private_slot);
-    return remove_the_recovery_slot(
-        worktrees_parent,
-        private_slot,
-        identity,
-        pointer.as_str(),
-    );
-}
-
 /// Unmount the clone from its private slot,
 /// put its slot property back and remove the private slot folder.
 fn put_the_clone_and_private_slot_away(
@@ -294,67 +238,6 @@ fn the_refusal_and_its_cleanup(
     return match cleanup {
         Ok(()) => refusal,
         Err(said) => format!("{refusal}; {said}"),
-    };
-}
-
-/// What:
-///     Unmount the clone from its private slot when an earlier pass left it mounted there.
-///     `Result<(), String>` is "nothing,
-///     or the text of a refusal";
-///     `()` is the empty value,
-///     like `void`.
-/// Why:
-///     A service that dies between the mount and the unmount leaves the mount standing.
-///     Unmounting loses nothing:
-///     the clone keeps every file,
-///     and the proof that follows mounts it again and compares the whole tree.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function unmountWhatADeadPassLeft(commonDir, record, slotPath, privateSlot, device): void
-/// ```
-///
-/// # Errors
-/// The mounts cannot be read,
-/// or the clone cannot be unmounted,
-/// which keeps the clone.
-fn unmount_what_a_dead_pass_left(
-    common_dir: &Path,
-    record: &BindingRecord,
-    slot_path: &Path,
-    private_slot: &str,
-    device: &OpenedDevice,
-) -> Result<(), String> {
-    // `.parent()` answers the folder holding the slot, as `Some`, or `None` for a root path.
-    // `let Some(x) = y else { ... }` takes the value out, or leaves through the block.
-    let Some(worktrees_parent) = slot_path.parent() else {
-        return Err(String::from("the slot path has no parent folder"));
-    };
-    // `.join(...)` appends one name to a path and answers a new owned path.
-    let private_path: PathBuf = worktrees_parent.join(private_slot);
-    // What:     `the_mount_at` answers `Some` when this clone is mounted at that folder.
-    //           `.is_none()` is true for "no such mount".
-    // Why:      With no mount there is nothing to do, the usual case.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (theMountAt(privatePath, record.cloneDataset) === undefined) return;
-    // ```
-    if the_mount_at(private_path.as_path(), record.clone_dataset.as_str())?.is_none() {
-        // `Ok(())` is the success variant holding nothing.
-        return Ok(());
-    }
-    // A `git worktree add` run since the death may have named the slot back; the handler reads this name.
-    device.set_clone_slot(record.clone_dataset.as_str(), private_slot)?;
-    // `match` takes each variant of the answer apart; `_lines` is log text nobody here prints.
-    return match unmount_a_recorded_clone(common_dir, private_path.as_path(), record, device) {
-        Ok((AddedCloneUnmount::Unmounted, _lines)) => Ok(()),
-        Ok((AddedCloneUnmount::HeldByAnotherNamespace, _lines)) => Err(format!(
-            "another mount namespace holds the clone `{}` at `{}`, where an earlier pass left it mounted. Ways forward: end the process that holds it, then run the command again",
-            record.clone_dataset,
-            private_path.display()
-        )),
-        Err(refusal) => Err(refusal.message),
     };
 }
 
