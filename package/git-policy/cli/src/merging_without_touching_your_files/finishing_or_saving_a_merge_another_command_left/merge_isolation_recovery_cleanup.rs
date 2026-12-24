@@ -429,7 +429,8 @@ pub(crate) async fn drop_the_records_refs_then_the_record(
     // ```
     owe_the_push_if_the_branch_holds_the_merge_awaiting(place, root, intent).await?;
     crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_steps::remove_record(record)?;
-    reach_transaction_phase(Phase::MergeRecordRemoved, None)
-        .map_err(|error| return RecoveryError(format!("{error}")))?;
+    if let Err(error) = reach_transaction_phase(Phase::MergeRecordRemoved, None) {
+        return Err(RecoveryError(format!("{error}")));
+    }
     return Ok(true);
 }

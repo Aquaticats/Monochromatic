@@ -25,7 +25,7 @@
 //! ```
 
 /// The raw differences and the worktree states.
-use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_handing_over_finished_merges::owe_the_push_if_the_branch_holds_the_merge_awaiting;
+use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_handing_over_finished_merges::owe_before_a_moved_branch_drops_the_record_awaiting;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_changes::{
     Change,
     parse_raw_changes,
@@ -160,15 +160,7 @@ pub(crate) async fn settle_moved_branch_awaiting<W: std::io::Write + ?Sized>(
     let worktree_shows_the_merge: bool = worktree.iter().any(holds_the_merge);
     // A merge that left nothing of itself in the index or the worktree has nothing to settle, so the moved head is not read.
     if !index_began && !worktree_shows_the_merge {
-        if !keep_record
-            && let Err(error) =
-                owe_the_push_if_the_branch_holds_the_merge_awaiting(place, root, intent).await
-        {
-            return Err(MergeRefusal {
-                error,
-                began: false,
-            });
-        }
+        owe_before_a_moved_branch_drops_the_record_awaiting(place, root, intent, keep_record, false).await?;
         return only_the_record_goes(record, false, keep_record);
     }
     // What each path ends as: the moved head's entry, which is the merge's own entry where the moved head left the path alone.
@@ -223,15 +215,7 @@ pub(crate) async fn settle_moved_branch_awaiting<W: std::io::Write + ?Sized>(
     }
     let began: bool = index_began || wrote_a_file;
     if !began {
-        if !keep_record
-            && let Err(error) =
-                owe_the_push_if_the_branch_holds_the_merge_awaiting(place, root, intent).await
-        {
-            return Err(MergeRefusal {
-                error,
-                began,
-            });
-        }
+        owe_before_a_moved_branch_drops_the_record_awaiting(place, root, intent, keep_record, began).await?;
         return only_the_record_goes(record, began, keep_record);
     }
     let mut ends: Vec<Change> = Vec::with_capacity(changes.len());
@@ -349,15 +333,7 @@ pub(crate) async fn settle_moved_branch_awaiting<W: std::io::Write + ?Sized>(
             branch_moved: true,
         }));
     }
-    if !keep_record
-        && let Err(error) =
-            owe_the_push_if_the_branch_holds_the_merge_awaiting(place, root, intent).await
-    {
-        return Err(MergeRefusal {
-            error,
-            began: true,
-        });
-    }
+    owe_before_a_moved_branch_drops_the_record_awaiting(place, root, intent, keep_record, true).await?;
     if !keep_record {
         remove_record(record).map_err(partly_installed)?;
     }

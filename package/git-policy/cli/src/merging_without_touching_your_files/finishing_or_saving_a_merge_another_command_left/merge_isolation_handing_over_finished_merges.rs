@@ -25,7 +25,10 @@
 
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::MergeIntent;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_place::RecoveryPlace;
-use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::MergeRecoveryOutcome;
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::{
+    MergeRecoveryOutcome,
+    MergeRefusal,
+};
 /// Import the questions about the branch a settle asks Git.
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_reads::{
     is_ancestor_awaiting,
@@ -38,17 +41,13 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
 #[cfg(unix)]
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_trigger_watched_branch::watch_of_a_branch;
 #[cfg(unix)]
-use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_record_of_a_moved_branch::write_push_record;
-#[cfg(unix)]
-use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_messages::render;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_record_of_a_moved_branch::write_push_record_or_why;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::RecoveryError;
 #[cfg(unix)]
 use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::{
     Phase,
     reach_transaction_phase,
 };
-#[cfg(unix)]
-use crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName;
 #[cfg(unix)]
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::{
     IndexHeldAt,
@@ -126,21 +125,16 @@ pub(crate) fn owe_the_push_of_a_merge(
     if !owed {
         return Ok(());
     }
-    let _record: Option<String> = write_push_record(
-        root,
-        git_dir,
-        &RefName::from_text(branch),
-        tip,
-        intent.old_oid.as_str(),
-    )
-    .map_err(|failure| {
-        return RecoveryError(format!(
-            "the push of the merge on {branch} could not be queued, so the merge record was kept: {}",
-            render(&failure)
-        ));
-    })?;
-    reach_transaction_phase(Phase::MergePushOwed, None)
-        .map_err(|error| return RecoveryError(format!("{error}")))?;
+    if let Err(why) =
+        write_push_record_or_why(root, git_dir, branch, tip, intent.old_oid.as_str())
+    {
+        return Err(RecoveryError(format!(
+            "the push of the merge on {branch} could not be queued, so the merge record was kept: {why}"
+        )));
+    }
+    if let Err(error) = reach_transaction_phase(Phase::MergePushOwed, None) {
+        return Err(RecoveryError(format!("{error}")));
+    }
     return Ok(());
 }
 
@@ -194,14 +188,51 @@ pub(crate) async fn owe_the_push_if_the_branch_holds_the_merge_awaiting(
     )
     .await?;
     for merged in std::iter::once(intent.new_oid.as_str()).chain(brought_in.as_deref()) {
-        if is_ancestor_awaiting(place, root, merged, tip.as_str())
-            .await
-            .map_err(|refusal| return refusal.error)?
-        {
+        let holds: bool = match is_ancestor_awaiting(place, root, merged, tip.as_str()).await {
+            Ok(found) => found,
+            Err(refusal) => return Err(refusal.error),
+        };
+        if holds {
             return owe_the_push_of_a_merge(&place.git, place.git_dir.as_path(), intent, tip.as_str());
         }
     }
     return Ok(());
+}
+
+/// What:
+///  `owe_the_push_if_the_branch_holds_the_merge_awaiting` for the settle of a merge whose branch moved on,
+///  which removes the record only where `keep_record` is false,
+///  and refuses in that settle's own terms.
+/// Why:
+///   A branch that moved past the merge commit still holds it,
+///  and that settle drops the record by itself.
+///
+/// # Errors
+///
+/// The push could not be queued or Git could not be asked;
+/// the record stays.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (!keepRecord) await oweThePushIfTheBranchHoldsTheMerge(place, root, intent); // throws MergeRefusal
+/// ```
+pub(crate) async fn owe_before_a_moved_branch_drops_the_record_awaiting(
+    place: &RecoveryPlace,
+    root: &Path,
+    intent: &MergeIntent,
+    keep_record: bool,
+    began: bool,
+) -> Result<(), MergeRefusal> {
+    if keep_record {
+        return Ok(());
+    }
+    return match owe_the_push_if_the_branch_holds_the_merge_awaiting(place, root, intent).await {
+        Ok(()) => Ok(()),
+        Err(error) => Err(MergeRefusal {
+            error,
+            began,
+        }),
+    };
 }
 
 /// What:
