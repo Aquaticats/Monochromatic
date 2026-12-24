@@ -2239,6 +2239,12 @@ lists the chosen folder from the media index once
 and compares that listing with the sweep ledger;
 new or changed tracks are then measured from the index,
 while the worker never walks the document tree and leaves files the index lacks to the next launch's walk.
+For a folder that holds its own levels,
+the worker sends the folder's file a look that names nothing,
+to learn where levels belong,
+and then one naming the tracks it is about to measure,
+each asked of the provider once.
+A file changed in place whose level the folder's file holds is measured again after the next launch's walk.
 A failed file stays in the ledger's failed set and is not retried until the library changes or the app starts.
 Before Android 11,
 without `READ_MEDIA_AUDIO`,
