@@ -26,6 +26,8 @@ crate-type = ["cdylib"]
 
 [dependencies]
 paired-text = { path = "../../paired-text", version = "=0.1.0" }
+# When a lost sound output is opened again and the ring read end that outlives it, shared with the desktop player.
+sound-output-recovery = { path = "../../sound-output-recovery", version = "=0.1.0" }
 # Pure-Rust JNI bindings (no C).
 jni = { workspace = true }
 tracing = { workspace = true }

@@ -135,16 +135,16 @@ use crate::sweep_report::{
 use std::sync::Arc;
 
 /// What:
-///      `use crate::output::Output;`.
-///  The PipeWire output (FFI boundary).
+///      `use crate::sound_output::SoundOutput;`.
+///  What the controller asks of an output.
 /// Why:
 ///       The `output` field and `new`'s parameter name it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Output } from "./output";
+/// import type { SoundOutput } from "./sound_output";
 /// ```
-use crate::output::Output;
+use crate::sound_output::SoundOutput;
 
 /// What:
 ///      `use crate::peakcache::CacheHandle;`.
@@ -255,7 +255,10 @@ pub(crate) struct Controller {
     /// ```ts
     /// output: Output | null;
     /// ```
-    pub(crate) output: Option<Output>,
+    pub(crate) output: Option<Box<dyn SoundOutput>>,
+
+    /// What it takes to open an output again (`controller_lost_output.rs`).
+    pub(crate) keeper: crate::controller_lost_output::OutputKeeper,
     /// What:
     ///      `queue: Queue`.
     ///  The play-queue model.
@@ -621,7 +624,7 @@ impl Controller {
     /// ```
     pub(crate) fn new(
         on_update: Box<dyn Fn(Update) + Send>,
-        output: Option<Output>,
+        output: Option<Box<dyn SoundOutput>>,
         peaks: CacheHandle,
     ) -> Controller {
         // What:     `Controller { ... }`. Struct literal. `Queue::new()` empty queue;
@@ -638,6 +641,7 @@ impl Controller {
         return Controller {
             on_update,
             output,
+            keeper: Default::default(),
             queue: Queue::new(),
             source_root: None,
             watcher: None,
