@@ -196,7 +196,7 @@ impl Controller {
     /// the Auto-play on select setting and the text sizes) come from `stored`,
     /// so a save at shutdown cannot erase them;
     /// taking `stored` as an argument lets a test prove that without the user's session file.
-    fn session_over(
+    pub(crate) fn session_over(
         &mut self,
         stored: Session,
     ) -> Session {

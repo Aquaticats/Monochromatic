@@ -391,3 +391,8 @@ mod install;
 #[cfg(test)]
 #[path = "controller_music_folder_tests.rs"]
 mod tests;
+
+/// Tests of what an answer costs the controller and that it waits for no thread.
+#[cfg(test)]
+#[path = "controller_answer_cost_tests.rs"]
+mod answer_cost_tests;
