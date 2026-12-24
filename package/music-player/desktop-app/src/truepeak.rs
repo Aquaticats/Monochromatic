@@ -334,7 +334,7 @@ pub(crate) fn resolve_current(path: &Path) -> Result<Decision, TruePeakError> {
 /// every other file is answered from its first bytes,
 /// without waiting for the rest.
 fn inputs_from_held(
-    mut reader: truepeak_core::read_ahead::HeldReader,
+    mut reader: monochromatic_file_read_ahead::HeldReader,
     policy: &truepeak_core::Policy,
 ) -> (truepeak_core::TrackProvenance, Option<Vec<usize>>) {
     // `[0_u8; 4]` is a fixed array of four bytes.

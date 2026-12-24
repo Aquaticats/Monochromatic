@@ -578,7 +578,8 @@ No real slow storage was run.
 ## What plays is read ahead into memory
 
 The file that plays is read from its start in pieces of 128 KiB and kept in memory
-(`truepeak-core`'s `read_ahead`,
+(the crate `monochromatic-file-read-ahead`,
+[`package/file-read-ahead/core-rust`](../../file-read-ahead/core-rust/README.md),
 arranged by `src/read_ahead.rs`).
 The decoder,
 the estimate of the level and a whole measurement of that track read those bytes,

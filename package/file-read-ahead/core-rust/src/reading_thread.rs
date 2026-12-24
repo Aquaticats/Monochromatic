@@ -8,13 +8,28 @@ use super::drive::{
     Stamp,
 };
 /// Import the shared record.
-use super::state::{
+use super::held_pieces::{
     PIECE_BYTES,
     Shared,
     Why,
 };
 /// Import the shared pointer.
 use std::sync::Arc;
+/// Import the description of a thread that is about to start.
+/// What:
+///     `Builder` holds a new thread's name and stack size,
+/// and `spawn` answers an error when the system gives none
+///     (`std::thread::spawn`,
+/// its sibling,
+/// ends the program instead).
+/// Why:
+///     A refused thread has to reach the readers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Closest: new Worker(file, { name }), which can throw
+/// ```
+use std::thread::Builder;
 /// Import a span of time.
 /// What:
 ///     `Duration` is a length of time (its sibling `Instant` is a moment).
@@ -42,13 +57,28 @@ pub(super) fn spawn(
     opener: Opener,
     raise_sign: RaiseSign,
 ) {
+    spawn_from(Builder::new(), shared, opener, raise_sign);
+}
+
+/// Starts the thread the way `builder` says,
+/// so that a test can ask for one the system refuses.
+pub(super) fn spawn_from(
+    builder: Builder,
+    shared: Arc<Shared>,
+    opener: Opener,
+    raise_sign: RaiseSign,
+) {
+    // `Arc::clone(&shared)` copies the pointer, so one stays here for the case that no thread comes.
+    let for_thread = Arc::clone(&shared);
     // `move || ...` is a function that takes its variables with it to the new thread.
-    let spawned = std::thread::Builder::new()
+    let spawned = builder
         .name("read-ahead".to_owned())
-        .spawn(move || return run(&shared, opener, &raise_sign));
+        .spawn(move || return run(&for_thread, opener, &raise_sign));
     // `if let Err(e)` runs only when the system gave no thread.
     if let Err(error) = spawned {
         tracing::error!(%error, "no thread to read a file ahead");
+        // Nobody will ever read the file: say so, or its readers would wait for ever.
+        give_up(&shared, error.kind(), error.to_string());
     }
 }
 
@@ -60,7 +90,10 @@ fn give_up(
     words: String,
 ) {
     let mut held = shared.lock();
-    held.spent = Some(Why { kind, words });
+    held.spent = Some(Why {
+        kind,
+        words,
+    });
     held.failures += 1;
     if let Some(waker) = held.waker.as_ref() {
         waker.unpark();
@@ -76,7 +109,10 @@ fn run(
 ) {
     // `match` on success or failure.
     let opened = match opener() {
-        Ok(mut drive) => drive.stamp().map(|stamp| return (drive, stamp)),
+        Ok(mut drive) => match drive.stamp() {
+            Ok(stamp) => Ok((drive, stamp)),
+            Err(error) => Err(error),
+        },
         Err(error) => Err(error),
     };
     let (drive, stamp) = match opened {
@@ -170,7 +206,11 @@ fn fill(
         }
         // Only a file that was whole has no drive, and a whole file has nothing to read.
         let Some(reading) = open_drive.as_mut() else {
-            give_up(shared, std::io::ErrorKind::Other, "the file is closed".to_owned());
+            give_up(
+                shared,
+                std::io::ErrorKind::Other,
+                "the file is closed".to_owned(),
+            );
             return;
         };
         let outcome = read_piece(reading.as_mut(), stamp, index);
@@ -185,15 +225,27 @@ fn fill(
                 retry = FIRST_RETRY;
             }
             Ok(None) => {
-                tracing::warn!("a file changed on the drive while it was read; no more of it is taken");
+                tracing::warn!(
+                    "a file changed on the drive while it was read; no more of it is taken"
+                );
                 drop(held);
-                give_up(shared, std::io::ErrorKind::Other, "the file changed on the drive".to_owned());
+                give_up(
+                    shared,
+                    std::io::ErrorKind::Other,
+                    "the file changed on the drive".to_owned(),
+                );
                 return;
             }
             Err(error) => {
                 tracing::warn!(%error, piece = index, "a read ahead failed; it is tried again");
                 held.failures += 1;
-                held.failing = Some((index, Why { kind: error.kind(), words: error.to_string() }));
+                held.failing = Some((
+                    index,
+                    Why {
+                        kind: error.kind(),
+                        words: error.to_string(),
+                    },
+                ));
                 pause = Some(retry);
                 retry = LONGEST_RETRY.min(retry * 2);
             }

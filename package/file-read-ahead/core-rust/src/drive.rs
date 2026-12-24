@@ -7,7 +7,7 @@
 ///     `File` is an open file of the operating system;
 /// dropping it closes it.
 /// Why:
-///     It is the drive both apps read from.
+///     An ordinary file is what a program normally holds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -64,7 +64,10 @@ impl Stamp {
                 Err(before) => -before.duration().as_nanos().cast_signed(),
             };
         }
-        return Stamp { size: metadata.len(), modified_nanos };
+        return Stamp {
+            size: metadata.len(),
+            modified_nanos,
+        };
     }
 }
 
@@ -73,7 +76,7 @@ impl Stamp {
 ///     `Send` means the value may move to another thread.
 /// Why:
 ///     The reading thread must not know whether bytes come from a disk,
-///     Android or a test.
+///     a phone's document provider or a test.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -144,7 +147,7 @@ pub type Opener = Box<dyn FnOnce() -> std::io::Result<Box<dyn Drive>> + Send>;
 /// Why:
 ///     While a held file is read,
 ///     other readers of the same drive should step aside.
-///     Who they are is the app's business,
+///     Who they are is the caller's business,
 ///     so it says how to raise the sign for them;
 ///     dropping the value lowers it.
 ///
