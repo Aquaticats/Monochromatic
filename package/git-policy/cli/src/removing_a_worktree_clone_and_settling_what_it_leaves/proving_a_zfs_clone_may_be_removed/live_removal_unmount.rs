@@ -16,6 +16,7 @@
 //! const answer = LiveRemovalUnmount.open(common, clone).requestTheUnmount(intent.mountIntent(), values, guid);
 //! ```
 
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::waiting_for_a_holder_to_leave::TheWaitForAHolderToLeave;
 use super::removal_stop::RemovalStop;
 use super::unmount_request::{
     NothingRunsBeforeTheWait,
@@ -65,6 +66,7 @@ pub struct LiveRemovalUnmount {
     clone: String,
     boot: String,
     deadline: Duration,
+    wait: Option<TheWaitForAHolderToLeave>,
 }
 
 impl LiveRemovalUnmount {
@@ -96,6 +98,7 @@ impl LiveRemovalUnmount {
             clone: String::from(clone),
             boot,
             deadline: PROVISIONAL_MOUNT_REQUEST_DEADLINE,
+            wait: None,
         });
     }
 
@@ -119,6 +122,25 @@ impl LiveRemovalUnmount {
     /// The step's own refusal,
     /// the property write that was refused,
     /// or the wait that ended without an answer.
+    /// What:
+    ///  The same unmount with the wait its removal makes on a holder,
+    ///  and none for a removal that comes back later by itself.
+    /// Why:
+    ///  A person's command waits a short while,
+    ///  and the commit service does not.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const unmount = open(commonDir, clone).withTheWait(wait);
+    /// ```
+    pub fn with_the_wait(
+        mut self,
+        wait: Option<TheWaitForAHolderToLeave>,
+    ) -> LiveRemovalUnmount {
+        self.wait = wait;
+        return self;
+    }
+
     pub fn request_the_unmount_with_the_intent_recorded(
         &self,
         intent: &MountIntent,
@@ -187,6 +209,10 @@ impl LiveRemovalUnmount {
 }
 
 impl RemovalUnmount for LiveRemovalUnmount {
+    fn the_wait_for_a_holder(&self) -> Option<&TheWaitForAHolderToLeave> {
+        return self.wait.as_ref();
+    }
+
     fn request_the_unmount(
         &self,
         intent: &MountIntent,

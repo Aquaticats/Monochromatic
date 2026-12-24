@@ -34,6 +34,8 @@
 
 /// Import the seam that answers the values the intent travels with,
 /// and the two places a release reads this process's identity from.
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_self_cancelling_seam::is_the_handlers_rollback;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_removal_words::RefusalWord;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds;
 /// Import the identity of the clone the handler is asked to take down.
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
@@ -293,6 +295,58 @@ fn the_values_the_unmount_carries(
 }
 
 /// What:
+///  One proved unmount,
+///  asked again while a holder blocks it and the removal's short while lasts.
+///  Each request is filed under a nonce of its own and checked like the first.
+/// Why:
+///  A passing holder must not cancel the removal (issue 7256).
+///  Only the handler's rollback of a busy unmount and its `holder-held` refusal are a holder:
+///  every other step that refused answers the same way again.
+///  Both entries,
+///  the fresh one and the resumed one,
+///  ask through this,
+///  before the stop reaches the cancellation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (;;) try { return await unmountOnce(); }
+/// catch (stop) { if (!isHolder(stop) || !(await wait?.anotherTry(slot, stop.said))) throw stop; }
+/// ```
+fn the_unmount_proof(
+    request: &TheUnmountAndThePlan<'_>,
+    clone_guid: DatasetGuid,
+) -> Result<UnmountProof, RemovalStop> {
+    loop {
+        let answered: Result<UnmountProof, RemovalStop> = AStagedUnmount {
+            common_dir: request.common_dir,
+            clone_guid,
+            staging: request.staging,
+            unmount: request.unmount,
+        }
+        .request_with_named_seams(
+            TheValuesTheUnmountCarries {
+                request,
+            },
+            TheCheckedUnmount {
+                prepared: request.prepared,
+                clone_guid,
+            },
+        );
+        if let Err(RemovalStop::UnmountFailed {
+            step,
+            said,
+        }) = &answered
+            && (is_the_handlers_rollback(step.as_str()) || step == RefusalWord::HolderHeld.word())
+            && let Some(wait) = request.unmount.the_wait_under(request.force)
+            && wait.another_try(request.slot, said.as_str())
+        {
+            continue;
+        }
+        return answered;
+    }
+}
+
+/// What:
 ///  Take the clone down and write the plan that records what this removal destroys:
 ///  make the staging folder,
 ///  ask for the unmount,
@@ -364,21 +418,7 @@ fn the_steps_of_the_unmount(
     // const cloneGuid = prepared.proven.identities.clone.guid;
     // ```
     let clone_guid: DatasetGuid = prepared.proven.identities.clone.guid;
-    let proof: UnmountProof = AStagedUnmount {
-        common_dir: request.common_dir,
-        clone_guid,
-        staging: request.staging,
-        unmount: request.unmount,
-    }
-    .request_with_named_seams(
-        TheValuesTheUnmountCarries {
-            request,
-        },
-        TheCheckedUnmount {
-            prepared,
-            clone_guid,
-        },
-    )?;
+    let proof: UnmountProof = the_unmount_proof(request, clone_guid)?;
     // The design verifies the clone GUID, the underlay identity and the Git registration again after the unmount, so a
     // registration swapped during the request stops the plan rather than the destroy. The proof is the same identity
     // comparison the entry made before the request, so a registration whose inode and birth time changed refuses here.
@@ -480,21 +520,7 @@ fn the_steps_of_a_resumed_plan(
 ) -> Result<(DestructionPlan, PathBuf), RemovalStop> {
     let prepared: &PreparedRemoval = request.prepared;
     let clone_guid: DatasetGuid = prepared.proven.identities.clone.guid;
-    let proof: UnmountProof = AStagedUnmount {
-        common_dir: request.common_dir,
-        clone_guid,
-        staging: request.staging,
-        unmount: request.unmount,
-    }
-    .request_with_named_seams(
-        TheValuesTheUnmountCarries {
-            request,
-        },
-        TheCheckedUnmount {
-            prepared,
-            clone_guid,
-        },
-    )?;
+    let proof: UnmountProof = the_unmount_proof(request, clone_guid)?;
     a_stop_after_the_unmount_for(
         prove_the_adds_registration(request.common_dir, &prepared.recorded),
         request.slot,

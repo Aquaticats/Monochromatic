@@ -7570,6 +7570,26 @@ The three refusals the deferred-destroy decision fixes are unchanged,
 and the deferred-origin check that refused reports itself the same way whether a person's
 removal reaches it or a resuming run does.
 
+A removal a person typed asks a blocked step again before it cancels,
+for a short while:
+`LONGEST_SELF_RELEASED_FOREIGN_LOCK_WAIT`,
+the longest measured time a passing holder of a lock took to let go by itself
+(no measurement of a mount holder exists),
+with tries one `RELEASE_WAIT` apart.
+The blocked steps are the handler's rollback of a busy unmount,
+its `holder-held` refusal,
+a user of the clone or a mount in the command's own namespace seen after the unmount,
+and a holder the scan before a snapshot delete sees.
+The while begins at the first block and is one for the whole removal,
+and one line says then what is waited for.
+Each new unmount request has a nonce of its own.
+Two forces do not wait,
+because the forced act ends the holders and waits for itself,
+and the commit service does not wait,
+because it keeps the worktree and comes back at a later sweep.
+A kill during the wait leaves the clone at its slot with no plan and claims of a process that ended,
+which the next removal takes over.
+
 The removal cancels itself and puts the clone back at its slot when a holder blocks a request
 (`doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md`,
 "A removal that meets a holder cancels itself"):

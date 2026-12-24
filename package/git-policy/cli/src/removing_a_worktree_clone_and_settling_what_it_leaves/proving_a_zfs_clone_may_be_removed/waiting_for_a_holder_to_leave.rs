@@ -1,0 +1,142 @@
+//! What:
+//!  The short while a removal waits for a holder that may be passing,
+//!  and the line that says it is waiting.
+//! Why:
+//!  A removal cancelled itself on a holder that was gone when the same command ran again (issue 7256),
+//!  so a blocked removal asks again by itself before it cancels.
+//!  The while is bounded and begins at the first block,
+//!  once for the whole removal,
+//!  so a holder that leaves and comes back cannot make it longer.
+//!  A removal the commit service carries out does not wait:
+//!  it keeps the worktree and comes back to it at a later sweep,
+//!  and its queue holds other people's work.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! while (blocked() && wait.anotherTry(slot, holders)) askAgain();
+//! ```
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_arm_numbers::RELEASE_WAIT;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LONGEST_SELF_RELEASED_FOREIGN_LOCK_WAIT;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
+use std::cell::Cell;
+use std::time::{
+    Duration,
+    Instant,
+};
+
+/// What:
+///  The pause between two tries:
+///  the time the forced act gives the kernel to release a mount after its last holder left.
+///  `const` with a `match` is settled while the program is built,
+///  and `panic!` there stops the build.
+/// Why:
+///  A release the kernel defers is one of the passing blocks a removal meets,
+///  and this is the package's own wait for it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PAUSE_BETWEEN_TRIES = RELEASE_WAIT ?? throwAtBuildTime();
+/// ```
+const PAUSE_BETWEEN_TRIES: Duration = match RELEASE_WAIT {
+    Some(wait) => wait,
+    None => panic!("the pause between two tries is the forced act's release wait"),
+};
+
+/// The state of one removal's wait.
+pub struct TheWaitForAHolderToLeave {
+    /// How long after the first block a new try may still begin.
+    span: Duration,
+    /// How long one pause between two tries lasts.
+    pause: Duration,
+    /// When the while ends,
+    /// and nothing before the first block.
+    ends: Cell<Option<Instant>>,
+}
+
+impl TheWaitForAHolderToLeave {
+    /// A wait of `span` with tries `pause` apart.
+    pub fn over(
+        span: Duration,
+        pause: Duration,
+    ) -> TheWaitForAHolderToLeave {
+        return TheWaitForAHolderToLeave {
+            span,
+            pause,
+            ends: Cell::new(None),
+        };
+    }
+
+    /// What:
+    ///  The wait of a removal a person typed.
+    ///  The while is the longest measured time a passing holder took to let go by itself on this host
+    ///  (`LONGEST_SELF_RELEASED_FOREIGN_LOCK_WAIT`,
+    ///  measured on holders of a lock and not of a mount,
+    ///  since no measurement of a mount holder exists).
+    /// Why:
+    ///  A number from a measurement,
+    ///  and not one somebody liked.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const wait = TheWaitForAHolderToLeave.forATypedRemoval();
+    /// ```
+    pub fn for_a_typed_removal() -> TheWaitForAHolderToLeave {
+        return TheWaitForAHolderToLeave::over(
+            LONGEST_SELF_RELEASED_FOREIGN_LOCK_WAIT,
+            PAUSE_BETWEEN_TRIES,
+        );
+    }
+
+    /// What:
+    ///  Whether the blocked step may be tried again,
+    ///  after one pause.
+    ///  The first call starts the while and says what is waited for.
+    ///  `Cell` lets a shared reference change the stored end,
+    ///  as any TS field can.
+    /// Why:
+    ///  One end for the whole removal keeps a holder that comes back from making the wait longer.
+    ///  A kill during the pause leaves what a kill between the handler's answer and the cancellation left:
+    ///  no plan,
+    ///  the clone at its slot and claims of a process that ended,
+    ///  which the next removal takes over.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// if (now() >= (ends ??= startAndSay())) return false;
+    /// await sleep(Math.min(pause, ends - now()));
+    /// return true;
+    /// ```
+    pub fn another_try(
+        &self,
+        slot: &str,
+        blocked_by: &str,
+    ) -> bool {
+        let now: Instant = Instant::now();
+        let ends: Instant = match self.ends.get() {
+            Some(ends) => ends,
+            None => {
+                let ends: Instant = now + self.span;
+                self.ends.set(Some(ends));
+                warn(
+                    "worktreeRemovalWaits",
+                    format!(
+                        "the removal of `{slot}` is blocked, and is trying again for up to {} s before it cancels. Blocked by:\n{blocked_by}",
+                        self.span.as_secs()
+                    )
+                    .as_str(),
+                );
+                ends
+            }
+        };
+        if now >= ends {
+            return false;
+        }
+        std::thread::sleep(self.pause.min(ends - now));
+        return true;
+    }
+}
+
+/// Controls stay out of the release executable.
+#[cfg(test)]
+#[path = "waiting_for_a_holder_to_leave_tests.rs"]
+mod tests;

@@ -218,6 +218,9 @@ pub(super) fn remove_the_queued_clone(
         &TheForcedArmThisBuildHas,
         check.as_ref(),
         &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::no_compare_clone_cleanup,
+        // No wait: this service keeps the worktree and comes back to it at a later sweep,
+        // and its queue holds other work.
+        None,
     );
     if answer.code != REMOVED_EXIT_CODE
         || !matches!(target.try_exists(), Ok(false))
