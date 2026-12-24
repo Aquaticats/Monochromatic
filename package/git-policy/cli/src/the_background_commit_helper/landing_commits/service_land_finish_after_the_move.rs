@@ -25,7 +25,10 @@ use crate::the_background_commit_helper::landing_commits::service_land_follow::{
     build_index_with,
 };
 use crate::the_background_commit_helper::landing_commits::index_stat_refreshed_before_the_lock::StatRefreshedBeforeTheLock;
-use crate::the_background_commit_helper::landing_commits::service_land_copy::PrivateCopy;
+use crate::the_background_commit_helper::landing_commits::service_land_copy::{
+    PrivateCopy,
+    put_the_live_times_back,
+};
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::IndexSplit;
 use std::time::Instant;
 use crate::the_background_commit_helper::landing_commits::service_land_follow::index_reset::IndexPaths;
@@ -179,7 +182,7 @@ fn follow_up_with(
     }
     // Every writer of the copy is done, so it takes the live index's times for the last time before it is installed:
     // an index newer than the stat data it holds hides a same-second edit from Git (`PrivateCopy::keep_the_live_times`).
-    crate::the_background_commit_helper::landing_commits::service_land_follow::put_the_live_times_back(&built);
+    put_the_live_times_back(&built);
     split.carry += began.elapsed();
     began = Instant::now();
     let recorded: RecordIndexed<'_> = RecordIndexed {

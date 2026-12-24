@@ -16180,6 +16180,9 @@ on the commit path:
   `"inside_write": true` (a client that does not know the field reads a plain `waiting` notice,
   a service that does not send it leaves a client that does on the older path,
   and the protocol version stays 7),
+  the same line with an empty `text` once that write is over,
+  so a client stops saying it is inside a command that ended
+  (the index update is named as a write of its own),
   and that client,
   at its original `ANSWER_CEILING` deadline plus `SHORT_EXTRA_WAIT` (7 seconds:
   the owner's "7 s (Recommended)",
@@ -16844,8 +16847,20 @@ and `a_claim_of_another_namespace_whose_time_is_ahead_is_refused_and_named_and_n
   which are `lockHoldMs`,
   `queuedBehind`,
   `readsMs`,
-  `reads` and `syncs`,
+  `reads`,
+  `index` and `syncs`,
   and which the client's timing record states under the same name.
+  `index` holds the milliseconds of each part of the index update,
+  in the order they run:
+  `beforeLock` (the stat refresh,
+  which no commit waits for),
+  `cleanup`,
+  `copy`,
+  `reset`,
+  `stat`,
+  `carry`,
+  `install` and `owed`.
+  An answer without it leaves the record's `index` empty.
   A service of an older release sends none and a client of this release states `null`,
   and a client of an older release ignores the field,
   so no new protocol version is needed and neither side has to know the other.
@@ -21997,7 +22012,11 @@ Each commit passes through three phases:
     in parallel with other commits and without the real index lock,
     capture the invocation facts,
     build a private index for the selection,
-    refresh the stat data of that private index when it no longer describes the worktree,
+    refresh the stat data of that private index when it no longer describes the worktree
+    (by the fields Git compares,
+    which do not include the device number:
+    a Git compiled without `USE_STDEV` leaves it as recorded,
+    and a file system can report another one after a reboot),
     run the pre-forward policies over it until they settle,
     and make the commit.
     The wrapper builds it from the command line (message and identity options,
@@ -22031,11 +22050,29 @@ Each commit passes through three phases:
     then creates Git's own `index.lock` exclusively,
     advances the target ref by compare-and-swap from the tip it read,
     builds the new index beside the real one,
-    records the worktree's stat data in it
-    (`git update-index --refresh` with `GIT_INDEX_FILE` set to the copy,
-    asked for only when the copy no longer describes the worktree,
-    and left out for the entries the reset just wrote),
+    puts into it the worktree's stat data it learned before it created the lock,
     and installs it by renaming the lock over `index`.
+    The stat data is learned on a private copy of the live index:
+    the entries whose files moved are found by asking the file system about every tracked file,
+    and `git add --refresh` (or `git update-index --refresh` where more than half are stale) records them,
+    with no lock held,
+    so no commit of the worktree waits for that walk or for the files Git reads.
+    Under the lock the service compares records in memory only.
+    A record goes into an entry only when that entry has the same path,
+    object,
+    mode,
+    flags and stat data as the entry the refresh began from,
+    so an entry another program wrote in between keeps its own record,
+    and the entries the reset wrote are left out.
+    A file changed after the refresh no longer has the recorded stat data,
+    so Git reads it again;
+    a file written in the second the refresh began or later is not recorded,
+    because a later write within that second could leave the same stat data.
+    An entry that became stale after the refresh stays stale,
+    which costs a later commit one read.
+    Where the service cannot write the index in its own process and Git does,
+    Git refreshes the learned paths under the lock.
+    A settlement of a batch an earlier service left open holds the lock already and refreshes there.
     The copy carries the access and modification times the live index had,
     before and after each step that writes it,
     because Git re-reads the stat data of an entry only while that entry is as new as the index file
@@ -28062,6 +28099,14 @@ and when the lock was found held `lock_looks`,
 `journal_ms`,
 `ref_ms`,
 `index_update_ms` (named `sync_ms` in records written before 2026-11-04),
+its parts `index_cleanup_ms`,
+`index_copy_ms`,
+`index_reset_ms`,
+`index_stat_ms`,
+`index_carry_ms`,
+`index_install_ms` and `index_owed_ms`,
+`index_before_lock_ms` (the stat refresh made before the lock was taken,
+which is a phase of the landing and no part of `index_update_ms`),
 `lock_hold_ms` (how long the landing held the index,
 not a phase),
 `queued_behind` (how many requests were still waiting for their answer when the landing finished,

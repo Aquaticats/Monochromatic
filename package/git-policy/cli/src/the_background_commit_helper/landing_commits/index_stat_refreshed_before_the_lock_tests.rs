@@ -85,6 +85,17 @@ fn a_record_is_put_only_where_the_entry_is_still_the_one_the_refresh_began_from(
         "a path the landing wrote keeps what it wrote"
     );
 
+    // Another program refreshes the same entry between the refresh and the lock: same content, a newer record.
+    renew_inode(repo.join("a.txt").as_path());
+    git(repo.as_path(), &["update-index", "--refresh"]);
+    let mut refreshed_by_them: FullIndex = index_of(repo.as_path());
+    let as_they_refreshed_it: FullIndex = refreshed_by_them.clone();
+    learned.apply(&mut refreshed_by_them, &[]);
+    assert_eq!(
+        refreshed_by_them.entries[0].stat, as_they_refreshed_it.entries[0].stat,
+        "the record another program wrote for the same content is the newer one and stays"
+    );
+
     // Another program stages other content for the path between the refresh and the lock.
     std::fs::write(repo.join("a.txt"), "another\n").expect("another");
     age(repo.join("a.txt").as_path());

@@ -52,7 +52,10 @@ use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::obje
 /// The refresh Git makes of an index whose stat data is stale,
 ///  and whether it was made.
 use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::commit_index_stat_refresh::{
+    REFRESH_NAMES_ONE_PATH_IN,
     StatRefresh,
+    refresh_named_stat_data,
+    refresh_stat_data,
     refresh_stat_data_when_stale,
 };
 /// The paths the refresh leaves out of its question.
@@ -66,7 +69,10 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
 use crate::the_background_commit_helper::landing_commits::index_reset_selection::first_at;
 /// The landing's own copy of an index,
 ///  removed when it is dropped.
-use crate::the_background_commit_helper::landing_commits::service_land_copy::PrivateCopy;
+use crate::the_background_commit_helper::landing_commits::service_land_copy::{
+    PrivateCopy,
+    put_the_live_times_back,
+};
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
 
@@ -130,26 +136,53 @@ impl StatRefreshedBeforeTheLock {
         return self.entries.is_empty();
     }
 
-    /// How many entries the refreshed index had.
-    pub(crate) fn total(&self) -> usize {
-        return self.total;
-    }
-
-    /// The paths of the refreshed entries,
-    ///  for a landing that must have Git refresh them again because it cannot write the index itself.
-    pub(crate) fn paths(&self) -> Vec<Vec<u8>> {
-        // What: `Vec::with_capacity` is an empty growable list with room already made.
-        // Why:  one path is pushed per entry.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return this.entries.map((entry) => entry.path);
-        // ```
+    /// What:
+    ///  Has Git record the stat data of the refreshed paths in a copy the landing could not write itself.
+    /// Why:
+    ///  Where the in-process update declines,
+    /// Git writes the index,
+    /// and Git has to be asked again for the entries the refresh before the lock found stale.
+    /// It is asked about those paths alone,
+    /// so no file of the repository is walked under the lock
+    /// (Git refreshes the whole index where more than half of it is stale,
+    ///  as it does elsewhere).
+    ///  The paths the reset just wrote are left out of the question:
+    /// their entries hold the commit's own content.
+    ///  A refresh that fails or is interrupted costs the landing its time and never its result:
+    /// stat data is a cache,
+    /// the copy is installed either way,
+    /// and the step is ended at its class's ceiling
+    /// (`transaction_git_step_rerun_and_end_rules.rs`).
+    ///  The copy is as old as the live index while Git answers,
+    /// because a stat check compares the fields it reads only to the second.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// await refreshed.refreshWithGit(git, repository, written, copy)
+    /// ```
+    pub(crate) fn refresh_with_git(
+        &self,
+        git: &GitContext,
+        repository: &Path,
+        written: &[Vec<u8>],
+        copy: &PrivateCopy,
+    ) {
         let mut paths: Vec<Vec<u8>> = Vec::with_capacity(self.entries.len());
         for entry in &self.entries {
-            paths.push(entry.path.clone());
+            if !written.contains(&entry.path) {
+                paths.push(entry.path.clone());
+            }
         }
-        return paths;
+        put_the_live_times_back(copy);
+        let untouched: Option<(u64, std::time::SystemTime)> = file_stamp(copy.path());
+        let _kept: bool = if paths.len() * REFRESH_NAMES_ONE_PATH_IN <= self.total {
+            refresh_named_stat_data(git, repository, copy.path(), paths.as_slice())
+        } else {
+            refresh_stat_data(git, repository, copy.path())
+        };
+        if file_stamp(copy.path()) != untouched {
+            copy.set_flushed(false);
+        }
     }
 
     /// What:
@@ -326,7 +359,7 @@ fn written_at(file: &Path) -> Option<u32> {
 
 /// The length and writing time of `file`,
 ///  by which a rewrite of it shows.
-pub(crate) fn file_stamp(file: &Path) -> Option<(u64, std::time::SystemTime)> {
+fn file_stamp(file: &Path) -> Option<(u64, std::time::SystemTime)> {
     let metadata: std::fs::Metadata = std::fs::metadata(file).ok()?;
     return Some((metadata.len(), metadata.modified().ok()?));
 }
@@ -378,7 +411,7 @@ pub(crate) fn refresh_before_the_lock(
     let Ok(start) = read_regular_file(copy.path(), INDEX_LIMIT) else {
         return StatRefreshedBeforeTheLock::default();
     };
-    crate::the_background_commit_helper::landing_commits::service_land_follow::put_the_live_times_back(&copy);
+    put_the_live_times_back(&copy);
     let untouched: Option<(u64, std::time::SystemTime)> = file_stamp(copy.path());
     let left: Vec<std::ffi::OsString> = as_names(left_out);
     let _outcome: StatRefresh = refresh_stat_data_when_stale(

@@ -169,9 +169,10 @@ fn note_from_the_board(
     };
     // A key that begins with this marks words about a write the request was told it is inside, which a client keeps and
     //  says later; they have to be taken back once no write runs.
-    let told_inside: bool = last
-        .as_deref()
-        .is_some_and(|said| return said.starts_with(INSIDE_KEY));
+    let told_inside: bool = match last.as_deref() {
+        Some(said) => said.starts_with(INSIDE_KEY),
+        None => false,
+    };
     if let Some((found, words)) = inside {
         let key: String = format!("{INSIDE_KEY}{found}");
         if last.as_deref() == Some(key.as_str()) {
