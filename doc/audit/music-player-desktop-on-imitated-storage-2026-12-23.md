@@ -107,10 +107,13 @@ so the times to the list are compared within this run only.
   The list still waits for the whole walk of the folder.
 - With `full` a process stayed for more than two minutes after a quit in which nothing was cut.
   The bench renames a file on the server while the player reads it;
-  `rclone` never answered a read of that file,
-  and each later open of it waits in the kernel,
+  the bench's own `rclone` server then answers with an empty body,
+  the mount tries again for ever,
+  and each later open of the file waits in the kernel,
   in any program and also after a new start.
+  A server that says "not found" ends the read with an error after about two seconds.
   The player's window was gone at once.
+  [How it comes about](../troubleshooting/rclone-full-cache-a-read-that-is-never-answered-after-a-rename-elsewhere.md).
 - The distant SMB folder could not be tried;
   the bench did not keep the reason.
 
