@@ -1,0 +1,497 @@
+# Android: holding a list of a million tracks
+
+A plan,
+not yet built.
+The project supports libraries of about a million tracks,
+on phones too ([decisions](decisions.md)).
+Today the app runs out of Java heap far below that.
+
+## Recommendation
+
+Hold the list as a few large arrays in Kotlin (a **packed list**),
+make a `Track` only when somebody asks for one,
+do not store what can be derived (the track's address),
+and give the media session a window of the queue.
+Do not set `largeHeap`.
+
+## What the app holds today
+
+The phone gives an app 256 MB of Java heap,
+or 512 MB with `largeHeap`,
+on a 6 GB phone by [Android's own configuration][heap-config] (read from source,
+not from a device).
+
+Bytes a track,
+counted on a computer's JVM with Robolectric at invented libraries,
+by `MillionTrackListProbeTest`:
+
+- The list,
+  its addresses,
+  signatures,
+  scan metadata,
+  derived lists and measured levels:
+  682 at a million,
+  599 at 10,000.
+- The media session's rows,
+  only while the queue holds them:
+  about 813 more,
+  when shuffle is over the whole library.
+- The native search index,
+  outside the Java heap:
+  122 (`search-core/tests/million_track_index_bytes.rs`).
+
+So 256 MB ends at about 390,000 tracks,
+and at about 180,000 with shuffle over all.
+`largeHeap` alone would move those to about 790,000 and 360,000.
+These are computed from the counts,
+not observed,
+and leave out what the rest of the app holds.
+
+### Who uses the list, and how
+
+- **By index,
+  on the main thread**:
+  a row on the screen,
+  the playing track,
+  the queue (`Queue`,
+  whose order and page scope are `List<Int>`,
+  about 20 bytes a number).
+- **By address,
+  on the main thread**:
+  `uris.indexOf` finds a track again,
+  at `PlayerController` and its callers.
+  It reads the whole list:
+  18 to 63 ms at a million in the probe.
+- **All at once,
+  on a worker**:
+  `buildLibrary` and `LibraryIngest` for every scan batch,
+  the sorts in each source,
+  `paginate`,
+  the search index's intake,
+  `PeakSweep` (which builds a second `BuiltLibrary`).
+- **All at once,
+  as new objects**:
+  `PlayerController.libraryTracks()`,
+  asked by `PlaybackService`,
+  `PlayerHost` and `FolderPlaceRestore`.
+- **By address as a map key**:
+  `TrackSignatures`,
+  `TrackCacheMetadata`,
+  `MusicFolderKnownLevels`.
+  No address can stop being a string while these are keyed by it.
+- **By path**:
+  pages,
+  the folder rail,
+  the search index,
+  the music folder's file.
+
+The native library already holds facts compactly
+(`truepeak-core/src/facts_of_a_library/store.rs`:
+a folder once,
+names in one block,
+a `TrackFact` made when asked),
+and the search index holds every path.
+
+## Designs
+
+### A: packed list in Kotlin (recommended)
+
+Folder paths once and file names once as UTF-8 bytes,
+one array for each fact,
+an `IntArray` for the order and one for each page.
+An address follows from the granted tree and the path
+(phone storage),
+from the volume and media ID (the whole-device listing),
+or from a stored document ID (other providers).
+Byte order of UTF-8 is code point order,
+the order the app already sorts by,
+so sorting reads bytes and finding a path is a binary search.
+
+- Heap:
+  92 bytes a track at a million,
+  117 at 10,000 (counted).
+  It leaves out a second time value and a finer length if those cannot be derived,
+  at most 12 bytes.
+- A row:
+  decode and encode on demand.
+  A screen needs only names;
+  an address is needed on a tap.
+- Search over all:
+  unchanged,
+  the native index.
+  Its intake should be fed in batches from the block,
+  so that a million strings never exist at once.
+- Sort,
+  additions,
+  finding a track:
+  faster,
+  see the times.
+- Restart:
+  the listing is read as today and packed.
+  Saving the block to one encrypted file is a later,
+  separate choice.
+- Code:
+  28 files name `List<Track>`;
+  `PackedTracks` can be one (`AbstractList<Track>`),
+  so they keep compiling and change step by step.
+  `PlayerController` has 34 lines using `uris`,
+  and 22 calls of `uris.indexOf` exist in the app.
+- Cons:
+  paths exist twice (Kotlin and the search index),
+  and the heap limit still applies.
+
+### B: the list held by the native library, read by index
+
+The same columns in Rust,
+sharing the search index's paths.
+
+- Heap:
+  order and pages only,
+  about 8 bytes a track.
+  Native memory about 40 bytes a track less than A with its index,
+  because names are held once.
+  Computed,
+  not prototyped.
+- A row:
+  one crossing into Rust.
+  10,000 trivial crossings took 1.2 to 2.9 ms;
+  a crossing that returns a string was not timed.
+- Search:
+  as A.
+  Sort and additions:
+  in Rust,
+  one copy.
+- Restart:
+  as A.
+- Code:
+  the 28 files of A,
+  and every listing source hands its rows across,
+  the list is tied to the index's replacement of a library,
+  and every Kotlin test of the list needs the host library.
+
+### C: only the page and its surroundings in memory
+
+The rest in a private file.
+
+- Heap:
+  close to nothing for the list,
+  but finding a track,
+  merging a batch and the queue's order need offsets in memory or a read for each step.
+- A row:
+  a disk read,
+  on the main thread or behind a placeholder row.
+  That is a change people with 10,000 tracks would see.
+- Search:
+  the native index still holds every path,
+  so memory falls by at most what A holds.
+- Restart:
+  the best,
+  if the file is trusted until the scan answers.
+- It writes paths to disk,
+  which must be encrypted like the app's cache,
+  so one row means decrypting a block.
+- Ruled out by the row cost and by saving less than it seems.
+  Not prototyped.
+
+### Today's list with `largeHeap`
+
+No code change,
+and still short of a million by the counts.
+Ruled out.
+
+Ranking:
+B > A on memory
+(one copy of each path,
+no Java heap limit),
+and they are equal in what a person sees.
+A is recommended because its bytes and times are measured and it meets a million with room,
+while B's lead is computed;
+the owner may prefer B,
+and the steps that replace `uris` and the maps by index lookups serve both.
+A > C
+because every row and every lookup of C waits on a disk.
+C > today with `largeHeap`
+because C reaches a million at all.
+
+## With and without `largeHeap`
+
+For A and B it changes nothing a person can see up to a million.
+It would move A's end from about two and a half million to about five
+(computed at 100 bytes a track,
+without the rest of the app).
+C needs it less still.
+
+## What 10,000 tracks notice
+
+- **A**:
+  nothing.
+  Listing,
+  sorting,
+  adding and finding are as fast or faster,
+  the list takes about 1 MB instead of 6,
+  and a screen of rows costs under 25 µs instead of about 3.
+- **B**:
+  by the same reasoning nothing;
+  not measured.
+- **C**:
+  rows that wait for the disk,
+  or placeholders.
+- **`largeHeap`**:
+  nothing visible.
+- **The window**:
+  nothing on the device's own screens.
+  An app using Media3's controller would see 1,000 entries of a longer queue.
+
+## Times
+
+One run,
+three rounds,
+today and packed taking turns,
+on a computer's JVM (Robolectric,
+serial collector).
+A phone is slower;
+read the ratios.
+The first round of a kind includes the JIT warming up.
+
+At 1,000,000 tracks:
+
+- Build from a listing:
+  today 6.3 to 7.6 s,
+  packed 0.36 to 0.49 s.
+- Full sort:
+  today 1.4 to 3.4 s,
+  packed 0.06 to 0.11 s.
+- Add 4,096 found tracks:
+  today 122 to 229 ms,
+  packed 22 to 28 ms.
+- 1,000 screens of 20 rows:
+  today 1.0 to 3.1 ms,
+  packed 9.9 to 15.8 ms.
+- Find one track again:
+  today 18 to 63 ms,
+  packed 0.013 to 0.023 ms.
+
+At 10,000 tracks:
+
+- Build from a listing:
+  today 24 to 37 ms,
+  packed 2.5 to 3.4 ms.
+- Full sort:
+  today 2.7 to 6.5 ms,
+  packed 0.48 to 12 ms (12 in the first round only).
+- Add 4,096:
+  today 3.6 to 18 ms,
+  packed 2.3 to 4.8 ms.
+- 1,000 screens of 20 rows:
+  today 3.0 to 3.2 ms,
+  packed 16 to 25 ms.
+- Find one track again:
+  today 0.56 to 0.64 ms,
+  packed under 0.05 ms.
+
+The one thing slower is making rows:
+under 25 µs for a screen,
+where a frame lasts 16 ms.
+The probe's packed rows make the address too,
+which drawing a row does not need.
+
+The probe's search timings are not used:
+the host library is a debug build.
+
+The packed prototype is `PackedTracks.kt`,
+beside `MillionTrackListProbeTest.kt`,
+in `android-app/app/src/test/kotlin/dev/monochromatic/musicplayer/millionlist/`.
+It leaves out letter pages,
+addresses other than phone storage,
+and the signature and metadata readers.
+To run it,
+set `MUSIC_PLAYER_MILLION_PROBE` to a results file
+and run the `MillionTrackListProbeTest` unit test.
+
+## largeHeap
+
+[Android's documentation][large-heap]:
+"Most apps don't need this and instead focus on reducing their overall memory usage",
+and it "doesn't guarantee a fixed increase in available memory".
+It applies to every process of the app.
+In the source,
+`ActivityThread` calls `VMRuntime.clearGrowthLimit()` for such an app:
+the heap may grow to the large size,
+and nothing else is given.
+A process that holds more while in the background [is more likely to be ended][cached].
+With a packed list it buys nothing a million tracks need.
+
+## The media session
+
+### What reads the queue today
+
+- **The system notification,
+  lock screen,
+  Bluetooth,
+  car and watch** read the platform session.
+  They get **no queue**:
+  `PlatformSessionCallback` takes the timeline read from the notification controller,
+  and Media3 turns the platform queue on only when that controller has it ([`isQueueEnabled`][legacy-stub]).
+  They get the current track,
+  its title and artist,
+  and the buttons.
+- **An app that connects with Media3's own controller** gets the whole queue.
+- The app has a `MediaSessionService` and no library service,
+  so a car cannot browse it.
+
+### What Media3 and binder allow
+
+- One binder transaction shares [a buffer of 1 MB][binder],
+  so a long list cannot go in one piece.
+- It does not have to:
+  Media3 hands the timeline over in pieces ([`BundleListRetriever`][retriever]),
+  and the platform queue is sent in slices ([`ParceledListSlice`][legacy-stub]).
+- Android's advice for an unbounded queue is [a sliding window][set-queue].
+- So nothing forbids the whole queue;
+  its cost is memory and time.
+  For each queued track the app holds a row,
+  Media3 a window and a map entry,
+  and every other reader a copy.
+
+### What a window changes
+
+Only an app using Media3's controller would see a difference:
+it would see,
+say,
+1,000 entries around the playing track instead of all,
+and could jump only among those.
+Next,
+previous,
+shuffle and repeat are decided inside the app and stay as they are.
+The notification,
+car,
+watch and headset show what they show today.
+The window costs under 1 MB of rows
+where the whole queue of a million costs about 813 MB.
+
+### Question for the owner
+
+> When the queue is very long,
+> may other apps that control this player see only a part of it,
+> up to 1,000 tracks around the one playing,
+> instead of every track?
+> Your notification,
+> lock screen,
+> car,
+> watch and headphones show no list today and would not change.
+
+Recommendation:
+yes.
+A queue of 1,000 or fewer is handed over whole,
+as today.
+
+## Steps
+
+In this order.
+Each is under an hour and leaves the app working.
+Until step 13 the ceiling in `TrackHeapTest` is what shows progress;
+lower it in the step that earns it,
+and show once that it fails without the change.
+
+Every step also runs the probe's 10,000 case:
+no time there may get worse,
+except making rows.
+
+1. **Queue numbers in `IntArray`** (order,
+   page scope):
+   20 bytes a number to 4.
+   Check:
+   `QueueTest` unchanged and passing;
+   a heap count of a shuffle over a million.
+2. **`PackedTracks` in the app's source**,
+   not yet used:
+   columns,
+   addresses of the three kinds.
+   Check:
+   every row equals the `Track` it was built from,
+   with `é`,
+   `%`,
+   `#` and root files;
+   at most 100 bytes a track at 100,000.
+3. **Pages and order as index arrays**,
+   a `PageEntry` made when asked,
+   since a library under one top folder has one page of every track.
+   Check:
+   the same pages as `paginate` on random names,
+   letter pages included.
+4. **Find a track through the list** (binary search or an index by address) in place of every `uris.indexOf`.
+   Check:
+   a list that counts rows made shows that finding makes none.
+5. **Feed the search index in batches** from the list and drop the address list in `SearchService`.
+   Check:
+   search tests;
+   no list of all paths is made.
+6. **The folder walk writes into the builder**.
+   Check:
+   its source tests;
+   ceiling down by the walk's list.
+7. **The media index and the whole-device listing write into the builder**.
+   Check:
+   their source tests.
+8. **Scan batches merge the order** in `LibraryIngest`,
+   appending to one list and never building a second.
+   Check:
+   `LibraryIngestTest`;
+   an added batch of 4,096 into a million makes no row.
+9. **Signatures read from the columns**.
+   Check:
+   `TrackSignatures` tests;
+   ceiling down about 70 bytes.
+10. **Scan metadata derived from the columns**.
+    Check:
+    the fingerprint tests;
+    ceiling down about 150 bytes.
+11. **Known levels in the columns**.
+    Check:
+    `MusicFolderKnownLevels` tests;
+    ceiling down about 70 bytes.
+12. **Callers of `libraryTracks()`,
+    `PlayerHost`'s `pageTracks`,
+    `PeakSweep` and the folder walk's differences read the one list**:
+    walk the sorted runs instead of making sets of all addresses.
+    Check:
+    a list that fails on a full read while these run.
+13. **The whole chain at a million**:
+    listing,
+    install,
+    search intake,
+    shuffle over all,
+    one rescan.
+    Check:
+    a test that holds the peak and the settled heap under ceilings taken from this run.
+14. **Window of the queue**,
+    after the owner answers;
+    it needs only step 1 and can be done as soon as the answer comes.
+    A seek from a controller is a place in the window and must be moved to the place in the queue.
+    Check:
+    a queue of a million gives at most 1,000 rows,
+    and seeking in them plays the right track.
+
+## Open
+
+- **Nothing was counted on a phone.**
+  The counts are a computer's JVM;
+  Android's runtime lays objects out differently.
+  Count on a device after step 13.
+- **The app's own heap** without a library is not in any figure.
+- **A rescan** must change the one list and not build a second one beside it:
+  two at a million are about 200 MB of 256.
+- **Not counted**:
+  the analysis sweep's ledger,
+  the temporary sets of a rescan,
+  names longer than the invented ones (their UTF-8 bytes add one for one).
+- **B's row cost** with a returned string,
+  if B is wanted.
+
+[heap-config]: https://android.googlesource.com/platform/frameworks/native/+/refs/heads/main/build/phone-xhdpi-6144-dalvik-heap.mk
+[large-heap]: https://developer.android.com/guide/topics/manifest/application-element#largeHeap
+[cached]: https://developer.android.com/topic/performance/memory-overview#SwitchingApps
+[binder]: https://developer.android.com/reference/android/os/TransactionTooLargeException
+[set-queue]: https://developer.android.com/reference/android/media/session/MediaSession#setQueue(java.util.List%3Candroid.media.session.MediaSession.QueueItem%3E)
+[retriever]: https://github.com/androidx/media/blob/1.11.1/libraries/common/src/main/java/androidx/media3/common/BundleListRetriever.java
+[legacy-stub]: https://github.com/androidx/media/blob/1.11.1/libraries/session/src/main/java/androidx/media3/session/MediaSessionLegacyStub.java
