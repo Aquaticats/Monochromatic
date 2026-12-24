@@ -171,7 +171,7 @@ fn measure(count: usize) {
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("scratch folder");
     let mut rows: Vec<usize> = (0..count).collect();
-    let every = |rows: &[usize]| -> Vec<PathBuf> { return rows.iter().map(|index| return row(*index).path).collect() };
+    let every = |listed: &[usize]| -> Vec<PathBuf> { return listed.iter().map(|index| return row(*index).path).collect() };
 
     let mut actor = start(&dir, &rows);
     renew(&format!("{count} first renewal"), &mut actor, &dir, every(&rows));
