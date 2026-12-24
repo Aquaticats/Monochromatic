@@ -620,7 +620,7 @@ fn every_menu_row_is_a_named_button_with_its_shortcut_as_description() {
     let last = rows.last().expect("the last row");
     assert_eq!(
         last.accessible_label().unwrap_or_default().as_str(),
-        "Move to trash"
+        music_player::track_menu::label(music_player::track_menu::TrackMenuAction::MoveToTrash)
     );
     assert_eq!(
         last.accessible_description().unwrap_or_default().as_str(),
@@ -1195,6 +1195,29 @@ fn a_confirmation_stays_about_four_seconds() {
     stays_about(3_800, 5_200);
 }
 
+/// The crate's answer is played:
+/// the file moved,
+/// and no way back is known.
+#[test]
+fn a_move_without_a_way_back_says_it_moved_and_offers_no_undo() {
+    let (app, _host) = library_window(443.0, 900.0);
+    let path = std::path::Path::new("/nonexistent-library/Abba/01 Waterloo.mp3");
+    let way_back = crate::ui_files::record_moved(
+        path,
+        monochromatic_trash_and_put_back::Trashed::without_a_way_back(path.to_path_buf()),
+    );
+    crate::ui_menu::show_moved_to_trash(&app, "Abba/01 Waterloo.mp3", path, way_back);
+    let items: Vec<(String, String)> = app
+        .get_feedback_items()
+        .iter()
+        .map(|item| return (item.text.to_string(), item.action_label.to_string()))
+        .collect();
+    let word = music_player::system_trash_name::trash_name(music_player::system_trash_name::THIS_SYSTEM);
+    assert_eq!(items, [(format!("Moved 01 Waterloo.mp3 to the {word}"), String::new())]);
+    let undone = crate::ui_files::restore_from_trash(path).map_err(|error| return error.to_string());
+    assert_eq!(undone, Err(format!("01 Waterloo.mp3 could not be put back from the {word}.")));
+}
+
 #[test]
 fn a_message_with_undo_stays_longer() {
     let (undo_app, _undo_host) = library_window(443.0, 900.0);
@@ -1210,7 +1233,7 @@ fn a_message_with_undo_stays_longer() {
 fn a_plain_notice_does_not_replace_the_undo_pill() {
     let notice_functions: [(&str, fn(&AppWindow, &str)); 2] = [
         ("notice", crate::ui_overlays::show_notice),
-        ("trash notice", crate::ui_overlays::show_trash_notice),
+        ("notice", crate::ui_overlays::show_notice),
     ];
     for (what, show) in notice_functions {
         let (app, _host) = library_window(443.0, 900.0);

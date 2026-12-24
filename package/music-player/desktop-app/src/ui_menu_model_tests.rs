@@ -1,5 +1,10 @@
 //! Tests for the pure track menu model in `ui_menu_model`.
 
+use music_player::system_trash_name::{
+    System,
+    THIS_SYSTEM,
+    move_to_trash_label,
+};
 use super::*;
 
 #[test]
@@ -8,7 +13,7 @@ fn menu_has_the_six_actions_in_order_with_their_icons() {
     let icons: Vec<i32> = items.iter().map(|item| return item.icon).collect();
     assert_eq!(icons, vec![0, 1, 2, 3, 4, 5]);
     assert_eq!(items[0].label, "Play");
-    assert_eq!(items[5].label, "Move to trash");
+    assert_eq!(items[5].label, move_to_trash_label(THIS_SYSTEM));
 }
 
 #[test]
@@ -19,7 +24,7 @@ fn only_move_to_trash_is_destructive() {
         .filter(|item| return item.destructive)
         .map(|item| return item.label.as_str())
         .collect();
-    assert_eq!(destructive, vec!["Move to trash"]);
+    assert_eq!(destructive, vec![move_to_trash_label(THIS_SYSTEM)]);
 }
 
 #[test]
@@ -80,10 +85,17 @@ fn a_long_file_name_is_cut_in_the_middle_and_the_sentence_keeps_its_end() {
     for (message, end) in [
         (copied_text(&name), "end.flac to the clipboard"),
         (shown_in_file_manager_text(&name), "end.flac in your file manager"),
-        (moved_to_trash_text(&name), "end.flac to the trash"),
+        (moved_to_trash_text_on(System::Linux, &name), "end.flac to the trash"),
     ] {
         assert!(message.ends_with(end), "got {message:?}");
         assert!(message.contains("start") && message.contains('\u{2026}'), "got {message:?}");
         assert!(!message.contains(&name), "got {message:?}");
     }
+}
+
+#[test]
+fn the_message_after_a_move_uses_each_systems_word() {
+    assert_eq!(moved_to_trash_text_on(System::Linux, "a.flac"), "Moved a.flac to the trash");
+    assert_eq!(moved_to_trash_text_on(System::Mac, "a.flac"), "Moved a.flac to the Trash");
+    assert_eq!(moved_to_trash_text_on(System::Windows, "a.flac"), "Moved a.flac to the Recycle Bin");
 }

@@ -34,7 +34,9 @@ The player adds one hidden folder,
 `.monochromatic-music-player`,
 at the top of your music folder.
 It changes a music file only when you tell it to,
-for example when you move one to the trash.
+for example when you move one to the trash
+(the Trash on macOS,
+the Recycle Bin on Windows).
 
 ## How to let the player write
 

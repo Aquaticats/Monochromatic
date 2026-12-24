@@ -226,23 +226,10 @@ pub(crate) fn show_undo(
 }
 
 /// What:
-/// `show_trash_notice` shows a trash move message that has no Undo action.
-/// Why:
-/// a platform that cannot restore from the trash still reports the move,
-/// without offering Undo.
-pub(crate) fn show_trash_notice(
-    window: &AppWindow,
-    text: &str,
-) {
-    add_message(FeedbackKind::Notice, text, Hold::Brief, None, None);
-    project(window);
-}
-
-/// What:
 /// `show_notice` shows a plain message with no action.
 /// Why:
 /// a keyboard action such as Copy filename reports its result as a message;
-/// this is the same message kind as the trash notice,
+/// this is a plain brief message,
 /// named for what it is used for.
 pub(crate) fn show_notice(
     window: &AppWindow,
