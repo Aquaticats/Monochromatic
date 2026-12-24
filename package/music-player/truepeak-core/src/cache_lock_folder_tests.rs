@@ -156,7 +156,8 @@ fn changes_without_a_mark_renew_the_folder() {
     renew(&mut cache, &view, &[]).expect("first renewal");
     for step in 0..FILES / 2 {
         change(&mut view, step);
-        renew(&mut cache, &view, &[]).expect("renewal");
+        let written = renew(&mut cache, &view, &[]).expect("renewal");
+        assert!(written > 0, "change {step} was not renewed");
     }
     assert!(opens(&scratch.0, &view), "half the files changed one by one");
 }
