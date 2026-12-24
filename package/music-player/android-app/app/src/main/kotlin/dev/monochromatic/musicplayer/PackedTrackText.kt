@@ -1,8 +1,8 @@
 // Text of a packed track list: many short byte strings in a few large blocks, and the encoding that keeps any
 // Kotlin string whole. Not used by the app yet (step 2 of
 // package/music-player/design/plan-a-million-tracks-on-android.md).
-// In the order files use each other: PackedTrackText, PackedTrackRows, PackedTrackOrder, PackedTracks,
-// PackedTracksBuilder.
+// In the order files use each other: PackedTrackText, PackedTrackAddressMatch, PackedTrackRows,
+// PackedTrackOrder, PackedTracks, PackedTracksBuilder.
 
 // What:     `package` names the folder of names these declarations belong to.
 // Why:      the app's other files of this package see them without an import.
@@ -149,10 +149,52 @@ internal class PackedTextWriter {
 
     /** Writes one entry and returns its handle. */
     fun add(entry: ByteArray): Int {
+        /** Where the entry's bytes go. */
+        val handle: Int = reserve(entry.size)
+        // What:     `copyInto(target, at)` writes this array into another, like `target.set(entry, at)`.
+        // Why:      the entry's bytes follow its length.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // block.set(entry, start);
+        // ```
+        entry.copyInto(blocks.last(), reservedAt)
+        return handle
+    }
+
+    /**
+     * Writes `text` from `from` up to `to` as one entry, the bytes [packText] would make of that part, and returns
+     * its handle. No part of the string is copied out first: a listing writes a name for each of its rows.
+     */
+    fun addText(text: String, from: Int, to: Int): Int {
+        /** Room the longest outcome needs. */
+        val most: Int = (to - from) * MOST_BYTES_PER_CHAR
+        if (written.size < most) {
+            written = ByteArray(most)
+        }
+        /** Bytes of the entry. */
+        val size: Int = packInto(text, from, to, written, 0)
+        /** Where they go. */
+        val handle: Int = reserve(size)
+        written.copyInto(blocks.last(), reservedAt, 0, size)
+        return handle
+    }
+
+    /** Room [addText] encodes into before it knows the length, kept from one entry to the next. */
+    private var written: ByteArray = ByteArray(0)
+
+    /** Where in the last block the bytes of the entry reserved last begin. */
+    private var reservedAt: Int = 0
+
+    /**
+     * Takes room for an entry of `size` bytes, writes its length, and returns its handle; [reservedAt] then says
+     * where its bytes go.
+     */
+    private fun reserve(size: Int): Int {
         /** Bytes the length needs. */
-        val header: Int = if (entry.size < LONG_ENTRY) SHORT_HEADER else LONG_HEADER
+        val header: Int = if (size < LONG_ENTRY) SHORT_HEADER else LONG_HEADER
         /** Bytes the entry takes with its length. */
-        val needed: Int = header + entry.size
+        val needed: Int = header + size
         // What:     `isEmpty()` and `last()` ask the list; `||` is as in TS.
         // Why:      an entry lies in one block. One longer than a block gets a block of its own, at place 0.
         //
@@ -169,20 +211,13 @@ internal class PackedTextWriter {
         /** Handle: the block's number above the place in it. */
         val handle: Int = ((blocks.size - 1) shl OFFSET_BITS) or used
         if (header == SHORT_HEADER) {
-            putShort(block, used, entry.size)
+            putShort(block, used, size)
         } else {
             putShort(block, used, LONG_ENTRY)
-            putShort(block, used + SHORT_HEADER, entry.size ushr (BYTE_BITS + BYTE_BITS))
-            putShort(block, used + SHORT_HEADER * 2, entry.size)
+            putShort(block, used + SHORT_HEADER, size ushr (BYTE_BITS + BYTE_BITS))
+            putShort(block, used + SHORT_HEADER * 2, size)
         }
-        // What:     `copyInto(target, at)` writes this array into another, like `target.set(entry, at)`.
-        // Why:      the entry's bytes follow its length.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // block.set(entry, used + header);
-        // ```
-        entry.copyInto(block, used + header)
+        reservedAt = used + header
         used += needed
         return handle
     }
@@ -250,10 +285,35 @@ internal fun packText(text: String): ByteArray {
     /** Room for the longest outcome. */
     val out = ByteArray(text.length * MOST_BYTES_PER_CHAR)
     /** Bytes written. */
-    var size = 0
+    val size: Int = packInto(text, 0, text.length, out, 0)
+    // What:     `copyOf(size)` is a copy cut to `size`.
+    // Why:      drop the unused room.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return out.slice(0, size);
+    // ```
+    return out.copyOf(size)
+}
+
+/**
+ * Writes the bytes of the part of `text` from `from` up to `to` into `out`, beginning at `start`. The part must not
+ * cut a surrogate pair in two; a path cut at a slash never does. Answers where the next byte goes.
+ */
+private fun packInto(text: String, from: Int, to: Int, out: ByteArray, start: Int): Int {
+    /** Next byte to write. */
+    var size: Int = start
     /** Next `Char` to read. */
-    var at = 0
-    while (at < text.length) {
+    var at: Int = from
+    while (at < to) {
+        /** The unit at [at]. */
+        val unit: Int = text[at].code
+        // Most characters of a path are one byte, and need no look at what follows them.
+        if (unit < TWO_BYTES_FROM) {
+            out[size++] = unit.toByte()
+            at += 1
+            continue
+        }
         // What:     `codePointAt` reads a whole character: a surrogate pair as one number, a lone half as itself.
         // Why:      a pair must become the four bytes of its character.
         //
@@ -264,9 +324,7 @@ internal fun packText(text: String): ByteArray {
         /** The whole character at [at]. */
         val point: Int = text.codePointAt(at)
         at += Character.charCount(point)
-        if (point < TWO_BYTES_FROM) {
-            out[size++] = point.toByte()
-        } else if (point < THREE_BYTES_FROM) {
+        if (point < THREE_BYTES_FROM) {
             out[size++] = (LEAD_TWO or (point shr SIXBITS)).toByte()
             out[size++] = (FOLLOWING or (point and SIX_MASK)).toByte()
         } else if (point < FOUR_BYTES_FROM) {
@@ -280,14 +338,7 @@ internal fun packText(text: String): ByteArray {
             out[size++] = (FOLLOWING or (point and SIX_MASK)).toByte()
         }
     }
-    // What:     `copyOf(size)` is a copy cut to `size`.
-    // Why:      drop the unused room.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return out.slice(0, size);
-    // ```
-    return out.copyOf(size)
+    return size
 }
 
 /** The string [packText] made the bytes between [from] and [to] of. */
@@ -302,16 +353,36 @@ internal fun unpackText(bytes: ByteArray, from: Int, to: Int): String {
     /** The units of the string being read back. */
     val out = CharArray(to - from)
     /** Units written. */
-    var size = 0
+    val size: Int = unpackInto(bytes, from, to, out, 0)
+    // What:     `String(chars, start, length)` builds a string from part of the block.
+    // Why:      the result.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return out.join("");
+    // ```
+    return String(out, 0, size)
+}
+
+/**
+ * Reads the bytes between `from` and `to` back into `out`, beginning at `start`, and returns where the next unit
+ * goes. A path is two pieces and is made into one string from one block of units.
+ */
+internal fun unpackInto(bytes: ByteArray, from: Int, to: Int, out: CharArray, start: Int): Int {
+    /** Next unit to write. */
+    var size: Int = start
     /** Next byte to read. */
     var at: Int = from
     while (at < to) {
         /** First byte of the character, 0 to 255. */
         val lead: Int = bytes[at].toInt() and BYTE_MASK
+        if (lead < TWO_BYTES_FROM) {
+            out[size++] = lead.toChar()
+            at += 1
+            continue
+        }
         /** Bytes of the character. */
-        val count: Int = if (lead < TWO_BYTES_FROM) {
-            1
-        } else if (lead < LEAD_THREE) {
+        val count: Int = if (lead < LEAD_THREE) {
             2
         } else if (lead < LEAD_FOUR) {
             MOST_BYTES_PER_CHAR
@@ -319,7 +390,7 @@ internal fun unpackText(bytes: ByteArray, from: Int, to: Int): String {
             MOST_BYTES_PER_CHAR + 1
         }
         /** The code point, begun with the first byte's own bits. */
-        var point: Int = if (count == 1) lead else lead and (SIX_MASK shr (count - 1))
+        var point: Int = lead and (SIX_MASK shr (count - 1))
         for (next in at + 1 until at + count) {
             point = (point shl SIXBITS) or (bytes[next].toInt() and SIX_MASK)
         }
@@ -334,12 +405,5 @@ internal fun unpackText(bytes: ByteArray, from: Int, to: Int): String {
         // ```
         size += Character.toChars(point, out, size)
     }
-    // What:     `String(chars, start, length)` builds a string from part of the block.
-    // Why:      the result.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return out.join("");
-    // ```
-    return String(out, 0, size)
+    return size
 }

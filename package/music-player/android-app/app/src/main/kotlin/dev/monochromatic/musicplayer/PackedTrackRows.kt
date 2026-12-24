@@ -260,20 +260,126 @@ internal class PackedRows(
         span.nameLength = leafLength(block, row, name)
     }
 
+    /** The number of the folder of [place]. */
+    fun folderNumber(place: Int): Int = block(place).folder[place % ROWS_PER_BLOCK]
+
+    /** How many folders the rows have; their numbers count from 0. */
+    fun folderCount(): Int = folders.size
+
+    /** Orders two folders' paths, as bytes read as 0 to 255: negative, zero or positive. */
+    fun compareFolders(left: Int, right: Int): Int {
+        /** One folder's text. */
+        val first: Int = folders[left]
+        /** The other's. */
+        val second: Int = folders[right]
+        return compareStretches(
+            text.block(first), text.start(first), text.length(first),
+            text.block(second), text.start(second), text.length(second),
+        )
+    }
+
+    /** Orders the last parts of the paths of two places. */
+    fun compareNames(left: Int, right: Int): Int {
+        /** One name's text. */
+        val first: Int = block(left).name[left % ROWS_PER_BLOCK]
+        /** The other's. */
+        val second: Int = block(right).name[right % ROWS_PER_BLOCK]
+        return compareStretches(
+            text.block(first), text.start(first), leafLength(block(left), left % ROWS_PER_BLOCK, first),
+            text.block(second), text.start(second), leafLength(block(right), right % ROWS_PER_BLOCK, second),
+        )
+    }
+
+    /** Whether the path of the folder [inner] begins with the whole path of the folder [outer]. */
+    fun folderHolds(outer: Int, inner: Int): Boolean {
+        /** The outer folder's text. */
+        val first: Int = folders[outer]
+        /** The inner one's. */
+        val second: Int = folders[inner]
+        /** Bytes of the outer path. */
+        val length: Int = text.length(first)
+        if (text.length(second) < length) {
+            return false
+        }
+        return compareStretches(
+            text.block(first), text.start(first), length,
+            text.block(second), text.start(second), length,
+        ) == 0
+    }
+
+    /**
+     * Orders the file at [place], standing in the folder [outer], against everything under the folder [inner] below
+     * [outer]. A file name holds no slash and what is left of [inner] ends in one, so the two differ, or the name
+     * ends first, before anything below [inner] is looked at.
+     */
+    fun compareNameWithSubfolder(place: Int, outer: Int, inner: Int): Int {
+        /** The name's text. */
+        val name: Int = block(place).name[place % ROWS_PER_BLOCK]
+        /** The inner folder's text. */
+        val folder: Int = folders[inner]
+        /** Bytes of the inner path that are the outer one. */
+        val skipped: Int = text.length(folders[outer])
+        return compareStretches(
+            text.block(name), text.start(name), leafLength(block(place), place % ROWS_PER_BLOCK, name),
+            text.block(folder), text.start(folder) + skipped, text.length(folder) - skipped,
+        )
+    }
+
+    /** Orders two stretches of bytes read as 0 to 255; of two that agree the shorter comes first. */
+    private fun compareStretches(
+        first: ByteArray, firstStart: Int, firstLength: Int,
+        second: ByteArray, secondStart: Int, secondLength: Int,
+    ): Int {
+        /** Bytes both have. */
+        val shared: Int = minOf(firstLength, secondLength)
+        for (at in 0 until shared) {
+            if (first[firstStart + at] != second[secondStart + at]) {
+                return (first[firstStart + at].toInt() and UNSIGNED) - (second[secondStart + at].toInt() and UNSIGNED)
+            }
+        }
+        return firstLength - secondLength
+    }
+
     /** The display path of [place]: its folder, which ends in a slash unless empty, then its last part. */
     fun path(place: Int): String {
-        /** The row's two pieces. */
-        val span = PackedPathSpan()
-        fill(span, place)
-        // What:     `+` on two strings joins them.
-        // Why:      folder and name were cut apart at a slash, between two whole characters.
+        /** The block holding the row. */
+        val block: PackedRowBlock = block(place)
+        /** The row's element in the block's arrays. */
+        val row: Int = place % ROWS_PER_BLOCK
+        /** The folder's text. */
+        val folder: Int = folders[block.folder[row]]
+        /** The name's text. */
+        val name: Int = block.name[row]
+        /** Bytes of the folder. */
+        val folderLength: Int = text.length(folder)
+        /** Bytes of the path's last part. */
+        val leaf: Int = leafLength(block, row, name)
+        // What:     `CharArray` is a block of 16-bit units; a string is made from it at the end.
+        // Why:      both pieces are read into one block, so one string is made and not three. No more units than
+        //           bytes can come out.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return folder + name;
+        // const out: string[] = [];
         // ```
-        return unpackText(span.folderBlock, span.folderStart, span.folderStart + span.folderLength) +
-            unpackText(span.nameBlock, span.nameStart, span.nameStart + span.nameLength)
+        /** The units of the path. */
+        val out = CharArray(folderLength + leaf)
+        /** Where the folder's bytes begin in their block. */
+        val folderStart: Int = text.start(folder)
+        /** Units the folder gave. */
+        val folderUnits: Int = unpackInto(text.block(folder), folderStart, folderStart + folderLength, out, 0)
+        /** Where the name's bytes begin in their block. */
+        val nameStart: Int = text.start(name)
+        /** Units of the whole path. */
+        val units: Int = unpackInto(text.block(name), nameStart, nameStart + leaf, out, folderUnits)
+        // What:     `String(chars, start, length)` builds a string from part of the block.
+        // Why:      the result. Folder and name were cut apart at a slash, between two whole characters.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return out.join("");
+        // ```
+        return String(out, 0, units)
     }
 
     /** The file's own name, which differs from the path's last part when that had to be changed for display. */

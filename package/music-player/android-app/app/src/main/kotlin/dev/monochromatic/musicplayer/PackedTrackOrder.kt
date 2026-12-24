@@ -10,6 +10,187 @@
 package dev.monochromatic.musicplayer
 
 /**
+ * What:     `fun interface` is an interface with one method, which a lambda `{ a, b -> ... }` can stand for. Unlike a
+ *           `(Int, Int) -> Int` function, its method takes plain numbers, with no object made for each.
+ * Why:      one merge sort orders folders by their paths and the rows of a folder by their names.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * type PlaceOrder = (left: number, right: number) => number;
+ * ```
+ */
+private fun interface NumberOrder {
+    fun compare(left: Int, right: Int): Int
+}
+
+/**
+ * Sorts the numbers of `values` from `from` up to `to` by `order`, equal ones staying as they stand. `room` is as
+ * long as `values` and is written over. A merge sort without recursion, so the stack stays flat at any length; runs
+ * already in order are copied without comparing further.
+ */
+private fun sortStretch(values: IntArray, from: Int, to: Int, room: IntArray, order: NumberOrder) {
+    /** The array being read. */
+    var source: IntArray = values
+    /** The array a round writes into. */
+    var target: IntArray = room
+    /** Length of the runs being merged in this round. */
+    var width = 1
+    while (width < to - from) {
+        /** Start of the next pair of runs. */
+        var start: Int = from
+        while (start < to) {
+            /** End of the first run. */
+            val middle: Int = minOf(start + width, to)
+            /** End of the second. */
+            val end: Int = minOf(middle + width, to)
+            if (middle == end || order.compare(source[middle - 1], source[middle]) <= 0) {
+                source.copyInto(target, start, start, end)
+                start = end
+                continue
+            }
+            /** Next of the first run. */
+            var first: Int = start
+            /** Next of the second. */
+            var second: Int = middle
+            for (out in start until end) {
+                /** Whether the first run gives the next number: it does on equality, which keeps the sort stable. */
+                val takeFirst: Boolean = first < middle &&
+                    (second >= end || order.compare(source[first], source[second]) <= 0)
+                target[out] = if (takeFirst) source[first++] else source[second++]
+            }
+            start = end
+        }
+        /** The array just read. */
+        val read: IntArray = source
+        source = target
+        target = read
+        width *= 2
+    }
+    if (source !== values) {
+        source.copyInto(values, from, from, to)
+    }
+}
+
+/** Whether the rows at `places` already stand in path order, as a folder walk mostly hands them over. */
+private fun alreadyInPathOrder(rows: PackedRows, places: IntArray): Boolean {
+    /** The path before. */
+    var before = PackedPathSpan()
+    /** The path looked at. */
+    var here = PackedPathSpan()
+    for (at in places.indices) {
+        rows.fill(here, places[at])
+        if (at > 0 && before.compareTo(here) > 0) {
+            return false
+        }
+        /** The span to fill next. */
+        val spare: PackedPathSpan = before
+        before = here
+        here = spare
+    }
+    return true
+}
+
+/**
+ * What:     the places of `places` in path order, equal paths as they were added.
+ * Why:      comparing whole paths reads folder and name of two rows at every step, and a library out of order takes
+ *           about twenty steps a row. Here each folder is compared once with the others, a row is compared only with
+ *           the rows of its own folder, and the folders are then walked in order. A folder's files and its subfolders
+ *           stand between one another (`a/b.mp3`, `a/b/c.mp3`, `a/c.mp3`), so the walk keeps the folders it is inside.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * function inPathOrder(rows: PackedRows, places: Int32Array): Int32Array
+ * ```
+ */
+private fun inPathOrder(rows: PackedRows, places: IntArray): IntArray {
+    if (alreadyInPathOrder(rows, places)) {
+        return places
+    }
+    // What:     `IntArray(n)` is `new Int32Array(n)`, all zeros.
+    // Why:      how many of the places each folder has, by folder number.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const count = new Int32Array(folderCount);
+    // ```
+    /** How many places each folder has, by number. */
+    val count = IntArray(rows.folderCount())
+    /** How many folders have any. */
+    var present = 0
+    for (place in places) {
+        if (count[rows.folderNumber(place)]++ == 0) {
+            present += 1
+        }
+    }
+    /** The numbers of those folders, then sorted by their paths. */
+    val folders = IntArray(present)
+    /** Next free element of [folders]. */
+    var folder = 0
+    for (number in count.indices) {
+        if (count[number] > 0) {
+            folders[folder++] = number
+        }
+    }
+    /** Room the sorts write into. */
+    val room = IntArray(maxOf(places.size, present))
+    sortStretch(folders, 0, present, room) { left, right -> rows.compareFolders(left, right) }
+    /** Where each folder's places begin among all, by folder number. */
+    val begin = IntArray(count.size)
+    /** Where each folder's places end. */
+    val end = IntArray(count.size)
+    /** Places counted out so far. */
+    var total = 0
+    for (number in folders) {
+        begin[number] = total
+        end[number] = total
+        total += count[number]
+    }
+    /** The places, gathered folder by folder in the order of the folders, each folder's as they were added. */
+    val gathered = IntArray(places.size)
+    for (place in places) {
+        gathered[end[rows.folderNumber(place)]++] = place
+    }
+    for (number in folders) {
+        sortStretch(gathered, begin[number], end[number], room) { left, right -> rows.compareNames(left, right) }
+    }
+    /** The outcome. */
+    val out = IntArray(places.size)
+    /** How many of it are written. */
+    var written = 0
+    /** The folders the walk is inside, outermost first. */
+    val inside = IntArray(present)
+    /** How many of them there are. */
+    var depth = 0
+    for (number in folders) {
+        // Folders left behind give what they still have.
+        while (depth > 0 && !rows.folderHolds(inside[depth - 1], number)) {
+            /** The folder left. */
+            val left: Int = inside[--depth]
+            gathered.copyInto(out, written, begin[left], end[left])
+            written += end[left] - begin[left]
+        }
+        if (depth > 0) {
+            /** The folder this one is in. */
+            val outer: Int = inside[depth - 1]
+            // Its files that sort before everything under this one go first; [begin] moves past them.
+            while (begin[outer] < end[outer] &&
+                rows.compareNameWithSubfolder(gathered[begin[outer]], outer, number) < 0
+            ) {
+                out[written++] = gathered[begin[outer]++]
+            }
+        }
+        inside[depth++] = number
+    }
+    while (depth > 0) {
+        /** The folder left. */
+        val left: Int = inside[--depth]
+        gathered.copyInto(out, written, begin[left], end[left])
+        written += end[left] - begin[left]
+    }
+    return out
+}
+
+/**
  * What:     returns a new order holding the rows of `sorted` (already in order) and the places `sorted.size` to
  *           `count - 1`. `IntArray` is `Int32Array`.
  * Why:      Kotlin sorts an `IntArray` only by its numbers, and sorting boxed numbers with a comparator would make an
@@ -31,73 +212,15 @@ internal fun orderWith(rows: PackedRows, sorted: IntArray, count: Int): IntArray
     // ```
     /** Places not yet in the order, in the order added. */
     val added = IntArray(count - sorted.size) { sorted.size + it }
-    /** The two paths being compared, refilled each time. */
-    val left = PackedPathSpan()
-    /** The path from the second run. */
-    val right = PackedPathSpan()
-    /** Room a merge writes into. */
-    var target = IntArray(added.size)
-    /** The array being read. */
-    var source: IntArray = added
-    // What:     a merge sort without recursion: runs of length 1, then 2, 4 and so on are merged pairwise.
-    //           `while` repeats as in TS.
-    // Why:      stable, and the stack stays flat at any length.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (let width = 1; width < added.length; width *= 2) { /* merge neighbours *\/ }
-    // ```
-    /** Length of the runs being merged in this round. */
-    var width = 1
-    while (width < source.size) {
-        /** Start of the next pair of runs. */
-        var from = 0
-        while (from < source.size) {
-            /** End of the first run. */
-            val middle: Int = minOf(from + width, source.size)
-            /** End of the second. */
-            val end: Int = minOf(middle + width, source.size)
-            /** Next of the first run. */
-            var first: Int = from
-            /** Next of the second. */
-            var second: Int = middle
-            // Two runs already in order are copied without comparing further, so a listing that arrives nearly
-            // in path order costs little more than one pass.
-            if (middle < end) {
-                rows.fill(left, source[middle - 1])
-                rows.fill(right, source[middle])
-                if (left.compareTo(right) <= 0) {
-                    source.copyInto(target, from, from, end)
-                    from = end
-                    continue
-                }
-            }
-            for (out in from until end) {
-                /** Whether the first run gives the next place: it does on equality, which keeps the sort stable. */
-                var takeFirst: Boolean = first < middle
-                if (takeFirst && second < end) {
-                    rows.fill(left, source[first])
-                    rows.fill(right, source[second])
-                    takeFirst = left.compareTo(right) <= 0
-                }
-                if (takeFirst) {
-                    target[out] = source[first++]
-                } else {
-                    target[out] = source[second++]
-                }
-            }
-            from = end
-        }
-        // The merged array is read in the next round, and the read one is written over.
-        /** The array just read. */
-        val read: IntArray = source
-        source = target
-        target = read
-        width *= 2
-    }
+    /** The new places, in path order. */
+    val source: IntArray = inPathOrder(rows, added)
     if (sorted.isEmpty()) {
         return source
     }
+    /** The two paths being compared, refilled each time. */
+    val left = PackedPathSpan()
+    /** The path of the row being put in. */
+    val right = PackedPathSpan()
     /** The old order with the new places put in. */
     val merged = IntArray(count)
     /** How many of the old order have been copied. */
