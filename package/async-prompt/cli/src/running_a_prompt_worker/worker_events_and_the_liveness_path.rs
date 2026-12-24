@@ -9,7 +9,6 @@
 //! ```ts
 //! type WorkerEvent =
 //!   | { kind: 'segment'; segmentName: string; text: string | undefined }
-//!   | { kind: 'result-acknowledged' }
 //!   | { kind: 'pipe-closed' };
 //! class LivenessPathToRemove { path: string | undefined; removeNow(): void }
 //! ```
@@ -114,7 +113,6 @@ impl Drop for LivenessPathToRemove {
 /// ```ts
 /// type WorkerEvent =
 ///   | { kind: 'segment'; segmentName: string; text: string | undefined }
-///   | { kind: 'result-acknowledged' }
 ///   | { kind: 'pipe-closed' };
 /// ```
 pub(super) enum WorkerEvent {
@@ -128,9 +126,6 @@ pub(super) enum WorkerEvent {
         /// or `None` when the segment failed to run and its old value stays.
         text: Option<String>,
     },
-    /// The shell finished drawing one result it was notified of.
-    #[cfg(unix)]
-    ResultAcknowledged,
     /// The shell's end of the liveness pipe closed,
     /// or its standard input on Windows reached end of file.
     PipeClosed,

@@ -11,6 +11,9 @@
 //! `start` reopens it read-only,
 //! closes every other inherited descriptor on the worker's exec,
 //! and passes that descriptor number to the worker.
+//! Fish cannot keep a pipe open between prompts and names one by path with `--liveness-path` instead;
+//! it also gets the worker's process number on a second line,
+//! because writing to that pipe would hang fish once nothing reads it any more.
 //! That choice keeps the worker's standard input,
 //! output and error on `/dev/null`,
 //! as the design requires,
@@ -271,7 +274,8 @@ use crate::running_a_prompt_worker::painting_the_reserved_rows::PaintingSettings
 use crate::running_a_prompt_worker::a_worker_that_runs_a_prompts_slow_segments::run_the_worker;
 
 /// What:
-/// Starts one prompt's worker and prints the results folder path it will write into.
+/// Starts one prompt's worker and prints the results folder path it will write into,
+/// followed for fish by the worker's process number on a line of its own.
 /// `liveness_fd` is the optional descriptor number the shell passed for the pipe's reading end.
 /// `liveness_path` is the optional named-pipe path fish passes instead,
 /// which fish writes to and the worker removes.
@@ -414,7 +418,7 @@ pub fn start_the_worker(
         shell_pid,
         painting.as_ref(),
     ) {
-        Ok(()) => {
+        Ok(worker_process_number) => {
             // What:
             // `std::io::stdout()` borrows this process's standard output, and `writeln!` writes the folder path line.
             // `.map_err(|error| ...)` turns a write failure into this function's message, and `?` returns it.
@@ -430,6 +434,22 @@ pub fn start_the_worker(
             writeln!(stdout, "{}", results_folder_path.display()).map_err(|error| {
                 return format!("cannot print the results folder path: {error}");
             })?;
+            // What:
+            // `if liveness_path.is_some()` runs for fish alone, the one shell that names its pipe by path;
+            // `writeln!` prints the number on a second line, and `?` returns a write failure.
+            // Why:
+            // Fish asks whether this process still runs before it writes to the pipe.
+            // The other hooks read all of the output as the folder path, so they must not get a second line.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (livenessPath !== undefined) process.stdout.write(`${workerProcessNumber}\n`);
+            // ```
+            if liveness_path.is_some() {
+                writeln!(stdout, "{worker_process_number}").map_err(|error| {
+                    return format!("cannot print the worker's process number: {error}");
+                })?;
+            }
             // What:
             // `stdout.flush()` pushes buffered bytes out before `main` calls `process::exit`, which does not wait for a buffer.
             // `.map_err(...)` and `?` return a flush failure to the caller.
@@ -575,7 +595,7 @@ pub fn start_the_worker(
 }
 
 /// What:
-/// Starts the detached worker for one prompt and returns once the child has started.
+/// Starts the detached worker for one prompt and returns its process number once the child has started.
 /// `liveness_fd` is the optional descriptor number the shell passed for the liveness pipe's reading end.
 /// `liveness_path` is the optional named-pipe path fish passed instead,
 /// opened read-write here.
@@ -587,7 +607,7 @@ pub fn start_the_worker(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function spawnTheWorker(resultsFolder: string, livenessFd: number | undefined, livenessPath: string | undefined, resultPipeFd: number | undefined, shellPid: number | undefined, painting: PaintingSettings | undefined): void
+/// function spawnTheWorker(resultsFolder: string, livenessFd: number | undefined, livenessPath: string | undefined, resultPipeFd: number | undefined, shellPid: number | undefined, painting: PaintingSettings | undefined): number
 /// ```
 #[cfg(unix)]
 fn spawn_the_worker(
@@ -597,7 +617,7 @@ fn spawn_the_worker(
     result_pipe_fd: Option<i32>,
     shell_pid: Option<i32>,
     painting: Option<&PaintingSettings>,
-) -> Result<(), String> {
+) -> Result<u32, String> {
     // What:
     // `match (liveness_fd, liveness_path)` picks the one liveness source the shell gave:
     // a descriptor number or fish's named-pipe path.
@@ -971,7 +991,7 @@ fn spawn_the_worker(
     }
     // What:
     // `command.spawn()` starts the child and returns `Result<Child, io::Error>`; `.map_err(...)` turns failure into our message.
-    // `?` returns a spawn failure, while `_child` drops the handle immediately without waiting.
+    // `?` returns a spawn failure, while `child` is dropped when this function returns, without waiting.
     // Why:
     // `start` must return at once; the worker is not waited for and becomes an orphan owned by the system.
     //
@@ -979,17 +999,17 @@ fn spawn_the_worker(
     // ```ts
     // const child = command.spawn(); // not awaited
     // ```
-    let _child: std::process::Child = command.spawn().map_err(|error| {
+    let child: std::process::Child = command.spawn().map_err(|error| {
         return format!("cannot start the worker: {error}");
     })?;
     // What:
-    // `Ok(())` constructs the success variant with no value.
+    // `child.id()` is the process number, and `Ok(...)` constructs the success variant around it.
     // Why:
-    // The caller now prints the results folder path and returns without waiting for the worker.
+    // The caller prints it for fish and returns without waiting for the worker.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return;
+    // return child.pid;
     // ```
-    return Ok(());
+    return Ok(child.id());
 }

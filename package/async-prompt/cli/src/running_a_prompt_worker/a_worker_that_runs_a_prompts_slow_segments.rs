@@ -4,8 +4,10 @@
 //! writes each result as it arrives,
 //! ends the whole process group when the shell's liveness pipe closes or the
 //! hook writes a stop byte through it,
-//! and ends by itself when every segment has its result and the shell has drawn
-//! each notified result.
+//! and keeps the results until then for a shell that can draw its prompt again.
+//! For bash,
+//! which never reads them again,
+//! it ends by itself once every segment has its result.
 //! Why:
 //! The design keeps slow prompt work out of the shell's hot path,
 //! ends it with the prompt through a pipe rather than a stored process number,
@@ -296,6 +298,44 @@ use crate::running_a_prompt_worker::starting_every_slow_segment::start_every_slo
 /// ```
 use crate::keeping_results_for_a_prompt::results_folder_removed_when_its_owner_ends::ResultsFolder;
 
+/// Import the shell names.
+/// What:
+/// `PromptShell` is the list of shells this program draws for,
+/// one of which `start` names.
+/// Why:
+/// PowerShell on Linux can draw its prompt again and bash cannot,
+/// and both come with the same painting settings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { PromptShell } from '../making_text_safe_for_a_shell_and_a_terminal/shell_whose_prompt_receives_text.ts';
+/// ```
+use crate::making_text_safe_for_a_shell_and_a_terminal::shell_whose_prompt_receives_text::PromptShell;
+
+/// Import the kept state of one folder.
+/// What:
+/// `KeptForFolder` holds the rows each window width needed and the last value of each slow segment.
+/// Why:
+/// The worker reads which segments have a kept value before it starts them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { KeptForFolder } from '../keeping_what_a_folder_needed/kept_for_a_folder.ts';
+/// ```
+use crate::keeping_what_a_folder_needed::kept_for_a_folder::KeptForFolder;
+
+/// Import the reader of that state.
+/// What:
+/// `read_kept_state` reads a folder's state file and gives an empty state for a missing or broken one.
+/// Why:
+/// A state that cannot be read must not stop the prompt's segments.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readKeptState } from '../keeping_what_a_folder_needed/reading_and_writing_a_folders_state.ts';
+/// ```
+use crate::keeping_what_a_folder_needed::reading_and_writing_a_folders_state::read_kept_state;
+
 /// Import the state folder lookup.
 /// What:
 /// `state_directory` gives the folder that holds each working folder's state file,
@@ -413,28 +453,29 @@ const RESULT_NOTIFICATION_LINE: &[u8] = b"\n";
 const WINDOWS_RESULT_NOTIFICATION_LINE: &[u8] = b"result\n";
 
 /// What:
-/// The one byte zsh and fish write back through the liveness pipe after they have drawn a result.
+/// The one byte that zsh and fish hooks printed before `0.1.0-alpha.12` write through the liveness pipe
+/// after they have drawn a result.
 /// `u8` is one raw byte (siblings:
 /// `char`,
 /// which is a Unicode scalar value,
 /// and `usize`,
 /// a count).
 /// Why:
-/// The worker keeps the results folder until the shell finishes rendering each notified result,
-/// while another shell's stop byte (`b'.'`) or a closed pipe still ends the worker.
+/// A shell opened before an upgrade keeps its old hook and starts the new program,
+/// so this byte must not be taken for the stop byte (`b'.'`) that ends the worker.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const RESULT_ACKNOWLEDGED_BYTE = 0x0a;
+/// const RESULT_DRAWN_BYTE_OF_AN_EARLIER_HOOK = 0x0a;
 /// ```
 #[cfg(unix)]
-const RESULT_ACKNOWLEDGED_BYTE: u8 = b'\n';
-
+const RESULT_DRAWN_BYTE_OF_AN_EARLIER_HOOK: u8 = b'\n';
 
 /// What:
-/// Runs one prompt's slow segments until every one has a result and any
-/// shell watching a result pipe has drawn each notification,
-/// or the liveness pipe closes.
+/// Runs one prompt's slow segments and keeps their results until the liveness pipe closes,
+/// or,
+/// for bash,
+/// until every segment has its result.
 /// `liveness_path` is the optional named-pipe path fish passed and the worker removes when it ends.
 /// `result_pipe_fd` is the optional descriptor of the pipe the shell watches for results.
 /// `shell_pid` is the optional fish shell process number the worker signals after each stored result.
@@ -563,7 +604,7 @@ pub fn run_the_worker(
     };
     // On Unix `liveness_ended` is a shared true/false flag the liveness reader thread sets when it reads a stop byte or the pipe closes.
     // Why:
-    // The main loop checks that mark before sending fish `SIGUSR1`, without mistaking an acknowledgement newline for an ending.
+    // The main loop checks that mark before sending fish `SIGUSR1`, and the painter checks it before every paint.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -683,6 +724,26 @@ pub fn run_the_worker(
     // ```
     let machine: MachineThePromptRunsOn = MachineThePromptRunsOn::as_it_is();
     // What:
+    // `the_shell_can_draw_again` is true for every shell but bash:
+    // `cfg!(windows)` is PowerShell there, `result_pipe_fd` is zsh's, `shell_pid` is fish's,
+    // and `painting.as_ref().is_some_and(...)` looks at the shell name for PowerShell on Linux.
+    // Why:
+    // Those shells run `render` again for the same prompt, for example after the window changed size,
+    // and without the results it could only draw the kept values, dimmed as if they were old.
+    // Bash prints its prompt once, so its worker need not stay.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const theShellCanDrawAgain = process.platform === 'win32' || resultPipeFd !== undefined
+    //   || shellPid !== undefined || painting?.shell === 'powershell';
+    // ```
+    let the_shell_can_draw_again: bool = cfg!(windows)
+        || result_pipe_fd.is_some()
+        || shell_pid.is_some()
+        || painting
+            .as_ref()
+            .is_some_and(|settings| return settings.shell == PromptShell::PowerShell);
+    // What:
     // `painting.map(ReservedRowsPainter::for_settings)` builds an optional painter from the settings `start` passed.
     // `Option::map` runs the constructor only when settings are present and keeps `None` otherwise.
     // Why:
@@ -700,7 +761,7 @@ pub fn run_the_worker(
     // borrowing the painter so it can be changed.
     // Why:
     // A painter waiting for its prompt must stop when the shell has already ended the prompt,
-    // and it learns that from its own duplicate of the liveness pipe.
+    // and it learns that from its own duplicate of the liveness pipe and from the flag the pipe's reader sets.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -719,7 +780,8 @@ pub fn run_the_worker(
         // try { painter.stopWaitingWhenThePipeEnds(duplicate(livenessFile)); } catch {}
         // ```
         if let Ok(probe_file) = liveness_file.try_clone() {
-            painter.stop_waiting_when_this_pipe_ends(probe_file);
+            // `liveness_ended.clone()` makes another owner of the same flag, not a copy of its value.
+            painter.stop_waiting_when_this_pipe_ends(probe_file, liveness_ended.clone());
         }
     }
     // What:
@@ -809,48 +871,28 @@ pub fn run_the_worker(
                     return;
                 }
                 // What:
-                // `Ok(bytes_read)` means some bytes arrived on the pipe;
-                // newlines acknowledge notifications and any other byte stops the worker.
+                // `Ok(bytes_read)` means some bytes arrived on the pipe.
                 // Why:
-                // zsh writes an acknowledge newline after drawing a result,
-                // while a bash hook's stop byte must still end the whole group at once.
+                // A hook's stop byte must end the whole group at once.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // const bytes = buf.slice(0, bytes_read);
-                // for (const byte of bytes) sender.send(byte === 0x0a ? { kind: 'result-acknowledged' } : { kind: 'pipe-closed' });
+                // const bytes = buf.slice(0, bytesRead);
                 // ```
                 Ok(bytes_read) => {
                     // What:
-                    // `saw_stop_byte` records whether any byte other than the acknowledgement arrived.
+                    // `buf.iter().take(bytes_read)` walks the received bytes only, and `.any(...)` asks whether one of them
+                    // is a stop byte; `*received_byte` reads the byte behind the borrowed reference.
                     // Why:
-                    // A stop byte still has to end the whole process group after any acknowledgements.
+                    // Every byte ends the prompt except the one an earlier hook wrote after drawing a result.
                     //
                     // In TS you'd write (pseudocode):
                     // ```ts
-                    // let sawStopByte = false;
+                    // const sawStopByte = bytes.some((byte) => byte !== RESULT_DRAWN_BYTE_OF_AN_EARLIER_HOOK);
                     // ```
-                    let mut saw_stop_byte: bool = false;
-                    // What:
-                    // `buf.iter().take(bytes_read)` borrows the received bytes as an iterator ending after this read;
-                    // `received_byte_ref` borrows one byte and `*received_byte_ref` reads its value.
-                    // Why:
-                    // Walking each received byte lets a newline acknowledge a notification and any other byte stop the worker.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // for (const byte of buf.slice(0, bytesRead)) { ... }
-                    // ```
-                    for received_byte_ref in buf.iter().take(bytes_read) {
-                        // `*received_byte_ref` copies out the one byte behind the borrowed reference.
-                        let received_byte: u8 = *received_byte_ref;
-                        if received_byte == RESULT_ACKNOWLEDGED_BYTE {
-                            // `liveness_sender.send(WorkerEvent::ResultAcknowledged)` tells the main loop one result was drawn.
-                            let _send_result = liveness_sender.send(WorkerEvent::ResultAcknowledged);
-                        } else {
-                            saw_stop_byte = true;
-                        }
-                    }
+                    let saw_stop_byte: bool = buf.iter().take(bytes_read).any(|received_byte| {
+                        return *received_byte != RESULT_DRAWN_BYTE_OF_AN_EARLIER_HOOK;
+                    });
                     if saw_stop_byte {
                         // `liveness_ended_reader.store(true, Ordering::Relaxed)` marks the prompt ended for the main loop.
                         liveness_ended_reader.store(true, Ordering::Relaxed);
@@ -1007,34 +1049,36 @@ pub fn run_the_worker(
         }
     }
     // What:
+    // `state_folder.as_deref()` lends the optional state folder, `.map(...)` reads this folder's kept state when there is one,
+    // and `.unwrap_or_default()` gives an empty state otherwise.
+    // Why:
+    // A segment that is switched off here now must clear the value it kept from when it was on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const kept = stateFolder === undefined ? emptyState() : readKeptState(workingFolder, stateFolder);
+    // ```
+    let kept: KeptForFolder = state_folder
+        .as_deref()
+        .map(|folder| return read_kept_state(&working_folder, folder))
+        .unwrap_or_default();
+    // What:
     // `remaining` counts slow segments whose result or no-result event has not arrived yet.
     // `usize` is the whole number type `len` and collection counts use on this platform;
     // its siblings `u32` and `i64` would need conversions from those counts.
     // Why:
-    // The worker ends by itself exactly when every started segment has reported.
+    // Bash's worker ends by itself exactly when every started segment has reported.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // let remaining = 0;
     // ```
     let mut remaining: usize =
-        start_every_slow_segment(&sender, &configuration, &working_folder, &machine);
-    // What:
-    // `pending_result_acknowledgements` counts the results the shell was notified of and has not yet drawn.
-    // `usize` matches the other segment and notification counts here
-    // (its siblings `u32` and `i64` would need casts).
-    // Why:
-    // The worker keeps the results folder until the shell finishes reading each notified result.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let pendingResultAcknowledgements = 0;
-    // ```
-    let mut pending_result_acknowledgements: usize = 0;
+        start_every_slow_segment(&sender, &configuration, &working_folder, &machine, &kept);
     // What:
     // `if remaining == 0` checks whether no slow segment was started or all failed to start.
     // Why:
-    // The worker ends by itself when there is nothing left to wait for, without waiting for the pipe.
+    // There is nothing to wait for and no result to keep, so the worker ends without waiting for the pipe, in every shell.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -1049,7 +1093,7 @@ pub fn run_the_worker(
         return Ok(());
     }
     // What:
-    // `loop { ... }` receives events until every segment reported or the pipe closes.
+    // `loop { ... }` receives events until the pipe closes, or in bash until every segment reported.
     // Why:
     // Each event is one segment reaching its result or the shell ending the prompt.
     //
@@ -1073,44 +1117,15 @@ pub fn run_the_worker(
             Err(_closed) => break,
         };
         // What:
-        // `match event` handles the three kinds: a segment result,
-        // one result acknowledged by the shell, or the pipe's closure.
+        // `match event` handles the two kinds: a segment result or the pipe's closure.
         // Why:
-        // A result is written and counted,
-        // an acknowledgement lets the worker end after the shell has drawn the last result,
-        // and closure removes the folder and ends the group.
+        // A result is written and counted, and closure removes the folder and ends the group.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // switch (event.kind) { ... }
         // ```
         match event {
-            #[cfg(unix)]
-            WorkerEvent::ResultAcknowledged => {
-                // What:
-                // `pending_result_acknowledgements.saturating_sub(1)` subtracts one and stops at zero.
-                // Why:
-                // The shell drew one notified result, so the folder can be removed once all are.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // pendingResultAcknowledgements = Math.max(0, pendingResultAcknowledgements - 1);
-                // ```
-                pending_result_acknowledgements = pending_result_acknowledgements.saturating_sub(1);
-                // What:
-                // `if remaining == 0 && pending_result_acknowledgements == 0` asks whether every segment
-                // finished and the shell drew every notified result.
-                // Why:
-                // Only then can the worker end by itself and remove the results folder safely.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // if (remaining === 0 && pendingResultAcknowledgements === 0) break;
-                // ```
-                if remaining == 0 && pending_result_acknowledgements == 0 {
-                    break;
-                }
-            }
             WorkerEvent::PipeClosed => {
                 // What:
                 // `results_folder.remove()` removes the prompt's results folder before the process is killed.
@@ -1223,36 +1238,17 @@ pub fn run_the_worker(
                         if let Some(result_pipe) = result_pipe_file.as_mut() {
                             // What:
                             // `write_all` writes the whole notification line and `flush` pushes it into the pipe now;
-                            // `.and_then(...)` runs the flush only after the write succeeds and `.is_ok()` asks whether both did.
+                            // `.and_then(...)` runs the flush only after the write succeeds.
                             // Why:
-                            // Only a notification the shell can receive gets a pending acknowledgement to wait for.
+                            // `_notified` keeps the outcome without reading it, because a closed pipe means the prompt is gone.
                             //
                             // In TS you'd write (pseudocode):
                             // ```ts
-                            // const notified = (() => { try { resultPipe.write(line); resultPipe.flush(); return true; } catch { return false; } })();
+                            // try { resultPipe.write(line); resultPipe.flush(); } catch {}
                             // ```
-                            let notified: std::io::Result<()> = result_pipe
+                            let _notified: std::io::Result<()> = result_pipe
                                 .write_all(RESULT_NOTIFICATION_LINE)
                                 .and_then(|_written| return result_pipe.flush());
-                            if notified.is_ok() {
-                                pending_result_acknowledgements += 1;
-                            }
-                        }
-                        // What:
-                        // `if shell_process.is_some()` counts one pending acknowledgement before
-                        // `SIGUSR1` tells fish a result is stored.
-                        // Why:
-                        // fish writes one acknowledgement newline for each result its next draw
-                        // finds in the folder, so the folder stays until fish has drawn the result.
-                        //
-                        // In TS you'd write (pseudocode):
-                        // ```ts
-                        // if (shellProcess !== undefined) pendingResultAcknowledgements += 1;
-                        // ```
-                        #[cfg(unix)]
-                        if shell_process.is_some() {
-                            // `pending_result_acknowledgements += 1` adds the result fish will acknowledge.
-                            pending_result_acknowledgements += 1;
                         }
                         // What:
                         // On Windows `std::io::stdout()` borrows this worker's standard output,
@@ -1330,17 +1326,17 @@ pub fn run_the_worker(
                 // ```
                 remaining = remaining.saturating_sub(1);
                 // What:
-                // `remaining == 0 && pending_result_acknowledgements == 0` asks whether every started segment
-                // reported and no notified result is still waiting to be drawn.
+                // `remaining == 0 && !the_shell_can_draw_again` asks whether every started segment reported
+                // and nothing will read the results again.
                 // `break` leaves the receive loop.
                 // Why:
-                // The worker ends by itself when every segment has its result and the shell drew it.
+                // Bash's worker ends by itself here; any other shell's waits for the prompt to end.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // if (remaining === 0 && pendingResultAcknowledgements === 0) break;
+                // if (remaining === 0 && !theShellCanDrawAgain) break;
                 // ```
-                if remaining == 0 && pending_result_acknowledgements == 0 {
+                if remaining == 0 && !the_shell_can_draw_again {
                     break;
                 }
             }

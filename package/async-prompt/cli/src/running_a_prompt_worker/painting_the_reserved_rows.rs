@@ -37,6 +37,50 @@ use std::fs::{
     OpenOptions,
 };
 
+/// Import the shared owner of the flag that says the prompt has ended.
+/// What:
+/// `Arc` lets several threads own one value,
+/// which goes away with its last owner;
+/// its sibling `Rc` does the same within a single thread only.
+/// Why:
+/// The thread that reads the liveness pipe sets the flag while the painter waits in another.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: two closures can hold the same object.
+/// ```
+#[cfg(target_os = "linux")]
+use std::sync::Arc;
+
+/// Import the flag type two threads can use at once.
+/// What:
+/// `AtomicBool` is a true or false value that one thread may change while another reads it;
+/// its sibling `bool` allows no such sharing.
+/// Why:
+/// The painter asks it at every look whether this prompt has ended.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Flag = { value: boolean };
+/// ```
+#[cfg(target_os = "linux")]
+use std::sync::atomic::AtomicBool;
+
+/// Import the word for how strictly a flag's reads are ordered.
+/// What:
+/// `Ordering::Relaxed` promises only that the flag itself is read whole;
+/// its siblings `Acquire` and `SeqCst` also order the memory around it.
+/// Why:
+/// Nothing else is read because of this flag,
+/// so the weakest promise is enough.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: `flag.value` is always read whole.
+/// ```
+#[cfg(target_os = "linux")]
+use std::sync::atomic::Ordering;
+
 /// Import the write and flush methods.
 /// What:
 /// `Write` gives `write_all` and `flush`,
@@ -264,7 +308,7 @@ const PROMPT_WAIT_POLL_INTERVAL: std::time::Duration = std::time::Duration::from
 /// `String`,
 /// owned).
 /// Why:
-/// Only a real bash parent has the readline `do_select` wait the painter waits for;
+/// Only a real bash parent has the readline key wait the painter waits for;
 /// another parent such as a test harness falls back to the terminal mode check.
 ///
 /// In TS you'd write (pseudocode):
@@ -289,52 +333,43 @@ const BASH_PROCESS_NAME: &str = "bash";
 const POWERSHELL_PROCESS_NAME: &str = "pwsh";
 
 /// What:
-/// The wait-channel name bash shows while readline waits for a key.
-/// `&str` is used for the same reason as `BASH_PROCESS_NAME`.
-/// Why:
-/// Seeing bash blocked in `select` means readline has already drawn and flushed its prompt before waiting.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const BASH_LINE_EDITOR_WCHAN = 'do_select';
-/// ```
-#[cfg(target_os = "linux")]
-const BASH_LINE_EDITOR_WCHAN: &str = "do_select";
-
-/// What:
-/// How long the bash wait keeps looking for `do_select` before falling back to the terminal mode check.
+/// How long the bash wait keeps looking for readline's key wait before falling back to the terminal mode check.
 /// `Duration` is a span of time (siblings:
 /// `u64` milliseconds,
 /// `u128` nanoseconds).
 /// Why:
 /// A kernel or sandbox may make `/proc/<pid>/wchan` unreadable,
 /// report `0`,
-/// or name another select symbol;
+/// or name a function this program does not know;
 /// the brief requires a late result not to be lost for the whole prompt on such a system,
 /// so this short grace lets a normal prompt redraw reach readline's select wait and then falls back.
+/// Every late result waits this long on such a system,
+/// which a test compares with the time the known names take.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const BASH_WAIT_CHANNEL_FALLBACK_AFTER = 500;
 /// ```
 #[cfg(target_os = "linux")]
-const BASH_WAIT_CHANNEL_FALLBACK_AFTER: std::time::Duration =
+pub const BASH_WAIT_CHANNEL_FALLBACK_AFTER: std::time::Duration =
     std::time::Duration::from_millis(500);
 
 /// Import the process inspection helpers.
 /// What:
 /// `process_command_name` reads one process's name,
 /// `process_wait_channel` reads what a process is blocked on,
+/// `is_a_wait_for_a_key` says whether that is readline waiting for a key,
 /// and `terminal_is_non_canonical` says whether a line editor holds the terminal.
 /// Why:
 /// The painter decides from those answers whether and how to paint the reserved rows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { processCommandName, processWaitChannel, terminalIsNonCanonical } from './telling_the_shell_process_from_its_ancestors.ts';
+/// import { isAWaitForAKey, processCommandName, processWaitChannel, terminalIsNonCanonical } from './telling_the_shell_process_from_its_ancestors.ts';
 /// ```
 #[cfg(target_os = "linux")]
 use crate::running_a_prompt_worker::telling_the_shell_process_from_its_ancestors::{
+    is_a_wait_for_a_key,
     process_command_name,
     process_wait_channel,
     terminal_is_non_canonical,
@@ -662,6 +697,12 @@ pub struct ReservedRowsPainter {
     /// or `None` when none was passed.
     #[cfg(target_os = "linux")]
     liveness_probe: Option<File>,
+    /// The flag the thread that reads the liveness pipe sets once this prompt has ended,
+    /// or `None` when none was passed.
+    /// That thread takes the shell's stop byte out of the pipe,
+    /// after which the pipe itself no longer shows the ending.
+    #[cfg(target_os = "linux")]
+    prompt_has_ended: Option<Arc<AtomicBool>>,
 }
 
 /// What:
@@ -731,29 +772,42 @@ impl ReservedRowsPainter {
             terminal,
             #[cfg(target_os = "linux")]
             liveness_probe: None,
+            // `None` until the worker hands its flag over.
+            #[cfg(target_os = "linux")]
+            prompt_has_ended: None,
         };
     }
 
     /// What:
     /// Keeps `probe_file`,
     /// a handle on the prompt's liveness pipe,
+    /// and `prompt_has_ended`,
+    /// the flag the pipe's reader sets,
     /// for the waits before painting.
-    /// `probe_file` is moved in,
-    /// so the painter closes it when the painter is dropped.
+    /// Both are moved in,
+    /// so the painter lets go of them when it is dropped.
     /// Why:
     /// A wait for a prompt that already ended must give up instead of painting over what followed.
+    /// The pipe shows a stop byte only until the reader takes it,
+    /// and the flag shows the ending from then on.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// stopWaitingWhenThisPipeEnds(probeFile: File): void { this.livenessProbe = probeFile; }
+    /// stopWaitingWhenThisPipeEnds(probeFile: File, promptHasEnded: { value: boolean }): void {
+    ///   this.livenessProbe = probeFile;
+    ///   this.promptHasEnded = promptHasEnded;
+    /// }
     /// ```
     #[cfg(target_os = "linux")]
     pub fn stop_waiting_when_this_pipe_ends(
         &mut self,
         probe_file: File,
+        prompt_has_ended: Arc<AtomicBool>,
     ) {
         // `Some(probe_file)` stores the handle as present.
         self.liveness_probe = Some(probe_file);
+        // `Some(prompt_has_ended)` stores this owner of the shared flag as present.
+        self.prompt_has_ended = Some(prompt_has_ended);
     }
 
     /// What:
@@ -773,6 +827,7 @@ impl ReservedRowsPainter {
     ///   if (!terminal) return;
     ///   const answer = renderFromFiles(...);
     ///   const rowsAbovePrompt = answer.rows.slice(0, -1);
+    ///   if (!this.waitUntilThePromptIsBeingEdited(resultsFolder)) return;
     ///   terminal.write(paintBytes(rowsAbovePrompt, this.reservedRows));
     ///   this.reservedRows = Math.max(this.reservedRows, rowsAbovePrompt.length);
     /// }
@@ -797,31 +852,6 @@ impl ReservedRowsPainter {
         if self.terminal.is_none() {
             return;
         }
-        // What:
-        // `self.wait_until_the_prompt_is_being_edited(results_folder)` waits for the shell's new prompt before painting,
-        // returning `false` when the worker ended while it waited.
-        // Why:
-        // An early result must not paint over the previous command's output before the new prompt is drawn.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (!this.waitUntilThePromptIsDrawn(resultsFolder)) return;
-        // ```
-        if !self.wait_until_the_prompt_is_being_edited(results_folder) {
-            return;
-        }
-        // What:
-        // `let Some(terminal) = self.terminal.as_mut()` borrows the open terminal mutably now that waiting has not needed it.
-        // Why:
-        // Writing the paint bytes needs a mutable terminal file handle.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const terminal = this.terminal;
-        // ```
-        let Some(terminal) = self.terminal.as_mut() else {
-            return;
-        };
         // What:
         // `render_from_files(...)` produces every row `render` would draw at this moment.
         // `match` returns on a render failure so a failed paint never ends the worker.
@@ -888,10 +918,37 @@ impl ReservedRowsPainter {
         // ```
         let bytes: Vec<u8> = paint_bytes(rows_above_prompt, self.reserved_rows);
         // What:
+        // `self.wait_until_the_prompt_is_being_edited(results_folder)` waits until the shell waits for typing on this prompt,
+        // returning `false` when the prompt ended while it waited.
+        // Why:
+        // Only the write follows this look at the shell.
+        // Drawing the rows takes long enough for an Enter to leave the prompt,
+        // and rows written after that land on whatever took its place.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!this.waitUntilThePromptIsBeingEdited(resultsFolder)) return;
+        // ```
+        if !self.wait_until_the_prompt_is_being_edited(results_folder) {
+            return;
+        }
+        // What:
         // `self.reserved_rows = self.reserved_rows.max(rows_above_prompt.len())` records the rows now above the prompt.
         // Why:
         // A later result in the same prompt knows the inserted rows are already there and does not insert again.
         self.reserved_rows = self.reserved_rows.max(rows_above_prompt.len());
+        // What:
+        // `let Some(terminal) = self.terminal.as_mut()` borrows the open terminal mutably now that waiting has not needed it.
+        // Why:
+        // Writing the paint bytes needs a mutable terminal file handle.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const terminal = this.terminal;
+        // ```
+        let Some(terminal) = self.terminal.as_mut() else {
+            return;
+        };
         // What:
         // `terminal.write_all(&bytes)` writes every byte and `terminal.flush()` sends them now;
         // `let _ = ...` ignores a terminal write failure so prompt work continues.
@@ -996,13 +1053,14 @@ impl ReservedRowsPainter {
                 // while (true) { ... }
                 // ```
                 loop {
-                    // `if marker_path.exists()` returns true once the hook has written its prompt-drawn marker.
-                    if marker_path.exists() {
-                        return true;
-                    }
                     // `if self.liveness_ended()` returns false when the prompt's liveness pipe already ended.
                     if self.liveness_ended() {
                         return false;
+                    }
+                    // `if marker_path.exists()` returns true while the hook's marker stands:
+                    // the hook writes it when the prompt is drawn and removes it when Enter leaves the prompt.
+                    if marker_path.exists() {
+                        return true;
                     }
                     // `std::thread::sleep(PROMPT_WAIT_POLL_INTERVAL)` pauses between looks at the marker.
                     std::thread::sleep(PROMPT_WAIT_POLL_INTERVAL);
@@ -1027,7 +1085,7 @@ impl ReservedRowsPainter {
                 // ```ts
                 // while (true) { ... }
                 // ```
-                // `unconfirmed_wait_since` remembers when the terminal became non-canonical without `do_select` being seen.
+                // `unconfirmed_wait_since` remembers when the terminal became non-canonical without readline's key wait being seen.
                 let mut unconfirmed_wait_since: Option<std::time::Instant> = None;
                 loop {
                     // `if self.liveness_ended()` returns false when the prompt's liveness pipe already ended.
@@ -1045,19 +1103,20 @@ impl ReservedRowsPainter {
                         .is_some_and(terminal_is_non_canonical);
                     // `wait_channel` is bash's blocking symbol from `/proc/<pid>/wchan`.
                     let wait_channel: Option<String> = process_wait_channel(owner_pid);
-                    // `if terminal_waiting && wait_channel.as_deref() == Some(BASH_LINE_EDITOR_WCHAN)` returns true once the prompt is drawn.
+                    // `wait_channel.as_deref()` lends the name as `Option<&str>`,
+                    // and `.is_some_and(is_a_wait_for_a_key)` asks whether there is one and it is readline's key wait.
                     if terminal_waiting
-                        && wait_channel.as_deref() == Some(BASH_LINE_EDITOR_WCHAN)
+                        && wait_channel.as_deref().is_some_and(is_a_wait_for_a_key)
                     {
                         return true;
                     }
                     if terminal_waiting {
                         // What:
-                        // `if unconfirmed_wait_since.is_none()` records the first moment the wait channel could not confirm `do_select`.
+                        // `if unconfirmed_wait_since.is_none()` records the first moment the wait channel could not confirm readline's key wait.
                         // Why:
-                        // A normal prompt redraw reaches `do_select` almost at once;
+                        // A normal prompt redraw reaches the key wait almost at once;
                         // an unreadable,
-                        // zero or differently named channel must fall back instead of waiting out the prompt.
+                        // zero or unknown channel must fall back instead of waiting out the prompt.
                         if unconfirmed_wait_since.is_none() {
                             unconfirmed_wait_since = Some(std::time::Instant::now());
                         }
@@ -1133,6 +1192,24 @@ impl ReservedRowsPainter {
     /// ```
     #[cfg(target_os = "linux")]
     fn liveness_ended(&self) -> bool {
+        // What:
+        // `.is_some_and(...)` runs the closure on the flag when there is one and is false without one;
+        // `ended.load(Ordering::Relaxed)` reads the flag.
+        // Why:
+        // The pipe's reader has already taken the shell's stop byte out,
+        // so the look at the pipe that follows would find nothing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.promptHasEnded?.value) return true;
+        // ```
+        if self
+            .prompt_has_ended
+            .as_ref()
+            .is_some_and(|ended| return ended.load(Ordering::Relaxed))
+        {
+            return true;
+        }
         // `let Some(probe_file) = self.liveness_probe.as_ref()` borrows the duplicated liveness descriptor.
         let Some(probe_file) = self.liveness_probe.as_ref() else {
             return false;

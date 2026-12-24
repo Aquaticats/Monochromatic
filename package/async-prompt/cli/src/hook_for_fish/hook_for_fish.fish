@@ -4,14 +4,12 @@
 # prompt appears, and starts a fresh one for each new prompt.
 # `fish_prompt` prints what `async-prompt render` gives, and a `SIGUSR1`
 # handler asks fish for `commandline --function repaint` when a result arrives.
-# `__async_prompt_liveness_path` is the named pipe fish writes one newline to
-# after drawing a result, or one other byte to, or removes, to end the current
-# worker, or empty when no worker is held.
+# `__async_prompt_liveness_path` is the named pipe fish writes one byte to
+# to end the current worker, or empty when no worker is held.
+# `__async_prompt_worker_pid` is that worker's process number, which fish only
+# uses to ask whether the worker still runs, never to send it a signal.
 # `__async_prompt_results_folder` is the results folder `start` printed for the
 # current prompt, or empty on a plain prompt.
-# `__async_prompt_drawn_results` counts the results `fish_prompt` drew from the
-# current results folder, so each draw acknowledges exactly those results that
-# were in the folder before its `render` ran.
 # `__async_prompt_counter` numbers this shell's liveness paths so no two
 # prompts use one path.
 # `__async_prompt_command_started_at` is the time `fish_preexec` noted for a
@@ -32,7 +30,7 @@ set -g __async_prompt_loaded 1
 set -q __async_prompt_counter[1]; or set -g __async_prompt_counter 0
 set -q __async_prompt_liveness_path[1]; or set -g __async_prompt_liveness_path ''
 set -q __async_prompt_results_folder[1]; or set -g __async_prompt_results_folder ''
-set -q __async_prompt_drawn_results[1]; or set -g __async_prompt_drawn_results 0
+set -q __async_prompt_worker_pid[1]; or set -g __async_prompt_worker_pid ''
 set -q __async_prompt_command_started_at[1]; or set -g __async_prompt_command_started_at ''
 set -q __async_prompt_prompt_started_at[1]; or set -g __async_prompt_prompt_started_at ''
 set -q __async_prompt_prompt_appeared_at[1]; or set -g __async_prompt_prompt_appeared_at ''
@@ -45,13 +43,24 @@ set -q __async_prompt_has_prompt[1]; or set -g __async_prompt_has_prompt 0
 # Fish cannot hold a liveness pipe descriptor open across prompts, so it writes
 # one byte to the named pipe the worker opened read-write; the worker sees the
 # byte and ends its whole process group.
+# Opening a named pipe for writing waits until something reads it, so after the
+# worker was killed fish would hang here. `/proc/<number>/exe` is there only
+# while the process runs, and without it fish removes what the worker left.
 function __async_prompt_end_worker
   set -l path $__async_prompt_liveness_path
+  set -l folder $__async_prompt_results_folder
+  set -l worker_pid $__async_prompt_worker_pid
   set -g __async_prompt_liveness_path ''
   set -g __async_prompt_results_folder ''
+  set -g __async_prompt_worker_pid ''
   set -g __async_prompt_has_prompt 0
-  if test -n "$path"
-    if test -p "$path"
+  if test -n "$path"; and test -p "$path"
+    if test -n "$worker_pid"; and not test -e "/proc/$worker_pid/exe"
+      command rm -f -- $path 2>/dev/null
+      if string match --quiet '*/async-prompt-*' -- "$folder"
+        command rm -r -f -- $folder 2>/dev/null
+      end
+    else
       printf '.' > "$path" 2>/dev/null
     end
   end
@@ -85,28 +94,16 @@ function fish_prompt --argument-names final_rendering
     if test -n "$__async_prompt_prompt_started_at"
       set -a render_args --command-started-at $__async_prompt_prompt_started_at
     end
-    set -l drawn_before $__async_prompt_drawn_results
-    set -l result_count 0
     if test -n "$__async_prompt_prompt_appeared_at"
       set -a render_args --prompt-appeared-at $__async_prompt_prompt_appeared_at
     end
     if test -n "$__async_prompt_results_folder"
-      set result_count (count $__async_prompt_results_folder/**/*.result)
       set -a render_args --results-folder $__async_prompt_results_folder
     end
     set -l rendered (command $__async_prompt_binary $render_args | string collect --no-trim-newlines)
     set -l render_status $pipestatus[1]
     if test $render_status -eq 0
       printf '%s' $rendered
-      # Acknowledge the results that were in the folder before `render` ran, so
-      # the worker keeps the folder until fish has drawn them.
-      if test $result_count -gt $drawn_before
-        if test -p "$__async_prompt_liveness_path"
-          set -l acknowledgements (math $result_count - $drawn_before)
-          string repeat --no-newline --count $acknowledgements -- \n > "$__async_prompt_liveness_path" 2>/dev/null
-        end
-        set -g __async_prompt_drawn_results $result_count
-      end
       return $last_status
     end
   end
@@ -135,7 +132,6 @@ function __async_prompt_prompt --on-event fish_prompt
   set -g __async_prompt_command_started_at ''
   set -g __async_prompt_prompt_appeared_at (command date +%s.%N 2>/dev/null)
   __async_prompt_end_worker
-  set -g __async_prompt_drawn_results 0
 
   # `command -s` finds the program on `PATH` and ignores functions and aliases.
   set -l binary (command -s async-prompt 2>/dev/null)
@@ -182,17 +178,19 @@ function __async_prompt_prompt --on-event fish_prompt
     set -a start_args --prompt-appeared-at $__async_prompt_prompt_appeared_at
   end
   # Standard error carries configuration notices and must reach the screen;
-  # only standard output's results folder path is captured.
-  set -l folder (command $binary $start_args)
+  # only standard output is captured: the results folder path and, on the next
+  # line, the worker's process number.
+  set -l started (command $binary $start_args)
   set -l start_status $status
-  if test $start_status -ne 0; or test -z "$folder[1]"
+  if test $start_status -ne 0; or test -z "$started[1]"
     command rm -- $liveness_path 2>/dev/null
     __async_prompt_use_plain_prompt
     return $last_status
   end
 
   set -g __async_prompt_liveness_path $liveness_path
-  set -g __async_prompt_results_folder $folder[1]
+  set -g __async_prompt_results_folder $started[1]
+  set -g __async_prompt_worker_pid "$started[2]"
   set -g __async_prompt_has_prompt 1
   return $last_status
 end

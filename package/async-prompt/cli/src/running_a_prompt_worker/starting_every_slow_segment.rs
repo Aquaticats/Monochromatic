@@ -5,10 +5,12 @@
 //! Google Cloud,
 //! the code-backed tool versions and every configured command run at once,
 //! so the worker has one function that starts them and the main loop only waits for their results.
+//! A segment that is switched off in this folder starts nothing,
+//! and an empty result clears the value it kept from when it was on.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! function startEverySlowSegment(sender: Sender<WorkerEvent>, configuration: Configuration, workingFolder: string, machine: MachineThePromptRunsOn): number
+//! function startEverySlowSegment(sender: Sender<WorkerEvent>, configuration: Configuration, workingFolder: string, machine: MachineThePromptRunsOn, kept: KeptForFolder): number
 //! ```
 
 /// Import the channel's writing end.
@@ -64,6 +66,19 @@ use std::path::{
 /// import { WorkerEvent } from './worker_events_and_the_liveness_path.ts';
 /// ```
 use crate::running_a_prompt_worker::worker_events_and_the_liveness_path::WorkerEvent;
+
+/// Import the kept state of one folder.
+/// What:
+/// `KeptForFolder` holds the last value of each slow segment,
+/// among other things a folder's state file keeps.
+/// Why:
+/// Only a switched-off segment with a kept value needs that value cleared.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { KeptForFolder } from '../keeping_what_a_folder_needed/kept_for_a_folder.ts';
+/// ```
+use crate::keeping_what_a_folder_needed::kept_for_a_folder::KeptForFolder;
 
 /// Import the configuration-ready types.
 /// What:
@@ -218,6 +233,56 @@ use crate::running_a_prompt_worker::a_segment_result_after_its_rewrites::{
 };
 
 /// What:
+/// Reports an empty result for a switched-off segment when `kept` still holds a value of it,
+/// and returns how many results it reported,
+/// one or none.
+/// `sender` is the writing end of the channel the main loop reads;
+/// `kept` is the folder's state,
+/// borrowed;
+/// `segment_name` is the segment's name in the configuration.
+/// Why:
+/// After `package.json` is deleted no check of the Node version runs any more,
+/// so without this nothing would ever replace the version kept from before,
+/// and it would stay on every later prompt.
+/// A segment with no kept value is left alone,
+/// because each reported result costs a read and a write of the state file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function clearTheKeptValueOfASwitchedOffSegment(sender: Sender<WorkerEvent>, kept: KeptForFolder, segmentName: string): number {
+///   if (!kept.lastValues.has(segmentName)) return 0;
+///   sender.send({ kind: 'segment', segmentName, text: '' });
+///   return 1;
+/// }
+/// ```
+fn clear_the_kept_value_of_a_switched_off_segment(
+    sender: &Sender<WorkerEvent>,
+    kept: &KeptForFolder,
+    segment_name: &str,
+) -> usize {
+    // `contains_key` asks whether the kept values hold one under this name.
+    if !kept.last_values.contains_key(segment_name) {
+        return 0;
+    }
+    // What:
+    // `segment_name.to_string()` copies the borrowed name into the event, and `Some(String::new())` is an empty fresh result.
+    // `_send_result` keeps the outcome without reading it: the receiver is gone only when the worker is ending.
+    // Why:
+    // The main loop treats it like a check that found nothing: it removes the kept value and repaints.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // sender.send({ kind: 'segment', segmentName, text: '' });
+    // ```
+    let _send_result = sender.send(WorkerEvent::SegmentFinished {
+        segment_name: segment_name.to_string(),
+        text: Some(String::new()),
+    });
+    // `1` is the one result the main loop now waits for.
+    return 1;
+}
+
+/// What:
 /// Starts every slow segment the configuration names,
 /// each child or thread before the thread that waits for its result,
 /// and returns how many it started.
@@ -225,14 +290,15 @@ use crate::running_a_prompt_worker::a_segment_result_after_its_rewrites::{
 /// `configuration` holds the prepared segments;
 /// `working_folder` is the folder whose Git status,
 /// switches and state file the segments read;
-/// `machine` carries the environment snapshot the switch decisions read.
+/// `machine` carries the environment snapshot the switch decisions read;
+/// `kept` holds the values this folder's segments showed before.
 /// Why:
 /// The worker needs one count of the segments it started to know when every result is in,
 /// and every segment must run at once rather than one after another.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function startEverySlowSegment(sender: Sender<WorkerEvent>, configuration: Configuration, workingFolder: string, machine: MachineThePromptRunsOn): number {
+/// function startEverySlowSegment(sender: Sender<WorkerEvent>, configuration: Configuration, workingFolder: string, machine: MachineThePromptRunsOn, kept: KeptForFolder): number {
 ///   let remaining = 0;
 ///   if (configuration.isNamedByAnyLine('git-status')) { ... remaining++; }
 ///   if (configuration.segments.has('gcloud')) { ... remaining++; }
@@ -245,6 +311,7 @@ pub(super) fn start_every_slow_segment(
     configuration: &Configuration,
     working_folder: &Path,
     machine: &MachineThePromptRunsOn,
+    kept: &KeptForFolder,
 ) -> usize {
     let mut remaining: usize = 0;
     // What:
@@ -502,6 +569,9 @@ pub(super) fn start_every_slow_segment(
                 machine,
                 &settings.switches,
             ) {
+                // `remaining += ...` awaits the empty result when a kept value has to go.
+                remaining +=
+                    clear_the_kept_value_of_a_switched_off_segment(sender, kept, segment_name);
                 continue;
             }
             // `remaining += 1` awaits this entry's result event.
@@ -582,6 +652,8 @@ pub(super) fn start_every_slow_segment(
         // if (!entryIsSwitchedOn(workingFolder, machine, settings.switches)) continue;
         // ```
         if !entry_is_switched_on(working_folder, machine, &settings.switches) {
+            // `remaining += ...` awaits the empty result when a kept value has to go.
+            remaining += clear_the_kept_value_of_a_switched_off_segment(sender, kept, segment_name);
             continue;
         }
         // What:
