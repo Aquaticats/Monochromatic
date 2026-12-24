@@ -170,6 +170,30 @@ What a review at a gate finds later is added to the run it belongs to.
   two,
   the second one 25 minutes.
 
+### A service that cannot see every program removes nothing, 2026-12-23
+
+- **Asked:**
+  three findings of the release review of the Git wrapper:
+  a commit service in a container forgets a removal it should leave queued.
+- **Time:**
+  1 hour 42 minutes in one run,
+  which was more than one task of an hour.
+- **Done:**
+  everything that was asked;
+  every handler that looks at programs before it removes something is handed the answer,
+  so it cannot be forgotten.
+  It added a switch for tests unasked and asked for it to be checked;
+  it exists only in builds for tests,
+  and stays.
+- **Report against diff:**
+  every claim that was checked held.
+  It names the guard it overrode (a restore of files `cargo fmt` had changed)
+  and the 6 GB folder it could not remove.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### The clean-up forgets and judges in one pass, 2026-12-23
 
 - **Asked:**
