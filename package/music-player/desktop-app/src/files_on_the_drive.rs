@@ -96,6 +96,22 @@ pub(crate) struct OpenOnTheDrive(
 
 /// Counting in.
 impl OpenOnTheDrive {
+    /// Count one more open file,
+    /// unless the drive is leaving.
+    /// The drive is looked at while the count is held,
+    /// so no answer can be given between the look and the count,
+    /// and a refused opening is never counted.
+    fn unless_the_drive_leaves() -> std::io::Result<OpenOnTheDrive> {
+        // What: the guard `open` keeps every other reader and changer of the number out until it is dropped.
+        let mut open = OPEN.lock().unwrap_or_else(PoisonError::into_inner);
+        // What: `?` returns the refusal; the number is then unchanged.
+        refuse_while_the_drive_leaves()?;
+        *open += 1;
+        #[cfg(test)]
+        COUNTED_SO_FAR.fetch_add(1, Ordering::AcqRel);
+        return Ok(OpenOnTheDrive(()));
+    }
+
     /// Count one more open file.
     pub(crate) fn new() -> OpenOnTheDrive {
         // What: `lock` waits for sole access; `unwrap_or_else(PoisonError::into_inner)` takes the number also
@@ -198,11 +214,10 @@ pub(crate) struct Counted<File> {
 /// Wrapping.
 impl<File> Counted<File> {
     /// Open a file unless the drive is leaving.
-    /// It is counted before the look at the drive and before the open,
+    /// It is counted before the open and in one step with the look at the drive,
     /// so that an answer cannot be given between them.
     pub(crate) fn open(path: &std::path::Path) -> std::io::Result<Counted<std::fs::File>> {
-        let counted = OpenOnTheDrive::new();
-        refuse_while_the_drive_leaves()?;
+        let counted = OpenOnTheDrive::unless_the_drive_leaves()?;
         // What: `?` hands a failed open on to the caller; the count is then dropped with `counted`.
         let file = std::fs::File::open(path)?;
         // What: `Ok` is success. Why: the file and its count travel together.
