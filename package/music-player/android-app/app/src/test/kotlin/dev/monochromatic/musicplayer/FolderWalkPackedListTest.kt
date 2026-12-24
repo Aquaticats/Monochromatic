@@ -12,6 +12,7 @@ package dev.monochromatic.musicplayer
 // ```ts
 // import { SafTreeSource, LibraryScanner, TrackSignatures } from "./app";
 // ```
+import android.content.Intent
 import android.net.Uri
 import android.os.Looper
 import android.provider.DocumentsContract
@@ -26,6 +27,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -131,6 +133,10 @@ class FolderWalkPackedListTest {
         walkInto(holder)
         assertEquals(SONGS, holder[0]!!.tracks.size)
         assertEquals(SONGS, holder[0]!!.files.size)
+        /** When making every row began. */
+        val began: Long = System.nanoTime()
+        assertEquals(SONGS, holder[0]!!.tracks.toList().size)
+        println("making every row of 100,000 took ${(System.nanoTime() - began) / 1_000_000L} ms")
         /** Heap with the answer held. */
         val with: Long = heapInUse()
         holder[0] = null
@@ -138,6 +144,55 @@ class FolderWalkPackedListTest {
         val perSong: Long = (with - heapInUse()) / SONGS
         println("heap the walk's answer holds per song: $perSong bytes")
         assertTrue("the walk's answer holds $perSong bytes a song", perSong <= ANSWER_BYTES_PER_SONG_CEILING)
+    }
+
+    /** A caller that takes no batches keeps the whole list, so it gets a plain one, made once off its thread. */
+    @Test
+    fun aLoadWithoutBatchesAnswersAPlainList() {
+        library(3)
+        /** The app's context, which holds the grant of the tree. */
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        LibraryRoot.save(context, tree)
+        context.contentResolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        /** The answer of a load as the refresh and the analysis ask it. */
+        val atOnce: FolderWalkResult = runBlocking { LibrarySource.load(context) }
+        assertEquals(3, atOnce.tracks.size)
+        assertSame(atOnce.tracks[0], atOnce.tracks[0])
+        /** The answer of a load that streams, whose rows nobody has made yet. */
+        val streamed: FolderWalkResult = runBlocking { LibrarySource.load(context) { } }
+        assertNotSame(streamed.tracks[0], streamed.tracks[0])
+    }
+
+    /** When the batches did not carry every song, the walk's list is installed, so it is made plain first. */
+    @Test
+    fun aScanWhoseBatchesFellShortHandsOnAPlainList() {
+        library(3)
+        scan(source = { walk() }) { outcome ->
+            assertNull(outcome.final)
+            assertSame(outcome.returned[0], outcome.returned[0])
+        }
+    }
+
+    /** Runs one scan as the service does, off the main thread it installs on, and hands its outcome to [check]. */
+    private fun scan(
+        source: suspend (suspend (List<Track>) -> Unit) -> FolderWalkResult,
+        check: (ScanOutcome) -> Unit,
+    ) {
+        /** The search side of the scan. */
+        val search = SearchHost()
+        try {
+            /** The scanner under test. */
+            val scanner = LibraryScanner(PlayerController(FakeAudioEngine()), search)
+            /** The running scan. */
+            val scanning = GlobalScope.async(Dispatchers.Default) { scanner.scan(source = source, publish = {}) }
+            while (!scanning.isCompleted) {
+                shadowOf(Looper.getMainLooper()).idle()
+                Thread.sleep(5L)
+            }
+            runBlocking { scanning.await() }.use(check)
+        } finally {
+            search.close()
+        }
     }
 
     /** A row is made when asked for, under the address string the process-wide maps hold. */
@@ -169,33 +224,14 @@ class FolderWalkPackedListTest {
     @Test
     fun aStreamedScanHandsOnTheListItsLibraryWasBuiltFrom() {
         library(3)
-        /** The search side of the scan. */
-        val search = SearchHost()
-        try {
-            /** The scan as the service runs it. */
-            val scanner = LibraryScanner(PlayerController(FakeAudioEngine()), search)
-            /** The scan, off the main thread it installs on. */
-            val scanning = GlobalScope.async(Dispatchers.Default) {
-                scanner.scan(
-                    source = { onBatch ->
-                        SafTreeSource.query(
-                            ApplicationProvider.getApplicationContext<android.content.Context>().contentResolver,
-                            tree,
-                            onBatch,
-                        )
-                    },
-                    publish = {},
+        scan(
+            source = { onBatch ->
+                SafTreeSource.query(
+                    ApplicationProvider.getApplicationContext<android.content.Context>().contentResolver,
+                    tree,
+                    onBatch,
                 )
-            }
-            while (!scanning.isCompleted) {
-                shadowOf(Looper.getMainLooper()).idle()
-                Thread.sleep(5L)
-            }
-            runBlocking { scanning.await() }.use { outcome ->
-                assertSame(outcome.final!!.built.tracks, outcome.returned)
-            }
-        } finally {
-            search.close()
-        }
+            },
+        ) { outcome -> assertSame(outcome.final!!.built.tracks, outcome.returned) }
     }
 }
