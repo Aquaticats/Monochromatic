@@ -2102,18 +2102,10 @@ wakes the commit service of the repository's common Git directory,
 and returns.
 The service runs the sweep by itself,
 examining each candidate worktree and handing its removal either to the fast destroy or to a worktree-removal record.
-A service in a user namespace other than the machine's first one does not judge whether a landed worktree is in use:
-it logs one line saying so and leaves the worktree and its sweep queued for a service in the first namespace that can see the processes.
-The check reads `/proc/self/ns/user`:
-the link spells the namespace inode,
-and the kernel's `include/uapi/linux/nsfs.h` gives the first namespace's inode as `USER_NS_INIT_INO` (`user:[4026531837]`),
-while `namespaces(7)` says the link's text names a namespace's inode
-and `user_namespaces(7)` gives `/proc/self/uid_map`'s initial-only mapping `0 0 4294967295`.
-An answer that cannot be read leaves the worktree and its sweep queued for a service that can read its namespace,
-because a hidden process keeps nothing by itself and judging with an unreadable table could remove a worktree someone works in.
-A container with a user namespace of its own is another such place:
-a service inside it leaves landed worktrees to a service in the machine's first user namespace,
-even though its own PID namespace shows it every process of the container.
+A service that cannot see every program of the computer,
+such as one in a container,
+runs no such sweep
+(see [A commit service that cannot see every program removes nothing][cannot-see]).
 When no service can be reached the merge prints one line saying the sweep is recorded and not woken,
 and the worktrees stay until a later command wakes a service.
 On your next command the repository names once,
@@ -2600,6 +2592,32 @@ what stands in the pool,
 or in a name a clear of it wrote,
 is treated as the wrapper's own,
 and nothing else in that Git directory is.
+
+## A commit service that cannot see every program removes nothing
+
+The commit service removes a worktree or a leftover folder by itself
+only where it can tell whether any program of this computer works in it.
+It cannot when it runs in a user namespace of its own,
+which a sandbox or a rootless container gives it,
+or when it cannot read the list of running programs.
+It then removes nothing and keeps the work queued,
+without using up its tries,
+and your next `git` command says once what waits and why.
+
+To let the work go on,
+make a commit in the repository from a terminal outside the sandbox or container,
+so the service there takes it.
+Or remove the worktree yourself with `git worktree remove`,
+or delete the leftover folder,
+when nothing there is yours.
+
+A `git worktree remove` you type inside a container works as it does anywhere else:
+you asked for it.
+A container that runs in the machine's first user namespace with a process list of its own,
+as a rootful container may,
+is not recognised.
+
+[cannot-see]: #a-commit-service-that-cannot-see-every-program-removes-nothing
 
 ## Other processes changing files
 
@@ -6512,19 +6530,11 @@ the worktree the merge ran in,
 and the registrations that stood when it began,
 and wakes the commit service;
 the merge returns as soon as the merge is complete.
-The service runs that sweep by itself:
+The service runs that sweep by itself
+(one that cannot see every program of the computer runs none:
+see [A commit service that cannot see every program removes nothing][cannot-see]):
 every linked worktree whose checked-out branch that merge brought in is examined when
 it is recorded as one this program made,
-and a service in a user namespace other than the machine's first one does not judge whether a landed worktree is in use:
-it logs one line saying so and leaves the worktree and its sweep queued for a service in the first namespace that can see the processes.
-The check reads `/proc/self/ns/user`,
-whose link spells the namespace inode,
-and the kernel's `include/uapi/linux/nsfs.h` gives the first namespace's inode as `USER_NS_INIT_INO` (`user:[4026531837]`),
-while `user_namespaces(7)` gives `/proc/self/uid_map`'s initial-only mapping `0 0 4294967295`.
-An answer that cannot be read leaves the worktree and its sweep queued for a service that can read its namespace,
-and a container with a user namespace of its own is another such place:
-a service inside it leaves landed worktrees to a service in the machine's first user namespace,
-even though its own PID namespace shows it every process of the container.
 its branch holds a commit of its own,
 the merge ran in a different worktree,
 no personal lock is present,
