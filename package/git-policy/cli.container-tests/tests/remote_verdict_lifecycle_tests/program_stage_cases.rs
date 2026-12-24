@@ -161,8 +161,8 @@ fn stages_that_end_in_every_order_are_each_printed_in_one_piece() {
 
 #[test]
 fn the_controls_run_while_the_test_image_is_built() {
-    let (started, seen) = channel::<()>();
-    let started: Mutex<Sender<()>> = Mutex::new(started);
+    let (tell_started, seen) = channel::<()>();
+    let started: Mutex<Sender<()>> = Mutex::new(tell_started);
     let script: StageScript = Arc::new(move |role: &'static str| {
         if role == "controls" {
             let _told = started.lock().expect("one controls stage").send(());
@@ -314,8 +314,8 @@ fn jobs_of(program: &FakeProgram) -> Vec<String> {
 fn clippy_waits_for_the_suite_on_a_machine_that_does_not_hold_both() {
     // The stand-in bounds are 4g and 8g.
     for memory in [Some(12 * 1024 * 1024 * 1024 - 1), None] {
-        let (release, waiting) = channel::<()>();
-        let waiting: Mutex<Receiver<()>> = Mutex::new(waiting);
+        let (release, held) = channel::<()>();
+        let waiting: Mutex<Receiver<()>> = Mutex::new(held);
         let ran: Arc<Mutex<Vec<&'static str>>> = Arc::default();
         let noted = Arc::clone(&ran);
         let script: StageScript = Arc::new(move |role: &'static str| {

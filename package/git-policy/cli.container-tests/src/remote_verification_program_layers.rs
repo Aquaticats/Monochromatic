@@ -92,7 +92,6 @@ use crate::remote_prepare_gate_command::{
 use crate::remote_prepare_pid_controls::{
     PidControlRunner,
     default_crate_directory,
-    run_the_pid_namespace_controls_with,
 };
 
 /// What:
@@ -210,30 +209,28 @@ use crate::remote_prepare_pid_control_words::running_as_root;
 /// import { runCommand } from './native-verification-process.ts';
 /// ```
 use crate::remote_verification_program_command::{
-    KeptProgramOutput,
     ProcessProgramOutput,
     ProgramCommandOutcome,
     run_verification_program_command_with,
 };
 
-/// Import the stage records the controls and the containers answer with.
+/// Import the type of a stage and the makers of the two kinds.
 ///
 /// What:
-///     `StageJob` is a stage that can run on another thread,
-///     `StageEnd` how it ended,
-///     and `answer_of` runs and measures one.
+///     `StageJob` is a stage that can run on another thread.
 /// Why:
 ///     The controls and the containers run beside each other.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { answerOf, type StageJob, type StageEnd } from './remote-verdict-stages.ts';
+/// import { containerStage, pidNamespaceControlsStage } from './remote-verification-program-stage-jobs.ts';
 /// ```
-use crate::remote_verdict_stages::{
-    StageEnd,
-    StageJob,
-    answer_of,
+use crate::remote_verification_program_stage_jobs::{
+    container_stage,
+    pid_namespace_controls_stage,
 };
+/// Import the stage type itself.
+use crate::remote_verdict_stages::StageJob;
 /// What:
 ///  `RemoteVerdictError` is the typed refusal returned to the gate lifecycle.
 /// Why:
@@ -422,33 +419,7 @@ impl RemoteVerificationProgramLayers {
         // What: `take` moves the runner out and leaves `None` behind.
         // Why:  the stage owns it on its own thread.
         let taken: Option<Box<dyn PidControlRunner + Send>> = self.pid_runner.borrow_mut().take();
-        // Owned copies, because the stage outlives this borrow of the layers.
-        let crate_directory: String = self.crate_directory.clone();
-        let run_as_root: bool = self.run_as_root;
-        return Box::new(move || {
-            return answer_of(move || {
-                let Some(mut runner) = taken else {
-                    return (
-                        StageEnd::NeverBegan(String::from(
-                            "these layers already handed their controls to a stage",
-                        )),
-                        Vec::new(),
-                        Vec::new(),
-                    );
-                };
-                let mut printed: Vec<u8> = Vec::new();
-                let outcome = run_the_pid_namespace_controls_with(
-                    crate_directory.as_str(),
-                    run_as_root,
-                    runner.as_mut(),
-                    |line: &str| {
-                        printed.extend_from_slice(line.as_bytes());
-                        printed.push(b'\n');
-                    },
-                );
-                return (StageEnd::Status(outcome.status), printed, Vec::new());
-            });
-        });
+        return pid_namespace_controls_stage(taken, self.crate_directory.clone(), self.run_as_root);
     }
 
     /// One container started by this request,
@@ -457,22 +428,7 @@ impl RemoteVerificationProgramLayers {
         &self,
         request: ProgramCommandRequest,
     ) -> StageJob {
-        // An owned copy, because the stage outlives this borrow of the layers.
-        let environment: Option<Vec<(String, String)>> = self.command_environment.clone();
-        return Box::new(move || {
-            return answer_of(move || {
-                let mut output: KeptProgramOutput = KeptProgramOutput::default();
-                let end: StageEnd = match run_verification_program_command_with(
-                    &request,
-                    environment.as_deref(),
-                    &mut output,
-                ) {
-                    Ok(outcome) => StageEnd::Status(outcome.status.unwrap_or(-1)),
-                    Err(error) => StageEnd::NoStatus(error.to_string()),
-                };
-                return (end, output.stdout, output.stderr);
-            });
-        });
+        return container_stage(self.command_environment.clone(), request);
     }
 
     /// Pull the CachyOS base and keep its full record for the derived base step.

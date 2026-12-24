@@ -76,13 +76,22 @@ pub const CLIPPY_STAGE: &str = "clippy";
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum StageEnd {
     /// The stage ran to its end and this is its exit status.
-    Status(i32),
+    Status(
+        /// The exit status.
+        i32,
+    ),
     /// The stage was never started,
     /// for the reason carried.
-    NeverBegan(String),
+    NeverBegan(
+        /// Why it was never started.
+        String,
+    ),
     /// The stage was started and gave no exit status,
     /// for the reason carried.
-    NoStatus(String),
+    NoStatus(
+        /// Why it gave no status.
+        String,
+    ),
 }
 
 /// Everything one stage leaves behind.
@@ -161,6 +170,7 @@ fn answer_without_output(end: StageEnd) -> StageAnswer {
     };
 }
 
+/// Starting stages and taking their answers back.
 impl RunningStages {
     /// No stage started yet.
     pub fn new() -> Self {
@@ -228,7 +238,10 @@ impl RunningStages {
     }
 }
 
+/// No stage started yet,
+/// as `new` makes it.
 impl Default for RunningStages {
+    /// The same as `new`.
     fn default() -> Self {
         return Self::new();
     }
@@ -264,5 +277,10 @@ pub fn print_ended_stage(
         ),
     };
     console.stdout_line(line.as_str());
+    if ended.answer.end != StageEnd::Status(0) && ended.name == CONTROLS_STAGE {
+        console.stdout_line(
+            "the four PID-namespace controls did not all pass, so this gate is not green",
+        );
+    }
     return ended.answer.end == StageEnd::Status(0);
 }

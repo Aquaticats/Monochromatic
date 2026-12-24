@@ -75,12 +75,14 @@ impl RemoteGateConsole for ProcessConsole {
         eprintln!("{line}");
     }
 
+    /// Pass both streams of a stage through as the bytes they are,
+    /// each flushed and ended with a line end.
     fn stage_output(
         &mut self,
         stdout: &[u8],
         stderr: &[u8],
     ) {
-        // `Write` names the two methods used below, writing all of a run of bytes and flushing.
+        /// The trait carrying `write_all` and `flush`.
         use std::io::Write;
         // Each stream is flushed before the next is written, because the gate's script reads both through one pipe.
         for (bytes, stream) in [

@@ -261,7 +261,10 @@ pub struct KeptProgramOutput {
     pub stderr: Vec<u8>,
 }
 
+/// Keeping each stream apart,
+/// in the order its bytes came.
 impl ProgramCommandOutput for KeptProgramOutput {
+    /// Add these bytes to the stream they were written to.
     fn streamed(
         &mut self,
         standard_output: bool,
