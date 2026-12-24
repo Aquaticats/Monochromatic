@@ -142,8 +142,17 @@ impl QueueNames {
     /// made now if the list came without them.
     #[must_use]
     pub fn pages(&self) -> Arc<PageIndex> {
-        // `get_or_init` fills the cell once; the closure reads this holder's names through `Deref`.
-        return Arc::clone(self.paged.get_or_init(|| return Arc::new(PageIndex::build(self))));
+        // What: `PageIndex::build(self)` reads this holder's names through `Deref`; `set` fills the cell once.
+        // Why:  as in `deref`, another reader may have filled it meanwhile: its pages are these pages.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.paged ??= PageIndex.build(this.names);
+        // ```
+        if self.paged.get().is_none() {
+            let _already = self.paged.set(Arc::new(PageIndex::build(self)));
+        }
+        return self.paged.get().map(Arc::clone).unwrap_or_default();
     }
 }
 
