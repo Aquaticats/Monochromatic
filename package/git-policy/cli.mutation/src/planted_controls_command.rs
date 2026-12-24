@@ -233,8 +233,9 @@ impl std::io::Write for SharedOutputWriter<'_, '_> {
 /// What:
 ///  Parses arguments,
 ///  resolves the image,
-///  creates evidence and context directories,
-///  and runs the decision step,
+///  creates the evidence directory,
+///  runs the decision step,
+///  making the build context only when that step runs the controls,
 ///  printing a caught failure line and returning one on failure.
 /// Why:
 ///  The binary and fixture replay share one operation over injected streams and effects.
@@ -243,7 +244,7 @@ impl std::io::Write for SharedOutputWriter<'_, '_> {
 /// ```ts
 /// const { limits, rest } = parseContainerLimitOptions({ options: process.argv.slice(2), acceptPidsLimit: true });
 /// const [givenImage] = imageOptionOf(rest);
-/// // resolve image, mkdir, mkdtemp, createNativeContext, ensurePlantedControls
+/// // resolve image, mkdir, mkdtemp, ensurePlantedControls(run: () => createNativeContext() and run the controls)
 /// ```
 pub fn check_planted_controls_into(
     input: &CheckPlantedControlsInput<'_>,
@@ -297,17 +298,12 @@ pub fn check_planted_controls_into(
         Ok(found) => found,
         Err(error) => return Err(PlantedControlsCommandError::Evidence(error)),
     };
-    let context_guard: Box<dyn PlantedControlsContext> = match host.create_context(CONTEXT_PREFIX)
-    {
-        Ok(found) => found,
-        Err(error) => return Err(PlantedControlsCommandError::Evidence(error)),
-    };
-    let context_path_text: String = context_guard.path().to_string_lossy().into_owned();
     let control_limits: Vec<String> = setting_limits(&parsed.limits, input.environment, stderr);
     let setting: PlantedControlSetting = PlantedControlSetting {
         base: resolved_image.clone(),
         limits: control_limits,
-        context: context_path_text,
+        // Empty until the controls run: the closure below makes the build context and fills this in.
+        context: String::new(),
         evidence: evidence_directory,
     };
     let controls_table: Vec<PlantedControl> = planted_controls();
@@ -334,8 +330,24 @@ pub fn check_planted_controls_into(
         };
         let mut run_controls =
             |run_setting: &PlantedControlSetting| -> Result<(), PlantedEvidenceError> {
+                // What:     `host.create_context(..)?` makes a new folder for the image build. The trailing `?`
+                //           returns the error from this closure at once, and otherwise hands on the folder.
+                //           `Box<dyn PlantedControlsContext>` is an owned value of any type with that interface
+                //           (not `Rc` or `Arc`, which are for several owners). Dropping it removes the folder.
+                // Why:      The context lives in a folder of the checkout that every run shares. Only a run of
+                //           the controls uses it, so a run that skips on proof must not fail when it cannot be used.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // using context = createContext(prefix);
+                // ```
+                let context_guard: Box<dyn PlantedControlsContext> =
+                    host.create_context(CONTEXT_PREFIX)?;
+                // `clone()` copies the borrowed setting, so the copy can carry the new folder.
+                let mut built_setting: PlantedControlSetting = run_setting.clone();
+                built_setting.context = context_guard.path().to_string_lossy().into_owned();
                 let mut sink = stdout_cell.borrow_mut();
-                return host.run_planted_controls(run_setting, &mut **sink);
+                return host.run_planted_controls(&built_setting, &mut **sink);
             };
         let mut call = EnsurePlantedControlsCall {
             setting,
@@ -354,7 +366,6 @@ pub fn check_planted_controls_into(
         };
         ensure_planted_controls(&mut call)
     };
-    drop(context_guard);
     return match ensure_result {
         Ok(_decision) => Ok(0),
         Err(error) => {

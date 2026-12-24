@@ -57,6 +57,34 @@ pub struct ObservedCase {
     pub files: BTreeMap<String, String>,
     /// Normalized Podman calls.
     pub calls: Vec<Vec<String>>,
+    /// The exit status,
+    /// output and error text together and as the command wrote them,
+    /// for the message of a failed assertion.
+    /// Normalizing cuts the operating system's own words from an error line,
+    /// so these are kept whole.
+    pub said: String,
+}
+
+/// What:
+///     Joins the exit status and both output streams of one run into one text.
+///     `i64` is a signed whole number (not `i32` or `u8`),
+///     the type the captured status is read as.
+///     `&str` is borrowed text (not an owned `String`),
+///     because this only reads it.
+/// Why:
+///     A failed assertion on the status alone never showed what the command said.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const said = (status: number, out: string, err: string) => `status ${status}\n${out}\n${err}`;
+/// ```
+pub fn said_by_the_command(
+    status: i64,
+    stdout: &str,
+    stderr: &str,
+) -> String {
+    // `format!` is a template literal: it builds a new owned `String` from the three values.
+    return format!("exit status {status}\n--- stdout ---\n{stdout}\n--- stderr ---\n{stderr}");
 }
 
 /// Build the environment map the command reads for one case.
@@ -166,7 +194,10 @@ pub fn observe_operation(case: &Value) -> ObservedCase {
     let (tree, files) = normalized_workspace(root.path(), context_ref, harness.as_str());
     let calls: Vec<Vec<String>> =
         normalized_calls(host.calls(), root.path(), context_ref, harness.as_str());
+    // `as_str()` lends each owned `String` as borrowed text.
+    let said: String = said_by_the_command(status, stdout_text.as_str(), stderr_text.as_str());
     return ObservedCase {
+        said,
         status,
         stdout: normalize_text(stdout_text.as_str(), root.path(), context_ref, harness.as_str()),
         stderr: normalize_text(stderr_text.as_str(), root.path(), context_ref, harness.as_str()),
@@ -218,7 +249,10 @@ pub fn observe_binary(case: &Value) -> ObservedCase {
     let stdout_text: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
     let stderr_text: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
     let (tree, files) = normalized_workspace(root.path(), None, harness.as_str());
+    // `as_str()` lends each owned `String` as borrowed text.
+    let said: String = said_by_the_command(status, stdout_text.as_str(), stderr_text.as_str());
     return ObservedCase {
+        said,
         status,
         stdout: normalize_text(stdout_text.as_str(), root.path(), None, harness.as_str()),
         stderr: normalize_text(stderr_text.as_str(), root.path(), None, harness.as_str()),
