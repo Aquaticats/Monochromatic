@@ -90,9 +90,8 @@ fn fixture() -> Value {
 /// mkdtemp(join(home, 'temp/agent', 'cs-conn-'));
 /// ```
 fn short_root() -> tempfile::TempDir {
-    let home: PathBuf = PathBuf::from(
-        std::env::var_os("HOME").expect("HOME names the short fixture parent"),
-    );
+    let home: PathBuf =
+        PathBuf::from(std::env::var_os("HOME").expect("HOME names the short fixture parent"));
     let parent: PathBuf = home.join("temp").join("agent");
     fs::create_dir_all(parent.as_path()).expect("the short fixture parent is created");
     return tempfile::Builder::new()
@@ -118,17 +117,13 @@ fn absent_cases_match_captured_reference() {
         .as_array()
         .expect("isAbsentCases is an array");
     for case in cases {
-        let name: &str = case["name"]
-            .as_str()
-            .expect("an absent case has a name");
+        let name: &str = case["name"].as_str().expect("an absent case has a name");
         let expected: bool = case["absent"]
             .as_bool()
             .expect("an absent case has its answer");
         let error: Error = match case["code"].as_str() {
             Some("ENOENT") => Error::from_raw_os_error(Errno::NOENT.raw_os_error()),
-            Some("ECONNREFUSED") => {
-                Error::from_raw_os_error(Errno::CONNREFUSED.raw_os_error())
-            }
+            Some("ECONNREFUSED") => Error::from_raw_os_error(Errno::CONNREFUSED.raw_os_error()),
             Some("ENOTSOCK") => Error::from_raw_os_error(Errno::NOTSOCK.raw_os_error()),
             _ => Error::other("a failure with no operating-system code"),
         };
@@ -155,9 +150,7 @@ async fn listening_cases_match_captured_reference() {
     let root: tempfile::TempDir = short_root();
     let root_path: &Path = root.path();
     for case in cases {
-        let name: &str = case["name"]
-            .as_str()
-            .expect("a listening case has a name");
+        let name: &str = case["name"].as_str().expect("a listening case has a name");
         let expected_ok: bool = case["ok"]
             .as_bool()
             .expect("a listening case says whether it was accepted");
@@ -215,7 +208,10 @@ async fn listening_cases_match_captured_reference() {
                 .as_str()
                 .expect("the rejected case has a message");
             let root_text: String = root_path.to_string_lossy().into_owned();
-            assert_eq!(message.replace(root_text.as_str(), "<root>"), expected_message);
+            assert_eq!(
+                message.replace(root_text.as_str(), "<root>"),
+                expected_message
+            );
             assert!(
                 message.starts_with(format!("connect {expected_code} ").as_str()),
                 "rejected message names its code: {message}"

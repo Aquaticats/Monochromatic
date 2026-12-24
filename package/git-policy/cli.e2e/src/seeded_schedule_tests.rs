@@ -35,7 +35,10 @@ fn assert_next_matches(
     let raw_value: u64 = field(expected, "rawUint32")
         .as_u64()
         .expect("rawUint32 is an unsigned integer");
-    assert_eq!((actual * crate::seeded_random::SEED_MODULUS) as u64, raw_value);
+    assert_eq!(
+        (actual * crate::seeded_random::SEED_MODULUS) as u64,
+        raw_value
+    );
 }
 
 fn memory_seed(object: &Value) -> u32 {
@@ -68,9 +71,8 @@ fn check_fork_chain(source: &Value) {
     let mut parent_seed: u64 = field(source, "rootSeed")
         .as_u64()
         .expect("rootSeed is an unsigned integer");
-    let mut parent: SeededRandom = SeededRandom::new(
-        u32::try_from(parent_seed).expect("rootSeed fits u32"),
-    );
+    let mut parent: SeededRandom =
+        SeededRandom::new(u32::try_from(parent_seed).expect("rootSeed fits u32"));
     for derivation in derivations {
         let recorded_parent: u64 = field(derivation, "parentSeed")
             .as_u64()
@@ -156,7 +158,9 @@ fn assert_error_message(
 fn start_offsets_match_captured_accepted_and_rejected_rows() {
     let root: Value = fixture();
     let group: &Value = field(&root, "planStartOffsets");
-    let accepted: &Vec<Value> = field(group, "accepted").as_array().expect("accepted offsets rows");
+    let accepted: &Vec<Value> = field(group, "accepted")
+        .as_array()
+        .expect("accepted offsets rows");
     for row in accepted {
         let mut random: SeededRandom = check_random_source(field(row, "randomSource"));
         let count: f64 = field(row, "count").as_f64().expect("offset count");
@@ -166,7 +170,9 @@ fn start_offsets_match_captured_accepted_and_rejected_rows() {
         assert_eq!(offsets, parse_offsets(row));
         assert_next_matches(random.next_float(), field(row, "nextAfter"));
     }
-    let rejected: &Vec<Value> = field(group, "rejected").as_array().expect("rejected offsets rows");
+    let rejected: &Vec<Value> = field(group, "rejected")
+        .as_array()
+        .expect("rejected offsets rows");
     for row in rejected {
         let mut random: SeededRandom = check_random_source(field(row, "randomSource"));
         let count: f64 = field(row, "count").as_f64().expect("offset count");
@@ -184,7 +190,9 @@ fn start_offsets_match_captured_accepted_and_rejected_rows() {
 fn fault_offsets_match_captured_accepted_and_rejected_rows() {
     let root: Value = fixture();
     let group: &Value = field(&root, "planFaultOffset");
-    let accepted: &Vec<Value> = field(group, "accepted").as_array().expect("accepted fault rows");
+    let accepted: &Vec<Value> = field(group, "accepted")
+        .as_array()
+        .expect("accepted fault rows");
     for row in accepted {
         let mut random: SeededRandom = check_random_source(field(row, "randomSource"));
         let min_ms: f64 = field(row, "minMs").as_f64().expect("minMs");
@@ -193,11 +201,15 @@ fn fault_offsets_match_captured_accepted_and_rejected_rows() {
             .expect("captured accepted fault window succeeds");
         assert_eq!(
             offset,
-            field(row, "offset").as_i64().expect("captured fault offset is an integer")
+            field(row, "offset")
+                .as_i64()
+                .expect("captured fault offset is an integer")
         );
         assert_next_matches(random.next_float(), field(row, "nextAfter"));
     }
-    let rejected: &Vec<Value> = field(group, "rejected").as_array().expect("rejected fault rows");
+    let rejected: &Vec<Value> = field(group, "rejected")
+        .as_array()
+        .expect("rejected fault rows");
     for row in rejected {
         let mut random: SeededRandom = check_random_source(field(row, "randomSource"));
         let min_ms: f64 = field(row, "minMs").as_f64().expect("minMs");
@@ -215,7 +227,9 @@ fn fault_offsets_match_captured_accepted_and_rejected_rows() {
 fn interleavings_match_captured_accepted_and_rejected_rows() {
     let root: Value = fixture();
     let group: &Value = field(&root, "interleaveSequences");
-    let accepted: &Vec<Value> = field(group, "accepted").as_array().expect("accepted interleave rows");
+    let accepted: &Vec<Value> = field(group, "accepted")
+        .as_array()
+        .expect("accepted interleave rows");
     for row in accepted {
         let mut random: SeededRandom = check_random_source(field(row, "randomSource"));
         let lengths: Vec<f64> = parse_lengths(row);
@@ -224,7 +238,9 @@ fn interleavings_match_captured_accepted_and_rejected_rows() {
         assert_eq!(steps, parse_steps(row));
         assert_next_matches(random.next_float(), field(row, "nextAfter"));
     }
-    let rejected: &Vec<Value> = field(group, "rejected").as_array().expect("rejected interleave rows");
+    let rejected: &Vec<Value> = field(group, "rejected")
+        .as_array()
+        .expect("rejected interleave rows");
     for row in rejected {
         let mut random: SeededRandom = check_random_source(field(row, "randomSource"));
         let lengths: Vec<f64> = parse_lengths(row);
@@ -257,15 +273,9 @@ fn check_worker_count_sample(sample: &Value) {
         field(sample, "workloadNextAfterCount"),
     );
     let mut offsets_random: SeededRandom = check_random_source(field(sample, "offsetsSource"));
-    let max_jitter: f64 = field(inputs, "maxJitterMs")
-        .as_f64()
-        .expect("maxJitterMs");
-    let offsets: Vec<i64> = plan_start_offsets(
-        &mut offsets_random,
-        drawn_count as f64,
-        max_jitter,
-    )
-    .expect("captured real offset plan succeeds");
+    let max_jitter: f64 = field(inputs, "maxJitterMs").as_f64().expect("maxJitterMs");
+    let offsets: Vec<i64> = plan_start_offsets(&mut offsets_random, drawn_count as f64, max_jitter)
+        .expect("captured real offset plan succeeds");
     assert_eq!(offsets, parse_offsets(sample));
     assert_next_matches(offsets_random.next_float(), field(sample, "nextAfter"));
 }
@@ -304,8 +314,8 @@ fn check_real_sample(sample: &Value) {
     } else if let Some(offset_value) = sample.get("offset") {
         let min_ms: f64 = field(inputs, "minMs").as_f64().expect("sample minMs");
         let max_ms: f64 = field(inputs, "maxMs").as_f64().expect("sample maxMs");
-        let offset: i64 = plan_fault_offset(&mut random, min_ms, max_ms)
-            .expect("sample fault offset succeeds");
+        let offset: i64 =
+            plan_fault_offset(&mut random, min_ms, max_ms).expect("sample fault offset succeeds");
         assert_eq!(
             offset,
             offset_value.as_i64().expect("sample offset is an integer")
@@ -328,7 +338,9 @@ fn check_real_sample(sample: &Value) {
 fn real_scheduling_samples_replay_from_their_fork_chains() {
     let root: Value = fixture();
     let group: &Value = field(&root, "realSchedulingSamples");
-    let samples: &Vec<Value> = field(group, "samples").as_array().expect("real samples array");
+    let samples: &Vec<Value> = field(group, "samples")
+        .as_array()
+        .expect("real samples array");
     for sample in samples {
         check_real_sample(sample);
     }
@@ -339,8 +351,8 @@ fn interleave_keeps_actor_order_and_replays_across_seeds() {
     let mut orders: Vec<String> = Vec::new();
     for seed in 0..INTERLEAVE_SEED_SAMPLES {
         let mut random: SeededRandom = SeededRandom::new(seed);
-        let steps: Vec<InterleavedStep> = interleave_sequences(&mut random, &[2.0, 2.0])
-            .expect("two two-step actors interleave");
+        let steps: Vec<InterleavedStep> =
+            interleave_sequences(&mut random, &[2.0, 2.0]).expect("two two-step actors interleave");
         for actor in 0..2_usize {
             let positions: Vec<usize> = steps
                 .iter()
@@ -356,18 +368,24 @@ fn interleave_keeps_actor_order_and_replays_across_seeds() {
         orders.push(format!("{steps:?}"));
     }
     let unique: std::collections::BTreeSet<&String> = orders.iter().collect();
-    assert!(unique.len() > 1, "different seeds reach different interleavings");
+    assert!(
+        unique.len() > 1,
+        "different seeds reach different interleavings"
+    );
     let mut replay_random: SeededRandom = SeededRandom::new(INTERLEAVE_REPLAY_SEED);
     let replay: Vec<InterleavedStep> = interleave_sequences(&mut replay_random, &[2.0, 2.0])
         .expect("replay interleaving succeeds");
-    assert_eq!(format!("{replay:?}"), orders[INTERLEAVE_REPLAY_SEED as usize]);
+    assert_eq!(
+        format!("{replay:?}"),
+        orders[INTERLEAVE_REPLAY_SEED as usize]
+    );
 }
 
 #[test]
 fn empty_sequences_and_single_draw_plans_keep_captured_state() {
     let mut empty_random: SeededRandom = SeededRandom::new(1);
-    let empty_steps: Vec<InterleavedStep> = interleave_sequences(&mut empty_random, &[])
-        .expect("no actors yields no steps");
+    let empty_steps: Vec<InterleavedStep> =
+        interleave_sequences(&mut empty_random, &[]).expect("no actors yields no steps");
     assert!(empty_steps.is_empty());
     let control_bits: u64 = SeededRandom::new(1).next_float().to_bits();
     assert_eq!(empty_random.next_float().to_bits(), control_bits);

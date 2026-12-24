@@ -201,12 +201,18 @@ pub fn run_captured_case(
     }
     let mut variables: BTreeMap<String, String> = BTreeMap::new();
     variables.insert(String::from("PATH"), bin_dir.to_string_lossy().into_owned());
-    variables.insert(String::from("HOME"), home_dir.to_string_lossy().into_owned());
+    variables.insert(
+        String::from("HOME"),
+        home_dir.to_string_lossy().into_owned(),
+    );
     variables.insert(
         String::from("XDG_RUNTIME_DIR"),
         runtime_dir.to_string_lossy().into_owned(),
     );
-    variables.insert(String::from("TMPDIR"), tmp_dir.to_string_lossy().into_owned());
+    variables.insert(
+        String::from("TMPDIR"),
+        tmp_dir.to_string_lossy().into_owned(),
+    );
     variables.insert(String::from("LANG"), String::from("C"));
     variables.insert(String::from("LC_ALL"), String::from("C"));
     variables.insert(
@@ -231,7 +237,9 @@ pub fn run_captured_case(
             .get("MVM_PROVIDER_RECORDS_DIR")
             .map(String::as_str),
     );
-    let process_environment: ProcessEnvironment = ProcessEnvironment { variables };
+    let process_environment: ProcessEnvironment = ProcessEnvironment {
+        variables,
+    };
     let driver_environment: DriverEnvironment =
         DriverEnvironment::from_process_environment(&process_environment);
     // Parse captured argv and record the resolved log folder before backend refusal.
@@ -244,11 +252,8 @@ pub fn run_captured_case(
     let command = parse_driver_command(argv.as_slice()).expect("captured argv parses with clap");
     let options = driver_options_from_command(&command, package_root.as_path());
     let actual_log_dir: String = options.log_dir.clone();
-    let invocation = resolve_driver_invocation(
-        &command,
-        package_root.as_path(),
-        &driver_environment,
-    );
+    let invocation =
+        resolve_driver_invocation(&command, package_root.as_path(), &driver_environment);
     let child_environment: Vec<(String, String)> =
         match guest_child_environment(&process_environment.variables)
             .expect("child environment resolves")
@@ -257,7 +262,8 @@ pub fn run_captured_case(
             None => process_environment.variables.clone().into_iter().collect(),
         };
     let mut runner: RecordingRunner = RecordingRunner::new(child_environment);
-    let mut prepared = git_policy_cli_container_tests::guest_script_shared_folder::PreparedGuests::new();
+    let mut prepared =
+        git_policy_cli_container_tests::guest_script_shared_folder::PreparedGuests::new();
     let mut reporter: RecordingReporter = RecordingReporter::default();
     let outcome: Result<(), GuestScriptRefusal> = match invocation {
         Ok(resolved) => run_driver(
@@ -307,11 +313,19 @@ pub fn run_captured_case(
         ("exitCode", Value::from(exit_code)),
         (
             "stdout",
-            normalize(&Value::String(stdout_text), case_dir.as_path(), repo_root.as_path()),
+            normalize(
+                &Value::String(stdout_text),
+                case_dir.as_path(),
+                repo_root.as_path(),
+            ),
         ),
         (
             "stderr",
-            normalize(&Value::String(stderr_text), case_dir.as_path(), repo_root.as_path()),
+            normalize(
+                &Value::String(stderr_text),
+                case_dir.as_path(),
+                repo_root.as_path(),
+            ),
         ),
         ("calls", calls_value),
         (

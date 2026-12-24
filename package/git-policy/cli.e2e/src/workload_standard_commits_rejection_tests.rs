@@ -47,15 +47,9 @@ fn rejection_setups() -> Vec<FixtureRejectionSetup> {
     // ```
     let empty = BTreeMap::new();
     let mut fail_commit = BTreeMap::new();
-    fail_commit.insert(
-        String::from("CAPTURE_FAIL_REALGIT"),
-        String::from("commit"),
-    );
+    fail_commit.insert(String::from("CAPTURE_FAIL_REALGIT"), String::from("commit"));
     let mut fail_push = BTreeMap::new();
-    fail_push.insert(
-        String::from("CAPTURE_FAIL_REALGIT"),
-        String::from("push"),
-    );
+    fail_push.insert(String::from("CAPTURE_FAIL_REALGIT"), String::from("push"));
     return vec![
         FixtureRejectionSetup {
             directories: vec!["modified.txt"],
@@ -89,13 +83,7 @@ fn rejection_setups() -> Vec<FixtureRejectionSetup> {
         },
         FixtureRejectionSetup {
             directories: vec![
-                "w-0.txt",
-                "w-1.txt",
-                "w-2.txt",
-                "w-3.txt",
-                "w-4.txt",
-                "w-5.txt",
-                "w-6.txt",
+                "w-0.txt", "w-1.txt", "w-2.txt", "w-3.txt", "w-4.txt", "w-5.txt", "w-6.txt",
                 "w-7.txt",
             ],
             extra_env: empty.clone(),
@@ -180,9 +168,15 @@ fn captured_rejection_rows_match_public_entry() {
     let fixture: Value = parse_fixture(include_str!(
         "../fixtures/workload-standard-commits/workload_rejections.json"
     ));
-    let rows = fixture["rows"].as_array().expect("rejection rows are a list");
+    let rows = fixture["rows"]
+        .as_array()
+        .expect("rejection rows are a list");
     let setups = rejection_setups();
-    assert_eq!(rows.len(), setups.len(), "one setup per captured rejection row");
+    assert_eq!(
+        rows.len(),
+        setups.len(),
+        "one setup per captured rejection row"
+    );
     for (row, setup) in rows.iter().zip(setups.iter()) {
         run_fixture_case(row, Some(setup));
     }

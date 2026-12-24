@@ -374,21 +374,15 @@ impl ConcurrentWorkerProcess for FakeProcess {
             if let Some(message) = state.behavior.start_failure.as_ref() {
                 return Err(message.clone());
             }
-            let token = spec_owned
-                .env
-                .get("E2E_TOKEN")
-                .cloned()
-                .unwrap_or_default();
+            let token = spec_owned.env.get("E2E_TOKEN").cloned().unwrap_or_default();
             let is_victim = token.as_str() == "E2E-TOKEN-victim";
-            if is_victim
-                && let Some((branch_ref, tip)) = state.behavior.branch_move.as_ref()
-            {
+            if is_victim && let Some((branch_ref, tip)) = state.behavior.branch_move.as_ref() {
                 std::fs::write(branch_ref, tip).map_err(|error| return error.to_string())?;
             }
             let held = is_victim && state.behavior.hold_victim;
             let label = token.strip_prefix("E2E-TOKEN-").unwrap_or(token.as_str());
-            let pruned = state.behavior.pruned_attempts
-                && (label == "held" || label.starts_with('w'));
+            let pruned =
+                state.behavior.pruned_attempts && (label == "held" || label.starts_with('w'));
             let settled = Arc::new(AtomicBool::new(!held));
             let initial = if held {
                 None

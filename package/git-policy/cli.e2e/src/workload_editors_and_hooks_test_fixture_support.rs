@@ -104,7 +104,10 @@ pub(super) fn environments_for(
     );
     base.insert(
         String::from("XDG_CONFIG_HOME"),
-        root.join("home").join(".config").to_string_lossy().into_owned(),
+        root.join("home")
+            .join(".config")
+            .to_string_lossy()
+            .into_owned(),
     );
     base.insert(String::from("GIT_CONFIG_NOSYSTEM"), String::from("1"));
     base.insert(String::from("LANG"), String::from("C"));
@@ -149,18 +152,19 @@ pub(super) fn repository_for(
     real_env: BTreeMap<String, String>,
     wrapper_env: BTreeMap<String, String>,
 ) -> ScenarioRepository {
-    let mut options: RepositoryOptions = crate::scenario_worker_plans_repository_options::repository_options(
-        crate::scenario_worker_plans_repository_options::RepositoryOverrides {
-            worktree: None,
-            hooks: None,
-            hook_events: None,
-            hook_mode: None,
-            signing: None,
-            editor_trailer: None,
-            after_commit_records: None,
-            seed_files: Vec::new(),
-        },
-    );
+    let mut options: RepositoryOptions =
+        crate::scenario_worker_plans_repository_options::repository_options(
+            crate::scenario_worker_plans_repository_options::RepositoryOverrides {
+                worktree: None,
+                hooks: None,
+                hook_events: None,
+                hook_mode: None,
+                signing: None,
+                editor_trailer: None,
+                after_commit_records: None,
+                seed_files: Vec::new(),
+            },
+        );
     options.hooks = RepositoryHooks::None;
     options.worktree = RepositoryWorktree::Main;
     return ScenarioRepository {
@@ -216,7 +220,9 @@ pub(super) fn worktree_files(root: &Path) -> Vec<(String, Vec<u8>)> {
             entries.push((
                 item.file_name().to_string_lossy().into_owned(),
                 item.path(),
-                item.file_type().expect("a worktree type is readable").is_dir(),
+                item.file_type()
+                    .expect("a worktree type is readable")
+                    .is_dir(),
             ));
         }
         entries.sort_by(|left, right| return left.0.cmp(&right.0));
@@ -238,7 +244,11 @@ pub(super) fn worktree_files(root: &Path) -> Vec<(String, Vec<u8>)> {
         }
     }
     let mut found: Vec<(String, Vec<u8>)> = Vec::new();
-    walk(root.join("repo").as_path(), root.join("repo").as_path(), &mut found);
+    walk(
+        root.join("repo").as_path(),
+        root.join("repo").as_path(),
+        &mut found,
+    );
     return found;
 }
 
@@ -273,7 +283,9 @@ pub(super) fn work_records(root: &Path) -> Vec<(String, String)> {
             entries.push((
                 item.file_name().to_string_lossy().into_owned(),
                 item.path(),
-                item.file_type().expect("a work record type is readable").is_dir(),
+                item.file_type()
+                    .expect("a work record type is readable")
+                    .is_dir(),
             ));
         }
         entries.sort_by(|left, right| return left.0.cmp(&right.0));

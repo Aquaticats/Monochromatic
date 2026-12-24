@@ -126,7 +126,9 @@ pub fn check_helper_paths(helper: &str) -> Result<(), CheckGuestForcedActError> 
     let paths: HelperPaths = helper_paths_of(helper);
     if !paths.folder.starts_with("/root/")
         || !paths.binary.starts_with("/root/")
-        || !paths.binary.starts_with(format!("{}/", paths.folder).as_str())
+        || !paths
+            .binary
+            .starts_with(format!("{}/", paths.folder).as_str())
         || !paths.archive.starts_with(THE_GUEST_SHARED_FOLDER)
     {
         return Err(CheckGuestForcedActError::plain(String::from(
@@ -188,8 +190,7 @@ pub fn check_arm_script_source(
             "{filter} source runs the compile word or nextest filterset"
         )));
     }
-    let binary_call: String =
-        format!("{{{THE_BINARY_DECLARES}}} {filter} {THE_LIBTEST_WORDS}");
+    let binary_call: String = format!("{{{THE_BINARY_DECLARES}}} {filter} {THE_LIBTEST_WORDS}");
     if !script.contains(binary_call.as_str()) {
         return Err(CheckGuestForcedActError::plain(format!(
             "{filter} source does not start the helper's binary with libtest's filter"

@@ -291,12 +291,8 @@ pub(crate) async fn apply_recipe(
                 key,
                 value,
             } => {
-                let _output: String = checked_git(
-                    target,
-                    &["config", key.as_str(), value.as_str()],
-                    worktree,
-                )
-                .await;
+                let _output: String =
+                    checked_git(target, &["config", key.as_str(), value.as_str()], worktree).await;
             }
             RecipeOperation::Write {
                 path,
@@ -318,12 +314,8 @@ pub(crate) async fn apply_recipe(
                 name,
                 message,
             } => {
-                let _commit_output: String = checked_git(
-                    target,
-                    &["commit", "-q", "-m", message.as_str()],
-                    worktree,
-                )
-                .await;
+                let _commit_output: String =
+                    checked_git(target, &["commit", "-q", "-m", message.as_str()], worktree).await;
                 let oid: String = checked_git(target, &["rev-parse", "HEAD"], worktree)
                     .await
                     .trim()
@@ -336,12 +328,8 @@ pub(crate) async fn apply_recipe(
                 at,
             } => {
                 let start: String = resolve_at(&commits, at.as_str());
-                let _output: String = checked_git(
-                    target,
-                    &["branch", name.as_str(), start.as_str()],
-                    worktree,
-                )
-                .await;
+                let _output: String =
+                    checked_git(target, &["branch", name.as_str(), start.as_str()], worktree).await;
             }
             RecipeOperation::CheckoutBranch {
                 branch,
@@ -365,12 +353,8 @@ pub(crate) async fn apply_recipe(
                 at,
             } => {
                 let start: String = resolve_at(&commits, at.as_str());
-                let _output: String = checked_git(
-                    target,
-                    &["tag", name.as_str(), start.as_str()],
-                    worktree,
-                )
-                .await;
+                let _output: String =
+                    checked_git(target, &["tag", name.as_str(), start.as_str()], worktree).await;
             }
             RecipeOperation::UpdateRef {
                 name,

@@ -33,20 +33,6 @@ use clap::Parser;
 /// import { SupervisorProgramRunner } from '@monochromatic-dev/git-policy-cli-container-tests';
 /// ```
 use git_policy_cli_container_tests::guest_execution_program_runner::SupervisorProgramRunner;
-/// Import the runner a check home names for this driver's children.
-///
-/// What:
-///     `supervisor_runner_from_process_check_home` responds to a named CHECK_HOME with that
-///     check's complete child environment and otherwise returns the process-inheriting runner;
-///     its sibling a bare runner would ignore the check home a test names.
-/// Why:
-///     the executable binds every child it starts through this one call.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { supervisorRunnerFromProcessCheckHome } from './guest-check-home.ts';
-/// ```
-use git_policy_cli_e2e::guest_check_home::supervisor_runner_from_process_check_home;
 /// Import the reporter that prints kept guests and errors.
 ///
 /// What:
@@ -133,6 +119,20 @@ use git_policy_cli_e2e::check_guest_lost_events_driver::{
 /// import { parseOptions } from './check-guest-lost-events-options.ts';
 /// ```
 use git_policy_cli_e2e::check_guest_lost_events_options::parse_options;
+/// Import the runner a check home names for this driver's children.
+///
+/// What:
+///     `supervisor_runner_from_process_check_home` responds to a named CHECK_HOME with that
+///     check's complete child environment and otherwise returns the process-inheriting runner;
+///     its sibling a bare runner would ignore the check home a test names.
+/// Why:
+///     the executable binds every child it starts through this one call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { supervisorRunnerFromProcessCheckHome } from './guest-check-home.ts';
+/// ```
+use git_policy_cli_e2e::guest_check_home::supervisor_runner_from_process_check_home;
 /// Import the process environment reader.
 ///
 /// What:
@@ -202,22 +202,19 @@ fn run_command_line(raw_args: &[String]) -> Result<(), String> {
         // Every other step refuses before its table lookup without a backend.
         let backend_word: String = guest_backend_word_of(raw_args);
         let env_backend: Option<String> = env::var("MVM_BACKEND").ok();
-        let backend = match resolve_guest_backend(
-            Some(backend_word.as_str()),
-            env_backend.as_deref(),
-        ) {
-            Ok(found) => found,
-            Err(error) => {
-                return Err(format!("{}: {}", error.name(), error.message()));
-            }
-        };
+        let backend =
+            match resolve_guest_backend(Some(backend_word.as_str()), env_backend.as_deref()) {
+                Ok(found) => found,
+                Err(error) => {
+                    return Err(format!("{}: {}", error.name(), error.message()));
+                }
+            };
         // The virtual provider record names the concrete guest hostname.
         AdoptionGuestTarget::for_process(backend, options.name.as_str())
     };
     // The shared supervisor, folder preparation and terminal reporters serve the run.
-    let mut runner: SupervisorProgramRunner =
-        supervisor_runner_from_process_check_home()
-            .map_err(|error| return format!("{}: {}", error.name(), error.message()))?;
+    let mut runner: SupervisorProgramRunner = supervisor_runner_from_process_check_home()
+        .map_err(|error| return format!("{}: {}", error.name(), error.message()))?;
     let mut prepared: PreparedGuests = PreparedGuests::new();
     let mut reporter: TerminalGuestRunReporter = TerminalGuestRunReporter;
     let mut output: TerminalLostEventOutput = TerminalLostEventOutput;

@@ -189,8 +189,7 @@ pub fn run_cli_case(case: &Value) -> (Output, tempfile::TempDir) {
     fs::create_dir_all(temporary.as_path()).expect("the tmp folder is made");
     let config_text: String =
         serde_json::to_string(&case["config"]).expect("the config serializes");
-    fs::write(case_dir.join("config.json"), config_text.as_bytes())
-        .expect("the config is written");
+    fs::write(case_dir.join("config.json"), config_text.as_bytes()).expect("the config is written");
     let mut command: Command = Command::new(env!("CARGO_BIN_EXE_check_guest_forced_act"));
     command.env_clear();
     command.env("PATH", bin.as_os_str());
@@ -204,10 +203,7 @@ pub fn run_cli_case(case: &Value) -> (Output, tempfile::TempDir) {
             if value.is_null() {
                 command.env_remove(key.as_str());
             } else if let Some(text) = value.as_str() {
-                let replaced: String = text.replace(
-                    "<case>",
-                    case_dir.to_string_lossy().as_ref(),
-                );
+                let replaced: String = text.replace("<case>", case_dir.to_string_lossy().as_ref());
                 command.env(key.as_str(), replaced);
             }
         }
@@ -215,10 +211,7 @@ pub fn run_cli_case(case: &Value) -> (Output, tempfile::TempDir) {
     let argv = case["argv"].as_array().expect("the case has argv");
     for word in argv {
         let text: &str = word.as_str().expect("an argv word is text");
-        let replaced: String = text.replace(
-            "<case>",
-            case_dir.to_string_lossy().as_ref(),
-        );
+        let replaced: String = text.replace("<case>", case_dir.to_string_lossy().as_ref());
         command.arg(replaced);
     }
     command.current_dir(case_dir);

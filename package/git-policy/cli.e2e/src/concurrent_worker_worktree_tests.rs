@@ -48,8 +48,12 @@ fn fixture(text: &str) -> Value {
 /// Assert every captured attempt token.
 #[test]
 fn attempt_tokens_match_captured_cases() {
-    let root: Value = fixture(include_str!("../fixtures/concurrent-worker/attempt_tokens.json"));
-    let cases = root["cases"].as_array().expect("attempt token cases are a list");
+    let root: Value = fixture(include_str!(
+        "../fixtures/concurrent-worker/attempt_tokens.json"
+    ));
+    let cases = root["cases"]
+        .as_array()
+        .expect("attempt token cases are a list");
     for case in cases {
         let label = case["label"].as_str().expect("a token case has a label");
         let expected = case["token"].as_str().expect("a token case has a token");
@@ -60,13 +64,19 @@ fn attempt_tokens_match_captured_cases() {
 /// Assert every captured editor option conversion.
 #[test]
 fn editor_attempt_options_match_captured_cases() {
-    let root: Value = fixture(include_str!("../fixtures/concurrent-worker/editor_options.json"));
-    let cases = root["cases"].as_array().expect("editor option cases are a list");
+    let root: Value = fixture(include_str!(
+        "../fixtures/concurrent-worker/editor_options.json"
+    ));
+    let cases = root["cases"]
+        .as_array()
+        .expect("editor option cases are a list");
     for case in cases {
         let program = case["scriptedEditorProgram"]
             .as_str()
             .expect("editor option case names its program");
-        let trailer = case["trailer"].as_bool().expect("editor option case names trailer");
+        let trailer = case["trailer"]
+            .as_bool()
+            .expect("editor option case names trailer");
         let actual = editor_attempt_for_worker(Path::new(program), trailer)
             .expect("the editor environment is UTF-8");
         let expected_arguments: Vec<String> =
@@ -75,8 +85,14 @@ fn editor_attempt_options_match_captured_cases() {
         let expected_environment: BTreeMap<String, String> =
             serde_json::from_value(case["output"]["env"].clone())
                 .expect("expected editor environment is a map");
-        assert_eq!(actual.extra_arguments, expected_arguments, "trailer {trailer}");
-        assert_eq!(actual.environment, expected_environment, "trailer {trailer}");
+        assert_eq!(
+            actual.extra_arguments, expected_arguments,
+            "trailer {trailer}"
+        );
+        assert_eq!(
+            actual.environment, expected_environment,
+            "trailer {trailer}"
+        );
         assert_eq!(actual.environment.len(), expected_environment.len());
     }
 }
@@ -84,7 +100,9 @@ fn editor_attempt_options_match_captured_cases() {
 /// Replay every captured worktree case with its normalized ledger snapshot.
 #[tokio::test(flavor = "multi_thread")]
 async fn worktree_cases_match_captured_cases() {
-    let root: Value = fixture(include_str!("../fixtures/concurrent-worker/worktree_cases.json"));
+    let root: Value = fixture(include_str!(
+        "../fixtures/concurrent-worker/worktree_cases.json"
+    ));
     let cases = root["cases"].as_array().expect("worktree cases are a list");
     for case in cases {
         let name = case["name"].as_str().expect("a worktree case has a name");
@@ -110,17 +128,23 @@ async fn worktree_cases_match_captured_cases() {
             let ok = expected["ok"].as_bool().expect("a result names ok");
             if kind == "write" {
                 let bytes: Option<Vec<u8>> = if step["bytes"].is_array() {
-                    Some(serde_json::from_value(step["bytes"].clone()).expect("bytes are a byte array"))
+                    Some(
+                        serde_json::from_value(step["bytes"].clone())
+                            .expect("bytes are a byte array"),
+                    )
                 } else {
                     None
                 };
-                let outcome = write_worktree(&repository, &mut ledger, path, bytes.as_deref()).await;
+                let outcome =
+                    write_worktree(&repository, &mut ledger, path, bytes.as_deref()).await;
                 if ok {
                     assert!(outcome.is_ok(), "{name} write {path}: {outcome:?}");
                     assert!(expected["value"].is_null(), "{name} write result is null");
                 } else {
                     let error = outcome.expect_err("the captured write is rejected");
-                    let errno = expected["error"]["errno"].as_u64().expect("rejection names errno");
+                    let errno = expected["error"]["errno"]
+                        .as_u64()
+                        .expect("rejection names errno");
                     assert!(
                         error.contains(format!("os error {errno}").as_str()),
                         "{name} write error {error:?} names os error {errno}"
@@ -136,7 +160,9 @@ async fn worktree_cases_match_captured_cases() {
                     assert_eq!(actual, expected_path, "{name} read {path}");
                 } else {
                     let error = outcome.expect_err("the captured read is rejected");
-                    let errno = expected["error"]["errno"].as_u64().expect("rejection names errno");
+                    let errno = expected["error"]["errno"]
+                        .as_u64()
+                        .expect("rejection names errno");
                     assert!(
                         error.contains(format!("os error {errno}").as_str()),
                         "{name} read error {error:?} names os error {errno}"
@@ -146,7 +172,11 @@ async fn worktree_cases_match_captured_cases() {
         }
         let expected_snapshot: ExpectedSnapshot =
             serde_json::from_value(case["ledger"].clone()).expect("the expected ledger parses");
-        assert_eq!(normalized_snapshot(&ledger.snapshot()), expected_snapshot, "{name}");
+        assert_eq!(
+            normalized_snapshot(&ledger.snapshot()),
+            expected_snapshot,
+            "{name}"
+        );
     }
 }
 

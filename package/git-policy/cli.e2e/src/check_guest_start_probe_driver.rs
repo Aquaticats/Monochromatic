@@ -337,14 +337,7 @@ fn armed<Runner: ProgramRunner, Diagnostics: StartProbeDiagnostics>(
     diagnostics: &mut Diagnostics,
 ) -> Result<(), GuestScriptRefusal> {
     if !no_build {
-        build_in_guest(
-            runner,
-            prepared,
-            target,
-            chosen,
-            package_root,
-            diagnostics,
-        )?;
+        build_in_guest(runner, prepared, target, chosen, package_root, diagnostics)?;
     }
     return Ok(());
 }
@@ -426,7 +419,11 @@ fn run_arm_step<Runner: ProgramRunner, Diagnostics: StartProbeDiagnostics>(
 /// Validate the step,
 /// make its log folder,
 /// run it and prove its pulled logs.
-pub fn run_the_step<Runner: ProgramRunner, Reporter: GuestRunReporter, Diagnostics: StartProbeDiagnostics>(
+pub fn run_the_step<
+    Runner: ProgramRunner,
+    Reporter: GuestRunReporter,
+    Diagnostics: StartProbeDiagnostics,
+>(
     runner: &mut Runner,
     prepared: &mut PreparedGuests,
     target: &AdoptionGuestTarget,
@@ -464,9 +461,8 @@ pub fn run_the_step<Runner: ProgramRunner, Reporter: GuestRunReporter, Diagnosti
                 diagnostics,
             )?;
         }
-        "red" | "green" | "no-configuration" | "m1-key" | "m1-read-write"
-        | "m2-controls" | "m3-kill" | "m7-scan" | "m9-busy" | "gate-skip"
-        | "timings" => {
+        "red" | "green" | "no-configuration" | "m1-key" | "m1-read-write" | "m2-controls"
+        | "m3-kill" | "m7-scan" | "m9-busy" | "gate-skip" | "timings" => {
             run_arm_step(
                 runner,
                 prepared,

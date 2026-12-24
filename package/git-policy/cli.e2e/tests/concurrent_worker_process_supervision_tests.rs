@@ -26,13 +26,22 @@ use std::time::{
 /// Build a complete isolated helper environment under a temporary root.
 fn helper_environment(root: &std::path::Path) -> BTreeMap<String, String> {
     let mut environment: BTreeMap<String, String> = BTreeMap::new();
-    environment.insert(String::from("HOME"), root.join("home").to_string_lossy().into_owned());
+    environment.insert(
+        String::from("HOME"),
+        root.join("home").to_string_lossy().into_owned(),
+    );
     environment.insert(
         String::from("XDG_CONFIG_HOME"),
-        root.join("home").join(".config").to_string_lossy().into_owned(),
+        root.join("home")
+            .join(".config")
+            .to_string_lossy()
+            .into_owned(),
     );
     environment.insert(String::from("GIT_CONFIG_NOSYSTEM"), String::from("1"));
-    environment.insert(String::from("GIT_CONFIG_GLOBAL"), String::from(git_policy_cli_e2e::fixture_global_git_configuration::FIXTURE_GLOBAL_CONFIG));
+    environment.insert(
+        String::from("GIT_CONFIG_GLOBAL"),
+        String::from(git_policy_cli_e2e::fixture_global_git_configuration::FIXTURE_GLOBAL_CONFIG),
+    );
     environment.insert(String::from("LANG"), String::from("C"));
     environment.insert(String::from("LC_ALL"), String::from("C"));
     environment.insert(String::from("PATH"), String::from("/usr/bin:/bin"));
@@ -40,7 +49,10 @@ fn helper_environment(root: &std::path::Path) -> BTreeMap<String, String> {
         String::from("E2E_MARKER_DIR"),
         root.join("markers").to_string_lossy().into_owned(),
     );
-    environment.insert(String::from("E2E_LOG_DIR"), root.join("logs").to_string_lossy().into_owned());
+    environment.insert(
+        String::from("E2E_LOG_DIR"),
+        root.join("logs").to_string_lossy().into_owned(),
+    );
     environment.insert(String::from("E2E_TOKEN"), String::from("tok"));
     environment.insert(String::from("E2E_EDITOR_MAX_MS"), String::from("60000"));
     return environment;
@@ -90,7 +102,9 @@ async fn check_held_editor(through_scenario: bool) {
     let work = root.join("work");
     fs::create_dir_all(&work).expect("the work folder is made");
     fs::write(work.join("COMMIT_EDITMSG"), "old\n").expect("the message file is written");
-    let helper = PathBuf::from(env!("CARGO_BIN_EXE_commit_helper_editor_that_holds_until_released"));
+    let helper = PathBuf::from(env!(
+        "CARGO_BIN_EXE_commit_helper_editor_that_holds_until_released"
+    ));
     let spec = ProcessSpec {
         command: helper,
         args: vec![String::from("COMMIT_EDITMSG")],
@@ -98,11 +112,19 @@ async fn check_held_editor(through_scenario: bool) {
         env: helper_environment(root),
     };
     let process = SupervisedWorkerProcess::new();
-    let running = process.start(&spec).await.expect("the holding helper starts");
-    let pid = running.process_id().expect("a real worker has a client PID");
+    let running = process
+        .start(&spec)
+        .await
+        .expect("the holding helper starts");
+    let pid = running
+        .process_id()
+        .expect("a real worker has a client PID");
     assert_ne!(pid, std::process::id(), "the worker has its own process");
     let marker = root.join("markers").join("tok.editor");
-    assert!(wait_for_path(&marker, Duration::from_secs(10)), "the helper wrote its marker");
+    assert!(
+        wait_for_path(&marker, Duration::from_secs(10)),
+        "the helper wrote its marker"
+    );
     assert!(!running.is_settled(), "the helper waits before the kill");
     if through_scenario {
         let found = git_policy_cli_e2e::concurrent_process::kill_active_groups()

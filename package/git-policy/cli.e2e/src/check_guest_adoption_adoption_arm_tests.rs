@@ -75,8 +75,8 @@ fn adoption_guest_arm_commands_run_every_selected_arm() {
         assert!(file.content.contains("--status-level all"));
         assert!(file.content.contains(filterset));
         let module_path: PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(module);
-        let text = fs::read_to_string(module_path.as_path())
-            .expect("guest test module source is read");
+        let text =
+            fs::read_to_string(module_path.as_path()).expect("guest test module source is read");
         let tests: usize = text
             .lines()
             .filter(|line| return line.trim() == "#[test]")

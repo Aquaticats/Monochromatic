@@ -127,10 +127,7 @@ impl<'a> RealGitTarget<'a> {
 /// const args = ['config', key, value];
 /// ```
 pub fn git_arguments(words: &[&str]) -> Vec<String> {
-    return words
-        .iter()
-        .map(|word| return (*word).to_owned())
-        .collect();
+    return words.iter().map(|word| return (*word).to_owned()).collect();
 }
 
 /// What:
@@ -198,11 +195,7 @@ pub async fn configure<R: RepositoryCommandRunner + ?Sized>(
         // ```ts
         // await realGit({ repository, args: ['config', key, value] });
         // ```
-        let args: Vec<String> = vec![
-            "config".to_owned(),
-            key.clone(),
-            value.clone(),
-        ];
+        let args: Vec<String> = vec!["config".to_owned(), key.clone(), value.clone()];
         let _stdout: String = real_git(runner, repository, &args, None).await?;
     }
     return Ok(());

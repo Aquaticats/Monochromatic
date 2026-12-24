@@ -162,16 +162,12 @@ pub fn the_faults() -> Vec<PlantedFault> {
         PlantedFault {
             name: String::from("the-record-is-taken-away"),
             plant: vec![
-                format!(
-                    "cp {CHECKOUT_RECORD} /root/step19-checkout-record-before-the-fault.json"
-                ),
+                format!("cp {CHECKOUT_RECORD} /root/step19-checkout-record-before-the-fault.json"),
                 format!("rm --force {CHECKOUT_RECORD}"),
                 format!("test ! -e {CHECKOUT_RECORD}"),
             ],
             put_back: vec![
-                format!(
-                    "cp /root/step19-checkout-record-before-the-fault.json {CHECKOUT_RECORD}"
-                ),
+                format!("cp /root/step19-checkout-record-before-the-fault.json {CHECKOUT_RECORD}"),
                 format!("cat {CHECKOUT_RECORD}"),
             ],
         },
@@ -203,9 +199,7 @@ pub fn the_fault_named(name: &str) -> Result<PlantedFault, GuestScriptRefusal> {
 
 /// The reading step for an environment fault word,
 /// absent when none is named.
-pub fn doctor_report_step(
-    fault_word: Option<&str>,
-) -> Result<MigrationStep, GuestScriptRefusal> {
+pub fn doctor_report_step(fault_word: Option<&str>) -> Result<MigrationStep, GuestScriptRefusal> {
     let fault: Option<PlantedFault> = match fault_word {
         Some(name) => Some(the_fault_named(name)?),
         None => None,

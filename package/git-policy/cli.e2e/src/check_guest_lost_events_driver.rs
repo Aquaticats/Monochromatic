@@ -245,7 +245,10 @@ use std::path::{
 /// Where the driver's own stdout lines go.
 pub trait LostEventOutput {
     /// Print one complete line without its trailing newline.
-    fn line(&mut self, text: &str);
+    fn line(
+        &mut self,
+        text: &str,
+    );
 }
 
 /// The production output that prints each line on stdout.
@@ -265,7 +268,10 @@ pub struct TerminalLostEventOutput;
 /// ```
 impl LostEventOutput for TerminalLostEventOutput {
     /// Print one line on standard output.
-    fn line(&mut self, text: &str) {
+    fn line(
+        &mut self,
+        text: &str,
+    ) {
         println!("{text}");
     }
 }
@@ -332,7 +338,10 @@ pub fn arms<Runner: ProgramRunner, Output: LostEventOutput>(
     // The pulled case log carries every marker or the arm is a refusal.
     let pulled: String = pull_arm_log(runner, prepared, target, chosen)?;
     // The line reports the JavaScript string length, named bytes by the TS.
-    let line: String = format!("lost-event arm log: {} bytes", utf16_length(pulled.as_str()));
+    let line: String = format!(
+        "lost-event arm log: {} bytes",
+        utf16_length(pulled.as_str())
+    );
     output.line(line.as_str());
     return Ok(pulled);
 }
@@ -449,7 +458,11 @@ impl<Runner: ProgramRunner, Output: LostEventOutput> GuestRunStepSet
 
 /// Inspect the build on the host first,
 /// then run the step's guest work.
-pub fn run_with_the_checked_binary<Runner: ProgramRunner, Reporter: GuestRunReporter, Output: LostEventOutput>(
+pub fn run_with_the_checked_binary<
+    Runner: ProgramRunner,
+    Reporter: GuestRunReporter,
+    Output: LostEventOutput,
+>(
     runner: &mut Runner,
     prepared: &mut PreparedGuests,
     target: &AdoptionGuestTarget,
@@ -491,14 +504,7 @@ pub fn run_with_the_checked_binary<Runner: ProgramRunner, Reporter: GuestRunRepo
     }
     if options.step == "arms" {
         // The arms step installs the binary and pulls its log.
-        let _pulled: String = arms(
-            runner,
-            prepared,
-            target,
-            &chosen,
-            &binary,
-            output,
-        )?;
+        let _pulled: String = arms(runner, prepared, target, &chosen, &binary, output)?;
         return Ok(());
     }
     // The all step performs the whole guest lifecycle around arms and judge.
@@ -559,12 +565,7 @@ pub fn run_the_step<Runner: ProgramRunner, Reporter: GuestRunReporter, Output: L
         }
         "check" | "arms" | "all" => {
             return run_with_the_checked_binary(
-                runner,
-                prepared,
-                target,
-                options,
-                reporter,
-                output,
+                runner, prepared, target, options, reporter, output,
             );
         }
         "judge" => {

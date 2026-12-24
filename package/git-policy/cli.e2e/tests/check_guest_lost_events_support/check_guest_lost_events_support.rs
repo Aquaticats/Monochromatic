@@ -2,8 +2,8 @@
 
 use git_policy_cli_e2e::check_guest_lost_events_fixture::{
     JUDGE_TEST,
-    expected_arm_markers,
     ZEDLET_TEST,
+    expected_arm_markers,
 };
 use serde::Deserialize;
 use serde_json::Value;

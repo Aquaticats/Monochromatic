@@ -151,15 +151,23 @@ pub fn build_script() -> String {
     let lines = [
         String::from("set -eu"),
         swap_step(),
-        String::from("if test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi"),
+        String::from(
+            "if test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi",
+        ),
         format!("rm --recursive --force {CRATE_DIR}"),
         format!("mkdir --parents {CRATE_DIR}"),
         format!("tar --extract --gzip --file /root/subject.tar.gz --directory {CRATE_DIR}"),
         format!("cd {CRATE_DIR}/package/git-policy/cli"),
         String::from("export PATH=/root/.cargo/bin:$PATH"),
-        String::from("cargo build --release --locked --features test-only-switches --bins > /root/doctor-route-build.log 2>&1"),
-        String::from("cargo build --release --locked --features test-only-switches --test native_binary >> /root/doctor-route-build.log 2>&1"),
-        String::from("cargo test --locked --features test-only-switches --lib --no-run >> /root/doctor-route-build.log 2>&1"),
+        String::from(
+            "cargo build --release --locked --features test-only-switches --bins > /root/doctor-route-build.log 2>&1",
+        ),
+        String::from(
+            "cargo build --release --locked --features test-only-switches --test native_binary >> /root/doctor-route-build.log 2>&1",
+        ),
+        String::from(
+            "cargo test --locked --features test-only-switches --lib --no-run >> /root/doctor-route-build.log 2>&1",
+        ),
         String::from("tail --lines=3 /root/doctor-route-build.log"),
     ];
     return lines.join("\n");
@@ -172,7 +180,9 @@ pub fn arm_script(guest_hostname: &str) -> String {
         String::from("set -eu"),
         swap_step(),
         format!("cd {CRATE_DIR}/package/git-policy/cli"),
-        String::from("export PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:$PATH"),
+        String::from(
+            "export PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:$PATH",
+        ),
         String::from("export LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib"),
         String::from("export HOME=/root"),
         format!("export {GUEST_VARIABLE}={guest_hostname}"),
@@ -185,11 +195,17 @@ pub fn arm_script(guest_hostname: &str) -> String {
         format!("export {CLONE_FACTS_POOL_VARIABLE}={CLONE_FACTS_POOL}"),
         format!("export {CLONE_FACTS_PREFIX_VARIABLE}={REMOVAL_PREFIX}"),
         format!("export {CLONE_FACTS_ROOT_VARIABLE}={CLONE_FACTS_ROOT}"),
-        format!("if {mounts} /root/.cargo/bin/cargo nextest run --release --locked --features test-only-switches --test native_binary --no-capture --status-level pass --filterset \"test(zfs_doctor_route_guest)\" > /root/doctor-route-arm.log 2>&1; then status=0; else status=$?; fi"),
+        format!(
+            "if {mounts} /root/.cargo/bin/cargo nextest run --release --locked --features test-only-switches --test native_binary --no-capture --status-level pass --filterset \"test(zfs_doctor_route_guest)\" > /root/doctor-route-arm.log 2>&1; then status=0; else status=$?; fi"
+        ),
         String::from("cat /root/doctor-route-arm.log"),
-        String::from("if /root/.cargo/bin/cargo nextest run --locked --features test-only-switches --lib --no-capture --status-level pass --filterset \"test(zfs_doctor_removal_lines_guest)\" > /root/doctor-removal-arm.log 2>&1; then removal=0; else removal=$?; fi"),
+        String::from(
+            "if /root/.cargo/bin/cargo nextest run --locked --features test-only-switches --lib --no-capture --status-level pass --filterset \"test(zfs_doctor_removal_lines_guest)\" > /root/doctor-removal-arm.log 2>&1; then removal=0; else removal=$?; fi",
+        ),
         String::from("cat /root/doctor-removal-arm.log"),
-        String::from("if /root/.cargo/bin/cargo nextest run --locked --features test-only-switches --lib --no-capture --status-level pass --filterset \"test(zfs_doctor_clone_facts_guest)\" > /root/doctor-clone-facts-arm.log 2>&1; then clonefacts=0; else clonefacts=$?; fi"),
+        String::from(
+            "if /root/.cargo/bin/cargo nextest run --locked --features test-only-switches --lib --no-capture --status-level pass --filterset \"test(zfs_doctor_clone_facts_guest)\" > /root/doctor-clone-facts-arm.log 2>&1; then clonefacts=0; else clonefacts=$?; fi",
+        ),
         String::from("cat /root/doctor-clone-facts-arm.log"),
         String::from("if test $status -ne 0; then exit $status; fi"),
         String::from("if test $removal -ne 0; then exit $removal; fi"),

@@ -99,6 +99,18 @@ use crate::scenario_neighbor_edits_adjacent_edits::{
 /// import type { SeededRandom } from './seeded-random-fixture.ts';
 /// ```
 use crate::seeded_random::SeededRandom;
+/// Import the adapters that connect the merged expectation traits to the barrier helpers.
+/// What:
+///     The two adapters implement the hunk and adjacent expectation integration traits.
+/// Why:
+///     Both scenarios reuse the already-merged barrier expectation functions unchanged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { preparedAttemptsExpectation, capturedTextExpectation } from './prepared-commit-barrier-fixture.ts';
+/// ```
+#[path = "workload_shared_edits_arrival_checks.rs"]
+mod workload_shared_edits_arrival_checks;
 /// Import the workload option builder and shared names.
 /// What:
 ///     The options module owns the three scenario names,
@@ -124,18 +136,6 @@ mod workload_shared_edits_options;
 /// ```
 #[path = "workload_shared_edits_service.rs"]
 mod workload_shared_edits_service;
-/// Import the adapters that connect the merged expectation traits to the barrier helpers.
-/// What:
-///     The two adapters implement the hunk and adjacent expectation integration traits.
-/// Why:
-///     Both scenarios reuse the already-merged barrier expectation functions unchanged.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { preparedAttemptsExpectation, capturedTextExpectation } from './prepared-commit-barrier-fixture.ts';
-/// ```
-#[path = "workload_shared_edits_arrival_checks.rs"]
-mod workload_shared_edits_arrival_checks;
 
 /// Import the execution helpers that stage bytes,
 /// wait at the barrier and compose merged expectations.
@@ -151,14 +151,21 @@ mod workload_shared_edits_arrival_checks;
 #[path = "workload_shared_edits_execution.rs"]
 mod workload_shared_edits_execution;
 
-/// Re-export the service restart trait so callers can pass a live service or a stand-in.
 /// What:
-///     `SharedEditsService` and its boxed future type are the workload's service integration point.
+/// `SeededRandomError` is the rejection an out-of-range seeded integer draw answers.
 /// Why:
-///     The live catalog route needs the trait name beside the workload entry.
-pub use workload_shared_edits_service::{
-    SharedEditsService,
-    SharedEditsServiceFuture,
+/// the run entry names this error type when it converts a seeded draw refusal.
+use crate::seeded_random::SeededRandomError;
+/// What:
+/// `draw_line_index` draws one inclusive seeded line index,
+/// `run_shared_pair` runs the two hunk scenarios
+/// and `run_adjacent` runs the adjacent-edit scenario.
+/// Why:
+/// the run entry dispatches its three assigned scenario names to these functions.
+use workload_shared_edits_execution::{
+    draw_line_index,
+    run_adjacent,
+    run_shared_pair,
 };
 /// Re-export the three scenario names for callers naming a shared-file workload.
 /// What:
@@ -171,11 +178,6 @@ pub use workload_shared_edits_options::{
     OVERLAPPING_HUNKS_SCENARIO,
 };
 /// What:
-/// `SeededRandomError` is the rejection an out-of-range seeded integer draw answers.
-/// Why:
-/// the run entry names this error type when it converts a seeded draw refusal.
-use crate::seeded_random::SeededRandomError;
-/// What:
 /// `SharedEditsWorkload` names one of the three shared-file scenarios,
 /// `options_for` builds its repository options,
 /// `unknown_scenario_message` words the refusal for an unassigned name and `workload_of` maps a name to its variant.
@@ -187,16 +189,14 @@ use workload_shared_edits_options::{
     unknown_scenario_message,
     workload_of,
 };
+/// Re-export the service restart trait so callers can pass a live service or a stand-in.
 /// What:
-/// `draw_line_index` draws one inclusive seeded line index,
-/// `run_shared_pair` runs the two hunk scenarios
-/// and `run_adjacent` runs the adjacent-edit scenario.
+///     `SharedEditsService` and its boxed future type are the workload's service integration point.
 /// Why:
-/// the run entry dispatches its three assigned scenario names to these functions.
-use workload_shared_edits_execution::{
-    draw_line_index,
-    run_adjacent,
-    run_shared_pair,
+///     The live catalog route needs the trait name beside the workload entry.
+pub use workload_shared_edits_service::{
+    SharedEditsService,
+    SharedEditsServiceFuture,
 };
 
 /// What:
@@ -280,16 +280,10 @@ pub async fn run(
             // const firstFrom = context.random.integer(FIRST_HUNK);
             // const secondFrom = context.random.integer(FAR_HUNK);
             // ```
-            let first_from: usize = draw_line_index(
-                context.random,
-                FIRST_HUNK.min as i64,
-                FIRST_HUNK.max as i64,
-            )?;
-            let second_from: usize = draw_line_index(
-                context.random,
-                FAR_HUNK.min as i64,
-                FAR_HUNK.max as i64,
-            )?;
+            let first_from: usize =
+                draw_line_index(context.random, FIRST_HUNK.min as i64, FIRST_HUNK.max as i64)?;
+            let second_from: usize =
+                draw_line_index(context.random, FAR_HUNK.min as i64, FAR_HUNK.max as i64)?;
             // What: Run the far-apart pair workload.
             // Why: Both hunks must land and the tip must hold both edits.
             //
@@ -316,11 +310,8 @@ pub async fn run(
             // const firstFrom = context.random.integer(FIRST_HUNK);
             // const secondFrom = overlappingSecondStart(firstFrom);
             // ```
-            let first_from: usize = draw_line_index(
-                context.random,
-                FIRST_HUNK.min as i64,
-                FIRST_HUNK.max as i64,
-            )?;
+            let first_from: usize =
+                draw_line_index(context.random, FIRST_HUNK.min as i64, FIRST_HUNK.max as i64)?;
             let second_from: usize = overlapping_second_start(first_from);
             // What: Run the overlapping pair workload.
             // Why: The first lands and the second must report a replay conflict.

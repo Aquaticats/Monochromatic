@@ -95,11 +95,8 @@ impl RejectionCase {
         for relative in ["home", "runtime", "tmp", "bin"] {
             fs::create_dir_all(case_dir.join(relative)).expect("case folder is created");
         }
-        fs::set_permissions(
-            case_dir.join("runtime"),
-            fs::Permissions::from_mode(0o700),
-        )
-        .expect("runtime folder mode is set");
+        fs::set_permissions(case_dir.join("runtime"), fs::Permissions::from_mode(0o700))
+            .expect("runtime folder mode is set");
         let empty_bin: PathBuf = case_dir.join("bin");
         return RejectionCase {
             _scratch: scratch,
@@ -154,7 +151,10 @@ fn binary_reports_missing_and_unknown_backends_and_steps_before_steps_run() {
         String::from_utf8_lossy(&missing.stderr),
         "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n"
     );
-    assert!(!no_backend.case_dir.join("logs").exists(), "no log folder is made");
+    assert!(
+        !no_backend.case_dir.join("logs").exists(),
+        "no log folder is made"
+    );
 
     let empty_backend: RejectionCase = RejectionCase::new();
     let empty_logs: String = empty_backend.logs_text();
@@ -167,7 +167,10 @@ fn binary_reports_missing_and_unknown_backends_and_steps_before_steps_run() {
         String::from_utf8_lossy(&empty.stderr),
         "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n"
     );
-    assert!(!empty_backend.case_dir.join("logs").exists(), "no log folder is made");
+    assert!(
+        !empty_backend.case_dir.join("logs").exists(),
+        "no log folder is made"
+    );
 
     let unknown_env: RejectionCase = RejectionCase::new();
     let env_logs: String = unknown_env.logs_text();
@@ -175,25 +178,45 @@ fn binary_reports_missing_and_unknown_backends_and_steps_before_steps_run() {
         &["create", "--log-dir", env_logs.as_str()],
         &[("MVM_BACKEND", "hetzner")],
     );
-    assert_eq!(unknown.status.code(), Some(1), "unknown env backend exit code");
+    assert_eq!(
+        unknown.status.code(),
+        Some(1),
+        "unknown env backend exit code"
+    );
     assert_eq!(
         String::from_utf8_lossy(&unknown.stderr),
         "Error: unknown backend 'hetzner': a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n"
     );
-    assert!(!unknown_env.case_dir.join("logs").exists(), "no log folder is made");
+    assert!(
+        !unknown_env.case_dir.join("logs").exists(),
+        "no log folder is made"
+    );
 
     let unknown_flag: RejectionCase = RejectionCase::new();
     let flag_logs: String = unknown_flag.logs_text();
     let flag: Output = unknown_flag.run(
-        &["create", "--backend", "hetzner", "--log-dir", flag_logs.as_str()],
+        &[
+            "create",
+            "--backend",
+            "hetzner",
+            "--log-dir",
+            flag_logs.as_str(),
+        ],
         &[("MVM_BACKEND", "ovh")],
     );
-    assert_eq!(flag.status.code(), Some(1), "unknown flag backend exit code");
+    assert_eq!(
+        flag.status.code(),
+        Some(1),
+        "unknown flag backend exit code"
+    );
     assert_eq!(
         String::from_utf8_lossy(&flag.stderr),
         "Error: unknown backend 'hetzner': a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n"
     );
-    assert!(!unknown_flag.case_dir.join("logs").exists(), "flag refusal makes no log folder");
+    assert!(
+        !unknown_flag.case_dir.join("logs").exists(),
+        "flag refusal makes no log folder"
+    );
 
     let unknown_step: RejectionCase = RejectionCase::new();
     let step_logs: String = unknown_step.logs_text();
@@ -208,9 +231,17 @@ fn binary_reports_missing_and_unknown_backends_and_steps_before_steps_run() {
         "GuestDriverError: unknown step 'bogus'; use create, prepare, pool, run, destroy, all\n"
     );
     let logs_path: PathBuf = unknown_step.case_dir.join("logs");
-    assert!(logs_path.is_dir(), "log folder is made before step dispatch");
+    assert!(
+        logs_path.is_dir(),
+        "log folder is made before step dispatch"
+    );
     assert_eq!(
-        logs_path.metadata().expect("logs metadata").permissions().mode() & 0o777,
+        logs_path
+            .metadata()
+            .expect("logs metadata")
+            .permissions()
+            .mode()
+            & 0o777,
         0o700,
         "log folder is private"
     );
@@ -228,7 +259,10 @@ fn binary_rejects_malformed_shared_flags_and_a_backend_before_the_step() {
     let logs: String = malformed.logs_text();
     let cases: [(&[&str], &str); 4] = [
         (&["run", "--no-such-flag", "--log-dir"], "--no-such-flag"),
-        (&["run", "--name", "first", "--name", "second", "--log-dir"], "--name"),
+        (
+            &["run", "--name", "first", "--name", "second", "--log-dir"],
+            "--name",
+        ),
         (&["run", "--name"], "--name"),
         (&["run", "extra", "--log-dir"], "extra"),
     ];
@@ -238,13 +272,17 @@ fn binary_rejects_malformed_shared_flags_and_a_backend_before_the_step() {
             arguments.push(logs.as_str());
         }
         let output: Output = malformed.run(arguments.as_slice(), &[("MVM_BACKEND", "ovh")]);
-        assert_eq!(output.status.code(), Some(2), "malformed line exit code for {prefix:?}");
-        let stderr: String = String::from_utf8_lossy(&output.stderr).into_owned();
-        assert!(
-            stderr.contains(needle),
-            "refusal names {needle}: {stderr}"
+        assert_eq!(
+            output.status.code(),
+            Some(2),
+            "malformed line exit code for {prefix:?}"
         );
-        assert!(!malformed.case_dir.join("logs").exists(), "no log folder for {prefix:?}");
+        let stderr: String = String::from_utf8_lossy(&output.stderr).into_owned();
+        assert!(stderr.contains(needle), "refusal names {needle}: {stderr}");
+        assert!(
+            !malformed.case_dir.join("logs").exists(),
+            "no log folder for {prefix:?}"
+        );
     }
 
     let before_step: RejectionCase = RejectionCase::new();
@@ -259,10 +297,20 @@ fn binary_rejects_malformed_shared_flags_and_a_backend_before_the_step() {
         ],
         &[],
     );
-    assert_eq!(clap_refusal.status.code(), Some(2), "pre-step invalid backend exit code");
+    assert_eq!(
+        clap_refusal.status.code(),
+        Some(2),
+        "pre-step invalid backend exit code"
+    );
     let stderr: String = String::from_utf8_lossy(&clap_refusal.stderr).into_owned();
-    assert!(stderr.contains("hetzner"), "pre-step refusal names the word: {stderr}");
-    assert!(!before_step.case_dir.join("logs").exists(), "no log folder for pre-step refusal");
+    assert!(
+        stderr.contains("hetzner"),
+        "pre-step refusal names the word: {stderr}"
+    );
+    assert!(
+        !before_step.case_dir.join("logs").exists(),
+        "no log folder for pre-step refusal"
+    );
 }
 
 /// What:
@@ -281,11 +329,18 @@ fn unknown_step_without_a_backend_refuses_with_the_missing_backend_message() {
     let logs: String = case.logs_text();
     let output: Output = case.run(&["no-such-step", "--log-dir", logs.as_str()], &[]);
     assert_eq!(output.status.code(), Some(1), "missing backend exit code");
-    assert_eq!(String::from_utf8_lossy(&output.stdout), "", "missing backend stdout");
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "",
+        "missing backend stdout"
+    );
     assert_eq!(
         String::from_utf8_lossy(&output.stderr),
         "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",
         "missing backend stderr"
     );
-    assert!(!case.case_dir.join("logs").exists(), "missing backend leaves no log folder");
+    assert!(
+        !case.case_dir.join("logs").exists(),
+        "missing backend leaves no log folder"
+    );
 }

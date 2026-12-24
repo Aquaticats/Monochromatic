@@ -149,14 +149,21 @@ struct CallRecord<'args> {
 }
 
 /// Read one optional object from the case config.
-fn config_value<'value>(config: &'value Value, key: &str) -> Option<&'value Value> { return config.get(key); }
+fn config_value<'value>(
+    config: &'value Value,
+    key: &str,
+) -> Option<&'value Value> {
+    return config.get(key);
+}
 
 /// Read one optional string field from a config object.
 fn string_field<'value>(
     value: Option<&'value Value>,
     key: &str,
 ) -> Option<&'value str> {
-    return value.and_then(|object| return object.get(key)).and_then(Value::as_str);
+    return value
+        .and_then(|object| return object.get(key))
+        .and_then(Value::as_str);
 }
 
 /// Read one optional integer field from a config object.
@@ -164,16 +171,29 @@ fn integer_field(
     value: Option<&Value>,
     key: &str,
 ) -> Option<i64> {
-    return value.and_then(|object| return object.get(key)).and_then(Value::as_i64);
+    return value
+        .and_then(|object| return object.get(key))
+        .and_then(Value::as_i64);
 }
 
 /// Read one status value with a default.
-fn status_of(value: Option<&Value>, key: &str, fallback: i32) -> i32 {
-    return match integer_field(value, key) { Some(found) => found as i32, None => fallback };
+fn status_of(
+    value: Option<&Value>,
+    key: &str,
+    fallback: i32,
+) -> i32 {
+    return match integer_field(value, key) {
+        Some(found) => found as i32,
+        None => fallback,
+    };
 }
 
 /// Sleep for a configured duration when positive.
-fn sleep_milliseconds(milliseconds: i64) { if milliseconds > 0 { std::thread::sleep(Duration::from_millis(milliseconds as u64)); } }
+fn sleep_milliseconds(milliseconds: i64) {
+    if milliseconds > 0 {
+        std::thread::sleep(Duration::from_millis(milliseconds as u64));
+    }
+}
 
 /// Write one text to a file after making its parent folder.
 fn write_file(
@@ -214,7 +234,11 @@ fn record_call(
         Err(_) => return,
     };
     let path: PathBuf = case_dir.join("calls.jsonl");
-    if let Ok(mut file) = OpenOptions::new().create(true).append(true).open(path.as_path()) {
+    if let Ok(mut file) = OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path.as_path())
+    {
         let _written = file.write_all(format!("{line}\n").as_bytes());
     }
 }
@@ -247,13 +271,17 @@ fn run_mvm(
             Some(word) => word.as_str(),
             None => "",
         };
-        let guest_path: &str = match args.len().checked_sub(2).and_then(|index| return args.get(index)) {
+        let guest_path: &str = match args
+            .len()
+            .checked_sub(2)
+            .and_then(|index| return args.get(index))
+        {
             Some(word) => word.as_str(),
             None => "",
         };
         let key: String = basename_of(guest_path);
-        let entry: Option<&Value> = config_value(config, "mvm_pull")
-            .and_then(|map| return map.get(key.as_str()));
+        let entry: Option<&Value> =
+            config_value(config, "mvm_pull").and_then(|map| return map.get(key.as_str()));
         let Some(chosen_entry) = entry else {
             let _written = write_file(host_path, "");
             return status_of(Some(config), "mvm_pull_status", 0);
@@ -272,7 +300,10 @@ fn run_mvm(
             }
             return status;
         }
-        let _written = write_file(host_path, string_field(Some(chosen_entry), "text").unwrap_or(""));
+        let _written = write_file(
+            host_path,
+            string_field(Some(chosen_entry), "text").unwrap_or(""),
+        );
         return 0;
     }
     if subcommand == "exec" {
@@ -328,19 +359,23 @@ fn run_podman(
     }
     if args.first().map(String::as_str) == Some("run") {
         sleep_milliseconds(integer_field(Some(config), "podman_run_sleep_ms").unwrap_or(0));
-        let create: bool = match config.get("podman_create_host_executable").and_then(Value::as_bool) {
+        let create: bool = match config
+            .get("podman_create_host_executable")
+            .and_then(Value::as_bool)
+        {
             Some(value) => value,
             None => true,
         };
         if create
-            && let Some(volume) = args.iter().find(|word| return word.starts_with("--volume="))
+            && let Some(volume) = args
+                .iter()
+                .find(|word| return word.starts_with("--volume="))
         {
             let value: &str = &volume["--volume=".len()..];
             if let Some(split) = value.find(":/opt/forced-act") {
                 let context: &str = &value[..split];
-                let host_path: String = format!(
-                    "{context}/target/release/deps/git_policy_cli-libtest"
-                );
+                let host_path: String =
+                    format!("{context}/target/release/deps/git_policy_cli-libtest");
                 let bytes: &str =
                     string_field(Some(config), "libtest_host_bytes").unwrap_or("libtest-bytes\n");
                 let _written = write_file(host_path.as_str(), bytes);
@@ -367,7 +402,8 @@ fn run_tar(
         if word == "--file"
             && let Some(path) = args.get(index + 1)
         {
-            let bytes: &str = string_field(Some(config), "tar_bytes").unwrap_or("captured-archive\n");
+            let bytes: &str =
+                string_field(Some(config), "tar_bytes").unwrap_or("captured-archive\n");
             let _written = write_file(path.as_str(), bytes);
             break;
         }
@@ -388,7 +424,10 @@ fn run_node(
 ) -> i32 {
     let step: &str = args.get(1).map(String::as_str).unwrap_or("");
     let by_step: Option<&Value> = config.get("node_status_by_step");
-    let status: i32 = match by_step.and_then(|map| return map.get(step)).and_then(Value::as_i64) {
+    let status: i32 = match by_step
+        .and_then(|map| return map.get(step))
+        .and_then(Value::as_i64)
+    {
         Some(value) => value as i32,
         None => status_of(Some(config), "node_status", 0),
     };
@@ -407,10 +446,7 @@ fn run_cp(
     args: &[String],
 ) -> i32 {
     let status: i32 = status_of(Some(config), "cp_status", 0);
-    if status == 0
-        && args.len() >= 2
-        && Path::new(args[0].as_str()).exists()
-    {
+    if status == 0 && args.len() >= 2 && Path::new(args[0].as_str()).exists() {
         let _copied = fs::copy(args[0].as_str(), args[1].as_str());
     }
     if let Some(text) = string_field(Some(config), "cp_stdout") {

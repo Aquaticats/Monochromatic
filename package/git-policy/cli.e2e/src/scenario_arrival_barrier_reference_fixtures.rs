@@ -696,7 +696,10 @@ pub(crate) fn fixture_repository(
     let mut wrapper_env: BTreeMap<String, String> = base_env.clone();
     wrapper_env.insert(
         String::from("PATH"),
-        format!("{}:/usr/bin:/bin", path_text(root.join("wrapbin").as_path())),
+        format!(
+            "{}:/usr/bin:/bin",
+            path_text(root.join("wrapbin").as_path())
+        ),
     );
     wrapper_env.insert(
         String::from("XDG_RUNTIME_DIR"),

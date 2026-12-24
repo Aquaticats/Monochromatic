@@ -9,6 +9,17 @@
 //! // normalized fixture records of scenario-preparation
 //! ```
 
+use super::git_fixtures::{
+    normalize_path,
+    normalize_text,
+};
+use git_policy_cli_e2e::concurrent_report_ledger::WorkloadLedger;
+use git_policy_cli_e2e::concurrent_report_ledger_model::{
+    AttemptRecord,
+    AuxiliaryRecord,
+    ContentState,
+    ProcessOutcome,
+};
 /// Import the repository command and process spec records.
 /// What:
 ///     `RepositoryCommand` and `ProcessSpec` carry arguments,
@@ -21,18 +32,7 @@
 /// import type { CommandSpec } from './process-fixture.ts';
 /// ```
 use git_policy_cli_e2e::concurrent_repository_command::RepositoryCommand;
-use git_policy_cli_e2e::concurrent_report_ledger::WorkloadLedger;
-use git_policy_cli_e2e::concurrent_report_ledger_model::{
-    AttemptRecord,
-    AuxiliaryRecord,
-    ContentState,
-    ProcessOutcome,
-};
 use git_policy_cli_e2e::concurrent_worker_process::ProcessSpec;
-use super::git_fixtures::{
-    normalize_path,
-    normalize_text,
-};
 use serde::{
     Deserialize,
     Serialize,
@@ -152,7 +152,10 @@ pub fn normalized_ledger(ledger: &WorkloadLedger) -> ExpectedLedger {
     let snapshot = ledger.snapshot();
     let mut worktree: Vec<ExpectedWorktreeEntry> = Vec::with_capacity(snapshot.worktree.len());
     for (path, content) in snapshot.worktree {
-        worktree.push(ExpectedWorktreeEntry { path, content });
+        worktree.push(ExpectedWorktreeEntry {
+            path,
+            content,
+        });
     }
     worktree.sort_by(|left, right| return left.path.cmp(&right.path));
     let mut attempts: Vec<AttemptRecord> = snapshot.attempts;
@@ -177,10 +180,7 @@ pub fn normalized_ledger(ledger: &WorkloadLedger) -> ExpectedLedger {
 /// Why:
 ///  The fixture stores the final error message rather than separate stream fields.
 pub fn failure_outcome(message: &str) -> ProcessOutcome {
-    let mut parts = message.splitn(
-        2,
-        '\n',
-    );
+    let mut parts = message.splitn(2, '\n');
     let first: &str = parts.next().expect("the error message has a first line");
     let remainder: &str = parts.next().unwrap_or("");
     let code_text: &str = first

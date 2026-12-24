@@ -14,6 +14,11 @@
 ///  The imported names used below.
 /// Why:
 ///  This module uses them through the shared workspace.
+use crate::commit_helper_hook_program::hook_disable_arguments;
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use crate::concurrent_report_ledger::WorkloadLedger;
 /// What:
 ///  The imported names used below.
@@ -59,11 +64,6 @@ use crate::trace_replay_content::synthesize_text;
 /// Why:
 ///  This module uses them through the shared workspace.
 use crate::trace_replay_planning::TraceReplaySeed;
-/// What:
-///  The imported names used below.
-/// Why:
-///  This module uses them through the shared workspace.
-use crate::commit_helper_hook_program::hook_disable_arguments;
 
 /// What:
 ///  Commit synthesized trace seed files with real Git and push the seed commit.
@@ -102,13 +102,7 @@ where
         prepared.push((entry.path.clone(), bytes));
     }
     for (path, bytes) in &prepared {
-        write_worktree(
-            repository,
-            ledger,
-            path.as_str(),
-            Some(bytes.as_slice()),
-        )
-        .await?;
+        write_worktree(repository, ledger, path.as_str(), Some(bytes.as_slice())).await?;
     }
     let target: RealGitTarget<'_> = RealGitTarget {
         real_git: repository.real_git(),

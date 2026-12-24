@@ -69,7 +69,10 @@ impl<'writer, Writer: Write> CheckGuestDoctorStdout<'writer, Writer> {
     }
 
     /// Write one complete text to the shared stream.
-    pub fn write_text(&self, text: &str) -> Result<(), GuestScriptRefusal> {
+    pub fn write_text(
+        &self,
+        text: &str,
+    ) -> Result<(), GuestScriptRefusal> {
         let mut borrowed = self.inner.borrow_mut();
         return borrowed
             .write_all(text.as_bytes())

@@ -366,8 +366,7 @@ impl ObservationRepositoryReads for FixtureAmendReads {
             // ```
             return Ok(format!(
                 "{} {}\n",
-                self.config.base_oid,
-                self.config.root_oid
+                self.config.base_oid, self.config.root_oid
             ));
         }
         // What: Refuse an unscripted checked text read.
@@ -378,7 +377,6 @@ impl ObservationRepositoryReads for FixtureAmendReads {
         // throw new Error(`unexpected git text read: ${command}`);
         // ```
         return Err(format!("unexpected git text read: {command}"));
-
     }
 
     /// Refuse process reads unused by the amend expectation.

@@ -74,8 +74,7 @@ fn snapshot_value(
         // ```ts
         // const state = serde_json::to_value(content);
         // ```
-        let state: Value =
-            serde_json::to_value(&content).expect("a content state serializes");
+        let state: Value = serde_json::to_value(&content).expect("a content state serializes");
         worktree.push(Value::Array(vec![Value::String(path), state]));
     }
     // What: Sort staged paths alphabetically.
@@ -87,10 +86,7 @@ fn snapshot_value(
     // ```
     let mut staged_paths = snapshot.staged;
     staged_paths.sort();
-    let staged: Vec<Value> = staged_paths
-        .into_iter()
-        .map(Value::String)
-        .collect();
+    let staged: Vec<Value> = staged_paths.into_iter().map(Value::String).collect();
     // What: Normalize timing and sort attempts by label and token.
     // Why: Completion order and timing are not part of the oracle.
     //
@@ -107,9 +103,7 @@ fn snapshot_value(
     for mut attempt in attempts {
         attempt.started_at = 0.0;
         attempt.outcome.duration_ms = 0.0;
-        attempt_values.push(
-            serde_json::to_value(&attempt).expect("a captured attempt serializes"),
-        );
+        attempt_values.push(serde_json::to_value(&attempt).expect("a captured attempt serializes"));
     }
     // What: Normalize timing and sort auxiliaries by label.
     // Why: The fixture sorts auxiliary command records.
@@ -123,9 +117,8 @@ fn snapshot_value(
     let mut auxiliary_values: Vec<Value> = Vec::with_capacity(auxiliaries.len());
     for mut auxiliary in auxiliaries {
         auxiliary.outcome.duration_ms = 0.0;
-        auxiliary_values.push(
-            serde_json::to_value(&auxiliary).expect("a captured auxiliary serializes"),
-        );
+        auxiliary_values
+            .push(serde_json::to_value(&auxiliary).expect("a captured auxiliary serializes"));
     }
     // What: Build the snapshot JSON object.
     // Why: Its field names match the committed fixture.
@@ -138,10 +131,7 @@ fn snapshot_value(
     object.insert(String::from("worktree"), Value::Array(worktree));
     object.insert(String::from("staged"), Value::Array(staged));
     object.insert(String::from("attempts"), Value::Array(attempt_values));
-    object.insert(
-        String::from("auxiliaries"),
-        Value::Array(auxiliary_values),
-    );
+    object.insert(String::from("auxiliaries"), Value::Array(auxiliary_values));
     return normalize_value(&Value::Object(object), root);
 }
 
@@ -214,15 +204,10 @@ fn actual_invocations(
             .iter()
             .map(|argument| return normalize_fixture_text(argument.as_str(), root))
             .collect();
-        let cwd: String =
-            normalize_fixture_text(path_text(spec.cwd.as_path()).as_str(), root);
-        let mut env: std::collections::BTreeMap<String, String> =
-            std::collections::BTreeMap::new();
+        let cwd: String = normalize_fixture_text(path_text(spec.cwd.as_path()).as_str(), root);
+        let mut env: std::collections::BTreeMap<String, String> = std::collections::BTreeMap::new();
         for (name, value) in &spec.env {
-            env.insert(
-                name.clone(),
-                normalize_fixture_text(value.as_str(), root),
-            );
+            env.insert(name.clone(), normalize_fixture_text(value.as_str(), root));
         }
         let invocation = ExpectedInvocation {
             command: if is_wrapper {
@@ -318,8 +303,7 @@ pub(crate) fn assert_captured_case(
         // ```
         let mut normalized: Vec<ExpectationObservation> = actual_expectations.clone();
         for expectation in &mut normalized {
-            expectation.detail =
-                normalize_fixture_text(expectation.detail.as_str(), root);
+            expectation.detail = normalize_fixture_text(expectation.detail.as_str(), root);
         }
         // What: Parse expected expectations from the fixture.
         // Why: Typed equality checks every field and order.
@@ -374,10 +358,8 @@ pub(crate) fn assert_captured_case(
     // ```ts
     // const [wrapper, real] = actualInvocations(recorder, repository, root);
     // ```
-    let (wrapper_actual, real_actual): (
-        Vec<ExpectedInvocation>,
-        Vec<ExpectedInvocation>,
-    ) = actual_invocations(recorder, repository, root);
+    let (wrapper_actual, real_actual): (Vec<ExpectedInvocation>, Vec<ExpectedInvocation>) =
+        actual_invocations(recorder, repository, root);
     // What: Parse expected wrapper invocations.
     // Why: They compare as sorted normalized records.
     //
@@ -387,7 +369,10 @@ pub(crate) fn assert_captured_case(
     // ```
     let wrapper_expected: Vec<ExpectedInvocation> =
         expected_invocations(&case["wrapperInvocations"], "git");
-    assert_eq!(wrapper_actual, wrapper_expected, "{name} wrapper invocations");
+    assert_eq!(
+        wrapper_actual, wrapper_expected,
+        "{name} wrapper invocations"
+    );
     // What: Parse expected real-Git invocations.
     // Why: They compare against the normalized real-Git command label and rows.
     //

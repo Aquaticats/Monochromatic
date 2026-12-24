@@ -99,11 +99,9 @@ fn repository_options_match_captured_cases() {
         // ```ts
         // const options = repository_options(scenario, repositoryRandom);
         // ```
-        let options = workload_amend_and_switch::repository_options(
-            scenario,
-            &mut repository_random,
-        )
-        .expect("captured scenario options build");
+        let options =
+            workload_amend_and_switch::repository_options(scenario, &mut repository_random)
+                .expect("captured scenario options build");
         // What: Compare the exact JSON value including seed file bytes.
         // Why: Field presence and bytes are both part of the oracle.
         //
@@ -128,11 +126,9 @@ fn repository_options_rejects_unknown_scenario_names() {
     // repositoryOptions('unknown', random);
     // ```
     let mut random: SeededRandom = SeededRandom::new(0);
-    let error: String = workload_amend_and_switch::repository_options(
-        "unlisted-amend-scenario",
-        &mut random,
-    )
-    .expect_err("an unknown scenario name is rejected");
+    let error: String =
+        workload_amend_and_switch::repository_options("unlisted-amend-scenario", &mut random)
+            .expect_err("an unknown scenario name is rejected");
     assert!(
         error.contains("unlisted-amend-scenario"),
         "unknown name error {error:?} names the scenario"
@@ -169,7 +165,9 @@ fn captured_workload_digests_and_exits_match_current_service_reports() {
         let seed: u64 = case["seed"]
             .as_u64()
             .expect("a workload case names its seed");
-        let mode: &str = case["mode"].as_str().expect("a workload case names its mode");
+        let mode: &str = case["mode"]
+            .as_str()
+            .expect("a workload case names its mode");
         let has_variant: bool = case.get("variant").is_some();
         if !case["rejection"].is_null() {
             continue;
@@ -246,11 +244,7 @@ fn captured_workload_digests_and_exits_match_current_service_reports() {
         let mut actual_exits: Vec<String> = attempts
             .iter()
             .map(|attempt| {
-                return format!(
-                    "{}={}",
-                    attempt.label,
-                    exit_word(attempt.outcome.exit_code)
-                );
+                return format!("{}={}", attempt.label, exit_word(attempt.outcome.exit_code));
             })
             .collect();
         actual_exits.sort();

@@ -361,9 +361,7 @@ pub fn interleave_sequences(
             // throw new SeededRandomError('no scheduled actor owns the ticket');
             // ```
             None => {
-                return Err(SeededRandomError::new(
-                    "no scheduled actor owns the ticket",
-                ));
+                return Err(SeededRandomError::new("no scheduled actor owns the ticket"));
             }
         };
         // What: The new step runs this actor's next position, its already-used count.

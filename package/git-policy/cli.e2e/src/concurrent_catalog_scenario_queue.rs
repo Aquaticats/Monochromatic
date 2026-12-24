@@ -9,17 +9,6 @@
 //! import { queuedExpectation, startQueued } from './scenario-queue-fixture.ts';
 //! ```
 
-/// Import the boxed future type shared by runtime callbacks.
-/// What:
-///     `ConcurrentCatalogFuture` names a `Send` boxed future with a borrowed lifetime.
-/// Why:
-///     Starting and observing a queued attempt stays async without a third-party trait crate.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Future<T> = Promise<T>;
-/// ```
-use crate::concurrent_catalog_scenario_lifecycle::ConcurrentCatalogFuture;
 /// Import the expectation record returned by the queue helper.
 /// What:
 ///     `ExpectationObservation` is one named holds flag and detail.
@@ -31,6 +20,17 @@ use crate::concurrent_catalog_scenario_lifecycle::ConcurrentCatalogFuture;
 /// type Expectations = RunObservation['expectations'];
 /// ```
 use crate::commit_invariants_observation::ExpectationObservation;
+/// Import the boxed future type shared by runtime callbacks.
+/// What:
+///     `ConcurrentCatalogFuture` names a `Send` boxed future with a borrowed lifetime.
+/// Why:
+///     Starting and observing a queued attempt stays async without a third-party trait crate.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Future<T> = Promise<T>;
+/// ```
+use crate::concurrent_catalog_scenario_lifecycle::ConcurrentCatalogFuture;
 /// Import the attempt selection mode.
 /// What:
 ///     `AttemptMode` selects amend,
@@ -205,7 +205,7 @@ pub async fn start_queued<L: QueuedAttemptLauncher>(
 /// queuedExpectation(queued)
 /// ```
 pub fn queued_expectation<A: QueuedAttemptToken>(
-    queued: &[QueuedAttempt<A>],
+    queued: &[QueuedAttempt<A>]
 ) -> ExpectationObservation {
     let mut unqueued: Vec<&str> = Vec::new();
     for entry in queued {

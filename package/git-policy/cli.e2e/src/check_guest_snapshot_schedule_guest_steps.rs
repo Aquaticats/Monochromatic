@@ -13,79 +13,6 @@
 //! async function arm({ chosen }) { ... }
 //! ```
 
-/// Import the shared guest host command helpers.
-/// What:
-///     `recipe` runs one ZFS guest recipe step,
-///     `push_worktree_snapshot` replaces the snapshot folder,
-///     packs the wrapper tree and pushes the archive;
-///     the sibling `host` runs one logged command.
-/// Why:
-///     These shared helpers own the command arrays and snapshot entries.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { pushWorktreeSnapshot, recipe } from './mvm-guest-host-command.ts';
-/// ```
-use git_policy_cli_container_tests::guest_execution_host_command::{
-    push_worktree_snapshot,
-    recipe,
-};
-/// Import the program runner trait.
-/// What:
-///     `ProgramRunner` starts every guest step command;
-///     the sibling `SupervisorProgramRunner` is its production implementation.
-/// Why:
-///     Every step here takes the injectable runner seam.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { spawn } from 'node:child_process';
-/// ```
-use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunner;
-/// Import the arm log helper functions.
-/// What:
-///     `holds_line_starting_with` finds a line beginning with `SKIP`,
-///     and `require_markers` refuses the first missing claim marker;
-///     the sibling `missing_markers` returns the whole missing list.
-/// Why:
-///     A returned test binary that skipped or printed fewer claims is a failed run.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { holdsLineStartingWith, requireMarkers } from './mvm-guest-arm-log.ts';
-/// ```
-use git_policy_cli_container_tests::guest_script_arm_log::{
-    holds_line_starting_with,
-    require_markers,
-};
-/// Import the chosen guest and refusal records.
-/// What:
-///     `GuestChosen` names the guest and log folder,
-///     and `GuestScriptRefusal` carries a typed refusal;
-///     the sibling `GuestFacts` is built inside by the environment helper.
-/// Why:
-///     The steps return the shared refusal channel.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { GuestDriverError } from './mvm-guest-error.ts';
-/// ```
-use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
-/// Import the typed refusal every step answers with.
-/// What:
-///     `GuestScriptRefusal` keeps the original error class,
-///     `GuestDriverError` or a plain `Error`,
-///     beside the exact sentence a person reads.
-/// Why:
-///     The prepare,
-///     build and arm steps report a refused command,
-///     a skipping binary or a missing claim marker as one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// throw new GuestDriverError('the arm log lacks CLAIM-1');
-/// ```
-use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 /// Import the fixed driver constants and script builders.
 /// What:
 ///     The constants name the log files,
@@ -159,6 +86,79 @@ use crate::check_guest_snapshot_schedule_environment::{
 /// process.stdout.write(`sanoid coverage arm passed ${GREEN_MARKERS.length} claim(s)\n`);
 /// ```
 use crate::check_guest_snapshot_schedule_stdout::CheckGuestSnapshotScheduleStdout;
+/// Import the shared guest host command helpers.
+/// What:
+///     `recipe` runs one ZFS guest recipe step,
+///     `push_worktree_snapshot` replaces the snapshot folder,
+///     packs the wrapper tree and pushes the archive;
+///     the sibling `host` runs one logged command.
+/// Why:
+///     These shared helpers own the command arrays and snapshot entries.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { pushWorktreeSnapshot, recipe } from './mvm-guest-host-command.ts';
+/// ```
+use git_policy_cli_container_tests::guest_execution_host_command::{
+    push_worktree_snapshot,
+    recipe,
+};
+/// Import the program runner trait.
+/// What:
+///     `ProgramRunner` starts every guest step command;
+///     the sibling `SupervisorProgramRunner` is its production implementation.
+/// Why:
+///     Every step here takes the injectable runner seam.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawn } from 'node:child_process';
+/// ```
+use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunner;
+/// Import the arm log helper functions.
+/// What:
+///     `holds_line_starting_with` finds a line beginning with `SKIP`,
+///     and `require_markers` refuses the first missing claim marker;
+///     the sibling `missing_markers` returns the whole missing list.
+/// Why:
+///     A returned test binary that skipped or printed fewer claims is a failed run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { holdsLineStartingWith, requireMarkers } from './mvm-guest-arm-log.ts';
+/// ```
+use git_policy_cli_container_tests::guest_script_arm_log::{
+    holds_line_starting_with,
+    require_markers,
+};
+/// Import the chosen guest and refusal records.
+/// What:
+///     `GuestChosen` names the guest and log folder,
+///     and `GuestScriptRefusal` carries a typed refusal;
+///     the sibling `GuestFacts` is built inside by the environment helper.
+/// Why:
+///     The steps return the shared refusal channel.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GuestDriverError } from './mvm-guest-error.ts';
+/// ```
+use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
+/// Import the typed refusal every step answers with.
+/// What:
+///     `GuestScriptRefusal` keeps the original error class,
+///     `GuestDriverError` or a plain `Error`,
+///     beside the exact sentence a person reads.
+/// Why:
+///     The prepare,
+///     build and arm steps report a refused command,
+///     a skipping binary or a missing claim marker as one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new GuestDriverError('the arm log lacks CLAIM-1');
+/// ```
+use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 
 /// Import the standard `Write` trait bound for the stdout record.
 /// What:

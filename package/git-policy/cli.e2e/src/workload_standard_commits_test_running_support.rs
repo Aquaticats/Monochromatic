@@ -171,7 +171,10 @@ impl RunningWorkerProcess for NativeRunning {
             // state.activeAdds += 1; state.maxActiveAdds = Math.max(...);
             // ```
             {
-                let mut state = self.state.lock().expect("the native process state lock is healthy");
+                let mut state = self
+                    .state
+                    .lock()
+                    .expect("the native process state lock is healthy");
                 match self.kind {
                     ProcessKind::Add => {
                         state.active_adds += 1;
@@ -216,7 +219,10 @@ impl RunningWorkerProcess for NativeRunning {
             // state.activeAdds -= 1;
             // ```
             {
-                let mut state = self.state.lock().expect("the native process state lock is healthy");
+                let mut state = self
+                    .state
+                    .lock()
+                    .expect("the native process state lock is healthy");
                 match self.kind {
                     ProcessKind::Add => {
                         state.active_adds -= 1;
@@ -391,7 +397,8 @@ impl ConcurrentWorkerProcess for NativeWorkerProcess {
                             .state
                             .lock()
                             .expect("the native process state lock is healthy");
-                        let count: usize = state.add_starts.get(target.as_str()).copied().unwrap_or(0);
+                        let count: usize =
+                            state.add_starts.get(target.as_str()).copied().unwrap_or(0);
                         state.add_starts.insert(target.clone(), count + 1);
                     }
                     // What: Make the configured failing add path exit 128.
@@ -593,8 +600,8 @@ impl ConcurrentWorkerProcess for NativeWorkerProcess {
                 let Some(decoded) = bytes_of_hex(spec.args[2].as_str()) else {
                     return Err(String::from("the stand-in blob name is not hexadecimal"));
                 };
-                let target: String = String::from_utf8(decoded)
-                    .map_err(|error| return error.to_string())?;
+                let target: String =
+                    String::from_utf8(decoded).map_err(|error| return error.to_string())?;
                 let bytes: Vec<u8> = fs::read(spec.cwd.join(target.as_str()))
                     .map_err(|error| return error.to_string())?;
                 return Ok(bytes);

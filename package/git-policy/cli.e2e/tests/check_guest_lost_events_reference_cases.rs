@@ -1,18 +1,18 @@
 //! Compares the Rust lost-event driver,
 //! arm modules and prebuilt guest test functions against the committed TypeScript reference corpus case by case.
 
-#[path = "check_guest_lost_events_support/check_guest_lost_events_support.rs"]
-mod support;
 #[path = "check_guest_lost_events_support/check_guest_lost_events_case_folder.rs"]
 mod case_folder;
-#[path = "check_guest_lost_events_support/check_guest_lost_events_probe.rs"]
-mod probe;
-#[path = "check_guest_lost_events_support/check_guest_lost_events_direct_runner.rs"]
-mod direct_runner;
 #[path = "check_guest_lost_events_support/check_guest_lost_events_case_runner.rs"]
 mod case_runner;
+#[path = "check_guest_lost_events_support/check_guest_lost_events_direct_runner.rs"]
+mod direct_runner;
 #[path = "check_guest_lost_events_support/check_guest_lost_events_library_driver.rs"]
 mod library_driver;
+#[path = "check_guest_lost_events_support/check_guest_lost_events_probe.rs"]
+mod probe;
+#[path = "check_guest_lost_events_support/check_guest_lost_events_support.rs"]
+mod support;
 
 use case_folder::CaseFolder;
 use case_runner::{
@@ -49,8 +49,7 @@ const BACKEND_REFUSAL_CASES: [&str; 5] = [
 #[test]
 fn cli_caller_cases_match_capture() {
     let count: usize = run_selected_cases(|test_case| {
-        return test_case.entry == "cli"
-            && test_case.name != "cli-default-path-prepare";
+        return test_case.entry == "cli" && test_case.name != "cli-default-path-prepare";
     });
     assert!(count > 0);
 }

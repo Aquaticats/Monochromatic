@@ -130,14 +130,8 @@ pub enum CheckGuestSnapshotScheduleStep {
 /// ```ts
 /// [...steps.keys()].join(', ');
 /// ```
-pub const CHECK_GUEST_SNAPSHOT_SCHEDULE_STEP_WORDS: [&str; 6] = [
-    "create",
-    "prepare",
-    "build",
-    "arm",
-    "destroy",
-    "all",
-];
+pub const CHECK_GUEST_SNAPSHOT_SCHEDULE_STEP_WORDS: [&str; 6] =
+    ["create", "prepare", "build", "arm", "destroy", "all"];
 
 /// What:
 ///  Resolve the default log folder below the wrapper package directory.
@@ -151,9 +145,7 @@ pub const CHECK_GUEST_SNAPSHOT_SCHEDULE_STEP_WORDS: [&str; 6] = [
 /// ```ts
 /// resolve(import.meta.dirname, '..', 'target', DEFAULT_LOG_DIRECTORY_NAME);
 /// ```
-pub fn default_check_guest_snapshot_schedule_log_directory(
-    cli_package_directory: &Path,
-) -> String {
+pub fn default_check_guest_snapshot_schedule_log_directory(cli_package_directory: &Path) -> String {
     // What: `.join("target").join(DEFAULT_LOG_DIRECTORY_NAME)` builds the
     // owned path below the wrapper package folder.
     // Why: The TypeScript resolution names this folder.
@@ -261,9 +253,7 @@ pub fn check_guest_snapshot_schedule_backend(
 /// ```ts
 /// steps.get(chosen.step);
 /// ```
-pub fn check_guest_snapshot_schedule_step(
-    step: &str,
-) -> Option<CheckGuestSnapshotScheduleStep> {
+pub fn check_guest_snapshot_schedule_step(step: &str) -> Option<CheckGuestSnapshotScheduleStep> {
     // What: Match the exact step words to their enum variants.
     // Why: No other word names a step of this driver.
     //
