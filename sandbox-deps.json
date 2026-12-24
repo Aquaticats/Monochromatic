@@ -6554,6 +6554,10 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
+      },
+      "nano-spawn": {
+        "kind": "store",
+        "version": "3.0.0"
       }
     },
     "package/test-container/core": {

@@ -5844,6 +5844,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
+      nano-spawn:
+        specifier: 'catalog:'
+        version: 3.0.0
 
   package/test-container/core:
     dependencies:
