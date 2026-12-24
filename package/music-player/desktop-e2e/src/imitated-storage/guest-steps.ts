@@ -9,6 +9,15 @@ import { readFileSync, } from 'node:fs';
 import { setTimeout as pause, } from 'node:timers/promises';
 
 import {
+  bytesReadTwice,
+  type Call,
+  type Mounted,
+  pathExists,
+  storageCalls,
+  totalsByThread,
+} from '@monochromatic-dev/imitated-storage-core/ts';
+
+import {
   countsUnderrun,
   showsListWithRows,
   showsMovedFocus,
@@ -17,15 +26,7 @@ import {
   type App,
   startApp,
 } from './app-session.ts';
-import type { Mounted, } from './mounted.ts';
 import { newestSweepHasEnded, } from './newest-sweep-has-ended.ts';
-import { pathExists, } from './whether-path-exists.ts';
-import {
-  bytesReadTwice,
-  type Call,
-  storageCalls,
-  totalsByThread,
-} from './trace.ts';
 
 /**
  How long a start may take before its list counts as never shown.
@@ -235,7 +236,7 @@ export async function start(
    The running app.
    */
   const app = await startApp({
-    music: mounted.music,
+    music: mounted.library,
     home: mounted.home,
     tracePath: trace,
   },);
@@ -287,7 +288,7 @@ export function countsOf(
       'utf8',
     ),
     roots: [
-      mounted.music,
+      mounted.library,
       mounted.home,
     ],
   },);
@@ -314,24 +315,4 @@ export function loopbackBytes(): number {
     '/sys/class/net/lo/statistics/tx_bytes',
     'utf8',
   ),);
-}
-
-/**
- Where the music is changed from: a network folder's server, else the folder itself.
-
- @param mounted - storage with the library on it
-
- @returns the folder to change the music in
-
- @example
- ```ts
- await elsewhere(mounted,);
- ```
- */
-export async function elsewhere(mounted: Mounted,): Promise<string> {
-  return await pathExists('/var/tmp/mp-server/music',)
-    && mounted.music
-      .startsWith('/mnt/n',)
-    ? '/var/tmp/mp-server/music'
-    : mounted.music;
 }

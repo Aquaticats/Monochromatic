@@ -15,9 +15,9 @@
 //! `Shown`,
 //! `ProgressNotification` and `ProgressSignal` exist on Linux,
 //! macOS and Windows with the same functions.
-//! Linux and Windows are built;
-//! macOS answers `NotificationError::NotBuilt`.
-//! `README.md` says how each answers.
+//! Linux,
+//! macOS and Windows are built.
+//! `README.md` says what each does.
 //!
 //! The folders,
 //! each using only those listed before it:

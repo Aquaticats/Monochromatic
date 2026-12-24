@@ -966,6 +966,20 @@ pub enum Update {
         name: String,
     },
     /// What:
+    ///      `FolderTwoFit { name }` two mounted folders fit the saved one equally.
+    /// Why:
+    ///       The player guesses neither,
+    ///      and the person has to take one away.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "folderTwoFit"; name: string }
+    /// ```
+    FolderTwoFit {
+        /// Name of the folder.
+        name: String,
+    },
+    /// What:
     ///      `SourceRoot(Option<String>)` names the opened folder,
     /// or `None` when no folder is open.
     /// Why:

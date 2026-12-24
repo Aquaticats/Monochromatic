@@ -165,7 +165,7 @@ and the run goes on with the next session instead of ending without a report.
 
 ```bash
 # package/music-player/desktop-e2e
-pants --no-pantsd run //package/music-player/desktop-e2e:run.imitated-storage
+pants --no-pantsd export-codegen //package/music-player/desktop-e2e:run.imitated-storage   # every storage
 node src/imitated-storage/cli.ts control hard-disk   # some storages
 ```
 
@@ -216,79 +216,12 @@ bytes two threads both read,
 block requests,
 bytes sent over the loopback).
 
-### Storages and their figures
-
-Block storages are a file served by `block-server.ts` over the kernel's network block device with
-4096-byte blocks.
-The server serves one request at a time for a disk head or a card,
-and tells a request in order
-from a jump,
-which `dm-delay` cannot.
-
-- `control`:
-  the host's SSD,
-  unslowed,
-  through the same server,
-  ext4.
-- `hard-disk`:
-  an external drive with the music on exFAT with 4 MB clusters.
-  The app's own files lie on the computer's drive,
-  here and on the other exFAT storages,
-  because nobody has their home folder on exFAT.
-  Average latency 4.17 ms and 268 MiB/s from the
-  [Toshiba MG09 product manual](https://toshiba.semicon-storage.com/content/dam/toshiba-ss-v3/master/en/storage/product/data-center-enterprise/MG09_Product_Manual_rev.1.pdf).
-  That manual states no seek time;
-  8.5 ms read,
-  9.5 ms write and 1 ms track to track are from the
-  [Seagate BarraCuda data sheet](https://www.seagate.com/files/staticfiles/docs/pdf/ko-KR/datasheet/disc/barracuda-ds1737-1-1111kr.pdf).
-  Writes pay their seek:
-  the drive's write cache is not imitated.
-- `only-a-hard-disk`:
-  the same drive with ext4 as the computer's only one,
-  the music and the app's own files on it.
-- `sleeping-disk`:
-  as `hard-disk`,
-  plus 8 s for the first request after 20 s idle.
-  Both figures are this package's
-  assumptions;
-  real drives wait minutes before they stop.
-- `usb-card`:
-  exFAT.
-  1500 random reads and 500 random writes a second and 10 MB/s,
-  the
-  [SD Association's class A1](https://www.sdcard.org/cms/wp-content/uploads/2020/11/SD_Association_Introduces_App_Performance_Class.pdf)
-  floor;
-  a flush and every 32nd write stall 250 ms,
-  the write timeout of the
-  [SD physical layer specification](https://www.sdcard.org/downloads/pls/).
-  The interval of 32 is an assumption.
-- `consumer-ssd`:
-  ext4.
-  6.3 ms for a flush,
-  from
-  [Percona's fsync measurements](https://www.percona.com/blog/fsync-performance-storage-devices/);
-  0.1 ms for a read or write is an assumption.
-
-Network storages are a server on the guest's loopback,
-slowed by `tc netem`.
-
-- `nfs-wifi`:
-  NFS 4 with a 12 ms round trip,
-  the Wi-Fi median of
-  [a London Metropolitan University measurement](https://repository.londonmet.ac.uk/11791/7/1-s2.0-S1389128626007346-main.pdf).
-- `smb-distant`:
-  SMB 3.1.1 with a 90 ms round trip,
-  [Verizon's transatlantic bound](https://www98.verizon.com/business/terms/latency/).
-- `cloud-off`,
-  `cloud-writes`,
-  `cloud-full`:
-  `rclone mount` of a local WebDAV server with that
-  `--vfs-cache-mode`,
-  other [mount options](https://rclone.dev/commands/rclone_mount/) at their defaults,
-  90 ms round trip and `--tpslimit 10`,
-  the pace of
-  [rclone's Google Drive backend](https://rclone.dev/drive/).
-  No account is used.
+The storages themselves,
+what each imitates,
+where its figures come from and what it cannot imitate are in
+[`@monochromatic-dev/imitated-storage-core`](../../imitated-storage/core/README.md),
+which this command uses.
+It also reads the trace and runs the commands of the guest.
 
 A network folder also stops answering for 12 s while a track plays.
 
@@ -446,8 +379,7 @@ nothing repeats a storage to show their spread.
    `music-folder-cache-files.ts`,
    `music-folder-cache-bytes.ts`,
    `music-folder-cache-records.ts`,
-   `music-folder-cache-library.ts`)
-   are the music-folder-cache session:
+   `music-folder-cache-library.ts`) are the music-folder-cache session:
    seven checks on the hidden `.monochromatic-music-player` folder inside the music folder.
   Step 1 opens a fresh five-track library,
    checks the rows,

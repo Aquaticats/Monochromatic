@@ -13,12 +13,11 @@ refuses or is missing holds nobody up:
 every bus step ends within a stated time,
 and the app is warned once.
 Nothing takes the place of a notification that cannot appear.
-Linux and Windows are built.
-`Poster` and `ProgressNotification` exist on macOS too,
+Linux,
+macOS and Windows are built.
+`Poster` and `ProgressNotification` exist on each,
 with the same functions,
-and answer `NotificationError::NotBuilt`,
-so an app is written once;
-nothing is warned about.
+so an app is written once.
 
 ## Use
 
@@ -178,45 +177,65 @@ Building a system means changing its folder,
 its dependencies in `Cargo.toml` under its own `[target.…]` table,
 and its part of this page.
 
-## How each function will be answered on macOS
+## What each call does on macOS
 
-Nothing in this section was run.
-It rests on `doc/planning/music-player-desktop-notifications-on-macos-and-windows.md`,
-which names the sources and the trials still owed.
+Through `UNUserNotificationCenter`,
+with the crates `objc2`,
+`objc2-foundation`,
+`objc2-user-notifications` and `block2`.
+Tested on a recording stand-in for the center.
+On a real Mac (macOS 27.2),
+a small signed bundle read the settings (`NotAsked`,
+nothing asked);
+nothing was posted on a real screen yet.
 
-- Identity.
-  The bundle identifier and name of the signed bundle;
-  `bundle_identifier` must match it;
-  the other fields are not sent.
-- `post`.
-  A `UNNotificationRequest` with an identifier of its own.
-- `replace`.
-  A request with the same identifier.
-- `withdraw`.
-  `removeDeliveredNotifications`.
-- Lifetime.
-  The person's alert style decides how long a banner shows,
-  and every notification stays in Notification Center until removed.
-- Urgency and sound.
-  The interruption level (`passive` for low,
-  `active` for normal) and no sound for `Sound::Silent`.
-- Buttons and `on_press`.
-  A registered category of actions,
-  answered by the delegate's `didReceive`.
-- Permission.
-  `getNotificationSettings` for `permission()`,
-  `requestAuthorization` once for `ask_permission()`.
-- Progress.
-  macOS has no progress bar,
-  by design:
-  one notification titled with the job,
-  whose body is replaced with the count (`412 of 1,218`),
-  with the Pause button,
-  withdrawn when the job ends.
-  `ProgressView::percent` is not shown there.
-- The thread.
-  macOS delivers answers on the main run loop,
-  so the next run has to hand them to the notifier's thread.
+- Outside an app bundle (`cargo run`,
+  tests) the center would end the program,
+  so every call answers `NoService` there,
+  and `permission()` answers `NothingToAsk`.
+- Identity:
+  the system takes the app's name and icon from the signed bundle,
+  so nothing of `AppIdentity` is sent.
+- `permission()` reads the notification settings and asks nothing.
+  `ask_permission()` is the only call that asks,
+  only a person who was not asked yet,
+  for banners and sounds.
+  It waits three seconds;
+  a later answer is read by the next `permission()`.
+- Without the permission,
+  `post`,
+  `replace` and `open` answer `NotAskedYet` or `Refused` and deliver nothing.
+- `post` delivers a request with an identifier of its own,
+  `replace` one with the same identifier,
+  `withdraw` removes it.
+  Low urgency arrives quietly (interruption level `passive`,
+  from macOS 12),
+  `Sound::Allowed` adds the default sound.
+  `Lifetime` has no counterpart:
+  the person's alert style decides how long a banner shows,
+  and Notification Center keeps the notification until it is removed.
+- Buttons are a category of actions.
+  A press reaches `on_press` with the button's key on the crate's thread `notification-presses`,
+  also when the app is in front.
+  macOS is expected to take a pressed notification down (not yet seen),
+  so one whose press leaves it up is delivered again,
+  quietly.
+  A click on the notification itself is not reported.
+- Progress:
+  one quiet notification titled with the job,
+  its body the count,
+  replaced in place,
+  with Pause or Resume,
+  withdrawn when the job ends however it ends.
+  A job that failed then says why in an ordinary notification of its own,
+  and `close` answers as `post` does.
+  `ProgressView::percent` is not shown;
+  there is no progress bar.
+  A dismissal is reported.
+  The app paces its updates;
+  the crate delivers each changed count.
+- A call has three seconds to be answered,
+  else `NoAnswer`.
 
 ## Who else posts notifications here
 

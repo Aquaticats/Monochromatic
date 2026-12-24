@@ -10,6 +10,11 @@ import {
 } from 'node:fs';
 import { setTimeout as pause, } from 'node:timers/promises';
 
+import {
+  type Mounted,
+  runHoldingEventLoop,
+} from '@monochromatic-dev/imitated-storage-core/ts';
+
 import type { App, } from './app-session.ts';
 import {
   HANG_MS,
@@ -18,8 +23,6 @@ import {
   type ProbedKey,
   ROW,
 } from './guest-steps.ts';
-import type { Mounted, } from './mounted.ts';
-import { runHoldingEventLoop, } from './shell.ts';
 
 /**
  How many keys are probed while the library is measured.
@@ -38,24 +41,20 @@ const BETWEEN_KEYS_MS = 350;
 
  @param mounted - storage the app runs on
 
- @param changedIn - folder in which the music is changed from elsewhere
-
  @returns the probes, and the sound server's links
 
  @example
  ```ts
- await probeWhileMeasuring({ app, mounted, changedIn: mounted.music, },);
+ await probeWhileMeasuring({ app, mounted, },);
  ```
  */
 export async function probeWhileMeasuring(
   {
     app,
     mounted,
-    changedIn,
   }: {
     readonly app: App;
-    readonly mounted: Mounted;
-    readonly changedIn: string
+    readonly mounted: Mounted
   },
 ): Promise<{
   keys: ProbedKey[];
@@ -105,14 +104,14 @@ export async function probeWhileMeasuring(
       const track = readFileSync(`${LIBRARY}/set 000/000.wav`,);
       // oxlint-disable-next-line no-restricted-syntax/no-sync -- written while the recording runs; see doc/synchronous-calls-in-the-imitated-storage-bench.md
       writeFileSync(
-        `${changedIn}/set 000/added.wav`,
+        `${mounted.elsewhere}/set 000/added.wav`,
         track,
       );
       runHoldingEventLoop({
         command: 'mv',
         args: [
-          `${changedIn}/set 001/000.wav`,
-          `${changedIn}/set 001/renamed.wav`,
+          `${mounted.elsewhere}/set 001/000.wav`,
+          `${mounted.elsewhere}/set 001/renamed.wav`,
         ],
       },);
     },
