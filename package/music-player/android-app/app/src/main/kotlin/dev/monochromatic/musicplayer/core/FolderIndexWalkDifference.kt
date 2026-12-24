@@ -19,6 +19,50 @@ package dev.monochromatic.musicplayer.core
 // import type { Track } from "../Track";
 // ```
 import dev.monochromatic.musicplayer.Track
+// What:     `LibraryRows` is part of the app's packed track list.
+// Why:      A merged listing stays packed.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { LibraryRows } from '../PackedTracks';
+// ```
+import dev.monochromatic.musicplayer.LibraryRows
+
+// What:     `PackedTracks` is part of the app's packed track list.
+// Why:      A merged listing stays packed.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { PackedTracks } from '../PackedTracks';
+// ```
+import dev.monochromatic.musicplayer.PackedTracks
+
+// What:     `PackedTracksBuilder` is part of the app's packed track list.
+// Why:      A merged listing stays packed.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { PackedTracksBuilder } from '../PackedTracks';
+// ```
+import dev.monochromatic.musicplayer.PackedTracksBuilder
+
+// What:     `packedRows` is part of the app's packed track list.
+// Why:      A merged listing stays packed.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { packedRows } from '../PackedTracks';
+// ```
+import dev.monochromatic.musicplayer.packedRows
+
+// What:     `addressesOf` answers whether an address is one of a list's.
+// Why:      Neither list of a comparison is made into a set of all its addresses.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { addressesOf } from '../ListedRowsFacts';
+// ```
+import dev.monochromatic.musicplayer.addressesOf
 // What:     `import kotlinx.coroutines.Dispatchers` names the thread pools a coroutine can run on; `Default` is the
 //           one for computing.
 // Why:      both listings' rows are read there and not on the main thread.
@@ -74,6 +118,12 @@ class FolderIndexDifference(
      * @param indexed tracks one media index listing returned
      */
     fun applyTo(indexed: List<Track>): List<Track> {
+        if (walkOnlyTracks.isEmpty() && indexOnlyUris.isEmpty()) {
+            return indexed
+        }
+        // A packed listing stays packed: made into track objects, a large one holds several for every song.
+        indexed.packedRows()?.let { rows -> return mergedRows(rows) }
+
         // What:     `if (walkOnlyTracks.isEmpty() && indexOnlyUris.isEmpty()) return indexed` hands back the same
         //           list object when there is no remembered difference to lay over.
         // Why:      an untouched folder keeps the listing exactly as the index answered it.
@@ -82,9 +132,6 @@ class FolderIndexDifference(
         // ```ts
         // if (this.walkOnlyTracks.length === 0 && this.indexOnlyUris.size === 0) return indexed;
         // ```
-        if (walkOnlyTracks.isEmpty() && indexOnlyUris.isEmpty()) {
-            return indexed
-        }
         // What:     `val kept: List<Track> = indexed.filter { track -> track.uri !in indexOnlyUris }` drops every row
         //           the last walk proved absent from the folder.
         // Why:      what only the index had stays out until a newer walk lists it.
@@ -138,6 +185,34 @@ class FolderIndexDifference(
     // ```ts
     // const between = (indexed: Track[], walked: Track[]) => new FolderIndexDifference(...);
     // ```
+    /** [indexed] without the rows only it listed and with the rows only the walk listed, packed anew. */
+    private fun mergedRows(indexed: PackedTracks): List<Track> {
+        /** Gathers the merged rows, which it sorts by path as every listing is. */
+        val builder = PackedTracksBuilder()
+        for (position in 0 until indexed.size) {
+            /** Address of this row, made once. */
+            val uri: String = indexed.uriAt(position)
+            if (uri !in indexOnlyUris) {
+                builder.addRow(indexed, position, uri)
+            }
+        }
+        /** The walk's own rows with their facts, or null when the difference was told as track objects. */
+        val added: PackedTracks? = walkOnlyTracks.packedRows()
+        for (position in walkOnlyTracks.indices) {
+            /** Address of this added track. */
+            val uri: String = added?.uriAt(position) ?: walkOnlyTracks[position].uri
+            if (indexed.positionOfUri(uri) >= 0) {
+                continue
+            }
+            if (added != null) {
+                builder.addRow(added, position, uri)
+            } else {
+                builder.add(uri, walkOnlyTracks[position].displayPath, 0L, 0L)
+            }
+        }
+        return LibraryRows(builder.snapshot())
+    }
+
     /** Builds one difference from an index listing and a finished walk. */
     companion object {
         // What:     `fun between(indexed, walked): FolderIndexDifference` computes what only the index listed and what
@@ -155,43 +230,39 @@ class FolderIndexDifference(
          * @param walked tracks the finished folder walk listed
          */
         fun between(indexed: List<Track>, walked: List<Track>): FolderIndexDifference {
-            // What:     `val indexedUris = indexed.mapTo(HashSet()) { ... }` builds the set of URIs the index listed.
-            // Why:      a track the index had but the walk lacked is found by URI membership.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const indexedUris = new Set(indexed.map((track) => track.uri));
-            // ```
-            /** URIs the index listing held. */
-            val indexedUris: MutableSet<String> = indexed.mapTo(HashSet()) { track -> track.uri }
-            // What:     `val walkedUris = walked.mapTo(HashSet()) { ... }` builds the set of URIs the walk listed.
-            // Why:      an index row the walk lacked is found by URI membership.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const walkedUris = new Set(walked.map((track) => track.uri));
-            // ```
-            /** URIs the finished walk held. */
-            val walkedUris: MutableSet<String> = walked.mapTo(HashSet()) { track -> track.uri }
-            // What:     `walked.filter { track -> track.uri !in indexedUris }` keeps the rows only the walk listed.
-            // Why:      these rows must stay in every later listing from the index.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const walkOnly = walked.filter((track) => !indexedUris.has(track.uri));
-            // ```
+            // Each list is asked by address through its own index, so no set of all addresses is made.
+            /** Whether the index listed an address. */
+            val inIndex: (String) -> Boolean = addressesOf(indexed)
+            /** Whether the walk listed an address. */
+            val inWalk: (String) -> Boolean = addressesOf(walked)
+            /** The walk's packed rows, when it has them. */
+            val walkedRows: PackedTracks? = walked.packedRows()
             /** Tracks only the finished walk listed. */
-            val walkOnly: List<Track> = walked.filter { track -> track.uri !in indexedUris }
-            // What:     `indexedUris.filterTo(LinkedHashSet()) { uri -> uri !in walkedUris }` keeps the URIs only the
-            //           index listed.
-            // Why:      these rows must stay out of every later listing until a newer walk lists them.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const indexOnly = new Set([...indexedUris].filter((uri) => !walkedUris.has(uri)));
-            // ```
+            val walkOnly: List<Track> = if (walkedRows == null) {
+                walked.filter { track -> !inIndex(track.uri) }
+            } else {
+                /** Gathers the walk's own rows, with their sizes and times. */
+                val builder = PackedTracksBuilder()
+                for (position in 0 until walkedRows.size) {
+                    /** Address of this row. */
+                    val uri: String = walkedRows.uriAt(position)
+                    if (!inIndex(uri)) {
+                        builder.addRow(walkedRows, position, uri)
+                    }
+                }
+                LibraryRows(builder.snapshot())
+            }
             /** URIs only the index listing held. */
-            val indexOnly: MutableSet<String> = indexedUris.filterTo(LinkedHashSet()) { uri -> uri !in walkedUris }
+            val indexOnly = LinkedHashSet<String>()
+            /** The index listing's packed rows, when it has them. */
+            val indexedRows: PackedTracks? = indexed.packedRows()
+            for (position in indexed.indices) {
+                /** Address of this index row. */
+                val uri: String = indexedRows?.uriAt(position) ?: indexed[position].uri
+                if (!inWalk(uri)) {
+                    indexOnly.add(uri)
+                }
+            }
             return FolderIndexDifference(walkOnlyTracks = walkOnly, indexOnlyUris = indexOnly)
         }
     }
@@ -394,4 +465,16 @@ object FolderIndexWalkOverlay {
     fun clear() {
         differences.clear()
     }
+}
+
+/** Adds the row of [rows] at [position], whose address is [uri], with all the listing said of it. */
+private fun PackedTracksBuilder.addRow(rows: PackedTracks, position: Int, uri: String) {
+    add(
+        uri = uri,
+        displayPath = rows.pathAt(position),
+        sizeBytes = rows.sizeBytesAt(position),
+        modifiedMs = rows.modifiedMsAt(position),
+        name = rows.nameAt(position),
+        unit = rows.unitAt(position),
+    )
 }

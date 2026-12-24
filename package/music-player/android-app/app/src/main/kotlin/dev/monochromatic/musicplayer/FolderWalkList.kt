@@ -12,15 +12,6 @@ package dev.monochromatic.musicplayer
 // ```
 import dev.monochromatic.musicplayer.core.FolderWalkResult
 
-// What:     `import ...LIBRARY_BATCH_SIZE` brings in how many songs one streamed batch holds.
-// Why:      the walk hands songs over at that count.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { LIBRARY_BATCH_SIZE } from "./core/LibraryDeltaGate";
-// ```
-import dev.monochromatic.musicplayer.core.LIBRARY_BATCH_SIZE
-
 // What:     `import ...ListedDifference` brings in how a walk's answer differs from the list it compared with.
 // Why:      [FolderWalkList.result] says it for a walk of a folder that is listed already.
 //
@@ -92,8 +83,8 @@ internal class FolderWalkList(
      */
     private val builder = PackedTracksBuilder()
 
-    /** Rows that a batch has carried already; it stays zero without [onBatch]. */
-    private var handed: Int = 0
+    /** Hands the gathered rows over in batches. */
+    private val handing = HandedRows(builder, onBatch)
 
     /** Songs added so far. */
     var size: Int = 0
@@ -110,30 +101,12 @@ internal class FolderWalkList(
             return
         }
         builder.add(uri, displayPath, sizeBytes, modifiedMs, name, unit)
-        if (onBatch != null && size - handed >= LIBRARY_BATCH_SIZE) {
-            handOverRest()
-        }
+        handing.afterAdding(size)
     }
 
     /** Hands over the songs no batch carried yet, however few. */
     suspend fun handOverRest() {
-        // What:     `val receiver = onBatch ?: return` takes the callback, or leaves the function when it is
-        //           `null` (`?:` is TS's `??`).
-        // Why:      a walk without a receiver streams nothing.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (onBatch === null) return;
-        // ```
-        /** The callback of a streaming walk. */
-        val receiver: suspend (List<Track>) -> Unit = onBatch ?: return
-        if (size == handed) {
-            return
-        }
-        /** The rows no batch carried, read where the walk keeps them; no record of them is made. */
-        val rest: List<Track> = AddedRows(rows = builder.rowsAdded(), from = handed, to = size)
-        handed = size
-        receiver(rest)
+        handing.rest(size)
     }
 
     // What:     `lazy { ... }` wraps a value that is computed at the first `.value`, once.
