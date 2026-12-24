@@ -105,6 +105,7 @@ class VolumeServiceInterruptTest {
     fun aVolumeMountedForReadingAloneGoesOnToo() {
         addVolume("CEAD-B0B7", Environment.MEDIA_MOUNTED_READ_ONLY)
         interrupt()
+        assertTrue(LeavingVolumes.isLeaving(CARD))
         shadowOf(Looper.getMainLooper()).idleFor(PAST_EVERY_LOOK)
         assertFalse(LeavingVolumes.isLeaving(CARD))
     }

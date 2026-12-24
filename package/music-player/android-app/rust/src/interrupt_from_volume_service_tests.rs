@@ -79,6 +79,11 @@ use std::sync::atomic::{
 /// so the test knows which of the two it is.
 const CHILD: &str = "INTERRUPT_TEST_CHILD";
 
+/// Seconds the child may take before the system ends it,
+/// so a signal that is never told fails the test instead of
+/// leaving it waiting.
+const CHILD_LIMIT_SEC: libc::c_uint = 30;
+
 /// Set by [`earlier_handler`].
 static EARLIER_HEARD: AtomicBool = AtomicBool::new(false);
 
@@ -113,6 +118,8 @@ fn an_interrupt_leaves_the_process_alive_and_its_files_on_the_card_closed() {
     std::fs::write(&track, b"sound").expect("a track");
     let open = File::open(&track).expect("the track opens");
     let card = card.canonicalize().expect("the card's real path");
+    // SAFETY: `alarm` takes one integer and arms a timer of this process.
+    unsafe { libc::alarm(CHILD_LIMIT_SEC) };
     assert!(take_interrupts(), "the handler is in place");
     // SAFETY: `raise` takes one integer and sends the signal to this thread.
     unsafe { libc::raise(libc::SIGINT) };
@@ -133,6 +140,8 @@ fn an_earlier_handler_of_the_interrupt_still_runs() {
     }
     // SAFETY: the handler only stores a flag, which a handler may do.
     unsafe { libc::signal(libc::SIGINT, earlier_handler as extern "C" fn(libc::c_int) as libc::sighandler_t) };
+    // SAFETY: `alarm` takes one integer and arms a timer of this process.
+    unsafe { libc::alarm(CHILD_LIMIT_SEC) };
     assert!(take_interrupts(), "the handler is in place");
     // SAFETY: as in the test above.
     unsafe { libc::raise(libc::SIGINT) };
