@@ -137,6 +137,19 @@ class HeldOpenEngine : AudioEngine {
         handedOver = true
     }
 
+    private var onPausedByPhone: (() -> Unit)? = null
+
+    override fun setOnPausedByPhone(callback: () -> Unit) {
+        onPausedByPhone = callback
+    }
+
+    /** Pulls the headphones: everything pauses, without the controller having asked. */
+    fun pullHeadphones() {
+        openingPlays = false
+        setPlaying(false)
+        onPausedByPhone?.invoke()
+    }
+
     override fun cancelOpening(): LeftBehind? {
         val handed: String = openingUri?.takeIf { handedOver } ?: run {
             openingUri = null

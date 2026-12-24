@@ -375,6 +375,18 @@ interface AudioEngine {
     fun cancelOpening(): LeftBehind? = null
 
     /**
+     * Registers the single handler told when the phone paused for good on its own: pulled headphones or a
+     * permanent loss of audio focus. The default is never told.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * setOnPausedByPhone(callback: () => void): void {}
+     * ```
+     */
+    fun setOnPausedByPhone(callback: () -> Unit) {
+    }
+
+    /**
      * Says the track still opening is wanted playing, without starting the loaded one.
      *
      * In TS you'd write (pseudocode):

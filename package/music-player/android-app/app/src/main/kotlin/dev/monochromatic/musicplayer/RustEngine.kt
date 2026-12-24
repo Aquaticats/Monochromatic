@@ -826,14 +826,14 @@ class RustEngine(context: Context) : AudioEngine {
             // if (intent?.action === AudioManager.ACTION_AUDIO_BECOMING_NOISY) { ... }
             // ```
             if (intent?.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) {
-                // What:     `transport.pauseForGood()` pauses the load still opening and the engine.
+                // What:     `pausedByPhone()` pauses both tracks for good and tells the controller.
                 // Why:      Audio must not come from the phone speaker, and a later focus gain must not resume it.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // this.transport.pauseForGood();
+                // this.pausedByPhone();
                 // ```
-                transport.pauseForGood()
+                pausedByPhone()
             }
         }
     }
@@ -1325,6 +1325,21 @@ class RustEngine(context: Context) : AudioEngine {
             takenGain = knownGainValue
             onOpenedFromSilence?.invoke()
         }
+    }
+
+    /** Told when the phone paused for good on its own; the controller sets it. */
+    private var onPausedByPhone: (() -> Unit)? = null
+
+    /** Keeps the handler for [pausedByPhone]. */
+    override fun setOnPausedByPhone(callback: () -> Unit) {
+        onPausedByPhone = callback
+    }
+
+    /** Pauses for good because the phone says so: no later gain, and no replacement of a bad file, starts again. */
+    private fun pausedByPhone() {
+        handed.wish(play = false)
+        transport.pauseForGood()
+        onPausedByPhone?.invoke()
     }
 
     /**
@@ -1943,18 +1958,18 @@ class RustEngine(context: Context) : AudioEngine {
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // case AudioManager.AUDIOFOCUS_LOSS: { this.transport.pauseForGood();
+            // case AudioManager.AUDIOFOCUS_LOSS: { this.pausedByPhone();
             // this.audioManager.abandonAudioFocusRequest(focusRequest); break; }
             // ```
             AudioManager.AUDIOFOCUS_LOSS -> {
-                // What:     `transport.pauseForGood()` pauses and drops any wish to resume.
+                // What:     `pausedByPhone()` pauses, drops any wish to resume and tells the controller.
                 // Why:      Another app plays now, and a later gain must not start this one again.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // this.transport.pauseForGood();
+                // this.pausedByPhone();
                 // ```
-                transport.pauseForGood()
+                pausedByPhone()
                 // What:     `ducked = false` and `applyVolume()` put the user volume back.
                 // Why:      Focus is given up for good, so no gain event will end a duck that was in progress.
                 //

@@ -915,6 +915,8 @@ class PlayerController(private val engine: AudioEngine) {
         // ```ts
         // this.engine.setOnOpenedFromSilence(() => this.refresh());
         // ```
+        // A load that replaces an unreadable track keeps the last word on playing, and the phone's pause is one.
+        engine.setOnPausedByPhone { latestLoadPlays = false }
         engine.setOnOpenedFromSilence { refresh() }
         engine.setOnOutputReturned {
             outputMissing = false
