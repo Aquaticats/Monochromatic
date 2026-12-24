@@ -256,13 +256,25 @@ class PeakSweepService : Service() {
         // ```ts
         // const ledger = ledgerRead.ledgerOrNull(); if (ledger === null) { log("...locked..."); return false; }
         // ```
-        /** Tracks the analysis ran for earlier, or failed on. */
-        val ledger: SweepLedger = ledgerRead.ledgerOrNull() ?: if (inFile) {
+        /** Tracks the analysis ran for earlier, or failed on, as the cache holds them. */
+        val stored: SweepLedger = ledgerRead.ledgerOrNull() ?: if (inFile) {
             // The folder's file needs no key, so a locked cache stops nothing there.
             SweepLedger.EMPTY
         } else {
             Log.i(TAG, "PeakSweepService keeps the stored ledger because the cache stayed locked")
             return false
+        }
+        /** The same, without failures for files whose folder's file holds their level by now. */
+        val ledger: SweepLedger = if (inFile) {
+            stored.record(
+                done = library
+                    .filter { track -> MusicFolderProcessOwner.of(applicationContext).known.measuredWhole(track.uri) }
+                    .map { track -> track.uri to TrackSignatures.of(track.uri) },
+                failures = emptyList(),
+                noteSwept = false,
+            ).ledger
+        } else {
+            stored
         }
         /** What to analyze: new and changed files, and the earlier failures when this start retries them. */
         val plan: SweepPlan = (if (inFile) ledger.failuresOnly() else ledger).plan(
@@ -283,6 +295,9 @@ class PeakSweepService : Service() {
         val tracks: List<Track> = plan.todo.mapNotNull { uri -> byUri[uri] }
         if (tracks.isEmpty()) {
             // Nothing is known as failed any more, so a notice that says so has become wrong.
+            if (ledgerRead.ledgerOrNull() != null && ledger.failedCount != stored.failedCount) {
+                writeSweepLedger(applicationContext, ledger)
+            }
             if (ledgerRead.ledgerOrNull() != null && ledger.failedCount == 0) {
                 AnalysisFailures.withdraw(applicationContext)
             }
@@ -378,8 +393,9 @@ class PeakSweepService : Service() {
         /** Whether the folder may no longer be read, which the screen says; nothing is held against a file then. */
         val accessTaken: Boolean = LibraryRoot.folderAccessTaken(applicationContext) != null
         val record: SweepRecord = ledger.record(
-            done = if (inFile) emptyList() else done.toList(),
+            done = done.toList(),
             failures = if (accessTaken) emptyList() else failures.toList(),
+            noteSwept = !inFile,
         )
         if (ledgerRead.ledgerOrNull() != null) {
             writeSweepLedger(applicationContext, record.ledger)

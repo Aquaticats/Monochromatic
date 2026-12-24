@@ -644,4 +644,22 @@ class BackgroundSweepRunTest {
         sweep()
         assertEquals(1, withdrawals)
     }
+
+    /** In a folder with its own file, a failed file that is measured later stops counting as one. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aFailureMeasuredLaterGoesFromTheLedgerOfAFolderFile() {
+        /** Held folder tree URI. */
+        val tree = folderTree()
+        grantHeld(tree)
+        media.rows = rows("One.flac")
+        folderPlace = MusicFolderPlace.FILE
+        failingUris.add(uriOf(tree, "One.flac"))
+        sweep()
+        assertEquals(1, ledger.failedCount)
+        measuredInFile.add(uriOf(tree, "One.flac"))
+        mark = MediaStoreMark(version = INDEX_VERSION, generation = SECOND_GENERATION)
+        sweep()
+        assertEquals(0, ledger.failedCount)
+        assertEquals("a level in the file is not noted as swept", 0, ledger.sweptCount)
+    }
 }

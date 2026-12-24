@@ -260,11 +260,22 @@ internal class BackgroundSweepRun(
         /** Stored ledger, or null when the cache stayed locked. */
         val ledgerRead: SweepLedger? = readLedger(context).ledgerOrNull()
         /** The ledger to plan against; a folder's file needs no key, so a locked cache stops nothing there. */
-        val storedLedger: SweepLedger = ledgerRead ?: if (inFile) {
+        val readBack: SweepLedger = ledgerRead ?: if (inFile) {
             SweepLedger.EMPTY
         } else {
             Log.i(BACKGROUND_TAG, "PeakSweepWorker kept the stored ledger because the cache stayed locked")
             return BackgroundSweepResult.LEDGER_LOCKED
+        }
+        /** The same, without failures for files whose folder's file holds their level by now. */
+        val storedLedger: SweepLedger = if (inFile) {
+            readBack.record(
+                done = indexed.filter { track -> measuredInFolder(context, track.uri) }
+                    .map { track -> track.uri to TrackSignatures.of(track.uri) },
+                failures = emptyList(),
+                noteSwept = false,
+            ).ledger
+        } else {
+            readBack
         }
         /** New and changed tracks, plus earlier failures when the library gained new work. */
         val plan = (if (inFile) storedLedger.failuresOnly() else storedLedger).plan(
@@ -275,6 +286,13 @@ internal class BackgroundSweepRun(
             exactSignatureOf = TrackSignatures::exactOf,
         )
         if (plan.todo.isEmpty()) {
+            // Failures that their folder's file has made good since are forgotten, and their notice with the last.
+            if (ledgerRead != null && storedLedger.failedCount != readBack.failedCount) {
+                writeLedger(context, storedLedger)
+                if (storedLedger.failedCount == 0) {
+                    withdrawNotice(context)
+                }
+            }
             writeSweepLook(context, folderKey, mark, trackCount = indexed.size)
             Log.i(BACKGROUND_TAG, "PeakSweepWorker found no new or changed tracks in the media index")
             return BackgroundSweepResult.NOTHING_NEW
@@ -327,8 +345,9 @@ internal class BackgroundSweepRun(
         /** Ledger with this run's results and the failures that are new. */
         // While the folder may not be read, nothing is held against a file of it.
         val record = storedLedger.record(
-            done = if (inFile) emptyList() else done,
+            done = done,
             failures = if (accessTaken(context)) emptyList() else failures,
+            noteSwept = !inFile,
         )
         if (ledgerRead != null) {
             writeLedger(context, record.ledger)
