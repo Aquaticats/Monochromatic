@@ -176,15 +176,30 @@ Still open:
   - `dependency_stubs_alone_let_cargo_check_the_crate` failed once after 60 s:
     its nested `cargo check` waited for the build folder another build had locked.
     It builds in its own scratch now;
-  - the service removes the state folders of worktrees that are proven gone:
-    14,276 of 19,311 on a copy.
+  - the service removes the state folders of worktrees that are gone and owe nothing:
+    18,056 of 19,323 on a copy.
+    The first cleaning of the real folder starts a minute after the release's service does
+    and takes about 39 minutes.
 - **Running since 2026-12-24T13:03-05:00**,
-  before the last two parts are in:
-  - a rehearsal of the gate,
-    `rg-r23`,
-    on `test/git-policy-cli-a-rehearsal-of-the-gate-for-the-next-release`;
-  - the eight ZFS tests on `rk-eight-zfs`,
-    whose script destroys the machine.
+  before the last part is in:
+  the eight ZFS tests on `rk-eight-zfs`,
+  whose script destroys the machine.
+- **The rehearsal of the gate**,
+  `rg-r23`,
+  ended at 13:33 after 30.4 minutes:
+  15,199 of 15,201 tests of the wrapper passed,
+  and all of the other packages.
+  The two red ones deleted the `.git` of a repository that held nothing else,
+  which no longer proves it gone;
+  their repository holds a file now.
+  The program built here was copied in 15 s.
+- **A call to a machine at Google takes 12 to 16 s**,
+  also when its command does nothing.
+  The gate makes about a dozen before its first stage (`perf/mvm-cli-a-call-to-a-machine-at-google-takes-as-long-as-its-command`).
+- A Claude subagent starts in the folder the session's shell stands in,
+  whatever its brief names:
+  one wrote into the collection branch's worktree on 2026-12-24.
+  A brief therefore opens with the folder that is the writer's own.
 - **Being written beside it**,
   needed by no release:
   - `mvm sizes` reads the machine types kept for a day (`perf/mvm-cli-sizes-reads-the-machine-types-kept-for-a-day`);
@@ -198,11 +213,7 @@ Still open:
     and ZFS then refused to destroy it.
     The slot `music-player-android-a-rescan-needs-no-second-list`,
     its clone and `cli-git-recovery-5971d18fc3d6ed46` stand for that writer to read;
-    this session removes them afterwards;
-  - the service keeps its state of worktrees that are gone:
-    the second round is to let about 3,800 more go,
-    which owe nothing and whose Git directory is missing without a proof
-    (`fix/git-policy-cli-the-service-state-of-a-gone-worktree-goes`).
+    this session removes them afterwards.
 - **What the rented gate does before its first stage** took 11 min 26 s in `rg-r22`:
   the build of the call here 66 s,
   listing machines 74 s,
@@ -217,8 +228,10 @@ Still open:
   what the 155 s are spent on is not known,
   because the lines of that log arrive in batches.
   A bake reads the versions `main` names since 10:46.
-  The steps that run beside each other are to shorten this;
-  the next gate shows by how much.
+  With the steps beside each other the first stage began after 9 min 10 s in `rg-r23`:
+  what runs on the machine takes 51 s for the preparation and the commit
+  and 23 s for the crates and `pnpm install`;
+  most of the rest is spent on calls to it.
   A listing takes 3 to 7 s since 11:39,
   and a create reads the machine types from an answer kept for a day.
 - [The defect of Git behind the refused push option](../troubleshooting/git-push-dry-run-with-push-options-ends-without-a-word.md)

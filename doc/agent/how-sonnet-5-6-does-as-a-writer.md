@@ -1749,6 +1749,47 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### Known levels live in the packed list, 2026-12-24
+
+- **Asked:**
+  one step of a plan,
+  with two more faults added while it ran.
+- **Time:**
+  62 minutes,
+  ended by itself.
+- **Done:**
+  71 bytes a song less.
+  It mended a fault that its own step would have brought:
+  levels forgotten because of times in seconds and in milliseconds.
+- **Report against diff:**
+  it corrected the brief where the brief assumed that one thread writes,
+  and it told which of its own control runs were spoiled.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### The media library on Android writes into the packed list, 2026-12-24
+
+- **Asked:**
+  two more sources put what they find into the one list.
+- **Time:**
+  63 minutes,
+  ended by itself.
+- **Done:**
+  512 bytes a song became 372 to 407,
+  614 became 483 to 499.
+  It ran the whole suite,
+  found four tests of another change failing in it,
+  and proved with main's sources that they were not its own.
+- **Report against diff:**
+  it names a fault that waits for the next step and that nobody had seen:
+  times in whole seconds against times in milliseconds.
+- **Found by the session:**
+  the failing tests went back to who wrote them.
+- **Rounds:**
+  one.
+
 ### A new folder is walked before its cache is made, 2026-12-24
 
 - **Asked:**
@@ -4373,3 +4414,29 @@ which did the same for the container tests.
   which is why it took so long.
 - **Rounds:**
   one.
+
+### The state of gone worktrees, 2026-12-24
+
+- **Asked:**
+  the commit service removes the state folders of worktrees that are gone,
+  and nothing that is still owed.
+- **Time:**
+  91 minutes,
+  and 49 for the second round.
+- **Done:**
+  the first round let 14,276 of 19,311 folders go on a copy and kept about 3,800 for good,
+  with a log line for each.
+  The second one lets 18,056 of 19,323 go and writes one line.
+- **Report against diff:**
+  every claim that was checked held.
+  It named the 3,800 folders itself,
+  as something to decide before the merge.
+  It said of one test that its first version passed without the guard,
+  and mended it.
+  In the second round it tried all 23 guards again on the code as it stands.
+- **Found by the session:**
+  the first round asked one question too many:
+  whether a repository is proven gone,
+  of folders that owe nothing.
+- **Rounds:**
+  two.
