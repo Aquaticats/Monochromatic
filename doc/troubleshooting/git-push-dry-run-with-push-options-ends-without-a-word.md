@@ -661,7 +661,20 @@ not as root:
   `t5542` and `t5545` are among them.
   Skipped in both:
   `t5580` (Windows only) and `t9400` to `t9402` (no `cvs`)
-- FULLSUITE
+- the whole suite,
+  once,
+  with the patch (1063 scripts,
+  34060 tests):
+  five scripts did not end clean,
+  none of them a push test.
+  Run again without the patch,
+  `t0021` (test 32),
+  `t3910` (11 tests),
+  `t7527` (test 66) and `t0050` (exit status 1 with no failed test) ended the same way.
+  `t5319` test 22 failed in the full run only:
+  it passed once without the patch and three times with it,
+  run alone;
+  the cause was not looked for
 - `git apply --check` accepts the whole patch on `master`,
   `maint` (`v2.56.1`),
   `next`,

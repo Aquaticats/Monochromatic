@@ -33,9 +33,9 @@ ends `Result: OK`.
 
 None applied:
 widening the profile is a change of the host,
-which the session that reads this makes
 in `/etc/apparmor.d/local/git`,
-and records in [the tuning record](cachyos-apparmor-enforcement-workload-tuning.md).
+for the session that started this work to make
+and record in [the tuning record](cachyos-apparmor-enforcement-workload-tuning.md).
 A rule likely to do it,
 not tried:
 
