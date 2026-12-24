@@ -42,43 +42,60 @@ struct Played {
     trash: PathBuf,
 }
 
-/// The interface as `org.freedesktop.portal.Trash.xml` of xdg-desktop-portal gives it.
-#[zbus::interface(name = "org.freedesktop.portal.Trash")]
-impl Played {
-    /// `TrashFile(h fd) -> u result`:
-    /// 1 moved,
-    /// 0 not.
-    fn trash_file(
-        &self,
-        fd: zbus::OwnedFd,
-    ) -> u32 {
-        if self.how == Portal::Refuses {
-            return 0;
-        }
-        let number = std::os::fd::AsRawFd::as_raw_fd(&fd);
-        let path = std::fs::read_link(format!("/proc/self/fd/{number}")).expect("the descriptor names a file");
-        let name = path.file_name().expect("a file has a name").to_string_lossy().into_owned();
-        if self.how == Portal::MovesElsewhere {
-            std::fs::remove_file(&path).expect("the file is taken away");
+/// The served interface,
+/// in a module of its own so the allowance covers the macro's code and nothing else.
+mod served {
+    #![allow(
+        clippy::disallowed_methods,
+        reason = "the unwrap is in the code the interface macro writes"
+    )]
+
+    use super::*;
+
+    /// The interface as `org.freedesktop.portal.Trash.xml` of xdg-desktop-portal gives it.
+    #[zbus::interface(name = "org.freedesktop.portal.Trash")]
+    impl Played {
+        /// `TrashFile(h fd) -> u result`:
+        /// 1 moved,
+        /// 0 not.
+        fn trash_file(
+            &self,
+            fd: zbus::OwnedFd,
+        ) -> u32 {
+            if self.how == Portal::Refuses {
+                return 0;
+            }
+            let number = std::os::fd::AsRawFd::as_raw_fd(&fd);
+            let path = std::fs::read_link(format!("/proc/self/fd/{number}")).expect("the descriptor names a file");
+            let name = path.file_name().expect("a file has a name").to_string_lossy().into_owned();
+            if self.how == Portal::MovesElsewhere {
+                std::fs::remove_file(&path).expect("the file is taken away");
+                // Another program trashes a file of its own meanwhile; that entry is not this one.
+                std::fs::create_dir_all(self.trash.join("files")).expect("files");
+                std::fs::create_dir_all(self.trash.join("info")).expect("info");
+                std::fs::write(self.trash.join("files/other.flac"), b"not ours").expect("other file");
+                std::fs::write(self.trash.join("info/other.flac.trashinfo"), "[Trash Info]\nPath=/elsewhere/other.flac\n")
+                    .expect("other note");
+                return 1;
+            }
+            std::fs::create_dir_all(self.trash.join("files")).expect("files");
+            std::fs::create_dir_all(self.trash.join("info")).expect("info");
+            let mut taken = name.clone();
+            let mut count = 1;
+            while self.trash.join("files").join(&taken).exists() {
+                count += 1;
+                taken = format!("{count}.{name}");
+            }
+            // The note as `trash.c` writes it: the whole path, escaped, for the home trash.
+            let escaped = path.to_string_lossy().replace('%', "%25").replace(' ', "%20");
+            std::fs::write(
+                self.trash.join("info").join(format!("{taken}.trashinfo")),
+                format!("[Trash Info]\nPath={escaped}\nDeletionDate=2026-01-02T03:04:05\n"),
+            )
+            .expect("note");
+            std::fs::rename(&path, self.trash.join("files").join(&taken)).expect("moved");
             return 1;
         }
-        std::fs::create_dir_all(self.trash.join("files")).expect("files");
-        std::fs::create_dir_all(self.trash.join("info")).expect("info");
-        let mut taken = name.clone();
-        let mut count = 1;
-        while self.trash.join("files").join(&taken).exists() {
-            count += 1;
-            taken = format!("{count}.{name}");
-        }
-        // The note as `trash.c` writes it: the whole path, escaped, for the home trash.
-        let escaped = path.to_string_lossy().replace('%', "%25").replace(' ', "%20");
-        std::fs::write(
-            self.trash.join("info").join(format!("{taken}.trashinfo")),
-            format!("[Trash Info]\nPath={escaped}\nDeletionDate=2026-01-02T03:04:05\n"),
-        )
-        .expect("note");
-        std::fs::rename(&path, self.trash.join("files").join(&taken)).expect("moved");
-        return 1;
     }
 }
 
@@ -96,8 +113,10 @@ impl Stage {
     /// A stage whose one track is named `name`.
     fn new(name: &str) -> Self {
         static MADE: AtomicU32 = AtomicU32::new(0);
-        let root = std::env::temp_dir()
-            .join(format!("flatpak-trash-{}-{}", std::process::id(), MADE.fetch_add(1, Ordering::SeqCst)));
+        // Beside the test program, which is in the build folder.
+        let root = std::env::current_exe()
+            .expect("the test program has a path")
+            .with_file_name(format!("flatpak-trash-{}-{}", std::process::id(), MADE.fetch_add(1, Ordering::SeqCst)));
         std::fs::create_dir_all(root.join("Music")).expect("music folder");
         let track = root.join("Music").join(name);
         std::fs::write(&track, b"the sound").expect("track");
@@ -188,6 +207,26 @@ fn an_older_entry_of_the_same_name_is_left_where_it_is() {
     crate::put_back(&trashed).expect("put back");
     assert_eq!(std::fs::read(&stage.track).expect("content"), b"newer sound");
     assert_eq!(std::fs::read(stage.trash.join("files/a.flac")).expect("older"), b"the sound");
+}
+
+#[test]
+fn an_entry_that_was_there_before_the_move_is_not_taken_for_this_one() {
+    let stage = Stage::new("a.flac");
+    let facts = std::fs::metadata(&stage.track).expect("facts");
+    {
+        let _portal = stage.portal(Portal::Moves);
+        stage.move_track().expect("first move");
+    }
+    // The same name, size and date again, and this time the portal puts it where the sandbox cannot look.
+    std::fs::write(&stage.track, b"the sound").expect("second track");
+    std::fs::File::options()
+        .write(true)
+        .open(&stage.track)
+        .and_then(|file| return file.set_modified(facts.modified()?))
+        .expect("date");
+    let _portal = stage.portal(Portal::MovesElsewhere);
+    let trashed = stage.move_track().expect("second move");
+    assert!(!trashed.can_put_back());
 }
 
 #[test]
