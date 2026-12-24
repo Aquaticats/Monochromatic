@@ -4032,10 +4032,8 @@ fn due_retry_world(
 ///  and this fault can be mended between two rounds.
 fn refuse_the_notices(git_dir: &Path) -> PathBuf {
     let directory: PathBuf = notice_directory(git_dir);
-    std::fs::create_dir_all(
-        directory.parent().expect("the notices folder has a parent"),
-    )
-    .expect("the folder the notices go in");
+    std::fs::create_dir_all(directory.parent().expect("the notices folder has a parent"))
+        .expect("the folder the notices go in");
     std::fs::write(directory.as_path(), b"not a directory\n").expect("the blocker");
     return directory;
 }
@@ -4316,8 +4314,14 @@ fn a_refused_notice_keeps_the_other_due_plan_and_its_try() {
     let mut after: PushRetries = PushRetries::restored(Duration::ZERO, plans.as_path());
     let _again: Option<Duration> = round_of(git_dir.as_path(), &handlers, &mut after);
     let shown: String = notices_text(git_dir.as_path());
-    assert!(shown.contains(FIRST), "the first plan's notice was not written: {shown:?}");
-    assert!(shown.contains(SECOND), "the second plan's notice was not written: {shown:?}");
+    assert!(
+        shown.contains(FIRST),
+        "the first plan's notice was not written: {shown:?}"
+    );
+    assert!(
+        shown.contains(SECOND),
+        "the second plan's notice was not written: {shown:?}"
+    );
     assert_eq!(
         plan_count(plans.as_path()),
         0,
@@ -5035,7 +5039,10 @@ fn the_line_of_a_delivered_push_says_where_the_time_went() {
 #[test]
 fn the_line_of_a_refused_or_stopped_push_keeps_the_wait_under_git_push() {
     let refused: Stage = stage_without_a_hook("push-line-refused");
-    remote_hook(&refused, format!("sleep {}; exit 1", HELD.as_secs_f64()).as_str());
+    remote_hook(
+        &refused,
+        format!("sleep {}; exit 1", HELD.as_secs_f64()).as_str(),
+    );
     let line: String = line_of_one_push(&refused, NO_PROMPT);
     let read: PushLine = read_adding_up(line.as_str());
     assert!(!line.contains("outcome=done"), "{line}");
@@ -5050,7 +5057,10 @@ fn the_line_of_a_refused_or_stopped_push_keeps_the_wait_under_git_push() {
     );
     let stopped_read: PushLine = read_adding_up(stopped_line.as_str());
     assert!(stopped_line.contains("outcome=retrying"), "{stopped_line}");
-    assert!(stopped_read.step("git_push_ms") >= stall.as_millis(), "{stopped_line}");
+    assert!(
+        stopped_read.step("git_push_ms") >= stall.as_millis(),
+        "{stopped_line}"
+    );
     remove(stopped.root.as_path());
 }
 
@@ -5064,10 +5074,16 @@ fn large_file_stage(
     stored: Option<&str>,
 ) -> Stage {
     let stage: Stage = stage_without_a_hook(name);
-    git(stage.repo.as_path(), &["config", "lfs.locksverify", "false"]);
+    git(
+        stage.repo.as_path(),
+        &["config", "lfs.locksverify", "false"],
+    );
     std::fs::write(stage.repo.join("large.bin"), text).expect("file");
     git(stage.repo.as_path(), &["add", "--", "large.bin"]);
-    git(stage.repo.as_path(), &["commit", "--quiet", "--message=three"]);
+    git(
+        stage.repo.as_path(),
+        &["commit", "--quiet", "--message=three"],
+    );
     if let Some(object) = stored {
         let folder: PathBuf = stage
             .repo
@@ -5118,8 +5134,18 @@ fn the_line_of_a_push_says_when_git_lfs_was_started_and_why() {
     let pointer: String =
         format!("version https://git-lfs.github.com/spec/v1\noid sha256:{object}\nsize 10\n");
     let cases: [(&str, &str, Option<&str>, &str); 3] = [
-        ("push-line-lfs-missing", pointer.as_str(), None, "object_not_stored"),
-        ("push-line-lfs-found", pointer.as_str(), Some(object.as_str()), "found_objects"),
+        (
+            "push-line-lfs-missing",
+            pointer.as_str(),
+            None,
+            "object_not_stored",
+        ),
+        (
+            "push-line-lfs-found",
+            pointer.as_str(),
+            Some(object.as_str()),
+            "found_objects",
+        ),
         ("push-line-lfs-none", "plain text\n", None, "not_started"),
     ];
     for (name, text, stored, word) in cases {
@@ -5182,16 +5208,31 @@ fn the_line_of_a_push_from_a_linked_worktree_says_the_time_of_the_transfers_ques
     let linked: PathBuf = stage.root.join("linked");
     git(
         stage.repo.as_path(),
-        &["worktree", "add", "--quiet", "-b", "side", linked.to_str().expect("utf-8")],
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "side",
+            linked.to_str().expect("utf-8"),
+        ],
     );
-    git(linked.as_path(), &["push", "--quiet", "--set-upstream", "origin", "side"]);
+    git(
+        linked.as_path(),
+        &["push", "--quiet", "--set-upstream", "origin", "side"],
+    );
     std::fs::write(linked.join("a.txt"), b"side\n").expect("file");
-    git(linked.as_path(), &["commit", "--quiet", "--all", "--message=side"]);
+    git(
+        linked.as_path(),
+        &["commit", "--quiet", "--all", "--message=side"],
+    );
     let item: WorkItem = WorkItem {
         repository: linked.clone(),
         git_dir: stage.repo.join(".git").join("worktrees").join("linked"),
         branch_ref: String::from("refs/heads/side"),
-        oid: git_text(linked.as_path(), &["rev-parse", "HEAD"]).trim().to_owned(),
+        oid: git_text(linked.as_path(), &["rev-parse", "HEAD"])
+            .trim()
+            .to_owned(),
         ..stage.item.clone()
     };
     let handlers: GitHandlers = GitHandlers::new(git_context()).with_push_environment(NO_PROMPT);
@@ -5200,7 +5241,10 @@ fn the_line_of_a_push_from_a_linked_worktree_says_the_time_of_the_transfers_ques
         clock.timing(handlers.push_awaiting(std::slice::from_ref(&item))),
     );
     let line: PushLine = read_adding_up(format!(" {}", clock.close().fields()).as_str());
-    assert!(matches!(verdict, Verdict::Done | Verdict::Delivered { .. }), "{verdict:?}");
+    assert!(
+        matches!(verdict, Verdict::Done | Verdict::Delivered { .. }),
+        "{verdict:?}"
+    );
     assert!(line.step("verified_ms") > 0, "{line:?}");
     remove(stage.root.as_path());
 }
@@ -5213,11 +5257,17 @@ fn a_push_with_a_large_file_tells_the_clock_every_step_it_goes_through() {
     let object: String = "cd".repeat(32);
     let pointer: String =
         format!("version https://git-lfs.github.com/spec/v1\noid sha256:{object}\nsize 10\n");
-    let stage: Stage = large_file_stage("push-line-every-step", pointer.as_str(), Some(object.as_str()));
+    let stage: Stage = large_file_stage(
+        "push-line-every-step",
+        pointer.as_str(),
+        Some(object.as_str()),
+    );
     let handlers: GitHandlers = GitHandlers::new(git_context()).with_push_environment(NO_PROMPT);
     let clock = PushStepClock::starting();
     let item: WorkItem = WorkItem {
-        oid: git_text(stage.repo.as_path(), &["rev-parse", "HEAD"]).trim().to_owned(),
+        oid: git_text(stage.repo.as_path(), &["rev-parse", "HEAD"])
+            .trim()
+            .to_owned(),
         ..stage.item.clone()
     };
     let _verdict: Verdict = crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(
@@ -5231,7 +5281,10 @@ fn a_push_with_a_large_file_tells_the_clock_every_step_it_goes_through() {
         ("git push", PushStep::GitPush),
         ("after", PushStep::AfterPush),
     ] {
-        assert!(clock.entered(step), "the push told the clock nothing of its {name}");
+        assert!(
+            clock.entered(step),
+            "the push told the clock nothing of its {name}"
+        );
     }
     remove(stage.root.as_path());
 }

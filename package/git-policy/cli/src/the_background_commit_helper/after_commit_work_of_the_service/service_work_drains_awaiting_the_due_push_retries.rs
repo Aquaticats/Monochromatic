@@ -223,12 +223,19 @@ pub(crate) async fn run_due_push_retries_awaiting<H: WorkHandlers + Sync + ?Size
                         out_of_tries_words(replanning.first.unwrap_or(FIRST_PAUSE)),
                         text
                     );
-                    warn(line_of_a_try(
-                        due,
-                        format!("failed on try {} of {PROTECTED_BRANCH_TRIES} and needs you", due.attempt + 1).as_str(),
-                        &times,
-                        Some(cause_or_silence(text.as_str())),
-                    ).as_str());
+                    warn(
+                        line_of_a_try(
+                            due,
+                            format!(
+                                "failed on try {} of {PROTECTED_BRANCH_TRIES} and needs you",
+                                due.attempt + 1
+                            )
+                            .as_str(),
+                            &times,
+                            Some(cause_or_silence(text.as_str())),
+                        )
+                        .as_str(),
+                    );
                     // The plan is the only durable record that this push is waiting for the person, so it goes only once the refusal
                     //  is written: a kill between the two would otherwise leave neither the plan nor the notice, nothing would try the
                     //  branch again, and the server's refusal would be said to nobody. A refusal the storage refused stays in the plan
@@ -296,13 +303,15 @@ pub(crate) async fn run_due_push_retries_awaiting<H: WorkHandlers + Sync + ?Size
                     ),
                     None => format!("failed on try {} and is not tried again", due.attempt + 1),
                 };
-                warn(line_of_a_try(
-                    due,
-                    comes_next.as_str(),
-                    &times,
-                    Some(cause_or_silence(text.as_str())),
-                )
-                .as_str());
+                warn(
+                    line_of_a_try(
+                        due,
+                        comes_next.as_str(),
+                        &times,
+                        Some(cause_or_silence(text.as_str())),
+                    )
+                    .as_str(),
+                );
                 let outcome: PushOutcome = outcome_of(text.as_str(), planned_again);
                 let said: String = match planned {
                     Some(kept) => kept.words,
@@ -352,11 +361,15 @@ pub(crate) async fn run_due_push_retries_awaiting<H: WorkHandlers + Sync + ?Size
                     )
                     .await;
                 if recorded.is_err() {
-                    let kept: String = format!("failed on try {}, and its plan stays for a later look", due.attempt + 1);
+                    let kept: String = format!(
+                        "failed on try {}, and its plan stays for a later look",
+                        due.attempt + 1
+                    );
                     warn(line_of_a_try(due, kept.as_str(), &times, None).as_str());
                     continue;
                 }
-                let ended: String = format!("failed on try {} and is not tried again", due.attempt + 1);
+                let ended: String =
+                    format!("failed on try {} and is not tried again", due.attempt + 1);
                 warn(line_of_a_try(due, ended.as_str(), &times, None).as_str());
                 crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_address_that_cannot_be_a_remote::end_the_plan_in_the_journal(
                     branch,
@@ -371,13 +384,15 @@ pub(crate) async fn run_due_push_retries_awaiting<H: WorkHandlers + Sync + ?Size
                 forget_the_programs_of(due);
             }
             Verdict::Failed(text) => {
-                warn(line_of_a_try(
-                    due,
-                    format!("failed on try {} and needs you", due.attempt + 1).as_str(),
-                    &times,
-                    Some(cause_or_silence(text.as_str())),
-                )
-                .as_str());
+                warn(
+                    line_of_a_try(
+                        due,
+                        format!("failed on try {} and needs you", due.attempt + 1).as_str(),
+                        &times,
+                        Some(cause_or_silence(text.as_str())),
+                    )
+                    .as_str(),
+                );
                 // The record of a refusal the person must act on is the last word about this push, so it is written
                 //  before the plan's file goes: a kill between the two then leaves the plan, and a later service tries
                 //  the push again instead of the person waiting for a try nothing schedules. A record the storage refused
@@ -441,7 +456,8 @@ pub(crate) async fn run_due_push_retries_awaiting<H: WorkHandlers + Sync + ?Size
                         forget_the_programs_of(due);
                     }
                     Err(reason) => {
-                        let kept: String = format!("{nothing_sent}, and its plan stays for a later look");
+                        let kept: String =
+                            format!("{nothing_sent}, and its plan stays for a later look");
                         warn(line_of_a_try(due, kept.as_str(), &times, None).as_str());
                         error(format!(
                             "the skipped push of {commit} {} could not be recorded for the person: {reason}",

@@ -456,7 +456,9 @@ pub(crate) fn enter(step: PushStep) {
         clock.change(step as usize);
         // `1 << n` is the number whose bit `n` is set, and `fetch_or` sets it in place.
         #[cfg(test)]
-        clock.entered.fetch_or(1 << step as usize, Ordering::Relaxed);
+        clock
+            .entered
+            .fetch_or(1 << step as usize, Ordering::Relaxed);
     }
 }
 

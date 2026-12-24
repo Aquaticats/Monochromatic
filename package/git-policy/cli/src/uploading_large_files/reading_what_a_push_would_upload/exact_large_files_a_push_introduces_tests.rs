@@ -325,7 +325,10 @@ fn the_scan_names_why_it_declined() {
     let blob: String = String::from_utf8(
         git_output(
             repo.as_path(),
-            &["rev-parse", format!("{with_pointer}:assets/two.bin").as_str()],
+            &[
+                "rev-parse",
+                format!("{with_pointer}:assets/two.bin").as_str(),
+            ],
         )
         .stdout,
     )

@@ -155,7 +155,12 @@ fn each_stretch_of_a_push_is_charged_to_the_step_that_ran() {
     });
     assert!(line.step("plan_ms") >= WAIT.as_millis(), "{line:?}");
     assert!(line.step("git_push_ms") >= 2 * WAIT.as_millis(), "{line:?}");
-    for field in ["verified_ms", "lfs_query_ms", "pointer_scan_ms", "lfs_upload_ms"] {
+    for field in [
+        "verified_ms",
+        "lfs_query_ms",
+        "pointer_scan_ms",
+        "lfs_upload_ms",
+    ] {
         assert_eq!(line.step(field), 0, "{field}: {line:?}");
     }
     assert_eq!(line.git_lfs, "not_started");

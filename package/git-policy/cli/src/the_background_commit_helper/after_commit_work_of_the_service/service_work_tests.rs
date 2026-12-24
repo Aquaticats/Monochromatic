@@ -4916,7 +4916,9 @@ fn the_line_a_planned_retry_writes_never_leaves_its_cause_empty() {
 
 /// The lines of the journal that record a push,
 /// among the captured entries of one drain.
-fn pushed_lines(entries: &[crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::Captured]) -> Vec<String> {
+fn pushed_lines(
+    entries: &[crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::Captured]
+) -> Vec<String> {
     return entries
         .iter()
         .filter(|entry| {
@@ -4938,9 +4940,18 @@ fn pushed_lines(entries: &[crate::what_the_wrapper_and_the_commit_helper_say_to_
 fn the_line_of_a_push_names_every_step_whatever_the_push_came_to() {
     let answers: [(&str, Verdict); 4] = [
         ("done", Verdict::Done),
-        ("failed", Verdict::Failed(String::from("remote: permission denied"))),
-        ("retrying", Verdict::Retry(String::from("the connection was lost"))),
-        ("skipped", Verdict::Skipped(String::from("the branch is gone"))),
+        (
+            "failed",
+            Verdict::Failed(String::from("remote: permission denied")),
+        ),
+        (
+            "retrying",
+            Verdict::Retry(String::from("the connection was lost")),
+        ),
+        (
+            "skipped",
+            Verdict::Skipped(String::from("the branch is gone")),
+        ),
     ];
     for (outcome, verdict) in answers {
         let repo: Repo = repo(format!("work-push-steps-{outcome}").as_str());
@@ -4954,10 +4965,21 @@ fn the_line_of_a_push_names_every_step_whatever_the_push_came_to() {
         });
         let lines: Vec<String> = pushed_lines(entries.as_slice());
         assert_eq!(lines.len(), 1, "{entries:?}");
-        assert!(lines[0].contains(format!("outcome={outcome} push_ms=").as_str()), "{}", lines[0]);
+        assert!(
+            lines[0].contains(format!("outcome={outcome} push_ms=").as_str()),
+            "{}",
+            lines[0]
+        );
         let read: PushLine = read_adding_up(lines[0].as_str());
         assert_eq!(read.git_lfs, "not_started", "{}", lines[0]);
-        for field in ["verified_ms", "lfs_query_ms", "pointer_scan_ms", "lfs_upload_ms", "git_push_ms", "after_push_ms"] {
+        for field in [
+            "verified_ms",
+            "lfs_query_ms",
+            "pointer_scan_ms",
+            "lfs_upload_ms",
+            "git_push_ms",
+            "after_push_ms",
+        ] {
             assert_eq!(read.step(field), 0, "{field}: {}", lines[0]);
         }
         remove(repo.root.as_path());
@@ -5001,13 +5023,57 @@ fn the_line_of_a_try_that_did_not_land_says_each_step_which_try_it_was_and_what_
     let second: u32 = 1;
     let last: u32 = PROTECTED_BRANCH_TRIES - 1;
     let cases: [(&str, Verdict, u32, Option<Duration>, String); 7] = [
-        ("planned", lost.clone(), second, Some(FIRST_PAUSE), String::from("failed on try 2, try 3 follows in ")),
-        ("unplanned", lost, second, None, String::from("failed on try 2 and is not tried again")),
-        ("out-of-tries", protected, last, Some(FIRST_PAUSE), format!("failed on try {PROTECTED_BRANCH_TRIES} of {PROTECTED_BRANCH_TRIES} and needs you")),
-        ("failed", Verdict::Failed(String::from("remote: permission denied")), second, Some(FIRST_PAUSE), String::from("failed on try 2 and needs you")),
-        ("skipped", Verdict::Skipped(String::from("the branch is gone")), second, Some(FIRST_PAUSE), String::from("sent nothing on try 2 and is not tried again")),
-        ("skipped-silently", Verdict::Skipped(String::new()), second, Some(FIRST_PAUSE), String::from("sent nothing on try 2 and is not tried again")),
-        ("no-remote", no_remote, second, Some(FIRST_PAUSE), String::from("failed on try 2 and is not tried again")),
+        (
+            "planned",
+            lost.clone(),
+            second,
+            Some(FIRST_PAUSE),
+            String::from("failed on try 2, try 3 follows in "),
+        ),
+        (
+            "unplanned",
+            lost,
+            second,
+            None,
+            String::from("failed on try 2 and is not tried again"),
+        ),
+        (
+            "out-of-tries",
+            protected,
+            last,
+            Some(FIRST_PAUSE),
+            format!(
+                "failed on try {PROTECTED_BRANCH_TRIES} of {PROTECTED_BRANCH_TRIES} and needs you"
+            ),
+        ),
+        (
+            "failed",
+            Verdict::Failed(String::from("remote: permission denied")),
+            second,
+            Some(FIRST_PAUSE),
+            String::from("failed on try 2 and needs you"),
+        ),
+        (
+            "skipped",
+            Verdict::Skipped(String::from("the branch is gone")),
+            second,
+            Some(FIRST_PAUSE),
+            String::from("sent nothing on try 2 and is not tried again"),
+        ),
+        (
+            "skipped-silently",
+            Verdict::Skipped(String::new()),
+            second,
+            Some(FIRST_PAUSE),
+            String::from("sent nothing on try 2 and is not tried again"),
+        ),
+        (
+            "no-remote",
+            no_remote,
+            second,
+            Some(FIRST_PAUSE),
+            String::from("failed on try 2 and is not tried again"),
+        ),
     ];
     for (name, verdict, attempt, first, words) in cases {
         let repo: Repo = repo(format!("work-try-steps-{name}").as_str());
@@ -5039,7 +5105,11 @@ fn the_line_of_a_try_that_did_not_land_says_each_step_which_try_it_was_and_what_
             })
             .collect();
         assert_eq!(lines.len(), 1, "{name}: {entries:?}");
-        assert!(lines[0].starts_with("the push of \"refs/heads/main\" in the repository at "), "{}", lines[0]);
+        assert!(
+            lines[0].starts_with("the push of \"refs/heads/main\" in the repository at "),
+            "{}",
+            lines[0]
+        );
         assert!(lines[0].contains(words.as_str()), "{name}: {}", lines[0]);
         let read: PushLine = read_adding_up(lines[0].as_str());
         assert_eq!(read.git_lfs, "not_started", "{}", lines[0]);

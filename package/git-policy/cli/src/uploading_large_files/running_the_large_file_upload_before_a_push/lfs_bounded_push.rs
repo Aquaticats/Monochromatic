@@ -363,7 +363,8 @@ async fn upload_and_push_awaiting(
                 enter(PushStep::PointerScan);
                 if let Some(narrowed) = narrow_plan(plan, layout.as_ref()) {
                     enter(PushStep::LargeFileUpload);
-                    let fixed = pin_upload_awaiting(git, outside_tree.as_ref(), layout.as_ref()).await;
+                    let fixed =
+                        pin_upload_awaiting(git, outside_tree.as_ref(), layout.as_ref()).await;
                     let transfer = match &fixed {
                         Some(checkout) => &checkout.git,
                         None => git,
