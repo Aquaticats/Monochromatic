@@ -21,6 +21,8 @@
 //!   and the survey that sorts them by whether their worktree is gone.
 //! - `service_state_cleaning_place.rs`:
 //!   where the walk of the cleaning over the journal folders stands.
+//! - `service_state_cleaning_questions.rs`:
+//!   what a pass asks about one folder and its worktree.
 //! - `service_state_cleaning_pass.rs`:
 //!   one pass of that walk:
 //!   which folders go,

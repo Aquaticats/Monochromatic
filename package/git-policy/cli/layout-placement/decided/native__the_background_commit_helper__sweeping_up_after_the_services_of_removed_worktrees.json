@@ -28,5 +28,11 @@
     "folder": "sweeping_up_after_the_services_of_removed_worktrees",
     "file": "service_state_cleaning_task",
     "why": "It starts the passes beside a serving service."
+  },
+  "native/the_background_commit_helper/sweeping_up_after_the_services_of_removed_worktrees/service_state_cleaning_questions.rs": {
+    "crate": "cli",
+    "folder": "sweeping_up_after_the_services_of_removed_worktrees",
+    "file": "service_state_cleaning_questions",
+    "why": "It holds what a pass asks about one folder, which only the passes ask."
   }
 }

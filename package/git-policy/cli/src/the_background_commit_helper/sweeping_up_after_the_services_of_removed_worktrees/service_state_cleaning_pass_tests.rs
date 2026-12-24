@@ -174,7 +174,11 @@ fn a_push_of_a_repository_that_is_gone_is_ended_first_and_the_folder_goes() {
     let (instance, journal) = folder_of_a_removed_worktree(&machine, "gone");
     let deleted: PathBuf = machine.root.join("deleted-repository");
     std::fs::write(machine.root.join("another-entry"), b"").expect("an entry beside it");
-    save(journal.join(PLAN_DIRECTORY).as_path(), &a_plan_of(deleted.as_path())).expect("the plan is kept");
+    save(
+        journal.join(PLAN_DIRECTORY).as_path(),
+        &a_plan_of(deleted.as_path()),
+    )
+    .expect("the plan is kept");
     age_a_journal(journal.as_path());
     let first: Pass = a_pass(&machine);
     // A folder the first pass left, because the plan's removal had just changed it, goes with the second.
@@ -268,16 +272,21 @@ fn a_folder_missing_without_proof_goes_once_nothing_in_it_was_written_for_a_day(
         let machine: Machine = machine("cleaning-unproven");
         let (journal, git_dir) = folder_of_a_repository_out_of_reach(&machine, below);
         written_this_long_ago(journal.as_path(), A_DAY - Duration::from_secs(60));
-        let young: Pass = cleaning_pass(&machine.folders(), None, &a_quiet_day(), SystemTime::now());
+        let young: Pass =
+            cleaning_pass(&machine.folders(), None, &a_quiet_day(), SystemTime::now());
         assert!(journal.join("1.done").exists(), "{below}: {young:?}");
-        assert!(young.said.is_empty(), "a young folder is said nothing about: {young:?}");
+        assert!(
+            young.said.is_empty(),
+            "a young folder is said nothing about: {young:?}"
+        );
         // One entry deep inside written since keeps the whole folder.
         written_this_long_ago(journal.as_path(), A_DAY + Duration::from_secs(60));
         std::fs::File::open(journal.join("claim-watch/0123456789abcdef-0.watch"))
             .expect("the note")
             .set_modified(SystemTime::now())
             .expect("a fixture time");
-        let written: Pass = cleaning_pass(&machine.folders(), None, &a_quiet_day(), SystemTime::now());
+        let written: Pass =
+            cleaning_pass(&machine.folders(), None, &a_quiet_day(), SystemTime::now());
         assert!(journal.exists(), "{below}: {written:?}");
         written_this_long_ago(journal.as_path(), A_DAY + Duration::from_secs(60));
         let old: Pass = cleaning_pass(&machine.folders(), None, &a_quiet_day(), SystemTime::now());
@@ -309,22 +318,40 @@ fn a_folder_missing_without_proof_keeps_what_its_return_would_need_and_says_why_
             // A plan of a repository that is proven gone, which the folder of a proven one would end.
             std::fs::write(machine.root.join("another-entry"), b"").expect("an entry beside it");
             let deleted: PathBuf = machine.root.join("deleted-repository");
-            save(journal.join(PLAN_DIRECTORY).as_path(), &a_plan_of(deleted.as_path())).expect("the plan");
+            save(
+                journal.join(PLAN_DIRECTORY).as_path(),
+                &a_plan_of(deleted.as_path()),
+            )
+            .expect("the plan");
         } else {
             std::fs::write(entry.as_path(), b"owed").expect("the owed record");
         }
         written_this_long_ago(journal.as_path(), A_DAY * 2);
-        let first: Pass = cleaning_pass(&machine.folders(), None, &a_quiet_day(), SystemTime::now());
-        assert!(journal.join("1.done").exists(), "{owed} keeps the folder: {first:?}");
+        let first: Pass =
+            cleaning_pass(&machine.folders(), None, &a_quiet_day(), SystemTime::now());
+        assert!(
+            journal.join("1.done").exists(),
+            "{owed} keeps the folder: {first:?}"
+        );
         assert_eq!(first.said.len(), 1, "{owed}: {first:?}");
         if owed == "push-retries/a-plan" {
-            assert!(std::fs::read_dir(journal.join(PLAN_DIRECTORY)).expect("the plans").next().is_some(), "the plan is not ended");
+            assert!(
+                std::fs::read_dir(journal.join(PLAN_DIRECTORY))
+                    .expect("the plans")
+                    .next()
+                    .is_some(),
+                "the plan is not ended"
+            );
         } else {
             assert!(entry.exists(), "{owed}");
         }
         written_this_long_ago(journal.as_path(), A_DAY * 2);
-        let second: Pass = cleaning_pass(&machine.folders(), None, &a_quiet_day(), SystemTime::now());
-        assert!(second.said.is_empty(), "{owed} was said already: {second:?}");
+        let second: Pass =
+            cleaning_pass(&machine.folders(), None, &a_quiet_day(), SystemTime::now());
+        assert!(
+            second.said.is_empty(),
+            "{owed} was said already: {second:?}"
+        );
         remove(machine.root.as_path());
     }
 }
@@ -351,7 +378,10 @@ fn just_before_the_removal_the_git_directory_is_asked_for_again_and_the_service_
         instance: "0000000000000000000000000000000d",
         expected: Expected::Missing(other.as_path()),
     };
-    assert!(!is_still_unused(&returned), "the Git directory is there again");
+    assert!(
+        !is_still_unused(&returned),
+        "the Git directory is there again"
+    );
     remove(machine.root.as_path());
 }
 
@@ -361,7 +391,8 @@ fn a_drive_that_comes_back_after_its_folder_went_takes_a_commit() {
     let drive: PathBuf = machine.root.join("drive");
     let away: PathBuf = machine.root.join("unplugged");
     std::fs::create_dir_all(drive.as_path()).expect("the mount point");
-    let repo: PathBuf = std::fs::canonicalize(repository(drive.as_path(), "repo")).expect("the repository");
+    let repo: PathBuf =
+        std::fs::canonicalize(repository(drive.as_path(), "repo")).expect("the repository");
     let instance: String = instance_of(repo.join(".git").as_path());
     let journal: PathBuf = machine.settled_journal_of(instance.as_str());
     write_a_claim_watch_note(journal.as_path(), repo.join(".git").as_path());
@@ -416,8 +447,14 @@ fn a_drive_that_comes_back_after_its_folder_went_takes_a_commit() {
     .expect("the commit lands");
     let head: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
     assert_ne!(head, base, "{outcomes:?}");
-    assert!(matches!(&outcomes[0], Outcome::Landed { commit } if *commit == head), "{outcomes:?}");
-    assert!(journal.join("1.done").exists(), "the folder is made again and keeps the batch");
+    assert!(
+        matches!(&outcomes[0], Outcome::Landed { commit } if *commit == head),
+        "{outcomes:?}"
+    );
+    assert!(
+        journal.join("1.done").exists(),
+        "the folder is made again and keeps the batch"
+    );
     remove(machine.root.as_path());
 }
 
