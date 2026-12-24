@@ -1320,7 +1320,8 @@ fn a_mode_a_text_that_is_not_text_and_a_moment_each_say_what_a_person_can_do_abo
     // if (readFileSync(record)) skipOrFail('this account may read a file of mode 0o000...')
     // ```
     if fs::read(&record).is_ok() {
-        let mut readable: fs::Permissions = fs::metadata(&record).expect("the record").permissions();
+        let mut readable: fs::Permissions =
+            fs::metadata(&record).expect("the record").permissions();
         std::os::unix::fs::PermissionsExt::set_mode(&mut readable, 0o600);
         fs::set_permissions(&record, readable).expect("a mode this user can read");
         skip_or_fail(
@@ -1808,8 +1809,17 @@ fn a_missing_clone_needs_the_exact_completion_and_a_live_checkout() {
     assert!(protects());
     fs::remove_file(&binding).expect("finished");
     // The run that retires a line reads the record afterwards, so the line is out for that run and it sets nothing aside.
-    let correction = remember_in(Some(state.path()), std::slice::from_ref(&checkout), Some(&gone), None);
-    assert!(correction.set_aside.is_empty(), "{:?}", correction.set_aside);
+    let correction = remember_in(
+        Some(state.path()),
+        std::slice::from_ref(&checkout),
+        Some(&gone),
+        None,
+    );
+    assert!(
+        correction.set_aside.is_empty(),
+        "{:?}",
+        correction.set_aside
+    );
     let report: Vec<String> = correction.notes;
     assert!(!protects(), "{report:?}");
     assert!(
@@ -1931,7 +1941,10 @@ fn the_record_keeps_the_pool_of_a_mount_and_drops_a_line_nothing_can_mount() {
         snapshot.display()
     );
     let ask = |imported: &[&str], table: &str, mounted_points: &[PathBuf]| {
-        let pools: BTreeSet<String> = imported.iter().map(|pool| return (*pool).to_owned()).collect();
+        let pools: BTreeSet<String> = imported
+            .iter()
+            .map(|pool| return (*pool).to_owned())
+            .collect();
         return super::remember_for_run(
             state.path(),
             mounted_points,
@@ -1939,10 +1952,12 @@ fn the_record_keeps_the_pool_of_a_mount_and_drops_a_line_nothing_can_mount() {
             false,
             &crate::lean_mounts::forgetting_a_mount_point::Computer {
                 declared: &|| {
-                    return Ok(crate::lean_mounts::what_the_computer_declares::Declarations {
-                        folders: Vec::new(),
-                        pools: pools.clone(),
-                    });
+                    return Ok(
+                        crate::lean_mounts::what_the_computer_declares::Declarations {
+                            folders: Vec::new(),
+                            pools: pools.clone(),
+                        },
+                    );
                 },
                 mounted_now: &|_| return false,
             },
@@ -1951,14 +1966,25 @@ fn the_record_keeps_the_pool_of_a_mount_and_drops_a_line_nothing_can_mount() {
     };
     let record = || return fs::read_to_string(the_record(state.path())).expect("record");
     let notes = ask(&["tank"], &mounted, &[point.clone(), snapshot.clone()]);
-    assert!(notes.is_empty(), "a mounted snapshot is never written, so none is forgotten: {notes:?}");
+    assert!(
+        notes.is_empty(),
+        "a mounted snapshot is never written, so none is forgotten: {notes:?}"
+    );
     assert!(record().contains("# zfs-pool tank\n"), "{}", record());
     assert!(!record().contains(".zfs/snapshot"), "{}", record());
     fs::remove_dir_all(&point).expect("the pool is exported and its folder goes");
     fs::write(state.path().join("file"), b"x").expect("the state folder holds something");
     ask(&[], "", &[]);
-    assert!(read_apart(Some(state.path())).points.contains(&point), "{}", record());
+    assert!(
+        read_apart(Some(state.path())).points.contains(&point),
+        "{}",
+        record()
+    );
     ask(&["tank"], "", &[]);
-    assert!(!read_apart(Some(state.path())).points.contains(&point), "{}", record());
+    assert!(
+        !read_apart(Some(state.path())).points.contains(&point),
+        "{}",
+        record()
+    );
     assert!(!record().contains("zfs-pool"), "{}", record());
 }

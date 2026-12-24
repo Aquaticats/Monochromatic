@@ -143,7 +143,8 @@ const HEADER: &str =
 /// A person adds it to a record an older release wrote,
 /// and no older release wrote it,
 /// which is the one thing a reader can rest on when the text itself has nothing to tell the two apart.
-pub(super) const RECORD_END: &str = "# end of the record: every line above it was written by one pass";
+pub(super) const RECORD_END: &str =
+    "# end of the record: every line above it was written by one pass";
 
 /// What:
 /// `pub(super) enum Wholeness` is the two ways a text can be a record this version does not read as whole.
@@ -721,7 +722,10 @@ fn remember_in(
         // ```ts
         // return { notes, setAside }
         // ```
-        return Correction { notes, set_aside };
+        return Correction {
+            notes,
+            set_aside,
+        };
     }
     return match crate::lean_progress::save_staged(
         directory,
@@ -744,7 +748,10 @@ fn remember_in(
                     ));
                 }
             }
-            Correction { notes, set_aside }
+            Correction {
+                notes,
+                set_aside,
+            }
         }
         // What: `Err(why)` is the failure variant, holding the reason the staging file could not be written.
         // Why: a record that could not be kept is a file system the next pass will not know, and silence would read as
@@ -759,7 +766,10 @@ fn remember_in(
                 "mount record: {why}, so a file system unmounted from now on is a folder this tool will not know, and what lies under it will read as gone"
             ));
             // A real run sets nothing aside, so it judges by the file as it was.
-            Correction { notes, set_aside }
+            Correction {
+                notes,
+                set_aside,
+            }
         }
     };
 }

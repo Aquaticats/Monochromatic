@@ -129,7 +129,11 @@ impl ImagePass<'_> {
             self.log,
             format!(
                 "{} image {id} ({}): {proof}",
-                if self.dry_run { "would remove" } else { "removing" },
+                if self.dry_run {
+                    "would remove"
+                } else {
+                    "removing"
+                },
                 still_naming.join(" ")
             ),
         );

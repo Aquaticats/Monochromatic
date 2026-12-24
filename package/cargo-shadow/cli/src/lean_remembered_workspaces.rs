@@ -538,7 +538,7 @@ impl NotRemembered {
         return Some(format!(
             "  {count} workspace(s) could not be remembered, and their build folders go all the same, so a nightly only one of them pins may be retired and downloaded again: {}",
             causes.join("; ")
-        ))
+        ));
     }
 }
 

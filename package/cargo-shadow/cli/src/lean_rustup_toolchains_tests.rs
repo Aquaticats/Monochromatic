@@ -1721,7 +1721,8 @@ fn a_lock_this_pass_cannot_read_keeps_every_dated_nightly() {
     // if (readFileSync(lock)) skipOrFail('this account may read a file of mode 0o000...')
     // ```
     if fs::read(&lock).is_ok() {
-        fs::set_permissions(&lock, fs::Permissions::from_mode(0o600)).expect("allow the read again");
+        fs::set_permissions(&lock, fs::Permissions::from_mode(0o600))
+            .expect("allow the read again");
         skip_or_fail(
             "this account may read a file of mode 0o000, as a test run as root does, so the lock cannot be shown unreadable",
         );
@@ -1884,7 +1885,6 @@ fn a_pin_scan_cut_after_some_reads_does_not_read_the_later_pin_file() {
         cut.names
     );
 }
-
 
 /// The nightly a copy's lock above its ledger's workspace names.
 const LOCKED_ABOVE_THE_LEDGER: &str = "nightly-2026-11-75";
@@ -2218,8 +2218,12 @@ fn a_copy_whose_ledger_names_a_package_folder_pins_through_the_lock_and_the_reco
         vec![copy.join("chromapm.lock.json")],
         "the line names the lock above the ledger's workspace"
     );
-    let (path, verdicts, asked) =
-        retire_named(root.path(), "installed-locked", LOCKED_ABOVE_THE_LEDGER, &pins);
+    let (path, verdicts, asked) = retire_named(
+        root.path(),
+        "installed-locked",
+        LOCKED_ABOVE_THE_LEDGER,
+        &pins,
+    );
     assert!(
         matches!(&verdicts[0].1, ToolchainVerdict::Keep(_)),
         "a nightly the copy's own lock names is not retired: {verdicts:?}"
@@ -2357,8 +2361,12 @@ fn a_copy_whose_ledger_names_a_package_folder_pins_through_the_lock_and_the_reco
         "a nightly no lock above the ledger names is not pinned: {:?}",
         fifth.names
     );
-    let (unheld_path, unheld_verdicts, unheld_asked) =
-        retire_named(root.path(), "installed-unheld", "nightly-2026-11-79", &fifth);
+    let (unheld_path, unheld_verdicts, unheld_asked) = retire_named(
+        root.path(),
+        "installed-unheld",
+        "nightly-2026-11-79",
+        &fifth,
+    );
     assert!(
         matches!(&unheld_verdicts[0].1, ToolchainVerdict::Retired { .. }),
         "a nightly no lock above the ledger names is retired: {unheld_verdicts:?}"
@@ -2401,8 +2409,12 @@ fn a_folder_of_the_base_that_cannot_be_listed_keeps_every_dated_nightly_and_the_
     );
     let readable: Pins = pinned_by(&[], &settings, Some(&base), &no_fallback(root.path()));
     assert!(readable.names.contains(FROM_FILE), "{:?}", readable.names);
-    let (control_path, control_verdicts, control_asked) =
-        retire_named(root.path(), "installed-control", "nightly-2026-11-81", &readable);
+    let (control_path, control_verdicts, control_asked) = retire_named(
+        root.path(),
+        "installed-control",
+        "nightly-2026-11-81",
+        &readable,
+    );
     assert!(
         matches!(&control_verdicts[0].1, ToolchainVerdict::Retired { .. }),
         "the control retires a nightly nothing pins: {control_verdicts:?}"
