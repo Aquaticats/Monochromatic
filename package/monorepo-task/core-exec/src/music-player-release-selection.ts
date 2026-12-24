@@ -120,6 +120,7 @@ const PLAYER_LIBRARIES = [
   'package/music-player/paired-text/',
   'package/music-player/search-core/',
   'package/music-player/truepeak-core/',
+  'package/trash-and-put-back/core-rust/',
 ] as const;
 
 /**

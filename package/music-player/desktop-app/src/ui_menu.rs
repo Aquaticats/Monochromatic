@@ -32,7 +32,6 @@ use slint::ComponentHandle;
 /// Imports the file actions and their error type.
 use crate::ui_files::{
     FileActionError,
-    can_restore_from_trash,
     copy_text,
     move_to_trash,
     show_in_file_manager,
@@ -52,7 +51,6 @@ use crate::ui_overlays::{
     show_error,
     show_file_error,
     show_notice,
-    show_trash_notice,
     show_undo,
 };
 /// Imports the model builder and the state accessors of the screen.
@@ -420,11 +418,10 @@ fn show_details(
 }
 
 /// What:
-/// `move_track_to_trash` moves the file to the trash and offers Undo where the platform can restore it.
+/// `move_track_to_trash` moves the file to the trash and offers Undo.
 /// Why:
 /// D8 deletes immediately;
-/// Undo restores from the OS trash,
-/// and macOS offers no Undo because the trash crate cannot restore there.
+/// Undo restores from the OS trash.
 fn move_track_to_trash(
     window: &AppWindow,
     name: &str,
@@ -433,11 +430,7 @@ fn move_track_to_trash(
     match move_to_trash(path) {
         Ok(()) => {
             let message = moved_to_trash_text(&file_name_of(name));
-            if can_restore_from_trash() {
-                show_undo(window, &message, path.to_path_buf());
-            } else {
-                show_trash_notice(window, &message);
-            }
+            show_undo(window, &message, path.to_path_buf());
         }
         Err(error) => show_file_error(window, &error),
     }

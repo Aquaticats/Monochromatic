@@ -19,6 +19,13 @@ use music_player::shortened_in_the_middle::{
     SHOWN_NAME_MOST_CLUSTERS,
     shortened_in_the_middle,
 };
+/// Imports the package that moves a file to the system's trash and back:
+/// its record of a trashed file and why a move or a way back failed.
+use monochromatic_trash_and_put_back::{
+    MoveFailure,
+    PutBackFailure,
+    Trashed,
+};
 /// Imports the path types that name the files acted on.
 use std::path::{
     Path,
@@ -53,9 +60,10 @@ pub enum FileActionError {
         /// What the system reported.
         String,
     ),
-    /// The file could not be moved to the trash.
+    /// The file could not be moved to the trash;
+    /// the text is the whole plain sentence to show.
     Trash(
-        /// What the system reported.
+        /// The whole plain sentence to show.
         String,
     ),
     /// The file could not be restored from the trash;
@@ -104,12 +112,7 @@ impl fmt::Display for FileActionError {
                     detail_shown(detail)
                 )
             }
-            Self::Trash(detail) => write!(
-                formatter,
-                "The file could not be moved to the trash: {}",
-                detail_shown(detail)
-            ),
-            Self::Restore(sentence) => formatter.write_str(sentence),
+            Self::Trash(sentence) | Self::Restore(sentence) => formatter.write_str(sentence),
         };
     }
 }
@@ -200,7 +203,78 @@ pub fn copy_text(text: &str) -> Result<(), FileActionError> {
 }
 
 /// What:
-/// `move_to_trash` moves `path` to the OS trash.
+/// `name_shown` is the file name of `path`,
+/// cut in the middle when long.
+/// Why:
+/// the message keeps the end of its sentence;
+/// the log lines carry the whole path.
+fn name_shown(path: &Path) -> String {
+    let full_name: String = match path.file_name() {
+        Some(file) => file.to_string_lossy().into_owned(),
+        None => path.display().to_string(),
+    };
+    return shortened_in_the_middle(&full_name, SHOWN_NAME_MOST_CLUSTERS);
+}
+
+/// What:
+/// `move_sentence` words why a file was not moved to the trash.
+/// Why:
+/// a person reads it,
+/// so the system's own words stay in the log.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function moveSentence(name: string, failure: MoveFailure): string;
+/// ```
+fn move_sentence(
+    name: &str,
+    failure: &MoveFailure,
+) -> String {
+    return match failure {
+        MoveFailure::Gone => format!("{name} is not there any more, so nothing was moved."),
+        MoveFailure::NotAllowed => format!(
+            "{name} could not be moved to the trash: its folder or drive may not be changed."
+        ),
+        MoveFailure::NoTrash => format!(
+            "{name} was not deleted: its drive has no trash the player can use."
+        ),
+        MoveFailure::Other(_) => format!("{name} could not be moved to the trash."),
+    };
+}
+
+/// What:
+/// `put_back_sentence` words why Undo left the file in the trash.
+/// Why:
+/// a person reads it,
+/// and a taken name is something they can act on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function putBackSentence(name: string, failure: PutBackFailure): string;
+/// ```
+fn put_back_sentence(
+    name: &str,
+    failure: &PutBackFailure,
+) -> String {
+    return match failure {
+        PutBackFailure::NameTaken => {
+            format!("{name} stays in the trash: another file now has its name.")
+        }
+        PutBackFailure::NotInTrash => {
+            format!("{name} is not in the trash any more, so it could not be put back.")
+        }
+        PutBackFailure::TrashUnreadable => {
+            format!("{name} could not be put back: the trash could not be read.")
+        }
+        PutBackFailure::NotAllowed => {
+            format!("{name} stays in the trash: its folder or drive may not be changed.")
+        }
+        PutBackFailure::Other(_) => format!("{name} could not be put back from the trash."),
+    };
+}
+
+/// What:
+/// `move_to_trash` moves `path` to the OS trash and remembers how to put it back.
 /// Why:
 /// D8 deletes immediately and offers Undo,
 /// so the trash is the recoverable place for the file.
@@ -210,94 +284,40 @@ pub fn copy_text(text: &str) -> Result<(), FileActionError> {
 /// function moveToTrash(path: string): void { ... };
 /// ```
 pub fn move_to_trash(path: &Path) -> Result<(), FileActionError> {
-    if let Err(error) = trash::delete(path) {
-        return Err(FileActionError::Trash(error.to_string()));
-    }
-    remember_trashed(path);
+    let trashed = match monochromatic_trash_and_put_back::move_to_trash(path) {
+        Ok(trashed) => trashed,
+        Err(failure) => {
+            tracing::warn!(path = %path.display(), %failure, "the file was not moved to the trash");
+            return Err(FileActionError::Trash(move_sentence(&name_shown(path), &failure)));
+        }
+    };
+    remember_trashed(path, Some(trashed));
     return Ok(());
 }
 
 /// What:
-/// `remember_trashed` records that this player just moved `path` to the trash.
+/// `remember_trashed` records that this player just moved `path` to the trash,
+/// with what Undo needs.
 /// Why:
-/// see `was_just_trashed`;
+/// see `was_just_trashed` and `restore_from_trash`;
 /// kept apart from the trash call so a test can record a path without touching the real trash.
-fn remember_trashed(path: &Path) {
+fn remember_trashed(
+    path: &Path,
+    trashed_file: Option<Trashed>,
+) {
     let mut trashed =
         music_player::mutex_poison_recovery::lock_recovering_from_poison(&TRASHED);
-    trashed.push((path.to_path_buf(), std::time::Instant::now()));
-}
-
-/// What:
-/// `comparable_path` is a path with its folder resolved through symlinks and its file name kept.
-/// Why:
-/// a trashed file no longer exists,
-/// so the file itself cannot be resolved,
-/// but its folder can.
-/// The trash records the folder as the system resolved it,
-/// while the player may have opened the library through a symlinked path (the polish review finding PB3:
-/// Undo failed with "is not in the trash" for a library opened through a symlink).
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const comparablePath = (p: string) => join(realpathSync(dirname(p)), basename(p));
-/// ```
-pub fn comparable_path(path: &Path) -> Option<PathBuf> {
-    let name = path.file_name()?;
-    let parent = path.parent()?;
-    let resolved = match std::fs::canonicalize(parent) {
-        Ok(resolved) => resolved,
-        Err(error) => {
-            tracing::debug!(parent = %parent.display(), %error, "the folder of a trashed path cannot be resolved");
-            return None;
-        }
-    };
-    return Some(resolved.join(name));
-}
-
-/// What:
-/// `same_original_path` tells whether a trash item came from `wanted`,
-/// comparing the paths as written first and
-/// then with their folders resolved through symlinks.
-/// Why:
-/// Undo must find the item however the library path was spelled;
-/// see `comparable_path`.
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const sameOriginalPath = (a: string, b: string) => a === b || comparablePath(a) === comparablePath(b);
-/// ```
-pub fn same_original_path(
-    original: &Path,
-    wanted: &Path,
-) -> bool {
-    if original == wanted {
-        return true;
-    }
-    let (Some(left), Some(right)) = (comparable_path(original), comparable_path(wanted)) else {
-        return false;
-    };
-    return left == right;
+    trashed.push((path.to_path_buf(), std::time::Instant::now(), trashed_file));
 }
 
 /// How long a trashed path counts as "just trashed".
 const JUST_TRASHED: std::time::Duration = std::time::Duration::from_secs(15);
 
-/// Paths moved to the trash by this player and when.
-static TRASHED: std::sync::Mutex<Vec<(PathBuf, std::time::Instant)>> =
+/// Paths moved to the trash by this player,
+/// when,
+/// and what puts each back.
+static TRASHED: std::sync::Mutex<Vec<(PathBuf, std::time::Instant, Option<Trashed>)>> =
     std::sync::Mutex::new(Vec::new());
-
-/// What:
-/// `still_remembered` is true while a trashed path was trashed less than `JUST_TRASHED` ago.
-/// Why:
-/// the list forgets a path after that time,
-/// and a retain test is a function of the entry alone.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const stillRemembered = ([_path, when]: [string, number]): boolean => now() - when < JUST_TRASHED;
-/// ```
-fn still_remembered(entry: &(PathBuf, std::time::Instant)) -> bool {
-    return entry.1.elapsed() < JUST_TRASHED;
-}
 
 /// What:
 /// `was_just_trashed` tells whether this player moved `path` to the trash in the last few seconds.
@@ -306,11 +326,10 @@ fn still_remembered(entry: &(PathBuf, std::time::Instant)) -> bool {
 /// and the trash message already explains it;
 /// a second message about the same file would be noise.
 pub fn was_just_trashed(path: &Path) -> bool {
-    let mut trashed =
+    let trashed =
         music_player::mutex_poison_recovery::lock_recovering_from_poison(&TRASHED);
-    trashed.retain(still_remembered);
-    for (trashed_path, _when) in trashed.iter() {
-        if trashed_path == path {
+    for (trashed_path, when, _trashed_file) in trashed.iter() {
+        if trashed_path == path && when.elapsed() < JUST_TRASHED {
             return true;
         }
     }
@@ -318,94 +337,43 @@ pub fn was_just_trashed(path: &Path) -> bool {
 }
 
 /// What:
-/// `can_restore_from_trash` tells whether `restore_from_trash` works on this platform.
+/// `last_trashed` copies out what puts back the latest file trashed from `path`.
 /// Why:
-/// the Undo message is offered only where the trash crate can restore a file.
-pub fn can_restore_from_trash() -> bool {
-    return cfg!(any(
-        windows,
-        all(
-            unix,
-            not(any(
-                target_os = "macos",
-                target_os = "ios",
-                target_os = "android"
-            ))
-        )
-    ));
-}
-
-/// What:
-/// `restore_from_trash` puts the most recently trashed copy of `path` back where it was.
-/// Why:
-/// Undo of Move to trash restores the file from the OS trash,
-/// so nothing is copied or re-created.
-#[cfg(any(
-    windows,
-    all(
-        unix,
-        not(any(target_os = "macos", target_os = "ios", target_os = "android"))
-    )
-))]
-pub fn restore_from_trash(path: &Path) -> Result<(), FileActionError> {
-    let full_name: String = match path.file_name() {
-        Some(file) => file.to_string_lossy().into_owned(),
-        None => path.display().to_string(),
-    };
-    // Cut in the middle, so the message keeps the end of its sentence; the log lines here carry the whole path.
-    let name: String = shortened_in_the_middle(&full_name, SHOWN_NAME_MOST_CLUSTERS);
-    let items = match trash::os_limited::list() {
-        Ok(items) => items,
-        Err(error) => {
-            tracing::warn!(path = %path.display(), %error, "the trash could not be listed for Undo");
-            return Err(FileActionError::Restore(format!(
-                "{name} could not be put back: the trash could not be read."
-            )));
-        }
-    };
-    let mut newest: Option<trash::TrashItem> = None;
-    for item in items {
-        if !same_original_path(&item.original_path(), path) {
-            continue;
-        }
-        let keeps_newest = matches!(&newest, Some(best) if best.time_deleted > item.time_deleted);
-        if !keeps_newest {
-            newest = Some(item);
+/// the list is not held while the system moves the file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lastTrashed = (path: string) => list.findLast(([from]) => from === path)?.[2];
+/// ```
+fn last_trashed(path: &Path) -> Option<Trashed> {
+    let trashed =
+        music_player::mutex_poison_recovery::lock_recovering_from_poison(&TRASHED);
+    for (trashed_path, _when, trashed_file) in trashed.iter().rev() {
+        if trashed_path == path {
+            return trashed_file.clone();
         }
     }
-    let Some(chosen) = newest else {
-        tracing::warn!(path = %path.display(), "no item in the trash came from this path");
-        return Err(FileActionError::Restore(format!(
-            "{name} is not in the trash any more, so it could not be put back."
-        )));
-    };
-    return match trash::os_limited::restore_all([chosen]) {
-        Ok(()) => Ok(()),
-        Err(error) => {
-            tracing::warn!(path = %path.display(), %error, "the trash could not restore the file");
-            Err(FileActionError::Restore(format!(
-                "{name} could not be put back from the trash."
-            )))
-        }
-    };
+    return None;
 }
 
 /// What:
-/// `restore_from_trash` on macOS reports that the trash crate cannot restore files there.
+/// `restore_from_trash` puts the file this player last trashed from `path` back where it was.
 /// Why:
-/// the Undo message is not offered on this platform,
-/// so this branch is a guard only.
-#[cfg(not(any(
-    windows,
-    all(
-        unix,
-        not(any(target_os = "macos", target_os = "ios", target_os = "android"))
-    )
-)))]
-pub fn restore_from_trash(_path: &Path) -> Result<(), FileActionError> {
-    return Err(FileActionError::Restore(
-        "the trash cannot be restored on this platform".to_string(),
-    ));
+/// Undo of Move to trash restores the file from the OS trash,
+/// so nothing is copied or re-created,
+/// and a file that has taken the name is left alone.
+pub fn restore_from_trash(path: &Path) -> Result<(), FileActionError> {
+    let outcome = match last_trashed(path) {
+        Some(trashed_file) => monochromatic_trash_and_put_back::put_back(&trashed_file),
+        None => Err(PutBackFailure::NotInTrash),
+    };
+    return match outcome {
+        Ok(()) => Ok(()),
+        Err(failure) => {
+            tracing::warn!(path = %path.display(), %failure, "the file was not put back from the trash");
+            Err(FileActionError::Restore(put_back_sentence(&name_shown(path), &failure)))
+        }
+    };
 }
 
 /// Unit tests of `ui_files`,

@@ -3189,6 +3189,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-trash-and-put-back"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "objc2-foundation 0.3.2",
+ "tracing",
+ "trash",
+]
+
+[[package]]
 name = "moxcms"
 version = "0.8.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3231,6 +3241,7 @@ dependencies = [
  "i-slint-core",
  "icu_provider",
  "libc",
+ "monochromatic-trash-and-put-back",
  "notify-debouncer-mini",
  "opus",
  "paired-text",
@@ -3246,7 +3257,6 @@ dependencies = [
  "symphonia",
  "tracing",
  "tracing-subscriber",
- "trash",
  "truepeak-core",
  "windows 0.101.0",
  "winresource",

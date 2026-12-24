@@ -1191,7 +1191,7 @@ fn a_message_with_undo_stays_longer() {
 fn a_plain_notice_does_not_replace_the_undo_pill() {
     let notice_functions: [(&str, fn(&AppWindow, &str)); 2] = [
         ("notice", crate::ui_overlays::show_notice),
-        ("trash notice", crate::ui_overlays::show_trash_notice),
+        ("notice", crate::ui_overlays::show_notice),
     ];
     for (what, show) in notice_functions {
         let (app, _host) = library_window(443.0, 900.0);
