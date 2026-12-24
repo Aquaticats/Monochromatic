@@ -107,13 +107,23 @@ fn whether_there_is_an_image_is_read_from_the_exit_status_and_never_from_the_wor
     let root = scratch();
     // `Error: <id>: image not known` with status 125 is what `podman image inspect` 6.2.1 answered for a made-up id on
     // 2026-12-23, and `podman image exists` ended with status 1 for it. The other sentence is made up.
-    let gone: PathBuf = refusing(root.path(), "gone", "Error: deadbeefdead: image not known", 1);
+    let gone: PathBuf = refusing(
+        root.path(),
+        "gone",
+        "Error: deadbeefdead: image not known",
+        1,
+    );
     let podman: RealPodman = RealPodman::running(&gone);
     assert_eq!(podman.image_exists("deadbeefdead"), Ok(false));
     assert_eq!(podman.image_id_of("deadbeefdead"), Ok(None));
     // The same words about an image that is there are a failure.
     for (name, status) in [("there", 0), ("storage", 125)] {
-        let program: PathBuf = refusing(root.path(), name, "Error: deadbeefdead: image not known", status);
+        let program: PathBuf = refusing(
+            root.path(),
+            name,
+            "Error: deadbeefdead: image not known",
+            status,
+        );
         let answer: Result<Option<String>, String> =
             RealPodman::running(&program).image_id_of("deadbeefdead");
         assert_eq!(
@@ -127,7 +137,9 @@ fn whether_there_is_an_image_is_read_from_the_exit_status_and_never_from_the_wor
     let broken: Result<bool, String> =
         RealPodman::running(&root.path().join("storage")).image_exists("deadbeefdead");
     assert!(
-        broken.as_ref().is_err_and(|reason| return reason.contains("125")),
+        broken
+            .as_ref()
+            .is_err_and(|reason| return reason.contains("125")),
         "{broken:?}"
     );
 }

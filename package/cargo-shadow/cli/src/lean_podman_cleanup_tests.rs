@@ -1278,10 +1278,17 @@ fn an_image_that_went_with_its_child_is_counted_and_nothing_else_is_asked_or_sai
         .insert(String::from("child1"), String::from("parent"));
     let (outcome, log) = a_real_pass(&fake);
     assert_eq!(outcome.images, vec![String::from("child1")], "{outcome:?}");
-    assert_eq!(outcome.gone_images, vec![String::from("parent")], "{outcome:?}");
+    assert_eq!(
+        outcome.gone_images,
+        vec![String::from("parent")],
+        "{outcome:?}"
+    );
     assert!(outcome.kept_images.is_empty(), "{outcome:?}");
     assert_eq!(outcome.listed_images, 2, "{outcome:?}");
-    assert!(!log.iter().any(|line| return line.contains("parent")), "{log:?}");
+    assert!(
+        !log.iter().any(|line| return line.contains("parent")),
+        "{log:?}"
+    );
     assert_eq!(*fake.inspect_calls.borrow(), vec![String::from("child1")]);
 }
 
@@ -1295,7 +1302,11 @@ fn an_image_that_goes_between_the_two_questions_is_counted_and_not_kept() {
         .borrow_mut()
         .insert(String::from("aaa111"), vec![Ok(true)]);
     let (outcome, log) = a_real_pass(&fake);
-    assert_eq!(outcome.gone_images, vec![String::from("aaa111")], "{outcome:?}");
+    assert_eq!(
+        outcome.gone_images,
+        vec![String::from("aaa111")],
+        "{outcome:?}"
+    );
     assert!(outcome.kept_images.is_empty(), "{outcome:?}");
     assert!(log.is_empty(), "{log:?}");
 }
@@ -1322,7 +1333,10 @@ fn an_image_that_is_still_there_or_cannot_be_asked_about_is_kept_with_the_reason
         "keeping image aaa111: the reference localhost/gate:s1 names no image now",
         "keeping image bbb222: whether it still exists could not be asked: storage is not there",
     ] {
-        assert!(log.iter().any(|said| return said == line), "{line}: {log:?}");
+        assert!(
+            log.iter().any(|said| return said == line),
+            "{line}: {log:?}"
+        );
     }
     assert_eq!(outcome.kept_images.len(), 3, "{outcome:?}");
 }

@@ -177,7 +177,7 @@ pub fn clean_podman(
             let (remove, keep) =
                 judge_images(&images, &container_images, references, grace_seconds, now);
             outcome.kept_images = keep;
-            // What: `collect::<HashSet<_>>()` gathers the ids of all rows into a set, which holds each once, and `len` counts them.
+            // What: a `HashSet` holds each value once, so after every row's id went in its `len` is the number of images.
             // Why: one image has one row per tag, and the summary's numbers have to add up to the images listed, counted apart from
             // what the judgement answered.
             //
@@ -185,11 +185,11 @@ pub fn clean_podman(
             // ```ts
             // outcome.listedImages = new Set(images.map((row) => row.id)).size;
             // ```
-            outcome.listed_images = images
-                .iter()
-                .map(|row| return row.id.as_str())
-                .collect::<HashSet<&str>>()
-                .len();
+            let mut listed: HashSet<&str> = HashSet::new();
+            for row in &images {
+                listed.insert(row.id.as_str());
+            }
+            outcome.listed_images = listed.len();
             let proof: String = format!(
                 "podman listed {} image rows and {} containers (any state); none of the containers that remain uses it, no current source names a tag of it, it is not the newest of its repository, and it is older than {grace_seconds} s",
                 images.len(),
@@ -306,8 +306,8 @@ pub fn clean_podman(
                         outcome.gone_images.push(id);
                         continue;
                     }
-                    // What: `or` takes the first of the three that holds a text, and `unwrap_or_else` takes the text out, or builds
-                    // the fallback when none does.
+                    // What: `or` takes the first of the three that holds a text, and `unwrap_or` takes the text out, or the fallback
+                    // when none does.
                     // Why: a question that failed or a moved tag says more than a tag that names nothing.
                     // The fallback cannot be reached, because at least one reference is always asked.
                     //
@@ -318,7 +318,7 @@ pub fn clean_podman(
                     let why: String = unaskable
                         .or(moved)
                         .or(gone)
-                        .unwrap_or_else(|| return String::from("no reference names it"));
+                        .unwrap_or(String::from("no reference names it"));
                     emit(log, format!("keeping image {id}: {why}"));
                     outcome.kept_images.push((id, why));
                     continue;
