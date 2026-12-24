@@ -159,6 +159,23 @@ pub enum Action {
         /// Warning events written to standard error before Git starts.
         stderr: String,
     },
+    /// A `git worktree remove` that no copy run carries:
+    ///  run Git as a child,
+    ///  then delete what it left of the folder where it ended the registration.
+    ForwardRemoval {
+        /// The selected real Git executable.
+        real_git: PathBuf,
+        /// The arguments Git receives.
+        arguments: Vec<OsString>,
+        /// Variables added to the inherited environment.
+        overlay: Vec<(OsString, OsString)>,
+        /// The repository's common Git directory.
+        common_dir: PathBuf,
+        /// The worktree the command removes.
+        target: PathBuf,
+        /// Warning events written to standard error before Git starts.
+        stderr: String,
+    },
     /// Forward a plain push as a child,
     /// so a push that lost a race to another session can be integrated:
     ///  run Git with the caller's streams,
@@ -282,6 +299,23 @@ pub fn with_leading_notice(
                 copy,
                 origins,
                 outside_watch,
+                stderr: format!("{lead}{stderr}"),
+            };
+        }
+        Action::ForwardRemoval {
+            real_git,
+            arguments,
+            overlay,
+            common_dir,
+            target,
+            stderr,
+        } => {
+            return Action::ForwardRemoval {
+                real_git,
+                arguments,
+                overlay,
+                common_dir,
+                target,
                 stderr: format!("{lead}{stderr}"),
             };
         }

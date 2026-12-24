@@ -1749,6 +1749,90 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### Android: Undo waits for a screen reader, 2026-12-24
+
+- **Asked:**
+  the message stays while TalkBack is on it,
+  and nothing empty is read at the first start.
+- **Time:**
+  53 minutes,
+  ended by itself.
+- **Done:**
+  all of it,
+  with times from the emulator before and after,
+  and a third empty stop that the audit had missed.
+- **Report against diff:**
+  every claim that was checked held;
+  it corrected a count of the audit that the session had carried onto the owner's page.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### A million tracks: a rescan never holds up a click, 2026-12-24
+
+- **Asked:**
+  the longest wait for a click with a million files,
+  measured before and after on a rented machine.
+- **Time:**
+  104 minutes in the first round,
+  15 in the second.
+  The first ran past the hour.
+- **Done:**
+  all of it;
+  the longest wait went from 356 to 8 milliseconds.
+- **Report against diff:**
+  every claim that was checked held;
+  it said itself what its measurement leaves out.
+- **Found by the session:**
+  nothing in the code;
+  the second round was the merge,
+  and it found two gaps the merge had opened.
+- **Rounds:**
+  two.
+
+### A lost sound output is opened again on the desktop, 2026-12-24
+
+- **Asked:**
+  the music goes on by itself when the sound service restarts,
+  recorded with tones on a rented machine.
+- **Time:**
+  79 minutes,
+  then 23.
+  The first ran past the hour.
+- **Done:**
+  all of it,
+  and a fault nobody had named:
+  a sound service without a device was never told to the person.
+- **Report against diff:**
+  every claim that was checked held;
+  for Windows and macOS it said that it had only read the source.
+- **Found by the session:**
+  four small points,
+  among them a question every five seconds while paused.
+- **Rounds:**
+  two.
+
+### Android: nothing flickers, and a card that is pulled out is gone, 2026-12-24
+
+- **Asked:**
+  five faults that a trial on the emulator had found,
+  in two runs side by side,
+  each filmed or pictured before and after.
+- **Time:**
+  29 and 32 minutes,
+  both ended by themselves.
+- **Done:**
+  all of it;
+  the layouts are measured before they are drawn,
+  and the folder is asked before a message blames it.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one each.
+
 ### One package that reads which volumes are mounted, 2026-12-24
 
 - **Asked:**
@@ -1889,6 +1973,8 @@ What a review at a gate finds later is added to the run it belongs to.
   and it named two places where its refusal is wider than needed.
 - **Found by the session:**
   nothing.
+- **Found by the release review:**
+  two sentences that claim more than is true.
 - **Rounds:**
   two;
   the first had answered the question and the second built it.
@@ -1911,6 +1997,13 @@ What a review at a gate finds later is added to the run it belongs to.
   nothing;
   both gaps of the second round stood in its own first report,
   one as a suggestion and one as a finding.
+- **Found by the release review:**
+  a push that is missed,
+  or made for the wrong commit,
+  where a held index stops a merge that is being finished:
+  it asked for the field "the branch moved" and meant "the branch names the merge".
+  The session had read that line and missed it.
+  Four smaller findings beside it.
 - **Rounds:**
   two.
   Its test runs left 28 and 27 service processes behind,
@@ -1934,6 +2027,10 @@ What a review at a gate finds later is added to the run it belongs to.
   One of them could lose work,
   a late finish that deletes what was written after a kill,
   and became the second round.
+- **Found by the release review:**
+  a removal whose service dies while Git still deletes is told as done although the worktree is registered,
+  which the session had read and missed,
+  and four smaller faults worth mending.
 - **What to watch:**
   it ran a linter's repair over two shared documents and committed them,
   noticed it and put them back;
@@ -1941,3 +2038,67 @@ What a review at a gate finds later is added to the run it belongs to.
   and an update of the shared toolchain it had set off by accident.
 - **Rounds:**
   two.
+
+### The daily update fetches the crates it locks, 2026-12-24
+
+- **Asked:**
+  every `Cargo.lock` the daily update commits has its crates on this computer afterwards,
+  whatever became of the package checks.
+- **Time:**
+  15 minutes.
+- **Done:**
+  all of it,
+  smaller than what it replaced where the fetch itself stands.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing.
+  It passed on three things it had seen and was not asked about,
+  and two of them led to work:
+  a red documentation test,
+  and crates still missing from that night's update.
+- **Rounds:**
+  one.
+
+### A branch others are built from keeps its worktree, 2026-12-24
+
+- **Asked:**
+  bringing a feature branch up to date from its integration branch no longer removes the integration branch's worktree,
+  while a feature branch that lands on it is still tidied up.
+- **Time:**
+  51 minutes.
+- **Done:**
+  all of it,
+  with a rule in two sentences and every case of the brief answered by a test or a reason.
+- **Report against diff:**
+  every claim that was checked held,
+  and it named two cases its rule still gets wrong.
+- **Found by the session:**
+  nothing.
+  It left one merge conflict to the session,
+  because it feared that merging `main` with the installed release would set off the defect it was mending.
+- **Rounds:**
+  one.
+
+### `doctor` lists copies that are still settling, 2026-12-24
+
+- **Asked:**
+  `doctor` names each worktree copy that has not come to its end in time,
+  with its reason,
+  its room and what a person can do.
+- **Time:**
+  2 hours and 16 minutes over all its rounds.
+- **Done:**
+  all of it,
+  tried on a real pool in a guest.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  two wordings.
+  For the second the session had asked for the wrong command,
+  and the run showed in a guest that it could not work and what does.
+- **What to watch:**
+  it twice wrote a file from shell output that a filter had cut,
+  noticed it both times before a commit and restored the file.
+- **Rounds:**
+  three.

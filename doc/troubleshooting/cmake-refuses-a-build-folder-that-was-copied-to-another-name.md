@@ -57,7 +57,7 @@ Link:
 
 On loading an internal cache,
 CMake compares `CMAKE_CACHEFILE_DIR/CMakeCache.txt` with the current cache file by `SameFile`
-and prints the error above when they differ (`Source/cmCacheManager.cxx:144-160`):
+and prints the error quoted under "Symptom" when they differ (`Source/cmCacheManager.cxx:144-160`):
 
 ```cpp
 // Source/cmCacheManager.cxx:144-160 at v4.5.2
