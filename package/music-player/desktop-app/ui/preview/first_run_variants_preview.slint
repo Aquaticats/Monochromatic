@@ -148,8 +148,9 @@ export component MessageStudyWindow inherits Window {
     if root.has-header: UnfoldedFoldersHeader {
         x: 0px;
         y: 0px;
-        // Ends 8 px before the settings button.
-        width: root.width - 56px;
+        // "Open folder" keeps its place: at the end of the left half in a wide window, and 8 px before the settings
+        // button in a narrow one.
+        width: root.two-panes ? root.width / 2 : root.width - 56px;
         title: root.header-title;
     }
     if root.has-header: HeaderActions {
