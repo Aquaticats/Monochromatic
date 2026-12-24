@@ -1749,6 +1749,90 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### Fifth Android emulator round, messages about folders, 2026-12-24
+
+- **Asked:**
+  to try the messages about folders on an emulator after the review's mends,
+  and to mend nothing.
+- **Time:**
+  42 minutes,
+  ended by itself.
+- **Done:**
+  every point,
+  with a system image that has root,
+  so that the open question about a write-protected card is answered:
+  the app sees it.
+  It found three faults with providers that leave things out or have ids nobody can read.
+- **Report against diff:**
+  the lines of its log carry each point;
+  it corrected two statements of earlier reports.
+- **Found by the session:**
+  nothing to send back;
+  the session checked the faults against Android's contract and took one and a half of them on.
+- **Rounds:**
+  one.
+
+### A level that did not fit in the gain table, 2026-12-24
+
+- **Asked:**
+  to bring back a level that the bounded table had dropped,
+  at a press in the desktop player.
+- **Time:**
+  39 minutes,
+  ended by itself.
+- **Done:**
+  a test showed that the brief's premise was wrong for the desktop;
+  the run then found the case in which the level is lost,
+  and mended that.
+  It also counted what the player holds for every track.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing in the diff;
+  the session found from its report that Android had a small gap of the same kind and mended it.
+- **Rounds:**
+  one.
+
+### The desktop suite on Windows after the review's mends, 2026-12-24
+
+- **Asked:**
+  to run Clippy and the whole suite on the real laptop at the merged state,
+  and to mend what fails.
+- **Time:**
+  41 minutes,
+  ended by itself.
+- **Done:**
+  all green after three mends in test code;
+  the command behind "Learn more" is now checked on every system without starting it.
+- **Report against diff:**
+  every claim that was checked held;
+  it said which new tests do not run on Windows.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### Fifth Android emulator round, calls and cards, 2026-12-24
+
+- **Asked:**
+  to try calls,
+  headphones and pulled cards on an emulator after the review's mends,
+  and to mend nothing.
+- **Time:**
+  33 minutes,
+  ended by itself.
+- **Done:**
+  all but the headphones,
+  which that emulator cannot pull.
+  It found the app ended by Android in two of five pulls during measuring.
+- **Report against diff:**
+  the lines of its log carry each point;
+  it lost its last films and said so.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### One update of the session file, 2026-12-24
 
 - **Asked:**
@@ -3377,5 +3461,24 @@ What a review at a gate finds later is added to the run it belongs to.
   It said that it could not confirm which command had been typed when the fault was seen.
 - **Found by the session:**
   nothing.
+- **Rounds:**
+  one.
+
+### The stages of the rented gate run beside each other, 2026-12-24
+
+- **Asked:**
+  the container stages of the rented gate that do not need each other no longer wait for each other.
+- **Time:**
+  52 minutes.
+- **Done:**
+  the process controls run while the images are built and Clippy beside the suite,
+  with one verdict and each stage printed in one piece.
+  Shown on stand-ins only.
+- **Report against diff:**
+  the code does what the report says.
+  It named its own arithmetic as arithmetic and what the first real run has to be compared with.
+- **Found by the session:**
+  nothing;
+  the first real run is under way.
 - **Rounds:**
   one.
