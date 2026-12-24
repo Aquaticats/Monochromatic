@@ -36,6 +36,7 @@ use crate::command::PlaybackMode;
 /// import { rememberedFor, store } from './drive_of_the_folder.ts';
 /// ```
 use crate::drive_of_the_folder::{
+    number_this_opening,
     remembered_for,
     store,
 };
@@ -120,6 +121,8 @@ impl Controller {
                 tracing::warn!(?error, "the new path of the music folder was not saved");
             }
         }
+        // An opening still asking about the old path must not write it back over the new one.
+        let _overtaken: u64 = number_this_opening();
         if let Some(app) = crate::identity::config_dir()
             && let Some(mut record) = remembered_for(&app, before)
         {

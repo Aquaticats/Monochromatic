@@ -338,6 +338,9 @@ impl Controller {
     /// Load the track that was taken out,
     /// at its place,
     /// and play it when `may_play` and it played before.
+    /// A track that does not open any more keeps its row and is reported like a chosen one:
+    /// its place belongs to it,
+    /// so no other track is loaded.
     pub(crate) fn load_the_left_track(&mut self, left: Option<LeftTrack>, may_play: bool) {
         let Some(track) = left else {
             return;
@@ -346,7 +349,7 @@ impl Controller {
         if self.source.is_some() || self.queue.current_path() != Some(&track.path) {
             return;
         }
-        if !self.load_current() {
+        if !self.load_selected() {
             return;
         }
         if track.seconds > 0.0 {

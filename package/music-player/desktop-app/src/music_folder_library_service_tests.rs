@@ -661,3 +661,52 @@ fn a_library_whose_mark_is_gone_gets_a_new_one_at_the_open() {
     let second = crate::drive_of_the_folder::read_mark(&hidden).expect("a new mark");
     assert_ne!(first, second);
 }
+
+/// The mark is read from the drive before the drive is remembered,
+/// so an opening that hangs there is overtaken by the next one.
+/// A pipe in the mark's place holds the first opening until it is written,
+/// as a drive that sleeps does.
+#[cfg(unix)]
+#[test]
+fn an_opening_that_answers_late_does_not_take_over_the_record_of_the_folder_opened_after_it() {
+    let tree = TempTree::new("mfl-late-opening");
+    let app = tree.path("app");
+    let slow = tree.path("slow");
+    let next = tree.path("next");
+    let hidden = slow.join(".monochromatic-music-player");
+    fs::create_dir_all(&hidden).expect("the hidden folder");
+    fs::create_dir_all(&next).expect("the next folder");
+    fs::write(next.join("a-file"), "not read").expect("library file");
+    let pipe = hidden.join(crate::drive_of_the_folder::MARK_FILE_NAME);
+    assert!(Command::new("mkfifo").arg(&pipe).status().expect("mkfifo runs").success());
+    let listed = Arc::new(AtomicBool::new(false));
+    let told = Arc::clone(&listed);
+    let hooks = Arc::new(DesktopTestHooks {
+        on_open_read: None,
+        before_append: None,
+        before_new_file: None,
+        on_cache_operation: Some(Box::new(move |_operation| told.store(true, Ordering::Release))),
+    });
+    let first = MusicFolderLibrary::open_with_hooks(
+        base_request(&tree, &slow, &app),
+        std::thread::current(),
+        hooks,
+        None,
+    );
+    let second = MusicFolderLibrary::open_after(
+        base_request(&tree, &next, &app),
+        std::thread::current(),
+        Some(first),
+    );
+    let _answer = wait_open(&second);
+    assert!(crate::drive_of_the_folder::remembered_for(&app, &next).is_some(), "the newer folder is remembered");
+    fs::write(&pipe, format!("{}\n", "a".repeat(32))).expect("the drive answers");
+    // The first worker asks its cache folder for something only after it has passed the record.
+    let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
+    while !listed.load(Ordering::Acquire) {
+        assert!(Instant::now() < deadline, "the first opening did not go on");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert_eq!(crate::drive_of_the_folder::remembered_for(&app, &slow), None, "the late opening wrote nothing");
+    assert!(crate::drive_of_the_folder::remembered_for(&app, &next).is_some());
+}

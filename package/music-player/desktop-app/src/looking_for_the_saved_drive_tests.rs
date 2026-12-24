@@ -429,6 +429,7 @@ fn trial_on_real_mounts() {
     let app = base.join("app");
     let mark = crate::drive_of_the_folder::ensure_mark(&music.join(CACHE_FOLDER_NAME));
     crate::drive_of_the_folder::remember_beside_the_opening(
+        crate::drive_of_the_folder::number_this_opening(),
         app.clone(),
         music.clone(),
         mark,
@@ -491,6 +492,7 @@ fn measure_one_start() {
     let _ = crate::waiting_for_a_folder::look_at_saved_folder(&music, true);
     phase("before-end");
     crate::drive_of_the_folder::remember_beside_the_opening(
+        crate::drive_of_the_folder::number_this_opening(),
         app.clone(),
         music.clone(),
         Some(mark.clone()),
@@ -505,6 +507,7 @@ fn measure_one_start() {
     phase("after-end");
     let _ = crate::drive_of_the_folder::ensure_mark(&music.join(CACHE_FOLDER_NAME));
     crate::drive_of_the_folder::remember_beside_the_opening(
+        crate::drive_of_the_folder::number_this_opening(),
         app.clone(),
         music.clone(),
         Some(mark),

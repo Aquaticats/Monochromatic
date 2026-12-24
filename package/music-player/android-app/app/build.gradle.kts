@@ -157,6 +157,12 @@ android {
 
     // Robolectric needs the merged manifest and resources on the unit-test classpath, and ui-test-manifest (below)
     // adds the empty ComponentActivity that createComposeRule launches; without this the rule finds no activity.
+    // The test documents provider is built by hand, not into the app; its sources join the unit tests so they can
+    // be tested.
+    sourceSets {
+        getByName("test").java.srcDir("../tools/test-documents-provider/src")
+    }
+
     testOptions {
         unitTests {
             isIncludeAndroidResources = true

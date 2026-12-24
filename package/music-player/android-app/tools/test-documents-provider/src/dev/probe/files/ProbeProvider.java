@@ -527,6 +527,8 @@ public class ProbeProvider extends DocumentsProvider {
         if ("refuse".equals(ProbeSupport.modeOf(root)) && writing) {
             throw new FileNotFoundException("Probe provider became read-only");
         }
+        // Refuse a writing open as a full drive does.
+        ProbeSupport.refuseWriteWhenFull(ProbeSupport.modeOf(root), writing);
         // What:     `file` is the physical file this document id names.
         // Why:      even a virtual kill track opens the shared long file.
         //
