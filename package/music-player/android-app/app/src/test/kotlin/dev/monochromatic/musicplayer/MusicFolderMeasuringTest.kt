@@ -167,6 +167,15 @@ class MusicFolderMeasuringTest {
         assertEquals(emptyList<String>(), opened)
     }
 
+    /** A track the full gain table has no room for starts with the file's level, which nobody waits for. */
+    @Test(timeout = CASE_MS)
+    fun aLevelTheTableHasNoRoomForStandsInMemoryAtTheStart() {
+        answerFirstLook(listOf(MusicFolderLevel(path = track, gain = 0.75f, kind = 2)))
+        assertEquals(0.75f, MusicFolderMeasuring.gainInMemory(context, track, table = { null }))
+        assertEquals("the table goes first", 0.25f, MusicFolderMeasuring.gainInMemory(context, track, table = { 0.25f }))
+        assertEquals(null, MusicFolderMeasuring.gainInMemory(context, "$track.unknown", table = { null }))
+    }
+
     /** A played track the file lacks is measured into the folder and written at once. */
     @Test(timeout = CASE_MS)
     fun aPlayedTrackTheFileLacksIsMeasuredIntoIt() {
