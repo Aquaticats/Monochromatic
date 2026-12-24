@@ -52,7 +52,13 @@ impl Pretended {
         let bytes = (0..length).map(byte_at).collect();
         return Pretended {
             book: Arc::new((
-                Mutex::new(Book { bytes, reads: Vec::new(), permits: usize::MAX, failing: false, version: 1 }),
+                Mutex::new(Book {
+                    bytes,
+                    reads: Vec::new(),
+                    permits: usize::MAX,
+                    failing: false,
+                    version: 1,
+                }),
                 Condvar::new(),
             )),
         };
@@ -107,7 +113,10 @@ impl Drive for Pretended {
     /// Size and version of the book.
     fn stamp(&mut self) -> std::io::Result<Stamp> {
         let book = self.book.0.lock().expect("book");
-        return Ok(Stamp { size: book.bytes.len() as u64, modified_nanos: book.version });
+        return Ok(Stamp {
+            size: book.bytes.len() as u64,
+            modified_nanos: book.version,
+        });
     }
 
     /// Waits for a permit,
@@ -176,7 +185,9 @@ fn every_reader_takes_the_same_bytes_and_the_drive_gives_them_once() {
     check_bytes(&mut second, 3, 100);
     let mut reads = drive.reads();
     reads.sort_unstable();
-    let pieces: Vec<u64> = (0..11).map(|index| return index * PIECE_BYTES as u64).collect();
+    let pieces: Vec<u64> = (0..11)
+        .map(|index| return index * PIECE_BYTES as u64)
+        .collect();
     assert_eq!(reads, pieces, "each piece is read from the drive once");
 }
 
@@ -198,19 +209,30 @@ fn a_seek_reads_its_place_first_and_the_rest_afterwards() {
     let held = drive.held(AMPLE);
     let mut leading = held.leading_reader();
     // The place of the leading reader moves before the drive answers anything.
-    leading.seek(SeekFrom::Start(PIECE_BYTES as u64 * 6)).expect("seek");
+    leading
+        .seek(SeekFrom::Start(PIECE_BYTES as u64 * 6))
+        .expect("seek");
     drive.set(usize::MAX, false);
     check_bytes(&mut leading, PIECE_BYTES * 6, 10);
     until(&mut || return held.is_whole());
     let reads = drive.reads();
     let place = PIECE_BYTES as u64 * 6;
     // The first read may already have been under way for byte 0 when the seek came.
-    let at = reads.iter().position(|offset| return *offset == place).expect("the place was read");
+    let at = reads
+        .iter()
+        .position(|offset| return *offset == place)
+        .expect("the place was read");
     assert!(at <= 1, "the place is read first: {reads:?}");
     assert_eq!(reads.len(), 11, "and each piece once");
     // What lies ahead of the place comes before what lies behind it.
-    let last = reads.iter().position(|offset| return *offset == PIECE_BYTES as u64 * 10).expect("the last piece");
-    let behind = reads.iter().position(|offset| return *offset == PIECE_BYTES as u64).expect("the second piece");
+    let last = reads
+        .iter()
+        .position(|offset| return *offset == PIECE_BYTES as u64 * 10)
+        .expect("the last piece");
+    let behind = reads
+        .iter()
+        .position(|offset| return *offset == PIECE_BYTES as u64)
+        .expect("the second piece");
     assert!(last < behind, "{reads:?}");
     // Back to a place that is there: no further read.
     check_bytes(&mut leading, 0, 10);
@@ -237,7 +259,10 @@ fn a_failed_read_is_tried_again_and_what_is_there_stays() {
     let mut leading = held.leading_reader();
     check_bytes(&mut leading, 0, PIECE_BYTES * 2);
     let mut beyond = [0_u8; 1];
-    assert!(leading.read(&mut beyond).is_err(), "a read that fails is told");
+    assert!(
+        leading.read(&mut beyond).is_err(),
+        "a read that fails is told"
+    );
     assert_eq!(held.readiness(PIECE_BYTES), Readiness::Failing);
     // One read succeeds again: the drive no longer counts as failing, though more is to come.
     drive.set(1, false);
@@ -292,7 +317,11 @@ fn a_file_changed_in_the_middle_is_not_mixed_with_its_older_bytes() {
     }
     drive.set(usize::MAX, false);
     until(&mut || return held.is_spent());
-    assert_eq!(held.held_bytes(), PIECE_BYTES * 2, "nothing of the new file was taken");
+    assert_eq!(
+        held.held_bytes(),
+        PIECE_BYTES * 2,
+        "nothing of the new file was taken"
+    );
     let mut leading = held.leading_reader();
     check_bytes(&mut leading, 0, PIECE_BYTES * 2);
     let mut beyond = [0_u8; 1];
@@ -354,7 +383,10 @@ fn the_sign_is_up_while_there_is_something_to_read_and_down_afterwards() {
     // Whoever holds a clone of the pointer holds the sign up.
     let sign = Arc::new(());
     let raised = Arc::clone(&sign);
-    let held = drive.held_under(AMPLE, Box::new(move || return Box::new(Arc::clone(&raised))));
+    let held = drive.held_under(
+        AMPLE,
+        Box::new(move || return Box::new(Arc::clone(&raised))),
+    );
     // Two pointers are this test's and the function's; a third one is the raised sign.
     until(&mut || return held.held_bytes() == PIECE_BYTES);
     until(&mut || return Arc::strong_count(&sign) == 3);

@@ -171,7 +171,9 @@ impl WeakHeldFile {
         // `upgrade()` gives `None` once the last owner is gone; `?` returns that `None` early.
         let handle = self.handle.upgrade()?;
         // `Some(...)` is the "there is one" variant of `Option`.
-        return Some(HeldFile { handle });
+        return Some(HeldFile {
+            handle,
+        });
     }
 }
 
@@ -193,13 +195,19 @@ impl HeldFile {
         let shared = Arc::new(held_pieces::Shared::new(room_bytes));
         // `Arc::clone(&shared)` copies the pointer for the thread; `&` lends, it does not give away.
         reading_thread::spawn(Arc::clone(&shared), opener, raise_sign);
-        return HeldFile { handle: Arc::new(Handle { shared }) };
+        return HeldFile {
+            handle: Arc::new(Handle {
+                shared,
+            }),
+        };
     }
 
     /// A pointer that does not keep the file held.
     #[must_use]
     pub fn downgrade(&self) -> WeakHeldFile {
-        return WeakHeldFile { handle: Arc::downgrade(&self.handle) };
+        return WeakHeldFile {
+            handle: Arc::downgrade(&self.handle),
+        };
     }
 
     /// A reader with a place of its own,
@@ -208,14 +216,22 @@ impl HeldFile {
     #[must_use]
     pub fn reader(&self) -> HeldReader {
         // `self.clone()` copies the pointer, so the reader keeps the file held.
-        return HeldReader { file: self.clone(), at: 0, leading: false };
+        return HeldReader {
+            file: self.clone(),
+            at: 0,
+            leading: false,
+        };
     }
 
     /// The leading reader:
     /// the reading thread reads ahead of its place.
     #[must_use]
     pub fn leading_reader(&self) -> HeldReader {
-        return HeldReader { file: self.clone(), at: 0, leading: true };
+        return HeldReader {
+            file: self.clone(),
+            at: 0,
+            leading: true,
+        };
     }
 
     /// Whether the leading reader can go on for `margin` bytes without waiting.
@@ -414,7 +430,10 @@ impl Seek for HeldReader {
             SeekFrom::Current(offset) => self.at.checked_add_signed(offset),
         };
         let Some(place) = target else {
-            return Err(Error::new(ErrorKind::InvalidInput, "seek before the start of the file"));
+            return Err(Error::new(
+                ErrorKind::InvalidInput,
+                "seek before the start of the file",
+            ));
         };
         self.at = place;
         if self.leading {

@@ -183,7 +183,9 @@ impl State {
     ) -> Readiness {
         // `is_some_and` is "there is a value and it passes this test".
         if let Some(stamp) = self.stamp {
-            let end = stamp.size.min(self.leading_at.saturating_add(margin as u64));
+            let end = stamp
+                .size
+                .min(self.leading_at.saturating_add(margin as u64));
             let mut index = piece_of(self.leading_at);
             let mut all = true;
             while index * (PIECE_BYTES as u64) < end {
@@ -417,6 +419,9 @@ impl Shared {
         &self,
         held: MutexGuard<'held, State>,
     ) -> MutexGuard<'held, State> {
-        return self.moved.wait(held).unwrap_or_else(PoisonError::into_inner);
+        return self
+            .moved
+            .wait(held)
+            .unwrap_or_else(PoisonError::into_inner);
     }
 }

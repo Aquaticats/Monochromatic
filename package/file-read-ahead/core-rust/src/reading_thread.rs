@@ -8,7 +8,7 @@ use super::drive::{
     Stamp,
 };
 /// Import the shared record.
-use super::state::{
+use super::held_pieces::{
     PIECE_BYTES,
     Shared,
     Why,
@@ -90,7 +90,10 @@ fn give_up(
     words: String,
 ) {
     let mut held = shared.lock();
-    held.spent = Some(Why { kind, words });
+    held.spent = Some(Why {
+        kind,
+        words,
+    });
     held.failures += 1;
     if let Some(waker) = held.waker.as_ref() {
         waker.unpark();
@@ -200,7 +203,11 @@ fn fill(
         }
         // Only a file that was whole has no drive, and a whole file has nothing to read.
         let Some(reading) = open_drive.as_mut() else {
-            give_up(shared, std::io::ErrorKind::Other, "the file is closed".to_owned());
+            give_up(
+                shared,
+                std::io::ErrorKind::Other,
+                "the file is closed".to_owned(),
+            );
             return;
         };
         let outcome = read_piece(reading.as_mut(), stamp, index);
@@ -215,15 +222,27 @@ fn fill(
                 retry = FIRST_RETRY;
             }
             Ok(None) => {
-                tracing::warn!("a file changed on the drive while it was read; no more of it is taken");
+                tracing::warn!(
+                    "a file changed on the drive while it was read; no more of it is taken"
+                );
                 drop(held);
-                give_up(shared, std::io::ErrorKind::Other, "the file changed on the drive".to_owned());
+                give_up(
+                    shared,
+                    std::io::ErrorKind::Other,
+                    "the file changed on the drive".to_owned(),
+                );
                 return;
             }
             Err(error) => {
                 tracing::warn!(%error, piece = index, "a read ahead failed; it is tried again");
                 held.failures += 1;
-                held.failing = Some((index, Why { kind: error.kind(), words: error.to_string() }));
+                held.failing = Some((
+                    index,
+                    Why {
+                        kind: error.kind(),
+                        words: error.to_string(),
+                    },
+                ));
                 pause = Some(retry);
                 retry = LONGEST_RETRY.min(retry * 2);
             }

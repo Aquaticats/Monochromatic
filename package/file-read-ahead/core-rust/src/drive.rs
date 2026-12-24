@@ -64,7 +64,10 @@ impl Stamp {
                 Err(before) => -before.duration().as_nanos().cast_signed(),
             };
         }
-        return Stamp { size: metadata.len(), modified_nanos };
+        return Stamp {
+            size: metadata.len(),
+            modified_nanos,
+        };
     }
 }
 
