@@ -41,6 +41,18 @@ pub mod ownership;
 /// rewrites,
 /// and failures.
 pub mod writing;
+/// What:
+///     The rule that says when the next write is due,
+///     and the write it leads to.
+/// Why:
+///     Both apps write while they measure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * from "./when_a_write_is_due"; import "./write_while_measuring";
+/// ```
+pub mod when_a_write_is_due;
+mod write_while_measuring;
 /// Counting the bytes one write adds.
 pub mod bytes_of_a_write;
 /// Choosing the next file number and deleting older files.
@@ -166,6 +178,8 @@ pub struct MusicFolderLibrary {
     /// Notes that mark foreign files taken over,
     /// stored after their records are written.
     takeover_notes: Vec<(String, Vec<u8>)>,
+    /// When the facts file was last written and how much waits.
+    pace: write_while_measuring::WritePace,
     /// How often a facts write collected the list of every live record,
     /// counted for the tests only.
     #[cfg(test)]
@@ -342,6 +356,7 @@ impl MusicFolderLibrary {
         );
         // The plan borrows the facts, which the success case below replaces.
         drop(plan);
+        self.note_a_facts_write(outcome.is_err());
         match outcome {
             Ok(written_outcome) => {
                 self.earlier_write_worked = true;

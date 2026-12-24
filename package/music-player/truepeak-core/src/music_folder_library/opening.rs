@@ -523,6 +523,7 @@ impl super::MusicFolderLibrary {
             damaged_start: opened_facts.damaged_start,
             newer_format: opened_facts.newer_format,
             takeover_notes: Vec::new(),
+            pace: Default::default(),
             #[cfg(test)]
             whole_lists_built: std::cell::Cell::new(0),
         };
