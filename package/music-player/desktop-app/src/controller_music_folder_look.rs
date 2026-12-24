@@ -87,22 +87,6 @@ impl crate::scan_stream::BatchListener for LookListener {
     }
 }
 
-/// The denied paths as the facts of a library name them:
-/// relative to the opened folder,
-/// which is the empty name itself.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const belowRoot = (root: string, paths: string[]) => paths.flatMap((p) => pathBelowRoot(root, p) ?? []);
-/// ```
-fn below_root(
-    root: &Path,
-    paths: &[PathBuf],
-) -> Vec<Vec<u8>> {
-    // `.filter_map(...)` keeps the answers that are `Some`; `.collect()` gathers them into the list.
-    return paths.iter().filter_map(|path| return path_below_root(root, path)).collect();
-}
-
 /// The comparison of a walk with the shown list.
 #[path = "controller_look_plan.rs"]
 mod plan;
@@ -124,7 +108,7 @@ impl Controller {
         ended_without_error: bool,
         denied: &[PathBuf],
     ) {
-        let unread: Vec<Vec<u8>> = below_root(root, denied);
+        let unread: Vec<Vec<u8>> = crate::drive_answer::below_root(root, denied);
         let look = FolderLook {
             opened_folder: Vec::new(),
             files: observed,
@@ -239,7 +223,7 @@ impl Controller {
         } = event;
         // The facts mark a file as gone only after a look that was answered everywhere.
         let ended_without_error: bool = crate::drive_answer::only_denials(&unanswered, &denied);
-        let unread: Vec<Vec<u8>> = below_root(&root, &denied);
+        let unread: Vec<Vec<u8>> = crate::drive_answer::below_root(&root, &denied);
         let matched: bool = match self.music_folder_start.look.as_ref() {
             Some(look) => look.id == id,
             None => false,

@@ -235,13 +235,6 @@ impl Controller {
         });
     }
 
-    /// Hold a new wait,
-    /// which ends any wait before it.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// waitForAFolder(name: string, then: OnceThere, look: () => Looked): void
-    /// ```
     /// Waits for a folder that was opened and turned out to be denied:
     /// says so at once and opens it when it may be read.
     ///
@@ -262,6 +255,13 @@ impl Controller {
         self.wait_for_a_folder(name, OnceThere::Open { play }, move || return look_at_saved_folder(&root, false));
     }
 
+    /// Hold a new wait,
+    /// which ends any wait before it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// waitForAFolder(name: string, then: OnceThere, look: () => Looked): void
+    /// ```
     fn wait_for_a_folder(
         &mut self,
         name: String,

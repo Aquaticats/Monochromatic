@@ -67,8 +67,8 @@ use crate::playback::is_audio_file;
 /// What:
 ///     `what_a_failure_says` is this crate's own function and `Failure` its answer (`src/drive_answer.rs`).
 /// Why:
-///     A refusal empties a folder;
-/// silence keeps what the list holds below it.
+///     A folder that is gone empties;
+/// silence and a denial keep what the list holds below it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

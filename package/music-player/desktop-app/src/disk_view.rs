@@ -575,7 +575,7 @@ impl Disk for RealDisk {
     ) -> Entries {
         // What:     `match std::fs::read_dir(folder) { Ok(listing) => listing, Err(error) => { ...; return read; } }`
         //           takes the listing out of a successful read; a failed one ends the method early.
-        // Why:      A folder that refused is empty; a folder that gave no answer is remembered as such.
+        // Why:      A folder that is gone is empty; a silent or a denied one is remembered.
         //
         // In TS you'd write (pseudocode):
         // ```ts

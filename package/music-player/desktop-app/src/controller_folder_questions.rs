@@ -222,9 +222,11 @@ impl Controller {
                 let held: Option<usize> = self.folder_questions.held_selection.take();
                 if let Some(then) = question.open {
                     // The opened folder itself denied: it is waited for, and opened again when it may be read.
-                    let denied_root: Option<PathBuf> =
-                        self.source_root.clone().filter(|root| return denied.contains(root));
-                    let play: bool = then.as_ref().is_some_and(|(_, play)| return *play);
+                    let denied_root: Option<PathBuf> = match self.source_root.as_ref() {
+                        Some(root) if denied.contains(root) => Some(root.clone()),
+                        _ => None,
+                    };
+                    let play: bool = matches!(then, Some((_, true)));
                     let look = if was_folder { Some((observed, ended_without_error, denied)) } else { None };
                     self.install_plain_open(tracks, look, then);
                     if let Some(root) = denied_root {

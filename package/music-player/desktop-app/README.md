@@ -304,6 +304,37 @@ the kernel does this and the player cannot change it.
 A second start beside such a rest of a process takes a writer number of its own
 (`a_second_running_copy_takes_its_own_number`).
 
+### A folder the system denies
+
+Denied is neither gone nor silent:
+the system says the player may not read
+(missing rights,
+or macOS privacy protection).
+`what_a_failure_says` in `src/drive_answer.rs` is the one place that tells the three apart.
+
+- A denied folder or file inside the opened one keeps the tracks listed before,
+  and the levels known of the files in it,
+  so nothing is measured again once it may be read.
+  Tracks the player never saw cannot be listed,
+  and after a restart the list of a denied folder holds only the saved track.
+  Everything else the look found deleted still counts as gone,
+  so a `lost+found` folder at the root of a drive holds nothing else back.
+- Choosing a track that may not be read is answered in the window:
+  "Your system does not let the player read a.flac."
+  No notification is posted about it.
+- When the opened folder itself is denied,
+  the window says "Your system does not let the player read “Music”.
+  It opens by itself once the player may read it.",
+  with the button "Open a folder".
+  The player asks every three seconds whether it may list the folder;
+  a refusal comes from the permission check,
+  before anything in the folder is read.
+  On macOS,
+  nothing tells the player of a change in privacy settings,
+  so this is how it notices.
+
+These words are proposed and not decided.
+
 ## Alpine Linux
 
 The player builds and runs on Alpine Linux (musl libc),

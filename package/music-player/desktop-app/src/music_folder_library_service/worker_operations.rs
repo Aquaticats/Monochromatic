@@ -155,15 +155,14 @@ impl Worker {
             ended_without_error: look.ended_without_error,
         };
         // The empty name is the opened folder itself, which in the cache's names is its prefix.
-        let unread_in_cache: Vec<Vec<u8>> = unread
-            .iter()
-            .map(|path| {
-                if path.is_empty() {
-                    return self.opened_prefix.clone();
-                }
-                return self.to_cache_path(path.clone());
-            })
-            .collect();
+        let mut unread_in_cache: Vec<Vec<u8>> = Vec::with_capacity(unread.len());
+        for path in unread {
+            if path.is_empty() {
+                unread_in_cache.push(self.opened_prefix.clone());
+            } else {
+                unread_in_cache.push(self.to_cache_path(path.clone()));
+            }
+        }
         let report: LookReport = self.library.apply_look_leaving(&cache_look, &unread_in_cache, day);
         self.note_report(&report);
         // A file seen for the first time has nothing the controller could hold yet,

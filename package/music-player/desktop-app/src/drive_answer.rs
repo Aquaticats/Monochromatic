@@ -6,6 +6,8 @@
 //! a cloud mount that lost its connection or a phone that stopped talking has answered
 //! nothing,
 //! so what the list holds stays.
+//! A folder or a file the system does not let the player read is told apart from both,
+//! and keeps what the list holds too.
 //! Every walk of the app and every look at a changed path decides it here.
 
 /// Imports the set type of the standard library.
@@ -260,8 +262,13 @@ pub(crate) fn only_denials(
 ) -> bool {
     // `.iter().map(PathBuf::as_path).collect()` gathers borrowed views of the denied paths into a set.
     let refused: HashSet<&Path> = denied.iter().map(PathBuf::as_path).collect();
-    // `.all(...)` is TypeScript's `every`; `|path|` starts an arrow function.
-    return unanswered.iter().all(|path| return refused.contains(path.as_path()));
+    for path in unanswered {
+        // One path that is silent and not denied is enough to say no.
+        if !refused.contains(path.as_path()) {
+            return false;
+        }
+    }
+    return true;
 }
 
 /// What:
@@ -328,6 +335,28 @@ impl SilentPlaces<'_> {
         }
         return false;
     }
+}
+
+/// The denied paths as the facts of a library name them:
+/// relative to the opened folder,
+/// which is the empty name itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const belowRoot = (root: string, paths: string[]) => paths.flatMap((p) => pathBelowRoot(root, p) ?? []);
+/// ```
+pub(crate) fn below_root(
+    root: &Path,
+    paths: &[PathBuf],
+) -> Vec<Vec<u8>> {
+    let mut below: Vec<Vec<u8>> = Vec::with_capacity(paths.len());
+    for path in paths {
+        // `if let Some(...)` runs only when the path does lie below the root.
+        if let Some(relative) = crate::music_folder_library_service::path_below_root(root, path) {
+            below.push(relative);
+        }
+    }
+    return below;
 }
 
 /// Puts back into a walk's result every listed track that the walk could not ask about,
