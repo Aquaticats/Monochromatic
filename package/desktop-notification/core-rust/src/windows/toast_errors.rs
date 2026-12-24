@@ -1,18 +1,19 @@
 //! What a failed call of Windows means to the caller.
 
 /// What:
-///     `Error` is the error of the `windows` crate:
-///     Windows' own number (an `HRESULT`) and its sentence.
-///     `::windows` with the leading `::` names the outside library,
+///     `Error` is the `windows` crate's error:
+///     Windows' own number and sentence.
+///     The leading `::` names the outside library,
 ///     not this crate's folder of the same name.
 /// Why:
-///     It is what every call into Windows fails with.
+///     Every call into Windows fails with it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // A thrown error with a numeric `code`.
 /// ```
 use ::windows::core::Error;
+
 /// What:
 ///     `HRESULT` is Windows' error number,
 ///     a signed 32 bit number in a wrapper type.
@@ -25,7 +26,15 @@ use ::windows::core::Error;
 /// ```
 use ::windows::core::HRESULT;
 
-/// Imports the reason a caller can act on.
+/// What:
+///     `NotificationError` is this crate's closed set of reasons a notification could not be had.
+/// Why:
+///     A Windows error is turned into one of these.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { NotificationError } from '../what_every_system_shares/notification_error';
+/// ```
 use crate::what_every_system_shares::notification_error::NotificationError;
 
 /// What:
@@ -53,16 +62,43 @@ pub const TOO_LARGE: HRESULT = HRESULT(0x803E_0115_u32.cast_signed());
 /// "Access is denied".
 const ACCESS_DENIED: HRESULT = HRESULT(0x8007_0005_u32.cast_signed());
 
-/// Sort `error` into the reason a caller can act on.
-/// `Error` is taken by value:
-/// it is used up into the reason.
+/// What:
+///     Sort `error` into the reason a caller can act on.
+///     `Error` is taken by value:
+///     it is used up into the reason.
+///     `fn name(input: Type) -> Type` declares a function;
+///     the type after `->` is what it hands back.
+/// Why:
+///     A caller can act on a reason,
+///     not on a number.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function name(input: Type): Type
+/// ```
 pub fn explain(error: Error) -> NotificationError {
-    // `.to_string()` is Windows' sentence with its number, for the log.
+    // What:
+    //     `.to_string()` copies a borrowed text (`&str`) into an owned one (`String`), which may be kept.
+    // Why:
+    //     Windows' own sentence goes into the log.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const owned = `${text}`;
+    // ```
     let words = error.to_string();
     // `.code()` is the number alone.
     let code = error.code();
     if code == NOT_REGISTERED {
-        // `return` ends the function with this case.
+        // What:
+        //     `return` hands a value back to the caller and ends the function.
+        // Why:
+        //     The first fitting reason ends the function.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return value;
+        // ```
         return NotificationError::NoService(words);
     }
     if code == ACCESS_DENIED {

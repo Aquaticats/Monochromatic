@@ -6,63 +6,251 @@
 //! Windows only.
 //! It is posted without a banner and without a sound.
 
-/// Imports the number that tells one indicator from the one before it.
-use std::sync::atomic::{
-    AtomicU32,
-    Ordering,
-};
-/// Imports the shared pointer through which each toast holds the forwarding function.
-use std::sync::Arc;
-
-/// Imports the reason a notification could not be had.
-use crate::what_every_system_shares::notification_error::NotificationError;
 /// What:
-///     `AppIdentity`,
-///     `Notice` and its plain words,
-///     the same on every system.
+///     `AtomicU32` is a 32 bit number several threads may change safely.
 /// Why:
-///     A failed job's message is an ordinary notice.
+///     Each indicator gets a number of its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { AppIdentity, Notice } from '../what_every_system_shares/notice';
+/// let count = 0;
 /// ```
-use crate::what_every_system_shares::notice::{
-    AfterPress,
-    AppIdentity,
-    Lifetime,
-    Notice,
-    Sound,
-    Urgency,
-};
-/// Imports the app's words,
-/// what is shown,
-/// how it ends and what the person did.
-use crate::what_every_system_shares::progress_view::{
-    ProgressAction,
-    ProgressEnd,
-    ProgressLook,
-    ProgressView,
-};
-/// Imports the check that Windows lets the app show toasts.
-use crate::windows::poster::{
-    Poster,
-    may_show,
-};
-/// Imports the record of one toast.
-use crate::windows::posted_toast::{
-    Heard,
-    PostedToast,
-};
-/// Imports the sorting of a Windows error.
-use crate::windows::toast_errors::explain;
-/// Imports the XML of the progress toast and the reading of a press.
-use crate::windows::toast_xml::{
-    pressed_key,
-    progress_xml,
-};
+use std::sync::atomic::AtomicU32;
 
-/// The key of the Pause button.
+/// What:
+///     `Ordering` says how strictly such a change is ordered against other memory.
+/// Why:
+///     The counter needs no order with other memory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No counterpart.
+/// ```
+use std::sync::atomic::Ordering;
+
+/// What:
+///     `Arc` is a pointer that several owners share,
+///     also across threads;
+///     its sibling `Rc` is for one thread only.
+/// Why:
+///     Each toast holds the forwarding function.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: every object reference is shared.
+/// ```
+use std::sync::Arc;
+
+/// What:
+///     `NotificationError` is this crate's closed set of reasons a notification could not be had.
+/// Why:
+///     The calls of this file fail with it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { NotificationError } from '../what_every_system_shares/notification_error';
+/// ```
+use crate::what_every_system_shares::notification_error::NotificationError;
+
+/// What:
+///     `AfterPress` says whether a press leaves the notification up.
+/// Why:
+///     A failure's message goes after a press.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { AfterPress } from '../what_every_system_shares/notice';
+/// ```
+use crate::what_every_system_shares::notice::AfterPress;
+
+/// What:
+///     `AppIdentity` is who the app is to each system.
+/// Why:
+///     It names the app the failure's message is posted for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { AppIdentity } from '../what_every_system_shares/notice';
+/// ```
+use crate::what_every_system_shares::notice::AppIdentity;
+
+/// What:
+///     `Lifetime` says how long a notification stays.
+/// Why:
+///     The message stays until the person clears it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Lifetime } from '../what_every_system_shares/notice';
+/// ```
+use crate::what_every_system_shares::notice::Lifetime;
+
+/// What:
+///     `Notice` is one notification's words and settings,
+///     the same on every system.
+/// Why:
+///     A failed job says why in one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Notice } from '../what_every_system_shares/notice';
+/// ```
+use crate::what_every_system_shares::notice::Notice;
+
+/// What:
+///     `Sound` says whether a notification may make a sound.
+/// Why:
+///     The message may make a sound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Sound } from '../what_every_system_shares/notice';
+/// ```
+use crate::what_every_system_shares::notice::Sound;
+
+/// What:
+///     `Urgency` says how much a notification asks for attention.
+/// Why:
+///     The message shows a banner.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Urgency } from '../what_every_system_shares/notice';
+/// ```
+use crate::what_every_system_shares::notice::Urgency;
+
+/// What:
+///     `ProgressAction` is what the person asked of a progress indicator.
+/// Why:
+///     `read` answers with it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ProgressAction } from '../what_every_system_shares/progress_view';
+/// ```
+use crate::what_every_system_shares::progress_view::ProgressAction;
+
+/// What:
+///     `ProgressEnd` says how a job ended.
+/// Why:
+///     A failure is told to the person.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ProgressEnd } from '../what_every_system_shares/progress_view';
+/// ```
+use crate::what_every_system_shares::progress_view::ProgressEnd;
+
+/// What:
+///     `ProgressLook` is the app's title and button words for a kind of job.
+/// Why:
+///     Its title and words are on each toast.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ProgressLook } from '../what_every_system_shares/progress_view';
+/// ```
+use crate::what_every_system_shares::progress_view::ProgressLook;
+
+/// What:
+///     `ProgressView` is one moment of a job.
+/// Why:
+///     It is what the bar shows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ProgressView } from '../what_every_system_shares/progress_view';
+/// ```
+use crate::what_every_system_shares::progress_view::ProgressView;
+
+/// What:
+///     `Poster` posts ordinary notifications.
+/// Why:
+///     The message of a failure is posted with it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Poster } from './poster';
+/// ```
+use crate::windows::poster::Poster;
+
+/// What:
+///     `may_show` checks that the app is registered and not switched off.
+/// Why:
+///     Opening asks it first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { mayShow } from './poster';
+/// ```
+use crate::windows::poster::may_show;
+
+/// What:
+///     `Heard` is what Windows reports of a toast.
+/// Why:
+///     A signal carries it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Heard } from './posted_toast';
+/// ```
+use crate::windows::posted_toast::Heard;
+
+/// What:
+///     `PostedToast` is the record of one toast.
+/// Why:
+///     The indicator is one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PostedToast } from './posted_toast';
+/// ```
+use crate::windows::posted_toast::PostedToast;
+
+/// What:
+///     `explain` sorts a Windows error into a reason a caller can act on.
+/// Why:
+///     A refused call gets a reason.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { explain } from './toast_errors';
+/// ```
+use crate::windows::toast_errors::explain;
+
+/// What:
+///     `pressed_key` reads the button's key out of what a press reports.
+/// Why:
+///     Pause and Resume are told apart by it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { pressedKey } from './toast_xml';
+/// ```
+use crate::windows::toast_xml::pressed_key;
+
+/// What:
+///     `progress_xml` writes the XML of a job's progress toast.
+/// Why:
+///     The toast is made of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { progressXml } from './toast_xml';
+/// ```
+use crate::windows::toast_xml::progress_xml;
+
+/// What:
+///     The key of the Pause button.
+///     `const` is a value fixed when the program is built;
+///     its type is written after the colon.
+/// Why:
+///     The key sent out and the key read back are one value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAME = value;
+/// ```
 const PAUSE: &str = "pause";
 
 /// The key of the Resume button.
@@ -76,12 +264,31 @@ const TAG: &str = "job";
 /// The group of the progress toast.
 const GROUP: &str = "progress";
 
-/// Numbers the indicators of this process.
+/// What:
+///     Numbers the indicators of this process.
+///     `static` is one value that lives as long as the program;
+///     `AtomicU32` is a 32 bit unsigned number that several threads may change safely (its siblings `u32` could not be changed through a shared name).
+/// Why:
+///     A signal of an earlier indicator must be told apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let nextNumber = 1;
+/// ```
 static NEXT_SERIAL: AtomicU32 = AtomicU32::new(1);
 
-/// Something heard about an indicator.
-/// The app hands it to `read`,
-/// which says what the person did.
+/// What:
+///     Something heard about an indicator.
+///     The app hands it to `read`,
+///     which says what the person did.
+///     `struct` is a record type with named fields.
+/// Why:
+///     It travels from a thread of Windows to the app.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Name = { field: Type };
+/// ```
 #[derive(Clone, Debug)]
 pub struct ProgressSignal {
     /// Which indicator it was heard of.
@@ -90,8 +297,17 @@ pub struct ProgressSignal {
     heard: Heard,
 }
 
-/// What a thread of Windows' calls with each signal;
-/// `Arc<dyn Fn ...>` is a shared function that threads may call.
+/// What:
+///     What a thread of Windows' calls with each signal;
+///     `Arc<dyn Fn ...>` is a shared function that threads may call.
+///     `type` gives a long type a short name.
+/// Why:
+///     The function is named in several places.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Short = Long;
+/// ```
 type Forward = Arc<dyn Fn(ProgressSignal) -> bool + Send + Sync + 'static>;
 
 /// What:
@@ -125,10 +341,28 @@ fn post_on_its_own(
     // Poster.session(identity).post(notice);
     // ```
     Poster::session(identity.clone()).post(notice, None)?;
+    // What:
+    //     `Ok(...)` builds the success case of `Result`.
+    // Why:
+    //     The indicator is up.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return value;
+    // ```
     return Ok(());
 }
 
-/// The indicator that is up.
+/// What:
+///     The indicator that is up.
+///     `struct` is a record type with named fields.
+/// Why:
+///     What is needed to change or remove the toast that is up.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Name = { field: Type };
+/// ```
 struct Indicator {
     /// The toast's record.
     toast: Arc<PostedToast>,
@@ -140,7 +374,16 @@ struct Indicator {
     paused: bool,
 }
 
-/// The progress of a running job.
+/// What:
+///     The progress of a running job.
+///     `struct` is a record type with named fields.
+/// Why:
+///     The app's thread owns one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Name = { field: Type };
+/// ```
 pub struct ProgressNotification {
     /// The app's words and identity.
     look: ProgressLook,
@@ -150,6 +393,15 @@ pub struct ProgressNotification {
     tell: Tell,
     /// The indicator,
     /// while one is up.
+    // What:
+    //     `Option<T>` is a value of type `T` or nothing; `Some(...)` is the case with a value.
+    // Why:
+    //     There is at most one indicator.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // T | undefined
+    // ```
     up: Option<Indicator>,
 }
 
@@ -157,7 +409,15 @@ pub struct ProgressNotification {
 /// from 0 to 1,
 /// and the line under it.
 fn bar(view: &ProgressView) -> (String, String) {
-    // `f64::from` widens without loss; `{:.2}` writes two decimals, one for each percent.
+    // What:
+    //     `format!` builds a `String` from a pattern whose `{}` places are filled in; the `!` marks a macro, code written out while the program is built.
+    // Why:
+    //     Windows takes the fill as a text from 0 to 1.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // `text ${value}`
+    // ```
     let fill = format!("{:.2}", f64::from(view.percent.min(100)) / 100.0);
     return (fill, view.text.clone());
 }
@@ -168,7 +428,15 @@ fn xml_of(
     look: &ProgressLook,
     paused: bool,
 ) -> String {
-    // `.map` makes the pair only when the job can be paused.
+    // What:
+    //     `.map(f)` changes the value inside a `Result` or `Option` and leaves failure or nothing as it is; `.map_err(f)` changes only the failure.
+    // Why:
+    //     A job that cannot pause gets no button.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // value === undefined ? undefined : f(value)
+    // ```
     let button = look.pause.as_ref().map(|words| {
         if paused {
             return (RESUME, words.resume.as_str());
@@ -178,7 +446,20 @@ fn xml_of(
     return progress_xml(&look.title, button);
 }
 
-/// Methods of `ProgressNotification`.
+/// What:
+///     Methods of `ProgressNotification`.
+///     `impl Name { ... }` holds the methods of the type `Name`;
+///     `&self` is `this`,
+///     lent for reading,
+///     and `&mut self` is `this`,
+///     lent for changing.
+/// Why:
+///     What the app does with an indicator.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class Name { method() {} }
+/// ```
 impl ProgressNotification {
     /// Build it with nothing shown.
     /// `forward` is called from a thread of Windows' with each signal;
@@ -190,9 +471,26 @@ impl ProgressNotification {
     ) -> ProgressNotification {
         return ProgressNotification {
             look,
-            // `Arc::new` shares the function between the toasts.
+            // What:
+            //     `Arc` ("atomically reference counted") is a pointer several owners share, also across threads (its sibling `Rc` is for one thread only); `Arc::new` moves a value behind one.
+            // Why:
+            //     Each toast gets a pointer to it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // // Built in: every object reference is shared.
+            // ```
             forward: Arc::new(forward),
             tell: post_on_its_own,
+            // What:
+            //     `None` is the empty case of `Option`.
+            // Why:
+            //     Nothing is up yet.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // undefined
+            // ```
             up: None,
         };
     }
@@ -208,8 +506,26 @@ impl ProgressNotification {
         view: &ProgressView,
     ) -> Result<(), NotificationError> {
         let id = self.look.identity.windows_app_user_model_id.as_str();
+        // What:
+        //     `?` after a `Result`: on success it takes the value out, on failure it leaves this function at once with that error.
+        // Why:
+        //     Nothing is shown when the app may not.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const value = call(); // a throw leaves the function
+        // ```
         may_show(id)?;
         let serial = NEXT_SERIAL.fetch_add(1, Ordering::Relaxed);
+        // What:
+        //     `Arc::clone(&x)` makes one more pointer to the same value; nothing inside is copied.
+        // Why:
+        //     The handler outlives this call.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const same = x;
+        // ```
         let forward = Arc::clone(&self.forward);
         let toast = PostedToast::new(
             id,
@@ -220,6 +536,15 @@ impl ProgressNotification {
             xml_of(&self.look, view.paused),
             // `Some`: this toast has a bar.
             Some(bar(view)),
+            // What:
+            //     `|input| ...` is a function written in place; `move` before it makes it take the variables it uses with it instead of borrowing them.
+            // Why:
+            //     It runs on a thread of Windows.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // (input) => ...
+            // ```
             move |heard| {
                 // `let _` drops the answer whether anybody took the signal.
                 let _ = forward(ProgressSignal {
@@ -228,9 +553,27 @@ impl ProgressNotification {
                 });
             },
         );
+        // What:
+        //     `if let Some(x) = value` runs its block only when there is a value, and names it `x`.
+        // Why:
+        //     An indicator already up is told never to come back.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (value !== undefined) { const x = value; }
+        // ```
         if let Some(before) = self.up.take() {
             before.toast.retire();
         }
+        // What:
+        //     `.map(f)` changes the value inside a `Result` or `Option` and leaves failure or nothing as it is; `.map_err(f)` changes only the failure.
+        // Why:
+        //     Windows' error becomes the caller's reason.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // value === undefined ? undefined : f(value)
+        // ```
         toast.show(true).map_err(explain)?;
         // Asked again: before the app's first toast Windows had no setting to report.
         may_show(id)?;
@@ -253,7 +596,15 @@ impl ProgressNotification {
         &mut self,
         view: &ProgressView,
     ) -> Result<(), NotificationError> {
-        // `.as_mut()` borrows the indicator so it can be changed.
+        // What:
+        //     `let Some(x) = value else { return }` names the value, or leaves when there is none.
+        // Why:
+        //     A closed indicator takes no update.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const x = value; if (x === undefined) return;
+        // ```
         let Some(open) = self.up.as_mut() else {
             tracing::debug!("progress update dropped: no indicator is open");
             return Ok(());
@@ -346,8 +697,18 @@ impl ProgressNotification {
         }
     }
 
-    /// What the person did,
-    /// if the signal is about the indicator that is up.
+    /// What:
+    ///     What the person did,
+    ///     if the signal is about the indicator that is up.
+    ///     `Option<T>` is a value of type `T` or nothing;
+    ///     `Some(...)` is the case with a value.
+    /// Why:
+    ///     A signal may mean nothing to the app.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// T | undefined
+    /// ```
     pub fn read(
         &mut self,
         signal: &ProgressSignal,
@@ -357,7 +718,15 @@ impl ProgressNotification {
             tracing::debug!("signal ignored: an indicator that is gone");
             return None;
         }
-        // `&signal.heard` looks at the case without moving it.
+        // What:
+        //     `match` picks one branch by the case or the value; every possibility must have one, and `_` stands for all the others.
+        // Why:
+        //     Each thing heard becomes what the app asked for.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // switch (value) { ... }
+        // ```
         return match &signal.heard {
             Heard::Dismissed => {
                 self.forget();
@@ -373,7 +742,17 @@ impl ProgressNotification {
     }
 }
 
-/// Tests of what is heard.
+/// What:
+///     Tests of what is heard.
+///     `#[cfg(test)]` compiles the next item only for tests;
+///     `#[path]` names the file the module is read from.
+/// Why:
+///     The tests see private names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // progress.test.ts beside progress.ts
+/// ```
 #[cfg(test)]
 #[path = "progress_tests.rs"]
 mod tests;

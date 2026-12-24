@@ -17,7 +17,18 @@
 //! `poster`,
 //! `progress`.
 
-/// The XML of a toast and what its presses say.
+/// What:
+///     The XML of a toast and what its presses say.
+///     `mod name;` takes in the file `name.rs` as a part of this folder;
+///     it is private unless `pub`.
+/// Why:
+///     The XML is built apart from the calls into Windows,
+///     so it can be tested alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import './name';
+/// ```
 mod toast_xml;
 /// What a failed call of Windows means to the caller.
 mod toast_errors;
@@ -35,13 +46,34 @@ mod poster;
 /// The progress of a running job.
 mod progress;
 
-/// Offers the registration,
-/// which Windows alone needs.
+/// What:
+///     Offers the registration,
+///     which Windows alone needs.
+///     `pub use` passes a name on,
+///     so callers reach it from here and not from the file that declares it.
+/// Why:
+///     Windows alone needs a registration,
+///     so it is offered under `windows::`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { name } from './file';
+/// ```
 pub use registration::{
     register,
     unregister,
 };
-/// Offers what every system has.
+/// What:
+///     Offers what every system has.
+///     `pub use` passes a name on,
+///     so callers reach it from here and not from the file that declares it.
+/// Why:
+///     `lib.rs` passes on the names every system has.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { name } from './file';
+/// ```
 pub use poster::{
     Poster,
     Shown,
@@ -52,7 +84,17 @@ pub use progress::{
     ProgressSignal,
 };
 
-/// Tests that show real toasts in a signed-in session.
+/// What:
+///     Tests that show real toasts in a signed-in session.
+///     `#[cfg(test)]` compiles the next item only for tests;
+///     `#[path]` names the file the module is read from.
+/// Why:
+///     These tests show real toasts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // progress.test.ts beside progress.ts
+/// ```
 #[cfg(test)]
 #[path = "real_toast_tests.rs"]
 mod real_toast_tests;

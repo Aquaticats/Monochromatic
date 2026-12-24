@@ -4,24 +4,39 @@
 //! so no name can end a text early or add an element.
 
 /// What:
-///     `Write` is the standard library's trait (an interface) that lets `write!` add formatted text to a `String`.
-///     `as _` brings its methods into scope without a name.
+///     `Write` is the standard library's trait (an interface) that lets `write!` add text to a `String`;
+///     `as _` brings its methods in without a name.
 /// Why:
 ///     The XML is put together piece by piece.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: `xml += \`...\``.
+/// // Built in: `text += ...`.
 /// ```
 use std::fmt::Write as _;
 
-/// Imports one notification's words and settings,
-/// which become the toast's texts,
-/// buttons and audio element.
-use crate::what_every_system_shares::notice::{
-    Notice,
-    Sound,
-};
+/// What:
+///     `Notice` is one notification's words and settings,
+///     the same on every system.
+/// Why:
+///     Its texts and buttons become the toast.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Notice } from '../what_every_system_shares/notice';
+/// ```
+use crate::what_every_system_shares::notice::Notice;
+
+/// What:
+///     `Sound` says whether a notification may make a sound.
+/// Why:
+///     A silent notice gets a silent audio element.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Sound } from '../what_every_system_shares/notice';
+/// ```
+use crate::what_every_system_shares::notice::Sound;
 
 /// What:
 ///     `&str` is a borrowed view of text built into the program (its sibling `String` is an owned text).
@@ -43,8 +58,20 @@ const BODY_ARGUMENTS: &str = "body";
 /// What ends a text that was shortened.
 const CUT_MARK: char = '…';
 
-/// The binding name of a progress bar's fill,
-/// a number from 0 to 1.
+/// What:
+///     The binding name of a progress bar's fill,
+///     a number from 0 to 1.
+///     `pub` lets other files of the crate,
+///     or other programs using it,
+///     call this;
+///     without it the item is private to its file.
+/// Why:
+///     Another file of this folder gives the bar its values under this name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export
+/// ```
 pub const PROGRESS_VALUE: &str = "progressValue";
 
 /// The binding name of the line under a progress bar.
@@ -69,11 +96,35 @@ pub const PROGRESS_STATUS: &str = "progressStatus";
 /// const encode = (text: string): string => [...text].map(encodeCharacter).join('');
 /// ```
 pub fn encode(text: &str) -> String {
-    // `String::with_capacity` reserves room up front; `.len()` is the byte length.
+    // What:
+    //     `&str` is a borrowed view of a text; its sibling `String` owns its text.
+    // Why:
+    //     The input is only read and the result is new.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // string
+    // ```
     let mut made = String::with_capacity(text.len());
-    // `.chars()` walks whole characters, so an emoji is never cut in two.
+    // What:
+    //     `for x in list` runs the block once for each item.
+    // Why:
+    //     Each character is encoded on its own, so an emoji is never cut in two.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const x of list) {}
+    // ```
     for character in text.chars() {
-        // `match` picks by the character; `'&'` is one character, not a string.
+        // What:
+        //     `match` picks one branch by the case or the value; every possibility must have one, and `_` stands for all the others.
+        // Why:
+        //     The characters XML gives a meaning are written as entities.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // switch (value) { ... }
+        // ```
         match character {
             '&' => made.push_str("&amp;"),
             '<' => made.push_str("&lt;"),
@@ -89,7 +140,15 @@ pub fn encode(text: &str) -> String {
             other => made.push(other),
         }
     }
-    // `return` hands back the owned text.
+    // What:
+    //     `return` hands a value back to the caller and ends the function.
+    // Why:
+    //     The encoded text goes back.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return value;
+    // ```
     return made;
 }
 
@@ -112,7 +171,15 @@ fn shortened(
 ) -> String {
     // `.nth(limit)` is the first character past the limit, when there is one.
     if text.chars().nth(limit).is_none() {
-        // `.to_string()` makes an owned copy.
+        // What:
+        //     `.to_string()` copies a borrowed text (`&str`) into an owned one (`String`), which may be kept.
+        // Why:
+        //     The caller owns the result whether or not it was cut.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const owned = `${text}`;
+        // ```
         return text.to_string();
     }
     // `.take(n)` keeps the first n; `.collect()` joins them into a `String`.
@@ -128,18 +195,45 @@ pub fn longest_text(notice: &Notice) -> usize {
     return notice.title.chars().count().max(notice.body.chars().count());
 }
 
-/// Add the buttons,
-/// each as an `action` that reports its key.
-/// `&mut String` lends the XML to be added to.
+/// What:
+///     Add the buttons,
+///     each as an `action` that reports its key.
+///     `&mut String` lends the XML to be added to.
+///     `<'a>` names how long a borrowed value stays valid,
+///     so the compiler can check that the result does not outlive it.
+/// Why:
+///     The keys and labels are borrowed only while the buttons are written.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: garbage collection keeps it alive.
+/// ```
 fn add_buttons<'a>(
     xml: &mut String,
     // `impl Iterator` is "anything that hands out pairs one by one".
     buttons: impl Iterator<Item = (&'a str, &'a str)>,
 ) {
+    // What:
+    //     `Vec<T>` is a growable list; `Vec::new()` and `vec![..]` build one. Its sibling `&[T]` only borrows a list.
+    // Why:
+    //     The actions are gathered first, so a toast without buttons gets no element.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // T[]
+    // ```
     let mut actions = String::new();
     // `(key, label)` takes the pair apart.
     for (key, label) in buttons {
-        // `write!` into a `String` cannot fail; `let _` drops the result that says so.
+        // What:
+        //     `write!` adds formatted text to the end of a `String`; `let _ =` drops its answer, which cannot be a failure here.
+        // Why:
+        //     Each button becomes one element.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // text += `...`;
+        // ```
         let _ = write!(
             actions,
             "<action content=\"{}\" arguments=\"{BUTTON_PREFIX}{}\" activationType=\"background\"/>",
@@ -168,12 +262,47 @@ fn add_buttons<'a>(
 pub fn notice_xml(
     notice: &Notice,
     with_buttons: bool,
+    // What:
+    //     `Option<T>` is a value of type `T` or nothing; `Some(...)` is the case with a value.
+    // Why:
+    //     No limit on the first try, a number after Windows refused the toast.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // T | undefined
+    // ```
     text_limit: Option<usize>,
 ) -> String {
-    // `.unwrap_or` takes the number, or the largest one there is when there is none.
+    // What:
+    //     `.unwrap_or(x)` takes the value out of an `Option`, or `x` when there is none.
+    // Why:
+    //     No limit means the largest length there is.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // value ?? x
+    // ```
     let limit = text_limit.unwrap_or(usize::MAX);
+    // What:
+    //     `format!` builds a `String` from a pattern whose `{}` places are filled in; the `!` marks a macro, code written out while the program is built.
+    // Why:
+    //     The toast starts with its title.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // `text ${value}`
+    // ```
     let mut xml = format!(
         "<toast launch=\"{BODY_ARGUMENTS}\"><visual><binding template=\"ToastGeneric\"><text>{}</text>",
+        // What:
+        //     `&value` lends the value to the call without giving it away; `&mut value` lends it so it can be changed.
+        // Why:
+        //     The notice stays with the caller.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // // Built in: TS passes objects by reference.
+        // ```
         encode(&shortened(&notice.title, limit)),
     );
     if !notice.body.is_empty() {
@@ -186,7 +315,25 @@ pub fn notice_xml(
     if with_buttons {
         // `.iter().map(...)` turns each button into its pair while it is read.
         add_buttons(
+            // What:
+            //     `&value` lends the value to the call without giving it away; `&mut value` lends it so it can be changed.
+            // Why:
+            //     The XML is added to in place.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // // Built in: TS passes objects by reference.
+            // ```
             &mut xml,
+            // What:
+            //     `|input| ...` is a function written in place; `move` before it makes it take the variables it uses with it instead of borrowing them.
+            // Why:
+            //     Each button becomes the pair that is written.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // (input) => ...
+            // ```
             notice.buttons.iter().map(|button| return (button.key.as_str(), button.label.as_str())),
         );
     }
@@ -232,7 +379,17 @@ pub fn pressed_key(arguments: &str) -> Option<&str> {
     return arguments.strip_prefix(BUTTON_PREFIX);
 }
 
-/// Tests of the encoding and of the XML.
+/// What:
+///     Tests of the encoding and of the XML.
+///     `#[cfg(test)]` compiles the next item only for tests;
+///     `#[path]` names the file the module is read from.
+/// Why:
+///     The tests see private names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // progress.test.ts beside progress.ts
+/// ```
 #[cfg(test)]
 #[path = "toast_xml_tests.rs"]
 mod tests;
