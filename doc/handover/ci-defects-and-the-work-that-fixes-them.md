@@ -158,13 +158,6 @@ so each gap is confirmed before a test is written.
   five writes to `GITHUB_PATH`,
   two expressions inside a script.
   In work.
-- **`claude.yml` starts on comments anyone can write** (zizmor,
-  High),
-  and GitHub lists no passed run of it.
-  Needs the owner:
-  keep or remove.
-- **`cache-prune.yml` and `codeql.yml` gave write access to the whole workflow.**
-  Changed on the branch.
 - **No workflow runs zizmor**,
   though it is in the lock file.
   In work.
