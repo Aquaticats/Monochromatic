@@ -4,19 +4,19 @@
 //! and the pages' measures.
 //!
 //! What:
-//! `impl ScreenState` methods that set the queue names (building the page index once),
+//! `impl ScreenState` methods that set the queue names and take their page index,
 //! find the selected page,
 //! and watch which library paths belong to it.
 //! Why:
 //! every projection used to regroup the whole queue by name to find one page,
 //! and every sweep chunk used to redo the projection;
-//! with the index built when the queue arrives,
+//! with the index made along with the list,
 //! a projection reads the selected page only,
 //! and a measure report is checked against that page's paths instead of repainting.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! state.setNames(names);                    // builds the page index once
+//! state.setNames(names);                    // takes the names' page index
 //! const page = state.currentPages().page(state.selectedPagePosition());
 //! ```
 

@@ -2,7 +2,7 @@
 //!
 //! What:
 //! `page_listing_chunks_for_folder` turns one completed folder's scan entries into per-page listing rows;
-//! `page_groups` turns a queue's display names into page orderings of queue indices.
+//! `page_groups` turns a list's page index into page orderings of queue indices.
 //! Why:
 //! the cache stores a page's size+time records together,
 //! so it needs the page's full listing before it can derive cluster keys and look up one view;

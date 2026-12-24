@@ -14,8 +14,9 @@
 //! the window asked for the pages on every projection,
 //! and `paginate` clones every name into a map each time;
 //! at one million tracks that was about half a second per call.
-//! The index is built when the library arrives (and
-//! extended when more names arrive) and every later projection reads the selected page only.
+//! The index is built with the list,
+//! on the thread that prepares it (and can be extended when more names arrive),
+//! and every later projection reads the selected page only.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -162,7 +163,8 @@ impl PageIndex {
     /// What:
     /// `build` indexes a whole library.
     /// Why:
-    /// the window builds it when a queue arrives.
+    /// the thread that prepares a list builds it once,
+    /// and the window and the sweep share it.
     #[must_use]
     pub fn build(names: &[String]) -> PageIndex {
         let mut index: PageIndex = PageIndex::default();

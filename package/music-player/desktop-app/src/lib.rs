@@ -107,8 +107,8 @@ pub mod queue;
 /// ```
 pub(crate) mod refusing_folders;
 
-/// The queue's display names,
-/// made by whoever reads them (`src/queue_names.rs`).
+/// The queue's display names and their pages,
+/// made with the list or by whoever reads them first (`src/queue_names.rs`).
 pub mod queue_names;
 
 /// What:

@@ -87,6 +87,13 @@ impl QueueNames {
         };
     }
 
+    /// Whether the names are there already,
+    /// so that reading them costs the reader nothing.
+    #[cfg(test)]
+    pub(crate) fn is_made(&self) -> bool {
+        return self.made.get().is_some();
+    }
+
     /// Names and their pages made with the list.
     pub(crate) fn prepared(names: Arc<Vec<String>>, pages: Arc<PageIndex>) -> QueueNames {
         return QueueNames {
