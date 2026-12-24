@@ -1499,6 +1499,7 @@ fn the_helpers_route_facts(
         cancel_command: the_machines_facts().route.cancel_command,
         backup: the_machines_facts().route.backup,
         sanoid: the_machines_facts().route.sanoid,
+        settling: the_machines_facts().route.settling,
     };
 }
 

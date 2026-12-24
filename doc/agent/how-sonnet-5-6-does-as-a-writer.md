@@ -1749,6 +1749,26 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### Android: Undo waits for a screen reader, 2026-12-24
+
+- **Asked:**
+  the message stays while TalkBack is on it,
+  and nothing empty is read at the first start.
+- **Time:**
+  53 minutes,
+  ended by itself.
+- **Done:**
+  all of it,
+  with times from the emulator before and after,
+  and a third empty stop that the audit had missed.
+- **Report against diff:**
+  every claim that was checked held;
+  it corrected a count of the audit that the session had carried onto the owner's page.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### A million tracks: a rescan never holds up a click, 2026-12-24
 
 - **Asked:**
@@ -1953,6 +1973,8 @@ What a review at a gate finds later is added to the run it belongs to.
   and it named two places where its refusal is wider than needed.
 - **Found by the session:**
   nothing.
+- **Found by the release review:**
+  two sentences that claim more than is true.
 - **Rounds:**
   two;
   the first had answered the question and the second built it.
@@ -2005,6 +2027,10 @@ What a review at a gate finds later is added to the run it belongs to.
   One of them could lose work,
   a late finish that deletes what was written after a kill,
   and became the second round.
+- **Found by the release review:**
+  a removal whose service dies while Git still deletes is told as done although the worktree is registered,
+  which the session had read and missed,
+  and four smaller faults worth mending.
 - **What to watch:**
   it ran a linter's repair over two shared documents and committed them,
   noticed it and put them back;

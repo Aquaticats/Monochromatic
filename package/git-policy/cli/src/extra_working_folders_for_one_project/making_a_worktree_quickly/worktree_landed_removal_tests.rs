@@ -4944,3 +4944,289 @@ fn a_service_that_cannot_read_its_user_namespace_leaves_the_landed_worktree_queu
     );
     remove(landed.root.as_path());
 }
+
+/// What:
+///  A repository where `integration` was made from `main`,
+///  `feature` was made from `integration` in a linked worktree that this program made,
+///  `topic` was made from `feature`,
+///  and `integration` and `topic` both hold `feature`'s commit.
+/// Why:
+///  `integration` is where `feature`'s work landed,
+///  and `topic` only took its base's state (issue 7271).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const landed = aFeatureWithABaseAndABranchMadeFromIt(name);
+/// ```
+fn a_feature_between_a_base_and_a_branch_made_from_it(name: &str) -> Landed {
+    crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this();
+    let root: PathBuf = fixture(name);
+    let main: PathBuf = repository(root.as_path(), "main");
+    let worktree: PathBuf = root.join("worktree");
+    git(main.as_path(), &["branch", "integration", "main"]);
+    git(
+        main.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "feature",
+            worktree.to_str().expect("a UTF-8 fixture path"),
+            "integration",
+        ],
+    );
+    git(
+        worktree.as_path(),
+        &[
+            "commit",
+            "--quiet",
+            "--allow-empty",
+            "--message=the feature work",
+        ],
+    );
+    git(main.as_path(), &["branch", "topic", "feature"]);
+    // Moving the reference is what a merge leaves behind: both branches hold the feature's commit.
+    git(
+        main.as_path(),
+        &["branch", "--force", "integration", "feature"],
+    );
+    let common: PathBuf = main.join(".git");
+    record(common.as_path(), worktree.as_path())
+        .expect("the record of a worktree this program made");
+    return Landed {
+        root,
+        main,
+        common,
+        worktree,
+    };
+}
+
+/// What:
+///  The kept-worktree record an earlier sweep wrote for `feature`'s worktree,
+///  naming `destination`.
+/// Why:
+///  A later sweep and a queued removal both act on such a record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// keptFeature(landed, 'integration')
+/// ```
+fn kept_feature(
+    landed: &Landed,
+    destination: &str,
+) -> crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_tips_merged_into_a_destination::RememberedKept{
+    let registration: PathBuf = admin_of(landed.worktree.as_path());
+    let identity: String = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_records_beside_the_registration::identity_standing_there(
+        landed.worktree.as_path(),
+        registration.as_path(),
+    )
+    .expect("the identity of the worktree");
+    return crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_tips_merged_into_a_destination::RememberedKept {
+        worktree: landed.worktree.clone(),
+        registration,
+        identity,
+        branch: String::from("refs/heads/feature"),
+        destination: String::from(destination),
+        tip: head_of(landed.worktree.as_path()).trim().to_string(),
+        source_root: Some(landed.main.clone()),
+    };
+}
+
+/// A later sweep of a merge into `main` that brought in a branch with no worktree,
+/// which is what makes it try the kept worktrees again.
+fn a_later_sweep_on_main(landed: &Landed) -> LandedSweep {
+    git(landed.main.as_path(), &["branch", "other", "main"]);
+    let other_tip: String = head_of(landed.main.as_path());
+    let table: PathBuf = an_empty_process_table(landed.root.as_path());
+    return sweep_with_recorded_candidates(
+        landed,
+        &[("refs/heads/other", other_tip.trim())],
+        table.as_path(),
+    );
+}
+
+/// A removal tried again by a later sweep names the branch the work landed on,
+/// which is not the branch that later merge ran in.
+#[test]
+fn a_kept_worktree_tried_again_names_the_branch_its_work_landed_on() {
+    let landed: Landed =
+        a_feature_between_a_base_and_a_branch_made_from_it("landed-retry-names-the-destination");
+    crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::remember_kept(
+        landed.common.as_path(),
+        &kept_feature(&landed, "integration"),
+    )
+    .expect("the record of the kept worktree");
+    let later: LandedSweep = a_later_sweep_on_main(&landed);
+    assert_eq!(
+        later.handed_over.len() + later.removed.len(),
+        1,
+        "the retry removes it: {later:?}"
+    );
+    let said: String = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_notice::landed_sweep_lines(&later).join("\n");
+    assert!(said.contains("is now on integration"), "{said}");
+    assert!(!said.contains("is now on main"), "{said}");
+    remove(landed.root.as_path());
+}
+
+/// A record an earlier release wrote for a base that a branch made from it was brought up to date with
+/// removes nothing and is dropped.
+#[test]
+fn a_kept_record_of_a_base_brought_into_a_branch_made_from_it_is_dropped() {
+    let landed: Landed =
+        a_feature_between_a_base_and_a_branch_made_from_it("landed-retry-base-record");
+    crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::remember_kept(
+        landed.common.as_path(),
+        &kept_feature(&landed, "topic"),
+    )
+    .expect("the record of the kept worktree");
+    let later: LandedSweep = a_later_sweep_on_main(&landed);
+    assert!(
+        later.handed_over.is_empty() && later.removed.is_empty() && landed.worktree.is_dir(),
+        "the base stays: {later:?}"
+    );
+    assert!(
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::remembered_kept(
+            landed.common.as_path()
+        )
+        .is_empty(),
+        "and nothing tries it again"
+    );
+    remove(landed.root.as_path());
+}
+
+/// A removal queued on such a record is refused when the service looks again.
+#[test]
+fn a_queued_removal_of_a_base_brought_into_a_branch_made_from_it_is_refused() {
+    let landed: Landed =
+        a_feature_between_a_base_and_a_branch_made_from_it("landed-queued-base-record");
+    let registration: PathBuf = admin_of(landed.worktree.as_path());
+    for (destination, stands) in [("integration", true), ("topic", false)] {
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::remember_kept(
+            registration.as_path(),
+            &kept_feature(&landed, destination),
+        )
+        .expect("the proof beside the registration");
+        let checked: Result<(), String> = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::check_queued_landing(
+            &git_context(),
+            landed.common.as_path(),
+            landed.worktree.as_path(),
+            registration.as_path(),
+        );
+        assert_eq!(checked.is_ok(), stands, "{destination}: {checked:?}");
+    }
+    remove(landed.root.as_path());
+}
+
+/// A sweep record an earlier release wrote,
+/// listing the base of the branch the merge ran in,
+/// examines nothing;
+/// the same candidate recorded for `integration` is examined.
+#[test]
+fn a_sweep_record_listing_a_base_of_the_receiving_branch_examines_nothing() {
+    let landed: Landed =
+        a_feature_between_a_base_and_a_branch_made_from_it("landed-record-lists-a-base");
+    let tip: String = head_of(landed.worktree.as_path()).trim().to_string();
+    let registered_before: RegisteredBefore = registrations_now(&landed);
+    for (receiving, examined) in [("topic", 0), ("integration", 1)] {
+        let table: PathBuf = an_empty_process_table(landed.root.as_path());
+        let sight = sight_of_a_fixture_table(table.as_path());
+        let context = git_context();
+        let place: LandedPlace<'_> = place_of(
+            &landed,
+            &context,
+            &registered_before,
+            &sight,
+            landed.common.as_path(),
+        );
+        let sweep: LandedSweep = sweep_landed_worktrees_for_record(
+            &place,
+            &crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::LandedSweepRecord {
+                landed_branch: String::from(receiving),
+                before: head_of(landed.main.as_path()),
+                after: head_of(landed.main.as_path()),
+                source_root: Some(landed.main.clone()),
+                candidates: vec![crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::LandedCandidate {
+                    reference: String::from("refs/heads/feature"),
+                    tip: tip.clone(),
+                }],
+                registered_before: registered_before.admins(),
+            },
+        );
+        assert_eq!(
+            sweep.handed_over.len() + sweep.removed.len() + sweep.kept.len(),
+            examined,
+            "{receiving}: {sweep:?}"
+        );
+    }
+    remove(landed.root.as_path());
+}
+
+/// One merge that lands several branches at once,
+/// some of them bases of others.
+#[test]
+fn one_merge_of_several_branches_lands_only_what_was_made_for_the_receiving_one() {
+    crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this();
+    let root: PathBuf = fixture("landed-several-at-once");
+    let main: PathBuf = repository(root.as_path(), "main");
+    let commit_on = |branch: &str, from: &str| {
+        git(
+            main.as_path(),
+            &["switch", "--quiet", "--create", branch, from],
+        );
+        std::fs::write(main.join(branch), branch).expect("a file of the branch");
+        git(main.as_path(), &["add", "--", branch]);
+        git(main.as_path(), &["commit", "--quiet", "--message=work"]);
+    };
+    commit_on("integration", "main");
+    commit_on("lower", "integration");
+    commit_on("upper", "lower");
+    commit_on("elsewhere", "main");
+    commit_on("receiver", "main");
+    let landed_by = |receiving: &str, merged: &[&str]| -> Vec<String> {
+        git(main.as_path(), &["switch", "--quiet", receiving]);
+        let before: String = head_of(main.as_path()).trim().to_string();
+        let mut arguments: Vec<&str> = vec!["merge", "--quiet", "--no-ff", "--message=land"];
+        arguments.extend_from_slice(merged);
+        git(main.as_path(), arguments.as_slice());
+        let now: String = head_of(main.as_path()).trim().to_string();
+        let found = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_landed_branches::candidates_landed_by_merge(
+            &git_context(),
+            main.as_path(),
+            main.join(".git").as_path(),
+            before.as_str(),
+            now.as_str(),
+            receiving,
+        )
+        .expect("the landed branches");
+        // Put the branch back, so each case starts from the same graph.
+        git(
+            main.as_path(),
+            &["reset", "--quiet", "--hard", before.as_str()],
+        );
+        return found.into_iter().map(|one| return one.reference).collect();
+    };
+    // The main checkout stays on the receiving branch only while it merges; `main` is judged as its own branch.
+    git(main.as_path(), &["switch", "--quiet", "main"]);
+    assert_eq!(
+        landed_by("main", &["upper", "elsewhere"]),
+        [
+            "refs/heads/elsewhere",
+            "refs/heads/integration",
+            "refs/heads/lower",
+            "refs/heads/upper",
+        ],
+        "work landed on main lands whatever it was made from"
+    );
+    assert_eq!(
+        landed_by("integration", &["upper", "elsewhere"]),
+        ["refs/heads/lower", "refs/heads/upper"],
+        "only the branches made for integration, through one another"
+    );
+    assert_eq!(
+        landed_by("receiver", &["upper"]),
+        Vec::<String>::new(),
+        "nothing there was made for receiver"
+    );
+    remove(root.as_path());
+}
