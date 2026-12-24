@@ -1749,6 +1749,161 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The locks open without a keystore every time, 2026-12-24
+
+- **Asked:**
+  one test that failed now and then,
+  to be explained and mended where the fault was.
+- **Time:**
+  30 minutes,
+  ended by itself.
+- **Done:**
+  the order of events shown with planted delays,
+  the test mended,
+  and a fault of the player found beside it:
+  a quit did not wait for the newest levels.
+- **Report against diff:**
+  every claim that was checked held;
+  it said that the guess in the brief was wrong.
+- **Found by the session:**
+  nothing to send back;
+  the session checked that a quit with a sleeping cache does not wait.
+- **Rounds:**
+  one.
+
+### The shared engine: the memory limit and facts that survive a failed write, 2026-12-24
+
+- **Asked:**
+  six findings of the overall review about what the levels take in memory at a million tracks
+  and about facts lost by a write that failed.
+- **Time:**
+  93 minutes,
+  ended by itself.
+  It ran past the hour.
+- **Done:**
+  five,
+  each shown by a failing test and mended,
+  and the sixth answered with the reason why it stays.
+  The table went from 90 MB to 12 MB at a million tracks.
+- **Report against diff:**
+  every claim that was checked held;
+  it told of a mistake of its own that the desktop suite had caught.
+- **Found by the session:**
+  nothing in the diff;
+  what it had named as a trade-off breaks a decision of the project,
+  and a run of its own mends that.
+- **Rounds:**
+  one.
+
+### Links, states and notices in the desktop window, 2026-12-24
+
+- **Asked:**
+  six findings of the overall review about links that open nothing,
+  states that are not shown and notices that stay,
+  each shown by a failing test and mended.
+- **Time:**
+  75 minutes,
+  ended by itself.
+  It ran past the hour.
+- **Done:**
+  all six,
+  and it looked through the rest of the window's thread for the same kind of wait.
+- **Report against diff:**
+  every claim that was checked held;
+  it said that nothing was compiled for macOS or Windows.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### Android: a folder gives back its levels and its place, 2026-12-24
+
+- **Asked:**
+  four findings of the overall review and one fault of the fourth emulator round,
+  each shown by a failing test and mended.
+- **Time:**
+  57 minutes,
+  ended by itself.
+- **Done:**
+  all five;
+  it read the source of Android and showed that one finding's premise was wrong and what the real fault was.
+- **Report against diff:**
+  every claim that was checked held;
+  it said that no emulator run confirms the cause of the last fault.
+- **Found by the session:**
+  a time limit around another one with the same key,
+  after a parallel run had put the inner one there,
+  so that a hanging provider would have been asked again and again;
+  and a line squeezed together in a merge.
+- **Rounds:**
+  one;
+  the session mended both.
+
+### Android: notices about folders are true and never wait, 2026-12-24
+
+- **Asked:**
+  four findings of the overall review and three faults of the fourth emulator round,
+  shown by failing tests and mended with the words the app already had.
+- **Time:**
+  52 minutes,
+  ended by itself.
+- **Done:**
+  all of it;
+  one finding it answered with a changed README,
+  with the reason.
+- **Report against diff:**
+  every claim that was checked held;
+  it named the one thing only a device can show.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### Places, levels and warnings of the right folder, 2026-12-24
+
+- **Asked:**
+  ten findings of the overall review about what is saved,
+  shown and said when folders change,
+  each shown by a failing test and mended.
+- **Time:**
+  63 minutes,
+  ended by itself.
+  It ran past the hour.
+- **Done:**
+  nine and a part of the tenth;
+  the rest needs a store for many folders,
+  which the brief had ruled out.
+- **Report against diff:**
+  every claim that was checked held;
+  it named what its own mends cost,
+  and a whole suite it had run here by mistake.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### The chosen track while the list changes, 2026-12-24
+
+- **Asked:**
+  three findings of the overall review:
+  a press during a first walk of a million rows,
+  a replaced file,
+  a row whose file does not open.
+- **Time:**
+  59 minutes,
+  ended by itself.
+- **Done:**
+  the first two and the third for a pressed row;
+  the press went from two seconds to two milliseconds on the same computer.
+- **Report against diff:**
+  every claim that was checked held;
+  it left what a decision of the owner forbids,
+  quoted it and changed nothing there.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### Measuring and sound when a drive or a device hangs, 2026-12-24
 
 - **Asked:**
@@ -1786,7 +1941,10 @@ What a review at a gate finds later is added to the run it belongs to.
   music that stops without a word when a read fails for another reason,
   and seven Clippy errors of an earlier run.
 - **Rounds:**
-  sent back for a second.
+  two;
+  the second took 21 minutes,
+  mended all three points sent back,
+  and said that the wait of one and a half seconds is its own choice and no measurement.
 
 ### The record of the drive, and a track on a drive that returns, 2026-12-24
 
@@ -3017,7 +3175,10 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Done:**
   a way that gives the same failure line for line is mended,
   and a failed case now shows what the command said.
-  What happened on the rented machine is not proven.
+  What happened on the rented machine was not proven by it.
+  The session then found it in the logs of four gates:
+  the test is green where it ran before the base image was built and red where it ran after,
+  because the program that builds the image runs as root and makes the shared folder first.
 - **Report against diff:**
   the code does what the report says,
   and the report opens with what is not proven.
@@ -3065,5 +3226,47 @@ What a review at a gate finds later is added to the run it belongs to.
   It listed every sentence that names the command and what it did with each.
 - **Found by the session:**
   nothing.
+- **Rounds:**
+  one.
+
+### A landed worktree is compared with the checkout it landed in, 2026-12-24
+
+- **Asked:**
+  the answer whether a landed worktree may go no longer depends on where a command runs (issue 7273).
+- **Time:**
+  42 minutes for the first round.
+- **Done:**
+  all of it,
+  and a second cause the issue did not name:
+  a later merge replaced the recorded landing place with its own branch.
+- **Report against diff:**
+  every claim that was checked held.
+  It named the one place where it followed a requirement that was too strict.
+- **Found by the session:**
+  the requirement was the fault and not the change:
+  a worktree with no ignored files stayed too where no checkout has the branch.
+  It went back for that.
+- **Rounds:**
+  two.
+
+### A refused destroy names who holds the dataset, 2026-12-24
+
+- **Asked:**
+  when ZFS refuses to destroy the dataset of a worktree as busy,
+  the person reads who holds it and how to end that (issue 7256).
+- **Time:**
+  54 minutes.
+- **Done:**
+  all of it,
+  with the refusal made on a real pool in a guest and ended by the command the message prints.
+  A whole removal was not run in that guest,
+  and the report says so.
+- **Report against diff:**
+  every claim that was checked held.
+  It said of its own first red run which failures were wrong expectations and not the defect.
+- **Found by the session:**
+  nothing that has to change.
+  A later try that meets the same refusal still names nobody,
+  which the report states.
 - **Rounds:**
   one.

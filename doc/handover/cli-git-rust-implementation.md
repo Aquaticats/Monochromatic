@@ -127,24 +127,12 @@ Still open:
     look in the timing records for an add during which a commit landed on `main`;
   - a settling clone comes to its end by itself (issue 7259,
     points one and two).
-- **Release `0.6.1-alpha.140` of the wrapper** (state of 2026-12-24T06:32-05:00).
-  Everything for it stands on `fix/git-policy-cli-the-last-repairs-for-alpha-140-together`.
-  The gate `rg-r17` runs on that branch since 06:14,
-  and the whole suite ran on this computer:
-  one of 15,068 tests was red,
-  a test that took the notice of a slow `git worktree add` for a fault,
-  and it is green alone.
-  The branch lands on `main`,
-  and the release and its install follow by themselves,
-  only when the gate and the local checks end well
-  (units `int4-rest-6360`,
-  `release-140-e-6360` and `install-140-e-6360`).
-  The gate before it,
-  `rg-r16`,
-  was red for a file that was deleted
-  because it was written in the same instant as the list of what stood
-  when a removal cut short was finished later;
-  that is mended and has a test.
+- **Release `0.6.1-alpha.140` of the wrapper** is installed since 2026-12-24T07:19-05:00,
+  root's handler too.
+  Its gate `rg-r17` was green with Git 2.98.0:
+  15,072 tests of the wrapper,
+  and one red test of the test tooling whose cause is mended on `test/git-policy-cli-tests-that-expect-a-quick-computer`
+  (the gate's own program of root made a folder the test's account then could not write).
   Issues that close when their repair is seen at work after the install:
   - 6389:
     what a merge,
@@ -173,17 +161,24 @@ Still open:
     read and joined on `test/git-policy-cli-tests-that-expect-a-quick-computer`:
     `settle-worktree-clone-record` ends a worktree that is gone,
     and the tests that expected a quick computer;
-  - being written:
+  - written and read,
+    one point in a second round:
     a landed worktree is compared with the checkout it landed in (issue 7273,
     `fix/git-policy-cli-a-landed-worktree-is-compared-with-where-it-landed`);
   - being written:
     a typed push the service made first ends well (issue 7274,
     `fix/git-policy-cli-a-typed-push-the-service-made-first-ends-well`);
-  - being written:
+  - finished and read:
     a destroy that ZFS refuses as busy names who holds the dataset (issue 7256,
     `fix/git-policy-cli-a-refused-destroy-names-who-holds-the-dataset`);
-  - being looked into:
-    a merge saved behind a held `index.lock` leaves two merge records from one command.
+  - being written:
+    a merge saved behind a held `index.lock` leaves one record instead of two,
+    and the command that finishes it says only what is true
+    (`fix/git-policy-cli-one-merge-behind-a-held-index-lock-keeps-one-record`);
+    no work was lost by it;
+  - being written:
+    the process controls and Clippy of the rented gate run beside its suite
+    (`perf/git-policy-cli-container-tests-the-rented-gate-runs-controls-and-clippy-beside-the-suite`).
 - **Podman pause processes**:
   114 of them stood on 2026-12-24,
   most older than two days,
