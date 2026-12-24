@@ -222,7 +222,9 @@ export function requireWholeGcloudListing({
 
  @param zones - zones to search
 
- @returns the machines holding the name, and whether a zone went unread
+ @returns the machines holding the name, whether a zone went unread, and the
+ zones to wait in for them to leave: every searched zone, or only theirs when one
+ went unread, which would otherwise keep a wait from ever reading a whole listing
 
  @throws Error or IncompleteListingError from {@link requireWholeGcloudListing}
 
@@ -241,7 +243,7 @@ export async function gcloudMachinesHolding({
   readonly zones: readonly string[];
 },): Promise<{
   readonly found: readonly GcloudMachine[];
-  readonly zoneUnread: boolean;
+  readonly settleZones: readonly string[];
 }> {
   /**
    Readable machines and failures of the listing.
@@ -264,7 +266,11 @@ export async function gcloudMachinesHolding({
   }
   return {
     found,
-    zoneUnread: read.onlyZonesUnread,
+    settleZones: (read.onlyZonesUnread && (found.length > 0))
+      ? found.map(function zoneOf(machine,) {
+        return machine.zone;
+      },)
+      : zones,
   };
 }
 

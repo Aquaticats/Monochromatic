@@ -222,7 +222,7 @@ export async function gcloudDestroy({
    */
   const {
     found,
-    zoneUnread,
+    settleZones,
   } = await gcloudMachinesHolding({
     fullName,
     project,
@@ -262,12 +262,7 @@ export async function gcloudDestroy({
       name: word,
       project,
       rl,
-      // A zone that did not answer the search would keep the wait from ever reading a whole listing.
-      zones: zoneUnread
-        ? found.map(function zoneOf(machine,) {
-          return machine.zone;
-        },)
-        : zones,
+      zones: settleZones,
     },);
     rl.info(
       `ended ${String(found.length,)} Google Cloud instance${(found.length === 1) ? '' : 's'} named ${fullName}`,

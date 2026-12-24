@@ -1148,6 +1148,12 @@ adds `gone at <time>` when Compute Engine reports the machine's run-time limit i
 `terminationTimestamp`,
 and masks every project id,
 address and provider link.
+It asks for the machine types of the listed machines only,
+and asks nothing about types when it lists no machine.
+A zone that does not answer is named,
+and the listing ends nonzero beside the machines the other zones showed;
+[what a Google Cloud listing asks](doc/what-a-google-cloud-listing-asks.md)
+says which questions run and how long they took.
 A listing or create also removes the folders under the vms directory named for
 Google Cloud machines the listing no longer carries,
 as a destroy does,

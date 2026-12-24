@@ -11,7 +11,7 @@ import { VM_PREFIX, } from '../../config.ts';
 import { deleteGcloudInstance, } from './destroy-and-list.ts';
 import {
   destroyNotConfirmedMessage,
-  listGcloudMachines,
+  gcloudMachinesHolding,
   waitUntilGcloudGone,
   type GcloudLog,
 } from './machine-presence.ts';
@@ -73,13 +73,16 @@ export async function destroyGcloudRunCommitMachine({
    */
   const fullName = `${VM_PREFIX}${name}`;
   /**
-   Machines the listing holds under this name.
+   Machines the listing holds under this name, also when an unrelated zone did not
+   answer.
    */
-  const found = (await listGcloudMachines({
+  const {
+    found,
+    settleZones,
+  } = await gcloudMachinesHolding({
+    fullName,
     project,
     zones,
-  },)).filter(function same(machine,) {
-    return machine.fullName === fullName;
   },);
   for (const machine of found) {
     rl.info(`destroying ${fullName} in ${machine.zone}`,);
@@ -113,7 +116,7 @@ export async function destroyGcloudRunCommitMachine({
       name,
       project,
       rl,
-      zones,
+      zones: settleZones,
     },);
   }
   await removeRunCommitCandidateDisk({

@@ -547,6 +547,27 @@ await describe({
           },
         },),
         it({
+          name: 'removes the machine a failed create left while another zone fails',
+          fn: async () => {
+            await using made = await standInCase({
+              createFails: 'the stand-in refuses this create',
+              createLeavesInstanceOnFailure: true,
+              instances: [],
+              machineTypes: TYPES,
+              zoneFailures: { 'us-central1-a': ZONE_FAILURE, },
+            },);
+            /**
+             What the create printed.
+             */
+            const result = await made.run([
+              'create',
+              'probe',
+            ],);
+            expect(result.exitCode,).not.toBe(0,);
+            expect((await readGcloudWorld({ state: made.state, })).instances,).toEqual([],);
+          },
+        },),
+        it({
           name: 'lists no machine when every folder on this host is a local machine\'s',
           fn: async () => {
             await using made = await standInCase({
