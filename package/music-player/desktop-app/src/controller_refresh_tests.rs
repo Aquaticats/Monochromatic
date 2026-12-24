@@ -477,3 +477,8 @@ fn a_paused_selected_file_that_is_replaced_is_loaded_again_and_a_playing_one_is_
 /// with the same rig.
 #[path = "controller_refresh_flow_tests.rs"]
 mod flow;
+
+/// Tests of a press aimed at an older list than the engine's,
+/// with the same rig.
+#[path = "controller_press_on_an_older_list_tests.rs"]
+mod press_on_an_older_list;
