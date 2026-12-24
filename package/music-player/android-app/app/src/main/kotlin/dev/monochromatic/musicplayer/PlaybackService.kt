@@ -1652,7 +1652,7 @@ class PlaybackService : MediaSessionService() {
             /** The source's sorted list, with unlisted folders kept while the walk is incomplete. */
             val tracks: List<Track> = tracksAfterWalk(
                 walked = outcome.returned,
-                previous = controller.libraryTracks(),
+                previous = controller.listedRows() ?: controller.libraryTracks(),
                 complete = complete,
             )
             TruePeakGain.registerViews(
@@ -2035,9 +2035,8 @@ class PlaybackService : MediaSessionService() {
                 // A whole walk keeps none of them, so none is gathered.
                 emptyList()
             } else {
-                controller.libraryTracks().filter { track ->
-                    TrackCacheMetadata.of(track.uri)?.unit == treeUri.toString()
-                }
+                controller.listedRows()?.packedRows()?.let { listed -> rowsOfUnit(listed, treeUri.toString()) }
+                    ?: controller.libraryTracks().filter { track -> track.uri.startsWith("$treeUri/") }
             }
             /** The picked folder's tracks, with unlisted folders kept while the walk is incomplete. */
             val tracks: List<Track> = tracksAfterWalk(

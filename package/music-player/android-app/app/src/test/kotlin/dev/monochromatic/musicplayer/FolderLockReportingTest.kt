@@ -231,7 +231,9 @@ class FolderLockReportingTest {
         val sink = RecordingFolderLockSink()
         FolderLockReporter.setSinkForTests(sink)
         val treeUri = Uri.parse("content://$authority/tree/${Uri.encode(rootId)}")
-        runBlocking { SafTreeSource.query(context.contentResolver, treeUri) }
+        /** What the walk answered. */
+        val walkedOnce = runBlocking { SafTreeSource.query(context.contentResolver, treeUri) }
+        HeldTrackFacts.hold(this, walkedOnce.tracks.packedRows())
         assertEquals(listOf("Album A", "Album A"), sink.reports.map { report -> report.folder })
         assertEquals(
             listOf(1_500_000_000L, 1_000_000_000L),

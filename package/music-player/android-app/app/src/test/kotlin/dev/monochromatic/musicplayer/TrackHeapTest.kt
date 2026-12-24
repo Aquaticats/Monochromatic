@@ -21,7 +21,6 @@ import dev.monochromatic.musicplayer.core.LibraryIngest
 import dev.monochromatic.musicplayer.core.SearchService
 import dev.monochromatic.musicplayer.core.TrackSignatures
 import java.util.concurrent.Executors
-import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -40,15 +39,15 @@ import org.robolectric.RobolectricTestRunner
 private const val TRACKS: Int = 20_000
 
 // What:     `Long` is a 64-bit whole number; `L` marks the literal as one.
-// Why:      the most heap one track may take in the structures built below, a few bytes above the most that was
-//           read on 2026-12-24, in the whole suite and alone, on two computers. `Long` because the heap's size is
-//           reported as `Long`.
+// Why:      the most live heap one track may take in the structures built below: 100 bytes were counted on
+//           2026-12-24, and the rest is room for a computer that counts higher. `Long` because the histogram's total is
+//           a `Long`.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const BYTES_PER_TRACK_CEILING = 520;
+// const BYTES_PER_TRACK_CEILING = 115;
 // ```
-private const val BYTES_PER_TRACK_CEILING: Long = 520L
+private const val BYTES_PER_TRACK_CEILING: Long = 115L
 
 /** The heap one track takes, and the sharing that keeps it down. */
 @RunWith(RobolectricTestRunner::class)
@@ -56,7 +55,7 @@ class TrackHeapTest {
     /** The granted tree of a phone's own storage, the case most libraries are in. */
     private val tree: Uri = DocumentsContract.buildTreeDocumentUri("com.android.externalstorage.documents", "primary:Music")
 
-    /** Empties the process-wide maps, so no earlier test's entries are counted or shared. */
+    /** Forgets the lists of earlier tests, so none of their entries is counted. */
     @Before
     fun forget() {
         TrackSignatures.clear()
@@ -71,36 +70,13 @@ class TrackHeapTest {
     private fun uriOf(path: String): String =
         DocumentsContract.buildDocumentUriUsingTree(tree, "primary:Music/$path").toString()
 
-    /** Records one track in the two process-wide maps as the folder walk does, and returns it. */
+    /** Returns one invented track as the folder walk reads it. */
     private fun walked(index: Int): Track {
         /** Path below the tree. */
         val path: String = pathOf(index)
         /** Address of the track. */
         val uri: String = uriOf(path)
-        TrackSignatures.record(uri, index.toLong() + 1L)
-        TrackSignatures.recordExact(uri, index.toLong() + 2L)
-        TrackCacheMetadata.record(
-            uri,
-            TrackFingerprint.CacheMeta(
-                folder = path.substringBeforeLast('/').substringAfterLast('/'),
-                name = path.substringAfterLast('/'),
-                size = index.toLong(),
-                mtimeNs = index.toLong(),
-                unit = tree.toString(),
-            ),
-        )
         return Track(uri = uri, displayPath = path)
-    }
-
-    /** Returns the bytes of heap in use after full collections. */
-    private fun heapInUse(): Long {
-        repeat(4) {
-            System.gc()
-            Thread.sleep(50L)
-        }
-        /** The JVM's own account of its heap. */
-        val runtime: Runtime = Runtime.getRuntime()
-        return runtime.totalMemory() - runtime.freeMemory()
     }
 
     // The answer is built in its own function: built in the test's body, the map under construction
@@ -123,13 +99,20 @@ class TrackHeapTest {
             executor = Executors.newSingleThreadScheduledExecutor(),
             minIntervalNanos = Long.MAX_VALUE / 8,
         )
+        /** The walk's own list, as the folder walk fills it. */
+        val listed = PackedTracksBuilder()
+        /** Rows the batches before have carried. */
+        var handed = 0
         try {
             (0 until TRACKS).chunked(LIBRARY_BATCH_SIZE).forEach { numbers ->
-                ingest.accept(
-                    numbers.map { index ->
-                        walked(index).also { track -> paths.rememberWalkTrack(track.displayPath, track.uri) }
-                    },
-                )
+                for (index in numbers) {
+                    /** The song as the walk read it. */
+                    val track: Track = walked(index)
+                    paths.rememberWalkTrack(track.displayPath, track.uri)
+                    listed.add(track.uri, track.displayPath, sizeBytes = index.toLong(), modifiedMs = index * 1_000L)
+                }
+                ingest.accept(AddedRows(rows = listed.rowsAdded(), from = handed, to = handed + numbers.size))
+                handed += numbers.size
             }
             return ingest.finish().built
         } finally {
@@ -167,47 +150,21 @@ class TrackHeapTest {
     @Test
     fun oneTrackTakesNoMoreHeapThanItDidWhenThisWasWritten() {
         /** Heap in use before anything of the library exists. */
-        val before: Long = heapInUse()
+        val before: Long = liveHeapBytes()
         /** The holders of everything the songs put on the heap. */
         val songs: Array<Holders?> = held()
         /** Heap in use with the songs held. */
-        val with: Long = heapInUse()
+        val with: Long = liveHeapBytes()
         songs[0] = null
         TrackSignatures.clear()
         TrackCacheMetadata.clear()
         /** Heap in use once they are let go. */
-        val without: Long = heapInUse()
+        val without: Long = liveHeapBytes()
         /** Bytes each track added. */
         val perTrack: Long = (with - without) / TRACKS
         println("heap per track: $perTrack bytes")
         println("heap per track counted as growth since the start: ${(with - before) / TRACKS} bytes")
         println("heap changed beside the songs: ${without - before} bytes")
         assertTrue("one track takes $perTrack bytes of heap", perTrack <= BYTES_PER_TRACK_CEILING)
-    }
-
-    /** The folder's file's answer keeps the walk's own address string, not a second copy of it. */
-    @Test
-    fun knownLevelsKeepTheAddressTheWalkHolds() {
-        /** The walked track. */
-        val track: Track = walked(0)
-        /** The keys the known levels hand back. */
-        val told: MutableList<String> = ArrayList()
-        /** Known levels running their callbacks at once. */
-        val known = MusicFolderKnownLevels { action -> action() }
-        known.changed = { uris -> told.addAll(uris) }
-        known.switched("folder")
-        known.opened("folder", mapOf(uriOf(track.displayPath) to KnownTrack(gain = 0.5f)), failed = false)
-        assertSame(track.uri, told.single())
-    }
-
-    /** Two tracks of one album share the album's name and the tree's address. */
-    @Test
-    fun tracksOfOneFolderShareItsName() {
-        /** First track of the album. */
-        val first: Track = walked(0)
-        /** Second track of the same album. */
-        val second: Track = walked(1)
-        assertSame(TrackCacheMetadata.of(first.uri)!!.folder, TrackCacheMetadata.of(second.uri)!!.folder)
-        assertSame(TrackCacheMetadata.of(first.uri)!!.unit, TrackCacheMetadata.of(second.uri)!!.unit)
     }
 }

@@ -60,6 +60,12 @@ internal class PackedTracks(
     /** How many tracks the list holds. */
     override val size: Int get() = order.size
 
+    /**
+     * This list's one way to find the row of any address without going through all of them; see
+     * [LevelsOfPackedList]. Made when first asked for, which reads every row, and kept as long as the list.
+     */
+    val byAddress: LevelsOfPackedList by lazy { LevelsOfPackedList(this) }
+
     /** The record of the row at [index]; two new strings and one object at each call. */
     override fun get(index: Int): Track = Track(uri = uriAt(index), displayPath = pathAt(index))
 

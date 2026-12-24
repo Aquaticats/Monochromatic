@@ -93,16 +93,14 @@ import dev.monochromatic.musicplayer.core.MediaStoreMark
 // ```
 import dev.monochromatic.musicplayer.core.SweepLedger
 
-// What:     `import dev.monochromatic.musicplayer.core.TrackSignatures` holds each scanned track's size and time
-//           signature.
-// Why:      the media index query records it and the ledger compares it to find a replaced or edited file.
+// What:     `import dev.monochromatic.musicplayer.core.SweepLook` is the note of the last whole look.
+// Why:      the run compares the folder's mark with it.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { TrackSignatures } from "./core/TrackSignatures";
+// import { SweepLook } from "./core/SweepLook";
 // ```
 import dev.monochromatic.musicplayer.core.SweepLook
-import dev.monochromatic.musicplayer.core.TrackSignatures
 
 // What:     `import dev.monochromatic.musicplayer.core.lookIsCurrent` is the pure stored-look comparison.
 // Why:      it keeps the "unchanged folder" decision testable without Android.
@@ -273,7 +271,15 @@ internal class BackgroundSweepRun(
     private val withdrawNotice: (Context) -> Unit = AnalysisFailures::withdraw,
 ) {
     /** Runs the decision, index listing, ledger planning and the sweep of the planned tracks. */
-    suspend fun run(): BackgroundSweepResult {
+    suspend fun run(): BackgroundSweepResult =
+        try {
+            runHoldingTheList()
+        } finally {
+            HeldTrackFacts.release(this)
+        }
+
+    /** The body of [run], which lets the list it holds go afterwards. */
+    private suspend fun runHoldingTheList(): BackgroundSweepResult {
         // What:     `val root: Uri? = folderOf(context)` reads the chosen folder grant, or null when none is held.
         // Why:      a media index mark belongs to a chosen folder's volume; no folder leaves the library to the app.
         //
@@ -311,6 +317,12 @@ internal class BackgroundSweepRun(
             Log.w(BACKGROUND_TAG, "PeakSweepWorker skipped: the media index did not list the chosen folder")
             return BackgroundSweepResult.INDEX_UNAVAILABLE
         }
+        /** The listing's rows, which hold the size and time of each song. */
+        val rows: PackedTracks? = indexed.packedRows()
+        // Held while the run lasts, for the measuring that asks by address.
+        HeldTrackFacts.hold(this, rows)
+        /** Every listed address, in the list's order. */
+        val listed: List<String> = indexed.map { track -> track.uri }
         needCache()
         // The one owner of the folder looks and answers before anything is measured; nothing it uses is closed.
         /** Where the folder's levels belong. */
@@ -334,8 +346,7 @@ internal class BackgroundSweepRun(
         /** The same, without failures for files whose folder's file holds their level by now. */
         val storedLedger: SweepLedger = if (inFile) {
             readBack.record(
-                done = indexed.filter { track -> measuredInFolder(context, track.uri) }
-                    .map { track -> track.uri to TrackSignatures.of(track.uri) },
+                done = signedSongs(listed, rows) { uri -> measuredInFolder(context, uri) },
                 failures = emptyList(),
                 noteSwept = false,
             ).ledger
@@ -343,12 +354,11 @@ internal class BackgroundSweepRun(
             readBack
         }
         /** New and changed tracks, plus earlier failures when the library gained new work. */
-        val plan = (if (inFile) storedLedger.failuresOnly() else storedLedger).plan(
-            uris = indexed.map { track -> track.uri }
-                .filterNot { uri -> inFile && measuredInFolder(context, uri) },
-            signatureOf = TrackSignatures::of,
+        val plan = (if (inFile) storedLedger.failuresOnly() else storedLedger).planOver(
+            uris = listed,
+            list = rows,
             retryFailed = false,
-            exactSignatureOf = TrackSignatures::exactOf,
+            measured = { uri -> inFile && measuredInFolder(context, uri) },
         )
         if (plan.todo.isEmpty()) {
             // Failures that their folder's file has made good since are forgotten, and their notice with the last.
@@ -366,6 +376,10 @@ internal class BackgroundSweepRun(
         val byUri: Map<String, Track> = tracksByAddress(indexed, plan.todo)
         /** Planned tracks in plan order. */
         val planned: List<Track> = plan.todo.mapNotNull { uri -> byUri[uri] }
+        /** Signature of each planned song. */
+        val signatures: Map<String, Long> = plan.todo.toHashSet().let { todo ->
+            signedSongs(listed, rows) { uri -> uri in todo }.toMap()
+        }
         /** Planned URIs the cache is asked about before decoding. */
         val wanted: Set<String> = plan.todo.toSet()
         if (inFile) {
@@ -394,7 +408,7 @@ internal class BackgroundSweepRun(
                 /** Outcome of this planned track. */
                 val outcome: SweepOutcome = measure(context, track, exact)
                 /** Signature of the file the index listed. */
-                val signature: Long = TrackSignatures.of(track.uri)
+                val signature: Long = signatures[track.uri] ?: 0L
                 if (outcome == SweepOutcome.UNFINGERPRINTABLE) {
                     unread.add(track.uri)
                 }
