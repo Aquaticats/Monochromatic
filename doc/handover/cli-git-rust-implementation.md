@@ -208,6 +208,11 @@ Still open:
     so that no day is without a cleaner.
     That release also brings the working `cargo fetch` of issue 7213,
     which is on `main`;
+  - an ordinary worktree add takes less time:
+    41 s at the median over 63 adds of 2026-12-24,
+    15 of them for setting folders aside (`perf/git-policy-cli-an-ordinary-worktree-add-sets-folders-aside-quickly`);
+  - an add that starts again reads the change times in a fraction of today's 46 s (issue 7264,
+    `perf/git-policy-cli-a-restarted-add-reads-change-times-side-by-side`);
   - lock-holder records of a boot that is over go (issue 7276,
     `fix/git-policy-cli-lock-records-of-a-boot-that-is-over-go`);
   - a `run-commit` ended early leaves no disk at Google (issue 7275,
