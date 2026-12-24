@@ -419,14 +419,18 @@ async function clearBesideTheKeptFolder({
       removed,
       stayed,
       reason: `${entriesTextOf({ count: stayed.length, })} could not be removed`,
-      line: `the scratch folder ${folder} is still there and cleared only in part: ${removedClauseOf({ count: removed, },)}${keptClauseOf({ count: reported.kept, },)}, and ${entriesTextOf({ count: stayed.length, })} stayed${detail}`,
+      // With no entry gone, "cleared only in part" would say the opposite of the count that follows it, so the line leaves it out.
+      line: `the scratch folder ${folder} is still there${(removed === 0) ? '' : ' and cleared only in part'}: ${removedClauseOf({ count: removed, },)}${keptClauseOf({ count: reported.kept, },)}, and ${entriesTextOf({ count: stayed.length, })} stayed${detail}`,
     };
   }
   if (keepsItsKeptFolder) {
     return {
       action: 'cleared',
       removed,
-      line: `the scratch folder ${folder} is cleared beside ${KEPT_FOLDER_NAME}/: ${removedClauseOf({ count: removed, },)}${keptClauseOf({ count: reported.kept, },)}${detail}`,
+      // A count of none here means nothing stood beside `keep/`, so no file could have been moved into it either.
+      line: (removed === 0)
+        ? `the scratch folder ${folder} held nothing beside ${KEPT_FOLDER_NAME}/, so nothing was removed${detail}`
+        : `the scratch folder ${folder} is cleared beside ${KEPT_FOLDER_NAME}/: ${removedClauseOf({ count: removed, },)}${keptClauseOf({ count: reported.kept, },)}${detail}`,
     };
   }
   try {
@@ -446,7 +450,10 @@ async function clearBesideTheKeptFolder({
   return {
     action: 'cleared',
     removed,
-    line: `the scratch folder ${folder} held no ${KEPT_FOLDER_NAME}/, so it was removed: ${removedClauseOf({ count: removed, },)}${detail}`,
+    // Every entry went to get here, so a count of none means the folder held nothing at all.
+    line: (removed === 0)
+      ? `the scratch folder ${folder} was empty, so it was removed${detail}`
+      : `the scratch folder ${folder} held no ${KEPT_FOLDER_NAME}/, so it was removed: ${removedClauseOf({ count: removed, },)}${detail}`,
   };
 }
 
