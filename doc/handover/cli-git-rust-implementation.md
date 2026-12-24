@@ -201,16 +201,34 @@ Still open:
 - **Being written beside it**,
   needed by no release:
   - a call to a machine at Google takes as long as its command (`perf/mvm-cli-a-call-to-a-machine-at-google-takes-as-long-as-its-command`).
-- **Being written for it**:
-  - an add that starts again still takes six to seven minutes (issue 7264):
-    the repair of 0.6.1-alpha.139 did not take effect in the three real cases since,
-    which compared both trees in full (`fix/git-policy-cli-an-add-that-starts-again-compares-nothing-it-need-not`).
-    A fourth one ended with status 1 at 12:17:
-    `sanoid` had taken its hourly snapshot of the throwaway second clone,
-    and ZFS then refused to destroy it.
-    The slot `music-player-android-a-rescan-needs-no-second-list`,
-    its clone and `cli-git-recovery-5971d18fc3d6ed46` stand for that writer to read;
-    this session removes them afterwards.
+- **The release of 0.6.1-alpha.142 runs since 2026-12-24T14:29-05:00** as a chain of user units,
+  each writing `<name>.txt` and `<name>.exit` into the `keep/` folder of this session's scratch:
+  - `int11-main`:
+    the whole suite here,
+    then the collection branch into `main`;
+  - `int11b-main`:
+    one mended ZFS guest test into `main`;
+  - `gate-26`:
+    the gate `rg-r24` on `test/git-policy-cli-a-rehearsal-of-the-gate-for-the-next-release`,
+    whose wrapper code is what `main` has after those two;
+  - `za`:
+    the whole `zfs_add_guest` suite on `rk-add-suite`;
+  - `rel-142` waits for all four and releases,
+    `inst-142` installs it here and for the root handler.
+- **A restarted add** (issue 7264) reads the change times of its first clone instead of comparing both trees:
+  13 to 60 s on this computer's pool,
+  where the comparison and its watch took 350.
+  ZFS frees files that were removed while open when it mounts a clone,
+  and counts that as written;
+  that is why the repair of 0.6.1-alpha.139 did not take effect.
+  A snapshot of a throwaway clone goes with it,
+  and a second clone that will not go no longer ends the add.
+  After the install:
+  read the timing record of the next real case,
+  then close the issue.
+  The slot `music-player-android-a-rescan-needs-no-second-list`,
+  its clone and `cli-git-recovery-5971d18fc3d6ed46` still stand;
+  this session tries the installed release on them and then removes them.
 - **What the rented gate does before its first stage** took 11 min 26 s in `rg-r22`:
   the build of the call here 66 s,
   listing machines 74 s,
