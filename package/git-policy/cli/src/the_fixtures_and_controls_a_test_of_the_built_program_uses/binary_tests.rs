@@ -1109,6 +1109,9 @@ mod push_failure;
 #[path = "binary_push_queued_after_a_killed_wrapper_tests.rs"]
 mod push_queued_after_a_killed_wrapper;
 
+#[path = "binary_push_service_killed_claim_tests.rs"]
+mod push_service_killed_claim;
+
 /// A record that waits and nothing announced it:
 /// a running service finds every kind of record by itself,
 /// acts on it once,
