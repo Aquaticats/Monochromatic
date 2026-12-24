@@ -231,6 +231,40 @@ a single watched Source Root and broad codec coverage.
    rows show their peaks after unlocking,
    and the shared keystore notices explain the state.
 
+## A drive that is slow, hangs or is away
+
+The saved folder is never replaced by another one unless one is chosen.
+While it is not there,
+the window says
+"The folder “Music” is not there right now.
+It opens by itself when its drive is back.",
+with the folder's name,
+and offers to open another folder.
+The saved folder,
+track and position stay in the session,
+and the folder opens paused when it is back.
+A folder that has not answered for two seconds gets
+"The folder “Music” is not answering yet.
+It opens by itself when its drive answers."
+A folder that is there but empty,
+while a position or a track is saved in it,
+counts as not there,
+because an unplugged drive leaves an empty folder where it was mounted.
+The music folder of the system opens only for a player that never had a folder.
+
+On a quit the window closes and the sound stops,
+and the session is saved by the engine thread,
+or after one second without it when a call to a drive holds that thread.
+The music folder then has half a second to take what was measured and not yet written;
+what it does not take is measured again later.
+Three seconds after the window closed the process is told to end.
+A thread that waits for an answer of a file system in user space,
+such as a cloud mount,
+keeps the process until that answer comes:
+the kernel does this and the player cannot change it.
+A second start beside such a rest of a process takes a writer number of its own
+(`a_second_running_copy_takes_its_own_number`).
+
 ## Alpine Linux
 
 The player builds and runs on Alpine Linux (musl libc),
@@ -484,6 +518,16 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    the atomic replacement of the file is in `session_file_replacement.rs`,
    and `session.rs` reads,
    migrates and saves through them.
+- `src/waiting_for_a_folder.rs` and `src/controller_waiting_for_the_folder.rs`:
+  a start asks nothing of the music's drive on the window's thread.
+  A thread of its own looks for the saved folder,
+  the music folder or the path the command line named,
+  one look at a time,
+  every three seconds while the folder is away.
+- `src/engine_quit.rs`:
+  what a quit saves and how long it waits.
+- `src/joining_no_longer_than.rs`:
+  the bounded wait for a thread.
 - `src/error.rs`:
    `PlayerError`,
    the single error type all fallible functions return.
