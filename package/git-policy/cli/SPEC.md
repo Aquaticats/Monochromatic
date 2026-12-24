@@ -22794,9 +22794,12 @@ and a new walk starts a day after the last one ended.
 Measured 2026-12-24 with a debug build in a control group of four processors,
 on a copy of 19,311 folders of one account:
 the first walk took 39 passes,
-2.9 seconds in the median and 12.8 seconds at most,
-and removed 14,272 folders;
-the next walk took 11 passes and 6 seconds in all.
+2.8 seconds in the median and 4.2 seconds at most (114 seconds in all),
+removed 14,276 folders
+and wrote 3,804 log lines about folders it kept;
+the next walk took 11 passes and 12 seconds in all and wrote none.
+The figures move with the disk's load:
+an earlier run of the same walk had a slowest pass of 12.8 seconds.
 
 A folder is left alone while a service of its instance runs or is arriving.
 The folder of a standing worktree stays,
