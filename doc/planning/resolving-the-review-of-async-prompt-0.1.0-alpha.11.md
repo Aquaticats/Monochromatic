@@ -82,8 +82,9 @@ With four or eight shells held to two processors and Enter pressed every 120 ms:
   the owner chose it on 2026-12-20,
   and the README describes the blank row.
 - **"EXTREMELY UNSTABLE" stays at the top of the README.**
-  The reviewer would take it off for bash on Linux;
-  that is the owner's to say.
+  The reviewer would take it off for bash on Linux.
+  Asked on 2026-12-23,
+  the owner chose to wait for a week of daily use of `0.1.0-alpha.12`.
 - **A worker killed in bash,
   zsh or PowerShell leaves its results folder** until the person logs out.
   It holds only what the prompt showed.

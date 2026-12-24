@@ -43,16 +43,23 @@ fn has_holds(value: &Value) -> bool {
     }
 }
 
+// What: `deadlines_for` gives the short deadline to the step the case holds, and to no other.
+// Why:  A step that is meant to answer keeps the real deadline, so a machine that is busy for a tenth of a
+//       second does not end it: that failed this case in the gate of 2026-12-23.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const pull = holds(config.pull) ? 100 : measured.pull;
+// ```
 fn deadlines_for(config: &Value) -> FuzzBaseImageDeadlines {
-    if has_holds(config) {
-        return FuzzBaseImageDeadlines {
-            pull: Duration::from_millis(100),
-            inspect: Duration::from_millis(100),
-            pull_milliseconds: BASE_IMAGE_PULL_DEADLINE_MILLISECONDS,
-            inspect_milliseconds: BASE_IMAGE_INSPECT_DEADLINE_MILLISECONDS,
-        };
+    let mut deadlines: FuzzBaseImageDeadlines = FuzzBaseImageDeadlines::measured();
+    if has_holds(&config["pull"]) {
+        deadlines.pull = Duration::from_millis(100);
     }
-    return FuzzBaseImageDeadlines::measured();
+    if has_holds(&config["inspect"]) {
+        deadlines.inspect = Duration::from_millis(100);
+    }
+    return deadlines;
 }
 
 pub fn captured_fuzz_base_image_cases_match() {

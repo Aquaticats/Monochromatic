@@ -650,7 +650,9 @@ run the real Git unchanged.
   The wrapper checks the committed bytes again,
    then pushes the branch.
   A branch whose `branch.<name>.remote` and `branch.<name>.merge` name no upstream at all
-   is pushed to its own name on the push remote and takes that remote branch as its upstream,
+   is pushed to its own name on the push remote and takes that remote branch as its upstream
+   (a commit the push remote already holds under another name is not pushed,
+  and nothing is said),
    unless a post-commit verdict stops it before the branch's tip:
   that push sends the commit below the refused one,
   and the upstream is set by the first push that can name the branch.
@@ -718,13 +720,17 @@ run the real Git unchanged.
   a `git cherry-pick`,
   a `git revert` and a `git am`
    that succeeded,
-  when the branch tip moved forward and the branch is now ahead of its upstream and not diverged from it.
+  when the branch tip moved forward and the branch is now ahead of its upstream and not diverged from it,
+   and when one of them moved forward a branch with no upstream at all,
+   which is then pushed like a landed commit of such a branch.
+  A merge saved or parked for later,
+   or left by a killed command,
+   is handed over by the command that finishes it.
   The check reads the branch,
   the upstream tracking ref and the commit parents from the files and starts no Git.
   A rebase is not handed over (a rebased branch would need a forced push),
   `git pull --rebase` and `pull.rebase` included,
-   and neither is a branch with no upstream,
-  a diverged branch,
+   and neither is a diverged branch,
   a conflict,
   or a command that moved nothing.
    `--continue` of a stopped cherry-pick,

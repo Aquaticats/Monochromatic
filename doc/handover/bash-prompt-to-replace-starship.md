@@ -220,9 +220,15 @@ Keep system services running.
   and no release is made without it
   (package README,
   section "Speed").
-- "EXTREMELY UNSTABLE" still stands at the top of the README;
-  the second reviewer would take it off for bash on Linux,
-  and the owner has not said.
+- "EXTREMELY UNSTABLE" still stands at the top of the README.
+  The second reviewer would take it off for bash on Linux.
+  Asked on 2026-12-23,
+  the owner chose to wait for a week of daily use of `0.1.0-alpha.12`,
+  so ask again from 2026-12-30.
+  The accepted text for then:
+  "Ready for daily use in bash on Linux.
+  Unstable and unfinished in zsh,
+  fish and PowerShell."
 - From `0.1.0-alpha.11` releases carry Windows `.zip` archives that a person places by hand
   ([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
   section "How async-prompt reaches Windows,

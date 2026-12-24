@@ -1,0 +1,13 @@
+Possible values for VolumeName along with current mount points are:
+
+    \\?\Volume{7d6bd7c3-0000-0000-0000-000000000003}\
+        C:\
+
+    \\?\Volume{d4d7f785-0000-0000-0000-000000000004}\
+        *** NO MOUNT POINTS ***
+
+    \\?\Volume{49de26e2-0000-0000-0000-000000000002}\
+        *** NO MOUNT POINTS ***
+
+    \\?\Volume{31fd705b-0000-0000-0000-000000000001}\
+        P:\

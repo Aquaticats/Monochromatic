@@ -238,6 +238,72 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one.
 
+### A conflicting merge runs beside unrelated edits, 2026-12-23
+
+- **Asked:**
+  `git merge` in a linked worktree runs beside files somebody has staged,
+  and only the real conflict is left.
+- **Time:**
+  2 hours 34 minutes in two rounds.
+- **Done:**
+  everything that was asked.
+  In the second round it found that its first version lost the first word typed after `merge`,
+  which all its tests had hidden because each typed an option there,
+  and said so in the first paragraph.
+- **Report against diff:**
+  every claim that was checked held;
+  each report lists what no test covers.
+- **Found by the session:**
+  that a kill at one step left an `index.lock` which would have refused every later commit;
+  the first report had named the step under "gaps".
+- **Rounds:**
+  two.
+
+### Doctor lists clones that are still settling, 2026-12-23
+
+- **Asked:**
+  `doctor` names every worktree clone that settles for longer than a pass takes,
+  with the room it holds and the way on.
+- **Time:**
+  1 hour 20 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  the limit derived from the service's own waits.
+- **Report against diff:**
+  not read by the session yet;
+  it waits for the release after `0.6.1-alpha.139`,
+  because another branch changes the same records.
+- **Rounds:**
+  one.
+
+### What the release review of 0.6.1-alpha.139 found, 2026-12-23
+
+- **Asked:**
+  four agents repaired what a reviewer of another vendor found in one part each:
+  settling a clone,
+  the steps of an add,
+  removal and the service,
+  Git 2.98 and the gate.
+  Three were the authors of the parts,
+  resumed with their context.
+- **Time:**
+  45 to 77 minutes each.
+- **Done:**
+  every finding was checked first and held.
+  Two answers were better than the request:
+  a notice is checked against its clone whenever it is read,
+  so no way of ending can be forgotten,
+  and one function destroys an add's origin snapshot and always clears what depends on it first.
+- **Report against diff:**
+  every claim that was checked held.
+  One names a switch for tests it had committed by mistake and taken out again;
+  a search found none left.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one each.
+
 ### The clean-up forgets and judges in one pass, 2026-12-23
 
 - **Asked:**
@@ -1500,9 +1566,7 @@ What a review at a gate finds later is added to the run it belongs to.
   all of it in both,
   each with pictures and with guards seen failing.
 - **Report against diff:**
-  the desktop run's diff was not yet read when this was written;
-  for Android,
-  every claim that was checked held.
+  every claim that was checked held in both.
 - **Found by itself:**
   the desktop run had damaged a file by writing filtered command output back into it,
   as the session had done an hour before,
@@ -1510,3 +1574,220 @@ What a review at a gate finds later is added to the run it belongs to.
   rule BOP now names the trap.
 - **Rounds:**
   one each.
+
+### Songs in a trash folder are no tracks, desktop and Android, 2026-12-24
+
+- **Asked:**
+  the trash folders of the systems left out wherever the player lists a folder,
+  in two runs,
+  Android after the desktop with the same names.
+- **Time:**
+  33 minutes on the desktop and 19 on Android,
+  both ended by themselves.
+- **Done:**
+  all of it;
+  the Android run read in Android's sources which of its own trashed files a folder walk shows
+  and left them out too.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one each.
+
+### The Undo message holds its time while it has the focus on Android, 2026-12-24
+
+- **Asked:**
+  why a test about the keyboard's focus failed,
+  and a mend of whichever was at fault.
+- **Time:**
+  21 minutes,
+  ended by itself.
+- **Done:**
+  all of it:
+  the test's fault,
+  shown with a control,
+  and written up.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### Messages in the desktop window are read whole, 2026-12-24
+
+- **Asked:**
+  no message cut off at any window size,
+  with pictures before and after.
+- **Time:**
+  41 minutes,
+  ended by itself.
+- **Done:**
+  all of it for a single message;
+  it named by itself that several at once can reach over the buttons in the smallest window.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing to send back.
+  It said itself that a wrong command had opened windows on the owner's desktop for a moment.
+- **Rounds:**
+  one.
+
+### No turn of the desktop controller walks the whole library, 2026-12-24
+
+- **Asked:**
+  six situations in which the controller's work must not grow with the library,
+  with a counter and a measurement at a million files.
+- **Time:**
+  95 minutes,
+  past the hour of the brief,
+  mostly release builds and runs with a million files.
+- **Done:**
+  the counter reads zero in all six;
+  its first line said that three turns still grow in time,
+  and one cause was not found.
+- **Report against diff:**
+  every claim that was checked held,
+  the spread between runs included.
+- **Found by the session:**
+  a rescan whose list changed in the meantime walks the folder again,
+  without a bound while files keep coming;
+  a run of its own mends it.
+- **Rounds:**
+  one.
+
+### The Android app opens into the player itself, 2026-12-24
+
+- **Asked:**
+  the separate start screen gone,
+  the message where the tracks will be,
+  and nothing moving when they come,
+  with pictures of every form.
+- **Time:**
+  30 minutes,
+  then 29 and 12 for what came back,
+  all ended by themselves.
+- **Done:**
+  all of it;
+  its last round added a small rule by itself,
+  said so,
+  and showed the test that needed it.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  from the pictures an arrow without a word,
+  a lone line and lines ending in one letter;
+  the word the session then asked for made two buttons move,
+  which the run reported with numbers and the session took back.
+- **Rounds:**
+  three.
+
+### A folder the system denies is named as denied, 2026-12-24
+
+- **Asked:**
+  gone,
+  silent and denied told apart in one place on the desktop,
+  with what each keeps.
+- **Time:**
+  47 minutes,
+  then 26 for what came back,
+  both ended by themselves.
+- **Done:**
+  all of it,
+  with the choice about a missing file in a folder that is there made and explained.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  each unread file was opened again on the thread that fills the sound's buffer;
+  taken out in the second round,
+  with a test in which opening never returns.
+- **Rounds:**
+  two.
+
+### A package that tells when a drive is to be ejected, 2026-12-24
+
+- **Asked:**
+  one crate for Linux,
+  macOS and Windows,
+  tried for real on each with disks of its own.
+- **Time:**
+  33 minutes,
+  ended by itself.
+- **Done:**
+  all of it,
+  and it named by itself what Linux cannot give.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  a reader of the mount table that the neighboring run was building as a package at the same time;
+  the session had told both to stay apart.
+  Its control on Windows had left the laptop asking for a restart,
+  which it reported.
+- **Rounds:**
+  one.
+
+### The player tried on a real Mac and a real Windows laptop, 2026-12-24
+
+- **Asked:**
+  two reports from the owner's own machines,
+  within written limits.
+- **Time:**
+  36 minutes on the Mac and 48 on the laptop,
+  both ended by themselves.
+- **Done:**
+  most of it,
+  each naming what it had not tried.
+- **Report against diff:**
+  every claim that was checked held;
+  one finding on the Mac came from the trial's own set-up,
+  which the player's log showed and the report did not say.
+- **Found by the session:**
+  on the Mac a trial made the player list the owner's own drives for six seconds,
+  against the limits;
+  the run put that first in its report.
+- **Rounds:**
+  one each.
+
+### A commit beside a moved reference store, 2026-12-24
+
+- **Asked:**
+  the Git wrapper refuses a commit it would write into a reference store kept elsewhere,
+  and three findings beside it,
+  in two rounds.
+- **Time:**
+  34 minutes for the second round.
+- **Done:**
+  all of it,
+  with the reproduction in a container that has the Git in question.
+- **Report against diff:**
+  every claim that was checked held,
+  and it named two places where its refusal is wider than needed.
+- **Found by the session:**
+  nothing.
+- **Rounds:**
+  two;
+  the first had answered the question and the second built it.
+
+### A merge on a new branch is pushed, 2026-12-24
+
+- **Asked:**
+  a merge on a branch without an upstream is pushed,
+  as the owner had decided six weeks before.
+- **Time:**
+  49 minutes,
+  then 34 for the second round.
+- **Done:**
+  all of it,
+  with each guard taken out once to see its test fail,
+  and the added time measured against a branch that has an upstream.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing;
+  both gaps of the second round stood in its own first report,
+  one as a suggestion and one as a finding.
+- **Rounds:**
+  two.
+  Its test runs left 28 and 27 service processes behind,
+  which it stopped by itself.
