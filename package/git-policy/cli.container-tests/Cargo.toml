@@ -47,6 +47,14 @@ opt-level = 3
 [profile.release.build-override]
 opt-level = 3
 
+# The packages this one only uses, the wrapper's library among them, are built with no debug information, so a
+# backtrace frame in their compiled code names the function and no file or line. The panic message still says where it
+# was raised, and frames compiled as part of this package keep their lines. Copied into every program and test of this
+# package, that information was most of what a build wrote; the sizes and times measured with and without it are in
+# doc/what-makes-one-build-four-gigabytes.md.
+[profile.dev.package."*"]
+debug = false
+
 # Standalone crate: its own workspace root, so no ancestor Cargo.toml can absorb it.
 # Enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).
 [workspace]
