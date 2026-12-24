@@ -5437,6 +5437,8 @@ The owner:
 "I know at least Mac has really messy permissions that can deny reading dirs."
 And:
 "Mac also interact weirdly with external drives."
+And on those drives:
+"it also enforces full disk access permissions sometimes."
 Read in the code on this day,
 not yet tried on a Mac:
 a denied folder inside the opened one counts as "nothing is there",
