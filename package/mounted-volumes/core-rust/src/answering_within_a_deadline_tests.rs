@@ -12,12 +12,9 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { answersWithin, outputWithin, type Question } from './answering_within_a_deadline.ts';
+/// import { answersWithin, outputWithin } from './answering_within_a_deadline.ts';
 /// ```
-use super::{
-    Question,
-    answers_within,
-};
+use super::answers_within;
 /// What:
 ///     `Duration` is a length of time.
 /// Why:
@@ -29,21 +26,27 @@ use super::{
 /// ```
 use std::time::Duration;
 
+/// Answers with its subject,
+/// except for `2`,
+/// which it never answers.
+fn the_second_is_silent(subject: u8) -> u8 {
+    if subject == 2 {
+        // `park` puts the thread to sleep until someone wakes it, which nobody does.
+        loop {
+            std::thread::park();
+        }
+    }
+    return subject;
+}
+
 #[test]
 fn a_question_that_never_ends_leaves_the_others_their_answers() {
-    // `as Question<u8>` says which shape the list holds.
-    let questions: Vec<Question<u8>> = vec![
-        Box::new(|| return 1_u8) as Question<u8>,
-        Box::new(|| {
-            // `park` puts the thread to sleep until someone wakes it, which nobody does.
-            loop {
-                std::thread::park();
-            }
-        }),
-        Box::new(|| return 3_u8),
-    ];
     assert_eq!(
-        answers_within(questions, Duration::from_millis(300)),
+        answers_within(
+            vec![1_u8, 2, 3],
+            the_second_is_silent,
+            Duration::from_millis(300)
+        ),
         [Some(1), None, Some(3)]
     );
 }

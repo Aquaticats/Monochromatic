@@ -79,39 +79,28 @@ use std::time::{
 };
 
 /// What:
-///     One question:
-///     a function without arguments that runs once and may run on another thread.
-///     `Box<dyn ...>` owns a value whose exact type is only known while running;
-///     `Rc` and `Arc` would share it,
-///     which nobody needs.
-///     `FnOnce` may use up what it captured,
-///     `Send + 'static` may move to a thread that lives longer.
-/// Why:
-///     A list holds questions of different origin.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Question<T> = () => T;
-/// ```
-pub type Question<T> = Box<dyn FnOnce() -> T + Send + 'static>;
-
-/// What:
-///     Answers every question,
-///     in the order asked,
+///     Asks one question about each subject,
+///     all at once,
+///     and gives the answers in the order of the subjects,
 ///     with `None` for one that was not answered in time.
+///     `fn(S) -> T` is a named function that turns a subject into an answer;
+///     `S` and `T` stand for any types that may move to another thread (`Send + 'static`).
 /// Why:
 ///     The whole call takes at most about `deadline`,
 ///     however many stay silent.
+///     Everything a question needs travels in its subject,
+///     so no closure has to carry it.
 /// Gotcha:
 ///     A silent question keeps its thread until the system call returns.
 ///     A program that asks again and again gathers one such thread each time.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function answersWithin<T>(questions: Question<T>[], deadline: number): (T | undefined)[]
+/// function answersWithin<S, T>(subjects: S[], ask: (subject: S) => T, deadline: number): (T | undefined)[]
 /// ```
-pub fn answers_within<T: Send + 'static>(
-    questions: Vec<Question<T>>,
+pub fn answers_within<S: Send + 'static, T: Send + 'static>(
+    subjects: Vec<S>,
+    ask: fn(S) -> T,
     deadline: Duration,
 ) -> Vec<Option<T>> {
     let started: Instant = Instant::now();
@@ -119,15 +108,15 @@ pub fn answers_within<T: Send + 'static>(
     let (sender, receiver): (Sender<(usize, T)>, Receiver<(usize, T)>) = channel();
     // `let mut` allows changing the list afterwards. `None` stands for "not answered yet".
     let mut answers: Vec<Option<T>> = Vec::new();
-    // `into_iter().enumerate()` hands out each question with its position, like `entries()`.
-    for (position, question) in questions.into_iter().enumerate() {
+    // `into_iter().enumerate()` hands out each subject with its position, like `entries()`.
+    for (position, subject) in subjects.into_iter().enumerate() {
         answers.push(None);
         // `clone` makes a second handle on the same queue for the new thread.
         let own_sender: Sender<(usize, T)> = sender.clone();
         // `move || ...` is a closure (an arrow function) that takes ownership of what it uses.
         // `let _` drops the send error, which only means nobody waits any more.
         std::thread::spawn(move || {
-            let _ = own_sender.send((position, question()));
+            let _ = own_sender.send((position, ask(subject)));
         });
     }
     // Once our own handle is gone, the queue reports the end when every thread has answered.
@@ -233,14 +222,21 @@ pub fn output_within(
     // `to_string_lossy` turns the program's name into printable text for messages.
     let program: String = command.get_program().to_string_lossy().into_owned();
     // `?` hands an error straight back to the caller; on success it gives the value.
-    let mut child: Child = command
+    // `match` takes the started program out of `Ok` and leaves the function with `Err`.
+    let mut child: Child = match command
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .map_err(|error: io::Error| {
-            return io::Error::new(error.kind(), format!("{program} did not start: {error}"));
-        })?;
+    {
+        Ok(child) => child,
+        Err(error) => {
+            return Err(io::Error::new(
+                error.kind(),
+                format!("{program} did not start: {error}"),
+            ));
+        }
+    };
     // `take` moves the pipe out of the record and leaves `None`;
     // `let ... else` leaves the function when there is none.
     let (Some(stdout_pipe), Some(stderr_pipe)) = (child.stdout.take(), child.stderr.take()) else {

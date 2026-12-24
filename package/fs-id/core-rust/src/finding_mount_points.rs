@@ -75,12 +75,9 @@ use monochromatic_mounted_volumes::a_mounted_volume::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { answersWithin, type Question } from 'monochromatic-mounted-volumes';
+/// import { answersWithin } from 'monochromatic-mounted-volumes';
 /// ```
-use monochromatic_mounted_volumes::answering_within_a_deadline::{
-    Question,
-    answers_within,
-};
+use monochromatic_mounted_volumes::answering_within_a_deadline::answers_within;
 /// What:
 ///     `HashMap` is a key to value table,
 ///     like `Map`.
@@ -103,6 +100,17 @@ use std::collections::HashMap;
 /// // A string.
 /// ```
 use std::ffi::OsStr;
+/// What:
+///     `OsString` owns operating-system text;
+///     `OsStr` only borrows it.
+/// Why:
+///     A device name travels to a thread of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // A string.
+/// ```
+use std::ffi::OsString;
 /// What:
 ///     `io` holds the file errors.
 /// Why:
@@ -214,12 +222,13 @@ fn reachable(volumes: Vec<MountedVolume>) -> Vec<MountedVolume> {
     for (position, volume) in volumes.iter().enumerate() {
         last.insert(volume.mount_point.clone(), position);
     }
-    return volumes
-        .into_iter()
-        .enumerate()
-        .filter(|(position, volume)| return last.get(&volume.mount_point) == Some(position))
-        .map(|(_, volume)| return volume)
-        .collect();
+    let mut kept: Vec<MountedVolume> = Vec::new();
+    for (position, volume) in volumes.into_iter().enumerate() {
+        if last.get(&volume.mount_point) == Some(&position) {
+            kept.push(volume);
+        }
+    }
+    return kept;
 }
 
 /// Whether what a volume answered is the identity asked for.
@@ -228,30 +237,36 @@ fn names(
     identity: &FsId,
     answered: &str,
 ) -> bool {
-    return FsId::from_output(identity.source(), answered)
-        .is_ok_and(|named| return named == *identity);
+    // `match` takes the identity out of `Ok`; `Err` is a text that can be no identity.
+    match FsId::from_output(identity.source(), answered) {
+        Ok(named) => return named == *identity,
+        Err(_) => return false,
+    }
 }
 
 /// What:
-///     Asks every candidate at once and sorts the answers.
-///     `Question<io::Result<bool>>` is a closure that says whether its volume is the one.
+///     Asks about every candidate at once and sorts the answers.
+///     `points` and `subjects` are in the same order;
+///     `ask` says whether the volume of one subject is the one.
 /// Why:
 ///     The silent ones are reported without holding the rest.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function askEach(candidates: [string, () => boolean][], deadline: number): MountPoints
+/// function askEach<S>(points: string[], subjects: S[], ask: (subject: S) => boolean, deadline: number): MountPoints
 /// ```
-fn ask_each(
-    candidates: Vec<(PathBuf, Question<io::Result<bool>>)>,
+fn ask_each<Subject: Send + 'static>(
+    points: Vec<PathBuf>,
+    subjects: Vec<Subject>,
+    ask: fn(Subject) -> io::Result<bool>,
     deadline: Duration,
 ) -> MountPoints {
-    // `unzip` splits a list of pairs into two lists.
-    let (points, questions): (Vec<PathBuf>, Vec<Question<io::Result<bool>>>) =
-        candidates.into_iter().unzip();
     let mut result: MountPoints = MountPoints::default();
     // `zip` walks the two lists side by side.
-    for (mount_point, answer) in points.into_iter().zip(answers_within(questions, deadline)) {
+    for (mount_point, answer) in points
+        .into_iter()
+        .zip(answers_within(subjects, ask, deadline))
+    {
         match answer {
             Some(Ok(true)) => result.found.push(mount_point),
             Some(Ok(false)) => {}
@@ -337,95 +352,142 @@ fn by_uuid(
             deadline,
         )
         .map_err(MountPointsError::Question)?;
-    // `filter_map` keeps the lines that split into two; a file system without a UUID has none.
-    let uuids: HashMap<&str, &str> = printed
-        .lines()
-        .filter_map(|line| return line.trim().split_once(' '))
-        .collect();
-    let found: Vec<PathBuf> = volumes
-        .into_iter()
-        .filter(|volume| {
-            // `let ... else` takes the Linux variant apart or leaves the closure.
-            let SystemDetails::Linux(details) = &volume.details else {
-                return false;
-            };
-            let device: String = format!("{}:{}", details.device_major, details.device_minor);
-            // A ZFS dataset is never named by UUID in the forward direction.
-            return volume.file_system.as_deref() != Some(OsStr::new("zfs"))
-                && uuids
-                    .get(device.as_str())
-                    .is_some_and(|uuid| return names(identity, uuid));
-        })
-        .map(|volume| return volume.mount_point)
-        .collect();
+    // A line is a device number, a space and a UUID; a file system without a UUID has no second part.
+    let mut uuids: HashMap<&str, &str> = HashMap::new();
+    for line in printed.lines() {
+        // `if let Some((a, b))` takes the two parts apart when there are two.
+        if let Some((device, uuid)) = line.trim().split_once(' ') {
+            uuids.insert(device, uuid);
+        }
+    }
+    let mut found: Vec<PathBuf> = Vec::new();
+    for volume in volumes {
+        // `let ... else` takes the Linux variant apart or goes on with the next volume.
+        let SystemDetails::Linux(details) = &volume.details else {
+            continue;
+        };
+        // A ZFS dataset is never named by UUID in the forward direction.
+        if volume.file_system.as_deref() == Some(OsStr::new("zfs")) {
+            continue;
+        }
+        let device: String = format!("{}:{}", details.device_major, details.device_minor);
+        if let Some(uuid) = uuids.get(device.as_str())
+            && names(identity, uuid)
+        {
+            found.push(volume.mount_point);
+        }
+    }
     return Ok(MountPoints {
         found,
         unanswered: Vec::new(),
     });
 }
 
+/// What one thread needs to ask the kernel about one ZFS mount.
+struct ZfsSubject<Answering> {
+    /// The computer,
+    /// shared with the other threads.
+    computer: Arc<Answering>,
+    /// Where the dataset is mounted.
+    point: PathBuf,
+    /// The identity looked for.
+    wanted: FsId,
+}
+
+/// Whether the dataset of the subject carries the number.
+/// Runs on a thread of its own.
+fn is_the_dataset<Answering: MountedComputer>(subject: ZfsSubject<Answering>) -> io::Result<bool> {
+    // `?` returns the error at once; `let ... else` answers no when the mount is no ZFS.
+    let Some(number) = subject.computer.zfs_number(&subject.point)? else {
+        return Ok(false);
+    };
+    return Ok(names(&subject.wanted, &number));
+}
+
+/// What one thread needs to ask `diskutil` about one device.
+struct DeviceSubject<Answering> {
+    /// The computer,
+    /// shared with the other threads.
+    computer: Arc<Answering>,
+    /// The device under `/dev`.
+    device: OsString,
+    /// The identity looked for.
+    wanted: FsId,
+    /// How long `diskutil` may take.
+    deadline: Duration,
+}
+
+/// Whether the device of the subject carries the UUID.
+/// Runs on a thread of its own.
+fn is_the_device<Answering: MountedComputer>(
+    subject: DeviceSubject<Answering>
+) -> io::Result<bool> {
+    let plist: String = subject.computer.command_output_within(
+        "diskutil",
+        &[
+            OsStr::new("info"),
+            OsStr::new("-plist"),
+            subject.device.as_os_str(),
+        ],
+        subject.deadline,
+    )?;
+    // `match` turns the parser's message into a file error.
+    match volume_uuid(&plist) {
+        Ok(uuid) => return Ok(names(&subject.wanted, uuid)),
+        Err(refused) => return Err(io::Error::other(refused)),
+    }
+}
+
 /// Linux:
 /// asks the kernel about each ZFS mount,
 /// and about no other file system.
-fn by_zfs_number(
-    computer: Arc<impl MountedComputer>,
+fn by_zfs_number<Answering: MountedComputer>(
+    computer: Arc<Answering>,
     identity: &FsId,
     volumes: Vec<MountedVolume>,
     deadline: Duration,
 ) -> MountPoints {
-    let mut candidates: Vec<(PathBuf, Question<io::Result<bool>>)> = Vec::new();
+    let mut points: Vec<PathBuf> = Vec::new();
+    let mut subjects: Vec<ZfsSubject<Answering>> = Vec::new();
     for volume in volumes {
         if volume.file_system.as_deref() != Some(OsStr::new("zfs")) {
             continue;
         }
-        // `Arc::clone` adds an owner for the thread.
-        let own: Arc<_> = Arc::clone(&computer);
-        let point: PathBuf = volume.mount_point.clone();
-        let wanted: FsId = identity.clone();
-        // `move || ...` is an arrow function that takes what it uses with it.
-        candidates.push((
-            volume.mount_point,
-            Box::new(move || {
-                let number: Option<String> = own.zfs_number(&point)?;
-                return Ok(number.is_some_and(|text| return names(&wanted, &text)));
-            }),
-        ));
+        subjects.push(ZfsSubject {
+            // `Arc::clone` adds an owner for the thread.
+            computer: Arc::clone(&computer),
+            point: volume.mount_point.clone(),
+            wanted: identity.clone(),
+        });
+        points.push(volume.mount_point);
     }
-    return ask_each(candidates, deadline);
+    return ask_each(points, subjects, is_the_dataset, deadline);
 }
 
 /// macOS:
 /// asks `diskutil` about each mounted device.
 /// A share or `devfs` has no device under `/dev`.
-fn by_volume_uuid(
-    computer: Arc<impl MountedComputer>,
+fn by_volume_uuid<Answering: MountedComputer>(
+    computer: Arc<Answering>,
     identity: &FsId,
     volumes: Vec<MountedVolume>,
     deadline: Duration,
 ) -> MountPoints {
-    let mut candidates: Vec<(PathBuf, Question<io::Result<bool>>)> = Vec::new();
+    let mut points: Vec<PathBuf> = Vec::new();
+    let mut subjects: Vec<DeviceSubject<Answering>> = Vec::new();
     for volume in volumes {
         if !volume.source.as_encoded_bytes().starts_with(b"/dev/") {
             continue;
         }
-        let own: Arc<_> = Arc::clone(&computer);
-        let wanted: FsId = identity.clone();
-        let device = volume.source;
-        candidates.push((
-            volume.mount_point,
-            Box::new(move || {
-                let plist: String = own.command_output_within(
-                    "diskutil",
-                    &[OsStr::new("info"), OsStr::new("-plist"), device.as_os_str()],
-                    deadline,
-                )?;
-                // `map_err` turns the parser's message into a file error, which `?` returns.
-                let uuid: &str = volume_uuid(&plist).map_err(io::Error::other)?;
-                return Ok(names(&wanted, uuid));
-            }),
-        ));
+        subjects.push(DeviceSubject {
+            computer: Arc::clone(&computer),
+            device: volume.source,
+            wanted: identity.clone(),
+            deadline,
+        });
+        points.push(volume.mount_point);
     }
-    return ask_each(candidates, deadline);
+    return ask_each(points, subjects, is_the_device, deadline);
 }
 
 /// What:
@@ -457,12 +519,14 @@ fn by_serial(
             }
             continue;
         }
+        // `match` picks the volume's own reason when it has one.
+        let reason: String = match volume.silence {
+            Some(reason) => reason,
+            None => String::from("the volume gave no serial number"),
+        };
         result.unanswered.push(Unanswered {
             mount_point: volume.mount_point,
-            // `unwrap_or_else` makes the fallback only when there is no reason.
-            reason: volume
-                .silence
-                .unwrap_or_else(|| return String::from("the volume gave no serial number")),
+            reason,
         });
     }
     return result;

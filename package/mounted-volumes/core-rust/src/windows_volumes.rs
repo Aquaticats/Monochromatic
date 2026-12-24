@@ -27,12 +27,9 @@ use crate::a_mounted_volume::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { answersWithin, type Question } from './answering_within_a_deadline.ts';
+/// import { answersWithin } from './answering_within_a_deadline.ts';
 /// ```
-use crate::answering_within_a_deadline::{
-    Question,
-    answers_within,
-};
+use crate::answering_within_a_deadline::answers_within;
 /// What:
 ///     `OsString` is owned operating-system text.
 /// Why:
@@ -168,6 +165,46 @@ struct Asked {
     information: io::Result<VolumeInformation>,
 }
 
+/// Whether a path is already among the mounts.
+fn is_listed(
+    found: &[Found],
+    path: &OsString,
+) -> bool {
+    for mount in found {
+        if mount.path == *path {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// What one thread needs to ask about one mount path.
+struct Subject<Questions> {
+    /// The questions,
+    /// shared with the other threads.
+    questions: Arc<Questions>,
+    /// The mount path.
+    root: OsString,
+    /// What stands behind it.
+    kind: WindowsMountKind,
+}
+
+/// Asks what stands behind one mount path.
+/// Runs on a thread of its own.
+fn ask_about_a_mount<Questions: WindowsQuestions>(subject: Subject<Questions>) -> Asked {
+    let target: Option<OsString> = match subject.kind {
+        // `.ok()` keeps the text and drops the error: the information below says enough.
+        WindowsMountKind::Network | WindowsMountKind::Substituted => {
+            subject.questions.letter_target(&subject.root).ok()
+        }
+        WindowsMountKind::LocalVolume | WindowsMountKind::Other => None,
+    };
+    return Asked {
+        target,
+        information: subject.questions.volume_information(&subject.root),
+    };
+}
+
 /// What:
 ///     Every mount path:
 ///     of the volumes first,
@@ -207,7 +244,7 @@ fn found_mounts(questions: &impl WindowsQuestions) -> io::Result<Vec<Found>> {
         }
         // `b'A' + index` is the letter's byte, and `char::from` makes it a character.
         let root: OsString = OsString::from(format!("{}:\\", char::from(b'A' + index)));
-        if found.iter().any(|mount| return mount.path == root) {
+        if is_listed(&found, &root) {
             continue;
         }
         let kind: WindowsMountKind = questions.kind_of_letter(&root);
@@ -236,34 +273,22 @@ fn found_mounts(questions: &impl WindowsQuestions) -> io::Result<Vec<Found>> {
 /// ```ts
 /// function windowsVolumes(questions: WindowsQuestions, deadline: number): MountedVolume[]
 /// ```
-pub fn windows_volumes(
-    questions: Arc<impl WindowsQuestions>,
+pub fn windows_volumes<Questions: WindowsQuestions>(
+    questions: Arc<Questions>,
     deadline: Duration,
 ) -> io::Result<Vec<MountedVolume>> {
     // `as_ref` borrows what the `Arc` holds.
     let found: Vec<Found> = found_mounts(questions.as_ref())?;
-    let mut asks: Vec<Question<Asked>> = Vec::new();
+    let mut subjects: Vec<Subject<Questions>> = Vec::new();
     for mount in &found {
-        // `Arc::clone` adds an owner without copying the questions.
-        let own: Arc<_> = Arc::clone(&questions);
-        let root: OsString = mount.path.clone();
-        let kind: WindowsMountKind = mount.kind;
-        // `Box::new` puts the closure in the list's common shape.
-        asks.push(Box::new(move || {
-            let target: Option<OsString> = match kind {
-                // `.ok()` keeps the text and drops the error: the information below says enough.
-                WindowsMountKind::Network | WindowsMountKind::Substituted => {
-                    own.letter_target(&root).ok()
-                }
-                WindowsMountKind::LocalVolume | WindowsMountKind::Other => None,
-            };
-            return Asked {
-                target,
-                information: own.volume_information(&root),
-            };
-        }));
+        subjects.push(Subject {
+            // `Arc::clone` adds an owner without copying the questions.
+            questions: Arc::clone(&questions),
+            root: mount.path.clone(),
+            kind: mount.kind,
+        });
     }
-    let answers: Vec<Option<Asked>> = answers_within(asks, deadline);
+    let answers: Vec<Option<Asked>> = answers_within(subjects, ask_about_a_mount, deadline);
     let mut volumes: Vec<MountedVolume> = Vec::new();
     // `zip` walks the two lists side by side.
     for (mount, answer) in found.into_iter().zip(answers) {
@@ -278,23 +303,28 @@ pub fn windows_volumes(
             }) => (target, None, Some(error.to_string())),
             None => (None, None, Some(format!("no answer within {deadline:?}"))),
         };
+        let mut file_system: Option<OsString> = None;
+        let mut options: Vec<OsString> = Vec::new();
+        let mut read_only: Option<bool> = None;
+        let mut volume_serial: Option<u32> = None;
+        // `if let Some(said)` runs only when the volume answered.
+        if let Some(said) = information {
+            let word: &str = if said.read_only { "ro" } else { "rw" };
+            options.push(OsString::from(word));
+            file_system = Some(said.file_system);
+            read_only = Some(said.read_only);
+            volume_serial = Some(said.serial);
+        }
         volumes.push(MountedVolume {
             mount_point: PathBuf::from(mount.path),
             // `or` takes the first present of the two; `unwrap_or_default` gives empty text otherwise.
             source: mount.volume.or(target).unwrap_or_default(),
-            // `as_ref().map` reads a field of the value when there is one.
-            file_system: information
-                .as_ref()
-                .map(|said| return said.file_system.clone()),
-            options: match &information {
-                Some(said) if said.read_only => vec![OsString::from("ro")],
-                Some(_) => vec![OsString::from("rw")],
-                None => Vec::new(),
-            },
-            read_only: information.as_ref().map(|said| return said.read_only),
+            file_system,
+            options,
+            read_only,
             details: SystemDetails::Windows(WindowsMount {
                 kind: mount.kind,
-                volume_serial: information.as_ref().map(|said| return said.serial),
+                volume_serial,
             }),
             silence,
         });

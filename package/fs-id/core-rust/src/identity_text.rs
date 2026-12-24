@@ -240,7 +240,6 @@ impl FsId {
 
     /// What:
     ///     The mechanism the text starts with.
-    ///     `into_iter().find` is `Array.find`;
     ///     it gives `Option`,
     ///     a value or nothing.
     /// Why:
@@ -254,17 +253,16 @@ impl FsId {
     /// get source(): FsIdSource
     /// ```
     pub fn source(&self) -> FsIdSource {
-        // `split_once` cuts at the first underscore, which no mechanism name holds.
-        // `.map` changes a present value; `and_then` may also drop it.
-        return self
-            .0
-            .split_once('_')
-            .and_then(|(name, _)| {
-                return FsIdSource::ALL
-                    .into_iter()
-                    .find(|source| return source.name() == name);
-            })
-            .unwrap_or(FsIdSource::DeviceNumber);
+        // `for` walks the mechanisms; `strip_prefix` gives the rest of the text after a match, or nothing.
+        for source in FsIdSource::ALL {
+            // The underscore ends the name, so one name cannot pass for a longer one.
+            if let Some(rest) = self.0.strip_prefix(source.name())
+                && rest.starts_with('_')
+            {
+                return source;
+            }
+        }
+        return FsIdSource::DeviceNumber;
     }
 
     /// What:

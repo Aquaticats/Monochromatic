@@ -122,13 +122,42 @@ fn octal_byte(digits: &[u8]) -> Option<u8> {
     return u8::try_from(value).ok();
 }
 
+/// What:
+///     Whether a byte is the one that separates fields,
+///     options or lines.
+///     `&u8` borrows the byte,
+///     as `split` hands it over.
+/// Why:
+///     `split` takes a function that says where to cut.
+fn is_comma(byte: &u8) -> bool {
+    return *byte == b',';
+}
+
+/// Whether a byte ends a field of a line.
+fn is_space(byte: &u8) -> bool {
+    return *byte == b' ';
+}
+
+/// Whether a byte separates the two halves of a device number.
+fn is_colon(byte: &u8) -> bool {
+    return *byte == b':';
+}
+
+/// Whether a byte ends a line.
+fn is_line_break(byte: &u8) -> bool {
+    return *byte == b'\n';
+}
+
+/// One option as text of the operating system,
+/// its escapes undone.
+fn option_text(option: &[u8]) -> OsString {
+    return os_text(unescaped(option));
+}
+
 /// The comma-separated options of one field.
 fn options_of(field: &[u8]) -> Vec<OsString> {
-    // `split` cuts at each byte the closure accepts; `map` and `collect` build a new list, like `Array.map`.
-    return field
-        .split(|&byte| return byte == b',')
-        .map(|option| return os_text(unescaped(option)))
-        .collect();
+    // `split` cuts where the function says; `map` and `collect` build a new list, like `Array.map`.
+    return field.split(is_comma).map(option_text).collect();
 }
 
 /// A number field,
@@ -151,7 +180,7 @@ fn number<T: std::str::FromStr>(field: &[u8]) -> Option<T> {
 /// function volumeOfTheLine(line: Buffer): MountedVolume | undefined
 /// ```
 fn volume_of_the_line(line: &[u8]) -> Option<MountedVolume> {
-    let mut fields = line.split(|&byte| return byte == b' ');
+    let mut fields = line.split(is_space);
     // Each `next()?` takes the next field and leaves with `None` when there is none.
     let mount_id: u64 = number(fields.next()?)?;
     let parent_id: u64 = number(fields.next()?)?;
@@ -159,17 +188,15 @@ fn volume_of_the_line(line: &[u8]) -> Option<MountedVolume> {
     let root: &[u8] = fields.next()?;
     let mount_point: &[u8] = fields.next()?;
     let mount_options: Vec<OsString> = options_of(fields.next()?);
-    // Skips the optional fields up to the lone `-`; `find` consumes them on the way.
-    fields.find(|field| return *field == b"-")?;
+    // Skips the optional fields up to the lone `-`; `?` leaves when the line ends before it.
+    while fields.next()? != b"-" {}
     let file_system: &[u8] = fields.next()?;
     let source: &[u8] = fields.next()?;
     let super_options: Vec<OsString> = options_of(fields.next()?);
-    let mut halves = device.split(|&byte| return byte == b':');
-    // `iter().any` is `Array.some`.
-    let read_only: bool = mount_options
-        .iter()
-        .chain(super_options.iter())
-        .any(|option| return option == "ro");
+    let mut halves = device.split(is_colon);
+    // `contains` is `includes`; the list holds owned texts, so an owned one is looked for.
+    let refused: OsString = OsString::from("ro");
+    let read_only: bool = mount_options.contains(&refused) || super_options.contains(&refused);
     return Some(MountedVolume {
         mount_point: PathBuf::from(os_text(unescaped(mount_point))),
         source: os_text(unescaped(source)),
@@ -208,21 +235,21 @@ fn volume_of_the_line(line: &[u8]) -> Option<MountedVolume> {
 /// ```
 pub fn volumes_in_the_mount_table(table: &[u8]) -> io::Result<Vec<MountedVolume>> {
     let mut volumes: Vec<MountedVolume> = Vec::new();
-    for line in table.split(|&byte| return byte == b'\n') {
+    for line in table.split(is_line_break) {
         // The text ends with a line break, which leaves one empty piece.
         if line.is_empty() {
             continue;
         }
-        // `ok_or_else` turns `None` into the error the closure makes, and `?` returns it.
-        let volume: MountedVolume = volume_of_the_line(line).ok_or_else(|| {
-            return io::Error::new(
+        // `let ... else` takes the record out of `Some` and leaves the function when there is none.
+        let Some(volume) = volume_of_the_line(line) else {
+            return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
                 format!(
                     "not a line of a mount table: {:?}",
                     String::from_utf8_lossy(line)
                 ),
-            );
-        })?;
+            ));
+        };
         volumes.push(volume);
     }
     // `Ok(...)` wraps the success value of a result.
