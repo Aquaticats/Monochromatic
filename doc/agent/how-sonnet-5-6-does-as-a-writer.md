@@ -1749,6 +1749,27 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### What a cloud drive uploads of the levels file, 2026-12-24
+
+- **Asked:**
+  count first,
+  then a plan with ranked ways and no change of the player.
+- **Time:**
+  54 minutes,
+  ended by itself.
+- **Done:**
+  49 runs of the real library code against a counted link.
+  It corrected two claims of its brief,
+  and it found by reading that a killed desktop player loses a whole measuring.
+- **Report against diff:**
+  it says which totals are computed and not measured,
+  and that its upload logs were lost with the rented machine.
+- **Found by the session:**
+  nothing to send back.
+  The session added a simpler way to the plan and chose it.
+- **Rounds:**
+  one.
+
 ### The packed list tried on an emulator, 2026-12-24
 
 - **Asked:**
