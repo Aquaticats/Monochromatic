@@ -256,4 +256,4 @@ mod tests;
 /// The controls of the scan beside large files and at the length a pointer ends.
 #[cfg(test)]
 #[path = "large_files_found_beside_large_ordinary_files_tests.rs"]
-mod tests_beside_large_ordinary_files;
+pub(crate) mod tests_beside_large_ordinary_files;

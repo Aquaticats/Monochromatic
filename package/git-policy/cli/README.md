@@ -487,6 +487,9 @@ run the real Git unchanged.
   and finds the pointer files they add
    (compared with each parent,
   so a pointer added and removed again inside the push still counts).
+  A changed file is read only as far as a pointer can be long,
+  under 1024 bytes,
+  so a large file that is no pointer costs a few hundred bytes and starts no `git-lfs`.
   A push that adds no pointer starts no `git-lfs` and sends no request to the LFS server;
   a push that adds some runs `git-lfs push --object-id <remote> <oid>...` for exactly those objects.
   The remote's tracking refs say what the destination already has only while the destination itself says so:
@@ -495,6 +498,12 @@ run the real Git unchanged.
    push resolves) and keeps each ref only where it reports the same branch at the same commit,
   so one ref the destination moved on or no longer has is dropped on its own
   instead of making the push read the whole history.
+  Where `git-lfs` has to scan after all,
+  a branch the destination no longer has leaves its scan bounded too,
+  because `git-lfs` leaves that ref out itself;
+  a branch standing at another commit there,
+  or a destination naming none of the tracked branches,
+  makes it scan the whole history (`--all`).
   A typed push pays no connection for that question when the manual-push policies run:
   their discovery confirms the pushed refs with one `git ls-remote --refs <url>`,
   which now lists every branch head too,

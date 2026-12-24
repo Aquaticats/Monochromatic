@@ -3,7 +3,14 @@
 //!  and both faces of the plan that read it.
 
 use super::*;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{
+    fixture,
+    git_text,
+};
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use crate::uploading_large_files::reading_what_a_push_would_upload::large_files_found_in_the_commits_to_push::tests_beside_large_ordinary_files::git_lfs_would_upload;
 use crate::uploading_large_files::reading_what_a_push_would_upload::settings_the_upload_plan_reads::GitQueryAwaiting;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 
 /// What a stubbed Git answers:
 /// the answer by the first word of the question,
@@ -80,11 +87,11 @@ const MOVED_OTHER: &str = "6666666666666666666666666666666666666666\trefs/heads/
 /// What:
 ///  The evidence one listing and one answer support.
 /// Why:
-///   The expectation is written as the refs that may be stopped at and whether every ref was confirmed,
+///   The expectation is written as the refs that may be stopped at and whether `git-lfs` may scan without `--all`,
 /// so a case says what it expects instead of repeating the struct.
 fn evidence(
     confirmed: &[&str],
-    every: bool,
+    without_all: bool,
 ) -> ConfirmedTrackingRefs {
     return ConfirmedTrackingRefs {
         confirmed: confirmed
@@ -93,7 +100,7 @@ fn evidence(
                 return (*name).to_owned();
             })
             .collect(),
-        every,
+        without_all,
     };
 }
 
@@ -330,4 +337,123 @@ fn both_faces_read_every_answer_alike() {
         1,
     );
     check(&[("for-each-ref", "")], &[], nothing_to_skip, 1);
+}
+
+/// What:
+///  A branch the destination no longer has leaves the upload's scan bounded,
+///  and one it has at another commit does not.
+/// Why:
+///   `git-lfs` without `--all` leaves out a tracking ref whose branch the destination no longer names,
+///  and stops at one whose branch it still names,
+///  at whatever commit this clone last saw.
+///  With no branch named at all it falls back to every tracking ref.
+#[test]
+fn only_a_branch_standing_elsewhere_keeps_the_whole_scan() {
+    let tracked: Vec<TrackingRef> =
+        tracking_refs([HELD_MAIN, STALE_OTHER].join("\n").as_str(), "origin").expect("a listing");
+    let decided = |reported: &str| -> ConfirmedTrackingRefs {
+        return evidence_holds(tracked.as_slice(), destination_heads(reported), "origin");
+    };
+    assert_eq!(
+        decided(SAME_MAIN),
+        evidence(&["refs/remotes/origin/main"], true),
+        "the other branch is gone"
+    );
+    assert_eq!(
+        decided([SAME_MAIN, MOVED_OTHER].join("\n").as_str()),
+        evidence(&["refs/remotes/origin/main"], false),
+        "the other branch stands elsewhere"
+    );
+    assert_eq!(
+        decided("7777777777777777777777777777777777777777\trefs/heads/unrelated"),
+        evidence(&[], false),
+        "every branch this clone tracks is gone"
+    );
+}
+
+/// The evidence a real repository and the destination it names give.
+fn evidence_of(repo: &std::path::Path) -> ConfirmedTrackingRefs {
+    let mut query = |arguments: &[&str]| -> Result<String, String> {
+        return Ok(git_text(repo, arguments));
+    };
+    return tracking_refs_confirmed_by("origin", None, &mut query);
+}
+
+/// What:
+///  The real `git-lfs`,
+///  run with the form the evidence chooses,
+///  uploads what the destination may lack,
+///  through every state of another branch there.
+/// Why:
+///   The decision rests on how `git-lfs` reads tracking refs,
+///  which only `git-lfs` itself can show.
+#[test]
+fn git_lfs_names_what_the_destination_may_lack_in_the_form_the_evidence_chooses() {
+    let root = fixture("lfs-destination-states");
+    let bare: std::path::PathBuf = root.join("origin.git");
+    std::fs::create_dir(&bare).expect("dir");
+    git(bare.as_path(), &["init", "--quiet", "--bare"]);
+    let repo: std::path::PathBuf = root.join("repo");
+    std::fs::create_dir(&repo).expect("dir");
+    git(repo.as_path(), &["init", "--quiet", "--initial-branch=main"]);
+    git(
+        repo.as_path(),
+        &["remote", "add", "origin", bare.to_str().expect("UTF-8")],
+    );
+    let commit_pointer = |number: u32| {
+        let name: String = format!("{number}.bin");
+        std::fs::write(
+            repo.join(&name),
+            format!("version https://git-lfs.github.com/spec/v1\noid sha256:{number:064x}\nsize 7\n"),
+        )
+        .expect("file");
+        git(repo.as_path(), &["add", "--all"]);
+        git(repo.as_path(), &["commit", "--quiet", "--message", &name]);
+    };
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--allow-empty", "--message=base"],
+    );
+    git(repo.as_path(), &["checkout", "--quiet", "-b", "other"]);
+    commit_pointer(1);
+    git(repo.as_path(), &["push", "--quiet", "origin", "main", "other"]);
+    git(repo.as_path(), &["checkout", "--quiet", "-b", "mine"]);
+    commit_pointer(2);
+    let main: String = git_text(repo.as_path(), &["rev-parse", "main"]);
+    let (first, second): (String, String) = (format!("{:064x}", 1), format!("{:064x}", 2));
+    let both: std::collections::BTreeSet<String> = [first, second.clone()].into();
+    let only_mine: std::collections::BTreeSet<String> = [second].into();
+    let listed = |all: bool| {
+        let arguments: &[&str] = match all {
+            true => &["--all", "origin", "mine"],
+            false => &["origin", "mine"],
+        };
+        return git_lfs_would_upload(repo.as_path(), arguments);
+    };
+    let chosen = |bounded: bool, expected: &std::collections::BTreeSet<String>, state: &str| {
+        assert_eq!(
+            evidence_of(repo.as_path()).git_lfs_may_scan_without_all(),
+            bounded,
+            "{state}"
+        );
+        if let Some(objects) = listed(!bounded) {
+            assert_eq!(&objects, expected, "{state}");
+        }
+    };
+    chosen(true, &only_mine, "the other branch stands where this clone saw it");
+    git(bare.as_path(), &["update-ref", "-d", "refs/heads/other"]);
+    chosen(true, &both, "the other branch is gone");
+    git(bare.as_path(), &["update-ref", "refs/heads/other", &main]);
+    chosen(false, &both, "the other branch was rewritten");
+    // What the bounded form would have answered there, and why it is not chosen.
+    if let Some(objects) = listed(false) {
+        assert_eq!(objects, only_mine, "the control: the stale ref hides the object");
+    }
+    git(bare.as_path(), &["update-ref", "-d", "refs/heads/other"]);
+    git(bare.as_path(), &["update-ref", "-d", "refs/heads/main"]);
+    chosen(false, &both, "the destination has no branch this clone tracks");
+    if let Some(objects) = listed(false) {
+        assert_eq!(objects, only_mine, "the control: git-lfs falls back to every tracking ref");
+    }
+    remove(root.as_path());
 }
