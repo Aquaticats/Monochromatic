@@ -314,13 +314,14 @@ pub(super) fn no_process_works_in_the_worktree(
         ) {
             Ok(Some(working)) => {
                 // What:     the sentence the person reads, built from the worktree, the reason the
-                //           processes keep it (`working.why()` answers that reason as text) and how many
-                //           of them it names.
-                // Why:      a refusal names the folder and every process, so the person can end them,
-                //           and the words around them agree with how many there are.
+                //           processes keep it (`working.why_with_every_number()` answers that reason as
+                //           text) and how many they are.
+                // Why:      the person ends them or leaves the worktree, so the `ps` command takes every
+                //           number, also those the sentence only counts, and the words around them agree
+                //           with how many there are.
                 let report: String = a_process_working_in_the_worktree_report(
                     target,
-                    working.why().as_str(),
+                    working.why_with_every_number().as_str(),
                     working.count(),
                 );
                 debug(TAG, report.as_str());
