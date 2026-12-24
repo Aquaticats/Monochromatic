@@ -8,6 +8,7 @@
 
 import { readCreateAnswer, } from './create-answer.ts';
 import { gcloudLabelsOf, } from './create-arguments.ts';
+import { handleGcloudUnknownRefusal, } from './create-attempt-unknown.ts';
 import { GCLOUD_CREATE_TIMEOUT_MS, } from './create-limits.ts';
 import type { GcloudCreateOption, } from './create-size.ts';
 import { describeGcloudCreate, } from './create-size-line.ts';
@@ -17,6 +18,7 @@ import {
 } from './family-quota-pass.ts';
 import {
   isQuotaExceededRefusal,
+  isUnknownPlaceOrTypeRefusal,
   isZoneCapacityRefusal,
   NO_OPTION_QUOTA_REFUSAL,
   optionQuotaRefusalOf,
@@ -311,6 +313,20 @@ export async function tryGcloudRunCommitOption({
         message: `the worktree template disk ${diskName} in ${option.attempt
           .zone} is attached to another machine, so this template is busy: wait for that run to finish or run this command with another --name`,
       },);
+    }
+    if ((!answer.timedOut) && isUnknownPlaceOrTypeRefusal(answer,)) {
+      // The type may stand in the kept machine types no longer offered: they go, as a create throws them away.
+      // oxlint-disable-next-line no-await-in-loop -- one removal before trying the next priced option
+      await handleGcloudUnknownRefusal({
+        answer,
+        attempt: option.attempt,
+        model: option.model,
+        project: setup.project,
+        refusals: state.refusals,
+        rl,
+      },);
+      state.unknownRefused = true;
+      return { kind: 'next-option', };
     }
     if ((!answer.timedOut) && isZoneCapacityRefusal(answer,)) {
       state.refusals

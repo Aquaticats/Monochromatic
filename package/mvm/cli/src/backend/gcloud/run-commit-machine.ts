@@ -272,7 +272,8 @@ export async function createGcloudRunCommitMachine({
     }
     throw new GcloudRunCommitFailureError({
       ...(state.interrupted === undefined ? {} : { cause: new Error(`interrupted by ${state.interrupted}`), }),
-      kind: (state.interrupted === undefined) ? 'capacity' : 'outage',
+      // A type or zone Google Cloud does not know says nothing about room, so it never counts toward every place full.
+      kind: ((state.interrupted === undefined) && (state.unknownRefused !== true)) ? 'capacity' : 'outage',
       message: (state.interrupted === undefined)
         ? `no Google Cloud zone could take a machine for ${setup.fullName}: ${state.refusals
           .join('; ',)}`
