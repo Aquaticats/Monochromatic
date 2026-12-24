@@ -10,6 +10,15 @@
 package dev.monochromatic.musicplayer
 
 import android.content.Context
+
+// What: Android's service that shows and removes notifications.
+// Why:  a notice that has become wrong is removed through it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Built in: notification.close()
+// ```
+import android.app.NotificationManager
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -37,6 +46,11 @@ object AnalysisFailures {
             return
         }
         postAnalysisFailureNotification(context = context, fileNames = fileNames)
+    }
+
+    /** Takes a standing notice of files that could not be decoded away: no file is known to be one any more. */
+    fun withdraw(context: Context) {
+        context.getSystemService(NotificationManager::class.java).cancel(ANALYSIS_FAILURE_NOTIFICATION_ID)
     }
 }
 

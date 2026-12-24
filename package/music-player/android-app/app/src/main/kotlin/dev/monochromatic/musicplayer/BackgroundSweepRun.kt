@@ -206,6 +206,8 @@ internal class BackgroundSweepRun(
         AnalysisFailures.report(appContext, names)
     },
     private val needCache: () -> Unit = ProcessStartCacheGate::needCache,
+    private val accessTaken: (Context) -> Boolean = { appContext -> LibraryRoot.folderAccessTaken(appContext) != null },
+    private val withdrawNotice: (Context) -> Unit = AnalysisFailures::withdraw,
 ) {
     /** Runs the decision, index listing, ledger planning and the sweep of the planned tracks. */
     suspend fun run(): BackgroundSweepResult {
@@ -292,6 +294,8 @@ internal class BackgroundSweepRun(
         val failures: MutableList<Pair<String, Long>> = ArrayList()
         /** Whether a track was passed over, which leaves this look unfinished. */
         var passedOver = false
+        /** Planned tracks no key could be made for, so nothing of them was read and no notice names them. */
+        val unread: MutableSet<String> = HashSet()
         /** Outcome tally of this run's planned tracks. */
         val tally = sweepTracksInParallel(
             items = planned,
@@ -305,6 +309,9 @@ internal class BackgroundSweepRun(
                 val outcome: SweepOutcome = measure(context, track, exact)
                 /** Signature of the file the index listed. */
                 val signature: Long = TrackSignatures.of(track.uri)
+                if (outcome == SweepOutcome.UNFINGERPRINTABLE) {
+                    unread.add(track.uri)
+                }
                 if (outcome == SweepOutcome.FAILED || outcome == SweepOutcome.UNFINGERPRINTABLE) {
                     failures.add(track.uri to signature)
                 } else if (outcome != SweepOutcome.SKIPPED) {
@@ -318,16 +325,24 @@ internal class BackgroundSweepRun(
             onProgress = { _, _ -> },
         )
         /** Ledger with this run's results and the failures that are new. */
-        val record = storedLedger.record(done = if (inFile) emptyList() else done, failures = failures)
+        // While the folder may not be read, nothing is held against a file of it.
+        val record = storedLedger.record(
+            done = if (inFile) emptyList() else done,
+            failures = if (accessTaken(context)) emptyList() else failures,
+        )
         if (ledgerRead != null) {
             writeLedger(context, record.ledger)
         }
-        if (record.newFailures.isNotEmpty()) {
-            Log.w(BACKGROUND_TAG, "PeakSweepWorker could not decode ${record.newFailures.size} files")
+        /** Files that were read and could not be decoded, for the first time. */
+        val undecodable: List<String> = record.newFailures.filterNot { uri -> uri in unread }
+        if (undecodable.isNotEmpty()) {
+            Log.w(BACKGROUND_TAG, "PeakSweepWorker could not decode ${undecodable.size} files")
             reportFailures(
                 context,
-                record.newFailures.map { uri -> trackFileNameOf(byUri[uri]?.displayPath ?: uri) },
+                undecodable.map { uri -> trackFileNameOf(byUri[uri]?.displayPath ?: uri) },
             )
+        } else if (ledgerRead != null && record.ledger.failedCount == 0) {
+            withdrawNotice(context)
         }
         viewLookupsDone(context, indexed)
         /** Whether the run visited every planned track and was not stopped by WorkManager. */

@@ -98,7 +98,9 @@ internal object MusicFolderMeasuring {
      */
     fun measure(context: Context, folder: String, uri: Uri, full: Boolean): Float? {
         /** Size and time as they were before the file is read. */
-        val stamp: FileStamp = stampOf(context, uri) ?: return null
+        // A size and time that cannot be read, like a file that does not open, is not the file's failing.
+        val stamp: FileStamp = LimitedProviderCalls.call(uri.toString()) { stampOf(context, uri) }
+            ?: throw FileNotReached("$uri gave no size and time")
         /** Announcements that the track's card or drive was leaving, before the file is read. */
         val departures: Long = LeavingVolumes.departuresOf(uri.toString())
         /** Gain, kind, peak and length. */
@@ -132,17 +134,51 @@ internal object MusicFolderMeasuring {
     /** Keeps the levels of [uris] in the private cache, each once; runs on the caller's thread. */
     fun keepNotWritten(context: Context, uris: List<String>) {
         // `mapNotNull` keeps the tracks this process measured, taking each out of what waits.
-        for (level in uris.mapNotNull(unwritten::remove)) {
+        for (level in uris.mapNotNull(unwritten::get)) {
             /** Address of the track. */
             val uri: Uri = Uri.parse(level.trackUri)
-            /** Size and time of the file as it is now; null matches no measured size. */
-            val now: FileStamp? = stampOf(context, uri)
+            // A file that cannot be asked about, on a card that left, keeps waiting for its folder.
+            val now: FileStamp = stampNow(context, uri) ?: continue
+            unwritten.remove(level.trackUri, level)
             // A file changed since it was measured must not get the level of its old content.
-            if (now?.sizeBytes == level.sizeBytes && now.modifiedMs == level.modifiedMs) {
+            if (now.sizeBytes == level.sizeBytes && now.modifiedMs == level.modifiedMs) {
                 keepPrivately(context, uri, level)
             }
         }
     }
+
+    /**
+     * The levels this process measured for tracks of [folder] that its file does not hold, for writing now that
+     * the folder is open again: the file may have missed them because its card left as the measuring ended.
+     * A level the file is [held] to have, and one whose file changed since, is forgotten.
+     */
+    fun stillToWrite(context: Context, folder: String, held: Set<String>): List<MusicFolderMeasuredLevel> {
+        /** Levels to write. */
+        val levels: MutableList<MusicFolderMeasuredLevel> = ArrayList()
+        for (level in unwritten.values.filter { waiting -> waiting.trackUri.startsWith("$folder/document/") }) {
+            if (level.trackUri in held) {
+                unwritten.remove(level.trackUri, level)
+                continue
+            }
+            /** Size and time now; a file that cannot be asked about keeps waiting. */
+            val now: FileStamp = stampNow(context, Uri.parse(level.trackUri)) ?: continue
+            if (now.sizeBytes == level.sizeBytes && now.modifiedMs == level.modifiedMs) {
+                levels.add(level)
+            } else {
+                unwritten.remove(level.trackUri, level)
+            }
+        }
+        return levels
+    }
+
+    /** Size and time of the file at [uri] now, or null when its provider does not tell in time. */
+    private fun stampNow(context: Context, uri: Uri): FileStamp? =
+        try {
+            LimitedProviderCalls.call(uri.toString()) { stampOf(context, uri) }
+        } catch (unreached: FileNotReached) {
+            Log.w(MEASURING_LOG_TAG, "a measured level waits: its file was not reached", unreached)
+            null
+        }
 
     /** Puts the calls into the phone back, after a test replaced them. */
     fun resetForTests() {
@@ -167,12 +203,18 @@ internal object MusicFolderMeasuring {
         return when {
             held != null -> held
             place == MusicFolderPlace.FILE -> withContext(Dispatchers.IO) {
-                measure(context, folder, Uri.parse(uri), full = false).also {
-                    // A played track's measuring ends here, unless the service runs and writes in batches.
-                    if (AnalysisControl.activeTotal.value == 0) {
-                        MusicFolderProcessOwner.of(context).flush()
-                    }
+                /** The estimate, or null when the file was not reached or could not be measured. */
+                val estimate: Float? = try {
+                    measure(context, folder, Uri.parse(uri), full = false)
+                } catch (unreached: FileNotReached) {
+                    Log.w(MEASURING_LOG_TAG, "a track to be played was not reached to measure it", unreached)
+                    null
                 }
+                // A played track's measuring ends here, unless the service runs and writes in batches.
+                if (AnalysisControl.activeTotal.value == 0) {
+                    MusicFolderProcessOwner.of(context).flush()
+                }
+                estimate
             }
             place == MusicFolderPlace.PRIVATE -> privately(uri)
             else -> null
@@ -220,11 +262,18 @@ private fun documentStamp(context: Context, uri: Uri): FileStamp? =
 /** Opens the document and measures it natively. */
 private fun nativeMeasure(context: Context, uri: Uri, stamp: FileStamp, full: Boolean): DoubleArray? =
     try {
-        context.contentResolver.openFileDescriptor(uri, "r")?.use { descriptor: ParcelFileDescriptor ->
+        val opened: ParcelFileDescriptor = LimitedProviderCalls.call(
+            uri = uri.toString(),
+            discard = { late: ParcelFileDescriptor? -> late?.close() },
+        ) { context.contentResolver.openFileDescriptor(uri, "r") }
+            ?: throw FileNotReached("$uri was not handed out")
+        opened.use { descriptor: ParcelFileDescriptor ->
             MusicFolderMeasuring.measureDescriptor(descriptor.fd, stamp.name, stamp.sizeBytes, full)
         }
+    } catch (unreached: FileNotReached) {
+        throw unreached
     } catch (expectedFailure: Exception) {
-        Log.w(MEASURING_LOG_TAG, "a track could not be opened to measure it", expectedFailure)
+        Log.w(MEASURING_LOG_TAG, "a track could not be measured", expectedFailure)
         null
     }
 

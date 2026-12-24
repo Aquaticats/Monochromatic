@@ -24,7 +24,9 @@ import android.os.Build
 import android.os.IBinder
 import android.os.SystemClock
 import android.util.Log
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicBoolean
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -271,6 +273,7 @@ class PeakSweepService : Service() {
             signatureOf = TrackSignatures::of,
             retryFailed = retryFailed.also { retryFailed = false },
             exactSignatureOf = TrackSignatures::exactOf,
+            unreached = UnreachedTracks::has,
         )
         /** Signature of each planned file as the scan just read it, kept for the ledger record. */
         val signatures: Map<String, Long> = plan.todo.associateWith { uri -> TrackSignatures.of(uri) }
@@ -279,6 +282,10 @@ class PeakSweepService : Service() {
         /** The planned tracks in plan order. */
         val tracks: List<Track> = plan.todo.mapNotNull { uri -> byUri[uri] }
         if (tracks.isEmpty()) {
+            // Nothing is known as failed any more, so a notice that says so has become wrong.
+            if (ledgerRead.ledgerOrNull() != null && ledger.failedCount == 0) {
+                AnalysisFailures.withdraw(applicationContext)
+            }
             if (loaded.complete) TruePeakGain.viewLookupsDone(library)
             if (chosenKey != null && chosenMark != null) {
                 writeSweepLook(
@@ -314,6 +321,10 @@ class PeakSweepService : Service() {
         SweepProgress.report(done = 0, total = tracks.size)
         newPublisher.report(done = 0, total = tracks.size)
         AnalysisControl.setActiveTotal(tracks.size)
+        /** Tracks the app passed over: not reached, or on a card that left. */
+        val passedOver = AtomicInteger(0)
+        /** Tracks no key could be made for, so nothing of them was read and no notice names them. */
+        val unread: MutableSet<String> = ConcurrentHashMap.newKeySet()
         /** Outcome tally from the shared parallel coordinator over the foreground decode pool. */
         val tally = try {
             sweepTracksInParallel(
@@ -336,6 +347,11 @@ class PeakSweepService : Service() {
                         failures.add(entry)
                     } else if (outcome != SweepOutcome.SKIPPED) {
                         done.add(entry)
+                    } else {
+                        passedOver.incrementAndGet()
+                    }
+                    if (outcome == SweepOutcome.UNFINGERPRINTABLE) {
+                        unread.add(track.uri)
                     }
                     outcome
                 },
@@ -359,14 +375,17 @@ class PeakSweepService : Service() {
         /** The ledger with this sweep's results and the files that failed for the first time. */
         // A level in the folder's file is not noted as swept: if the folder stops taking writes, the private
         // cache still has to measure it.
+        /** Whether the folder may no longer be read, which the screen says; nothing is held against a file then. */
+        val accessTaken: Boolean = LibraryRoot.folderAccessTaken(applicationContext) != null
         val record: SweepRecord = ledger.record(
             done = if (inFile) emptyList() else done.toList(),
-            failures = failures.toList(),
+            failures = if (accessTaken) emptyList() else failures.toList(),
         )
         if (ledgerRead.ledgerOrNull() != null) {
             writeSweepLedger(applicationContext, record.ledger)
         }
-        if (chosenKey != null && chosenMark != null) {
+        // A run that passed tracks over has not looked at the folder, so the background check still will.
+        if (chosenKey != null && chosenMark != null && passedOver.get() == 0) {
             writeSweepLook(
                 applicationContext,
                 chosenKey,
@@ -375,12 +394,16 @@ class PeakSweepService : Service() {
                 complete = loaded.complete,
             )
         }
-        if (record.newFailures.isNotEmpty()) {
-            Log.w(TAG, "PeakSweepService could not decode ${record.newFailures.size} files")
+        /** Files that were read and could not be decoded, for the first time. */
+        val undecodable: List<String> = record.newFailures.filterNot { uri -> uri in unread }
+        if (undecodable.isNotEmpty()) {
+            Log.w(TAG, "PeakSweepService could not decode ${undecodable.size} files")
             AnalysisFailures.report(
                 context = applicationContext,
-                fileNames = record.newFailures.map { uri -> trackFileNameOf(byUri[uri]?.displayPath ?: uri) },
+                fileNames = undecodable.map { uri -> trackFileNameOf(byUri[uri]?.displayPath ?: uri) },
             )
+        } else if (ledgerRead.ledgerOrNull() != null && record.ledger.failedCount == 0) {
+            AnalysisFailures.withdraw(applicationContext)
         }
         return true
     }
@@ -495,8 +518,11 @@ class PeakSweepService : Service() {
          *  write itself, so the callback only paces the sweep. */
         private const val FLUSH_BATCH = 32
 
-        /** Visit count between progress reports, so the sweep reports without thrashing. */
-        private const val NOTIFY_EVERY = 16
+        /**
+         * Visit count between progress reports: every file, so that the count stands where the run stands while one
+         * file is waited for. The publisher paces what is posted.
+         */
+        private const val NOTIFY_EVERY = 1
 
         /** Intent extra that tells the service to try the earlier failures again in this run. */
         private const val EXTRA_RETRY_FAILED = "retry-failed"
@@ -632,6 +658,7 @@ class PeakSweepService : Service() {
                 signatureOf = TrackSignatures::of,
                 retryFailed = processStart.getAndSet(false) || deferredFailureRetry,
                 exactSignatureOf = TrackSignatures::exactOf,
+                unreached = UnreachedTracks::has,
             )
             if (!shouldStartAnalysis(sourceReadable = sourceReadable, plan = plan)) {
                 Log.i(TAG, "PeakSweepService not started readable=$sourceReadable work=${plan.todo.size}")

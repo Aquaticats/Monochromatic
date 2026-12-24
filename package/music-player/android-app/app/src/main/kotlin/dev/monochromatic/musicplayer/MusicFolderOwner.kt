@@ -159,6 +159,9 @@ internal class MusicFolderOwner(
     private val startAnswerThread: (Runnable) -> Unit = { task ->
         Thread(task, "music-folder-answers").also { thread -> thread.isDaemon = true }.start()
     },
+    /** Levels measured in this process that the folder's file does not hold, given the tracks it holds whole. */
+    private val stillToWrite: (folder: String, held: Set<String>) -> List<MusicFolderMeasuredLevel> =
+        { _, _ -> emptyList() },
 ) {
     /** Guards [open]: an answer is applied only while its folder is the open one. */
     private val lock: Any = Any()
@@ -381,7 +384,13 @@ internal class MusicFolderOwner(
             current.ended = true
         }
         setLevels(current, answer.levels)
-        known.opened(current.folder, tracksOf(current, answer.levels, answer.seconds), answer.failed, ticket)
+        /** What the file holds, by track address. */
+        val tracks: Map<String, KnownTrack> = tracksOf(current, answer.levels, answer.seconds)
+        // Before the folder counts as read, so that nothing measured already is taken for unmeasured.
+        if (!answer.failed) {
+            writeAgain(current, tracks)
+        }
+        known.opened(current.folder, tracks, answer.failed, ticket)
         /** The last place with its track's address. */
         val place: FolderPlace? =
             answer.lastPlace?.let { last -> last.copy(trackUri = current.facade.trackUriOf(last.path)) }
@@ -399,6 +408,25 @@ internal class MusicFolderOwner(
     }
 
     /** Applies what a look or a write changed. */
+    /** Writes into [current] what this process measured and its file, holding [tracks], does not. */
+    private fun writeAgain(current: OpenFolder, tracks: Map<String, KnownTrack>) {
+        /** Tracks the file holds a whole measurement of. */
+        val held: Set<String> = tracks.filterValues { track -> track.gain != null && track.kind != ESTIMATE_KIND }.keys
+        /** Levels that still wait to be written. */
+        val levels: List<MusicFolderMeasuredLevel> = stillToWrite(current.folder, held)
+        if (levels.isEmpty()) {
+            return
+        }
+        for (level in levels) {
+            known.measured(
+                level.trackUri,
+                KnownTrack(level.gain, level.kind, level.measuredPeak, level.durationSeconds),
+            )
+            recordMeasured(current.folder, level)
+        }
+        current.facade.flush()
+    }
+
     private fun applyWritten(current: OpenFolder, answer: MusicFolderAnswer.Written, ticket: Int) {
         /** URIs whose levels no longer count. */
         val gone: List<String> = answer.noLongerCounting.mapNotNull(current.facade::trackUriOf)

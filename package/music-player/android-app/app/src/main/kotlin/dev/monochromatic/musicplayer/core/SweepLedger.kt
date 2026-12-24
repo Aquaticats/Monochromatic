@@ -107,6 +107,7 @@ class SweepLedger private constructor(private val swept: LongArray, private val 
         signatureOf: (String) -> Long,
         retryFailed: Boolean,
         exactSignatureOf: (String) -> Long = { 0L },
+        unreached: (String) -> Boolean = { false },
     ): SweepPlan {
         /** Tracks the analysis never saw, or saw with another signature. */
         val fresh = ArrayList<String>()
@@ -129,7 +130,8 @@ class SweepLedger private constructor(private val swept: LongArray, private val 
             }
         }
         /** Whether the failures are tried again in this sweep. */
-        val retry: Boolean = retryFailed || fresh.isNotEmpty()
+        // A track the app only failed to reach is new to the ledger without anything having changed.
+        val retry: Boolean = retryFailed || fresh.any { uri -> !unreached(uri) }
         /** The failures to try again, none when no reason to retry exists. */
         val retried: List<String> = if (retry) earlierFailures else emptyList()
         return SweepPlan(todo = fresh + retried, fresh = fresh.size, retried = retried.size)

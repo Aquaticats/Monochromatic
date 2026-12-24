@@ -51,16 +51,6 @@ import android.os.ParcelFileDescriptor
 // ```
 import android.os.Process
 
-// What:     `import java.io.FileNotFoundException` brings in the JDK exception thrown when a file
-//           or provider stream cannot be opened.
-// Why:      `warmTrackBlocking` throws it when the content resolver returns no descriptor.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // Mentally an Error subclass for "could not open file".
-// ```
-import java.io.FileNotFoundException
-
 // What:     `import java.util.concurrent.Executors` brings in the JDK `Executors` factory;
 //           `newSingleThreadExecutor(threadFactory)` builds a one-worker-thread executor.
 // Why:      The sweep needs a single dedicated low-priority worker thread.
@@ -256,8 +246,11 @@ suspend fun warmTrack(
  */
 internal fun warmTrackBlocking(context: Context, uri: Uri, meta: TrackFingerprint.CacheMeta): Float {
     /** Read-only descriptor of the track, given to the native warm call and closed after it returns. */
-    val descriptor: ParcelFileDescriptor = context.contentResolver.openFileDescriptor(uri, "r")
-        ?: throw FileNotFoundException("could not open $uri for true-peak warm")
+    val descriptor: ParcelFileDescriptor = LimitedProviderCalls.call(
+        uri = uri.toString(),
+        discard = { late: ParcelFileDescriptor? -> late?.close() },
+    ) { context.contentResolver.openFileDescriptor(uri, "r") }
+        ?: throw FileNotReached("could not open $uri for true-peak warm")
     /** Gain resolved by the native warm call for this track. */
     val gain = descriptor.use {
         PrivateCacheCalls.warm(context, it.fd, meta)

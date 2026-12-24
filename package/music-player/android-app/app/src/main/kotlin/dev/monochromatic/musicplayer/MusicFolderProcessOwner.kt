@@ -190,6 +190,7 @@ object MusicFolderProcessOwner {
             heldWork = Executors.newSingleThreadExecutor { task ->
                 Thread(task, "music-folder-held").also { thread -> thread.isDaemon = true }
             },
+            stillToWrite = { folder, held -> MusicFolderMeasuring.stillToWrite(app, folder, held) },
             notWritten = { uris ->
                 // Reading the files again must not hold up the thread that reads the folder's answers.
                 keeping.execute { MusicFolderMeasuring.keepNotWritten(app, uris) }

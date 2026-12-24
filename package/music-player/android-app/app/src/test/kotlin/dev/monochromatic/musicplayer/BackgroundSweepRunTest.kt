@@ -150,6 +150,12 @@ class BackgroundSweepRunTest {
     /** File names the run reported as new failures. */
     private val failureReports: MutableList<String> = mutableListOf()
 
+    /** Whether the folder may no longer be read by the time the run ends. */
+    private var accessTaken: Boolean = false
+
+    /** How often the run took a standing notice of undecodable files away. */
+    private var withdrawals: Int = 0
+
     /** How often the run said that it needs the cache. */
     private var cacheNeeds: Int = 0
 
@@ -184,6 +190,8 @@ class BackgroundSweepRunTest {
         failingUris = mutableSetOf()
         skippedUris = mutableSetOf()
         failureReports.clear()
+        accessTaken = false
+        withdrawals = 0
         cacheNeeds = 0
         stopped = false
         maxTracks = Int.MAX_VALUE
@@ -321,6 +329,8 @@ class BackgroundSweepRunTest {
             viewLookupsDone = { _, _ -> },
             reportFailures = { _, names -> failureReports.addAll(names) },
             needCache = { cacheNeeds += 1 },
+            accessTaken = { _ -> accessTaken },
+            withdrawNotice = { _ -> withdrawals += 1 },
             placeOfFolder = { _, _ -> folderPlace },
             measuredInFolder = { _, uri -> uri in measuredInFile },
             flushFolder = { _ -> folderFlushes += 1 },
@@ -340,6 +350,8 @@ class BackgroundSweepRunTest {
         exactWanted.clear()
         measured.clear()
         failureReports.clear()
+        accessTaken = false
+        withdrawals = 0
         cacheNeeds = 0
     }
 
@@ -600,5 +612,36 @@ class BackgroundSweepRunTest {
 
         /** Preference file the look store writes. */
         const val SWEEP_LOOK_PREFS: String = "sweep_look"
+    }
+
+    /** A run that ends with the folder no longer readable holds nothing against a file and says nothing. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aRunThatLostAccessNotesAndReportsNoFailure() {
+        /** Held folder tree URI. */
+        val tree = folderTree()
+        grantHeld(tree)
+        media.rows = rows("One.flac", "Two.flac")
+        failingUris.add(uriOf(tree, "One.flac"))
+        accessTaken = true
+        sweep()
+        assertEquals(emptyList<String>(), failureReports)
+        assertEquals(0, ledger.failedCount)
+    }
+
+    /** Once no file is known as undecodable, a notice that says so is taken away; while one is, it stays. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aNoticeGoesOnceNoFileIsKnownAsUndecodable() {
+        /** Held folder tree URI. */
+        val tree = folderTree()
+        grantHeld(tree)
+        media.rows = rows("One.flac")
+        failingUris.add(uriOf(tree, "One.flac"))
+        sweep()
+        assertEquals(0, withdrawals)
+        failingUris.clear()
+        ledger = SweepLedger.EMPTY
+        mark = MediaStoreMark(version = INDEX_VERSION, generation = SECOND_GENERATION)
+        sweep()
+        assertEquals(1, withdrawals)
     }
 }

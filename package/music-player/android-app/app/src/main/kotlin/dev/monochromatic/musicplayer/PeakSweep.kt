@@ -99,6 +99,26 @@ import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 
+// What: the IO threads, the blocking helper and the thread hop of coroutines.
+// Why:  the calls into a provider block, and each is waited for with a limit off the decoding thread.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Built in: await does all three jobs.
+// ```
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+
+// What: the JDK's thread safe map, here used for its set of keys.
+// Why:  several sweep workers note unreached tracks at once.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Built in: Set
+// ```
+import java.util.concurrent.ConcurrentHashMap
+
 // What:     `private const val SWEEP_TAG: String = "PeakSweep"` declares a
 //           file-private compile-time constant string.
 //           - `private` limits visibility to THIS file.
@@ -274,7 +294,54 @@ suspend fun measureAndCache(
     context: Context,
     uri: Uri,
     dispatcher: CoroutineDispatcher = sweepDecodeDispatcher,
-): SweepOutcome = unlessVolumeLeft(uri.toString()) { measureOnAMountedVolume(context, uri, dispatcher) }
+): SweepOutcome = unlessVolumeLeft(uri.toString()) {
+    onlyAReadFileFails(
+        uri = uri.toString(),
+        wasReadWhole = { withContext(Dispatchers.IO) { fileWasReadWhole(context, uri) } },
+    ) { measureOnAMountedVolume(context, uri, dispatcher) }
+}
+
+/**
+ * Tracks the app did not get at in this process. They are tried again at the next pass, and their being new to
+ * the ledger does not have the files that could not be decoded tried again with them.
+ */
+internal object UnreachedTracks {
+    private val uris: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+    fun add(uri: String) {
+        uris.add(uri)
+    }
+
+    fun remove(uri: String) {
+        uris.remove(uri)
+    }
+
+    fun has(uri: String): Boolean = uri in uris
+}
+
+/**
+ * Measures with [measure] and lets [SweepOutcome.FAILED] stand only for a file that [wasReadWhole] finds
+ * readable now. A file that was not reached is skipped: nothing is noted against it and nobody is told of it.
+ */
+internal suspend fun onlyAReadFileFails(
+    uri: String,
+    wasReadWhole: suspend () -> Boolean,
+    measure: suspend () -> SweepOutcome,
+): SweepOutcome {
+    val outcome: SweepOutcome = try {
+        measure()
+    } catch (unreached: FileNotReached) {
+        Log.w(SWEEP_TAG, "$uri was not reached; a later pass tries it again", unreached)
+        UnreachedTracks.add(uri)
+        return SweepOutcome.SKIPPED
+    }
+    if (outcome == SweepOutcome.FAILED && !wasReadWhole()) {
+        UnreachedTracks.add(uri)
+        return SweepOutcome.SKIPPED
+    }
+    UnreachedTracks.remove(uri)
+    return outcome
+}
 
 /**
  * Measures with [measure] unless the card or drive of [uri] is leaving, and calls a failure that such a leaving fell
@@ -335,8 +402,10 @@ private suspend fun measureOnAMountedVolume(
      * Defines key value for this music-player component; the TypeScript-oriented notes above explain its source
      * and use.
      */
-    val meta: TrackFingerprint.CacheMeta = TrackFingerprint.metaOf(context, uri)
-        ?: return SweepOutcome.UNFINGERPRINTABLE
+    // The size and time come from the track's provider, so the question has the limit of any other.
+    val meta: TrackFingerprint.CacheMeta = withContext(Dispatchers.IO) {
+        LimitedProviderCalls.call(uri.toString()) { runBlocking { TrackFingerprint.metaOf(context, uri) } }
+    } ?: return SweepOutcome.UNFINGERPRINTABLE
     // What:     A track whose exact peak is already cached is answered before its file is opened.
     // Why:      `nativeWarmTrack` would skip it too, but only after Kotlin had opened the file for it, and behind
     //           a cloud provider or over MTP an opening can fetch the whole file.
@@ -408,6 +477,9 @@ private suspend fun measureOnAMountedVolume(
         //   if (cancellation instanceof CancellationException) throw cancellation;
         // ```
         throw cancellation
+    } catch (unreached: FileNotReached) {
+        // Not a failure of the file; `onlyAReadFileFails` answers for it.
+        throw unreached
     } catch (expectedFailure: Exception) {
         // What:     `Log.w(SWEEP_TAG, "true-peak measure failed for $uri; leaving it uncached", expectedFailure)`
         //           writes a WARNING-level logcat line. Arguments:
