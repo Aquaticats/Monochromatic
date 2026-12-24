@@ -125,14 +125,12 @@ pub(super) enum Kind {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Process = { pid: number; name: string; kind: Kind; namespaces: string[]; sharesOwn: boolean; started: number | undefined }
+/// type Process = { pid: number; kind: Kind; namespaces: string[]; sharesOwn: boolean; started: number | undefined }
 /// ```
 #[derive(Clone, Debug)]
 pub(super) struct Process {
     /// The process number.
     pub(super) pid: i32,
-    /// The name its status file gives.
-    pub(super) name: String,
     /// What it is to this pass.
     pub(super) kind: Kind,
     /// The user and mount namespaces that hold it,
@@ -282,7 +280,6 @@ pub(super) fn read_table(
         table.processes.push(Process {
             pid,
             kind: kind_of(environment, &folder, &status, &name, &arguments),
-            name,
             namespaces,
             shares_own,
             started: start_of(&folder),

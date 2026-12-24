@@ -92,7 +92,7 @@ pub(super) fn proof_line(
     return format!(
         "{verb} pause process {}: {} s old, in {}, which holds only pause processes, and no pause.pid that was found names any of them",
         member.pid,
-        member.age_seconds,
+        member.age_seconds.map_or_else(|| return String::from("an unknown number of"), |age| return age.to_string()),
         group.namespaces.join(" and ")
     );
 }

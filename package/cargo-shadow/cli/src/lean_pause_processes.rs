@@ -305,7 +305,7 @@ fn end_one_group(
     // if (!(second !== undefined && second.stillDead(group))) { ... }
     // ```
     if !look(environment, scope, deadline).is_ok_and(|second| return second.still_dead(group)) {
-        tally.keep("something changed between the first look and the signal", group.members.len());
+        tally.keep("changed between the first look and the signal", group.members.len());
         return;
     }
     for (handle, member) in handles.iter().zip(&group.members) {
