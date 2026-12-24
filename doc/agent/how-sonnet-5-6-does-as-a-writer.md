@@ -4280,7 +4280,9 @@ What a review at a gate finds later is added to the run it belongs to.
   five Rust packages beside the wrapper are laid out by the locked toolchain,
   and a check that runs by itself keeps them so.
 - **Time:**
-  49 minutes.
+  49 minutes,
+and 27 for the second round,
+which did the same for the container tests.
 - **Done:**
   all but one copy of a script,
   which stood in a file it was not allowed to edit;
