@@ -52,7 +52,7 @@ fn several_processes_are_read_at_once() {
             std::thread::yield_now();
         }
     });
-    assert!(report.is_some());
+    assert!(matches!(report, Some(Ok(_))), "{report:?}");
 }
 
 #[test]
