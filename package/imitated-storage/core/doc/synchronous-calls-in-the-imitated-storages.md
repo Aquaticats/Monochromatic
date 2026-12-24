@@ -17,8 +17,7 @@ Paths are in `src`.
 
 ### Commands and writes while a caller measures
 
-`runHoldingEventLoop` in `shell.ts` (`execFileSync`)
-and the `writeFileSync` of `dropPageCache` in `mounted.ts`.
+`runHoldingEventLoop` in `shell.ts` (`execFileSync`) and the `writeFileSync` of `dropPageCache` in `mounted.ts`.
 
 A caller that records sound dates each block of the recording with `Date.now()` when the event loop gets to it,
 as the desktop music player's bench does

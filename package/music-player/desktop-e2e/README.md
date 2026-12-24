@@ -379,8 +379,7 @@ nothing repeats a storage to show their spread.
    `music-folder-cache-files.ts`,
    `music-folder-cache-bytes.ts`,
    `music-folder-cache-records.ts`,
-   `music-folder-cache-library.ts`)
-   are the music-folder-cache session:
+   `music-folder-cache-library.ts`) are the music-folder-cache session:
    seven checks on the hidden `.monochromatic-music-player` folder inside the music folder.
   Step 1 opens a fresh five-track library,
    checks the rows,

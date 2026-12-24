@@ -53,7 +53,7 @@ const DISK_IMAGE = '/var/tmp/imitated-storage-disk.img';
  The block server's script, which lies beside this file.
  */
 const SERVER_SCRIPT = fileURLToPath(new URL(
-  './block-server.ts',
+  'block-server.ts',
   import.meta.url,
 ),);
 

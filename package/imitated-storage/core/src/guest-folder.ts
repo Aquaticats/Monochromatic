@@ -57,7 +57,10 @@ export async function placeInGuestFolder({ folder, }: { readonly folder: string;
     scope,
     { recursive: true, },
   );
-  await Promise.all(['package.json', 'src',].map(async function copyPart(part,): Promise<void> {
+  await Promise.all([
+    'package.json',
+    'src',
+  ].map(async function copyPart(part,): Promise<void> {
     await cp(
       join(
         PACKAGE_FOLDER,

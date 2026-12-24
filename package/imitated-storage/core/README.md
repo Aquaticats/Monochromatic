@@ -48,8 +48,7 @@ which `dm-delay` cannot.
 The program under test keeps its own files
 (configuration,
 cache,
-state)
-in the folder `home` of the mounted storage.
+state) in the folder `home` of the mounted storage.
 On a storage with exFAT that folder lies on the computer's drive,
 because nobody has their home folder on exFAT,
 and on the others it lies on the imitated disk.
@@ -108,14 +107,12 @@ Do not quote its times as those of a real device.
   the floor of the
   [SD Association's class A1](https://www.sdcard.org/cms/wp-content/uploads/2020/11/SD_Association_Introduces_App_Performance_Class.pdf);
   a flush and every 32nd write stall 250 ms,
-  the write timeout of the
-  [SD physical layer specification](https://www.sdcard.org/downloads/pls/),
+  the write timeout of the [SD physical layer specification](https://www.sdcard.org/downloads/pls/),
   which is the longest a card may take and not the usual time.
   The interval of 32 is an assumption.
 - `consumer-ssd`:
   6.3 ms for a flush,
-  from
-  [Percona's fsync measurements](https://www.percona.com/blog/fsync-performance-storage-devices/);
+  from [Percona's fsync measurements](https://www.percona.com/blog/fsync-performance-storage-devices/);
   0.1 ms for a read or write is an assumption.
 - `nfs-wifi`:
   a 12 ms round trip,
@@ -124,8 +121,7 @@ Do not quote its times as those of a real device.
 - `smb-distant` and the cloud storages:
   a 90 ms round trip,
   [Verizon's transatlantic bound](https://www98.verizon.com/business/terms/latency/).
-  The pace of 10 requests a second is that of
-  [rclone's Google Drive backend](https://rclone.dev/drive/).
+  The pace of 10 requests a second is that of [rclone's Google Drive backend](https://rclone.dev/drive/).
 
 ## Use it in a test
 
