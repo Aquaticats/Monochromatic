@@ -322,3 +322,16 @@ fn a_folder_taken_as_its_worktree_returns_is_made_again() {
     assert!(journal.is_dir(), "the service that arrived finds its folder");
     remove(machine.root.as_path());
 }
+
+#[test]
+fn a_folder_another_pass_already_took_is_said_nothing_about() {
+    let machine: Machine = machine("cleaning-taken-by-another");
+    let git_dir: PathBuf = machine.linked("gone", false);
+    let instance: String = instance_of(git_dir.as_path());
+    let journal: PathBuf = machine.journal_of(instance.as_str());
+    write_a_claim_watch_note(journal.as_path(), git_dir.as_path());
+    let mut pass: Pass = Pass::default();
+    say_once(journal.join("gone-already").as_path(), instance.as_str(), "it could not be listed", &mut pass);
+    assert!(pass.said.is_empty(), "{pass:?}");
+    remove(machine.root.as_path());
+}

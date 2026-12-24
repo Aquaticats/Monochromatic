@@ -276,6 +276,10 @@ fn say_once(
     why: &str,
     pass: &mut Pass,
 ) {
+    // A folder that is not there was removed by another service's pass, so there is nothing to say about it.
+    if !journal.is_dir() {
+        return;
+    }
     let marker: PathBuf = journal.join(KEPT_LOGGED_FILE);
     let sentence: String = format!("the state folder of instance {instance} is kept at {}, because {why}", journal.display());
     // `matches!` with a condition is true only when the read worked and the text is the sentence.
