@@ -1749,6 +1749,31 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### A song on a cloud drive plays on without a cache, 2026-12-24
+
+- **Asked:**
+  the version the session had chosen,
+  brought onto main,
+  and the name of the thread that reads the same song at once.
+- **Time:**
+  the last run about 35 minutes,
+  after a handover.
+- **Done:**
+  the click sounds after 447 ms and not after 921,
+  medians of seven rounds in turns.
+  It found that a second reader slipped in while the song was being opened,
+  and closed that window with a test seen failing.
+- **Report against diff:**
+  it marks what it only infers,
+  says that the slow runs are not explained,
+  and names the Android suite as not run.
+- **Found by the session:**
+  nothing to send back.
+  The session read the whole diff before the merge.
+- **Rounds:**
+  three,
+  two of them by handover.
+
 ### Nothing on Android copies the whole library, 2026-12-24
 
 - **Asked:**
