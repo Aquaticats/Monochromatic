@@ -455,7 +455,7 @@ pub fn run(arguments: &[String]) -> i32 {
     if let Some(git_dir) = settings.own_git_dir.as_deref() {
         crate::the_background_commit_helper::after_commit_work_of_the_service::service_sweeping_lock_holder_records_beside_it::start_sweeping_holder_records_beside_the_service(
             git_dir,
-            crate::the_background_commit_helper::after_commit_work_of_the_service::service_sweeping_lock_holder_records_beside_it::SHIPPED_TIMES,
+            crate::the_background_commit_helper::after_commit_work_of_the_service::service_sweeping_lock_holder_records_beside_it::times_of_this_service(),
         );
     }
     // The repository this service served before warms its compiled rules now, on the blocking pool, so an upgrade's new cache is

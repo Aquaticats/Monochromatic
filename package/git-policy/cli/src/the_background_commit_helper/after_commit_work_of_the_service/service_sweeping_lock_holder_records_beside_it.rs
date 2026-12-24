@@ -60,6 +60,17 @@ use crate::waiting_your_turn_to_change_git_files::clearing_the_locks_left_by_pro
 /// import { ENDED_BOOTS_FILE } from './boots-a-person-says-are-over';
 /// ```
 use crate::waiting_your_turn_to_change_git_files::clearing_the_locks_left_by_processes_that_have_ended::boots_a_person_says_are_over::ENDED_BOOTS_FILE;
+/// Import the one read of a test-only switch.
+/// What:
+///  `test_only_switches` reads a variable only in a build made for tests.
+/// Why:
+///  A control of the built program shortens the wait with it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as testOnlySwitches from './test-only-switches';
+/// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches;
 /// Import the two writers of the service's log.
 /// What:
 ///  `log` for what happened,
@@ -187,6 +198,50 @@ pub(crate) const SHIPPED_TIMES: SweepTimes = SweepTimes {
     between_sweeps: Duration::from_secs(24 * 60 * 60),
     abandoned_after: Duration::from_secs(10 * 60),
 };
+
+/// The switch a test build shortens the wait before the first look with,
+/// in milliseconds.
+pub const LOOK_MILLIS_VARIABLE: &str = "CLI_GIT_TEST_ONLY_HOLDER_SWEEP_LOOK_MILLIS";
+
+/// What:
+///  The times of this service:
+///  the shipped ones,
+///  with the wait before a look replaced where a test build is told to.
+/// Why:
+///  A control of the built program cannot wait a minute,
+///  and a release reads no switch.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const times = { ...SHIPPED_TIMES, betweenLooks: override ?? SHIPPED_TIMES.betweenLooks };
+/// ```
+pub(crate) fn times_of_this_service() -> SweepTimes {
+    // What: `SweepTimes` is `Copy`, so this is a copy that may be changed.
+    // Why:  Only the one wait differs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const times = { ...SHIPPED_TIMES };
+    // ```
+    let mut times: SweepTimes = SHIPPED_TIMES;
+    // What: `.and_then` chains the reading of the switch with the reading of its number.
+    // Why:  A missing or unreadable switch changes nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const millis = Number(testSwitch(LOOK_MILLIS_VARIABLE)); if (millis) times.betweenLooks = millis;
+    // ```
+    if let Some(millis) = test_only_switches::text(LOOK_MILLIS_VARIABLE).and_then(number_of) {
+        times.between_looks = Duration::from_millis(millis);
+    }
+    return times;
+}
+
+/// The number a switch's text spells,
+/// or nothing.
+fn number_of(text: String) -> Option<u64> {
+    return text.parse::<u64>().ok();
+}
 
 /// How many boots one log line names at most,
 /// so a damaged folder cannot fill the log.
