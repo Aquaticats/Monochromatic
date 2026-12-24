@@ -4394,3 +4394,29 @@ which did the same for the container tests.
   which is why it took so long.
 - **Rounds:**
   one.
+
+### The state of gone worktrees, 2026-12-24
+
+- **Asked:**
+  the commit service removes the state folders of worktrees that are gone,
+  and nothing that is still owed.
+- **Time:**
+  91 minutes,
+  and 49 for the second round.
+- **Done:**
+  the first round let 14,276 of 19,311 folders go on a copy and kept about 3,800 for good,
+  with a log line for each.
+  The second one lets 18,056 of 19,323 go and writes one line.
+- **Report against diff:**
+  every claim that was checked held.
+  It named the 3,800 folders itself,
+  as something to decide before the merge.
+  It said of one test that its first version passed without the guard,
+  and mended it.
+  In the second round it tried all 23 guards again on the code as it stands.
+- **Found by the session:**
+  the first round asked one question too many:
+  whether a repository is proven gone,
+  of folders that owe nothing.
+- **Rounds:**
+  two.
