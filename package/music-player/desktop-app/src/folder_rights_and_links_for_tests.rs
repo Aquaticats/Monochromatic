@@ -257,6 +257,34 @@ pub(crate) fn take_writing_away(folder: &Path) {
 }
 
 /// What:
+///     `writing_cannot_be_taken_away` says whether this account still writes into a folder
+///     after `take_writing_away`,
+///     as root does on Unix.
+///     `bool` is true or false.
+///     Its sibling `rights_cannot_be_taken_away` asks about listing,
+///     which a Windows administrator passes while still being refused a write.
+/// Why:
+///     Such a run proves nothing about a refused write,
+///     so a test that needs one ends at once and says so.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writingCannotBeTakenAway(): boolean
+/// ```
+pub(crate) fn writing_cannot_be_taken_away() -> bool {
+    let tree = crate::refresh_test_support::TempTree::new("writing-probe");
+    take_writing_away(&tree.root);
+    // `is_ok` is true if the file was made.
+    let writes: bool = std::fs::write(tree.path("probe"), b"x").is_ok();
+    give_writing_back(&tree.root);
+    if writes {
+        // `eprintln!` prints a line to the error output, which the test runner shows.
+        eprintln!("skipped: this account writes into any folder, as root does");
+    }
+    return writes;
+}
+
+/// What:
 ///     `give_writing_back` undoes `take_writing_away`.
 /// Why:
 ///     The tests go on to see a write work again.

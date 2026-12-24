@@ -1066,6 +1066,9 @@ fn a_change_during_the_look_restarts_it_and_keeps_the_new_file() {
 
 #[test]
 fn a_read_only_folder_tells_settings_and_a_write_after_it_is_writable_clears_it() {
+    if crate::folder_rights_and_links_for_tests::writing_cannot_be_taken_away() {
+        return;
+    }
     let tree = TempTree::new("mf-read-only");
     let root = tree.path("library");
     let app = tree.path("app");
