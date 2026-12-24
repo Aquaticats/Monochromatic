@@ -109,7 +109,10 @@ pub fn editor_library(
     let mut library: Vec<PlayingTrackFields> = Vec::with_capacity(positions.len());
     for position in positions {
         if let Some(name) = names.get(position) {
-            let measure = paths.get(position).and_then(|path| return measures.get(path));
+            let measure = match paths.get(position) {
+                Some(path) => measures.get(path),
+                None => None,
+            };
             library.push(playing_track(name, position + 1, total, measure));
         }
     }

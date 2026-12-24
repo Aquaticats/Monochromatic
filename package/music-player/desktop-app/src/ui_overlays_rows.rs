@@ -118,8 +118,14 @@ fn reconcile_rows(
     rows: Vec<FeedbackItem>,
     held: &str,
 ) -> Option<FeedbackItem> {
-    let coming: Vec<SharedString> = rows.iter().map(|row| return row.id.clone()).collect();
-    let shown: Vec<SharedString> = model.iter().map(|row| return row.id).collect();
+    let mut coming: Vec<SharedString> = Vec::with_capacity(rows.len());
+    for row in &rows {
+        coming.push(row.id.clone());
+    }
+    let mut shown: Vec<SharedString> = Vec::with_capacity(model.row_count());
+    for row in model.iter() {
+        shown.push(row.id);
+    }
     let mut kept: Option<FeedbackItem> = None;
     let mut count: usize = 0;
     for row in rows {
