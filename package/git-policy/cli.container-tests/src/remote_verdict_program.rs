@@ -6,6 +6,8 @@
 //! and Clippy,
 //! each with a step line,
 //! ending zero only when every step passed.
+//! The controls run while the image is built,
+//! and Clippy beside the suite where the machine holds both.
 
 /// Import the borrowed and owned path siblings:
 /// `Path` reads the crate and scratch bases,
@@ -50,13 +52,21 @@ use crate::remote_verdict_program_operations::{
     RemoteGateProgramOperations,
     SyscallProfile,
 };
-/// Import the step deadline,
-/// the step report and the step runner that prints each stage line.
-use crate::remote_verdict_step::{
-    RENTED_GATE_STEP_DEADLINE_MILLISECONDS,
-    StepReport,
-    step_of,
+/// Import the deadline every container of the gate is given.
+use crate::remote_verdict_step::RENTED_GATE_STEP_DEADLINE_MILLISECONDS;
+/// Import the stages that run on threads of their own and the printer of an ended one.
+use crate::remote_verdict_stages::{
+    CLIPPY_STAGE,
+    COMPILE_STAGE,
+    CONTROLS_STAGE,
+    EndedStage,
+    RunningStages,
+    SUITE_STAGE,
+    never_began_line_of,
+    print_ended_stage,
 };
+/// Import the question whether the two containers fit the machine at once.
+use crate::remote_verdict_memory::both_containers_fit;
 
 /// The folder this program's scratch folders are made in.
 pub const GATE_SCRATCH_ROOT: &str = GATE_SCRATCH_ROOT_PATH;
@@ -139,53 +149,35 @@ fn disk_weight_is_available<Ops: RemoteGateProgramOperations + ?Sized>(
     return Ok(status == 0);
 }
 
-/// Run one container step and report its length and status.
-fn container_step_of<Ops: RemoteGateProgramOperations + ?Sized>(
-    operations: &Ops,
-    name: &str,
-    limits: &[String],
-    args: &[String],
-    console: &mut dyn RemoteGateConsole,
-) -> Result<StepReport, RemoteVerdictError> {
-    return step_of(
-        name,
-        || {
-            let mut words: Vec<String> = vec![String::from("run")];
-            words.extend(limits.iter().cloned());
-            words.extend(args.iter().cloned());
-            let status: i32 = operations.run_command(&ProgramCommandRequest {
-                program: String::from("podman"),
-                args: words,
-                deadline_milliseconds: Some(RENTED_GATE_STEP_DEADLINE_MILLISECONDS),
-                capture: false,
-                allow_failure: true,
-            })?;
-            return Ok(status);
-        },
-        console,
+/// The request of one container of the gate.
+fn container_request_of(args: Vec<String>) -> ProgramCommandRequest {
+    return ProgramCommandRequest {
+        program: String::from("podman"),
+        args,
+        deadline_milliseconds: Some(RENTED_GATE_STEP_DEADLINE_MILLISECONDS),
+        capture: false,
+        allow_failure: true,
+    };
+}
+
+/// The line naming the toolchain Clippy runs.
+fn clippy_toolchain_line_of(toolchain: &ClippyToolchain) -> String {
+    return format!(
+        "The Clippy step runs the repository's locked Rust toolchain {}",
+        toolchain.toolchain
     );
 }
 
-/// Run Clippy in a container from the repository's locked toolchain.
-fn clippy_step_of<Ops: RemoteGateProgramOperations + ?Sized>(
-    operations: &Ops,
-    crate_directory: &Path,
+/// The words after Clippy's container bounds:
+/// the mounted toolchain,
+/// the image and the command.
+fn clippy_words_of(
     image: &str,
-    limits: &[String],
-    console: &mut dyn RemoteGateConsole,
-) -> Result<StepReport, RemoteVerdictError> {
-    let toolchain: ClippyToolchain = operations.gate_clippy_toolchain(crate_directory)?;
-    console.stdout_line(
-        format!(
-            "The Clippy step runs the repository's locked Rust toolchain {}",
-            toolchain.toolchain
-        )
-        .as_str(),
-    );
-    let mut clippy_limits: Vec<String> = limits.to_vec();
-    clippy_limits.extend(clippy_toolchain_arguments(toolchain.sysroot.as_str()));
-    let args: Vec<String> = vec![
-        image.to_string(),
+    toolchain: &ClippyToolchain,
+) -> Vec<String> {
+    let mut words: Vec<String> = clippy_toolchain_arguments(toolchain.sysroot.as_str());
+    words.extend([
+        String::from(image),
         String::from("/toolchain/bin/cargo"),
         String::from("clippy"),
         String::from("--offline"),
@@ -194,32 +186,59 @@ fn clippy_step_of<Ops: RemoteGateProgramOperations + ?Sized>(
         String::from("--"),
         String::from("-D"),
         String::from("warnings"),
-    ];
-    return container_step_of(
-        operations,
-        "clippy",
-        clippy_limits.as_slice(),
-        args.as_slice(),
-        console,
-    );
+    ]);
+    return words;
 }
 
-/// The gate's whole run on this machine,
-/// from the base image to Clippy's status.
-pub fn run_the_gate_program<Ops: RemoteGateProgramOperations + ?Sized>(
+/// What the two containers are started from.
+struct PreparedImage {
+    /// The ID of the built test image.
+    image: String,
+    /// The folder of this run's evidence,
+    /// whose name is the run's ID.
+    evidence: PathBuf,
+    /// The bounds of the two containers.
+    bounds: ProgramContainerBounds,
+}
+
+/// Why no container can be started,
+/// by how far the preparation came.
+enum NotPrepared {
+    /// A step before the image build refused.
+    BeforeTheBuild(RemoteVerdictError),
+    /// The build ran and ended nonzero,
+    /// and printed its own stage line.
+    BuildFailed,
+    /// The build refused without an image.
+    BuildRefused(RemoteVerdictError),
+    /// A step after the image build refused.
+    AfterTheBuild(RemoteVerdictError),
+}
+
+/// Everything between the start of the gate and its first container:
+/// the base image,
+/// the test image,
+/// the Git it holds and the containers' bounds.
+fn prepared_image_of<Ops: RemoteGateProgramOperations + ?Sized>(
     operations: &Ops,
     environment: &GateProgramEnvironment,
-    crate_directory: &Path,
     scratch_base: &Path,
     console: &mut dyn RemoteGateConsole,
-) -> Result<i32, RemoteVerdictError> {
-    let scratch: PathBuf = scratch_folder_of(Some(scratch_base))?;
-    let evidence: PathBuf = child_scratch_of(scratch.as_path(), "evidence-")?;
+) -> Result<PreparedImage, NotPrepared> {
+    // What: `map_err(NotPrepared::BeforeTheBuild)` wraps a refusal in the variant naming where it happened,
+    //       and `?` returns it.
+    // Why:  the caller says which stages never began from that variant.
+    let scratch: PathBuf =
+        scratch_folder_of(Some(scratch_base)).map_err(NotPrepared::BeforeTheBuild)?;
+    let evidence: PathBuf = child_scratch_of(scratch.as_path(), "evidence-")
+        .map_err(NotPrepared::BeforeTheBuild)?;
     let test_image: String = format!(
         "{NATIVE_TEST_IMAGE_REPOSITORY}:{}",
         gate_image_tag_of(environment.image_tag.as_deref())
     );
-    let pulled: PulledBase = operations.pull_the_base()?;
+    let pulled: PulledBase = operations
+        .pull_the_base()
+        .map_err(NotPrepared::BeforeTheBuild)?;
     console.stdout_line(
         format!(
             "The CachyOS base for this machine's CPU is {}",
@@ -227,53 +246,50 @@ pub fn run_the_gate_program<Ops: RemoteGateProgramOperations + ?Sized>(
         )
         .as_str(),
     );
-    let syscall_profile: SyscallProfile = operations.syscall_profile(evidence.as_path())?;
+    let syscall_profile: SyscallProfile = operations
+        .syscall_profile(evidence.as_path())
+        .map_err(NotPrepared::BeforeTheBuild)?;
     for line in &syscall_profile.lines {
         console.stdout_line(line.as_str());
     }
-    let base: String = operations.ensure_the_base(&pulled)?;
-    let context: PathBuf = child_scratch_of(scratch.as_path(), "context-")?;
-    let built: BuiltImage =
-        operations.build_the_test_image(base.as_str(), context.as_path(), test_image.as_str())?;
+    let base: String = operations
+        .ensure_the_base(&pulled)
+        .map_err(NotPrepared::BeforeTheBuild)?;
+    let context: PathBuf = child_scratch_of(scratch.as_path(), "context-")
+        .map_err(NotPrepared::BeforeTheBuild)?;
+    let built: BuiltImage = operations
+        .build_the_test_image(base.as_str(), context.as_path(), test_image.as_str())
+        .map_err(NotPrepared::BuildRefused)?;
     let image: String = match built {
         BuiltImage::Built {
             image,
         } => image,
-        BuiltImage::Failed => return Ok(1),
+        BuiltImage::Failed => return Err(NotPrepared::BuildFailed),
     };
     // What: `?` after `map_err` returns the refusal of an image whose Git did not answer.
-    // Why:  the line stands in the log before the first test, and the PID-namespace controls are tests.
+    // Why:  the line stands in the log before the image's first test is started.
     //
     // In TS you'd write (pseudocode):
     // console.log(gateGitLineOf({ image, answer: await ask(gitReleaseQuestionOf(image)) }));
-    let answer: ProgramCommandOutcome =
-        operations.run_command_for_answer(&ProgramCommandRequest {
+    let answer: ProgramCommandOutcome = operations
+        .run_command_for_answer(&ProgramCommandRequest {
             program: String::from("podman"),
             args: git_release_question_of(image.as_str()),
             deadline_milliseconds: None,
             capture: true,
             allow_failure: true,
-        })?;
+        })
+        .map_err(NotPrepared::AfterTheBuild)?;
     let git_line: String = gate_git_line_of(
         image.as_str(),
         answer.status,
         answer.stdout.as_str(),
         answer.stderr.as_str(),
     )
-    .map_err(RemoteVerdictError::verification)?;
+    .map_err(|sentence| return NotPrepared::AfterTheBuild(RemoteVerdictError::verification(sentence)))?;
     console.stdout_line(git_line.as_str());
-    let controls: StepReport = step_of(
-        "pid-namespace controls",
-        || return operations.pid_namespace_controls(),
-        console,
-    )?;
-    if controls.status != 0 {
-        console.stdout_line(
-            "the four PID-namespace controls did not all pass, so the gate fails before its suite container starts",
-        );
-        return Ok(1);
-    }
-    let disk_weight_available: bool = disk_weight_is_available(operations, image.as_str())?;
+    let disk_weight_available: bool = disk_weight_is_available(operations, image.as_str())
+        .map_err(NotPrepared::AfterTheBuild)?;
     if !disk_weight_available {
         console.stdout_line(
             "this machine's kernel has no cgroup io.weight support (CONFIG_BLK_CGROUP_IOCOST), so the gate containers run without the disk weight bound",
@@ -281,25 +297,161 @@ pub fn run_the_gate_program<Ops: RemoteGateProgramOperations + ?Sized>(
     }
     let bounds: ProgramContainerBounds =
         operations.container_bounds(disk_weight_available, &syscall_profile);
-    let run_id: String = gate_run_id_of(evidence.as_path());
-    let mut suite_limits: Vec<String> = gate_container_arguments_of(run_id.as_str(), "suite");
-    suite_limits.extend(bounds.suite.iter().cloned());
-    let mut suite_args: Vec<String> = fixture_root_arguments();
-    suite_args.push(image.clone());
-    let suite: StepReport = container_step_of(
-        operations,
-        "suite",
-        suite_limits.as_slice(),
-        suite_args.as_slice(),
-        console,
-    )?;
-    let mut clippy_limits: Vec<String> = gate_container_arguments_of(run_id.as_str(), "clippy");
-    clippy_limits.extend(bounds.clippy.iter().cloned());
-    let clippy: StepReport =
-        clippy_step_of(operations, crate_directory, image.as_str(), clippy_limits.as_slice(), console)?;
-    return Ok(if suite.status == 0 && clippy.status == 0 {
-        0
-    } else {
-        1
+    return Ok(PreparedImage {
+        image,
+        evidence,
+        bounds,
     });
+}
+
+/// Print one ended stage,
+/// and after red process controls the sentence saying so.
+fn print_gate_stage(
+    ended: &EndedStage,
+    console: &mut dyn RemoteGateConsole,
+) -> bool {
+    let passed: bool = print_ended_stage(ended, console);
+    if !passed && ended.name == CONTROLS_STAGE {
+        console.stdout_line(
+            "the four PID-namespace controls did not all pass, so this gate is not green",
+        );
+    }
+    return passed;
+}
+
+/// End a gate whose containers cannot be started:
+/// wait for what is running,
+/// print it,
+/// and name every stage that never began.
+fn end_without_containers(
+    mut stages: RunningStages,
+    not_prepared: NotPrepared,
+    console: &mut dyn RemoteGateConsole,
+) -> Result<i32, RemoteVerdictError> {
+    while let Some(ended) = stages.next_ended() {
+        // The gate is red already, so what this stage came to changes no status.
+        print_gate_stage(&ended, console);
+    }
+    // What: a `match` that answers a tuple: the stages that never began, why, and what the program answers.
+    // Why:  each way of not being prepared differs in those three alone.
+    let (never_began, reason, answered): (&[&str], String, Result<i32, RemoteVerdictError>) =
+        match not_prepared {
+            NotPrepared::BeforeTheBuild(error) => (
+                &[COMPILE_STAGE, SUITE_STAGE, CLIPPY_STAGE],
+                format!("the gate was refused before it: {}", error.message()),
+                Err(error),
+            ),
+            NotPrepared::BuildFailed => (
+                &[SUITE_STAGE, CLIPPY_STAGE],
+                String::from("the test image was not built"),
+                Ok(1),
+            ),
+            NotPrepared::BuildRefused(error) => {
+                console.stdout_line(
+                    format!(
+                        "stage {COMPILE_STAGE}: left no test image, so this gate is not green: {}",
+                        error.message()
+                    )
+                    .as_str(),
+                );
+                (
+                    &[SUITE_STAGE, CLIPPY_STAGE],
+                    String::from("the test image was not built"),
+                    Err(error),
+                )
+            }
+            NotPrepared::AfterTheBuild(error) => (
+                &[SUITE_STAGE, CLIPPY_STAGE],
+                format!("the gate was refused before it: {}", error.message()),
+                Err(error),
+            ),
+        };
+    for name in never_began {
+        console.stdout_line(never_began_line_of(name, reason.as_str()).as_str());
+    }
+    return answered;
+}
+
+/// The gate's whole run on this machine,
+/// every stage starting as soon as what it needs is there:
+///
+/// ```text
+/// pid-namespace controls (the prepared machine) ────────────────┐
+/// base image ─ compile ─┬─ suite (the image, the btrfs folder) ─┼─ status
+///                       └─ Clippy (the image, the toolchain) ───┘
+/// ```
+pub fn run_the_gate_program<Ops: RemoteGateProgramOperations + ?Sized>(
+    operations: &Ops,
+    environment: &GateProgramEnvironment,
+    crate_directory: &Path,
+    scratch_base: &Path,
+    console: &mut dyn RemoteGateConsole,
+) -> Result<i32, RemoteVerdictError> {
+    let mut stages: RunningStages = RunningStages::new();
+    // The controls read the pushed tree, the machine's registry and Git, and write a build folder and a fixture
+    // folder of their own, so they wait for nothing this program does.
+    stages.start(CONTROLS_STAGE, operations.pid_namespace_controls_job());
+    let prepared: PreparedImage =
+        match prepared_image_of(operations, environment, scratch_base, console) {
+            Ok(prepared) => prepared,
+            Err(not_prepared) => return end_without_containers(stages, not_prepared, console),
+        };
+    let image: &str = prepared.image.as_str();
+    let run_id: String = gate_run_id_of(prepared.evidence.as_path());
+    let mut passed: bool = true;
+    // Clippy's words are read before the suite starts, so that a refusal here costs the suite nothing.
+    let mut clippy: Option<(ClippyToolchain, ProgramCommandRequest)> =
+        match operations.gate_clippy_toolchain(crate_directory) {
+            Ok(toolchain) => {
+                let mut words: Vec<String> = vec![String::from("run")];
+                words.extend(gate_container_arguments_of(run_id.as_str(), CLIPPY_STAGE));
+                words.extend(prepared.bounds.clippy.iter().cloned());
+                words.extend(clippy_words_of(image, &toolchain));
+                Some((toolchain, container_request_of(words)))
+            }
+            Err(error) => {
+                console.stdout_line(never_began_line_of(CLIPPY_STAGE, error.message()).as_str());
+                passed = false;
+                None
+            }
+        };
+    let mut suite_words: Vec<String> = vec![String::from("run")];
+    suite_words.extend(gate_container_arguments_of(run_id.as_str(), SUITE_STAGE));
+    suite_words.extend(prepared.bounds.suite.iter().cloned());
+    suite_words.extend(fixture_root_arguments());
+    suite_words.push(String::from(image));
+    stages.start(SUITE_STAGE, operations.container_job(container_request_of(suite_words)));
+    let fit: Result<(), String> = both_containers_fit(
+        prepared.bounds.suite_memory.as_str(),
+        prepared.bounds.clippy_memory.as_str(),
+        operations.machine_memory_bytes(),
+    );
+    // What: `take` moves the value out of `clippy` and leaves `None`, so Clippy is started once.
+    // Why:  it starts here beside the suite, or in the loop below once the suite has ended.
+    let mut clippy_toolchain: Option<ClippyToolchain> = None;
+    match &fit {
+        Ok(()) => {
+            if let Some((toolchain, request)) = clippy.take() {
+                clippy_toolchain = Some(toolchain);
+                stages.start(CLIPPY_STAGE, operations.container_job(request));
+            }
+        }
+        Err(sentence) => console.stdout_line(sentence.as_str()),
+    }
+    while let Some(ended) = stages.next_ended() {
+        // A Clippy that waited for the suite starts before the suite's output is printed.
+        if ended.name == SUITE_STAGE
+            && let Some((toolchain, request)) = clippy.take()
+        {
+            clippy_toolchain = Some(toolchain);
+            stages.start(CLIPPY_STAGE, operations.container_job(request));
+        }
+        if ended.name == CLIPPY_STAGE
+            && let Some(toolchain) = &clippy_toolchain
+        {
+            console.stdout_line(clippy_toolchain_line_of(toolchain).as_str());
+        }
+        passed &= print_gate_stage(&ended, console);
+    }
+    return Ok(if passed { 0 } else { 1 });
 }

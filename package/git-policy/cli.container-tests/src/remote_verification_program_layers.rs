@@ -210,11 +210,30 @@ use crate::remote_prepare_pid_control_words::running_as_root;
 /// import { runCommand } from './native-verification-process.ts';
 /// ```
 use crate::remote_verification_program_command::{
+    KeptProgramOutput,
     ProcessProgramOutput,
     ProgramCommandOutcome,
     run_verification_program_command_with,
 };
 
+/// Import the stage records the controls and the containers answer with.
+///
+/// What:
+///     `StageJob` is a stage that can run on another thread,
+///     `StageEnd` how it ended,
+///     and `answer_of` runs and measures one.
+/// Why:
+///     The controls and the containers run beside each other.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { answerOf, type StageJob, type StageEnd } from './remote-verdict-stages.ts';
+/// ```
+use crate::remote_verdict_stages::{
+    StageEnd,
+    StageJob,
+    answer_of,
+};
 /// What:
 ///  `RemoteVerdictError` is the typed refusal returned to the gate lifecycle.
 /// Why:
@@ -257,7 +276,9 @@ pub struct ProgramLayerParts {
     /// Podman and Cargo commands of the image steps.
     pub commands: Box<dyn GateCommandRunner>,
     /// Runner for the four PID-namespace control calls.
-    pub pid_runner: Box<dyn PidControlRunner>,
+    /// `Send`,
+    /// because the controls run on a thread of their own.
+    pub pid_runner: Box<dyn PidControlRunner + Send>,
     /// Reporter reading podman's security settings.
     pub security: Box<dyn PodmanSecurityReporter>,
     /// Optional complete environment for the podman security query.
@@ -295,7 +316,7 @@ pub struct RemoteVerificationProgramLayers {
     commands: RefCell<Box<dyn GateCommandRunner>>,
     /// The runner the four PID-namespace control calls go through,
     /// separate from `commands` so a test can observe them apart from the image steps.
-    pid_runner: RefCell<Box<dyn PidControlRunner>>,
+    pid_runner: RefCell<Option<Box<dyn PidControlRunner + Send>>>,
     /// Reads podman's security settings when the gate containers' seccomp profile is derived.
     security: Box<dyn PodmanSecurityReporter>,
     /// Complete environment for the podman security query,
@@ -362,7 +383,7 @@ impl RemoteVerificationProgramLayers {
     pub fn from_parts(parts: ProgramLayerParts) -> Self {
         return Self {
             commands: RefCell::new(parts.commands),
-            pid_runner: RefCell::new(parts.pid_runner),
+            pid_runner: RefCell::new(Some(parts.pid_runner)),
             security: parts.security,
             security_environment: parts.security_environment,
             repository_root: parts.repository_root,
@@ -393,17 +414,65 @@ impl RemoteVerificationProgramLayers {
         printer(line);
     }
 
-    /// Run the four PID-namespace controls and answer their status.
-    pub fn pid_namespace_controls(&self) -> Result<i32, RemoteVerdictError> {
-        let mut runner = self.pid_runner.borrow_mut();
-        let runtime = self.run_as_root;
-        let outcome = run_the_pid_namespace_controls_with(
-            self.crate_directory.as_str(),
-            runtime,
-            runner.as_mut(),
-            |line: &str| self.print_line(line),
-        );
-        return Ok(outcome.status);
+    /// The four PID-namespace controls as a stage of their own,
+    /// whose output is their verdict lines.
+    /// The runner is moved into the stage,
+    /// so a second call answers a stage that never began.
+    pub fn pid_namespace_controls_job(&self) -> StageJob {
+        // What: `take` moves the runner out and leaves `None` behind.
+        // Why:  the stage owns it on its own thread.
+        let taken: Option<Box<dyn PidControlRunner + Send>> = self.pid_runner.borrow_mut().take();
+        // Owned copies, because the stage outlives this borrow of the layers.
+        let crate_directory: String = self.crate_directory.clone();
+        let run_as_root: bool = self.run_as_root;
+        return Box::new(move || {
+            return answer_of(move || {
+                let Some(mut runner) = taken else {
+                    return (
+                        StageEnd::NeverBegan(String::from(
+                            "these layers already handed their controls to a stage",
+                        )),
+                        Vec::new(),
+                        Vec::new(),
+                    );
+                };
+                let mut printed: Vec<u8> = Vec::new();
+                let outcome = run_the_pid_namespace_controls_with(
+                    crate_directory.as_str(),
+                    run_as_root,
+                    runner.as_mut(),
+                    |line: &str| {
+                        printed.extend_from_slice(line.as_bytes());
+                        printed.push(b'\n');
+                    },
+                );
+                return (StageEnd::Status(outcome.status), printed, Vec::new());
+            });
+        });
+    }
+
+    /// One container started by this request,
+    /// as a stage that keeps everything the container wrote.
+    pub fn container_job(
+        &self,
+        request: ProgramCommandRequest,
+    ) -> StageJob {
+        // An owned copy, because the stage outlives this borrow of the layers.
+        let environment: Option<Vec<(String, String)>> = self.command_environment.clone();
+        return Box::new(move || {
+            return answer_of(move || {
+                let mut output: KeptProgramOutput = KeptProgramOutput::default();
+                let end: StageEnd = match run_verification_program_command_with(
+                    &request,
+                    environment.as_deref(),
+                    &mut output,
+                ) {
+                    Ok(outcome) => StageEnd::Status(outcome.status.unwrap_or(-1)),
+                    Err(error) => StageEnd::NoStatus(error.to_string()),
+                };
+                return (end, output.stdout, output.stderr);
+            });
+        });
     }
 
     /// Pull the CachyOS base and keep its full record for the derived base step.

@@ -196,6 +196,14 @@ pub mod remote_verdict_console;
 #[path = "remote_verdict_step.rs"]
 pub mod remote_verdict_step;
 
+/// Whether two of the gate's containers fit the machine at once.
+#[path = "remote_verdict_memory.rs"]
+pub mod remote_verdict_memory;
+
+/// The rented gate's stages that run on threads of their own.
+#[path = "remote_verdict_stages.rs"]
+pub mod remote_verdict_stages;
+
 /// Gate evidence paths and file-size lines.
 #[path = "remote_verdict_evidence.rs"]
 pub mod remote_verdict_evidence;

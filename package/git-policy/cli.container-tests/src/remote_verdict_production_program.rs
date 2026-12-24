@@ -24,6 +24,30 @@ use crate::remote_verification_program_command::ProgramCommandOutcome;
 use crate::remote_verdict_error::RemoteVerdictError;
 /// Import the bounds builder that turns the include flag and syscall profile into the two containers' arguments.
 use crate::remote_verdict_program_bounds::container_bounds_of;
+/// Import the reader of the machine's memory total.
+///
+/// What:
+///     `memory_total_bytes_of` finds the `MemTotal` line of `/proc/meminfo`'s text.
+/// Why:
+///     The file is read here and parsed by a function a test can call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { memoryTotalBytesOf } from './remote-verdict-memory.ts';
+/// ```
+use crate::remote_verdict_memory::memory_total_bytes_of;
+/// Import the type of a stage that runs on a thread of its own.
+///
+/// What:
+///     `StageJob` is a closure that may be moved to another thread.
+/// Why:
+///     Two operations here hand one out.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { StageJob } from './remote-verdict-stages.ts';
+/// ```
+use crate::remote_verdict_stages::StageJob;
 /// Import the program operations trait and its request and answer records that this module implements.
 use crate::remote_verdict_program_operations::{
     BuiltImage,
@@ -93,16 +117,50 @@ impl Default for SystemProgramOperations {
 /// Runs every gate program operation through the shared production layers and answers typed refusals.
 impl RemoteGateProgramOperations for SystemProgramOperations {
     /// What:
-    ///  `fn pid_namespace_controls` runs the four PID-namespace controls through the shared layers and answers their status.
+    ///  `fn pid_namespace_controls_job` hands out the four PID-namespace controls as a stage of the shared layers.
     /// Why:
-    ///  the gate fails before its suite container starts when the controls do not all pass.
+    ///  they need only the prepared machine,
+    ///  so they run while the test image is built.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// layers.pidNamespaceControls();
+    /// layers.pidNamespaceControlsJob();
     /// ```
-    fn pid_namespace_controls(&self) -> Result<i32, RemoteVerdictError> {
-        return self.layers.pid_namespace_controls();
+    fn pid_namespace_controls_job(&self) -> StageJob {
+        return self.layers.pid_namespace_controls_job();
+    }
+
+    /// What:
+    ///  `fn container_job` hands out one container as a stage that keeps its output.
+    /// Why:
+    ///  the suite and Clippy run beside each other and each is printed in one piece.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// layers.containerJob(request);
+    /// ```
+    fn container_job(
+        &self,
+        request: ProgramCommandRequest,
+    ) -> StageJob {
+        return self.layers.container_job(request);
+    }
+
+    /// What:
+    ///  `fn machine_memory_bytes` reads the memory this machine holds from `/proc/meminfo`;
+    ///  `ok()` turns a failed read into `None`,
+    ///  and `and_then` runs the parser only on a read that worked.
+    /// Why:
+    ///  two containers run at once only where both their bounds fit.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// memoryTotalBytesOf(readFileSync('/proc/meminfo', 'utf8'));
+    /// ```
+    fn machine_memory_bytes(&self) -> Option<u64> {
+        return std::fs::read_to_string("/proc/meminfo")
+            .ok()
+            .and_then(|text| return memory_total_bytes_of(text.as_str()));
     }
 
     /// What:
