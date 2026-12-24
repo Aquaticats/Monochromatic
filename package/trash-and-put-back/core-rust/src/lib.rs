@@ -93,6 +93,12 @@ mod comparable_path;
 #[cfg(target_os = "linux")]
 mod flatpak_trash;
 
+/// The second way into the trash inside a Flatpak,
+/// for a file the portal does not take,
+/// in `flatpak_home_trash.rs`.
+#[cfg(target_os = "linux")]
+mod flatpak_home_trash;
+
 /// The way back from the trash inside a Flatpak,
 /// which the portal does not offer,
 /// in `flatpak_put_back.rs`.
@@ -208,7 +214,7 @@ impl Trashed {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type MoveFailure = 'gone' | 'not-allowed' | 'no-trash' | { other: string };
+/// type MoveFailure = 'gone' | 'not-allowed' | 'no-trash' | 'trash-full' | { other: string };
 /// ```
 #[derive(Debug, Eq, PartialEq)]
 pub enum MoveFailure {
@@ -218,6 +224,9 @@ pub enum MoveFailure {
     NotAllowed,
     /// The drive has no trash that can be used.
     NoTrash,
+    /// There is no room left for the file in the trash:
+    /// the drive is full or a quota is used up.
+    TrashFull,
     /// Anything else,
     /// with what the system said.
     Other(

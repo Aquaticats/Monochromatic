@@ -4,6 +4,12 @@
 
 use super::*;
 
+/// The second way itself,
+/// asked directly where the whole move cannot reach a case.
+use crate::flatpak_home_trash;
+/// The modes of folders that take no changes.
+use std::os::unix::fs::PermissionsExt;
+
 /// Why putting back failed,
 /// declared in `lib.rs`.
 use crate::PutBackFailure;
@@ -29,6 +35,8 @@ enum Portal {
     Moves,
     /// Answers 0 and moves nothing.
     Refuses,
+    /// Says nothing for longer than the caller of the test waits.
+    Hangs,
     /// Moves the file away and writes nothing into the trash the sandbox reads,
     /// as for another drive.
     MovesElsewhere,
@@ -62,6 +70,10 @@ mod served {
             &self,
             fd: zbus::OwnedFd,
         ) -> u32 {
+            if self.how == Portal::Hangs {
+                std::thread::sleep(Duration::from_secs(2));
+                return 0;
+            }
             if self.how == Portal::Refuses {
                 return 0;
             }
@@ -118,6 +130,8 @@ impl Stage {
             .expect("the test program has a path")
             .with_file_name(format!("flatpak-trash-{}-{}", std::process::id(), MADE.fetch_add(1, Ordering::SeqCst)));
         std::fs::create_dir_all(root.join("Music")).expect("music folder");
+        // The person's trash is there before the program runs: the permission's `:create` makes it.
+        std::fs::create_dir_all(root.join("Trash")).expect("trash");
         let track = root.join("Music").join(name);
         std::fs::write(&track, b"the sound").expect("track");
         std::fs::File::options()
@@ -155,7 +169,59 @@ impl Stage {
 
     /// Moves the track the way the program does inside a Flatpak.
     fn move_track(&self) -> Result<Trashed, MoveFailure> {
-        return move_to_trash(&self.track, Some(self.bus.address.clone()), Some(&self.trash));
+        return move_to_trash(&self.track, &self.surroundings());
+    }
+
+    /// The bus and the trash of this test.
+    /// `/proc` stands for the sandbox's own root:
+    /// it is another file system
+    /// than the test's folders,
+    /// as the root of a sandbox is another than the person's trash.
+    fn surroundings(&self) -> Surroundings {
+        return Surroundings {
+            bus: Some(self.bus.address.clone()),
+            trash: Some(self.trash.clone()),
+            sandbox_root: PathBuf::from("/proc"),
+            bound: Duration::from_secs(10),
+        };
+    }
+
+    /// Marks the track as the document portal marks a file it serves,
+    /// with the path outside the sandbox.
+    fn mark_as_served_by_the_document_portal(&self) -> PathBuf {
+        let name = self.track.file_name().expect("a track has a name");
+        let host = Path::new("/home/someone/Chosen folder").join(name);
+        let file = std::ffi::CString::new(self.track.as_os_str().as_encoded_bytes()).expect("no zero byte");
+        let value = host.as_os_str().as_encoded_bytes();
+        // Sound: both texts and the value outlive the call, and the length is the value's own.
+        let done = unsafe {
+            libc::setxattr(
+                file.as_ptr(),
+                flatpak_home_trash::HOST_PATH_ATTRIBUTE.as_ptr(),
+                value.as_ptr().cast(),
+                value.len(),
+                0,
+            )
+        };
+        assert_eq!(done, 0, "the test's file system takes user attributes");
+        return host;
+    }
+
+    /// The names in one folder of the trash,
+    /// sorted.
+    fn in_trash(
+        &self,
+        folder: &str,
+    ) -> Vec<String> {
+        let Ok(listing) = std::fs::read_dir(self.trash.join(folder)) else {
+            return Vec::new();
+        };
+        let mut names = Vec::new();
+        for item in listing {
+            names.push(item.expect("an item").file_name().to_string_lossy().into_owned());
+        }
+        names.sort();
+        return names;
     }
 }
 
@@ -270,7 +336,7 @@ fn a_link_is_not_trashed_and_neither_is_what_it_points_at() {
     let _portal = stage.portal(Portal::Moves);
     let link = stage.root.join("Music/link.flac");
     std::os::unix::fs::symlink(&stage.track, &link).expect("link");
-    let told = move_to_trash(&link, Some(stage.bus.address.clone()), Some(&stage.trash)).expect_err("a link");
+    let told = move_to_trash(&link, &stage.surroundings()).expect_err("a link");
     assert!(matches!(&told, MoveFailure::Other(why) if why.contains("symbolic link")), "{told:?}");
     assert!(stage.track.exists() && link.is_symlink());
 }
@@ -292,4 +358,155 @@ fn a_drive_without_a_rename_that_keeps_others_still_replaces_nothing() {
     let free = stage.root.join("Music/free.flac");
     crate::flatpak_put_back::name_over_a_placeholder(&copy, &free).expect("named");
     assert_eq!(std::fs::read(free).expect("content"), b"copy");
+}
+
+/// Sets a folder's permissions.
+fn set_mode(
+    folder: &Path,
+    mode: u32,
+) {
+    std::fs::set_permissions(folder, std::fs::Permissions::from_mode(mode)).expect("permissions");
+}
+
+#[test]
+fn a_file_the_portal_does_not_take_goes_into_the_trash_from_here_and_comes_back() {
+    let stage = Stage::new("a song 100% é.flac");
+    let _portal = stage.portal(Portal::Refuses);
+    stage.mark_as_served_by_the_document_portal();
+    let before = std::fs::metadata(&stage.track).expect("facts");
+    let trashed = stage.move_track().expect("moved");
+    assert!(!stage.track.exists());
+    assert_eq!(stage.in_trash("files"), ["a song 100% é.flac"]);
+    assert_eq!(stage.in_trash("info"), ["a song 100% é.flac.trashinfo"]);
+    let copy = std::fs::metadata(stage.trash.join("files/a song 100% é.flac")).expect("copy");
+    assert_eq!(copy.modified().expect("date"), before.modified().expect("date"));
+    assert_eq!(copy.mode(), before.mode());
+    let note = std::fs::read_to_string(stage.trash.join("info/a song 100% é.flac.trashinfo")).expect("note");
+    let lines: Vec<&str> = note.lines().collect();
+    assert_eq!(lines[..2], ["[Trash Info]", "Path=/home/someone/Chosen%20folder/a%20song%20100%25%20%C3%A9.flac"]);
+    let date = lines[2].strip_prefix("DeletionDate=").expect("a date line");
+    assert_eq!(date.len(), "2026-01-02T03:04:05".len(), "{date}");
+    crate::put_back(&trashed).expect("put back");
+    assert_eq!(std::fs::read(&stage.track).expect("content"), b"the sound");
+    assert_eq!(std::fs::metadata(&stage.track).expect("facts").modified().expect("date"), before.modified().expect("date"));
+    assert!(stage.in_trash("files").is_empty() && stage.in_trash("info").is_empty());
+}
+
+#[test]
+fn a_desktop_without_the_portal_still_takes_a_file_of_a_chosen_folder() {
+    let stage = Stage::new("a.flac");
+    stage.mark_as_served_by_the_document_portal();
+    assert!(stage.move_track().expect("moved").can_put_back());
+    assert_eq!(stage.in_trash("files"), ["a.flac"]);
+}
+
+#[test]
+fn a_portal_that_does_not_answer_is_not_gone_around() {
+    let stage = Stage::new("a.flac");
+    let _portal = stage.portal(Portal::Hangs);
+    stage.mark_as_served_by_the_document_portal();
+    let mut surroundings = stage.surroundings();
+    surroundings.bound = Duration::from_millis(200);
+    let told = move_to_trash(&stage.track, &surroundings).expect_err("no answer");
+    assert!(matches!(&told, MoveFailure::Other(why) if why.contains("did not answer")), "{told:?}");
+    assert!(stage.track.exists() && stage.in_trash("files").is_empty());
+}
+
+#[test]
+fn a_folder_of_the_sandboxs_own_is_never_taken_for_the_persons_trash() {
+    let stage = Stage::new("a.flac");
+    let _portal = stage.portal(Portal::Refuses);
+    stage.mark_as_served_by_the_document_portal();
+    let mut surroundings = stage.surroundings();
+    surroundings.sandbox_root = stage.root.clone();
+    let told = move_to_trash(&stage.track, &surroundings).expect_err("refused");
+    assert_eq!(told, MoveFailure::Other("the trash portal answered 0".to_string()));
+    assert!(stage.track.exists() && stage.in_trash("info").is_empty());
+}
+
+#[test]
+fn names_already_in_the_trash_are_left_as_they_are() {
+    let stage = Stage::new("a.flac");
+    let _portal = stage.portal(Portal::Refuses);
+    stage.mark_as_served_by_the_document_portal();
+    std::fs::create_dir_all(stage.trash.join("files")).expect("files");
+    std::fs::create_dir_all(stage.trash.join("info")).expect("info");
+    // A note without a file, and a file without a note.
+    std::fs::write(stage.trash.join("info/a.flac.trashinfo"), b"older note").expect("note");
+    std::fs::write(stage.trash.join("files/a.2.flac"), b"older file").expect("file");
+    stage.move_track().expect("moved");
+    assert_eq!(stage.in_trash("files"), ["a.2.flac", "a.3.flac"]);
+    assert_eq!(stage.in_trash("info"), ["a.3.flac.trashinfo", "a.flac.trashinfo"]);
+    assert_eq!(std::fs::read(stage.trash.join("info/a.flac.trashinfo")).expect("note"), b"older note");
+    assert_eq!(std::fs::read(stage.trash.join("files/a.2.flac")).expect("file"), b"older file");
+}
+
+#[test]
+fn a_name_too_long_for_its_note_is_shortened_and_comes_back_whole() {
+    // 251 bytes: the file system takes the name, and not the name with `.trashinfo` after it.
+    let name = format!("{}.flac", "x".repeat(246));
+    let stage = Stage::new(&name);
+    let _portal = stage.portal(Portal::Refuses);
+    stage.mark_as_served_by_the_document_portal();
+    let trashed = stage.move_track().expect("moved");
+    let names = stage.in_trash("files");
+    assert!(names[0].ends_with(".flac") && names[0].len() < name.len(), "{names:?}");
+    crate::put_back(&trashed).expect("put back");
+    assert_eq!(std::fs::read(&stage.track).expect("content"), b"the sound");
+}
+
+#[test]
+fn an_unfinished_copy_of_a_killed_program_is_in_nobodys_way() {
+    let stage = Stage::new("a.flac");
+    let _portal = stage.portal(Portal::Refuses);
+    stage.mark_as_served_by_the_document_portal();
+    std::fs::create_dir_all(stage.trash.join("files")).expect("files");
+    std::fs::write(stage.trash.join(format!("files/.partial-{}", std::process::id())), b"half").expect("leftover");
+    stage.move_track().expect("moved");
+    assert_eq!(stage.in_trash("files"), ["a.flac"]);
+}
+
+#[test]
+fn a_copy_that_cannot_be_made_leaves_the_file_and_no_note() {
+    let stage = Stage::new("a.flac");
+    let _portal = stage.portal(Portal::Refuses);
+    stage.mark_as_served_by_the_document_portal();
+    std::fs::create_dir_all(stage.trash.join("files")).expect("files");
+    set_mode(&stage.trash.join("files"), 0o500);
+    let told = stage.move_track();
+    set_mode(&stage.trash.join("files"), 0o700);
+    assert!(matches!(told, Err(MoveFailure::Other(_))), "{told:?}");
+    assert!(stage.track.exists() && stage.in_trash("info").is_empty());
+}
+
+#[test]
+fn an_original_that_cannot_be_removed_takes_the_copy_and_the_note_back() {
+    let stage = Stage::new("a.flac");
+    let music = stage.root.join("Music");
+    set_mode(&music, 0o500);
+    let told = flatpak_home_trash::move_into(&stage.trash, &stage.track, Path::new("/host/a.flac"));
+    set_mode(&music, 0o700);
+    assert_eq!(told.map(|_entry| return ()), Err(MoveFailure::NotAllowed));
+    assert!(stage.track.exists());
+    assert!(stage.in_trash("files").is_empty() && stage.in_trash("info").is_empty());
+}
+
+#[test]
+fn a_copy_of_another_size_than_the_file_is_not_trusted() {
+    let stage = Stage::new("a.flac");
+    // The system says a file of `/proc` is empty and then gives bytes: a copy and a file that differ.
+    let told = flatpak_home_trash::move_into(&stage.trash, Path::new("/proc/version"), Path::new("/proc/version"));
+    let Err(MoveFailure::Other(why)) = told else {
+        panic!("the copy was trusted");
+    };
+    assert!(why.contains("differ in size"), "{why}");
+    assert!(stage.in_trash("files").is_empty() && stage.in_trash("info").is_empty());
+}
+
+#[test]
+fn a_full_drive_or_a_used_up_quota_is_told_as_a_full_trash() {
+    for number in [libc::ENOSPC, libc::EDQUOT] {
+        let told = flatpak_home_trash::trash_failure(std::io::Error::from_raw_os_error(number));
+        assert_eq!(told, MoveFailure::TrashFull);
+    }
 }

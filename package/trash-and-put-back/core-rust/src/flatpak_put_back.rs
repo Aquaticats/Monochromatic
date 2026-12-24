@@ -252,6 +252,25 @@ pub(crate) fn find_new_entry(
 /// class Entry { stillHoldsItsFile(): boolean }
 /// ```
 impl Entry {
+    /// The entry of the file at `file` with the note at `info`,
+    /// as it is now;
+    /// none when the file cannot be asked.
+    pub(crate) fn of(
+        file: PathBuf,
+        info: PathBuf,
+    ) -> Option<Self> {
+        // `?` ends with "none"; `ok()` turns "worked or failed" into "some or none".
+        let facts = std::fs::symlink_metadata(&file).ok()?;
+        let modified = facts.modified().ok()?;
+        // `Some(Self {..})`: here is the record.
+        return Some(Self {
+            file,
+            info,
+            size: facts.len(),
+            modified,
+        });
+    }
+
     /// Whether the entry's file is there with the size and date it was trashed with.
     fn still_holds_its_file(&self) -> bool {
         let Ok(facts) = std::fs::symlink_metadata(&self.file) else {
@@ -306,7 +325,7 @@ fn fill(
 /// ```ts
 /// renameNoReplace(temporary, original);
 /// ```
-fn name_without_replacing(
+pub(crate) fn name_without_replacing(
     temporary: &Path,
     original: &Path,
 ) -> std::io::Result<()> {
@@ -339,7 +358,14 @@ pub(crate) fn name_over_a_placeholder(
 ) -> std::io::Result<()> {
     // `create_new` fails when the name is taken.
     File::create_new(original)?;
-    return std::fs::rename(temporary, original);
+    let renamed = std::fs::rename(temporary, original);
+    // The empty file is ours, so it goes when the rename did not take its place.
+    if renamed.is_err()
+        && let Err(left) = std::fs::remove_file(original)
+    {
+        tracing::warn!(%left, path = %original.display(), "an empty file stays under the old name");
+    }
+    return renamed;
 }
 
 /// Fills `copy`,
@@ -370,18 +396,15 @@ pub(crate) fn put_back(
     if std::fs::symlink_metadata(original).is_ok() {
         return Err(PutBackFailure::NameTaken);
     }
-    // `let .. else` leaves early when there is no folder or name.
-    let (Some(folder), Some(name)) = (original.parent(), original.file_name()) else {
+    // `let .. else` leaves early when there is no folder.
+    let Some(folder) = original.parent() else {
         return Err(PutBackFailure::Other("the old path names no file".to_string()));
     };
     // `map_err` words the failure; `?` passes it up. The old folder is made again when it is gone.
     std::fs::create_dir_all(folder).map_err(refusal)?;
-    // The copy is made under a hidden name of its own, so the old name never holds half a file.
-    let mut hidden = OsString::from(".");
-    hidden.push(name);
-    // `format!` builds text; `std::process::id()` tells two programs apart.
-    hidden.push(format!(".putting-back-{}", std::process::id()));
-    let temporary = folder.join(hidden);
+    // The copy is made under a hidden name of its own, so the old name never holds half a file. The name is short,
+    // whatever the file is called: a long name with more added to it is refused.
+    let temporary = folder.join(format!(".putting-back-{}", std::process::id()));
     let mut copy = File::create_new(&temporary).map_err(refusal)?;
     let named = copy_and_name(&entry.file, &mut copy, &temporary, original);
     if let Err(problem) = named {

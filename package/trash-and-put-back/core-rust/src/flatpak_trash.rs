@@ -5,6 +5,8 @@
 //! a track of the Music folder lands in `.Trash-<user number>` inside that folder.
 //! The desktop portal `org.freedesktop.portal.Trash` runs outside the sandbox and moves the file into the person's
 //! trash.
+//! A file of a folder chosen in the system's dialog it may not take;
+//! `flatpak_home_trash.rs` puts that one into the person's trash itself.
 //! It only answers "done" or "not done",
 //! and has no way back;
 //! `flatpak_put_back.rs` is the way back.
@@ -111,6 +113,10 @@ use crate::MoveFailure;
 /// Imports the record of a trashed file,
 /// declared in `lib.rs`.
 use crate::Trashed;
+/// Imports the second way,
+/// for a file the portal does not take,
+/// this crate's `flatpak_home_trash.rs`.
+use crate::flatpak_home_trash;
 /// Imports the search for the entry the portal made,
 /// this crate's `flatpak_put_back.rs`.
 use crate::flatpak_put_back;
@@ -237,13 +243,70 @@ async fn call_trash_file(
     return reply.body().deserialize::<u32>();
 }
 
-/// Asks the portal on a thread of its own and waits at most `PORTAL_BOUND`.
-/// `Result<u32, String>` is the portal's number or why there is none,
-/// for a log.
+/// What:
+///     A record of where the move happens:
+///     the bus,
+///     the person's trash,
+///     the sandbox's own root folder,
+///     and how long
+///     the portal may take.
+///     `Option<String>` is "a text or none".
+/// Why:
+///     The program uses the real ones;
+///     the tests give a bus and folders of their own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Surroundings = Readonly<{ bus?: string; trash?: string; sandboxRoot: string; bound: number }>;
+/// ```
+pub(crate) struct Surroundings {
+    /// The session bus's address;
+    /// none for the program's own session bus.
+    pub(crate) bus: Option<String>,
+    /// The person's trash folder.
+    pub(crate) trash: Option<PathBuf>,
+    /// A folder on the sandbox's own file system,
+    /// which a folder of the person's is not on.
+    pub(crate) sandbox_root: PathBuf,
+    /// How long the whole exchange with the portal may take.
+    pub(crate) bound: Duration,
+}
+
+/// Methods of the record.
+impl Surroundings {
+    /// The ones of this program's sandbox.
+    pub(crate) fn of_this_sandbox() -> Self {
+        return Self {
+            bus: None,
+            trash: persons_trash(),
+            // `PathBuf::from` makes an owned path from fixed text.
+            sandbox_root: PathBuf::from("/"),
+            bound: PORTAL_BOUND,
+        };
+    }
+}
+
+/// What:
+///     Asks the portal on a thread of its own and waits at most `bound`.
+///     The answer is a `Result` inside a
+///     `Result`:
+///     the outer one says whether an answer came,
+///     the inner one whether it was a number or a refusal.
+/// Why:
+///     A portal that said no has left the file alone.
+///     One that said nothing may still move it,
+///     so nothing else
+///     may be tried then.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Answer = { answered: true; number?: number; refusal?: string } | { answered: false; why: string };
+/// ```
 fn ask_portal(
     file: File,
     bus: Option<String>,
-) -> Result<u32, String> {
+    bound: Duration,
+) -> Result<Result<u32, String>, String> {
     let (sender, receiver) = mpsc::channel();
     // What:     `spawn` starts a thread; `move ||` gives it its own `file`, `bus` and `sender`. `block_on` runs
     //           the async call to its end on that thread.
@@ -261,20 +324,52 @@ fn ask_portal(
         }
     });
     // `Ok(..)` / `Err(..)` are the worked and failed case; `to_string` turns an error into text.
-    return match receiver.recv_timeout(PORTAL_BOUND) {
-        Ok(Ok(number)) => Ok(number),
-        Ok(Err(error)) => Err(error.to_string()),
+    return match receiver.recv_timeout(bound) {
+        Ok(Ok(number)) => Ok(Ok(number)),
+        Ok(Err(error)) => Ok(Err(error.to_string())),
         Err(error) => Err(format!("the trash portal did not answer: {error}")),
     };
 }
 
-/// Moves `path` to the trash through the portal.
-/// `bus` and `trash` are the session bus and the person's trash folder;
-/// the tests give their own.
+/// The second way,
+/// after the portal said no (`refusal` is what it said):
+/// a file below the document portal goes
+/// into the person's trash from here.
+fn move_without_the_portal(
+    path: &Path,
+    surroundings: &Surroundings,
+    refusal: String,
+) -> Result<Trashed, MoveFailure> {
+    if !path.exists() {
+        return Err(MoveFailure::Gone);
+    }
+    if !folder_takes_changes(path) {
+        return Err(MoveFailure::NotAllowed);
+    }
+    // Only a file the document portal serves says where it really is.
+    let Some(host) = flatpak_home_trash::host_path(path) else {
+        return Err(MoveFailure::Other(refusal));
+    };
+    // `as_deref` lends the folder inside "some or none".
+    let Some(trash) = surroundings.trash.as_deref() else {
+        return Err(MoveFailure::Other(refusal));
+    };
+    if !flatpak_home_trash::is_the_persons(trash, &surroundings.sandbox_root) {
+        tracing::warn!(trash = %trash.display(), "the person's trash is not given to this sandbox");
+        return Err(MoveFailure::Other(refusal));
+    }
+    // `?` passes the failure up.
+    let entry = flatpak_home_trash::move_into(trash, path, &host)?;
+    return Ok(Trashed::with_an_entry(path.to_path_buf(), entry));
+}
+
+/// Moves `path` to the trash:
+/// through the portal,
+/// or for a file it does not take,
+/// from here.
 pub(crate) fn move_to_trash(
     path: &Path,
-    bus: Option<String>,
-    trash: Option<&Path>,
+    surroundings: &Surroundings,
 ) -> Result<Trashed, MoveFailure> {
     // `symlink_metadata` looks at the path itself and follows no link.
     let facts = match std::fs::symlink_metadata(path) {
@@ -301,21 +396,22 @@ pub(crate) fn move_to_trash(
         Ok(file) => file,
         Err(problem) => return Err(open_failure(path, &problem)),
     };
+    // `as_deref` lends the folder inside "some or none".
+    let trash = surroundings.trash.as_deref();
     // `map` changes the value inside "some or none" and keeps "none". The names are read before the move.
     let before: Option<HashSet<OsString>> = trash.and_then(flatpak_put_back::entry_names);
-    let answer = match ask_portal(file, bus) {
+    // `clone` makes an owned copy of the address for the other thread.
+    let answer = match ask_portal(file, surroundings.bus.clone(), surroundings.bound) {
         Ok(answer) => answer,
-        Err(why) => return Err(MoveFailure::Other(why)),
+        Err(silence) => return Err(MoveFailure::Other(silence)),
     };
     // `1` is the interface's "trashing succeeded"; every other number is not.
-    if answer != 1 {
-        if !path.exists() {
-            return Err(MoveFailure::Gone);
+    match answer {
+        Ok(1) => {}
+        Ok(number) => {
+            return move_without_the_portal(path, surroundings, format!("the trash portal answered {number}"));
         }
-        if !folder_takes_changes(path) {
-            return Err(MoveFailure::NotAllowed);
-        }
-        return Err(MoveFailure::Other(format!("the trash portal answered {answer}")));
+        Err(why) => return move_without_the_portal(path, surroundings, why),
     }
     // What:     `let (Some(..), Some(..)) = (a, b)` takes both values out, or takes the `else` branch when
     //           either is "none".

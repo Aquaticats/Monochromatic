@@ -167,8 +167,8 @@ pub(crate) fn move_to_trash(path: &Path) -> Result<Trashed, MoveFailure> {
     // ```
     #[cfg(target_os = "linux")]
     if flatpak_trash::in_a_flatpak() {
-        // `as_deref` lends the folder inside "some or none". `None`: the session bus.
-        return flatpak_trash::move_to_trash(path, None, flatpak_trash::persons_trash().as_deref());
+        // `&` lends the record of this sandbox's bus and folders.
+        return flatpak_trash::move_to_trash(path, &flatpak_trash::Surroundings::of_this_sandbox());
     }
     // `if let Err(error) = ..` takes only the failed case.
     if let Err(error) = trash::delete(path) {
