@@ -326,9 +326,21 @@ fn save_without_the_engine(
             None => None,
         },
     };
-    if let Err(error) = session_with_place(Session::load(), place, sealed).save() {
-        tracing::warn!(?error, "session save failed at quit");
-    }
+    // The saving thread does it, so a disk that holds a save holds the quit no longer than its wait below.
+    // `place.clone()` makes a copy the other thread can own.
+    Session::update_later("the place at quit", (place.clone(), sealed), put_the_place);
+}
+
+/// Put the last known place into the stored session,
+/// on the saving thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function putThePlace(session: Session, [place, sealed]: [PlaceAtQuit, Sealed?]): void
+/// ```
+fn put_the_place(session: &mut Session, (place, sealed): (PlaceAtQuit, Option<Option<String>>)) {
+    // `*session = ...` writes into the borrowed record; `&place` only lends the place.
+    *session = session_with_place(session.clone(), &place, sealed);
 }
 
 /// Wait for the engine thread's stages,
@@ -338,6 +350,8 @@ pub(super) fn wait_for_the_engine(
     place: Option<PlaceAtQuit>,
     cache: &CacheHandle,
 ) {
+    // `Instant` is a point of the clock that only goes forward.
+    let began = std::time::Instant::now();
     // `match` on what came within the wait.
     match stages.recv_timeout(SESSION_SAVE_WAIT) {
         Ok(QuitStage::Saved) => {
@@ -353,6 +367,12 @@ pub(super) fn wait_for_the_engine(
                 save_without_the_engine(&known, cache);
             }
         }
+    }
+    // What the window saved last may still wait on the saving thread, which ends with the process.
+    // Both waits of a quit together are the time given; what is left of it is waited here.
+    let left: Duration = (SESSION_SAVE_WAIT + ENGINE_END_WAIT).saturating_sub(began.elapsed());
+    if !Session::finish_saves(left) {
+        tracing::warn!("the last changes of the session were not saved in time");
     }
 }
 

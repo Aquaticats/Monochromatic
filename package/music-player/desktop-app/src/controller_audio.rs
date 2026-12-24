@@ -163,41 +163,9 @@ pub(crate) struct StagedTrack {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class Controller { /* current_session, save_session, load_current, install_source, seek, pump_audio, on_track_end, tick_playback, stage_next_track, cross_track_boundary */ }
+/// class Controller { /* save_session, load_current, install_source, seek, pump_audio, on_track_end, tick_playback, stage_next_track, cross_track_boundary */ }
 /// ```
 impl Controller {
-    /// What:
-    ///      `fn current_session(&self) -> Session`.
-    ///  Snapshot the playback state into a serializable `Session`.
-    /// Why:
-    ///       Persist where the user left off.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// currentSession(): Session { ... }
-    /// ```
-    fn current_session(&mut self) -> Session {
-        // What:     `Session::load()` reads the saved template texts and the Auto-play on select setting from the
-        //           existing session before the playback snapshot replaces it.
-        // Why:      They belong to the UI rather than the audio controller, but controller shutdown must preserve the
-        //           independently saved values.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return this.sessionOver(Session.load());
-        // ```
-        // What:     `stored.clone()` duplicates the loaded record, one copy for each of the two calls.
-        // Why:      What the player does not know better is put back before the save.
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return this.keepingWhatIsNotKnown(stored, this.sessionOver({ ...stored }));
-        // ```
-        let stored: Session = Session::load();
-        // The next session is made first, because making it may take a sealed name into the controller.
-        let next: Session = self.session_over(stored.clone());
-        return self.keeping_what_is_not_known(stored, next);
-    }
-
     /// What:
     /// `session_over` snapshots the playback state on top of the `stored` session.
     /// Why:
@@ -320,6 +288,22 @@ impl Controller {
         };
     }
 
+    /// Put the playback state into the stored session,
+    /// keeping what the player does not know better.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// putThePlayback(session: Session): void
+    /// ```
+    fn put_the_playback(session: &mut Session, controller: &mut Controller) {
+        // `clone()` duplicates the stored record, one copy for each of the two calls.
+        let stored: Session = session.clone();
+        // The next session is made first, because making it may take a sealed name into the controller.
+        let next: Session = controller.session_over(stored.clone());
+        // `*session = ...` writes into the borrowed record.
+        *session = controller.keeping_what_is_not_known(stored, next);
+    }
+
     /// What:
     ///      `pub(crate) fn save_session(&self)`.
     ///  Write the current session to disk,
@@ -334,16 +318,17 @@ impl Controller {
     /// ```
     pub(crate) fn save_session(&mut self) {
         self.flush_listening_state_now();
-        // What:     `if let Err(e) = self.current_session().save() { ... }`. `save` returns
-        //           `io::Result<()>`; the `if let Err(e)` runs the body only on the error
-        //           variant, binding the error to `e`.
-        // Why:      Best-effort persistence.
+        // What:     `Session::update` reads the saved session, hands it and `self` to the named function and
+        //           writes the session back.
+        // Why:      The templates and settings belong to the window: they are taken from the file as it is now,
+        //           with no other writer able to change it until the playback snapshot is in it.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // try { this.currentSession().save(); } catch (e) { console.error(e); }
+        // Session.update(this, putThePlayback);
         // ```
-        if let Err(e) = self.current_session().save() {
+        let saved = Session::update(self, Controller::put_the_playback);
+        if let Err(e) = saved {
             tracing::warn!(error = %e, "session save failed");
         }
     }
