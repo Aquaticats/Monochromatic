@@ -7,6 +7,7 @@
  - `install-toolchain`
  - `mingw-install`
  - `mingw-path`
+ - `install-macos-nextest`
  - `report-cache`
  - `system-libraries`
  - `build-binary`
@@ -35,6 +36,7 @@ import {
   reportDesktopCacheRestore,
   trimDesktopTargetDirectory,
 } from './music-player-desktop-action-cache.ts';
+import { installMacOsNextest, } from './music-player-desktop-action-macos-tests.ts';
 import { packageMacOsDiskImage, } from './music-player-desktop-action-macos.ts';
 import {
   packageLinuxTarball,
@@ -55,6 +57,7 @@ const STEPS: Readonly<Record<string, () => Promise<void>>> = {
   'install-toolchain': installDesktopRustToolchain,
   'mingw-install': installMsys2MinGW,
   'mingw-path': putMinGwToolsOnPath,
+  'install-macos-nextest': installMacOsNextest,
   'report-cache': reportDesktopCacheRestore,
   'system-libraries': installDesktopSystemLibraries,
   'build-binary': buildDesktopBinary,
