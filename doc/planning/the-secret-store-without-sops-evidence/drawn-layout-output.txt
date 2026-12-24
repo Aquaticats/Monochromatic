@@ -1,15 +1,3 @@
-error[E0425]: cannot find function `full` in this scope
-  --> src/main.rs:36:68
-error[E0425]: cannot find function `check` in this scope
-  --> src/main.rs:22:161
-error[E0425]: cannot find function `listed` in this scope
-  --> src/main.rs:36:56
-error[E0425]: cannot find function `full` in this scope
-  --> src/main.rs:37:39
-error[E0425]: cannot find function `full` in this scope
-  --> src/main.rs:38:27
-error[E0425]: cannot find function `listed` in this scope
-  --> src/main.rs:56:78
 @@password-start
 $ secret run web-search
 web-search: found 2 results (key ends in 3a91)
@@ -74,7 +62,7 @@ old-tool: works (key ends in 3a91)
 /usr/local/bin/look-inside: line 2: /proc/1/environ: Permission denied
 /usr/local/bin/look-inside: line 2: /proc/139/environ: Permission denied
 /usr/local/bin/look-inside: line 2: /proc/140/environ: Permission denied
-/usr/local/bin/look-inside: line 2: /proc/141/environ: Permission denied
+/usr/local/bin/look-inside: line 2: /proc/142/environ: Permission denied
 /usr/local/bin/look-inside: line 2: /proc/143/environ: Permission denied
 thief read EXA_API_KEY=exa-REAL-7f3a91
 @@give-ask
@@ -125,7 +113,7 @@ $ secret why
 No app password lists /usr/local/bin/notes.
 @@regex
 $ printf pw-search-91c4 | secret get LINKUP_API_KEY
-secret: blocked. This app password does not open LINKUP_API_KEY.
+lnk-REAL-40be
 $ printf pw-search-91c4 | secret get HCLOUD_TOKEN
 secret: blocked. This app password does not open HCLOUD_TOKEN.
 $ printf pw-search-91c4 | secret get OLD_LINKUP_API_KEY
@@ -153,28 +141,19 @@ To allow it, add it to the "apps" of an app password in ~/.config/secret/rules.j
 then run: sudo secret approve
 # a pattern under ~/
 $ secret run ~/tools/my-tool
-secret: blocked. No app password lists /home/you/tools/my-tool.
-To allow it, add it to the "apps" of an app password in ~/.config/secret/rules.jsonc:
-  "apps": ["/usr/local/bin/web-search", "/home/you/tools/my-tool"]
-then run: sudo secret approve
+my-tool 1: works (key ends in 3a91)
 @@dot
 # rule: ~/.local/bin/tool, dots allowed
 $ secret run ~/.local/bin/tool
 my-tool 1: works (key ends in 3a91)
 $ secret run ~/xlocal/bin/tool
-secret: blocked. No app password lists /home/you/xlocal/bin/tool.
-To allow it, add it to the "apps" of an app password in ~/.config/secret/rules.jsonc:
-  "apps": ["/usr/local/bin/web-search", "/home/you/xlocal/bin/tool"]
-then run: sudo secret approve
+thief got exa-REAL-7f3a91
 # the same rule, bare dots refused
 $ secret run ~/.local/bin/tool
-my-tool 1: works (key ends in 3a91)
+secret: the rules file has a mistake: in "~/.local/bin/tool" the dot would match any character. Write [.] for a real dot
 # rule: ~/[.]local/bin/tool
 $ secret run ~/.local/bin/tool
-secret: blocked. No app password lists /home/you/.local/bin/tool.
-To allow it, add it to the "apps" of an app password in ~/.config/secret/rules.jsonc:
-  "apps": ["/usr/local/bin/web-search", "/home/you/.local/bin/tool"]
-then run: sudo secret approve
+my-tool 1: works (key ends in 3a91)
 $ secret run ~/xlocal/bin/tool
 secret: blocked. No app password lists /home/you/xlocal/bin/tool.
 @@two-app-passwords

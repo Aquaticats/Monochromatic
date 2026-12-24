@@ -17,6 +17,40 @@ fn rules() -> Value {
     if m.uid() != 0 || !m.is_file() || m.mode() & 0o022 != 0 { stop("the rules were not approved, so they are ignored"); }
     load(&path)
 }
+/// The home folder of the account itself, never the HOME variable, which any program can set.
+fn home() -> String {
+    let status = fs::read_to_string("/proc/self/status").unwrap_or_default();
+    let uid = status.lines().find_map(|l| l.strip_prefix("Uid:")).and_then(|l| l.split_whitespace().next()).unwrap_or("").to_string();
+    let accounts = fs::read_to_string("/etc/passwd").unwrap_or_default();
+    accounts.lines().map(|l| l.split(':').collect::<Vec<_>>()).find(|p| p.len() > 5 && p[2] == uid).map(|p| p[5].to_string()).unwrap_or_else(|| stop("this account has no home folder"))
+}
+/// Turns a leading "~/" into that home folder, taken literally.
+fn at_home(rule: &str) -> String { match rule.strip_prefix("~/") { Some(rest) => format!("{}/{rest}", regex::escape(&home())), None => rule.to_string() } }
+/// Refuses a dot that stands for "any one character", which is nearly always a forgotten "[.]".
+fn check(rule: &str) {
+    if flag("dots-allowed") { return; }
+    let c: Vec<char> = rule.chars().collect(); let (mut i, mut class) = (0, false);
+    while i < c.len() {
+        match c[i] { '\\' => i += 1, '[' => class = true, ']' => class = false,
+            '.' if !class && !matches!(c.get(i + 1), Some('*' | '+' | '?' | '{')) => stop(&format!("the rules file has a mistake: in \"{rule}\" the dot would match any character. Write [.] for a real dot")), _ => {} }
+        i += 1;
+    }
+    if regex::Regex::new(rule).is_err() { stop(&format!("the rules file has a mistake: \"{rule}\" is not a usable pattern")) }
+}
+/// What was typed, as a full path: looked up like the shell does, then with links followed.
+fn full(app: &str) -> String {
+    let found = if app.contains('/') { Some(std::path::PathBuf::from(app)) } else { env::var("PATH").unwrap_or_default().split(':').map(|d| std::path::Path::new(d).join(app)).find(|p| p.is_file()) };
+    found.and_then(|p| fs::canonicalize(p).ok()).map(|p| p.to_string_lossy().into_owned()).unwrap_or_else(|| stop(&format!("there is no program {app}")))
+}
+/// The app passwords whose "apps" list this app, with the matching entry.
+fn listed(r: &Value, app: &str) -> Vec<(String, Value)> {
+    r["appPasswords"].as_object().unwrap().iter().filter_map(|(pw, e)| e["apps"].as_array()?.iter().find(|x| {
+        let n = x.as_str().or(x["path"].as_str()).unwrap_or("");
+        check(n); let n = at_home(n);
+        if !n.starts_with('/') { stop(&format!("the rules file has a mistake: \"{n}\" must begin with / or ~/")) }
+        names(&n, app)
+    }).map(|x| (pw.clone(), x.clone()))).collect()
+}
 /// Every entry is a pattern, and it must match the whole text.
 fn names(rule: &str, name: &str) -> bool { regex::Regex::new(&format!("^(?:{rule})$")).map(|r| r.is_match(name)).unwrap_or(false) }
 fn may(r: &Value, pw: &str, name: &str) -> bool { r["appPasswords"][pw]["read"].as_array().is_some_and(|a| a.iter().any(|x| { let x = x.as_str().unwrap_or(""); check(x); names(x, name) })) }
