@@ -61,6 +61,7 @@ use crate::remote_verdict_checks_process::{
     ANSWER_LOG,
     write_checks_machine_file,
 };
+/// Import the console the gate prints to.
 use crate::remote_verdict_console::RemoteGateConsole;
 /// Import the end of one machine.
 use crate::remote_verdict_machine_end::finish_the_machine;
