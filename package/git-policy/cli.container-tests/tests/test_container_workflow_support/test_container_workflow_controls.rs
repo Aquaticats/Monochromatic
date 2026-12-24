@@ -463,6 +463,38 @@ fn preparation_rejection_uses_the_local_closed_environment() {
     assert_closed_environment(root, records.as_slice());
 }
 
+/// Check that an image which does not say its Git starts neither test container.
+#[test]
+fn workflow_starts_no_test_container_when_the_image_does_not_say_its_git() {
+    let root_directory = disposable_root("control-unknown-git-");
+    let root: &Path = root_directory.path();
+    let mut scenario: Value = base_scenario();
+    // A stand-in: no engine's words are claimed.
+    scenario["gitVersion"] = object_value(vec![
+        ("status", Value::from(127)),
+        ("stdout", Value::String(String::new())),
+        ("stderr", Value::String(String::from("stand-in: no git here\n"))),
+    ]);
+    write_scenario(root, &scenario);
+    let output = run_workflow_binary(root, &local_environment(root, false));
+    let stderr_text: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert_eq!(output.status.code(), Some(1), "{stderr_text}");
+    assert!(
+        stderr_text.contains("The test image fixture-test-image-id did not say which Git release it holds, so no test is started"),
+        "{stderr_text}"
+    );
+    assert!(stderr_text.contains("status 127"), "{stderr_text}");
+    let started_checks: usize = call_records(root.join("state/calls.jsonl").as_path())
+        .iter()
+        .filter(|record| {
+            return record["args"]
+                .as_array()
+                .is_some_and(|words| return words.iter().any(|word| return word == "--cidfile"));
+        })
+        .count();
+    assert_eq!(started_checks, 0);
+}
+
 /// Check the suite's inherited output reaches stdout and stderr while it still runs.
 #[test]
 fn suite_output_streams_live_to_its_stdout_and_stderr_destinations() {

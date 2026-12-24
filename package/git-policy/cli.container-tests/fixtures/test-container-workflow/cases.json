@@ -47,7 +47,7 @@
       },
       "expected": {
         "status": 0,
-        "stdout": "The gate runs 4 test threads at once, which need 1024 processes, so its containers get that: this gate's process bound follows its test-thread count, and the --pids-limit it was given was 512.\nThe image build is bounded at 8g, its own measured bound; the suite's container at 4g, its own; Clippy's at 8g, its own measured bound. A --memory after the task name bounds all three.\nThis host's podman applies no seccomp profile, so the gate's containers already allow listmount and statmount.\nGate run id <RUN>: every container this gate starts carries the label dev.monochromatic.git-policy.gate-run=<RUN>, so `podman ps --filter label=dev.monochromatic.git-policy.gate-run=<RUN>` lists exactly this run's containers and no other session's.\nRemoved the gate image this build replaced: oldimage1\nNative wrapper verification evidence: <EVIDENCE>\nThe Clippy step runs the repository's locked Rust toolchain nightly-2026-11-16: <ROOT>/fixture-toolchain\nGate container suite: name gpc-gate-<RUN>-suite, label dev.monochromatic.git-policy.gate-run=<RUN>, ID file <EVIDENCE>/suite.cid\nGate container clippy: name gpc-gate-<RUN>-clippy, label dev.monochromatic.git-policy.gate-run=<RUN>, ID file <EVIDENCE>/clippy.cid\nGate container suite: ID fixture-suite-id (name gpc-gate-<RUN>-suite, label dev.monochromatic.git-policy.gate-run=<RUN>)\nGate container clippy: ID fixture-clippy-id (name gpc-gate-<RUN>-clippy, label dev.monochromatic.git-policy.gate-run=<RUN>)\nClippy passed beside the test run.\n",
+        "stdout": "The gate runs 4 test threads at once, which need 1024 processes, so its containers get that: this gate's process bound follows its test-thread count, and the --pids-limit it was given was 512.\nThe image build is bounded at 8g, its own measured bound; the suite's container at 4g, its own; Clippy's at 8g, its own measured bound. A --memory after the task name bounds all three.\nThis host's podman applies no seccomp profile, so the gate's containers already allow listmount and statmount.\nGate run id <RUN>: every container this gate starts carries the label dev.monochromatic.git-policy.gate-run=<RUN>, so `podman ps --filter label=dev.monochromatic.git-policy.gate-run=<RUN>` lists exactly this run's containers and no other session's.\nRemoved the gate image this build replaced: oldimage1\nGATE-GIT=2.56.1 MINIMUM_GIT_VERSION=2.56.0\nNative wrapper verification evidence: <EVIDENCE>\nThe Clippy step runs the repository's locked Rust toolchain nightly-2026-11-16: <ROOT>/fixture-toolchain\nGate container suite: name gpc-gate-<RUN>-suite, label dev.monochromatic.git-policy.gate-run=<RUN>, ID file <EVIDENCE>/suite.cid\nGate container clippy: name gpc-gate-<RUN>-clippy, label dev.monochromatic.git-policy.gate-run=<RUN>, ID file <EVIDENCE>/clippy.cid\nGate container suite: ID fixture-suite-id (name gpc-gate-<RUN>-suite, label dev.monochromatic.git-policy.gate-run=<RUN>)\nGate container clippy: ID fixture-clippy-id (name gpc-gate-<RUN>-clippy, label dev.monochromatic.git-policy.gate-run=<RUN>)\nClippy passed beside the test run.\n",
         "warnings": "",
         "error": null,
         "calls": [
@@ -379,6 +379,17 @@
             ]
           },
           {
+            "role": "podman",
+            "args": [
+              "run",
+              "--rm",
+              "--network=none",
+              "fixture-test-image-id",
+              "git",
+              "--version"
+            ]
+          },
+          {
             "role": "rustup",
             "args": [
               "which",
@@ -528,7 +539,7 @@
       },
       "expected": {
         "status": 0,
-        "stdout": "The gate runs 2 test threads at once, which need 512 processes, so its containers get that: this gate's process bound follows its test-thread count, and the --pids-limit it was given was 300.\nThe image build, the suite's container and Clippy's are bounded at 2g, the memory this gate was given.\nThe gate's containers allow listmount and statmount through <EVIDENCE>/gate-container-seccomp.json, which is the host's seccomp profile <ROOT>/seccomp-host.json with listmount and statmount added to the rule that names mount.\nGate run id <RUN>: every container this gate starts carries the label dev.monochromatic.git-policy.gate-run=<RUN>, so `podman ps --filter label=dev.monochromatic.git-policy.gate-run=<RUN>` lists exactly this run's containers and no other session's.\nNative wrapper verification evidence: <EVIDENCE>\nThe Clippy step runs the repository's locked Rust toolchain nightly-2026-11-16: <ROOT>/fixture-toolchain\nGate container suite: name gpc-gate-<RUN>-suite, label dev.monochromatic.git-policy.gate-run=<RUN>, ID file <EVIDENCE>/suite.cid\nGate container clippy: name gpc-gate-<RUN>-clippy, label dev.monochromatic.git-policy.gate-run=<RUN>, ID file <EVIDENCE>/clippy.cid\nGate container suite: ID fixture-suite-id (name gpc-gate-<RUN>-suite, label dev.monochromatic.git-policy.gate-run=<RUN>)\nGate container clippy: ID fixture-clippy-id (name gpc-gate-<RUN>-clippy, label dev.monochromatic.git-policy.gate-run=<RUN>)\nClippy passed beside the test run.\n",
+        "stdout": "The gate runs 2 test threads at once, which need 512 processes, so its containers get that: this gate's process bound follows its test-thread count, and the --pids-limit it was given was 300.\nThe image build, the suite's container and Clippy's are bounded at 2g, the memory this gate was given.\nThe gate's containers allow listmount and statmount through <EVIDENCE>/gate-container-seccomp.json, which is the host's seccomp profile <ROOT>/seccomp-host.json with listmount and statmount added to the rule that names mount.\nGate run id <RUN>: every container this gate starts carries the label dev.monochromatic.git-policy.gate-run=<RUN>, so `podman ps --filter label=dev.monochromatic.git-policy.gate-run=<RUN>` lists exactly this run's containers and no other session's.\nGATE-GIT=2.56.1 MINIMUM_GIT_VERSION=2.56.0\nNative wrapper verification evidence: <EVIDENCE>\nThe Clippy step runs the repository's locked Rust toolchain nightly-2026-11-16: <ROOT>/fixture-toolchain\nGate container suite: name gpc-gate-<RUN>-suite, label dev.monochromatic.git-policy.gate-run=<RUN>, ID file <EVIDENCE>/suite.cid\nGate container clippy: name gpc-gate-<RUN>-clippy, label dev.monochromatic.git-policy.gate-run=<RUN>, ID file <EVIDENCE>/clippy.cid\nGate container suite: ID fixture-suite-id (name gpc-gate-<RUN>-suite, label dev.monochromatic.git-policy.gate-run=<RUN>)\nGate container clippy: ID fixture-clippy-id (name gpc-gate-<RUN>-clippy, label dev.monochromatic.git-policy.gate-run=<RUN>)\nClippy passed beside the test run.\n",
         "warnings": "",
         "error": null,
         "calls": [
@@ -816,6 +827,17 @@
               "images",
               "--format",
               "{{.ID}} {{.Repository}}:{{.Tag}}"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "run",
+              "--rm",
+              "--network=none",
+              "fixture-test-image-id",
+              "git",
+              "--version"
             ]
           },
           {
@@ -1213,7 +1235,7 @@
       },
       "expected": {
         "status": 1,
-        "stdout": "The gate runs 4 test threads at once, which need 1024 processes, so its containers get that: this gate's process bound follows its test-thread count, and the --pids-limit it was given was 512.\nThe image build is bounded at 8g, its own measured bound; the suite's container at 4g, its own; Clippy's at 8g, its own measured bound. A --memory after the task name bounds all three.\nThis host's podman applies no seccomp profile, so the gate's containers already allow listmount and statmount.\nGate run id <RUN>: every container this gate starts carries the label dev.monochromatic.git-policy.gate-run=<RUN>, so `podman ps --filter label=dev.monochromatic.git-policy.gate-run=<RUN>` lists exactly this run's containers and no other session's.\nNative wrapper verification evidence: <EVIDENCE>\n",
+        "stdout": "The gate runs 4 test threads at once, which need 1024 processes, so its containers get that: this gate's process bound follows its test-thread count, and the --pids-limit it was given was 512.\nThe image build is bounded at 8g, its own measured bound; the suite's container at 4g, its own; Clippy's at 8g, its own measured bound. A --memory after the task name bounds all three.\nThis host's podman applies no seccomp profile, so the gate's containers already allow listmount and statmount.\nGate run id <RUN>: every container this gate starts carries the label dev.monochromatic.git-policy.gate-run=<RUN>, so `podman ps --filter label=dev.monochromatic.git-policy.gate-run=<RUN>` lists exactly this run's containers and no other session's.\nGATE-GIT=2.56.1 MINIMUM_GIT_VERSION=2.56.0\nNative wrapper verification evidence: <EVIDENCE>\n",
         "warnings": "",
         "error": {
           "name": "NativeVerificationError",
@@ -1540,6 +1562,17 @@
             ]
           },
           {
+            "role": "podman",
+            "args": [
+              "run",
+              "--rm",
+              "--network=none",
+              "fixture-test-image-id",
+              "git",
+              "--version"
+            ]
+          },
+          {
             "role": "rustup",
             "args": [
               "which",
@@ -1591,7 +1624,7 @@
       },
       "expected": {
         "status": 1,
-        "stdout": "The gate runs 4 test threads at once, which need 1024 processes, so its containers get that: this gate's process bound follows its test-thread count, and the --pids-limit it was given was 512.\nThe image build is bounded at 8g, its own measured bound; the suite's container at 4g, its own; Clippy's at 8g, its own measured bound. A --memory after the task name bounds all three.\nThis host's podman applies no seccomp profile, so the gate's containers already allow listmount and statmount.\nGate run id <RUN>: every container this gate starts carries the label dev.monochromatic.git-policy.gate-run=<RUN>, so `podman ps --filter label=dev.monochromatic.git-policy.gate-run=<RUN>` lists exactly this run's containers and no other session's.\nNative wrapper verification evidence: <EVIDENCE>\nThe Clippy step runs the repository's locked Rust toolchain nightly-2026-11-16: <ROOT>/fixture-toolchain\nGate container suite: name gpc-gate-<RUN>-suite, label dev.monochromatic.git-policy.gate-run=<RUN>, ID file <EVIDENCE>/suite.cid\nGate container clippy: name gpc-gate-<RUN>-clippy, label dev.monochromatic.git-policy.gate-run=<RUN>, ID file <EVIDENCE>/clippy.cid\nGate container suite: ID fixture-suite-id (name gpc-gate-<RUN>-suite, label dev.monochromatic.git-policy.gate-run=<RUN>)\nGate container clippy: ID fixture-clippy-id (name gpc-gate-<RUN>-clippy, label dev.monochromatic.git-policy.gate-run=<RUN>)\n",
+        "stdout": "The gate runs 4 test threads at once, which need 1024 processes, so its containers get that: this gate's process bound follows its test-thread count, and the --pids-limit it was given was 512.\nThe image build is bounded at 8g, its own measured bound; the suite's container at 4g, its own; Clippy's at 8g, its own measured bound. A --memory after the task name bounds all three.\nThis host's podman applies no seccomp profile, so the gate's containers already allow listmount and statmount.\nGate run id <RUN>: every container this gate starts carries the label dev.monochromatic.git-policy.gate-run=<RUN>, so `podman ps --filter label=dev.monochromatic.git-policy.gate-run=<RUN>` lists exactly this run's containers and no other session's.\nGATE-GIT=2.56.1 MINIMUM_GIT_VERSION=2.56.0\nNative wrapper verification evidence: <EVIDENCE>\nThe Clippy step runs the repository's locked Rust toolchain nightly-2026-11-16: <ROOT>/fixture-toolchain\nGate container suite: name gpc-gate-<RUN>-suite, label dev.monochromatic.git-policy.gate-run=<RUN>, ID file <EVIDENCE>/suite.cid\nGate container clippy: name gpc-gate-<RUN>-clippy, label dev.monochromatic.git-policy.gate-run=<RUN>, ID file <EVIDENCE>/clippy.cid\nGate container suite: ID fixture-suite-id (name gpc-gate-<RUN>-suite, label dev.monochromatic.git-policy.gate-run=<RUN>)\nGate container clippy: ID fixture-clippy-id (name gpc-gate-<RUN>-clippy, label dev.monochromatic.git-policy.gate-run=<RUN>)\n",
         "warnings": "suite fixture broke\n",
         "error": {
           "name": "NativeVerificationError",
@@ -1918,6 +1951,17 @@
             ]
           },
           {
+            "role": "podman",
+            "args": [
+              "run",
+              "--rm",
+              "--network=none",
+              "fixture-test-image-id",
+              "git",
+              "--version"
+            ]
+          },
+          {
             "role": "rustup",
             "args": [
               "which",
@@ -2057,7 +2101,7 @@
       },
       "expected": {
         "status": 1,
-        "stdout": "The gate runs 4 test threads at once, which need 1024 processes, so its containers get that: this gate's process bound follows its test-thread count, and the --pids-limit it was given was 512.\nThe image build is bounded at 8g, its own measured bound; the suite's container at 4g, its own; Clippy's at 8g, its own measured bound. A --memory after the task name bounds all three.\nThis host's podman applies no seccomp profile, so the gate's containers already allow listmount and statmount.\nGate run id <RUN>: every container this gate starts carries the label dev.monochromatic.git-policy.gate-run=<RUN>, so `podman ps --filter label=dev.monochromatic.git-policy.gate-run=<RUN>` lists exactly this run's containers and no other session's.\nNative wrapper verification evidence: <EVIDENCE>\nThe Clippy step runs the repository's locked Rust toolchain nightly-2026-11-16: <ROOT>/fixture-toolchain\nGate container suite: name gpc-gate-<RUN>-suite, label dev.monochromatic.git-policy.gate-run=<RUN>, ID file <EVIDENCE>/suite.cid\nGate container clippy: name gpc-gate-<RUN>-clippy, label dev.monochromatic.git-policy.gate-run=<RUN>, ID file <EVIDENCE>/clippy.cid\nGate container suite: ID fixture-suite-id (name gpc-gate-<RUN>-suite, label dev.monochromatic.git-policy.gate-run=<RUN>)\nGate container clippy: ID fixture-clippy-id (name gpc-gate-<RUN>-clippy, label dev.monochromatic.git-policy.gate-run=<RUN>)\n",
+        "stdout": "The gate runs 4 test threads at once, which need 1024 processes, so its containers get that: this gate's process bound follows its test-thread count, and the --pids-limit it was given was 512.\nThe image build is bounded at 8g, its own measured bound; the suite's container at 4g, its own; Clippy's at 8g, its own measured bound. A --memory after the task name bounds all three.\nThis host's podman applies no seccomp profile, so the gate's containers already allow listmount and statmount.\nGate run id <RUN>: every container this gate starts carries the label dev.monochromatic.git-policy.gate-run=<RUN>, so `podman ps --filter label=dev.monochromatic.git-policy.gate-run=<RUN>` lists exactly this run's containers and no other session's.\nGATE-GIT=2.56.1 MINIMUM_GIT_VERSION=2.56.0\nNative wrapper verification evidence: <EVIDENCE>\nThe Clippy step runs the repository's locked Rust toolchain nightly-2026-11-16: <ROOT>/fixture-toolchain\nGate container suite: name gpc-gate-<RUN>-suite, label dev.monochromatic.git-policy.gate-run=<RUN>, ID file <EVIDENCE>/suite.cid\nGate container clippy: name gpc-gate-<RUN>-clippy, label dev.monochromatic.git-policy.gate-run=<RUN>, ID file <EVIDENCE>/clippy.cid\nGate container suite: ID fixture-suite-id (name gpc-gate-<RUN>-suite, label dev.monochromatic.git-policy.gate-run=<RUN>)\nGate container clippy: ID fixture-clippy-id (name gpc-gate-<RUN>-clippy, label dev.monochromatic.git-policy.gate-run=<RUN>)\n",
         "warnings": "",
         "error": {
           "name": "NativeVerificationError",
@@ -2381,6 +2425,17 @@
               "images",
               "--format",
               "{{.ID}} {{.Repository}}:{{.Tag}}"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "run",
+              "--rm",
+              "--network=none",
+              "fixture-test-image-id",
+              "git",
+              "--version"
             ]
           },
           {
