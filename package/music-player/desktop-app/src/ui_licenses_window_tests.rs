@@ -64,6 +64,15 @@ use crate::ui_test_support::{
     fresh_window_at,
     settle,
     tap,
+};
+// What:     `use` brings the shortcut helpers of the window tests.
+// Why:      The keys pressed come from the binding table of the running map.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { press } from "./uiTestShortcuts";
+// ```
+use crate::ui_test_shortcuts::{
     press,
 };
 // What:     `use` brings in the action names of the binding table.

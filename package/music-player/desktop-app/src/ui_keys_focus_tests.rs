@@ -34,6 +34,15 @@ use crate::ui_test_support::{
     settle,
     tab_labels,
     tap,
+};
+// What:     `use` brings the shortcut helpers of the window tests.
+// Why:      The keys pressed come from the binding table of the running map.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { on_each_keyboard, press } from "./uiTestShortcuts";
+// ```
+use crate::ui_test_shortcuts::{
     on_each_keyboard,
     press,
 };

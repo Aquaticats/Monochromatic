@@ -24,6 +24,11 @@
 #[path = "ui_test_support.rs"]
 pub(crate) mod ui_test_support;
 
+/// The keys and chord text the window tests take from the binding table.
+#[cfg(test)]
+#[path = "ui_test_shortcuts.rs"]
+pub(crate) mod ui_test_shortcuts;
+
 /// Window tests of the focus model:
 /// Tab order,
 /// rings and the lists' focus keys.

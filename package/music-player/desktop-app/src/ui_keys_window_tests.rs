@@ -23,22 +23,31 @@ use crate::Keys;
 use crate::ui_screen::read_state;
 use crate::ui_screen_view::Route;
 use crate::ui_test_support::{
-    action_key,
     advance,
-    badge_under_primary,
     chord,
     focus_label,
     fresh_window_at,
     key_down,
     key_up,
     load_library,
+    settle,
+    tab_labels,
+    tap,
+};
+// What:     `use` brings the shortcut helpers of the window tests.
+// Why:      The keys pressed come from the binding table of the running map.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { action_key, badge_under_primary, modifier_keys, on_each_keyboard, press, shown } from "./uiTestShortcuts";
+// ```
+use crate::ui_test_shortcuts::{
+    action_key,
+    badge_under_primary,
     modifier_keys,
     on_each_keyboard,
     press,
-    settle,
     shown,
-    tab_labels,
-    tap,
 };
 // What:     `use` brings in the action names of the binding table.
 // Why:      The tests name what they do, and the table says which keys that is on each system.
