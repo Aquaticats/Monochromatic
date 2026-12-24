@@ -11599,6 +11599,44 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   `package/git-policy/cli.container-tests/src/remote_prepare_gate_images_bounds.rs`);
   what a rented run does not carry is this workstation's systemd unit caps,
   which exist because that machine is shared.
+- The rented gate's program starts each stage as soon as what it needs is there
+  (`run_the_gate_program` in `package/git-policy/cli.container-tests/src/remote_verdict_program.rs`):
+
+  ```text
+  # package/git-policy/cli.container-tests/src/remote_verdict_program.rs
+  pid-namespace controls (the prepared machine) ────────────────┐
+  base image ─ compile ─┬─ suite (the image, the btrfs folder) ─┼─ status
+                        └─ Clippy (the image, the toolchain) ───┘
+  ```
+
+  The controls read the pushed tree,
+  the machine's Cargo registry and the machine's Git,
+  and write the build folder `target` beside the tree and the folder `pid-namespace-controls` of the btrfs filesystem,
+  so they start first and run while the base image and the test image are built.
+  The base image reads the pulled CachyOS image and writes the engine's image store;
+  the compile reads it,
+  the tree and the registry,
+  and writes the build context in this run's scratch folder and the test image.
+  The suite's container reads the test image and writes its own container layer and the btrfs filesystem,
+  and Clippy's container reads the test image and the toolchain mounted read-only and writes its own container layer.
+  Both containers build in their own copy of the image's build folder.
+  - Clippy runs beside the suite where the machine's `MemTotal` holds the two containers' memory bounds together,
+    and otherwise after the suite,
+    with a line saying which of the two numbers was the smaller
+    (`package/git-policy/cli.container-tests/src/remote_verdict_memory.rs`).
+    It is not among the checks of the second machine,
+    which holds no test image:
+    Clippy there would compile every dependency again and outside the gate's container.
+  - A stage's output is held until the stage ends and is then printed in one piece with its stage line under it,
+    so the stages stand in the log in the order they ended,
+    and a stage's lines are stamped with the time they were printed.
+  - The status is zero only when every stage answered zero.
+    A red stage stops no other one,
+    so one run shows every red stage.
+    A stage that never began or gave no status prints a line saying so with the reason,
+    ending `so this gate is not green` in front of it.
+  - Every stage is a process in the gate program's own process group,
+    so an interrupt of that group ends all of them.
 - Both gates,
   this one and `native.test.container`,
   ask a container of the built test image for its Git before the first test in that image starts
@@ -11607,7 +11645,7 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   the Git the tests call and the oldest release the wrapper draws no warning for beside it.
   An image that does not answer ends the gate with a sentence that says so,
   and no test in that image starts
-  (a rented gate's two checks,
+  (a rented gate's two checks and its PID-namespace controls,
   which run outside the image,
   have begun by then) (`package/git-policy/cli.container-tests/src/gate_git_release_line.rs`).
 - `checks <machine>` runs only the two checks,
@@ -11699,12 +11737,15 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   on that path.
 - The four controls that mount a procfs of a PID namespace of their own run on the machine itself,
   outside the containers,
-  after the test image is built and has named its Git,
-  and before the suite's container starts
+  while the images are built
   (`package/git-policy/cli.container-tests/src/remote_prepare_pid_controls.rs`):
   four `cargo nextest` calls,
   each with one control's own name as its only filter,
-  run as the machine's ordinary account in the tree the call pushed.
+  run as the machine's ordinary account in the tree the call pushed,
+  with their fixtures in the folder `pid-namespace-controls` of the btrfs filesystem:
+  the suite's container mounts that filesystem's root and names its `process-<pid>` folders there
+  by process numbers of its own,
+  so in one folder the two could meet on one name.
   The suite's container cannot make that mount,
   because the engine lays files over parts of its `/proc` and the kernel refuses that procfs there,
   so its image sets `CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE=1`

@@ -3285,9 +3285,10 @@ with `crun: open io.weight for writing: No such file or directory`.
   a capability or an AppArmor setting for the four.
   Instead the gate's own program runs exactly those four on the machine itself,
   outside the containers,
-  after the test image is built and has named its Git,
-  which the gate log's `GATE-GIT=` line shows,
-  and before the suite's container starts
+  while the base image and the test image are built,
+  with their fixtures in the folder `pid-namespace-controls` of the btrfs filesystem,
+  apart from the suite's,
+  which may still be running
   (`run_the_pid_namespace_controls` in `package/git-policy/cli.container-tests/src/remote_prepare_pid_controls.rs`),
   and the suite's image states that they ran there
   (`CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE`,
