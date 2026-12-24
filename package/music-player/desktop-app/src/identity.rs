@@ -87,6 +87,19 @@ pub const APP_ID: &str = "monochromatic.music-player";
 pub const MACOS_BUNDLE_IDENTIFIER: &str = "dev.monochromatic.musicplayer";
 
 /// What:
+///     `pub const APP_NAME: &str` is the name a person reads,
+///     a borrowed text built into the program.
+/// Why:
+///     Notifications show it,
+///     and Windows stores it with the player's registration.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const APP_NAME = "Music Player";
+/// ```
+pub const APP_NAME: &str = "Music Player";
+
+/// What:
 ///     `pub const WINDOWS_APP_USER_MODEL_ID: &str` is the id Windows knows the app's windows and notifications by,
 ///     a borrowed text built into the program.
 /// Why:
@@ -231,6 +244,21 @@ pub fn keep_records_in(folder: PathBuf) {
 #[cfg(not(test))]
 pub fn profile_folder() -> Option<PathBuf> {
     return config_dir();
+}
+
+/// What:
+///     `is_a_test_run` is true once a test of the binary has named its own folder.
+///     `.is_some()` asks whether the slot is filled.
+/// Why:
+///     Such a test links this library without `cfg(test)` and must write nothing of the person's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const isATestRun = (): boolean => folderForTests !== undefined;
+/// ```
+#[cfg(all(windows, not(test)))]
+pub(crate) fn is_a_test_run() -> bool {
+    return FOLDER_FOR_TESTS.get().is_some();
 }
 
 /// A nextest process and all its worker threads share a fresh profile under the build directory.

@@ -318,6 +318,8 @@ impl Worker {
             },
         };
         // `match` takes the `Result` of the post apart; `&` lends the notification.
+        // Windows shows nothing for a player it does not know.
+        crate::windows_notification_registration::register_before_a_notification();
         match self.line.post(&notice, on_press) {
             Ok(up) => {
                 tracing::info!(id = up.id(), lasting, "notification about a state of the player posted");

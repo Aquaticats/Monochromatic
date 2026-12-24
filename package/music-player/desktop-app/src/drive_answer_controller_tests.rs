@@ -360,7 +360,7 @@ fn a_restore_lists_the_silent_saved_track_without_the_controller_preparing_the_l
     let mut rig = Rig::new("drive-silent-restore");
     let saved = rig.tree.path("library/sub/a.flac");
     std::fs::remove_file(&saved).expect("removed");
-    std::os::unix::fs::symlink(&saved, &saved).expect("loop");
+    link_to(&saved, &saved);
     // Enough tracks that a pass over the list stands out from the passes over a page or two.
     for index in 0..60 {
         rig.tree.write(&format!("library/n{index:02}.flac"), "only a name");
