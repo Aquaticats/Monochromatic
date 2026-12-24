@@ -1749,6 +1749,26 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The packed list is built fast, 2026-12-24
+
+- **Asked:**
+  no slower than today at 10,000 songs,
+  clearly faster at a million.
+- **Time:**
+  61 minutes,
+  ended by itself.
+- **Done:**
+  four times faster than before at 10,000 and in path order at a million,
+  after splitting the time first.
+  It found why the heap counts of the suite swing:
+  the collector leaves dead space that the count takes for songs.
+- **Report against diff:**
+  it said in its first sentence which half of the goal is met only within noise.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### The new packages on the Mac, 2026-12-24
 
 - **Asked:**
