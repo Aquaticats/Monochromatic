@@ -11,6 +11,10 @@
  @module
  */
 
+import { join, } from 'node:path';
+
+import spawn from 'nano-spawn';
+
 import {
   describe,
   expect,
@@ -18,6 +22,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  checkedSandboxEnvironment,
   createSandbox,
   runCli,
 } from '../../fixture.cli-harness.ts';
@@ -341,6 +346,76 @@ await describe({
           .find(function isDelete(line,) {
             return line.startsWith('compute instances delete',);
           },),).toContain('--delete-disks=all',);
+      },
+      timeout: CASE_TIMEOUT_MS,
+    },),
+    it({
+      name: 'says so, and names both commands, when it cannot remove what it made',
+      fn: async () => {
+        /**
+         What a run interrupted while its machine was created left, the delete refused.
+         */
+        const left = await endAt({
+          effect: hasMachine,
+          end: async function interrupt(run,) {
+            run.signalGroup('SIGINT',);
+          },
+          reached: 'compute instances create',
+          world: {
+            deleteFails: 'refused by the stand-in',
+            holdAfter: 'compute instances create',
+            holdAfterMs: HOLD_MS,
+          },
+        },);
+        expect(left.code,).not.toBe(0,);
+        expect(left.stderr,).toContain('removing what it made failed',);
+        expect(left.stderr,).toContain(`mvm --backend gcloud remove-template ${ENDED_RUN_NAME}`,);
+        // The machine still uses the disk, so both stand.
+        expect(left.disks,).toEqual([`${DISK} ${ENDED_RUN_ZONE}`,],);
+        expect(left.machines,).toBe(1,);
+      },
+      timeout: CASE_TIMEOUT_MS,
+    },),
+    it({
+      name: 'ends an interrupted create with a kind no chain of providers goes on from',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         A create that will wait for quota.
+         */
+        const prepared = await prepareEndedRun({
+          sandbox,
+          world: {
+            ...endedRunOffers(),
+            createQuotaRefusals: 100_000,
+          },
+        },);
+        /**
+         The port's create in a child, which prints the kind of its failure.
+         */
+        const creating = spawn(
+          process.execPath,
+          [join(
+            import.meta.dirname,
+            'fixture.gcloud-run-commit-refusal-kind.ts',
+          ),],
+          {
+            env: {
+              ...checkedSandboxEnvironment({
+                env: prepared.env,
+                home: sandbox.home,
+              },),
+              PATH: sandbox.bin,
+            },
+          },
+        );
+        await untilCommand({
+          state: prepared.state,
+          text: 'compute instances create',
+        },);
+        (await creating.nodeChildProcess).kill('SIGTERM',);
+        expect((await creating).stdout,).toContain('failure kind: interrupted',);
+        expect(await disksOf(prepared.state,),).toEqual([],);
       },
       timeout: CASE_TIMEOUT_MS,
     },),
