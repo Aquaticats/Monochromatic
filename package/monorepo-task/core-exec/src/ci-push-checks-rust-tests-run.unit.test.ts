@@ -1,0 +1,382 @@
+/**
+ Cases for how one shard of the Rust tests check tests its crates and judges what a test task left, with stand-ins for
+ cargo, Pants and the removal of a build folder.
+
+ The output texts are captured from cargo-nextest 0.9.154 on 2026-12-24, run on a crate of one test, with the arguments the
+ line before each names.
+
+ @module
+ */
+
+import {
+  access,
+  mkdir,
+  mkdtemp,
+  writeFile,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+
+import {
+  crateFailingLinesOf,
+  crateLegNeedsOf,
+  crateRedReasonOf,
+  removeCrateBuild,
+  testCrates,
+  testsRunOf,
+  withoutColorCodes,
+} from '../dist/final/node/ci-push-checks-rust-tests-testing.mjs';
+
+//region Captured output
+
+/**
+ `cargo nextest run` of the passing crate, which ended with status 0.
+ */
+const PASSING = [
+  '    Finished `test` profile [unoptimized + partial debuginfo] target(s) in 0.33s',
+  '────────────',
+  ' Nextest run ID 5c31d91c-012a-4744-941d-830b110f60cd with nextest profile: default',
+  '    Starting 1 test across 1 binary',
+  '        PASS [   0.011s] (1/1) nextest-fixture tests::holds',
+  '────────────',
+  '     Summary [   0.012s] 1 test run: 1 passed, 0 skipped',
+].join('\n',);
+
+/**
+ `cargo nextest run --filter-expr 'test(matches_nothing_at_all)'`, which ended with status 4.
+ */
+const NOTHING_MATCHED = [
+  '────────────',
+  ' Nextest run ID 5dd98cd5-a22f-4028-831e-ecd67a1d030b with nextest profile: default',
+  '    Starting 0 tests across 1 binary (1 test skipped)',
+  '────────────',
+  '     Summary [   0.000s] 0 tests run: 0 passed, 1 skipped',
+  'error: no tests to run',
+  '(hint: use `--no-tests` to customize)',
+].join('\n',);
+
+/**
+ The same filter with `--no-tests=pass`, which ended with status 0.
+ */
+const NOTHING_MATCHED_AND_PASSED = [
+  '────────────',
+  ' Nextest run ID 96a28bce-fd0f-40fa-8d42-ab433ccb2f9b with nextest profile: default',
+  '    Starting 0 tests across 1 binary (1 test skipped)',
+  '────────────',
+  '     Summary [   0.029s] 0 tests run: 0 passed, 1 skipped',
+].join('\n',);
+
+/**
+ The summary line of `cargo nextest run --color=always` on the passing crate.
+ */
+const COLORED_SUMMARY = '\u001B[32;1m     Summary\u001B[0m [   0.021s] \u001B[1m1\u001B[0m test run: \u001B[1m1\u001B[0m \u001B[32;1mpassed\u001B[0m, \u001B[1m0\u001B[0m \u001B[33;1mskipped\u001B[0m';
+
+/**
+ The failing lines of `cargo nextest run` on the crate with its test broken, which ended with status 100.
+ */
+const FAILING = [
+  '    Starting 1 test across 1 binary',
+  '        FAIL [   0.015s] (1/1) nextest-fixture tests::holds',
+  '  stderr ───',
+  '',
+  '    thread \'tests::holds\' (2206799) panicked at src/lib.rs:5:9:',
+  '    assertion `left == right` failed: broken on purpose',
+  '      left: 1',
+  '     right: 2',
+  '  Cancelling due to test failure',
+  '────────────',
+  '     Summary [   0.025s] 1 test run: 0 passed, 1 failed, 0 skipped',
+  '        FAIL [   0.015s] (1/1) nextest-fixture tests::holds',
+  'error: test run failed',
+].join('\n',);
+
+//endregion Captured output
+
+await describe({
+  name: '',
+  children: [
+    describe({
+      name: crateRedReasonOf.name,
+      children: [
+        it({
+          name: 'passes a run that ended well and ran a test',
+          fn: async () => {
+            expect(crateRedReasonOf({ run: {
+              status: 0,
+              output: PASSING,
+            }, },),).toBe('',);
+          },
+        },),
+        it({
+          name: 'is red for a filter that matches nothing, also where nextest is told to pass it',
+          fn: async () => {
+            expect(crateRedReasonOf({ run: {
+              status: 4,
+              output: NOTHING_MATCHED,
+            }, },),).toBe('its test task ended with exit status 4',);
+            expect(crateRedReasonOf({ run: {
+              status: 0,
+              output: NOTHING_MATCHED_AND_PASSED,
+            }, },),).toBe('a nextest run of its test task ran no test',);
+          },
+        },),
+        it({
+          name: 'is red for a run of several nextest runs of which one ran nothing',
+          fn: async () => {
+            expect(crateRedReasonOf({ run: {
+              status: 0,
+              output: `${PASSING}\n${NOTHING_MATCHED_AND_PASSED}`,
+            }, },),).toBe('a nextest run of its test task ran no test',);
+          },
+        },),
+        it({
+          name: 'is red for a task that printed no nextest summary, and for one Pants ran no target for',
+          fn: async () => {
+            expect(crateRedReasonOf({ run: {
+              status: 0,
+              output: '',
+            }, },),).toContain('no nextest summary',);
+            expect(crateRedReasonOf({ run: {
+              status: 0,
+              output: 'No codegen files/targets matched. All codegen target types: none',
+            }, },),).toBe('its test task ran no target',);
+          },
+        },),
+        it({
+          name: 'reads a summary that carries color codes, and a run cut short',
+          fn: async () => {
+            expect(withoutColorCodes(COLORED_SUMMARY,).trim(),).toBe('Summary [   0.021s] 1 test run: 1 passed, 0 skipped',);
+            expect(testsRunOf({ output: COLORED_SUMMARY, },),).toEqual([1,],);
+            expect(testsRunOf({ output: '     Summary [   0.025s] 5/10 tests run: 4 passed, 1 failed, 0 skipped', },),)
+              .toEqual([5,],);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: crateFailingLinesOf.name,
+      children: [
+        it({
+          name: 'names the failing test and where it panicked',
+          fn: async () => {
+            /**
+             The lines a red crate reports.
+             */
+            const lines = crateFailingLinesOf({ output: FAILING, },);
+            expect(lines[0],).toBe('        FAIL [   0.015s] (1/1) nextest-fixture tests::holds',);
+            expect(lines,).toContain('    thread \'tests::holds\' (2206799) panicked at src/lib.rs:5:9:',);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: testCrates.name,
+      children: [
+        it({
+          name: 'fetches and tests each crate in order, removes what each built, and leaves a crate whose fetch failed untested',
+          fn: async () => {
+            /**
+             What was asked of the stand-ins, in order.
+             */
+            const asked: string[] = [];
+            /**
+             What became of each crate.
+             */
+            const outcomes = await testCrates({
+              folders: [
+                'package/a/core-rust',
+                'package/b/core-rust',
+              ],
+              cwd: '/nowhere',
+              fetch: async function fetch({ folder, },) {
+                asked.push(`fetch ${folder}`,);
+                return {
+                  status: folder === 'package/b/core-rust' ? 101 : 0,
+                  stdout: '',
+                  stderr: '',
+                };
+              },
+              runTest: async function runTest({ folder, },) {
+                asked.push(`test ${folder}`,);
+                return {
+                  status: 0,
+                  output: PASSING,
+                };
+              },
+              removeBuild: async function remove({ folder, },) {
+                asked.push(`remove ${folder}`,);
+              },
+              print: function quiet() {},
+              printError: function quiet() {},
+            },);
+            expect(asked,).toEqual([
+              'fetch package/a/core-rust',
+              'test package/a/core-rust',
+              'remove package/a/core-rust',
+              'fetch package/b/core-rust',
+              'remove package/b/core-rust',
+            ],);
+            expect(outcomes.map(function verdictOf(outcome,) {
+              return [
+                outcome.folder,
+                outcome.verdict,
+              ];
+            },),).toEqual([
+              [
+                'package/a/core-rust',
+                'passed',
+              ],
+              [
+                'package/b/core-rust',
+                'failed',
+              ],
+            ],);
+          },
+        },),
+        it({
+          name: 'starts no crate after the deadline and names each it left, red',
+          fn: async () => {
+            /**
+             What became of a crate the leg had no time for.
+             */
+            const outcomes = await testCrates({
+              folders: ['package/a/core-rust',],
+              cwd: '/nowhere',
+              deadline: 0,
+              fetch: async function never() {
+                throw new Error('a crate past the deadline was fetched',);
+              },
+              print: function quiet() {},
+              printError: function quiet() {},
+            },);
+            expect(outcomes[0]?.verdict,).toBe('not-looked-at',);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: removeCrateBuild.name,
+      children: [
+        it({
+          name: 'removes the build folder on a runner and leaves it on any other machine',
+          fn: async () => {
+            /**
+             A crate with a build folder.
+             */
+            const root = await mkdtemp(join(
+              scratchRoot(),
+              'rust-tests-build-',
+            ),);
+            /**
+             The file in its build folder.
+             */
+            const built = join(
+              root,
+              'crate',
+              'target',
+              'built',
+            );
+            await mkdir(
+              join(
+                root,
+                'crate',
+                'target',
+              ),
+              { recursive: true, },
+            );
+            await writeFile(
+              built,
+              'built',
+            );
+            /**
+             The lines it printed.
+             */
+            const printed: string[] = [];
+            /**
+             Whether the built file is still there.
+
+             @returns whether it can be read
+
+             @example
+             ```ts
+             await isBuilt();
+             ```
+             */
+            async function isBuilt(): Promise<boolean> {
+              try {
+                await access(built,);
+                return true;
+              }
+              catch (error) {
+                if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false;
+                throw error;
+              }
+            }
+            await removeCrateBuild({
+              folder: 'crate',
+              cwd: root,
+              print: function keep(line,) {
+                printed.push(line,);
+              },
+              onRunner: false,
+            },);
+            expect(await isBuilt(),).toBe(true,);
+            await removeCrateBuild({
+              folder: 'crate',
+              cwd: root,
+              print: function keep(line,) {
+                printed.push(line,);
+              },
+              onRunner: true,
+            },);
+            expect(await isBuilt(),).toBe(false,);
+            expect(printed[0],).toContain('rust-test-disk crate build-mebibytes=',);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: crateLegNeedsOf.name,
+      children: [
+        it({
+          name: 'gives a leg the test runner, the Ubuntu packages of its crates\' compile and what their tests need beyond that',
+          fn: async () => {
+            /**
+             The needs of a leg holding a crate of the compile list and a crate with a need of its own.
+             */
+            const needs = crateLegNeedsOf({
+              folders: [
+                'package/file-manager/app',
+                'package/terminal/app',
+              ],
+              needs: [
+                {
+                  folder: 'package/terminal/app',
+                  needs: [
+                    'tool:zig',
+                    'apt:libwayland-dev',
+                  ],
+                  reason: 'fixture',
+                },
+              ],
+            },);
+            expect(needs.tools,).toEqual([
+              'nextest',
+              'zig',
+            ],);
+            expect(needs.libraries,).toContain('libgtk-4-dev',);
+            expect(needs.libraries,).toContain('libfontconfig-dev',);
+            expect(needs.libraries,).toContain('libwayland-dev',);
+            expect(needs.userManager,).toBe(false,);
+          },
+        },),
+      ],
+    },),
+  ],
+},);

@@ -146,6 +146,22 @@ function everyPackageDecision({
 }
 
 /**
+ What a check looks at, in the words of its reason lines.
+
+ @param words - the check's words
+
+ @returns its subjects, TypeScript packages when it names none
+
+ @example
+ ```ts
+ subjectsOf({ does: 'tests', reads: 'tests read' }); // 'TypeScript packages'
+ ```
+ */
+function subjectsOf(words: PackageCheckWords,): string {
+  return words.subjects ?? 'TypeScript packages';
+}
+
+/**
  The decision for a pull request or a merge group, which compares against its base and records nothing.
 
  @param check - the per-package check
@@ -197,9 +213,7 @@ async function requestDecision({
     return {
       ...shared,
       run: false,
-      reason: `nothing the ${check.words
-        .subjects
-        ?? 'TypeScript packages'}' ${check.words
+      reason: `nothing the ${subjectsOf(check.words,)}' ${check.words
         .reads} changed in the request`,
       packages: '',
     };

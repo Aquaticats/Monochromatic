@@ -1,13 +1,20 @@
 /**
- What the checks that decide package by package read of a run beside its manifests: the packages that can be tested, a
- reader of one file at one commit, and the checks a manual run names.
+ What the checks that decide package by package read of a run beside its manifests: the packages and crates that can be
+ tested, a reader of one file at one commit, and the checks a manual run names.
 
  @module
  */
 
 import { CHECK_CATALOGUE, } from './ci-push-checks-catalogue.ts';
 import { fileTextOf, } from './ci-push-checks-git-file-texts.ts';
-import { packageFilesOf, } from './ci-push-checks-manifest-reads.ts';
+import {
+  cargoFoldersOf,
+  packageFilesOf,
+} from './ci-push-checks-manifest-reads.ts';
+import {
+  manifestGraphOf,
+  type ManifestFile,
+} from './ci-push-checks-manifests.ts';
 import type { CommitTextReader, } from './ci-push-checks-package-tests-check.ts';
 import {
   testedPackagesOf,
@@ -15,6 +22,11 @@ import {
 } from './ci-push-checks-package-tests-targets.ts';
 import { folderOfPath, } from './ci-push-checks-paths.ts';
 import { listedFoldersOf, } from './ci-push-checks-per-package-shards.ts';
+import { CRATE_TEST_EXEMPTIONS, } from './ci-push-checks-rust-tests-exemptions.data.ts';
+import {
+  testedCratesOf,
+  type TestableCrates,
+} from './ci-push-checks-rust-tests-targets.ts';
 import { PACKAGE_TEST_EXEMPTIONS, } from './ci-push-checks-tested-package-exemptions.data.ts';
 import type {
   ProgramRunner,
@@ -65,8 +77,10 @@ function tasksOfCheck(check: PushCheck,): readonly string[] {
 /**
  What one run's package-by-package checks read beside its manifests.
 
- Every package's `BUILD` file is read out of the commit under test, which is how the package tests check finds what it can
- test without a list naming packages.
+ Every package's `BUILD` file is read out of the commit under test, which is how the package tests check and the Rust
+ tests check find what they can test without a list naming packages.
+
+ @param manifests - every manifest the commit holds, whose `Cargo.toml` files name the crates
 
  @param commit - the commit under test
 
@@ -74,23 +88,26 @@ function tasksOfCheck(check: PushCheck,): readonly string[] {
 
  @param namedChecks - the checks a manual run names, as the workflow's input gives them, or an empty text
 
- @returns the testable packages, the file reader and the named checks
+ @returns the testable packages and crates, the file reader and the named checks
 
  @example
  ```ts
- await packageInputsOf({ commit: head, runner, namedChecks: 'package-tests' });
+ await packageInputsOf({ commit: head, runner, namedChecks: 'package-tests', manifests });
  ```
  */
 export async function packageInputsOf({
   commit,
   runner,
   namedChecks,
+  manifests,
 }: {
   readonly commit: string;
   readonly runner: ProgramRunner;
   readonly namedChecks: string;
+  readonly manifests: readonly ManifestFile[];
 },): Promise<{
   readonly testablePackages: TestablePackages;
+  readonly testableCrates: TestableCrates;
   readonly textAt: CommitTextReader;
   readonly namedChecks: readonly string[];
 }> {
@@ -120,10 +137,29 @@ export async function packageInputsOf({
     commit,
     path: BUILD_FILE_NAME,
   },);
+  /**
+   The root `BUILD` file's text, or an empty text when the commit holds none.
+   */
+  const rootBuildText = rootBuild.present ? rootBuild.value : '';
+  /**
+   The `Cargo.toml` files, which make the crates' own dependency graph.
+   */
+  const cargoManifests = manifests.filter(function isCargoManifest(manifest: ManifestFile,): boolean {
+    return manifest.path
+      .endsWith('/Cargo.toml',);
+  },);
   return {
+    testableCrates: testedCratesOf({
+      buildFiles,
+      rootBuildText,
+      cargoFolders: cargoFoldersOf(cargoManifests,),
+      cargoGraph: manifestGraphOf(cargoManifests,),
+      otherChecks: CHECK_CATALOGUE,
+      exemptions: CRATE_TEST_EXEMPTIONS,
+    },),
     testablePackages: testedPackagesOf({
       buildFiles,
-      rootBuildText: rootBuild.present ? rootBuild.value : '',
+      rootBuildText,
       otherChecksTasks: CHECK_CATALOGUE.flatMap(tasksOfCheck,),
       exemptions: PACKAGE_TEST_EXEMPTIONS,
     },),

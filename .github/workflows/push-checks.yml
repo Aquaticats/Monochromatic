@@ -188,6 +188,14 @@ jobs:
       check-package-tests-carry: ${{ steps.plan.outputs.check-package-tests-carry }}
       check-package-tests-fail: ${{ steps.plan.outputs.check-package-tests-fail }}
       check-package-tests-reason: ${{ steps.plan.outputs.check-package-tests-reason }}
+      check-rust-tests-runs: ${{ steps.plan.outputs.check-rust-tests-runs }}
+      check-rust-tests-since: ${{ steps.plan.outputs.check-rust-tests-since }}
+      check-rust-tests-packages: ${{ steps.plan.outputs.check-rust-tests-packages }}
+      check-rust-tests-matrix: ${{ steps.plan.outputs.check-rust-tests-matrix }}
+      check-rust-tests-record: ${{ steps.plan.outputs.check-rust-tests-record }}
+      check-rust-tests-carry: ${{ steps.plan.outputs.check-rust-tests-carry }}
+      check-rust-tests-fail: ${{ steps.plan.outputs.check-rust-tests-fail }}
+      check-rust-tests-reason: ${{ steps.plan.outputs.check-rust-tests-reason }}
       check-closure-rust-runs: ${{ steps.plan.outputs.check-closure-rust-runs }}
       check-closure-rust-since: ${{ steps.plan.outputs.check-closure-rust-since }}
       check-closure-rust-packages: ${{ steps.plan.outputs.check-closure-rust-packages }}
@@ -414,6 +422,9 @@ jobs:
       - name: record rust-frozen-lockfile ci-push-checks-cargo-and-catalog-v1 ${{ steps.plan.outputs.check-rust-frozen-lockfile-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-rust-frozen-lockfile-carry != '' }}
         run: echo rust-frozen-lockfile carried forward its last pass at this commit
+      - name: record rust-tests ci-push-checks-rust-tests-v1 ${{ steps.plan.outputs.check-rust-tests-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-rust-tests-carry != '' }}
+        run: echo rust-tests carried forward its last pass at this commit
       - name: record semantic-bridge-linux ci-push-checks-semantic-bridge-v3 ${{ steps.plan.outputs.check-semantic-bridge-linux-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-semantic-bridge-linux-carry != '' }}
         run: echo semantic-bridge-linux carried forward its last pass at this commit
@@ -775,6 +786,66 @@ jobs:
         run: echo The closure rule check recorded its state at this commit
       - name: End this shard red when the closure rule check failed
         if: ${{ !cancelled() && steps.closure-rust.outcome == 'failure' }}
+        run: exit 1
+  rust-tests:
+    name: Rust crate tests (${{ matrix.shard }}/${{ matrix.shards }})
+    needs: quick
+# Every selected crate's own test target, one crate after another, so no other check waits behind them.
+    if: ${{ !cancelled() && needs.quick.outputs.check-rust-tests-runs == 'true' }}
+    runs-on: ubuntu-latest
+# The plan sizes the shards from each crate's measured time (ci-push-checks-rust-tests-times.data.ts). A leg stops starting
+# crates after START_LIMIT_MINUTES and carries the rest to the next push, so its record step still runs inside this limit
+# even when the last crate hangs to its task's own timeout.
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.quick.outputs.check-rust-tests-matrix) }}
+    outputs:
+      rust-tests-outcome: ${{ steps.rust-tests.outcome }}
+    steps:
+      - name: Check out this commit
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Set up node, pnpm and the task CLI
+        uses: ./.github/actions/pants-setup
+      - name: Say what this leg's crates need of the runner
+        id: needs
+        env:
+          PACKAGES: ${{ needs.quick.outputs.check-rust-tests-packages }}
+          SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-rust-tests-prepare-runner.ts
+      - name: Install the system libraries this leg's crates need
+# The step bounds the whole APT download and switches the runner's mirror list when the bound is reached.
+        env:
+          LIBRARIES: ${{ steps.needs.outputs.libraries }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-closure-install.ts
+      - name: Install the pinned Rust toolchain and the components the crate tests read
+        uses: ./.github/actions/rust-toolchain-setup
+        with:
+          components: rust-src clippy rustfmt rustc-dev llvm-tools
+      - name: Install the repository tools this leg's tests run
+        uses: ./.github/actions/repo-tools-setup
+        with:
+          tools: ${{ steps.needs.outputs.tools }}
+      - name: Test the crates this push selected
+        id: rust-tests
+        if: ${{ !cancelled() && needs.quick.outputs.check-rust-tests-runs == 'true' }}
+        continue-on-error: true
+        env:
+          PACKAGES: ${{ needs.quick.outputs.check-rust-tests-packages }}
+          SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
+          START_LIMIT_MINUTES: '50'
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-rust-tests-changed.ts
+# As with the package tests check, the record step runs whenever the test step wrote its state, red crates included, and
+# the plan reads the record only when every shard's part is present.
+      - name: record rust-tests ci-push-checks-rust-tests-v1 ${{ steps.rust-tests.outputs.record-state }}
+        if: ${{ !cancelled() && needs.quick.outputs.check-rust-tests-record != 'never' && needs.quick.outputs.check-rust-tests-runs == 'true' && steps.rust-tests.outputs.record-state != '' }}
+        run: echo The Rust tests check recorded its state at this commit
+      - name: End this shard red when a crate is red
+        if: ${{ !cancelled() && steps.rust-tests.outcome == 'failure' }}
         run: exit 1
   heavy-linux:
     name: heavy Linux checks
@@ -1319,6 +1390,7 @@ jobs:
       - oxlint-packages
       - closure-rust
       - package-tests
+      - rust-tests
       - fs-id-macos
       - fs-id-windows
       - heavy-linux
@@ -1352,6 +1424,8 @@ jobs:
           CLOSURE_RUST_OUTPUTS: ${{ toJSON(needs.closure-rust.outputs) }}
           PACKAGE_TESTS_RESULT: ${{ needs.package-tests.result }}
           PACKAGE_TESTS_OUTPUTS: ${{ toJSON(needs.package-tests.outputs) }}
+          RUST_TESTS_RESULT: ${{ needs.rust-tests.result }}
+          RUST_TESTS_OUTPUTS: ${{ toJSON(needs.rust-tests.outputs) }}
           FS_ID_MACOS_RESULT: ${{ needs.fs-id-macos.result }}
           FS_ID_MACOS_OUTPUTS: ${{ toJSON(needs.fs-id-macos.outputs) }}
           FS_ID_WINDOWS_RESULT: ${{ needs.fs-id-windows.result }}

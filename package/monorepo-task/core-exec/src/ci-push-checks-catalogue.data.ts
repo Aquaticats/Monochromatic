@@ -518,6 +518,35 @@ const PACKAGE_TEST_CHECKS: readonly PushCheck[] = [
 
 //endregion The package tests check
 
+//region The Rust tests check
+
+/**
+ The tests of every Rust crate, found from the crates' own `BUILD` files.
+
+ Its crates are selected one by one, so its `reads` names every package folder and the files every crate reads, and the
+ plan's own selection decides the rest; it runs in its own job, which the plan splits into shards.
+ */
+const RUST_TEST_CHECKS: readonly PushCheck[] = [
+  {
+    id: 'rust-tests',
+    title: 'run the tests of the changed Rust crates',
+    tier: 'heavy',
+    platform: 'linux',
+    job: 'rust-tests',
+    marker: `${MARKER_MASTHEAD}-rust-tests-v1`,
+    reads: [
+      'package/',
+      '.cargo/config.toml',
+      'chromapm.lock.json',
+      'pants.toml',
+    ],
+    wholeTree: false,
+    alwaysRun: false,
+  },
+];
+
+//endregion The Rust tests check
+
 //region The heavy checks on Linux
 
 /**
@@ -868,6 +897,7 @@ const ANDROID_APP_CHECKS: readonly PushCheck[] = [
 export const CHECK_CATALOGUE: readonly PushCheck[] = [
   ...QUICK_CHECKS,
   ...PACKAGE_TEST_CHECKS,
+  ...RUST_TEST_CHECKS,
   ...FAST_SUBSET_TASKS.map(checkOfFastSubsetTask,),
   ...HEAVY_LINUX_CHECKS,
   ...HOST_EVIDENCE_CHECKS,

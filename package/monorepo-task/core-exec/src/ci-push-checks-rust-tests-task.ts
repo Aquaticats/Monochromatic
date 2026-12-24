@@ -1,0 +1,281 @@
+/**
+ One crate's tests: fetching its locked crates, running its `test` target through Pants and judging what it left.
+
+ A run is green only when its target ended well and printed at least one nextest summary that ran a test, so a target that
+ ran nothing, a filter that matches nothing and a suite with no test are all red.
+
+ Imports only `node:` modules and sibling files that do, because the job runs it with the runner's own Node.
+
+ @module
+ */
+
+import { join, } from 'node:path';
+
+import {
+  failingLinesOf,
+  redReasonOf,
+  runTestTask,
+  type PackageTestRun,
+} from './ci-push-checks-package-tests-task.ts';
+import { crateTestTaskOf, } from './ci-push-checks-rust-tests-targets.ts';
+import type { ProgramResult, } from './github-actions-step-support-program.ts';
+import { runProgram, } from './github-actions-step-support.ts';
+
+//region Constants
+
+/**
+ The word a nextest summary line starts with, after its indentation.
+ */
+const SUMMARY_WORD = 'Summary [';
+
+/**
+ The word that follows the number of tests a summary names, in either number.
+ */
+const TESTS_WORD = 'test';
+
+/**
+ The character an escape sequence of a terminal's colors starts with.
+ */
+const ESCAPE = '\u001B';
+
+/**
+ The words that mark a line of a Rust test run as saying what failed, the surest first.
+ */
+const CRATE_FAILING_LINE_MARK_TIERS: readonly (readonly string[])[] = [
+  [
+    'error[E',
+    'FAIL [',
+    'SIGSEGV [',
+    'SIGABRT [',
+    'TIMEOUT [',
+  ],
+  [
+    'panicked at',
+  ],
+  [
+    'error:',
+    'Error:',
+    '[ERROR]',
+  ],
+];
+
+//endregion Constants
+
+//region Reading a run's output
+
+/**
+ One line without the color codes a terminal program writes.
+
+ @param line - one line of output
+
+ @returns the line's own characters
+
+ @example
+ ```ts
+ withoutColorCodes('\u001B[32mok\u001B[0m'); // 'ok'
+ ```
+ */
+export function withoutColorCodes(line: string,): string {
+  /**
+   The text between the codes, in order.
+   */
+  const parts = line.split(ESCAPE,);
+  return parts
+    .map(function afterCode(
+      part: string,
+      at: number,
+    ): string {
+      if (at === 0) return part;
+      /**
+       Where the code ends: every color code ends at its first `m`.
+       */
+      const endAt = part.indexOf('m',);
+      return endAt === (-1) ? part : part.slice(endAt + 1,);
+    },)
+    .join('',);
+}
+
+/**
+ How many tests one line says a nextest run ran, or nothing for a line that is no summary. A summary reads
+ `Summary [   0.012s] 1 test run: 1 passed, 0 skipped`, and a run cut short reads `5/10 tests run`.
+
+ @param line - one line without color codes
+
+ @returns the number of tests run, or nothing
+
+ @example
+ ```ts
+ testsRunOfLine('     Summary [  51.803s] 372 tests run: 372 passed, 0 skipped'); // [372]
+ ```
+ */
+function testsRunOfLine(line: string,): readonly number[] {
+  /**
+   The line without its indentation.
+   */
+  const text = line.trimStart();
+  if (!text.startsWith(SUMMARY_WORD,)) return [];
+  /**
+   Where the elapsed time closes.
+   */
+  const closesAt = text.indexOf(']',);
+  if (closesAt === (-1)) return [];
+  /**
+   What follows the elapsed time, with its leading space.
+   */
+  const afterTime = text.slice(closesAt + 1,);
+  /**
+   The same without it.
+   */
+  const rest = afterTime.trim();
+  /**
+   The count and the word after it.
+   */
+  const [count, word,] = rest.split(' ',);
+  if ((count === undefined) || (word === undefined)) return [];
+  if (!word.startsWith(TESTS_WORD,)) return [];
+  /**
+   The count's parts, of which a cut-short run writes the number run before the number it planned.
+   */
+  const [ranText,] = count.split('/',);
+  /**
+   The number of tests run.
+   */
+  const ran = Number(ranText,);
+  return Number.isSafeInteger(ran,) ? [ran,] : [];
+}
+
+/**
+ The number of tests each nextest run of an output ran.
+
+ @param output - everything a task printed
+
+ @returns one number for each summary line, in order
+
+ @example
+ ```ts
+ testsRunOf({ output: '     Summary [   0.000s] 0 tests run: 0 passed, 1 skipped' }); // [0]
+ ```
+ */
+export function testsRunOf({ output, }: { readonly output: string; },): readonly number[] {
+  return output.split('\n',)
+    .flatMap(function countsOfLine(line: string,): readonly number[] {
+      return testsRunOfLine(withoutColorCodes(line,),);
+    },);
+}
+
+/**
+ Why one crate's test run is red, or an empty string when it passed.
+
+ @param run - the task's status and output
+
+ @returns the reason, or an empty string
+
+ @example
+ ```ts
+ crateRedReasonOf({ run: { status: 0, output: '' } }); // 'its test task printed no nextest summary, ...'
+ ```
+ */
+export function crateRedReasonOf({ run, }: { readonly run: PackageTestRun; },): string {
+  /**
+   What the task's status and Pants say.
+   */
+  const reason = redReasonOf({ run, },);
+  if (reason !== '') return reason;
+  /**
+   What each nextest run of it ran.
+   */
+  const counts = testsRunOf({ output: run.output, },);
+  if (counts.length === 0) return 'its test task printed no nextest summary, so no test is known to have run';
+  if (counts.includes(0,)) return 'a nextest run of its test task ran no test';
+  return '';
+}
+
+/**
+ The lines of one crate's run that say what failed.
+
+ @param output - everything the run printed
+
+ @returns the lines, the surest first
+
+ @example
+ ```ts
+ crateFailingLinesOf({ output: '        FAIL [   0.015s] (1/1) a tests::holds' });
+ ```
+ */
+export function crateFailingLinesOf({ output, }: { readonly output: string; },): readonly string[] {
+  return failingLinesOf({
+    output: output.split('\n',)
+      .map(withoutColorCodes,)
+      .join('\n',),
+    tiers: CRATE_FAILING_LINE_MARK_TIERS,
+  },);
+}
+
+//endregion Reading a run's output
+
+//region Running a crate's tests
+
+/**
+ Fetches one crate's locked dependencies, which a test task that runs offline needs before it starts.
+
+ @param folder - the crate folder
+
+ @param cwd - the checkout root
+
+ @returns cargo's status and output
+
+ @example
+ ```ts
+ await fetchCrate({ folder: 'package/or-throw/core', cwd: process.cwd() });
+ ```
+ */
+export async function fetchCrate({
+  folder,
+  cwd,
+}: {
+  readonly folder: string;
+  readonly cwd: string;
+},): Promise<ProgramResult> {
+  return await runProgram({
+    file: 'cargo',
+    args: [
+      'fetch',
+      '--locked',
+      '--manifest-path',
+      join(
+        folder,
+        'Cargo.toml',
+      ),
+    ],
+    cwd,
+  },);
+}
+
+/**
+ Runs one crate's `test` target.
+
+ @param folder - the crate folder
+
+ @param cwd - the checkout root
+
+ @returns the task's status and output
+
+ @example
+ ```ts
+ await runCrateTest({ folder: 'package/jsonc-edit/core-rust', cwd: process.cwd() });
+ ```
+ */
+export async function runCrateTest({
+  folder,
+  cwd,
+}: {
+  readonly folder: string;
+  readonly cwd: string;
+},): Promise<PackageTestRun> {
+  return await runTestTask({
+    task: crateTestTaskOf({ folder, },),
+    cwd,
+  },);
+}
+
+//endregion Running a crate's tests

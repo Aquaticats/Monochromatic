@@ -361,7 +361,8 @@ export function packageTestTargetOf({
     buildText,
     targetName: UNIT_TEST_TARGET_NAME,
   },);
-  if ((!target.present) || target.value
+  if (!target.present) return NOTHING_FOUND;
+  if (target.value
     .includes(CARGO_RUNNABLE,)) return NOTHING_FOUND;
   return present(testTargetOfLines({
     folder,

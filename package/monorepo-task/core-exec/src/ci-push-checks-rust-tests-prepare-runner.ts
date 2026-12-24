@@ -1,0 +1,82 @@
+#!/usr/bin/env node
+
+/**
+ The step of the Rust tests check that says what this leg's crates need of the runner before their tests start: the Ubuntu
+ packages their compile and tests need, written as the `libraries` output the install step reads, and the repository tools,
+ as the `tools` output the tools step reads.
+
+ The Ubuntu packages a crate's compile needs are the closure check's own list, and what its tests need beyond that is
+ `ci-push-checks-rust-tests-runner-needs.data.ts`. Reads the plan's `PACKAGES` list and the leg's `SHARD` as environment
+ variables. Imports only `node:` modules and sibling files that do, because the job runs it with the runner's Node.
+
+ @example
+ ```bash
+ PACKAGES='package/terminal/app' node package/monorepo-task/core-exec/src/ci-push-checks-rust-tests-prepare-runner.ts
+ ```
+ */
+
+import { userInfo, } from 'node:os';
+
+import { parsePackageShard, } from './ci-push-checks-per-package-shards.ts';
+import { crateLegNeedsOf, } from './ci-push-checks-rust-tests-run.ts';
+import { rustTestsShardFoldersOf, } from './ci-push-checks-rust-tests-shards.ts';
+import { publishUserManagerEnvironment, } from './ci-push-checks-user-manager.ts';
+import {
+  appendToRunnerFile,
+  requiredEnvironment,
+  runProgramOrEnd,
+  runStep,
+  say,
+} from './github-actions-step-support.ts';
+
+/**
+ Writes what this leg's crates need of the runner, and gives them a user manager when one asks for it.
+
+ @example
+ ```ts
+ await prepareRunner();
+ ```
+ */
+async function prepareRunner(): Promise<void> {
+  /**
+   What this leg's crates need of the runner.
+   */
+  const needs = crateLegNeedsOf({
+    folders: rustTestsShardFoldersOf({
+      packages: requiredEnvironment('PACKAGES',),
+      shard: parsePackageShard({ text: process.env
+        .SHARD
+        ?? '', },),
+    },),
+  },);
+  /**
+   The tools, as the tools step takes them.
+   */
+  const tools = needs.tools
+    .join(' ',);
+  /**
+   The Ubuntu packages, as the install step takes them.
+   */
+  const libraries = needs.libraries
+    .join(' ',);
+  say(`This leg needs: user manager ${String(needs.userManager,)}, tools [${tools}], Ubuntu packages [${libraries}]`,);
+  if (needs.userManager) {
+    await runProgramOrEnd({
+      file: 'sudo',
+      args: [
+        'loginctl',
+        'enable-linger',
+        userInfo()
+          .username,
+      ],
+      cwd: process.cwd(),
+    },);
+    await publishUserManagerEnvironment();
+  }
+  await appendToRunnerFile({
+    variable: 'GITHUB_OUTPUT',
+    text: `libraries=${libraries}\ntools=${tools}\n`,
+  },);
+}
+
+await runStep(prepareRunner,);
