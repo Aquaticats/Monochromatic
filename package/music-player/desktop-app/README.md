@@ -351,12 +351,13 @@ music-player path/to/music-folder
   otherwise the default ALSA device (set it in `/etc/asound.conf` or `~/.asoundrc`).
   With neither,
   the player starts,
-  shows "No sound output is available,
+  posts a desktop notification "No sound output" with the text "No sound output is available,
   so nothing will be heard.
   Start a sound server such as PipeWire,
   or set up an ALSA sound card,
   then restart the player.",
   and stays silent.
+  Pressing Play shows the same sentence in the window.
 - Folder chooser:
   "Open folder" needs a desktop portal or `zenity`.
   Without either,
@@ -697,7 +698,9 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    the window side of the shared keystore notice decision,
    which feeds the shared decider from actor and engine events,
    starts the system unlock prompt on a worker,
-   and draws the overlay and Settings wording.
+   draws the Settings wording,
+  and hands what holds to `src/ui_system_notices.rs`,
+   which words the system notifications.
 - `src/measure.rs`:
    background measurement orchestration.
    `spawn_queue_measurement` runs the detached background sweep over a queue's non-current tracks:
@@ -2166,8 +2169,8 @@ paused with nothing loaded,
 and the next click on it tries to load it again (D128);
 if the file decodes by then it loads and plays,
 and the mark goes when a peak is measured for it.
-The window draws no message for it.
-On Linux the same report is one desktop notification titled "Cannot play a file",
+For a file the player walked past by itself the window draws no message.
+On Linux that report is one desktop notification titled "Cannot play a file",
 whose text is "`name` can't be played."
 (several files collapse to a count that names the first) (D122).
 After the service accepts the warning,
@@ -2186,6 +2189,14 @@ Replacing content without changing any of those attributes can go unnoticed unti
 If no notification service answers,
 one warning goes to the log and nothing else is shown;
 the row mark is the only sign.
+A file the person chose themselves
+(a click,
+`Enter`,
+a Search result,
+the menu Play or Play on a selected row)
+is answered in the window with "`name` can't be played."
+each time,
+and posts no notification (D148).
 macOS and Windows have no notification code yet (the analysis indicator has none either),
 so there the row mark is the only sign of an unplayable file,
 and no message is shown.
@@ -2193,7 +2204,7 @@ When the selected file leaves the folder,
 the row disappears,
 playback stops,
 the elapsed time resets,
-a message names the file,
+a desktop notification "Track removed" names the file,
 and the view moves to the neighboring folder if the folder on screen is gone.
 Undo of Move to trash finds the file even when the library was opened through a symbolic link
 (the folder is resolved before the comparison),
@@ -2201,6 +2212,49 @@ and says plainly when the file is no longer in the trash.
 `Open folder` on Linux needs the desktop portal or `zenity`;
 with neither,
 a message says to install `zenity` or to start the player with a folder on the command line.
+
+### What is told by the system
+
+What came about by itself is a system notification and not a message in the window (D148).
+What the person just did is answered in the window.
+
+A state that lasts is posted once,
+when it begins,
+and taken back when it ends and when the player quits.
+A dismissed one does not come back until the state has ended and begun anew.
+It is posted without expiry,
+as `resident` when the server offers buttons,
+and with critical urgency only when the server does not list `persistence`.
+
+- "No sound output":
+  lasts until the player quits,
+  since an output is only opened at start.
+- "True peaks are waiting for your keyring",
+  with Unlock:
+  lasts until the cache opens.
+  Without a server that offers `actions` there is no button;
+  the player's one automatic system prompt per start is then the only way to unlock.
+- "Measuring again":
+  lasts until the rows on screen are measured.
+
+A single event is posted with the server's expiry and left for the person to clear:
+"Track removed" and "The last track couldn't be reopened".
+
+The window keeps `sound-output-missing` and `keyring-waiting` in its model;
+nothing draws them yet.
+An unlock the person asked for that fails is answered in the window
+("Your keyring is still locked" or "Your keyring isn't answering").
+
+With no notification server,
+or one that does not answer,
+one warning goes to the log and nothing else is shown.
+Nothing waits for the server on the controller's or the window's thread.
+macOS and Windows have no notification code yet,
+so there these messages are not shown at all.
+
+[The window side](src/ui_system_notices.rs) words the messages;
+[the notifier](src/state_and_event_notification.rs) alone decides what is posted and taken back,
+on the thread and server line [every one-call notifier shares](src/notification_server_line.rs).
 
 ### File details
 
