@@ -147,31 +147,43 @@ pub fn record_destroy_with_owner(
     target: &Path,
     owner: Option<&str>,
 ) -> Result<(), String> {
-    return write_record(record_path(common_dir, id), admin, target, owner);
-}
-
-/// What:
-///     write a record of the same lines at `path`:
-///     the owner,
-///     one identity and one path.
-/// Why:
-///     The record of a removal handed to Git is read by the same reader as this folder's records.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function writeRecord(path: string, identity: ObjectId, target: string, owner?: string): void
-/// ```
-pub(crate) fn write_record(
-    path: PathBuf,
-    admin: &ObjectId,
-    target: &Path,
-    owner: Option<&str>,
-) -> Result<(), String> {
+    let path: PathBuf = record_path(common_dir, id);
     if let Some(parent) = path.parent()
         && let Err(error) = create_private_directory_all(parent)
     {
         return Err(format!("{} cannot be made ({error})", parent.display()));
     }
+    let bytes: Vec<u8> = record_bytes(admin, target, owner);
+    // The record is written whole and replaces whatever stands at its name. A worktree name is used again and again, so a
+    // record of an earlier removal of the same registration can be there, marked as destroyed; keeping it would tell the
+    // next command that this worktree's files are gone before this removal has destroyed anything, and a sweep could drop
+    // the record of a removal that is still running (reported twice on 2026-11-11, 22:30:57 and 22:37:25 -05:00).
+    return match write_beside_then_rename(path.as_path(), bytes.as_slice()) {
+        Ok(()) => Ok(()),
+        Err(error) => Err(format!("{} cannot be written ({error})", path.display())),
+    };
+}
+
+/// What:
+///     the bytes of a record:
+///     the owner,
+///     one identity and one path.
+///     `Vec<u8>` and not `String`:
+///     a path need not be
+///     text.
+/// Why:
+///     The record of a removal handed to Git has the same lines,
+///     so the same reader reads both.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function recordBytes(identity: ObjectId, target: string, owner?: string): Uint8Array
+/// ```
+pub(crate) fn record_bytes(
+    admin: &ObjectId,
+    target: &Path,
+    owner: Option<&str>,
+) -> Vec<u8> {
     // The owner first, so another command can tell a removal that is still running from an abandoned one, then the identity
     // the registration was proven with, then the target's own bytes, which need not be text.
     let written_owner: String = match owner {
@@ -185,14 +197,7 @@ pub(crate) fn write_record(
     let mut bytes: Vec<u8> = written_owner.into_bytes();
     bytes.extend_from_slice(format!("{IDENTITY_PREFIX}{}\n", admin.encode()).as_bytes());
     bytes.extend_from_slice(target.as_os_str().as_bytes());
-    // The record is written whole and replaces whatever stands at its name. A worktree name is used again and again, so a
-    // record of an earlier removal of the same registration can be there, marked as destroyed; keeping it would tell the
-    // next command that this worktree's files are gone before this removal has destroyed anything, and a sweep could drop
-    // the record of a removal that is still running (reported twice on 2026-11-11, 22:30:57 and 22:37:25 -05:00).
-    return match write_beside_then_rename(path.as_path(), bytes.as_slice()) {
-        Ok(()) => Ok(()),
-        Err(error) => Err(format!("{} cannot be written ({error})", path.display())),
-    };
+    return bytes;
 }
 
 /// What:

@@ -4788,6 +4788,55 @@ reads `CLI_GIT_TEST_ONLY_FIXTURE_SERVICE_SEES_ITS_FIXTURE`,
 with which the tests of the built program start their fixtures' services,
 so they run in a container as they run outside one.
 
+#### A folder without the write bit, and what Git leaves behind
+
+`git worktree remove` of real Git deletes a worktree file by file,
+stops at the first entry it cannot delete,
+and ends the registration all the same
+(issue 7269:
+a read-only folder of copied build output left 6.2 GB that nothing named).
+So where real Git removes a worktree for this program,
+typed or in the commit service
+(`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_finishes_what_git_left.rs`):
+
+- Before Git starts,
+  one record under `monochromatic-git-policy-cli/removals-handed-to-git` in the common Git directory
+  holds the writing process,
+  the folder's path,
+  and its device,
+  inode and birth time.
+  It is written whole and not flushed to disk.
+- After Git ends,
+  a folder that still stands while no registration names it,
+  is that very folder,
+  and holds no `.git` directory
+  is deleted by the walk that removes a folder tree below a held parent
+  (`src/linux_file_and_disk_calls/file_operations_that_never_follow_a_link/removing_a_folder_tree_below_a_held_parent_folder.rs`).
+  A registration that still stands means Git allowed no removal,
+  so nothing is deleted and no mode changes.
+- A record whose process is gone is finished by the next command of the repository,
+  and by the commit service when it takes the removal up again.
+- A removal Git completes reads and writes that one record and walks no tree.
+- A typed removal therefore runs Git as a child and never replaces the wrapper with it.
+
+The walk gives the owner's bits to each directory of this account it enters,
+follows no link,
+crosses no mount or device,
+and enters no directory of another account.
+An entry it cannot delete does not stop it:
+everything else is deleted,
+and the first refusal is reported.
+What stays is told once,
+with the folder,
+the bytes it takes on disk,
+the reason and the command `sudo rm --recursive --one-file-system -- <folder>`,
+on standard error of a typed command,
+or as a notice the next command shows once.
+The folder gets a leftover proof,
+so the next command queues the commit service's comparison with `main`.
+A leftover whose deletion fails keeps that look,
+and is queued again only after `main` or the entry that kept it changes.
+
 #### A volume the removal did not make: removing around it
 
 A worktree can hold a subvolume or a mount point its removal did not make:

@@ -62,7 +62,7 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
 /// import { openRoot } from './openBeneath';
 /// ```
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root;
-/// Import the record's reader and writer.
+/// Import the record's reader and the builder of its bytes.
 /// What:
 ///     the record holds the writer's process,
 /// one identity and one path,
@@ -72,13 +72,13 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { DestroyRecord, readRecord, writeRecord, RECORD_LIMIT } from './interruptedDestroy';
+/// import { DestroyRecord, readRecord, recordBytes, RECORD_LIMIT } from './interruptedDestroy';
 /// ```
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_interrupted_destroy::{
     DestroyRecord,
     RECORD_LIMIT,
     read_record,
-    write_record,
+    record_bytes,
 };
 /// Import the question whether a record's writer still runs.
 /// What:
@@ -156,6 +156,20 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 /// import { readPlainFile } from './plainFile';
 /// ```
 use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file;
+/// Import the writers of a private folder and a private file.
+/// What:
+///     `create_private_directory_all` makes a folder only this account may read;
+/// `replace_private_file_unsynced`
+///     puts a whole file at a name without flushing it.
+/// Why:
+///     The record is this account's and need not survive a power loss.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { createPrivateDirectoryAll, replacePrivateFileUnsynced } from './privateStorage';
+/// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file_unsynced;
 /// Import the warning line.
 /// What:
 ///     `warn` prints one tagged line on standard error.
@@ -309,9 +323,9 @@ pub(crate) fn before_git_removes(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // writeRecord(record, folder, real);
+    // writeTheRecord(record, folder, real);
     // ```
-    if let Err(reason) = write_record(record.clone(), &folder, real.as_path(), None) {
+    if let Err(reason) = write_the_record(record.as_path(), &folder, real.as_path(), None) {
         warn(TAG, format!("a command killed while Git removes {} leaves what Git had not deleted for you to delete: {reason}", real.display()).as_str());
         return None;
     }
@@ -327,6 +341,38 @@ pub(crate) fn before_git_removes(
         target: real,
         folder,
     });
+}
+
+/// What:
+///     put the record on disk whole,
+///     without asking the disk to flush it.
+///     `std::io::Result<()>` is success or the
+///     operating system's refusal.
+/// Why:
+///     A power loss that takes the record costs only the finishing of a folder,
+///     so no removal pays two flushes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeTheRecord(record: string, folder: ObjectId, target: string, owner?: string): void
+/// ```
+fn write_the_record(
+    record: &Path,
+    folder: &ObjectId,
+    target: &Path,
+    owner: Option<&str>,
+) -> std::io::Result<()> {
+    // What:     the `?` after a call returns its failure from this function at once.
+    // Why:      A folder that cannot be made means no record.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // mkdirSync(dirname(record), { recursive: true, mode: 0o700 });
+    // ```
+    if let Some(parent) = record.parent() {
+        create_private_directory_all(parent)?;
+    }
+    return replace_private_file_unsynced(record, record_bytes(folder, target, owner).as_slice());
 }
 
 /// What:

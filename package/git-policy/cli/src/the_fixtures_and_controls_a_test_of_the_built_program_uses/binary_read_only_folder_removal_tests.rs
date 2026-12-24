@@ -268,18 +268,6 @@ fn land(
     assert_eq!(merged.code, Some(0), "{}", stderr_of(&merged));
 }
 
-/// Wait for the service's work and answer what the next command says.
-fn settle_and_ask(
-    fixture: &Fixture,
-    repo: &Path,
-) -> String {
-    settle_service_work(repo);
-    let later: Observed = run_wrapped(fixture, repo, &["status", "--short"]);
-    let said: String = stderr_of(&later);
-    assert_eq!(later.code, Some(0), "{said}");
-    return said;
-}
-
 /// The command a person runs for one typed removal whose program refuses one entry.
 fn removal_refusing_one_entry(
     fixture: &Fixture,

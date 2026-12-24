@@ -85,8 +85,8 @@ fn planted(
     )
     .expect("a folder without the write bit");
     let held: std::fs::File = open_root(target.as_path()).expect("the folder opens");
-    write_record(
-        common.join(RECORD_FOLDER).join("linked"),
+    write_the_record(
+        common.join(RECORD_FOLDER).join("linked").as_path(),
         &identity_of(&held).expect("its identity"),
         target.as_path(),
         owner,
