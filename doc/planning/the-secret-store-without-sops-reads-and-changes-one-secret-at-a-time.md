@@ -414,6 +414,39 @@ The reason under all three:
 programs of one person look the same to Linux,
 so a tool cannot give one of them a secret and reliably keep it from another.
 
+### Stand-ins: ruling where a secret may go
+
+Proposed by Claude on 2026-12-24,
+not yet accepted.
+Programs hold a stand-in value.
+A go-between on the same computer replaces it with the real one,
+only in requests to the service that secret belongs to.
+fnox (`fnox proxy run`) and symvault (`symvault broker`) have the same idea for a single command.
+
+Tried that day with throwaway keys and pretend services,
+in a `bwrap` box without network:
+
+- `curl`,
+  Node.js,
+  Python and `gh` each completed a request holding only a stand-in.
+- Node.js needed `NODE_USE_ENV_PROXY=1`;
+  without it the service refused the stand-in.
+- `gh` was shown to work with the go-between's certificate in the system's trusted list.
+- A host that owns no secret was passed through without being opened.
+- A stand-in sent to another site was useless from outside.
+- A replaced secret reached a program that was already running.
+- A tool that signs with the secret itself failed,
+  so such tools need the real value.
+- With the go-between stopped,
+  programs using secrets failed.
+
+Not tried:
+streaming,
+programs that accept only their own certificates,
+containers,
+the time it adds,
+and a certificate valid only for the listed services.
+
 ### Who may ask for a secret, in other tools
 
 Read on 2026-12-24.
@@ -483,9 +516,13 @@ where fnox would bring its commands ready made.
 
 ## Open
 
-- What the tool promises:
-  handing secrets out only where a rule says,
-  or keeping them from programs altogether.
+- Which of four designs decides how programs get secrets,
+  shown side by side in
+  [a page of recorded trials](the-secret-store-without-sops-four-ways-secret-could-work.html).
+  Asked to choose between careful handing out and keeping secrets from programs,
+  the owner answered "We can do much better" and asked for alternatives.
+- With stand-ins,
+  whether a real value can ever be shown.
 - Which present secret goes to which store.
 - A review of this page by another vendor's model,
   before the owner is asked to confirm the whole.
