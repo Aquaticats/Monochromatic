@@ -305,7 +305,14 @@ pub fn run_pass(
         return SOMETHING_FAILED;
     }
     let deadline: Deadline = Deadline::after(pass.limit);
-    let status: u8 = leftovers(pass, podman_program, clock.now, &deadline, say);
+    let status: u8 = leftovers(
+        pass,
+        podman_program,
+        clock.now,
+        &pause.proc_root,
+        &deadline,
+        say,
+    );
     let pause_lines: Vec<String> =
         end_dead_pause_processes(pause, &Scope::Every, pass.dry_run, &deadline);
     for line in pause_lines {
@@ -333,6 +340,7 @@ fn leftovers(
     pass: &Pass,
     podman_program: &Path,
     now: i64,
+    proc_root: &Path,
     deadline: &Deadline,
     say: &mut dyn FnMut(&str),
 ) -> u8 {
@@ -360,7 +368,10 @@ fn leftovers(
     };
     let mut log: Vec<String> = Vec::new();
     let outcome: PodmanOutcome = clean_podman(
-        &RealPodman::running(podman_program),
+        // What: `running_with_proc_root` is the real Podman that asks whether a build runs of the process table under this
+        // folder.
+        // Why: it is the table the pause step reads, `/proc` outside a test.
+        &RealPodman::running_with_proc_root(podman_program, proc_root),
         &references,
         GRACE_SECONDS,
         now,

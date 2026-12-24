@@ -1,7 +1,7 @@
 //! The tests of a whole pass over a stand-in `podman`.
 //! No process of this computer is judged:
 //! the step over pause
-//! processes reads an empty folder in place of the process table.
+//! processes and the question whether a build runs read an empty folder in place of the process table.
 
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
@@ -215,6 +215,26 @@ fn a_stopped_container_that_alone_mounts_a_volume() -> World {
          'volume rm cache') : ;;"
     );
     return World::new(&arms);
+}
+
+#[test]
+fn a_volume_a_container_that_stays_also_mounts_is_not_named() {
+    let world: World = a_stopped_container_that_alone_mounts_a_volume();
+    // The same stand-in, in which a second, running container mounts the volume too.
+    let script: String = fs::read_to_string(world.at("podman")).expect("the stand-in");
+    let both: String = script.replacen(
+        "*'--filter volume=cache'*) echo '[",
+        "*'--filter volume=cache'*) echo '[{\"Id\":\"c2\",\"State\":\"running\"},",
+        1,
+    );
+    assert_ne!(script, both, "the arm was found");
+    fs::write(world.at("podman"), both).expect("the stand-in");
+    let (status, said) = world.pass(true);
+    assert_eq!(status, PASS_RAN, "{said}");
+    assert!(
+        said.contains("1 stopped containers and 0 volumes"),
+        "{said}"
+    );
 }
 
 #[test]
