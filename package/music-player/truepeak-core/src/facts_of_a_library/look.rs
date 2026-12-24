@@ -76,17 +76,17 @@ use crate::appended_records::TrackFact;
 /// import type { ObservedFile } from "./types";
 /// ```
 use super::types::ObservedFile;
-/// Import the map type for the facts map parameter.
+/// Import the compact store of the facts.
 /// What:
-///     `HashMap` stores one current fact per path.
+///     `FactStore` finds a fact's place by its path and reads it there.
 /// Why:
-///     Plan building reads it while the index borrows it.
+///     Planning asks it about each observed file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Map<string, TrackFact>
+/// import type { FactStore } from "./store";
 /// ```
-use std::collections::HashMap;
+use super::store::FactStore;
 /// Import the set type for observed paths.
 /// What:
 ///     `HashSet` remembers which paths the look saw.
@@ -145,7 +145,7 @@ struct PlannedFile {
     class: Class,
     /// New fact to store,
     /// absent when the fact is unchanged.
-    fact: Option<TrackFact>,
+    fact: Option<Box<TrackFact>>,
 }
 
 /// What:
@@ -207,43 +207,63 @@ pub(super) fn apply_look(
         .iter()
         .filter(|file| return path_in_folder(&file.path, &look.opened_folder))
         .collect();
-    // What:     Remember every observed path.
+    // What:     Look each observed path up once and keep its place, or nothing when the path is new here.
+    //           `Option<usize>` is a place or nothing.
+    // Why:      Planning reads the place, and the facts not named by any place are the missing ones.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const foundPlaces = observed.map(f => library.facts.find(f.path));
+    // ```
+    let found_places: Vec<Option<usize>> = observed
+        .iter()
+        .map(|file| return library.facts.find(&file.path))
+        .collect();
+    // What:     `vec![false; n]` is a list of `n` falses; the loop ticks each fact a file was seen for.
     // Why:      Files seen here must never be marked gone.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const observedPaths = new Set(observed.map(f => f.path));
+    // const seen = new Array(library.facts.length).fill(false);
     // ```
-    let observed_paths: HashSet<&[u8]> = observed
-        .iter()
-        .map(|file| return file.path.as_slice())
-        .collect();
-    // What:     Build the recognition index over the current facts.
-    // Why:      Fallback matching stays linear at a million files.
+    let mut seen: Vec<bool> = vec![false; library.facts.len()];
+    // What:     Collect the sizes of the files whose path is new.
+    // Why:      Only they are matched against other paths, and only a fact of the same size can match.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const index = buildFactIndex(library.facts);
+    // const newSizes = new Set<bigint>();
     // ```
-    let index: FactIndex<'_> = FactIndex::build(&library.facts);
-    // What:     Plan each observed file without mutating the map yet.
-    // Why:      The index borrows the map immutably while plans are built.
+    let mut new_sizes: HashSet<u64> = HashSet::new();
+    for (file, place) in observed.iter().zip(&found_places) {
+        // `match` takes the place out: tick it, or remember the new file's size.
+        match *place {
+            Some(at) => seen[at] = true,
+            None => {
+                new_sizes.insert(file.size);
+            }
+        }
+    }
+    // What:     Build the recognition index over the facts of those sizes.
+    // Why:      Fallback matching stays linear at a million files, and a look with no new path builds nothing.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const plans = observed.map(file => planFile(library, index, file));
+    // const index = buildFactIndex(library.facts, newSizes);
+    // ```
+    let index: FactIndex = FactIndex::build(&library.facts, &new_sizes);
+    // What:     Plan each observed file without mutating the store yet.
+    // Why:      Every file is judged against the facts as they were before this look.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const plans = observed.map((file, i) => planFile(library, index, file, foundPlaces[i]));
     // ```
     let mut plans: Vec<PlannedFile> = Vec::with_capacity(observed.len());
-    for file in &observed {
-        plans.push(plan_file(&library.facts, &index, file, library.current_identity));
+    for (file, place) in observed.iter().zip(&found_places) {
+        plans.push(plan_file(&library.facts, &index, file, *place, library.current_identity));
     }
-    // What:     Release the index before mutating the facts.
-    // Why:      Storing plans changes the map the index borrowed.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // // index no longer used
-    // ```
+    // Frees the index before the facts change.
     drop(index);
     // What:     Start an empty report.
     // Why:      Plans and missing files fill its lists.
@@ -269,26 +289,27 @@ pub(super) fn apply_look(
             }
             Class::KnownUpdated => {
                 report.known.push(plan.path);
+                // `*fact` takes the record out of its box.
                 if let Some(fact) = plan.fact
-                    && library.store_fact(fact.clone())
+                    && library.store_fact((*fact).clone())
                 {
-                    report.records_to_add.push(fact);
+                    report.records_to_add.push(*fact);
                 }
             }
             Class::New => {
                 report.new_files.push(plan.path);
                 if let Some(fact) = plan.fact
-                    && library.store_fact(fact.clone())
+                    && library.store_fact((*fact).clone())
                 {
-                    report.records_to_add.push(fact);
+                    report.records_to_add.push(*fact);
                 }
             }
             Class::Changed => {
                 report.changed.push(plan.path);
                 if let Some(fact) = plan.fact
-                    && library.store_fact(fact.clone())
+                    && library.store_fact((*fact).clone())
                 {
-                    report.records_to_add.push(fact);
+                    report.records_to_add.push(*fact);
                 }
             }
         }
@@ -306,7 +327,7 @@ pub(super) fn apply_look(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const missing = [...library.facts.keys()].filter(p => pathInFolder(p, look.openedFolder) && !observedPaths.has(p)).sort();
+        // const missing = seen.flatMap((s, at) => s ? [] : [facts.path(at)]).filter(inFolderAndRead).sort();
         // ```
         // What:     `unread.iter().map(Vec::as_slice).collect()` gathers borrowed views of the unread paths into a set.
         //           `&[u8]` is a borrowed run of bytes; its sibling `Vec<u8>` owns them.
@@ -317,16 +338,18 @@ pub(super) fn apply_look(
         // const places = new Set(unread);
         // ```
         let places: HashSet<&[u8]> = unread.iter().map(Vec::as_slice).collect();
-        let mut missing: Vec<Vec<u8>> = library
-            .facts
-            .keys()
-            .filter(|path| {
-                return path_in_folder(path, &look.opened_folder)
-                    && !observed_paths.contains(path.as_slice())
-                    && !lies_at_or_below(path, &places);
-            })
-            .cloned()
-            .collect();
+        let mut missing: Vec<Vec<u8>> = Vec::new();
+        // One buffer takes each unseen path in turn, so a path is copied only when it is missing.
+        let mut unseen: Vec<u8> = Vec::new();
+        for (at, was_seen) in seen.iter().enumerate() {
+            if *was_seen {
+                continue;
+            }
+            library.facts.path_into(at, &mut unseen);
+            if path_in_folder(&unseen, &look.opened_folder) && !lies_at_or_below(&unseen, &places) {
+                missing.push(unseen.clone());
+            }
+        }
         missing.sort();
         // What:     Mark or drop each missing path by its gone day.
         // Why:      Same-day misses keep the level until a later day still misses it.
@@ -336,17 +359,17 @@ pub(super) fn apply_look(
         // for (const path of missing) { ... }
         // ```
         for path in missing {
-            // What:     Read the recorded gone day by value.
-            // Why:      The map is mutated below so no borrow may stay alive.
+            // What:     Find the fact and read its recorded gone day.
+            // Why:      An earlier drop may have moved places, so each path is found again.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const goneDay = library.facts.get(path)?.goneSinceDay;
+            // const at = library.facts.find(path); const goneDay = library.facts.goneSinceDay(at);
             // ```
-            let gone_day: Option<u32> = match library.facts.get(&path) {
-                Some(existing) => existing.gone_since_day,
-                None => continue,
+            let Some(at) = library.facts.find(&path) else {
+                continue;
             };
+            let gone_day: Option<u32> = library.facts.gone_since_day(at);
             // What:     Handle a file already marked gone.
             // Why:      A later missing day drops it,
             //           while the same day keeps it.
@@ -373,17 +396,12 @@ pub(super) fn apply_look(
             // ```ts
             // const marked = { ...library.facts.get(path), goneSinceDay: day };
             // ```
-            let marked: Option<TrackFact> = library.facts.get(&path).map(|existing| {
-                let mut copy: TrackFact = existing.clone();
-                copy.gone_since_day = Some(day);
-                return copy;
-            });
-            if let Some(fact) = marked {
-                if library.store_fact(fact.clone()) {
-                    report.records_to_add.push(fact);
-                }
-                report.gone.push(path);
+            let mut marked: TrackFact = library.facts.fact(at);
+            marked.gone_since_day = Some(day);
+            if library.store_fact(marked.clone()) {
+                report.records_to_add.push(marked);
             }
+            report.gone.push(path);
         }
     }
     // What:     Sort every report list and the records by path.
@@ -422,12 +440,13 @@ pub(super) fn apply_look(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function planFile(facts: Map<string, TrackFact>, index: FactIndex, file: ObservedFile, identity: CacheIdentity): PlannedFile { ... }
+/// function planFile(facts: FactStore, index: FactIndex, file: ObservedFile, place: number | undefined, identity: CacheIdentity): PlannedFile { ... }
 /// ```
 fn plan_file(
-    facts: &HashMap<Vec<u8>, TrackFact>,
-    index: &FactIndex<'_>,
+    facts: &FactStore,
+    index: &FactIndex,
     file: &ObservedFile,
+    place: Option<usize>,
     identity: crate::policy::CacheIdentity,
 ) -> PlannedFile {
     // What:     Check for a fact at the same path first.
@@ -435,11 +454,10 @@ fn plan_file(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const existing = facts.get(file.path);
-    // if (existing !== undefined) { ... }
+    // if (place !== undefined) { ... }
     // ```
-    if let Some(existing) = facts.get(&file.path) {
-        if matches_same_path(existing, file) {
+    if let Some(at) = place {
+        if matches_same_path(facts.size(at), facts.time_nanos(at), &file.path, file) {
             // What:     Exact metadata with no gone marker is unchanged.
             // Why:      An unchanged library adds no record.
             //
@@ -447,9 +465,9 @@ fn plan_file(
             // ```ts
             // if (existing.size === file.size && existing.timeNanos === file.timeNanos && existing.goneSinceDay === undefined) return knownUnchanged;
             // ```
-            if existing.size == file.size
-                && existing.time_nanos == file.time_nanos
-                && existing.gone_since_day.is_none()
+            if facts.size(at) == file.size
+                && facts.time_nanos(at) == file.time_nanos
+                && facts.gone_since_day(at).is_none()
             {
                 return PlannedFile {
                     path: file.path.clone(),
@@ -465,14 +483,14 @@ fn plan_file(
             // const next = { ...existing, size: file.size, timeNanos: file.timeNanos, goneSinceDay: undefined };
             // return { path: file.path, class: "knownUpdated", fact: next };
             // ```
-            let mut next: TrackFact = existing.clone();
+            let mut next: TrackFact = facts.fact(at);
             next.size = file.size;
             next.time_nanos = file.time_nanos;
             next.gone_since_day = None;
             return PlannedFile {
                 path: file.path.clone(),
                 class: Class::KnownUpdated,
-                fact: Some(next),
+                fact: Some(Box::new(next)),
             };
         }
         // What:     Same path but different content or metadata is changed.
@@ -485,7 +503,7 @@ fn plan_file(
         return PlannedFile {
             path: file.path.clone(),
             class: Class::Changed,
-            fact: Some(bare_fact(file)),
+            fact: Some(Box::new(bare_fact(file))),
         };
     }
     // What:     Ask the index for facts at other paths that fit this file.
@@ -497,7 +515,13 @@ fn plan_file(
     // ```ts
     // const candidates = index.candidatesFor(file);
     // ```
-    let candidates: Vec<&TrackFact> = index.candidates_for(file);
+    // What:     Make the records of the places the index names; `iter().collect()` then lends each of them.
+    let records: Vec<TrackFact> = index
+        .candidates_for(facts, file)
+        .into_iter()
+        .map(|at| return facts.fact(at))
+        .collect();
+    let candidates: Vec<&TrackFact> = records.iter().collect();
     // What:     Choose a candidate or detect conflicting levels.
     // Why:      Two candidates with different levels take none.
     //
@@ -518,7 +542,8 @@ fn plan_file(
             return PlannedFile {
                 path: file.path.clone(),
                 class: Class::New,
-                fact: Some(bare_fact(file)),
+                // `Box::new` puts the record behind a pointer, so a plan without one stays small.
+                fact: Some(Box::new(bare_fact(file))),
             };
         }
         CandidateChoice::ConflictingLevels => {
@@ -532,7 +557,7 @@ fn plan_file(
             return PlannedFile {
                 path: file.path.clone(),
                 class: Class::KnownUpdated,
-                fact: Some(bare_fact(file)),
+                fact: Some(Box::new(bare_fact(file))),
             };
         }
         CandidateChoice::Taken(candidate) => {
@@ -557,7 +582,7 @@ fn plan_file(
             return PlannedFile {
                 path: file.path.clone(),
                 class: Class::KnownUpdated,
-                fact: Some(next),
+                fact: Some(Box::new(next)),
             };
         }
     }

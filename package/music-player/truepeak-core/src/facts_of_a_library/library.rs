@@ -39,17 +39,17 @@ use crate::policy::CacheIdentity;
 /// import type { TrackFact } from "../appended_records/types";
 /// ```
 use crate::appended_records::TrackFact;
-/// Import the map keyed by path bytes.
+/// Import the compact store of one fact per path.
 /// What:
-///     `HashMap` maps each path's raw bytes to its one current fact.
+///     `FactStore` keeps each path and its numbers in little memory and finds them by path.
 /// Why:
-///     A path lookup must be constant time at a million files.
+///     A library of a million tracks is held on a phone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // JavaScript's Map<Uint8Array, TrackFact> is not hashable by value, so a trie or keyed map is needed.
+/// import { FactStore } from "./store";
 /// ```
-use std::collections::HashMap;
+use super::store::FactStore;
 /// Import the public report and shape types.
 /// What:
 ///     `FolderLook`,
@@ -98,7 +98,7 @@ pub struct LibraryFacts {
     /// The identity of this build's measurements.
     pub(super) current_identity: CacheIdentity,
     /// One current fact per path below the library root.
-    pub(super) facts: HashMap<Vec<u8>, TrackFact>,
+    pub(super) facts: FactStore,
     /// Every fact record read or added so far.
     pub(super) total_records: u64,
     /// Every record replaced by a later one or dropped.
@@ -136,14 +136,14 @@ impl LibraryFacts {
     /// function newLibraryFacts(currentIdentity: CacheIdentity): LibraryFacts { ... }
     /// ```
     pub fn new(current_identity: CacheIdentity) -> LibraryFacts {
-        // What:     An empty path-to-fact map.
+        // What:     An empty store.
         // Why:      No records have been loaded yet.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const facts = new Map<string, TrackFact>();
+        // const facts = new FactStore(currentIdentity);
         // ```
-        let facts: HashMap<Vec<u8>, TrackFact> = HashMap::new();
+        let facts: FactStore = FactStore::new(current_identity);
         // What:     Return the empty holder carrying the identity and zero counts.
         // Why:      Every later call mutates this one object.
         //
@@ -237,28 +237,18 @@ impl LibraryFacts {
             normalized.decision_kind = None;
             normalized.measured_by = None;
         }
-        // What:     Count this record and remember whether a path was already held.
-        // Why:      A later record for a path makes the earlier one obsolete for the rewrite rule.
+        // What:     `put` stores the record and says whether the path was held; `&` lends the record.
+        // Why:      The store keeps exactly the latest fact per path, and a replaced one is counted.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const existed = facts.has(normalized.path);
-        // totalRecords += 1n;
-        // if (existed) obsoleteRecords += 1n;
+        // const existed = facts.put(normalized);
         // ```
-        let existed: bool = self.facts.contains_key(&normalized.path);
+        let existed: bool = self.facts.put(&normalized);
         self.total_records += 1;
         if existed {
             self.obsolete_records += 1;
         }
-        // What:     Store the normalized fact under its path.
-        // Why:      The map keeps exactly the latest fact per path.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // facts.set(normalized.path, normalized);
-        // ```
-        self.facts.insert(normalized.path.clone(), normalized);
     }
 
     /// What:
@@ -274,14 +264,15 @@ impl LibraryFacts {
     /// function launchEntry(path: Uint8Array): LaunchEntry | undefined
     /// ```
     pub fn launch_entry(&self, path: &[u8]) -> Option<LaunchEntry> {
-        // What:     `self.facts.get(path)?` returns early with nothing for an unknown path.
+        // What:     `self.facts.find(path)?` returns early with nothing for an unknown path.
         // Why:      A dropped file has no row.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const fact = facts.get(path); if (!fact) return undefined; return entryOf(fact);
+        // const at = facts.find(path); if (at === undefined) return undefined; return entryOf(facts.fact(at));
         // ```
-        return entry_of(self.facts.get(path)?);
+        let place: usize = self.facts.find(path)?;
+        return entry_of(self.facts.fact(place));
     }
 
     /// What:
@@ -311,7 +302,7 @@ impl LibraryFacts {
         // ```ts
         // for (const fact of facts.values()) { const row = entryOf(fact); if (row) out.push(row); }
         // ```
-        for fact in self.facts.values() {
+        for place in 0..self.facts.len() {
             // What:     `if let Some(entry) = ...` runs the block only when a row came back.
             // Why:      A gone file has none.
             //
@@ -319,7 +310,7 @@ impl LibraryFacts {
             // ```ts
             // if (row !== undefined) out.push(row);
             // ```
-            if let Some(entry) = entry_of(fact) {
+            if let Some(entry) = entry_of(self.facts.fact(place)) {
                 out.push(entry);
             }
         }
@@ -426,13 +417,16 @@ impl LibraryFacts {
         // Why:      a removed folder marks every fact that lies in it, as the refresh does.
         let mut gone_paths: Vec<Vec<u8>> = Vec::new();
         for path in removed {
-            if self.facts.contains_key(path) {
+            if self.facts.find(path).is_some() {
                 gone_paths.push(path.clone());
                 continue;
             }
             let mut prefix: Vec<u8> = path.clone();
             prefix.push(b'/');
-            for known in self.facts.keys() {
+            // One buffer takes each stored path in turn.
+            let mut known: Vec<u8> = Vec::new();
+            for place in 0..self.facts.len() {
+                self.facts.path_into(place, &mut known);
                 if known.starts_with(&prefix) {
                     gone_paths.push(known.clone());
                 }
@@ -441,10 +435,10 @@ impl LibraryFacts {
         gone_paths.sort();
         gone_paths.dedup();
         for path in gone_paths {
-            let existing: Option<TrackFact> = self.facts.get(&path).cloned();
-            let Some(mut fact) = existing else {
+            let Some(place) = self.facts.find(&path) else {
                 continue;
             };
+            let mut fact: TrackFact = self.facts.fact(place);
             if fact.gone_since_day != Some(day) {
                 fact.gone_since_day = Some(day);
                 if self.store_fact(fact.clone()) {
@@ -504,8 +498,8 @@ impl LibraryFacts {
         // ```ts
         // const base = facts.get(file.path) ?? bareFact(file);
         // ```
-        let base: TrackFact = match self.facts.get(&file.path) {
-            Some(existing) => existing.clone(),
+        let base: TrackFact = match self.facts.find(&file.path) {
+            Some(place) => self.facts.fact(place),
             None => bare_fact(file),
         };
         // What:     Build the new fact with our own path,
@@ -580,14 +574,45 @@ impl LibraryFacts {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (fact === undefined) return undefined;
+        // if (place === undefined) return undefined;
         // ```
-        let fact: &TrackFact = self.facts.get(path)?;
+        let place: usize = self.facts.find(path)?;
         return Some(ObservedFile {
-            path: fact.path.clone(),
-            size: fact.size,
-            time_nanos: fact.time_nanos,
+            path: self.facts.path(place),
+            size: self.facts.size(place),
+            time_nanos: self.facts.time_nanos(place),
         });
+    }
+
+    /// What:
+    ///     `pub(crate) fn written_anew(&mut self)` makes the facts count as if just read from a file
+    ///     that holds one record for each of them.
+    /// Why:
+    ///     After the own file is written anew no record in it is replaced,
+    ///     and removed facts' name bytes can be given back.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function writtenAnew(): void { ... }
+    /// ```
+    pub(crate) fn written_anew(&mut self) {
+        // Only a store that lost facts has bytes to give back.
+        if self.facts.has_removed() {
+            let mut kept: FactStore = FactStore::new(self.current_identity);
+            for place in 0..self.facts.len() {
+                kept.put(&self.facts.fact(place));
+            }
+            self.facts = kept;
+        }
+        // What:     `as u64` widens the count to the counters' type.
+        // Why:      Every record of the new file is current.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // totalRecords = BigInt(facts.length); obsoleteRecords = 0n;
+        // ```
+        self.total_records = self.facts.len() as u64;
+        self.obsolete_records = 0;
     }
 
     /// What:
@@ -623,10 +648,11 @@ impl LibraryFacts {
         // ```ts
         // const out = [...facts.values()];
         // ```
-        let mut out: Vec<TrackFact> = self
-            .facts
-            .values()
-            .cloned()
+        // What:     `(0..n).map(f).collect()` builds a list of `f(0)` to `f(n - 1)`.
+        //           `|place| ...` is an arrow function.
+        // Why:      Each stored fact is made into its record.
+        let mut out: Vec<TrackFact> = (0..self.facts.len())
+            .map(|place| return self.facts.fact(place))
             .collect();
         // What:     Sort by path.
         // Why:      The rewritten file has a deterministic order.
@@ -669,33 +695,25 @@ impl LibraryFacts {
         // ```ts
         // if (facts.get(fact.path)?.equals(fact)) return false;
         // ```
-        if let Some(existing) = self.facts.get(&fact.path)
-            && existing == &fact
+        if let Some(place) = self.facts.find(&fact.path)
+            && self.facts.holds(place, &fact)
         {
             return false;
         }
-        // What:     Count the new record and whether it replaced an earlier one.
+        // What:     Store the record, and count it and whether it replaced an earlier one.
         // Why:      The rewrite rule counts records a later one replaced.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const existed = facts.has(fact.path);
+        // const existed = facts.put(fact);
         // totalRecords += 1n;
         // if (existed) obsoleteRecords += 1n;
         // ```
-        let existed: bool = self.facts.contains_key(&fact.path);
+        let existed: bool = self.facts.put(&fact);
         self.total_records += 1;
         if existed {
             self.obsolete_records += 1;
         }
-        // What:     Insert the fact under its path.
-        // Why:      The map keeps the latest fact per path.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // facts.set(fact.path, fact);
-        // ```
-        self.facts.insert(fact.path.clone(), fact);
         // What:     Report that a record must be appended.
         // Why:      The caller includes it in its report.
         //
@@ -727,7 +745,7 @@ impl LibraryFacts {
         // ```ts
         // if (!facts.delete(path)) return false;
         // ```
-        if self.facts.remove(path).is_none() {
+        if !self.facts.remove(path) {
             return false;
         }
         // What:     Count the removed record as obsolete.
@@ -750,8 +768,9 @@ impl LibraryFacts {
 }
 
 /// What:
-///     `fn entry_of(fact: &TrackFact) -> Option<LaunchEntry>` turns one stored fact into a launch row.
-///     `&TrackFact` borrows the fact,
+///     `fn entry_of(fact: TrackFact) -> Option<LaunchEntry>` turns one fact's record into a launch row.
+///     It takes the record itself (not `&TrackFact`,
+///     a loan) to move its path into the row,
 ///     and `Option` is nothing for a file that is gone.
 /// Why:
 ///     The whole list and one row are made by the same rule.
@@ -760,7 +779,7 @@ impl LibraryFacts {
 /// ```ts
 /// function entryOf(fact: TrackFact): LaunchEntry | undefined
 /// ```
-fn entry_of(fact: &TrackFact) -> Option<LaunchEntry> {
+fn entry_of(fact: TrackFact) -> Option<LaunchEntry> {
     // What:     `is_some()` asks whether the optional day is set, and `None` is "no row".
     // Why:      Gone files are not in the library now.
     //
@@ -786,15 +805,15 @@ fn entry_of(fact: &TrackFact) -> Option<LaunchEntry> {
         }),
         _ => None,
     };
-    // What:     `Some(...)` wraps the row; `.clone()` copies the path bytes so the row owns them.
-    // Why:      The row outlives the borrowed fact.
+    // What:     `Some(...)` wraps the row, and the record's path moves into it.
+    // Why:      The row owns its path without a second copy.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return { path: fact.path.slice(), durationSecs: fact.durationSecs, level };
+    // return { path: fact.path, durationSecs: fact.durationSecs, level };
     // ```
     return Some(LaunchEntry {
-        path: fact.path.clone(),
+        path: fact.path,
         duration_secs: fact.duration_secs,
         level,
     });
