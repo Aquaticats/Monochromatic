@@ -1,0 +1,152 @@
+package dev.monochromatic.musicplayer
+
+/**
+ * Engine double that opens as the real engine does: a load behind the loaded track leaves that track playing and
+ * reported until [open] lets it take over, or [fail] ends it. A load with nothing to keep takes over at once.
+ */
+class HeldOpenEngine : AudioEngine {
+    /** Track the engine sounds and answers for. */
+    var loadedUri: String? = null
+        private set
+
+    /** Track still opening behind [loadedUri], or null. */
+    var openingUri: String? = null
+        private set
+
+    /** Whether the track still opening is wanted playing. */
+    var openingPlays: Boolean = false
+        private set
+
+    /** Second the track still opening is to start at. */
+    var openingSeek: Double = 0.0
+        private set
+
+    /** Second of the loaded track, moved by the case itself and by seeks. */
+    var position: Double = 0.0
+
+    /** Length of the loaded track. */
+    var length: Double = 0.0
+
+    /** Every address asked for, in order. */
+    val requests: MutableList<String> = mutableListOf()
+
+    var playing: Boolean = false
+        private set
+
+    private var onPlayingChanged: ((Boolean) -> Unit)? = null
+
+    private var onLoadFailed: ((String, LoadFailure) -> Unit)? = null
+
+    private var onOpened: ((String) -> Unit)? = null
+
+    private var onTrackEnded: (() -> Unit)? = null
+
+    private fun setPlaying(value: Boolean) {
+        if (playing == value) {
+            return
+        }
+        playing = value
+        onPlayingChanged?.invoke(value)
+    }
+
+    private fun takeOver(uri: String, play: Boolean, second: Double) {
+        loadedUri = uri
+        position = second
+        length = 0.0
+        setPlaying(play)
+    }
+
+    /** Lets the track still opening take over. */
+    fun open() {
+        val uri: String = openingUri ?: error("Nothing is opening")
+        openingUri = null
+        takeOver(uri, openingPlays, openingSeek)
+        onOpened?.invoke(uri)
+    }
+
+    /** Ends the track still opening with [reason]. */
+    fun fail(reason: LoadFailure = LoadFailure.TIMED_OUT) {
+        val uri: String = openingUri ?: error("Nothing is opening")
+        openingUri = null
+        onLoadFailed?.invoke(uri, reason)
+    }
+
+    fun reachTheEnd() {
+        position = length
+        setPlaying(false)
+        onTrackEnded?.invoke()
+    }
+
+    override fun load(uri: String, play: Boolean, savedSessionGain: Float?) {
+        requests += uri
+        openingUri = null
+        takeOver(uri, play, 0.0)
+    }
+
+    override fun keepsCurrentWhileOpening(): Boolean = loadedUri != null
+
+    override fun loadBehindCurrent(uri: String, play: Boolean, savedSessionGain: Float?) {
+        requests += uri
+        openingUri = uri
+        openingPlays = play
+        openingSeek = 0.0
+    }
+
+    override fun cancelOpening() {
+        openingUri = null
+    }
+
+    override fun seekOpening(positionSec: Double) {
+        openingSeek = positionSec
+    }
+
+    override fun setOnOpened(callback: (uri: String) -> Unit) {
+        onOpened = callback
+    }
+
+    override fun play() {
+        openingPlays = true
+        setPlaying(true)
+    }
+
+    override fun pause() {
+        openingPlays = false
+        setPlaying(false)
+    }
+
+    override fun seekTo(positionSec: Double) {
+        position = positionSec
+    }
+
+    override fun unload() {
+        openingUri = null
+        loadedUri = null
+        position = 0.0
+        length = 0.0
+        setPlaying(false)
+    }
+
+    override fun setVolume(volume: Float) {
+    }
+
+    override fun positionSec(): Double = position
+
+    override fun durationSec(): Double = length
+
+    override fun playWhenReady(): Boolean = playing
+
+    override fun setOnPlayingChanged(callback: (Boolean) -> Unit) {
+        onPlayingChanged = callback
+    }
+
+    override fun setOnTrackEnded(callback: () -> Unit) {
+        onTrackEnded = callback
+    }
+
+    override fun setOnLoadFailed(callback: (uri: String, reason: LoadFailure) -> Unit) {
+        onLoadFailed = callback
+    }
+
+    override fun release() {
+    }
+}

@@ -87,6 +87,9 @@ const MAX_DEBOUNCE_MS: u64 = 5_000;
 ///       The caller only sends a request,
 /// so it never waits for a registration.
 enum WatchRequest {
+    /// Take the watch away,
+    /// for a drive that is leaving.
+    Unwatch,
     /// Watch this root recursively,
     /// after unwatching the previous one.
     Watch(
@@ -220,6 +223,16 @@ impl SourceWatcher {
     ) {
         tracing::info!(root = %root.display(), "watch requested; the registration thread registers it");
         let _sent = self.requests.send(WatchRequest::Watch(root.to_path_buf()));
+    }
+
+    /// Stop watching until the next `watch`.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// unwatch(): void
+    /// ```
+    pub(crate) fn unwatch(&mut self) {
+        let _sent = self.requests.send(WatchRequest::Unwatch);
     }
 
     /// What:
@@ -594,6 +607,12 @@ fn watch_loop(
     let mut watched: Option<PathBuf> = None;
     for request in inbox {
         let root: PathBuf = match request {
+            WatchRequest::Unwatch => {
+                if let Some(previous) = watched.take() {
+                    let _unwatched = watcher.unwatch(&previous);
+                }
+                continue;
+            }
             WatchRequest::Watch(root) => root,
             WatchRequest::Stop => return,
         };

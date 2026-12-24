@@ -587,7 +587,12 @@ fn measure_and_store_gain(
     // ```ts
     // let decision; try { decision = resolveCurrent(path); } catch { return null; }
     // ```
+    let refused_before: u64 = crate::files_on_the_drive::refusals();
     let decision = resolve_current(path).ok()?;
+    // A reading that an eject ended may have measured only a part of the track.
+    if crate::files_on_the_drive::refusals() != refused_before {
+        return None;
+    }
     // What:     `if let Some(key) = fingerprint { ... }`. Cache only when a fingerprint was
     //           available; this consumes the optional `u64`.
     // Why:      Unstatable files can still produce a gain for this play, but cannot be

@@ -912,6 +912,26 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
     return engine_ref.failed_load() as jlong;
 }
 
+/// Number of the last load the engine worker finished with,
+/// or 0 before the first.
+/// Kotlin asks on the main thread after a load behind a playing track:
+/// this is one atomic read and waits for nothing.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEngineHandledLoad<
+    'local,
+>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+) -> jlong {
+    if handle == 0 {
+        return 0;
+    }
+    // The handle is the engine this app created and has not released.
+    let engine_ref = unsafe { &mut *(handle as *mut engine::Engine) };
+    return engine_ref.handled_load() as jlong;
+}
+
 /// What:
 ///     `Java_..._nativeEngineOutputFailures` answers how many times the output stayed away long enough to be told.
 ///     `extern "system"` uses the calling convention Java expects,
@@ -1125,4 +1145,29 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
     unsafe {
         drop(Box::from_raw(handle as *mut engine::Engine));
     }
+}
+
+/// Whether the engine could start the file behind `fd`,
+/// which stays open,
+/// at its position,
+/// and the caller's.
+/// Kotlin asks on the thread that opened the file,
+/// never on the main thread or the engine's worker,
+/// before the playing track gives way to it.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeCanStart<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    fd: jint,
+) -> jboolean {
+    if fd < 0 {
+        return false;
+    }
+    // The caller keeps the descriptor open for the length of this call.
+    let borrowed = unsafe { std::os::fd::BorrowedFd::borrow_raw(fd as RawFd) };
+    // A descriptor that cannot be duplicated is left to the load, which duplicates it and reports why it could not.
+    let Ok(owned) = borrowed.try_clone_to_owned() else {
+        return true;
+    };
+    return crate::opening_probe::can_start(std::fs::File::from(owned));
 }

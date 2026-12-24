@@ -16,6 +16,13 @@ use std::time::{
 
 /// Closing the handle and waiting for its worker.
 impl MusicFolderLibrary {
+    /// Say through `reached` when everything sent so far is written.
+    pub(crate) fn say_when_written(&self, reached: std::sync::mpsc::Sender<()>) -> std::io::Result<()> {
+        return self.send(super::worker::Request::Barrier {
+            reached,
+        });
+    }
+
     /// Close the handle and wait at most `wait` for the worker to write what was asked of it.
     /// A quit gives it longer than a change of folder does.
     pub(crate) fn close_within(

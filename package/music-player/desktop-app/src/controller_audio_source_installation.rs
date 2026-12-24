@@ -100,6 +100,8 @@ impl Controller {
     /// rewatchSourceRoot(): void { if (this.sourceRoot && this.watcher) this.watcher.watch(this.sourceRoot); }
     /// ```
     pub(crate) fn rewatch_source_root(&mut self) {
+        // Another folder than the one whose drive leaves is read as usual.
+        self.forget_a_left_drive_if_elsewhere();
         // A folder is being opened: whatever was asked about the one before is dropped.
         self.forget_folder_questions();
         // What:     `if let Some(root) = self.source_root.clone() { ... }`. Clone the root so

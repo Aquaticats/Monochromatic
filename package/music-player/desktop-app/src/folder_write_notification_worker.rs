@@ -358,6 +358,8 @@ impl Worker {
             after_press: AfterPress::Goes,
         };
         // `?` returns a failure; `Some` hands the callback over.
+        // Windows shows nothing for a player it does not know.
+        crate::windows_notification_registration::register_before_a_notification();
         let shown = self.line.post(&notice, Some(press))?;
         tracing::info!(id = shown.id(), "folder write notification posted");
         return Ok(());

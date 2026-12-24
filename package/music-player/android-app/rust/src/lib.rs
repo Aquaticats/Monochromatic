@@ -164,6 +164,9 @@ mod engine_worker_gain_order;
 /// ```
 #[cfg(any(target_os = "android", test))]
 mod engine_worker_late_gain;
+/// Whether an opened file is one the engine can start (`opening_probe.rs`).
+#[cfg(any(target_os = "android", test))]
+mod opening_probe;
 /// What:
 ///      `mod error;` declares the `error` child module (`error.rs`),
 ///  home of the shared `PlayerError` type that all fallible calls funnel into.

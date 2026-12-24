@@ -112,7 +112,7 @@ fn a_folder_gone_is_one_lasting_notification_and_a_press_is_answered_in_the_wind
     let reports = super::record();
     crate::ui_screen::apply_update(
         &app,
-        &Update::FolderGone { name: "Music".to_string() },
+        &Update::FolderGone { name: "Music".to_string(), ejected: false },
     );
     assert!(app.get_folder_missing(), "the line under the title says it");
     assert_eq!(names(&reports), vec!["began FolderNotThere: Folder not there"]);

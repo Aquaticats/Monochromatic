@@ -46,9 +46,13 @@ pub(crate) fn apply(
     match update {
         Update::FolderGone {
             name,
+            ejected,
         } => {
             crate::ui_screen::project(app);
-            crate::ui_system_notices::folder_gone(app, name);
+            // A person who pressed eject needs no message about it.
+            if !ejected {
+                crate::ui_system_notices::folder_gone(app, name);
+            }
         }
         Update::FolderBack => {
             {

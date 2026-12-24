@@ -450,6 +450,11 @@ pub(crate) struct Control {
     /// loadsRequested: SharedU64;
     /// ```
     pub(crate) loads_requested: AtomicU64,
+    /// How many loads the worker has finished with,
+    /// started or failed.
+    /// From then the published position and length are that load's,
+    /// not those of the track before it.
+    pub(crate) handled_load: AtomicU64,
     /// Whether the latest attempt to open the output again was refused,
     /// so nothing can sound whatever the play wish says.
     pub(crate) output_refused: AtomicBool,
@@ -614,6 +619,7 @@ impl Control {
             // loadsRequested: makeSharedU64(0),
             // ```
             loads_requested: AtomicU64::new(0),
+            handled_load: AtomicU64::new(0),
             output_refused: AtomicBool::new(false),
             output_failures: AtomicU64::new(0),
             output_failure_asked: AtomicBool::new(false),
@@ -1484,6 +1490,13 @@ impl Engine {
         // return Atomics.load(this.control.ended, 0);
         // ```
         return self.control.ended.load(Ordering::Acquire);
+    }
+
+    /// What:
+    ///      `pub fn handled_load(&self) -> u64`,
+    ///      the number of the last load the worker finished with.
+    pub fn handled_load(&self) -> u64 {
+        return self.control.handled_load.load(Ordering::Acquire);
     }
 
     /// What:

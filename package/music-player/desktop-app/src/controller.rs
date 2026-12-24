@@ -560,6 +560,8 @@ pub(crate) struct Controller {
     pub(crate) folder_wait: Option<crate::controller_waiting_for_the_folder::FolderWait>,
     /// The watch that tells when the open folder goes away.
     pub(crate) folder_presence: Option<crate::folder_presence::FolderPresence>,
+    /// The watch on the drive of the opened folder and what was let go for an eject.
+    pub(crate) drive: crate::controller_drive_leaving::DriveState,
     /// Failures to open files that wait for a look at the folder before anything is said.
     pub(crate) waiting_failures: crate::controller_folder_gone::WaitingFailures,
     /// The last listening state the music folder did not take,
@@ -686,6 +688,7 @@ impl Controller {
             folder_questions: crate::controller_folder_questions::FolderQuestions::default(),
             folder_wait: None,
             folder_presence: None,
+            drive: Default::default(),
             waiting_failures: Default::default(),
             listening_owed: None,
             listening_pending: None,

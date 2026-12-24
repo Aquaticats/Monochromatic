@@ -75,6 +75,11 @@ pub(crate) enum Request {
 /// `present` holds Vec<ObservedFile> for worker.
         present: Vec<ObservedFile>,
     },
+    /// Say that every request sent before this one is done.
+    Barrier {
+        /// Where to say it.
+        reached: std::sync::mpsc::Sender<()>,
+    },
     /// Write every held fact change.
     FlushFacts,
     /// Write one last track and position.
@@ -117,6 +122,9 @@ impl Request {
             Request::TakeOver {
                 ..
             } => "take_over",
+            Request::Barrier {
+                ..
+            } => "barrier",
             Request::FlushFacts => "flush_facts",
             Request::WriteListening {
                 ..

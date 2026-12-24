@@ -273,6 +273,8 @@ impl Worker {
         &mut self,
         view: &IndicatorView,
     ) -> Result<(), NotificationError> {
+        // Windows shows nothing for a player it does not know.
+        crate::windows_notification_registration::register_before_a_notification();
         return self.shown.open(view);
     }
 
