@@ -67,10 +67,13 @@ class SideBySidePathsAndAddresses(
         require(paths.size == uris.size) { "${paths.size} paths for ${uris.size} addresses" }
     }
 
+    /** See [PathsAndAddresses.size]. */
     override val size: Int get() = paths.size
 
+    /** See [PathsAndAddresses.pathAt]. */
     override fun pathAt(position: Int): String = paths[position]
 
+    /** See [PathsAndAddresses.uriAt]. */
     override fun uriAt(position: Int): String = uris[position]
 }
 
@@ -87,10 +90,13 @@ class CutPathsAndAddresses(
     /** Number of leading folders cut from each path. */
     private val strip: Int,
 ) : PathsAndAddresses {
+    /** See [PathsAndAddresses.size]. */
     override val size: Int get() = tracks.size
 
+    /** See [PathsAndAddresses.pathAt]. */
     override fun pathAt(position: Int): String = relativeOf(tracks[position].displayPath, strip)
 
+    /** See [PathsAndAddresses.uriAt]. */
     override fun uriAt(position: Int): String = tracks[position].uri
 }
 
@@ -115,18 +121,21 @@ class AppendedPathsAndAddresses(
     // ```ts
     // get size() { return this.ends.at(-1) ?? 0; }
     // ```
+    /** See [PathsAndAddresses.size]. */
     override val size: Int get() = ends.lastOrNull() ?: 0
 
     /** These batches and then [more]. The cost is the number of batches, not of tracks. */
     fun followedBy(more: PathsAndAddresses): AppendedPathsAndAddresses =
         if (more.size == 0) this else AppendedPathsAndAddresses(batches + more, ends + (size + more.size))
 
+    /** See [PathsAndAddresses.pathAt]. */
     override fun pathAt(position: Int): String {
         /** Which batch holds the position. */
         val batch: Int = batchOf(position)
         return batches[batch].pathAt(position - startOf(batch))
     }
 
+    /** See [PathsAndAddresses.uriAt]. */
     override fun uriAt(position: Int): String {
         /** Which batch holds the position. */
         val batch: Int = batchOf(position)
@@ -164,10 +173,13 @@ class ReorderedPathsAndAddresses(
     /** For each position here, the position in [list]. */
     private val places: IntArray,
 ) : PathsAndAddresses {
+    /** See [PathsAndAddresses.size]. */
     override val size: Int get() = places.size
 
+    /** See [PathsAndAddresses.pathAt]. */
     override fun pathAt(position: Int): String = list.pathAt(places[position])
 
+    /** See [PathsAndAddresses.uriAt]. */
     override fun uriAt(position: Int): String = list.uriAt(places[position])
 }
 
