@@ -730,6 +730,19 @@ the player works well up to about one million tracks.
 A larger library still opens and plays,
 only slower and with more memory.
 
+### What the desktop app says when the folder is not there at a start
+
+"The folder “Music” is not there right now.
+It opens by itself when its drive is back."
+
+With the name of the folder that was open.
+The owner approved these words and what they promise on 2026-12-23,
+before seeing them in the app:
+"I'm pre-approving this."
+The choice of the folder,
+the last track and the position stay as they were,
+and the system's music folder does not open in its place.
+
 ### What is measured on a cloud mount or a phone
 
 Everything,
