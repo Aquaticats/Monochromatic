@@ -15,6 +15,32 @@
 //! // prepareGuardedCommand / runCommitIfReal / recoverBeforeReadOnly / pushIsDryRun / everyPolicy
 //! ```
 
+/// Import the question which directory a worktree's Git directory is a part of.
+/// What:
+///  A function of this package.
+/// Why:
+///  The configuration of a ref store stands in the common directory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { commonDirectory } from './worktree-identity';
+/// ```
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::common_directory;
+/// Import the look for a setting that moves the ref store to a path,
+/// and its refusal.
+/// What:
+///  Two functions of this package.
+/// Why:
+///  A commit is refused under such a setting.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { movedRefStore, movedRefStoreRefusal } from './the-ref-store-a-setting-moves-to-a-path';
+/// ```
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_ref_store_a_setting_moves_to_a_path::{
+    moved_ref_store,
+    moved_ref_store_refusal,
+};
 /// Import `git add`'s request for what it would stage.
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::CandidateRequest;
 /// Import the words of a real commit,
@@ -242,6 +268,18 @@ pub(super) fn run_commit_if_real<F: RepositoryFacts>(
         return None;
     }
     let context = checks.facts.transaction_context();
+    // A ref store at a path of its own would be written from the hidden copy the commit is prepared in (issue 7270), so
+    //  the commit is refused here, before the transaction reads an index or writes anything. `if let` runs the block
+    //  only when a repository and a moved store were both found.
+    if let Ok(location) = checks.facts.location()
+        && let Some(common_dir) = common_directory(&location.identity)
+        && let Some(moved) = moved_ref_store(common_dir, environment)
+    {
+        return Some(WrappedOutcome::Exit {
+            code: ENGINE_FAILURE_EXIT_CODE,
+            stderr: moved_ref_store_refusal(&moved, "commit", context.real_git.as_path()),
+        });
+    }
     let ending = run_commit_command(
         &CommitCommand {
             context: &context,

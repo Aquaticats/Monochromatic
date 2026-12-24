@@ -28,19 +28,6 @@ mod command_dispatch;
 #[path = "controller_restore.rs"]
 pub(crate) mod controller_restore;
 
-/// What:
-///      `use std::path::{Path, PathBuf};`.
-///  `Path` is the borrowed filesystem-path view;
-///  `PathBuf` is the owned path buffer.
-/// Why:
-///       `prepare_peak_for_path` borrows the current track path,
-///  and the controller now also OWNS the current Source Root path in a field.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Path = string;
-/// ```
-use std::collections::HashMap;
 /// Imports the path types that the controller's opened folder and tracks use.
 use std::path::{
     Path,
@@ -145,22 +132,19 @@ use crate::sweep_report::{
     noop_sink,
 };
 /// Imports the shared ownership and lock types that share the cache and the gate with the sweep threads.
-use std::sync::{
-    Arc,
-    Mutex,
-};
+use std::sync::Arc;
 
 /// What:
-///      `use crate::output::Output;`.
-///  The PipeWire output (FFI boundary).
+///      `use crate::sound_output::SoundOutput;`.
+///  What the controller asks of an output.
 /// Why:
 ///       The `output` field and `new`'s parameter name it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Output } from "./output";
+/// import type { SoundOutput } from "./sound_output";
 /// ```
-use crate::output::Output;
+use crate::sound_output::SoundOutput;
 
 /// What:
 ///      `use crate::peakcache::CacheHandle;`.
@@ -271,7 +255,10 @@ pub(crate) struct Controller {
     /// ```ts
     /// output: Output | null;
     /// ```
-    pub(crate) output: Option<Output>,
+    pub(crate) output: Option<Box<dyn SoundOutput>>,
+
+    /// What it takes to open an output again (`controller_lost_output.rs`).
+    pub(crate) keeper: crate::controller_lost_output::OutputKeeper,
     /// What:
     ///      `queue: Queue`.
     ///  The play-queue model.
@@ -496,7 +483,7 @@ pub(crate) struct Controller {
     pub(crate) heard_until_sound: Option<crate::what_is_heard_goes_first::Heard>,
     /// The last failed version of each file.
     /// A replacement or a successful decode allows a new report.
-    pub(crate) reported_unplayable: Mutex<HashMap<PathBuf, Option<u64>>>,
+    pub(crate) reported_unplayable: crate::folder_question::ReportedFailures,
     /// The file the decoder was opened on and the fingerprint it had then,
     /// so a change of that file is noticed (D113).
     pub(crate) loaded_file: Option<(PathBuf, u64)>,
@@ -573,6 +560,8 @@ pub(crate) struct Controller {
     pub(crate) folder_wait: Option<crate::controller_waiting_for_the_folder::FolderWait>,
     /// The watch that tells when the open folder goes away.
     pub(crate) folder_presence: Option<crate::folder_presence::FolderPresence>,
+    /// Failures to open files that wait for a look at the folder before anything is said.
+    pub(crate) waiting_failures: crate::controller_folder_gone::WaitingFailures,
     /// The last listening state the music folder did not take,
     /// written when a folder that was away is back.
     pub(crate) listening_owed: Option<truepeak_core::appended_records::ListeningState>,
@@ -637,7 +626,7 @@ impl Controller {
     /// ```
     pub(crate) fn new(
         on_update: Box<dyn Fn(Update) + Send>,
-        output: Option<Output>,
+        output: Option<Box<dyn SoundOutput>>,
         peaks: CacheHandle,
     ) -> Controller {
         // What:     `Controller { ... }`. Struct literal. `Queue::new()` empty queue;
@@ -654,6 +643,7 @@ impl Controller {
         return Controller {
             on_update,
             output,
+            keeper: Default::default(),
             queue: Queue::new(),
             source_root: None,
             watcher: None,
@@ -679,7 +669,7 @@ impl Controller {
             analysis_generation: 0,
             shared_by_sweeps: Arc::default(),
             heard_until_sound: None,
-            reported_unplayable: Mutex::new(HashMap::new()),
+            reported_unplayable: Default::default(),
             loaded_file: None,
             // `default()` is the empty value: nothing held.
             read_ahead: crate::read_ahead::ReadAhead::default(),
@@ -696,6 +686,7 @@ impl Controller {
             folder_questions: crate::controller_folder_questions::FolderQuestions::default(),
             folder_wait: None,
             folder_presence: None,
+            waiting_failures: Default::default(),
             listening_owed: None,
             listening_pending: None,
             listening_due_nanos: None,
@@ -1139,11 +1130,7 @@ impl Controller {
             // ```ts
             // if (!this.loadCurrent()) this.setPlaying(false);
             // ```
-            Some(_) => {
-                if !self.load_current() {
-                    self.set_playing(false);
-                }
-            }
+            Some(_) => self.load_after_a_move(),
             // What:     `None => self.stop_at_scope_end()`. Nothing follows: stop, and put the cursor back on the first
             //           track of the scope, loaded and paused.
             // Why:      D2: In order stops at the end of the folder. Play then starts the folder again from the top.

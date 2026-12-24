@@ -290,6 +290,8 @@ impl Controller {
             );
         }
         if result.failure.is_some() || !result.kept.is_empty() {
+            // A write that failed may be the drive leaving.
+            self.look_at_the_folder();
             self.wake_private_cache();
             self.remember_refusal(true);
             if let Some(state) = result.kept.last() {

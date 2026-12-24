@@ -19,6 +19,21 @@
 //! const outcome = await attemptRound({ input, edited }); // throws Bail
 //! ```
 
+/// Import the look for a setting that moves the ref store to a path,
+/// and its refusal.
+/// What:
+///  Two functions of this package.
+/// Why:
+///  A merge the wrapper makes is refused under such a setting.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { movedRefStore, movedRefStoreRefusal } from './the-ref-store-a-setting-moves-to-a-path';
+/// ```
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_ref_store_a_setting_moves_to_a_path::{
+    moved_ref_store,
+    moved_ref_store_refusal,
+};
 /// Names and sets of unsaved work.
 /// Where the landing a run serves writes the step it is inside.
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
@@ -292,6 +307,15 @@ pub(crate) fn attempt_round(
     }
     if fast_forwardable && !merge_commit_wanted {
         return Err(Bail::Forward(None));
+    }
+    // From here the wrapper makes the merge itself,
+    //  where a conflict beside staged work is stopped from a Git directory of its own: a ref store at a path would be
+    //  written from there (issue 7270). A fast-forward is Git's own and was handed on by the lines before.
+    if let Some(moved) = moved_ref_store(common_dir, input.environment) {
+        return Err(refused(
+            2,
+            moved_ref_store_refusal(&moved, "merge", input.real_git),
+        ));
     }
     let description: Option<String> = if shape.message.is_some() {
         None
