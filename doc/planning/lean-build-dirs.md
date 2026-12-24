@@ -1251,6 +1251,14 @@ controls (host runs through the shadow;
   (`src/lean_remembered_workspaces.rs`).
   A workspace confirmed gone is forgotten;
   one that may be on a file system that is not mounted is not.
+  Which mount points still make a workspace "maybe not mounted" is bounded since issue 7265:
+  a pass takes a remembered mount point out of the record when nothing on the computer can mount something there again
+  (`src/lean_mounts/forgetting_a_mount_point.rs`,
+  and the package README,
+  section "When a mount point is forgotten").
+  A drive or an exported pool that nothing declares and whose folder went is forgotten on purpose:
+  that loses at most one download of a nightly,
+  while a list that never shrinks keeps every nightly.
   Neither a ledger that cannot be read nor a record that cannot be written holds a folder,
   since a full drive fails every write;
   the step says in one line how many workspaces it could not remember,
