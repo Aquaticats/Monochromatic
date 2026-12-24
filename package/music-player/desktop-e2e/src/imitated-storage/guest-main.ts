@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 /**
  The part of a run that happens inside the guest: build one storage, start the app on it three times, do what a
  person does, and print what was seen as one line of JSON.
@@ -8,73 +9,52 @@
  */
 
 import {
-  existsSync,
-  readFileSync,
-  readdirSync,
-  statSync,
-  writeFileSync,
-} from 'node:fs';
+  writeFile,
+  readFile,
+  readdir,
+  stat,
+} from 'node:fs/promises';
 import { dirname, } from 'node:path';
+import { setTimeout as pause, } from 'node:timers/promises';
 import { fileURLToPath, } from 'node:url';
 
+import { saysTrackWasMeasured, } from './app-log-lines.ts';
+import { SLEEP_AFTER_MS, } from './disk-model.ts';
 import {
-  type App,
-  startApp,
-} from './app-session.ts';
+  clickToSound,
+  countsOf,
+  elsewhere,
+  HANG_MS,
+  LIBRARY,
+  loopbackBytes,
+  msUntilMeasuringEnds,
+  type ProbedKey,
+  ROW,
+  start,
+  underrunLines,
+} from './guest-steps.ts';
 import { writeLibrary, } from './library.ts';
 import {
   newestSweepHasEnded,
   SWEEP_STARTED,
 } from './newest-sweep-has-ended.ts';
-import { run, } from './shell.ts';
-import { SLEEP_AFTER_MS, } from './disk-model.ts';
+import { probeWhileMeasuring, } from './probe-while-measuring.ts';
+import { STORAGES, } from './storage-list.ts';
+import { mountStorage, } from './storages.ts';
 import {
-  type Mounted,
-  mountStorage,
-  pause,
-  STORAGES,
-} from './storages.ts';
-import {
-  bytesReadTwice,
-  type Call,
-  storageCalls,
-  totalsByThread,
-} from './trace.ts';
-
-/**
- Where the library is generated once.
- */
-const LIBRARY = '/var/tmp/library';
+  forcedFiles,
+  musicOpens,
+  waitedOn,
+} from './trace-summary.ts';
+import { pathExists, } from './whether-path-exists.ts';
 
 /**
  Folders of short tracks and tracks in each: 2000 tracks to walk and measure.
  */
-const SHAPE = { folders: 40, tracksPerFolder: 50, } as const;
-
-/**
- How long a start may take before its list counts as never shown.
- */
-const LIST_BOUND_MS = 180_000;
-
-/**
- How long a click or a key may take before it counts as unanswered.
- */
-const ANSWER_BOUND_MS = 30_000;
-
-/**
- How long the run waits for measuring to end before quitting over it.
- */
-const SWEEP_BOUND_MS = 45_000;
-
-/**
- Pause between two looks at the log while measuring is waited for.
- */
-const SWEEP_POLL_MS = 100;
-
-/**
- A network folder stops answering for this long.
- */
-const HANG_MS = 12_000;
+const SHAPE = {
+  folders: 40,
+  tracksPerFolder: 50,
+} as const;
 
 /**
  A key slower than this is looked into.
@@ -82,206 +62,46 @@ const HANG_MS = 12_000;
 const SLOW_MS = 200;
 
 /**
- How many keys are probed while the library is measured.
+ A person needs about a second to aim.
  */
-const KEY_PROBES = 40;
+const AIM_MS = 1_000;
 
 /**
- The rows of the first folder's tracks in a 1200 by 800 window.
+ Time on top of the sleeping disk's own for it to have stopped.
  */
-const ROW = { x: 900, first: 90, second: 162, } as const;
+const ASLEEP_MARGIN_MS = 2_000;
 
 /**
- A line of the list shown with at least one row.
+ Time given to a start before something is done to it.
  */
-const LIST_SHOWN = /the library screen was projected.*rows=[1-9]/;
+const SETTLE_MS = 3_000;
 
 /**
- A line of the window answering a moved focus.
+ Time the warm start is left alone.
  */
-const FOCUS_MOVED = /"reason":"focus"/;
+const WARM_SETTLE_MS = 2_000;
 
 /**
- A line of one track measured.
+ How many underrun lines and slow keys are written out.
  */
-const MEASURED = /measured; upsert queued/;
+const UNDERRUNS_KEPT = 5;
 
 /**
- What a wait overlapped: the main thread's storage calls added up, and the longest calls of every thread.
+ How many slow keys are explained.
  */
-function waitedOn(calls: readonly Call[], from: number, to: number,): { mainThreadMs: number; mainThreadCalls: number; longest: string[]; } {
-  /**
-   Start and end as times of day, which the trace uses.
-   */
-  const [start, end,] = [from % 86_400_000, to % 86_400_000,];
-  /**
-   Calls that ran during the wait.
-   */
-  const during = calls.filter(function overlaps(call,): boolean {
-    return call.atMs < end && call.atMs + call.tookMs > start;
-  },);
-  /**
-   Those of the thread that draws the window and takes the keys.
-   */
-  const onMain = during.filter(function isMain(call,): boolean {
-    return call.thread === 'main';
-  },);
-  return {
-    mainThreadMs: Math.round(onMain.reduce(function add(sum, call,): number {
-      return sum + call.tookMs;
-    }, 0,),),
-    mainThreadCalls: onMain.length,
-    longest: during.toSorted(function longestFirst(a, b,): number {
-      return b.tookMs - a.tookMs;
-    },)
-      .slice(0, 5,)
-      .map(function describe(call,): string {
-        return `${call.thread} ${call.name} ${call.path} ${call.tookMs.toFixed(0,)} ms`;
-      },),
-  };
-}
+const SLOW_KEYS_KEPT = 4;
 
 /**
- Every `fsync` of one start, counted by the file it forced to the disk.
+ Which of the probed keys, sorted by time, is written as the median.
  */
-function forcedFiles(calls: readonly Call[],): Record<string, number> {
-  /**
-   Count by thread and path, with the device's long identifier cut out.
-   */
-  const counts: Record<string, number> = {};
-  for (const call of calls) {
-    if (call.name !== 'fsync' && call.name !== 'fdatasync')
-      continue;
-    /**
-     Thread and file.
-     */
-    const key = `${call.thread} ${call.path.replace(/-[0-9a-f]{16}-\d+[.\d]*/, '-<device>',)}`;
-    counts[key] = (counts[key] ?? 0) + 1;
-  }
-  return counts;
-}
-
-/**
- Clicks a row and gives the time until sound was recorded.
- */
-async function clickToSound(app: App, y: number,): Promise<{ from: number; heardMs: number; }> {
-  /**
-   When the click was given.
-   */
-  const from = Date.now();
-  await app.send(`click ${String(ROW.x,)} ${String(y,)} left`,);
-  while (Date.now() - from < ANSWER_BOUND_MS) {
-    /**
-     First sound since the click.
-     */
-    const heard = app.soundSince(from,);
-    if (heard !== 0)
-      return { from, heardMs: heard - from, };
-    // oxlint-disable-next-line eslint/no-await-in-loop -- polling the recording
-    await pause(10,);
-  }
-  return { from, heardMs: -1, };
-}
-
-/**
- Waits until the app has nothing left to measure, and gives the wait in milliseconds, or -1 when it did not end in time.
- */
-async function msUntilMeasuringEnds(app: App,): Promise<number> {
-  /**
-   Start of the wait.
-   */
-  const from = Date.now();
-  while (Date.now() - from < SWEEP_BOUND_MS) {
-    if (newestSweepHasEnded(app.log(),))
-      return Date.now() - from;
-    // oxlint-disable-next-line eslint/no-await-in-loop -- polling the log
-    await pause(SWEEP_POLL_MS,);
-  }
-  return -1;
-}
-
-/**
- Moves the focus and gives how long the window left the key unanswered.
- */
-async function probeKey(app: App,): Promise<{ from: number; tookMs: number; }> {
-  /**
-   Lines before the key.
-   */
-  const after = app.log().length - 1;
-  /**
-   When the key was given.
-   */
-  const from = Date.now();
-  await app.send('key tab tap',);
-  return { from, tookMs: await app.waitFor(FOCUS_MOVED, after, ANSWER_BOUND_MS,), };
-}
-
-/**
- What the app counted as underruns in its log.
- */
-function underrunLines(app: App,): string[] {
-  return app.log().filter(function counts(line,): boolean {
-    return /underrun|short_callbacks=[1-9]/i.test(line,);
-  },);
-}
-
-/**
- One start of the app with its trace kept.
- */
-async function start(mounted: Mounted, name: string,): Promise<{ app: App; listMs: number; trace: string; }> {
-  /**
-   Where this start's trace goes.
-   */
-  const trace = `/var/tmp/trace-${name}`;
-  /**
-   The running app.
-   */
-  const app = await startApp({ music: mounted.music, home: mounted.home, tracePath: trace, },);
-  /**
-   Time until rows stand in the window.
-   */
-  const waited = await app.waitFor(LIST_SHOWN, 0, LIST_BOUND_MS,);
-  return { app, listMs: waited === -1 ? -1 : Date.now() - app.startedAt, trace, };
-}
-
-/**
- The calls and counts of one start.
- */
-function countsOf(trace: string, mounted: Mounted,): { calls: Call[]; totals: ReturnType<typeof totalsByThread>; twice: number; } {
-  /**
-   Calls on the storage.
-   */
-  const calls = storageCalls(readFileSync(trace, 'utf8',), [mounted.music, mounted.home,],);
-  return { calls, totals: totalsByThread(calls,), twice: bytesReadTwice(calls,), };
-}
-
-/**
- Bytes the loopback has sent, which for a network folder is what was fetched.
- */
-function loopbackBytes(): number {
-  return Number(readFileSync('/sys/class/net/lo/statistics/tx_bytes', 'utf8',),);
-}
-
-/**
- How often a music file was opened.
- */
-function musicOpens(calls: readonly Call[],): number {
-  return calls.filter(function opensMusic(call,): boolean {
-    return call.name === 'openat' && call.path.endsWith('.wav',);
-  },).length;
-}
-
-/**
- Where the music is changed from: a network folder's server, else the folder itself.
- */
-function elsewhere(mounted: Mounted,): string {
-  return existsSync('/var/tmp/mp-server/music',) && mounted.music.startsWith('/mnt/n',)
-    ? '/var/tmp/mp-server/music'
-    : mounted.music;
-}
+const MEDIAN_AT = 20;
 
 /**
  Runs every step on one storage.
+
+ @param name - storage to try
+
+ @returns everything seen, as written to the result
  */
 async function main(name: string,): Promise<Record<string, unknown>> {
   /**
@@ -290,12 +110,24 @@ async function main(name: string,): Promise<Record<string, unknown>> {
   const storage = STORAGES[name];
   if (storage === undefined)
     throw new Error(`no storage named ${name}`,);
-  if (!existsSync(LIBRARY,))
-    writeLibrary(LIBRARY, SHAPE.folders, SHAPE.tracksPerFolder,);
+  if (!(await pathExists(LIBRARY,)))
+    await writeLibrary({
+      root: LIBRARY,
+      folders: SHAPE.folders,
+      tracksPerFolder: SHAPE.tracksPerFolder,
+    },);
   /**
    The storage with the library on it.
    */
-  const mounted = await mountStorage(storage, LIBRARY, `${dirname(fileURLToPath(import.meta.url,),)}/block-server.ts`,);
+  const mounted = await mountStorage({
+    storage,
+    library: LIBRARY,
+    serverScript: `${import.meta.dirname}/block-server.ts`,
+  },);
+  /**
+   Folder in which the music is changed from elsewhere, found before anything is measured.
+   */
+  const changedIn = await elsewhere(mounted,);
   mounted.dropCaches();
   /**
    Loopback bytes before the first start.
@@ -303,56 +135,33 @@ async function main(name: string,): Promise<Record<string, unknown>> {
   const bytesBefore = loopbackBytes();
 
   // First start, cold, without levels: playing and using the window while the library is measured.
-  const first = await start(mounted, `${name}-first`,);
+  /**
+   The first start.
+   */
+  const first = await start({
+    mounted,
+    name: `${name}-first`,
+  },);
   // A person needs about a second to aim; a click given as the rows are laid out was seen to be lost.
-  await pause(1000,);
+  await pause(AIM_MS,);
   /**
    The click on the first row.
    */
-  const click = await clickToSound(first.app, ROW.first,);
+  const click = await clickToSound({
+    app: first.app,
+    y: ROW.first,
+  },);
   /**
-   Key probes while measuring.
+   Keys probed while measuring, and what the sound server had connected while the first track should have been playing.
    */
-  const keys: { from: number; tookMs: number; }[] = [];
-  /**
-   What the sound server had connected while the first track should have been playing.
-   */
-  const links: string[] = [];
-  /**
-   What is done at which probe, as a person would.
-   */
-  const actions: Record<number, () => Promise<void> | void> = {
-    3: function readLinks(): void {
-      links.push(...run('pw-link', ['--links',],).split('\n',),);
-    },
-    4: async function saveSettings(): Promise<void> {
-      await first.app.send('key ctrl press',);
-      await first.app.send('key shift press',);
-      await first.app.send('key 1 tap',);
-      await first.app.send('key shift release',);
-      await first.app.send('key ctrl release',);
-    },
-    8: async function changeTrack(): Promise<void> {
-      await first.app.send(`click ${String(ROW.x,)} ${String(ROW.second,)} left`,);
-    },
-    12: function changeFiles(): void {
-      writeFileSync(`${elsewhere(mounted,)}/set 000/added.wav`, readFileSync(`${LIBRARY}/set 000/000.wav`,),);
-      run('mv', [`${elsewhere(mounted,)}/set 001/000.wav`, `${elsewhere(mounted,)}/set 001/renamed.wav`,],);
-    },
-    18: function stopAnswering(): void {
-      mounted.hang(HANG_MS,);
-    },
-  };
-  for (const at of Array.from({ length: KEY_PROBES, }, function index(_unused, probe,): number {
-    return probe;
-  },)) {
-    // oxlint-disable-next-line eslint/no-await-in-loop -- one action after another
-    await actions[at]?.();
-    // oxlint-disable-next-line eslint/no-await-in-loop -- keys one by one
-    keys.push(await probeKey(first.app,),);
-    // oxlint-disable-next-line eslint/no-await-in-loop -- paced
-    await pause(350,);
-  }
+  const {
+    keys,
+    links,
+  } = await probeWhileMeasuring({
+    app: first.app,
+    mounted,
+    changedIn,
+  },);
   /**
    When the busy stretch ended.
    */
@@ -360,7 +169,14 @@ async function main(name: string,): Promise<Record<string, unknown>> {
   /**
    Silences in the recording while playing.
    */
-  const gaps = first.app.gaps(click.from + Math.max(click.heardMs, 0,), busyEnd,);
+  const gaps = first.app
+    .gaps(
+    click.from + Math.max(
+      click.heardMs,
+      0,
+    ),
+    busyEnd,
+    );
   /**
    How long measuring still took after the busy stretch, or -1 when it did not end in time.
    */
@@ -368,9 +184,11 @@ async function main(name: string,): Promise<Record<string, unknown>> {
   /**
    Tracks measured by the end of the wait.
    */
-  const measuredLines = first.app.log().filter(function one(line,): boolean {
-    return MEASURED.test(line,);
-  },);
+  const measuredLines = first.app
+    .log()
+    .filter(function one(line,): boolean {
+      return saysTrackWasMeasured(line,);
+    },);
   /**
    Measurements made, and tracks they were made of.
    */
@@ -387,11 +205,15 @@ async function main(name: string,): Promise<Record<string, unknown>> {
   /**
    Time until the app left.
    */
-  const quit = await first.app.quit();
+  const quit = await first.app
+    .quit();
   /**
    Calls of the first start.
    */
-  const firstCounts = countsOf(first.trace, mounted,);
+  const firstCounts = countsOf({
+    trace: first.trace,
+    mounted,
+  },);
   /**
    Loopback bytes of the first start.
    */
@@ -399,44 +221,71 @@ async function main(name: string,): Promise<Record<string, unknown>> {
 
   // Second start, cold, after a restart: are the levels there, and a click without measuring running.
   mounted.dropCaches();
-  const second = await start(mounted, `${name}-second`,);
-  await pause(name === 'sleeping-disk' ? SLEEP_AFTER_MS + 2000 : 3000,);
+  /**
+   The second start.
+   */
+  const second = await start({
+    mounted,
+    name: `${name}-second`,
+  },);
+  await pause(name === 'sleeping-disk' ? SLEEP_AFTER_MS + ASLEEP_MARGIN_MS : SETTLE_MS,);
   mounted.dropCaches();
   /**
    Click with whatever measuring is left.
    */
-  const quietClick = await clickToSound(second.app, ROW.first,);
-  await pause(3000,);
+  const quietClick = await clickToSound({
+    app: second.app,
+    y: ROW.first,
+  },);
+  await pause(SETTLE_MS,);
   /**
    Tracks measured again after the restart.
    */
-  const remeasured = second.app.log().filter(function one(line,): boolean {
-    return MEASURED.test(line,);
-  },).length;
+  const remeasured = second.app
+    .log()
+    .filter(function one(line,): boolean {
+      return saysTrackWasMeasured(line,);
+    },)
+    .length;
   /**
    Whether the second start was still measuring.
    */
-  const secondSweeping = second.app.log().some(function began(line,): boolean {
-    return line.includes(SWEEP_STARTED,);
-  },) && !newestSweepHasEnded(second.app.log(),);
+  const secondSweeping = second.app
+    .log()
+    .some(function began(line,): boolean {
+      return line.includes(SWEEP_STARTED,);
+    },)
+    && (!newestSweepHasEnded(second.app
+      .log(),));
   /**
    Quit of the second start.
    */
-  const secondQuit = await second.app.quit();
+  const secondQuit = await second.app
+    .quit();
   /**
    Calls of the second start.
    */
-  const secondCounts = countsOf(second.trace, mounted,);
+  const secondCounts = countsOf({
+    trace: second.trace,
+    mounted,
+  },);
 
   // Third start, warm.
-  const third = await start(mounted, `${name}-third`,);
-  await pause(2000,);
+  /**
+   The third start.
+   */
+  const third = await start({
+    mounted,
+    name: `${name}-third`,
+  },);
+  await pause(WARM_SETTLE_MS,);
   // A network storage stops answering, and the person quits over it; a drive in the computer goes on.
   mounted.hang(HANG_MS,);
   /**
    Quit while the drive is silent.
    */
-  const quitOverSilentDrive = await third.app.quit();
+  const quitOverSilentDrive = await third.app
+    .quit();
   await pause(HANG_MS,);
 
   /**
@@ -446,16 +295,19 @@ async function main(name: string,): Promise<Record<string, unknown>> {
   /**
    Sizes of what is in it.
    */
-  const facts = existsSync(hidden,)
-    ? readdirSync(hidden,).map(function size(entry,): string {
-      return `${entry} ${String(statSync(`${hidden}/${entry}`,).size,)} bytes`;
-    },)
+  const facts = await pathExists(hidden,)
+    ? await Promise.all((await readdir(hidden,)).map(async function size(entry,): Promise<string> {
+      return `${entry} ${String((await stat(`${hidden}/${entry}`,)).size,)} bytes`;
+    },),)
     : [];
   /**
    Block requests, for a block storage.
    */
-  const block = storage.family === 'block' ? JSON.parse(readFileSync('/run/mp/disk/stats.json', 'utf8',),) as unknown : null;
-  mounted.unmount();
+  const block = storage.family === 'block' ? JSON.parse(await readFile(
+    '/run/mp/disk/stats.json',
+    'utf8',
+  ),) as unknown : null;
+  await mounted.unmount();
 
   return {
     storage: name,
@@ -465,25 +317,42 @@ async function main(name: string,): Promise<Record<string, unknown>> {
     clickToSoundWhileMeasuringMs: click.heardMs,
     clickToSoundAfterRestartMs: quietClick.heardMs,
     secondStartStillMeasuring: secondSweeping,
-    recordingWhileMeasuring: first.app.recorded(click.from, busyEnd,),
+    recordingWhileMeasuring: first.app
+      .recorded(
+      click.from,
+      busyEnd,
+      ),
     soundLinks: links,
-    gaps: gaps.map(function relative([at, length,],): string {
+    gaps: gaps.map(function relative([at, length,]: readonly [
+      number,
+      number
+    ],): string {
       return `${String(length,)} ms at +${String(at - click.from,)} ms`;
     },),
-    underrunLines: underruns.slice(0, 5,),
+    underrunLines: underruns.slice(
+      0,
+      UNDERRUNS_KEPT,
+    ),
     underrunLineCount: underruns.length,
-    keyMaxMs: Math.max(...keys.map(function took(key,): number {
+    keyMaxMs: Math.max(...keys.map(function took(key: ProbedKey,): number {
       return key.tookMs;
     },),),
-    keyMedianMs: keys.map(function took(key,): number {
+    keyMedianMs: keys.map(function took(key: ProbedKey,): number {
       return key.tookMs;
-    },).toSorted(function up(a, b,): number {
-      return a - b;
-    },)[20],
-    keysUnanswered: keys.filter(function lost(key,): boolean {
-      return key.tookMs === -1;
-    },).length,
-    sweepEndedMs: sweptMs === -1 ? -1 : busyEnd + sweptMs - first.app.startedAt,
+    },)
+      .toSorted(function up(
+        a,
+        b,
+      ): number {
+        return a - b;
+      },)[MEDIAN_AT],
+    keysUnanswered: keys.filter(function lost(key: ProbedKey,): boolean {
+      return key.tookMs === (-1);
+    },)
+      .length,
+    sweepEndedMs: sweptMs === (-1) ? -1 : (busyEnd + sweptMs)
+      - first.app
+        .startedAt,
     measured,
     remeasured,
     quit,
@@ -499,14 +368,42 @@ async function main(name: string,): Promise<Record<string, unknown>> {
     block,
     firstStartCalls: firstCounts.totals,
     secondStartCalls: secondCounts.totals,
-    waitedOnForClick: waitedOn(firstCounts.calls, click.from, click.from + Math.max(click.heardMs, 0,),),
-    waitedOnForList: waitedOn(firstCounts.calls, first.app.startedAt, first.app.startedAt + first.listMs,),
-    slowKeys: keys.filter(function slow(key,): boolean {
-      return key.tookMs >= SLOW_MS;
-    },).slice(0, 4,).map(function explain(key,): object {
-      return { atMs: key.from - first.app.startedAt, tookMs: key.tookMs,
-        calls: waitedOn(firstCounts.calls, key.from, key.from + key.tookMs,), };
+    waitedOnForClick: waitedOn({
+      calls: firstCounts.calls,
+      from: click.from,
+      to: click.from + Math.max(
+        click.heardMs,
+        0,
+      ),
     },),
+    waitedOnForList: waitedOn({
+      calls: firstCounts.calls,
+      from: first.app
+        .startedAt,
+      to: first.app
+        .startedAt
+        + first.listMs,
+    },),
+    slowKeys: keys.filter(function slow(key: ProbedKey,): boolean {
+      return key.tookMs >= SLOW_MS;
+    },)
+      .slice(
+      0,
+      SLOW_KEYS_KEPT,
+      )
+      .map(function explain(key: ProbedKey,): object {
+        return {
+          atMs: key.from
+            - first.app
+              .startedAt,
+          tookMs: key.tookMs,
+          calls: waitedOn({
+            calls: firstCounts.calls,
+            from: key.from,
+            to: key.from + key.tookMs,
+          },),
+        };
+      },),
   };
 }
 
@@ -514,6 +411,10 @@ async function main(name: string,): Promise<Record<string, unknown>> {
  What was seen, or why the storage could not be tried.
  */
 const result = await main(process.argv[2] ?? '',);
-writeFileSync(`/var/tmp/result-${process.argv[2] ?? ''}.json`, JSON.stringify(result,),);
-process.stdout.write(`${JSON.stringify(result,)}\n`,);
+await writeFile(
+  `/var/tmp/result-${process.argv[2] ?? ''}.json`,
+  JSON.stringify(result,),
+);
+process.stdout
+  .write(`${JSON.stringify(result,)}\n`,);
 process.exit(0,);

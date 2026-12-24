@@ -41,7 +41,11 @@ export type DiskModel = {
    How many requests are served at once; a head or a card serves one.
    */
   readonly queueDepth: number;
-  readonly cost: (request: BlockRequest, state: DiskState, nowMs: number,) => number;
+  readonly cost: (
+    request: BlockRequest,
+    state: DiskState,
+    nowMs: number,
+  ) => number;
 };
 
 /**
@@ -50,9 +54,19 @@ export type DiskModel = {
 const MIB = 1_048_576;
 
 /**
+ Milliseconds in a second.
+ */
+const MS_PER_SECOND = 1_000;
+
+/**
+ Toshiba MG09's maximum sustained transfer, in mebibytes a second.
+ */
+const HDD_MIB_PER_SECOND = 268;
+
+/**
  Toshiba MG09 product manual: maximum sustained transfer 268 MiB/s, average latency 4.17 ms at 7200 rpm.
  */
-const HDD_BYTES_PER_MS = (268 * MIB) / 1000;
+const HDD_BYTES_PER_MS = (HDD_MIB_PER_SECOND * MIB) / MS_PER_SECOND;
 
 /**
  Half a turn at 7200 rpm.
@@ -87,17 +101,27 @@ export const SLEEP_AFTER_MS = 20_000;
 /**
  Time a stopped disk takes to turn again: an assumption of this package, not a data-sheet figure.
  */
-export const SPIN_UP_MS = 8000;
+export const SPIN_UP_MS = 8_000;
 
 /**
- SD Association class A1: 1500 random reads a second.
+ SD Association class A1: random reads a second.
  */
-const CARD_READ_MS = 1000 / 1500;
+const CARD_READS_PER_SECOND = 1_500;
+
+/**
+ SD Association class A1: random writes a second.
+ */
+const CARD_WRITES_PER_SECOND = 500;
+
+/**
+ SD Association class A1: time of one random read.
+ */
+const CARD_READ_MS = MS_PER_SECOND / CARD_READS_PER_SECOND;
 
 /**
  SD Association class A1: 500 random writes a second.
  */
-const CARD_WRITE_MS = 1000 / 500;
+const CARD_WRITE_MS = MS_PER_SECOND / CARD_WRITES_PER_SECOND;
 
 /**
  SD Association class A1: 10 MB/s sustained.
@@ -133,15 +157,25 @@ const SSD_QUEUE_DEPTH = 32;
  Cost on a hard disk: a jump pays a seek and half a turn, the next request in order only its transfer.
 
  @param request - request to serve
+ 
  @param state - where the head stands
+ 
  @returns milliseconds
 
  @example
  ```ts
- hardDiskCost({ kind: 'read', offset: 0, length: 4096, }, { head: 0, lastEndMs: 0, writes: 0, },);
+ hardDiskCost({ request: { kind: 'read', offset: 0, length: 4096, }, state: { head: 0, lastEndMs: 0, writes: 0, }, },);
  ```
  */
-function hardDiskCost(request: BlockRequest, state: DiskState,): number {
+function hardDiskCost(
+  {
+    request,
+    state,
+  }: {
+    readonly request: BlockRequest;
+    readonly state: Readonly<DiskState>
+  },
+): number {
   if (request.kind === 'flush')
     return HDD_LATENCY_MS * 2;
   /**
@@ -151,8 +185,10 @@ function hardDiskCost(request: BlockRequest, state: DiskState,): number {
   if (request.offset === state.head)
     return transfer;
   if (Math.abs(request.offset - state.head,) <= HDD_NEAR_BYTES)
-    return HDD_TRACK_SEEK_MS + HDD_LATENCY_MS + transfer;
-  return (request.kind === 'read' ? HDD_READ_SEEK_MS : HDD_WRITE_SEEK_MS) + HDD_LATENCY_MS + transfer;
+    return HDD_TRACK_SEEK_MS + HDD_LATENCY_MS
+      + transfer;
+  return (request.kind === 'read' ? HDD_READ_SEEK_MS : HDD_WRITE_SEEK_MS) + HDD_LATENCY_MS
+    + transfer;
 }
 
 /**
@@ -173,21 +209,39 @@ export const DISK_MODELS: Readonly<Record<'card' | 'consumer-ssd' | 'hard-disk' 
   },
   'hard-disk': {
     queueDepth: 1,
-    cost: hardDiskCost,
+    cost: function hardDisk(
+      request,
+      state: Readonly<DiskState>,
+    ): number {
+      return hardDiskCost({
+        request,
+        state,
+      },);
+    },
   },
   'sleeping-disk': {
     queueDepth: 1,
-    cost: function sleepingDisk(request, state, nowMs,): number {
+    cost: function sleepingDisk(
+      request,
+      state: Readonly<DiskState>,
+      nowMs,
+    ): number {
       /**
        Whether the platters had stopped.
        */
-      const asleep = nowMs - state.lastEndMs > SLEEP_AFTER_MS;
-      return hardDiskCost(request, state,) + (asleep ? SPIN_UP_MS : 0);
+      const asleep = (nowMs - state.lastEndMs) > SLEEP_AFTER_MS;
+      return hardDiskCost({
+        request,
+        state,
+      },) + (asleep ? SPIN_UP_MS : 0);
     },
   },
   card: {
     queueDepth: 1,
-    cost: function card(request, state,): number {
+    cost: function card(
+      request,
+      state,
+    ): number {
       if (request.kind === 'flush')
         return CARD_STALL_MS;
       /**
@@ -197,7 +251,8 @@ export const DISK_MODELS: Readonly<Record<'card' | 'consumer-ssd' | 'hard-disk' 
       if (request.kind === 'read')
         return CARD_READ_MS + transfer;
       state.writes += 1;
-      return CARD_WRITE_MS + transfer + (state.writes % CARD_WRITES_PER_STALL === 0 ? CARD_STALL_MS : 0);
+      return CARD_WRITE_MS + transfer
+        + ((state.writes % CARD_WRITES_PER_STALL) === 0 ? CARD_STALL_MS : 0);
     },
   },
 };

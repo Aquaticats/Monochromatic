@@ -23,7 +23,7 @@ import {
  @returns the request
  */
 function readAt(offset: number,): { kind: 'read'; offset: number; length: number; } {
-  return { kind: 'read', offset, length: 4096, };
+  return { kind: 'read', offset, length: 4_096, };
 }
 
 /**
@@ -86,7 +86,7 @@ await describe({
          Cost of each of thirty-two writes.
          */
         const costs = Array.from({ length: 32, }, function write(): number {
-          return disk.cost({ kind: 'write', offset: 0, length: 4096, }, state, 0,);
+          return disk.cost({ kind: 'write', offset: 0, length: 4_096, }, state, 0,);
         },);
         expect(costs.filter(function slow(cost,): boolean {
           return cost > 100;
