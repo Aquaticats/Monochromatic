@@ -1,5 +1,5 @@
 /**
- Running one program for the closure job's Ubuntu install step under a bound, killing its whole process group when
+ Running one program for the Ubuntu install step of a Rust job under a bound, killing its whole process group when
  the bound is reached.
 
  The step imports only `node:` modules and sibling files that do, because the job runs it with the runner's Node.

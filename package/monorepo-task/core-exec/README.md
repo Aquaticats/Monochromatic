@@ -97,7 +97,7 @@ fallback and malformed-file cases.
 ## Preparing the closure check's package prerequisites
 
 `src/prepare-rust-closure-packages.ts` prepares the package folders whose closure check needs more than the Ubuntu
-packages in `RUST_CLOSURE_UBUNTU_PACKAGES`:
+packages in `RUST_UBUNTU_PACKAGES`:
 
 ```bash
 node package/monorepo-task/core-exec/src/prepare-rust-closure-packages.ts package/ide/app package/terminal/app
@@ -2249,10 +2249,10 @@ The `closure-rust` job beside it checks the Rust packages a push changed,
 installing the pinned Rust toolchain with `rustc-dev`,
 the locked `cargo-dylint` and `dylint-link`,
 and the Ubuntu packages the selected package folders need before any package runs.
-`src/rust-closure-ubuntu-packages.ts` holds that map as `RUST_CLOSURE_UBUNTU_PACKAGES`,
-and `src/ci-push-checks-closure-system-libraries.ts` reads it through `systemLibrariesFor`.
-The install step is `src/ci-push-checks-closure-install.ts`,
-whose logic lives in `src/ci-push-checks-closure-libraries-install.ts`.
+`src/rust-ubuntu-packages.ts` holds that map as `RUST_UBUNTU_PACKAGES`,
+and `src/ci-push-checks-system-libraries.ts` reads it through `systemLibrariesFor`.
+The install step is `src/ci-push-checks-system-libraries-install.ts`,
+whose logic lives in `src/ci-push-checks-system-libraries-install-logic.ts`.
 It runs `apt-get update`,
 then `apt-get install --download-only` for `pkg-config` and the leg's libraries,
 then `apt-get install` from the archives already downloaded.
@@ -2266,7 +2266,7 @@ keeping the archives already downloaded in `/var/cache/apt/archives`;
 when the second mirror reaches the bound too,
 it ends red naming the packages,
 the bound and both mirrors.
-`src/ci-push-checks-closure-install.unit.test.ts` controls that step with a stand-in `sudo` and `apt-get`.
+`src/ci-push-checks-system-libraries-install.unit.test.ts` controls that step with a stand-in `sudo` and `apt-get`.
 
 `src/ci-push-checks-closure-package-selection.ts` selects the changed Rust packages,
 every package whose check reads a changed package or shared input,

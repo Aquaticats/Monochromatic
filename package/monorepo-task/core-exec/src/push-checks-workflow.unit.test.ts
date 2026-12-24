@@ -1045,13 +1045,13 @@ await describe({
              */
             const install = steps.find(function isInstall(step: WorkflowStep,): boolean {
               return step.lines.some(function namesInstall(line: string,): boolean {
-                return line.includes('ci-push-checks-closure-install.ts',);
+                return line.includes('ci-push-checks-system-libraries-install.ts',);
               },);
             },);
             expect(install,).toBeDefined();
             const installText = (install?.lines ?? []).join('\n',);
             expect(installText,).toContain(`LIBRARIES: \${{ steps.closure-libraries.outputs.libraries }}`,);
-            expect(installText,).toContain('run: node package/monorepo-task/core-exec/src/ci-push-checks-closure-install.ts',);
+            expect(installText,).toContain('run: node package/monorepo-task/core-exec/src/ci-push-checks-system-libraries-install.ts',);
             // The command holds no expression; the value reaches the step only through the environment.
             expect(install?.fields.get('run',) ?? '',).not.toContain('${{');
             /**

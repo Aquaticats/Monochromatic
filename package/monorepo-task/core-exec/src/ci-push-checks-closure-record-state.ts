@@ -12,7 +12,7 @@ import {
   type Absence,
   NOTHING_FOUND,
 } from './ci-push-checks-types.ts';
-import { RUST_CLOSURE_PACKAGES_NOT_CHECKED_ON_LINUX, } from './rust-closure-ubuntu-packages.ts';
+import { RUST_CLOSURE_PACKAGES_NOT_CHECKED_ON_LINUX, } from './rust-ubuntu-packages.ts';
 
 //region The check this state belongs to
 

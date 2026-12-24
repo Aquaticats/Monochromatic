@@ -39,8 +39,8 @@ import {
 } from '../dist/final/node/ci-push-checks-closure-testing.mjs';
 import {
   RUST_CLOSURE_PACKAGES_NOT_CHECKED_ON_LINUX,
-  RUST_CLOSURE_UBUNTU_PACKAGES,
-} from '../dist/final/node/rust-closure-ubuntu-packages.mjs';
+  RUST_UBUNTU_PACKAGES,
+} from '../dist/final/node/rust-ubuntu-packages.mjs';
 import {
   CLOSURE_ERROR_FINDING,
   CLOSURE_WARNING_FINDING,
@@ -862,7 +862,7 @@ await describe({
             for (const folder of Object.keys(RUST_CLOSURE_PACKAGES_NOT_CHECKED_ON_LINUX,)) {
               expect([folder, isClosurePackageFolder(folder,),],).toStrictEqual([folder, false,],);
             }
-            for (const folder of Object.keys(RUST_CLOSURE_UBUNTU_PACKAGES,)) {
+            for (const folder of Object.keys(RUST_UBUNTU_PACKAGES,)) {
               expect([folder, isClosurePackageFolder(folder,),],).toStrictEqual([folder, true,],);
             }
           },
@@ -880,7 +880,7 @@ await describe({
              */
             const names = systemLibrariesFor({ packages: ['package/music-player/desktop-app',], },);
             expect(names,).toStrictEqual(
-              (RUST_CLOSURE_UBUNTU_PACKAGES['package/music-player/desktop-app'] ?? []).toSorted(),
+              (RUST_UBUNTU_PACKAGES['package/music-player/desktop-app'] ?? []).toSorted(),
             );
             expect(names,).toContain('cmake',);
           },
@@ -888,14 +888,14 @@ await describe({
         it({
           name: 'names for each matrix leg only what its own packages need, and for all legs together everything',
           fn: async () => {
-            const packages = Object.keys(RUST_CLOSURE_UBUNTU_PACKAGES,).join(' ',);
+            const packages = Object.keys(RUST_UBUNTU_PACKAGES,).join(' ',);
             const total = 3;
             const legs = Array.from({ length: total, }, function legAt(_value: unknown, at: number,) {
               return systemLibrariesFor({
                 packages: closureShardFoldersOf({ packages, shard: { index: at + 1, total, }, },),
               },);
             },);
-            const everything = systemLibrariesFor({ packages: Object.keys(RUST_CLOSURE_UBUNTU_PACKAGES,), },);
+            const everything = systemLibrariesFor({ packages: Object.keys(RUST_UBUNTU_PACKAGES,), },);
             expect([...new Set(legs.flat(),),].toSorted(),).toStrictEqual([...everything,].toSorted(),);
             for (const leg of legs) expect(leg.length,).toBeLessThan(everything.length,);
           },
