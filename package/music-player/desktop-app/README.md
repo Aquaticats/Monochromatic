@@ -456,6 +456,10 @@ It needs `flatpak`,
 `flatpak-builder`,
 `git` and a network for the runtime and the crates of `Cargo.lock`;
 compiling has no network.
+The task writes the license notices first,
+with `cargo-about` of the repository's tools
+(`pants --no-pantsd run //:chromapm.install`),
+and ends before it builds anything when that is not on `PATH`.
 `flatpak-builder` runs the host's `appstreamcli compose`,
 which needs the host's loader for SVG pictures:
 on Ubuntu 24.04 without recommended packages,
