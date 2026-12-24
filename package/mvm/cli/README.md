@@ -3574,9 +3574,9 @@ A guest that goes on writing and never powers off is not given up by these rules
 Two bounds outside the wait end it where they stand:
 
 - A Windows layer bake that a create started runs in a user unit of its own,
-  which systemd stops after 30 minutes (`RuntimeMaxSec=1800`).
-  That is shorter than the 35 minutes a hanging guest is given,
-  so in that unit a hung shutdown ends the bake before the second boot.
+  which systemd stops once the installation,
+  two shutdowns that hang and the rest of a bake have had their time
+  (`WINDOWS_BAKE_UNIT_RUNTIME_MAX_SEC` in `src/windows-dev-tools-bake-start.ts`).
 - The daily update stops each backend's image update unit after four hours.
 
 A bake that a create runs itself,
