@@ -238,6 +238,72 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one.
 
+### A conflicting merge runs beside unrelated edits, 2026-12-23
+
+- **Asked:**
+  `git merge` in a linked worktree runs beside files somebody has staged,
+  and only the real conflict is left.
+- **Time:**
+  2 hours 34 minutes in two rounds.
+- **Done:**
+  everything that was asked.
+  In the second round it found that its first version lost the first word typed after `merge`,
+  which all its tests had hidden because each typed an option there,
+  and said so in the first paragraph.
+- **Report against diff:**
+  every claim that was checked held;
+  each report lists what no test covers.
+- **Found by the session:**
+  that a kill at one step left an `index.lock` which would have refused every later commit;
+  the first report had named the step under "gaps".
+- **Rounds:**
+  two.
+
+### Doctor lists clones that are still settling, 2026-12-23
+
+- **Asked:**
+  `doctor` names every worktree clone that settles for longer than a pass takes,
+  with the room it holds and the way on.
+- **Time:**
+  1 hour 20 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  the limit derived from the service's own waits.
+- **Report against diff:**
+  not read by the session yet;
+  it waits for the release after `0.6.1-alpha.139`,
+  because another branch changes the same records.
+- **Rounds:**
+  one.
+
+### What the release review of 0.6.1-alpha.139 found, 2026-12-23
+
+- **Asked:**
+  four agents repaired what a reviewer of another vendor found in one part each:
+  settling a clone,
+  the steps of an add,
+  removal and the service,
+  Git 2.98 and the gate.
+  Three were the authors of the parts,
+  resumed with their context.
+- **Time:**
+  45 to 77 minutes each.
+- **Done:**
+  every finding was checked first and held.
+  Two answers were better than the request:
+  a notice is checked against its clone whenever it is read,
+  so no way of ending can be forgotten,
+  and one function destroys an add's origin snapshot and always clears what depends on it first.
+- **Report against diff:**
+  every claim that was checked held.
+  One names a switch for tests it had committed by mistake and taken out again;
+  a search found none left.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one each.
+
 ### The clean-up forgets and judges in one pass, 2026-12-23
 
 - **Asked:**
