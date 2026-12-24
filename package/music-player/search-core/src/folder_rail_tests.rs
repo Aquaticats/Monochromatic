@@ -193,3 +193,40 @@ fn proposal_named_cases_order_as_the_root_collator() {
         );
     }
 }
+
+/// What:
+///      `#[test]` marks the next function as a test case.
+///  Checks that comparing two names with the search's collator orders them as their keys do,
+///  also when the names start with the same long text.
+/// Why:
+///       Search orders a tie by comparing names,
+///      which skips a shared start before it collates;
+///       the folder rail orders by keys.
+///       Both must give one order.
+#[test]
+fn comparing_names_orders_them_as_their_keys_do() {
+    // `name_collator` is the collator Search compares with, and `as_borrowed` its comparing view.
+    let owned = name_collator();
+    let collator = owned.as_borrowed();
+    let plain: Vec<String> = HARD_CASES_331
+        .lines()
+        .filter(|line| return !line.is_empty())
+        .map(|line| return line.to_string())
+        .collect();
+    // Each start ends in a letter, a digit, a space or a letter that a following mark would change.
+    for start in ["", "Track 0", "01 - A Track Titlé ", "Ångströ", "e", "か", "ㄱ"] {
+        let names: Vec<String> = plain.iter().map(|name| return format!("{start}{name}")).collect();
+        let keys: Vec<String> = names.iter().map(|name| return collation_key(name)).collect();
+        for left in 0..names.len() {
+            for right in 0..names.len() {
+                assert_eq!(
+                    collator.compare(&names[left], &names[right]),
+                    keys[left].cmp(&keys[right]),
+                    "{:?} against {:?}",
+                    names[left],
+                    names[right]
+                );
+            }
+        }
+    }
+}
