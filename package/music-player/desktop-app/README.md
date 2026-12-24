@@ -2581,7 +2581,10 @@ is chosen once the walk has listed it.
 The library and the true peaks follow the disk by themselves (D113);
 no key,
 button or menu row refreshes or re-analyzes.
-The file watcher reports what changed under the opened folder after a short quiet time:
+The file watcher (the crate `monochromatic-debounced-folder-watch`,
+[`package/debounced-folder-watch/core-rust`](../../debounced-folder-watch/core-rust/README.md),
+told what to ignore by `src/folders_the_watcher_ignores.rs`)
+reports what changed under the opened folder after a short quiet time:
 the union of the paths its events named,
 or "everything" when it lost events (an overflow of the kernel queue,
 an error),
