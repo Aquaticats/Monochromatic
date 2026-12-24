@@ -185,6 +185,37 @@ fn append(path: PathBuf, records: Vec<Record>) {
     }
 }
 
+/// What:
+///     `fn records_of(files: &[(ObservedFile, Decision)], identity: CacheIdentity) -> Vec<Record>` turns levels into
+///     the records of a facts file.
+/// Why:
+///     The batch of a measurement and the gathering of old files write the same records.
+/// In TS you'd write (pseudocode):
+/// const recordsOf = (files:
+///     [ObservedFile,
+///     Decision][],
+///     identity:
+///     CacheIdentity):
+///     Record[] => files.map(toRecord);
+fn records_of(files: &[(ObservedFile, Decision)], identity: CacheIdentity) -> Vec<Record> {
+    let mut records: Vec<Record> = Vec::with_capacity(files.len());
+    for (file, decision) in files {
+        records.push(Record::Fact(TrackFact {
+            path: file.path.clone(),
+            size: file.size,
+            time_nanos: file.time_nanos,
+            duration_secs: Some(decision.duration_secs),
+            gain: Some(decision.gain),
+            measured_peak: Some(decision.measured_peak),
+            decision_kind: Some(decision.kind),
+            measured_by: Some(identity),
+            content_id: None,
+            gone_since_day: None,
+        }));
+    }
+    return records;
+}
+
 /// Methods of the writer of kept levels.
 impl OwedLevels {
     /// What:
@@ -227,21 +258,7 @@ impl OwedLevels {
     ///     CacheIdentity):
     ///     void
     pub(super) fn keep(&self, files: &[(ObservedFile, Decision)], identity: CacheIdentity) {
-        let mut records: Vec<Record> = Vec::with_capacity(files.len());
-        for (file, decision) in files {
-            records.push(Record::Fact(TrackFact {
-                path: file.path.clone(),
-                size: file.size,
-                time_nanos: file.time_nanos,
-                duration_secs: Some(decision.duration_secs),
-                gain: Some(decision.gain),
-                measured_peak: Some(decision.measured_peak),
-                decision_kind: Some(decision.kind),
-                measured_by: Some(identity),
-                content_id: None,
-                gone_since_day: None,
-            }));
-        }
+        let records: Vec<Record> = records_of(files, identity);
         self.used.set(true);
         let path: PathBuf = self.present();
         Session::on_the_saving_thread(move || append(path, records));
@@ -270,9 +287,11 @@ impl OwedLevels {
 ///     `fn read_kept(folder: &Path, identity: CacheIdentity) -> (Vec<Kept>, Vec<(ObservedFile, Decision)>)`
 ///     reads every file of one music folder.
 ///     The pair in parentheses is two results at once.
+///     `BTreeMap<K, V>` is a map kept in the order of its keys.
 /// Why:
 ///     An opening records what an earlier end of the player left.
-///     A level of another version of the measuring code is left out.
+///     A level of another version of the measuring code is left out,
+///     and of two levels of one file the one written later counts.
 /// In TS you'd write (pseudocode):
 /// function readKept(folder:
 ///     string,
@@ -283,12 +302,15 @@ impl OwedLevels {
 ///     Decision][]]
 pub(super) fn read_kept(folder: &Path, identity: CacheIdentity) -> (Vec<Kept>, Vec<(ObservedFile, Decision)>) {
     let mut kept: Vec<Kept> = Vec::new();
-    let mut levels: Vec<(ObservedFile, Decision)> = Vec::new();
+    let mut levels: std::collections::BTreeMap<Vec<u8>, (ObservedFile, Decision)> = std::collections::BTreeMap::new();
     let Ok(entries) = std::fs::read_dir(folder) else {
-        return (kept, levels);
+        return (kept, Vec::new());
     };
-    for entry in entries.flatten() {
-        let path: PathBuf = entry.path();
+    // The files in the order they were last written, so a later level of a file replaces an earlier one.
+    // `sort_by_key` orders the list by what the closure gives for each entry.
+    let mut paths: Vec<PathBuf> = entries.flatten().map(|entry| return entry.path()).collect();
+    paths.sort_by_key(|path| return std::fs::metadata(path).and_then(|about| return about.modified()).ok());
+    for path in paths {
         // The length is taken before the reading, so a record appended meanwhile keeps the file.
         let Ok(file) = std::fs::File::open(&path) else {
             continue;
@@ -308,7 +330,8 @@ pub(super) fn read_kept(folder: &Path, identity: CacheIdentity) -> (Vec<Kept>, V
                 return;
             };
             let decision = Decision { gain, kind, measured_peak, duration_secs: fact.duration_secs.unwrap_or(0.0) };
-            levels.push((ObservedFile { path: fact.path, size: fact.size, time_nanos: fact.time_nanos }, decision));
+            let file = ObservedFile { path: fact.path.clone(), size: fact.size, time_nanos: fact.time_nanos };
+            levels.insert(fact.path, (file, decision));
         });
         if let Err(error) = read {
             tracing::warn!(?error, path = %path.display(), "could not read levels kept on this computer");
@@ -316,7 +339,37 @@ pub(super) fn read_kept(folder: &Path, identity: CacheIdentity) -> (Vec<Kept>, V
         }
         kept.push(Kept { path, read_length: Some(about.len()) });
     }
-    return (kept, levels);
+    return (kept, levels.into_values().collect());
+}
+
+/// What:
+///     `fn gather_kept(folder: &Path, identity: CacheIdentity) -> (Vec<Kept>, Vec<(ObservedFile, Decision)>)`
+///     reads as `read_kept` and,
+///     when there is more than one file,
+///     writes their levels into one and forgets them.
+/// Why:
+///     A folder that never takes a write would otherwise gain files at each start without end.
+/// In TS you'd write (pseudocode):
+/// function gatherKept(folder:
+///     string,
+///     identity:
+///     CacheIdentity):
+///     [Kept[],
+///     [ObservedFile,
+///     Decision][]]
+pub(super) fn gather_kept(folder: &Path, identity: CacheIdentity) -> (Vec<Kept>, Vec<(ObservedFile, Decision)>) {
+    let (kept, levels) = read_kept(folder, identity);
+    if kept.len() < 2 {
+        return (kept, levels);
+    }
+    let now: u64 = crate::controller_listening_state::now_ns_u64();
+    let one: PathBuf = folder.join(format!("gathered-{}-{now}", std::process::id()));
+    let records: Vec<Record> = records_of(&levels, identity);
+    // `clone` copies the name, which the saving thread keeps.
+    let written: PathBuf = one.clone();
+    Session::on_the_saving_thread(move || append(written, records));
+    forget(kept);
+    return (vec![Kept::sent(one)], levels);
 }
 
 /// What:

@@ -32,7 +32,7 @@ impl Worker {
     /// and say whether there were any.
     /// The next write of the folder puts them there.
     pub(crate) fn take_in_kept_levels(&mut self, folder: &std::path::Path, identity: CacheIdentity) -> bool {
-        let (kept, levels) = super::levels_not_yet_in_the_folder::read_kept(folder, identity);
+        let (kept, levels) = super::levels_not_yet_in_the_folder::gather_kept(folder, identity);
         self.owed = kept;
         let any: bool = !levels.is_empty();
         for (file, decision) in levels {

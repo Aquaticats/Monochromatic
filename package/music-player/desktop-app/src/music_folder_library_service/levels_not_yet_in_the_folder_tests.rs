@@ -43,7 +43,7 @@ fn a_kept_level_is_read_back_and_its_file_deleted_once_the_folder_has_it() {
     saved();
     let folder: PathBuf = kept_folder(&tree.path("app"), &tree.path("music"));
     let (kept, levels) = read_kept(&folder, identity());
-    assert_eq!(levels, vec![level(), level()]);
+    assert_eq!(levels, vec![level()], "one level of one file");
     assert_eq!(kept.len(), 1);
     let first: PathBuf = owed.close_present().expect("the file that holds both");
     owed.keep(&[level()], identity());
@@ -66,7 +66,7 @@ fn a_file_another_copy_wrote_to_since_it_was_read_is_not_deleted() {
     saved();
     forget(kept);
     saved();
-    assert_eq!(read_kept(&folder, identity()).1.len(), 2);
+    assert_eq!(read_kept(&folder, identity()).0.len(), 1, "a file that grew stays");
     forget(read_kept(&folder, identity()).0);
     saved();
     assert!(read_kept(&folder, identity()).0.is_empty(), "as long as when read, so it goes");
@@ -82,4 +82,20 @@ fn a_level_of_another_version_of_the_measuring_code_is_left_out() {
     saved();
     let folder: PathBuf = kept_folder(&tree.path("app"), &tree.path("music"));
     assert!(read_kept(&folder, identity()).1.is_empty());
+}
+
+#[test]
+fn the_files_of_earlier_starts_are_gathered_into_one() {
+    let tree = TempTree::new("kept-levels-gathered");
+    let folder: PathBuf = kept_folder(&tree.path("app"), &tree.path("music"));
+    for _start in 0..2 {
+        let owed = OwedLevels::new(&tree.path("app"), &tree.path("music"));
+        owed.keep(&[level()], identity());
+    }
+    saved();
+    assert_eq!(read_kept(&folder, identity()).0.len(), 2);
+    assert_eq!(gather_kept(&folder, identity()).1, vec![level()]);
+    saved();
+    let (kept, levels) = read_kept(&folder, identity());
+    assert_eq!((kept.len(), levels), (1, vec![level()]));
 }
