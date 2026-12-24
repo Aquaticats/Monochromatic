@@ -51,12 +51,9 @@ use crate::merging_without_touching_your_files::reading_the_checkout_where_a_mer
     TheCheckout,
     merge_tree,
 };
-/// The stopped merge made beside staged files.
-use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_stopped_on_a_conflict_beside_staged_work::{
-    StoppedMerge,
-    TheMergeToStop,
-    stop_beside_staged_work,
-};
+/// The stopped merge beside staged files,
+/// and its ending as the round's.
+use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::merge_isolation_round_stop_beside_staged_files::stop_as_git_does;
 /// The merge messages.
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_message::describe_merge_source;
 /// The merge another command left open in this checkout,
@@ -404,59 +401,6 @@ pub(crate) fn attempt_round(
         second_pass_files.as_slice(),
         open_merge.as_ref(),
     );
-}
-
-/// What:
-///  Make the stopped merge beside the staged files,
-/// and turn its ending into the round's.
-/// Why:
-///  Git's own status and words are the answer,
-/// as for a merge Git stopped itself.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// async function stopAsGitDoes(input, places, ends, secondPass): Promise<IsolatedMerge>; // throws Bail
-/// ```
-fn stop_as_git_does(
-    input: &IsolatedMergeInput<'_>,
-    context: &GitContext,
-    places: (&Path, &Path, &Path),
-    ends: (&str, &str, &str),
-    second_pass: bool,
-) -> Result<IsolatedMerge, Bail> {
-    let (git_dir, root, common_dir): (&Path, &Path, &Path) = places;
-    let (head, target, reference): (&str, &str, &str) = ends;
-    let made: Result<StoppedMerge, String> = stop_beside_staged_work(&TheMergeToStop {
-        context,
-        git_dir,
-        common_dir,
-        root,
-        head,
-        target,
-        reference,
-        region: input.command.region(),
-    });
-    return match made {
-        Ok(StoppedMerge::Stopped {
-            code,
-            stdout,
-            stderr,
-        }) => Ok(IsolatedMerge::Stopped {
-            code,
-            stdout,
-            stderr,
-            second_pass,
-        }),
-        Ok(StoppedMerge::BranchMoved) => Err(Bail::Again(String::from(
-            "the branch or the checkout changed while the merge was being prepared",
-        ))),
-        Ok(StoppedMerge::NotMade(reason)) | Err(reason) => Err(refused(
-            2,
-            format!(
-                "monochromatic-git-policy-cli: git merge {reference}: the conflict could not be recorded beside the staged files: {reason}\n"
-            ),
-        )),
-    };
 }
 
 /// Boolean settings,

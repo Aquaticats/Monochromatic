@@ -21,7 +21,7 @@
 //! ```
 
 /// A conflicting merge beside staged files that a dead process left part way.
-use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_stopped_on_a_conflict_beside_staged_work::{
+use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::stopped_merge_left_by_a_dead_process::{
     a_stopped_merge_waits,
     finish_a_stopped_merge,
 };

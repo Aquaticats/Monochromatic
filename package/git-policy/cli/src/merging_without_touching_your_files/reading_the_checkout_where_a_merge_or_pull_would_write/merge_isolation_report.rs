@@ -140,9 +140,10 @@ pub(crate) async fn work_in_the_way(
             "--ignored=matching",
         ],
     );
-    let status: GitOutput = run_git_awaiting(&session.context, &request)
-        .await
-        .map_err(|error| return Bail::from(format!("git status could not start: {error}")))?;
+    let status: GitOutput = match run_git_awaiting(&session.context, &request).await {
+        Ok(found) => found,
+        Err(error) => return Err(Bail::from(format!("git status could not start: {error}"))),
+    };
     let mut found: Vec<(String, Work)> = Vec::new();
     for path in paths {
         let mut work: Work = Work::Edited;

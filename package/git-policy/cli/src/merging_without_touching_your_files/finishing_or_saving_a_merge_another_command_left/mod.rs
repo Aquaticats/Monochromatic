@@ -65,6 +65,16 @@
 //! - `merge_isolation_recovery_before_the_merge.rs`:
 //!   the merges a dead process left,
 //!   finished or discarded before this merge reads the checkout.
+//! - `stopped_merge_git_runs.rs`:
+//!   real Git run for a stopped merge beside staged files,
+//!   and the listings read from it.
+//! - `stopped_merge_put_in_place.rs`:
+//!   the private Git directory of such a merge and the steps that put it into the worktree.
+//! - `stopped_merge_left_by_a_dead_process.rs`:
+//!   what a later command finishes or discards of such a merge.
+//! - `merge_stopped_on_a_conflict_beside_staged_work.rs`:
+//!   a conflicting merge stopped in the worktree as Git stops one,
+//!   beside files staged that it does not write.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -136,6 +146,12 @@ pub mod merge_isolation_recovery_cleanup;
 /// finished or discarded before this merge reads the checkout.
 pub mod merge_isolation_recovery_before_the_merge;
 pub mod merge_stopped_on_a_conflict_beside_staged_work;
+/// Real Git run for a stopped merge beside staged files.
+pub mod stopped_merge_git_runs;
+/// What a dead process left of a stopped merge beside staged files.
+pub mod stopped_merge_left_by_a_dead_process;
+/// The steps that put a stopped merge beside staged files in place.
+pub mod stopped_merge_put_in_place;
 
 /// The merge a command saves for a later one:
 /// its commit on a side ref,
