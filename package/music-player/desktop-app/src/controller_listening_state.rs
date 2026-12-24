@@ -44,6 +44,24 @@ pub(crate) fn now_ns_u64() -> u64 {
     return elapsed.as_nanos().min(u128::from(u64::MAX)) as u64;
 }
 
+/// Put a listening state's place into the stored session.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function keepThePlace(session: Session, [root, sealedName, lastPlace]: [string, string?, PlaceByHash]): void
+/// ```
+fn keep_the_place(
+    session: &mut crate::session::Session,
+    (root, sealed_name, last_place): (std::path::PathBuf, Option<String>, crate::session::PlaceByHash),
+) {
+    session.source_root = Some(root);
+    session.selected = None;
+    session.selected_sealed = sealed_name;
+    session.position_secs = last_place.position_secs;
+    session.position_written_at_nanos = Some(last_place.written_at_nanos);
+    session.last_place = Some(last_place);
+}
+
 /// Methods of `Controller` that keep the app-folder and music-folder listening state.
 impl Controller {
     /// The timestamp a new listening record carries.
@@ -204,8 +222,6 @@ impl Controller {
             std::path::Path::new(""),
             &state.path,
         );
-        let mut session = crate::session::Session::load();
-        session.source_root = Some(root);
         // `Duration::ZERO` only looks: the cache's thread may be held by a slow drive.
         // While the folder holds the place, the session names no track: nothing is sealed, nothing stays readable.
         // A cache still being given its listing is not unlocked yet and would refuse,
@@ -220,42 +236,43 @@ impl Controller {
             Sealing::Refused if waking => Sealing::NotYet,
             other => other,
         };
-        match sealing {
+        let sealed_name: Option<String> = match sealing {
             Sealing::Sealed(sealed) => {
-                session.selected = None;
-                session.selected_sealed = Some(sealed);
                 self.listening_unsealed = None;
+                Some(sealed)
             }
             // No name is written readable, whatever stops the sealing: `last_place` below brings the track back.
             Sealing::Refused => {
-                session.selected = None;
-                session.selected_sealed = None;
                 self.listening_unsealed = None;
+                None
             }
             // Neither the plain name nor another track's sealed one goes to disk;
             // the state is stored again when the name has come.
             Sealing::NotYet => {
-                session.selected = None;
-                session.selected_sealed = None;
                 // A sleeping cache never answers, so there is nothing to wait for.
                 self.listening_unsealed = if self.peaks.is_asleep() {
                     None
                 } else {
                     Some(state.clone())
                 };
+                None
             }
-        }
+        };
         // Also by hash, which brings the track back should the folder's own record never arrive.
-        session.last_place = Some(crate::session::PlaceByHash {
+        let last_place = crate::session::PlaceByHash {
             track: crate::session::hash_of_a_track(&state.path),
             position_secs: state.position_secs,
             written_at_nanos: u64::try_from(state.written_at_nanos).unwrap_or(u64::MAX),
-        });
-        session.position_secs = state.position_secs;
-        session.position_written_at_nanos = Some(
-            u64::try_from(state.written_at_nanos).unwrap_or(u64::MAX),
-        );
-        if let Err(error) = session.save() {
+        };
+        // What:     `update` changes the session file with no other writer in between, giving the named
+        //           function the record and, as one tuple, the fields this writer owns.
+        // Why:      A setting the window saves meanwhile stays.
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // Session.update([root, sealedName, lastPlace], keepThePlace);
+        // ```
+        let saved = crate::session::Session::update((root, sealed_name, last_place), keep_the_place);
+        if let Err(error) = saved {
             tracing::warn!(?error, "could not keep the listening state in the session file");
         }
     }

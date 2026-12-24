@@ -79,6 +79,21 @@ fn session_naming_the_folder(stored: Session, root: &Path) -> Option<Session> {
     return Some(next);
 }
 
+/// Name the chosen folder in the stored session,
+/// which is left as it is when it names that folder already.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const nameTheFolder = (session: Session, root: string): void =>
+///   void Object.assign(session, sessionNamingTheFolder(session, root) ?? session);
+/// ```
+fn name_the_folder(session: &mut Session, root: &Path) {
+    // `if let Some(next)` runs when the folder is new; `*session = next` writes into the borrowed record.
+    if let Some(next) = session_naming_the_folder(session.clone(), root) {
+        *session = next;
+    }
+}
+
 /// What:
 ///     `impl Controller` adds one method to the controller,
 ///     from a file of its own.
@@ -101,22 +116,21 @@ impl Controller {
     /// keepAChosenFolder(root: string): void
     /// ```
     pub(crate) fn keep_a_chosen_folder(&self, root: &Path) {
-        // What:     `let ... else` takes the value out of the `Option` or leaves the function.
-        // Why:      The folder may be saved already.
+        // What:     `update` changes the session file with no other writer in between, giving the named
+        //           function the record and `root`.
+        // Why:      The reading and the writing are one step.
         // In TS you'd write (pseudocode):
         // ```ts
-        // const next = sessionNamingTheFolder(Session.load(), root); if (!next) return;
+        // Session.update(root, nameTheFolder);
         // ```
-        let Some(next) = session_naming_the_folder(Session::load(), root) else {
-            return;
-        };
+        let saved = Session::update(root, name_the_folder);
         // What:     `if let Err(error)` runs the block only when saving failed.
         // Why:      The folder is open either way; the failure is told in the log.
         // In TS you'd write (pseudocode):
         // ```ts
-        // try { next.save(); } catch (error) { log.warn(error); }
+        // try { update(); } catch (error) { log.warn(error); }
         // ```
-        if let Err(error) = next.save() {
+        if let Err(error) = saved {
             tracing::warn!(?error, "the chosen folder was not saved; a restart may open the previous one");
         }
     }

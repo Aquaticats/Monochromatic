@@ -3026,6 +3026,23 @@ so files added,
 removed,
 or renamed since the last run self-correct without a stale entry surviving.
 A command-line path takes precedence over a saved session.
+
+Every change of `session.json` reads the file,
+sets its own part and replaces the file with no other writer of the same player in between,
+so a setting and the last track saved at the same moment are both kept.
+The window hands its changes to a thread of its own,
+which saves them in the order they were made,
+so the window does not wait for the disk;
+a quit waits for the last of them within the time it already gives,
+and a change the disk has not taken by then is lost with the process.
+This holds inside one running player.
+Two players running at once use the same file and the same temporary file beside it,
+so one can undo what the other saved.
+A `session.json` that the system does not let the player read is not written over,
+so nothing is saved until it can be read.
+A file that holds text the player cannot parse is copied to `session.json.unreadable`
+before the first change replaces it.
+
 When the saved Source Root is missing or is no longer a directory,
 the user's music directory is restored instead (carrying the saved settings but no selection),
 so the queue is populated without playing.
