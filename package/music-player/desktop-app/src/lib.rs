@@ -1035,6 +1035,17 @@ pub mod first_run;
 pub mod even_line_break;
 
 /// What:
+///      `pub mod system_trash_name;` what each system calls the trash (`src/system_trash_name.rs`).
+/// Why:
+///      The menu and the messages take the word from one place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as systemTrashName from "./system_trash_name";
+/// ```
+pub mod system_trash_name;
+
+/// What:
 ///      `pub mod track_menu;` the per-track action menu model (`src/track_menu.rs`).
 /// Why:
 ///       The menu's actions and their enabled states are decided here,
@@ -1388,6 +1399,20 @@ pub mod music_folder_cache;
 /// placed in the build directory instead of `/tmp`.
 #[cfg(test)]
 mod test_scratch;
+
+/// What:
+/// `mod folder_rights_and_links_for_tests;` holds what a test does to a real folder so that the system refuses it
+/// or gives no answer about it (`src/folder_rights_and_links_for_tests.rs`).
+/// Why:
+/// the means differ on each system,
+/// and tests in several files need them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as folderRightsAndLinksForTests from "./folder_rights_and_links_for_tests";
+/// ```
+#[cfg(test)]
+mod folder_rights_and_links_for_tests;
 
 /// What:
 /// `pub mod music_folder_library_service;` the worker thread and real-folder glue over the shared music-folder cache logic

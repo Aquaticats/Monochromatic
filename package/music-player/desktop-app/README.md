@@ -1273,6 +1273,37 @@ The key window tests run once for each map through `on_each_keyboard`,
 so Linux presses the Mac's keys and a Mac presses the others.
 The notices script test needs `node` on `PATH`.
 
+### Tests with refused folders and links
+
+`src/folder_rights_and_links_for_tests.rs` takes rights away and makes links by the means of each system:
+permission bits and symbolic links on Unix,
+`icacls` entries that deny and `mklink /J` junctions on Windows.
+A junction needs no administrator right and leads to a folder only,
+so a test that pulls a drive while a track plays makes the library a junction there and removes it,
+because Windows renames no folder a file is open in.
+
+A test that needs a refusal ends at once and says so where the account is not refused:
+root on Unix,
+and on Windows a process whose backup right is enabled,
+as in an administrator's `ssh` session.
+To run them on Windows,
+use a task with limited rights.
+
+Left out on Windows,
+because Windows has no such thing:
+
+- a folder that lists but cannot be searched;
+- a file whose opening never returns (`mkfifo`);
+- file names that are not Unicode,
+  executable bits and symbolic links to files,
+  in tests that were Unix only before.
+
+A test that names a file to compare with a walk joins it part by part (`join("A").join("2.wav")`),
+because a track's version is made of its path's text.
+`cache_folder_for` answers with resolved paths,
+which on Windows begin with `\\?\`;
+the tests resolve what they expect.
+
 ### Continuous integration
 
 On `macos-15` the `music-player-desktop` action runs the whole test suite before the release build,
@@ -2003,7 +2034,11 @@ In a focused list:
 - On a track row:
   Menu or Alt+Enter opens the row menu (Shift+F10 is not used,
   it is Run in JetBrains),
-  Delete moves the file to the trash,
+  Delete moves the file to the trash
+  (on macOS through the system's own call,
+  with no question about the Finder,
+  and Undo puts it back;
+  `package/trash-and-put-back/core-rust` does both),
   Ctrl+Shift+C copies the file name,
   Ctrl+Shift+E shows the file in the file manager.
   File details has no key of its own;
@@ -2453,6 +2488,14 @@ playback stops,
 the elapsed time resets,
 a desktop notification "Track removed" names the file,
 and the view moves to the neighboring folder if the folder on screen is gone.
+The menu,
+the messages and Undo call the trash what the system calls it:
+"trash" on Linux,
+"Trash" on macOS,
+"Recycle Bin" on Windows (`src/system_trash_name.rs`);
+this README says "trash" for all of them.
+Undo never replaces a file that has taken the old name.
+On Linux and Windows,
 Undo of Move to trash finds the file even when the library was opened through a symbolic link
 (the folder is resolved before the comparison),
 and says plainly when the file is no longer in the trash.
