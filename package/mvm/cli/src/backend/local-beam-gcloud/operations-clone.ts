@@ -13,6 +13,11 @@ import { VM_PREFIX, } from '../../config.ts';
 import type { VmInfo, } from '../../list.ts';
 import { ephemeralRun, } from '../ephemeral-run.ts';
 import {
+  asSeen,
+  blockingFailuresSentence,
+  mayStandUnread,
+} from './chain-listings.ts';
+import {
   NO_PROVIDER_RECORD,
   type ProviderName,
 } from '../provider-records.ts';
@@ -90,9 +95,9 @@ export async function cloneOverChain({
    */
   const listings = await listAllProviders(ctx.providers,);
   /**
-   Joined listing failures.
+   Failures of any listing nothing can be decided from.
    */
-  const failures = listingFailuresSentence(listings,);
+  const failures = blockingFailuresSentence(listings,);
   if (failures !== '') {
     throw new Error(
       `could not check whether ${args.destination} is free on local, Beam and Google Cloud: ${failures}`,
@@ -102,7 +107,7 @@ export async function cloneOverChain({
    Matches of the destination name.
    */
   const taken = matchesOfName({
-    listings,
+    listings: asSeen(listings,),
     name: args.destination,
   },);
   if (taken.length > 0) {
@@ -116,6 +121,15 @@ export async function cloneOverChain({
     );
   }
   if (existing !== NO_PROVIDER_RECORD) {
+    if ((existing.state !== 'refused') && mayStandUnread({
+      listings,
+      provider: existing.provider,
+      ...(existing.zone === undefined ? {} : { place: existing.zone, }),
+    },)) {
+      throw new Error(
+        `this computer records ${VM_PREFIX}${args.destination} on ${providerLabel(existing.provider,)}, where the place it may stand in did not answer, so the name may be held; nothing was cloned. ${listingFailuresSentence(listings,)}`,
+      );
+    }
     await ctx.records
       .remove(args.destination,);
   }
@@ -164,6 +178,10 @@ export async function cloneOverChain({
       ctx,
       name: args.destination,
       nameTaken: false,
+      ...(source.record
+        .zone
+        === undefined ? {} : { placedBy: { location: source.record
+          .zone, }, }),
       provider: source.record
         .provider,
     },);

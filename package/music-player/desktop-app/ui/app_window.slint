@@ -8,7 +8,7 @@ import "fonts/InterVariable.ttf";
 import { Palette } from "std-widgets.slint";
 import { Theme } from "theme.slint";
 import { TransportDeck } from "deck.slint";
-import { FolderPickerPane, FolderRailCell, FolderName } from "folders.slint";
+import { FolderPickerPane, FolderRailCell } from "folders.slint";
 import { CoverTopRow, UnfoldedFoldersHeader, UnfoldedTrackHeader, HeaderActions } from "bars.slint";
 import { Focus } from "focus.slint";
 import { TrackListPane, TrackListRow } from "tracks.slint";
@@ -126,7 +126,6 @@ export component AppWindow inherits Window {
     in-out property <bool> picker-open: false;
     in property <bool> library-available: true;
     in property <[FolderRailCell]> rail-cells: [];
-    in property <[FolderName]> folder-names: [];
     in property <string> current-folder: "";
     in property <string> current-cell: "";
     // Name of the opened folder, which heads the unfolded folder pane.
@@ -539,8 +538,6 @@ export component AppWindow inherits Window {
             vertical-stretch: 1;
             opacity: root.picker-enter;
             cells: root.rail-cells;
-            // The copy of the layout not shown gets no names: it would build one element per folder.
-            names: root.unfolded ? [] : root.folder-names;
             current-folder: root.current-folder;
             current-cell: root.current-cell;
             ring-folder: root.ring-folder;
@@ -641,7 +638,6 @@ export component AppWindow inherits Window {
             width: root.width / 2;
             height: max(0px, root.height - 56px - side-deck.height);
             cells: root.rail-cells;
-            names: root.unfolded ? root.folder-names : [];
             current-folder: root.current-folder;
             current-cell: root.current-cell;
             ring-folder: root.ring-folder;

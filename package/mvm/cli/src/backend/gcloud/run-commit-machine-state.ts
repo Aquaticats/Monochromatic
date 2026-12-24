@@ -17,12 +17,11 @@ import { deleteGcloudInstance, } from './destroy-and-list.ts';
 import { deleteGcloudRunCommitDisk, } from './run-commit-templates.ts';
 import {
   listGcloudDisks,
-  listGcloudMachines,
+  gcloudMachinesHolding,
   waitUntilGcloudGone,
   type GcloudLog,
 } from './machine-presence.ts';
 import type { GcloudProject, } from './runner.ts';
-import type { GcloudMachine, } from './types.ts';
 
 //region State
 
@@ -213,17 +212,15 @@ export async function removeRunCommitInstance({
   readonly zones: readonly string[];
 },): Promise<void> {
   /**
-   Machines the selected zones list now.
+   Matches of this run's full name, also when an unrelated zone did not answer.
    */
-  const machines = await listGcloudMachines({
+  const {
+    found,
+    settleZones,
+  } = await gcloudMachinesHolding({
+    fullName,
     project,
     zones,
-  },);
-  /**
-   Matches of this run's full name.
-   */
-  const found: readonly GcloudMachine[] = machines.filter(function same(machine,) {
-    return machine.fullName === fullName;
   },);
   for (const machine of found) {
     rl.info(`removing ${fullName} in ${machine.zone} because its create did not finish`,);
@@ -247,7 +244,7 @@ export async function removeRunCommitInstance({
       name,
       project,
       rl,
-      zones,
+      zones: settleZones,
     },);
   }
 }

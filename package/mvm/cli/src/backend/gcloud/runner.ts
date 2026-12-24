@@ -307,6 +307,35 @@ function projectRecord({
 }
 
 /**
+ The `--project` words every command carries, known without asking `gcloud`:
+ the named project's when {@link GCLOUD_PROJECT_ENV} names one, none when
+ `gcloud`'s configured project is used.
+
+ @returns the words
+
+ @throws Error when the variable names no valid project id
+
+ @example
+ ```ts
+ const projectArgs = namedGcloudProjectArgs();
+ ```
+ */
+export function namedGcloudProjectArgs(): readonly string[] {
+  /**
+   Project id the environment names, empty when it names none.
+   */
+  const override = gcloudProjectOverride();
+  if (override === '')
+    return [];
+  if (!looksLikeGcloudProjectId(override,)) {
+    throw new Error(
+      `${GCLOUD_PROJECT_ENV} does not name a Google Cloud project id: a project id is 6 to 30 lowercase letters, digits and hyphens, begins with a letter and ends with a letter or digit`,
+    );
+  }
+  return [`--project=${override}`,];
+}
+
+/**
  Resolves the Google Cloud project every operation runs in: the id named by
  {@link GCLOUD_PROJECT_ENV} when the environment names one, otherwise the
  project `gcloud` itself is configured with.
@@ -330,11 +359,7 @@ export async function resolveGcloudProject(): Promise<GcloudProject> {
    */
   const override = gcloudProjectOverride();
   if (override !== '') {
-    if (!looksLikeGcloudProjectId(override,)) {
-      throw new Error(
-        `${GCLOUD_PROJECT_ENV} does not name a Google Cloud project id: a project id is 6 to 30 lowercase letters, digits and hyphens, begins with a letter and ends with a letter or digit`,
-      );
-    }
+    namedGcloudProjectArgs();
     return projectRecord({
       id: override,
       namedByCaller: true,

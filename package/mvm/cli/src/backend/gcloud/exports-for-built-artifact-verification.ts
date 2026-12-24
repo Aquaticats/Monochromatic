@@ -239,6 +239,8 @@ export {
   type GcloudCustomType,
   type GcloudProvisioningModel,
 } from './create-size.ts';
+export * from './kept-machine-types.ts';
+export * from './zone-failures.ts';
 export {
   gcloudPricedOffersFromPlan,
   listGcloudPricedOffers,

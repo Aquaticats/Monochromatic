@@ -227,11 +227,11 @@ C needs it less still.
 
 - **A**:
   nothing.
-  Listing,
-  sorting,
-  adding and finding are as fast or faster,
+  Listing takes about as long as today,
+  sorting and adding are as fast or faster,
+  finding one track takes under 0.3 ms,
   the list takes about 1 MB instead of 6,
-  and a screen of rows costs under 25 µs instead of about 3.
+  and a screen of rows costs under 25 µs instead of about 2.
 - **B**:
   by the same reasoning nothing;
   not measured.
@@ -246,7 +246,8 @@ C needs it less still.
 
 ## Times
 
-One run,
+The app's own classes,
+one run of the probe on 2026-12-24,
 three rounds,
 today and packed taking turns,
 on a computer's JVM (Robolectric,
@@ -254,45 +255,53 @@ serial collector).
 A phone is slower;
 read the ratios.
 The first round of a kind includes the JIT warming up.
+Building makes each row's address and the pages on both sides;
+today's side makes each `Track`,
+its signatures,
+scan metadata and levels too.
 
 At 1,000,000 tracks:
 
-- Build from a listing:
-  today 6.3 to 7.6 s,
-  packed 0.36 to 0.49 s.
+- Build from a listing in path order:
+  today 5.8 to 7.9 s,
+  packed 3.2 to 4.0 s.
 - Full sort:
-  today 1.4 to 3.4 s,
-  packed 0.06 to 0.11 s.
-- Add 4,096 found tracks:
-  today 122 to 229 ms,
-  packed 22 to 28 ms.
+  today 1.9 to 2.6 s,
+  packed 25 to 27 ms for rows in path order
+  and 0.31 to 0.46 s for shuffled rows.
+- Add 4,096 found tracks,
+  pages made again:
+  today 140 to 400 ms,
+  packed 154 to 401 ms.
 - 1,000 screens of 20 rows:
-  today 1.0 to 3.1 ms,
-  packed 9.9 to 15.8 ms.
+  today 2.1 to 3.9 ms,
+  packed 13 to 19 ms.
 - Find one track again:
-  today 18 to 63 ms,
-  packed 0.013 to 0.023 ms.
+  today 27 to 75 ms,
+  packed 0.16 to 0.22 ms.
 
 At 10,000 tracks:
 
-- Build from a listing:
-  today 24 to 37 ms,
-  packed 2.5 to 3.4 ms.
+- Build from a listing in path order:
+  today 23 to 31 ms,
+  packed 26 to 30 ms.
+  Making the addresses is most of both.
 - Full sort:
-  today 2.7 to 6.5 ms,
-  packed 0.48 to 12 ms (12 in the first round only).
+  today 3.4 to 23 ms,
+  packed 0.3 to 1.0 ms for rows in path order
+  and 1.4 to 8.5 ms for shuffled rows.
 - Add 4,096:
-  today 3.6 to 18 ms,
-  packed 2.3 to 4.8 ms.
+  today 6.7 to 15 ms,
+  packed 5.8 to 9.7 ms.
 - 1,000 screens of 20 rows:
-  today 3.0 to 3.2 ms,
-  packed 16 to 25 ms.
+  today 1.9 to 2.1 ms,
+  packed 16 to 19 ms.
 - Find one track again:
-  today 0.56 to 0.64 ms,
-  packed under 0.05 ms.
+  today 0.09 to 0.16 ms,
+  packed 0.15 to 0.28 ms.
 
-The one thing slower is making rows:
-under 25 µs for a screen,
+At 10,000 tracks making rows and finding one are slower:
+under 25 µs for a screen and under 0.3 ms for a find,
 where a frame lasts 16 ms.
 The probe's packed rows make the address too,
 which drawing a row does not need.
@@ -300,9 +309,11 @@ which drawing a row does not need.
 The probe's search timings are not used:
 the host library is a debug build.
 
-The times and bytes of this plan were taken from a packed prototype,
-which is deleted:
-the probe now measures the app's own packed list and pages.
+The bytes a track in this plan's comparison of designs were taken from a packed prototype,
+which is deleted.
+The app's own list with its pages takes 100 bytes a track at 10,000 and 94 at a million
+(today 577 and 658).
+The probe measures that list and those pages.
 It is `MillionTrackListProbeTest.kt` in `android-app/app/src/test/kotlin/dev/monochromatic/musicplayer/millionlist/`,
 and holds neither signatures nor scan metadata beside the packed list.
 To run it,

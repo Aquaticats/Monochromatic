@@ -6,7 +6,11 @@
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
-import { IncompleteListingError, } from '../../incomplete-listing.ts';
+import {
+  IncompleteListingError,
+  UnreadPlacesListingError,
+} from '../../incomplete-listing.ts';
+import type { VmInfo, } from '../../list.ts';
 import type { Backend, } from '../types.ts';
 import {
   PROVIDER_NAMES,
@@ -20,6 +24,91 @@ import {
 } from './chain-types.ts';
 
 //region Listings
+
+/**
+ The listings as far as they were read: a listing whose only gap is places that
+ did not answer carries the rows of the places that did.
+
+ @param listings - provider listing answers
+
+ @returns the listings with those rows in place
+
+ @example
+ ```ts
+ matchesOfName({ listings: asSeen(listings), name: 'dev-01' });
+ ```
+ */
+export function asSeen(listings: readonly ProviderListing[],): readonly ProviderListing[] {
+  return listings.map(function seen(listing,) {
+    return (listing.unread === undefined)
+      ? listing
+      : {
+        ...listing,
+        machines: listing.partialMachines ?? [],
+      };
+  },);
+}
+
+/**
+ Whether a recorded machine that no row shows may stand in a place that did not
+ answer, so that its absence proves nothing.
+
+ @param listings - provider listing answers
+
+ @param provider - provider the machine is recorded on
+
+ @param place - place it is recorded in, when known
+
+ @returns whether that provider left the place unread
+
+ @example
+ ```ts
+ mayStandUnread({ listings, provider: 'gcloud', place: 'us-central1-a' });
+ ```
+ */
+export function mayStandUnread({
+  listings,
+  provider,
+  place,
+}: {
+  readonly listings: readonly ProviderListing[];
+  readonly provider: ProviderName;
+  readonly place?: string;
+},): boolean {
+  return listings.some(function leftItUnread(listing,) {
+    /**
+     What this listing left unread.
+     */
+    const { unread, } = listing;
+    if ((listing.provider !== provider) || (unread === undefined))
+      return false;
+    /**
+     The places it left unread, when they can be told.
+     */
+    const { places, } = unread;
+    return (place === undefined) || (places === undefined)
+      || places.includes(place,);
+  },);
+}
+
+/**
+ Failure sentences of the listings nothing can be decided from: every failure
+ but places that did not answer.
+
+ @param listings - provider listing answers
+
+ @returns joined sentences, or empty text
+
+ @example
+ ```ts
+ blockingFailuresSentence(listings);
+ ```
+ */
+export function blockingFailuresSentence(listings: readonly ProviderListing[],): string {
+  return listingFailuresSentence(listings.filter(function unreadable(listing,) {
+    return listing.unread === undefined;
+  },),);
+}
 
 /**
  Reads one provider's listing, turning a failure into an answer.
@@ -52,6 +141,9 @@ export async function listProvider({
   catch (error: unknown) {
     return {
       ...(error instanceof IncompleteListingError ? { partialMachines: error.machines, } : {}),
+      ...(error instanceof UnreadPlacesListingError
+        ? { unread: (error.places === undefined) ? {} : { places: error.places, }, }
+        : {}),
       failure: caughtValueText(error,),
       machines: [],
       provider,
@@ -139,6 +231,67 @@ export function listingFailuresSentence(listings: readonly ProviderListing[],): 
       return `${providerLabel(listing.provider,)} listing failed: ${listing.failure}`;
     },)
     .join('; ',);
+}
+
+/**
+ Whether a listing shows a machine of this name, in the places it read.
+
+ @param listing - provider listing answer
+
+ @param name - machine name without mvm's prefix
+
+ @returns whether a row carries the name
+
+ @example
+ ```ts
+ listsName({ listing, name: 'dev-01' });
+ ```
+ */
+export function listsName({
+  listing,
+  name,
+}: {
+  readonly listing: ProviderListing;
+  readonly name: string;
+},): boolean {
+  return asSeen([listing,],)
+    .some(function holds(seen,) {
+      return seen.machines
+        .some(function same(vm,) {
+          return vm.name === name;
+        },);
+    },);
+}
+
+/**
+ Whether a listing that does not show a machine proves it is not there: a whole
+ listing, or one whose unread places are known and hold none of this attempt's.
+
+ @param listing - provider listing answer
+
+ @param place - place the attempt asked for, when known
+
+ @returns whether absence from the rows is absence
+
+ @example
+ ```ts
+ provesAbsence({ listing, place: 'us-central1-a' });
+ ```
+ */
+export function provesAbsence({
+  listing,
+  place,
+}: {
+  readonly listing: ProviderListing;
+  readonly place?: string;
+},): boolean {
+  if (listing.failure === '')
+    return true;
+  return (listing.unread !== undefined) && (!mayStandUnread({
+    listings: [listing,],
+    provider: listing.provider,
+    ...(place === undefined ? {} : { place, }),
+  },));
 }
 
 //endregion Listings

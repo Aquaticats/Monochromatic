@@ -158,7 +158,15 @@ Still open:
     The words are to tell a push that waits for a running one from one nobody looks at
     (`fix/git-policy-cli-a-push-that-waits-for-a-running-one-says-so`);
   - a landed worktree whose branch landed on one that has itself landed since stays for good,
-    because no checkout is left to compare it with (`fix/git-policy-cli-a-landed-worktree-is-compared-where-its-work-went-on-to`).
+    because no checkout is left to compare it with (`fix/git-policy-cli-a-landed-worktree-is-compared-where-its-work-went-on-to`);
+  - an add that starts again still takes six to seven minutes (issue 7264):
+    the repair of 0.6.1-alpha.139 did not take effect in the three real cases since,
+    which compared both trees in full (`fix/git-policy-cli-an-add-that-starts-again-compares-nothing-it-need-not`);
+  - the service keeps its state of worktrees that are gone:
+    19,313 folders and 1.1 GB on 2026-12-24 (`fix/git-policy-cli-the-service-state-of-a-gone-worktree-goes`);
+  - the other Rust packages of the wrapper and `cargo-shadow` are formatted and stay so
+    (`style/git-policy-cli-the-other-rust-packages-stay-formatted`);
+    the container tests follow when the gate's branches are on `main`.
 - **What the rented gate does before its first stage** took 11 min 26 s in `rg-r22`:
   the build of the call here 66 s,
   listing machines 74 s,
@@ -175,8 +183,10 @@ Still open:
   A bake reads the versions `main` names since 10:46.
   Being written:
   - steps on the machine beside each other,
-    each with its own time (`feat/git-policy-cli-the-gate-machine-is-prepared-while-it-fetches-the-commit`);
-  - a listing that takes as long as Google's answer (`perf/mvm-cli-listing-the-machines-at-google-takes-half-a-minute`).
+    each with its own time (`feat/git-policy-cli-the-gate-machine-is-prepared-while-it-fetches-the-commit`).
+
+  A listing takes 3 to 7 s since 11:39,
+  and a create reads the machine types from an answer kept for a day.
 - [The defect of Git behind the refused push option](../troubleshooting/git-push-dry-run-with-push-options-ends-without-a-word.md)
   has its page,
   with a tested patch.

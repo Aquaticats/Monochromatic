@@ -211,7 +211,9 @@ export function gcloudNoZoneMessage({
 
  @param refusals - one refusal sentence per attempt
 
- @returns the tagged capacity failure
+ @param kind - `outage` when an attempt was refused for something other than room
+
+ @returns the tagged failure
 
  @example
  ```ts
@@ -219,14 +221,16 @@ export function gcloudNoZoneMessage({
  ```
  */
 export function gcloudNoZoneFailure({
+  kind = 'capacity',
   name,
   refusals,
 }: {
+  readonly kind?: 'capacity' | 'outage';
   readonly name: string;
   readonly refusals: readonly string[];
 },): GcloudCreateFailureError {
   return new GcloudCreateFailureError({
-    kind: 'capacity',
+    kind,
     message: gcloudNoZoneMessage({
       name,
       refusals,
