@@ -129,7 +129,7 @@ pub fn remove_journal_of_a_stopped_instance(
             // if (journalExists) removeWhatWasListed(journal, listed, () => true);
             // ```
             let removed: Result<bool, String> = match journal.exists() {
-                true => listed.and_then(|listed| return remove_what_was_listed(journal.as_path(), listed.as_slice(), &|| return true)),
+                true => listed.and_then(|entries| return remove_what_was_listed(journal.as_path(), entries.as_slice(), &|| return true)),
                 false => Ok(true),
             };
             if let Err(error) = removed.and_then(|gone| return match gone {

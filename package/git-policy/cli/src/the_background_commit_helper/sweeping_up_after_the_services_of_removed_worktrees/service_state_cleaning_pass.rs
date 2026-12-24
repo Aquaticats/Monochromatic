@@ -1,7 +1,7 @@
 //! What:
 //!  The pass that removes what is left of worktrees that are gone from the commit service's state folder,
 //!  a bounded number of folders at a time,
-//!  and the thread of a serving service that runs it.
+//!  and the task of a serving service that runs it.
 //! Why:
 //!  The folder holds one journal folder for every worktree a service ever served,
 //!  and nothing removed them without a person typing a command.
@@ -199,6 +199,26 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::idl
 /// import { readPlainText } from '../opening_only_a_plain_file/plain_file';
 /// ```
 use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text;
+/// What:
+///  Import the start of a task on the service's async runtime.
+/// Why:
+///   The passes are spaced by a task that only waits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: an async function called without `await`.
+/// ```
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime;
+/// What:
+///  Import the running of a slow job on the blocking pool.
+/// Why:
+///   A pass blocks on the disk and leaves a place of the pool free.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // A worker pool's `run(job)`.
+/// ```
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_a_slow_job_within_the_budget;
 /// What:
 ///  Import Rust's borrowed and owned path types.
 /// Why:
@@ -638,12 +658,12 @@ pub(crate) fn cleaning_pass(
 }
 
 /// What:
-///  Starts the thread that runs a pass every so often for as long as this service runs.
+///  Starts the task that runs a pass every so often for as long as this service runs.
 /// Why:
 ///   No command waits for it:
-///  it has its own thread,
-///  starts after the first interval and reads the disk at idle priority.
-///  A process that ends takes the thread with it,
+///  it starts after the first interval,
+///  and each pass is a slow job that reads the disk at idle priority.
+///  A process that ends takes the task with it,
 ///  and every step it takes is safe to cut short.
 ///  A service started by hand with a journal of another shape,
 ///  or with no runtime folder,
@@ -651,7 +671,7 @@ pub(crate) fn cleaning_pass(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function startCleaningBesideTheService(journal: string, instance: string): void // a worker with setInterval
+/// function startCleaningBesideTheService(journal: string, instance: string): void // a task with a timer
 /// ```
 pub(crate) fn start_cleaning_beside_the_service(
     journal: &Path,
@@ -664,31 +684,69 @@ pub(crate) fn start_cleaning_beside_the_service(
         return;
     };
     let own: String = instance.to_owned();
-    // What: `Builder::new().spawn(move || ...)` starts an operating-system thread; `move` hands it the values it names.
-    // Why:  The walk blocks on the disk, which the serving loop must never do.
+    // What: `spawn_on_runtime(async move { ... })` starts a task on the service's async runtime, as calling an async
+    //       function without awaiting it; `move` hands the task the values it names.
+    // Why:  Between two passes the task only waits, which holds no thread.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // new Worker(() => { for (;;) { sleep(betweenPasses); cleaningPass(...); } });
+    // void (async () => { for (;;) { await sleep(betweenPasses); await inWorker(aQuietPass); } })();
     // ```
-    let started = std::thread::Builder::new()
-        .name(String::from("state-cleaning"))
-        .spawn(move || {
-            let _quiet: LoweredIoPriority = LoweredIoPriority::lower();
-            loop {
-                std::thread::sleep(SHIPPED_LIMITS.between_passes);
-                let folders: UnitFolders<'_> = UnitFolders {
-                    runtime_dir: runtime_dir.as_path(),
-                    state_dir: Some(state.as_path()),
-                };
-                let pass: Pass = cleaning_pass(&folders, Some(own.as_str()), &SHIPPED_LIMITS, SystemTime::now());
-                if !pass.removed.is_empty() {
-                    log(format!("removed the state folders of {} gone worktrees", pass.removed.len()).as_str());
-                }
+    let started = spawn_on_runtime(async move {
+        loop {
+            // `.await` waits for the timer without blocking a thread.
+            tokio::time::sleep(SHIPPED_LIMITS.between_passes).await;
+            // `.clone()` copies the paths, so the job owns its own and the loop keeps these.
+            let runtime_of_pass: PathBuf = runtime_dir.clone();
+            let state_of_pass: PathBuf = state.clone();
+            let own_of_pass: String = own.clone();
+            // What: The pass is a job of the blocking pool, among the slow jobs that leave one place of it free.
+            // Why:  It blocks on the disk, and a push a person waits for never queues behind it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // await runASlowJob(() => aQuietPass(runtimeDir, stateDir, own));
+            // ```
+            let ran = run_a_slow_job_within_the_budget(move || {
+                a_quiet_pass(runtime_of_pass.as_path(), state_of_pass.as_path(), own_of_pass.as_str());
+            })
+            .await;
+            // `if let Err(error)` runs only when the job did not finish.
+            if let Err(error) = ran {
+                warn(format!("a pass over the state folders did not finish: {error}").as_str());
             }
-        });
-    if let Err(error) = started {
-        warn(format!("the state folders are not cleaned by this service: the thread could not be started ({error})").as_str());
+        }
+    });
+    // `is_none`: the runtime could not take the task.
+    if started.is_none() {
+        warn("the state folders are not cleaned by this service: no task could be started");
+    }
+}
+
+/// What:
+///  One shipped pass at idle disk priority,
+///  with one log line when it removed anything.
+/// Why:
+///   The priority is the thread's,
+///  so it is lowered inside the job and restored when the guard is dropped.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aQuietPass(runtimeDir: string, stateDir: string, own: string): void
+/// ```
+fn a_quiet_pass(
+    runtime_dir: &Path,
+    state_dir: &Path,
+    own: &str,
+) {
+    let _quiet: LoweredIoPriority = LoweredIoPriority::lower();
+    let folders: UnitFolders<'_> = UnitFolders {
+        runtime_dir,
+        state_dir: Some(state_dir),
+    };
+    let pass: Pass = cleaning_pass(&folders, Some(own), &SHIPPED_LIMITS, SystemTime::now());
+    if !pass.removed.is_empty() {
+        log(format!("removed the state folders of {} gone worktrees", pass.removed.len()).as_str());
     }
 }
 

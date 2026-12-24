@@ -3220,7 +3220,7 @@ and no unit it concerns is enabled for login.
 Nobody has to run it for the journals to go.
 A serving service also removes what gone worktrees left in the state folder,
 at most 500 folders in a pass and at least a minute between passes,
-on a thread of its own at idle disk priority.
+in a background job at idle disk priority.
 It keeps a folder that still owes something (an unfinished batch,
 a push that will be tried again,
 a record it does not know) and says once in the journal which and why,

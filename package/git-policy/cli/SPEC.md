@@ -22779,7 +22779,7 @@ named by the instance.
 #### The cleaning
 
 A serving service removes what gone worktrees left,
-on a thread of its own at idle disk priority,
+in a slow job of its blocking pool at idle disk priority,
 so no command waits for it
 (`service_state_cleaning_pass.rs`).
 Every minute it asks whether a pass is due;

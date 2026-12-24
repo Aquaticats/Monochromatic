@@ -109,7 +109,7 @@ pub(crate) fn listed_in(journal: &Path) -> Result<Vec<PathBuf>, String> {
         }
     }
     // `Ok(...)` is the success variant of `Result`; no `;`, so it is the return value.
-    Ok(listed)
+    return Ok(listed);
 }
 
 /// What:
@@ -142,7 +142,7 @@ fn is_a_copy(path: &Path) -> bool {
 /// ```ts
 /// const batchNumber = (path: string): number => Number.parseInt(basename(path), 10) || 0;
 /// ```
-fn batch_number(path: &PathBuf) -> u64 {
+fn batch_number(path: &Path) -> u64 {
     // `and_then` runs the next step only when the one before found a value; `unwrap_or(0)` gives `0` otherwise.
     return path
         .file_stem()
@@ -176,7 +176,7 @@ pub(crate) fn remove_what_was_listed(
     // `to_vec()` copies the borrowed list into an owned one, which can be sorted.
     let mut ordered: Vec<PathBuf> = listed.to_vec();
     // `sort_by_key(batch_number)` sorts ascending by the number each path starts with.
-    ordered.sort_by_key(batch_number);
+    ordered.sort_by_key(|path| return batch_number(path.as_path()));
     let mut folders: Vec<&PathBuf> = Vec::new();
     for path in &ordered {
         // `symlink_metadata` looks at the entry itself and never follows a link out of the folder.
@@ -212,7 +212,7 @@ pub(crate) fn remove_what_was_listed(
             .map_err(|error| return format!("{} could not be made again ({error})", journal.display()))?;
         return Ok(false);
     }
-    Ok(true)
+    return Ok(true);
 }
 
 /// What:
