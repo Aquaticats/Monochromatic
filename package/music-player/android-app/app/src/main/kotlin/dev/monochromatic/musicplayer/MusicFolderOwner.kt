@@ -105,7 +105,7 @@ private class OpenFolder(
     /** The place this device's file held when the folder opened; null when it has none. */
     val place: CompletableDeferred<FolderPlace?> = CompletableDeferred()
 
-    /** Tracks of the last whole walk of this opening, as pairs of URI and path; `@Volatile` shows it to other threads. */
+    /** Tracks of the last whole walk of this opening as URI and path; `@Volatile` shows it to other threads. */
     @Volatile
     var walked: List<Pair<String, String>>? = null
 
