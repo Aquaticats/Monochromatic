@@ -7,7 +7,12 @@ use super::{
     ReadsWrittenSpace,
     record_the_written_space_of_a_new_clone,
     the_copy_holds_what_it_was_made_with,
+    when_the_copy_was_made,
     written_space_when_made,
+};
+use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_when_a_clone_was_made::{
+    When,
+    read_when_now,
 };
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::{
     clear_other_adds_records,
@@ -102,6 +107,33 @@ fn the_written_space_of_a_new_copy_reads_back_only_for_that_copy() {
             None
         );
     }
+    remove(home.as_path());
+}
+
+/// The record holds when the copy was made,
+/// and one an earlier release wrote,
+/// which ends at the written space,
+/// says nothing about that.
+#[test]
+fn the_record_says_when_the_copy_was_made_and_an_earlier_record_does_not() {
+    let home: PathBuf = fixture("untouched-clone-when");
+    let record: BindingRecord = a_record();
+    let before: When = read_when_now().expect("the clocks answer");
+    record_the_written_space_of_a_new_clone(&APool(Ok(8192)), home.as_path(), "one", &record)
+        .expect("the record is written");
+    let made: When =
+        when_the_copy_was_made(home.as_path(), "one", &record).expect("the record says when");
+    assert_eq!(made.boot, before.boot);
+    assert!(made.realtime >= before.realtime && made.since_boot >= before.since_boot);
+    let path: PathBuf = home.join(clone_written_name("one"));
+    let text: String = std::fs::read_to_string(path.as_path()).expect("the record reads");
+    let earlier: &str = &text[..text.find("boot=").expect("the boot line")];
+    std::fs::write(path.as_path(), earlier).expect("the earlier release's record");
+    assert_eq!(
+        written_space_when_made(home.as_path(), "one", &record),
+        Some(8192)
+    );
+    assert_eq!(when_the_copy_was_made(home.as_path(), "one", &record), None);
     remove(home.as_path());
 }
 

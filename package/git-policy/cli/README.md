@@ -1075,11 +1075,25 @@ run the real Git unchanged.
   The same value means nobody wrote:
   the clone is destroyed at once,
   with no watch on its folders and no second clone.
-  Any other value,
+  ZFS raises the value on its own as well:
+  mounting a clone frees the files that were removed while a program held them open at the snapshot
+  ([why a fresh copy counts as written to](doc/why-a-fresh-copy-counts-as-written-to.md)).
+  So a higher value asks a second question,
+  in one walk of the mounted clone on several threads:
+  whether the change time of any entry is as new as the clone.
+  The walk puts a write watch on each folder before it reads that folder,
+  and the clone is destroyed with no second clone when no entry is that new,
+  the watch holds nothing after the unmount
+  and the written space did not move across the unmount.
+  Anything else goes to the proof that follows,
+  and the add's timing record names the reason as `zfsCompareReason`:
+  a changed entry with its path,
   a read that fails,
-  and a clone with no such record (made by an older release,
-  or killed before the record was written) go to the proof that follows.
-  A mounted clone that already counts another value is not unmounted for this question.
+  a clone with no such record (made by an older release,
+  or killed before the record was written),
+  a computer restarted or its clock set back since the clone was made.
+  A write through a memory mapping raises no watch event;
+  one made while the walk runs is found only when it takes new space.
   A clone another mount namespace holds is handled as before.
   A clone whose mount a killed add asked for is mounted first,
   so the root handler cannot mount it behind the destroy.
@@ -1092,7 +1106,8 @@ run the real Git unchanged.
   also when the add's own clone is already gone.
   On a pool that records access times (`atime=on`),
   the frozen proof's own reads write into the clone,
-  so a retry after such a proof finds another value and compares.
+  which moves no change time,
+  so a retry after such a proof walks the change times.
   An unmounted clone that reaches the proof is mounted at its slot first,
   always;
   a slot folder holding anything other than an empty folder or the one expected `.git` pointer is refused by both the add and the root handler's sweep,

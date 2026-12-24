@@ -1020,8 +1020,11 @@ fn hold_removed_files_in_the_checkout(fixture: &Fixture) -> Vec<std::fs::File> {
     use std::io::Write as _;
     let mut held: Vec<std::fs::File> = Vec::new();
     for number in 0..REMOVED_FILES {
-        let path: PathBuf = fixture.common().join(format!("removed-while-held-{number}"));
-        let mut file: std::fs::File = std::fs::File::create(path.as_path()).expect("the file opens");
+        let path: PathBuf = fixture
+            .common()
+            .join(format!("removed-while-held-{number}"));
+        let mut file: std::fs::File =
+            std::fs::File::create(path.as_path()).expect("the file opens");
         file.write_all(&[b'x'; REMOVED_FILE_BYTES])
             .expect("the file is written");
         file.sync_all().expect("the file reaches the pool");
@@ -1095,18 +1098,36 @@ fn a_retry_destroys_a_clone_zfs_itself_wrote_into_without_comparing_it() {
     }
     let output: Output = output_of_the_started_child(child);
     let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
-    assert!(output.status.success(), "the add that started again failed: {said}");
-    assert!(said.contains("the frozen proof refused attempt 1 of 2"), "{said}");
+    assert!(
+        output.status.success(),
+        "the add that started again failed: {said}"
+    );
+    assert!(
+        said.contains("the frozen proof refused attempt 1 of 2"),
+        "{said}"
+    );
     assert!(!said.contains("It is compared with"), "{said}");
     let timing: String = last_add_timing(&fixture);
     println!("MEASUREMENT zfs-add freed files settle timing {timing}");
     assert!(timing.contains("zfsProofChangeTimes"), "{timing}");
     assert!(!timing.contains("zfsCompareReason"), "{timing}");
-    assert!(!timing.contains("zfsProofWatch"), "no comparison watch was set: {timing}");
-    assert!(!timing.contains("zfsProofCompare"), "nothing was compared: {timing}");
+    assert!(
+        !timing.contains("zfsProofWatch"),
+        "no comparison watch was set: {timing}"
+    );
+    assert!(
+        !timing.contains("zfsProofCompare"),
+        "nothing was compared: {timing}"
+    );
     let since: String = logged_since(&fixture, history_before.as_str());
-    assert!(since.contains("destroy"), "the probe sees the settle: {since}");
-    assert!(!since.contains("cli-git-recovery-"), "no second clone was made: {since}");
+    assert!(
+        since.contains("destroy"),
+        "the probe sees the settle: {since}"
+    );
+    assert!(
+        !since.contains("cli-git-recovery-"),
+        "no second clone was made: {since}"
+    );
     assert_eq!(fixture.porcelain(name), "", "the worktree is clean");
     fixture.clear_the_slot(name);
     fixture.restore_the_proof_retry_file();
@@ -1156,16 +1177,25 @@ fn a_change_in_a_clone_zfs_wrote_into_keeps_it(
         release.as_path(),
         held.as_str(),
     );
-    assert_eq!(again, None, "the add started again, so it destroyed the changed clone");
+    assert_eq!(
+        again, None,
+        "the add started again, so it destroyed the changed clone"
+    );
     let output: Output = output_of_the_started_child(child);
     let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
     let timing: String = last_add_timing(&fixture);
     println!("MEASUREMENT zfs-add changed clone timing {timing}");
-    assert!(!output.status.success(), "the add destroyed a changed clone: {said}");
+    assert!(
+        !output.status.success(),
+        "the add destroyed a changed clone: {said}"
+    );
     assert!(said.contains("tree differs"), "{said}");
     assert!(said.contains("It is compared with"), "{said}");
     assert!(timing.contains("zfsCompareReason"), "{timing}");
-    assert!(fixture.mounted_at(slot.as_path()), "the clone stays mounted: {said}");
+    assert!(
+        fixture.mounted_at(slot.as_path()),
+        "the clone stays mounted: {said}"
+    );
     assert!(stands(slot.as_path()), "the person's change stands: {said}");
     let record: BindingRecord = fixture.binding(name).expect("the binding stands");
     assert!(fixture.dataset_stands(fixture.clone(name).as_str()));
@@ -1199,8 +1229,11 @@ fn the_changed_file_stands(slot: &Path) -> bool {
 
 /// Rename the tracked file.
 fn rename_a_file(slot: &Path) {
-    std::fs::rename(slot.join(PROOF_RETRY_FILE), slot.join("renamed-by-a-person"))
-        .expect("the rename");
+    std::fs::rename(
+        slot.join(PROOF_RETRY_FILE),
+        slot.join("renamed-by-a-person"),
+    )
+    .expect("the rename");
 }
 
 fn the_rename_stands(slot: &Path) -> bool {
@@ -1239,7 +1272,12 @@ fn give_a_file_an_attribute(slot: &Path) {
             0,
         )
     };
-    assert_eq!(answer, 0, "the attribute is set: {}", std::io::Error::last_os_error());
+    assert_eq!(
+        answer,
+        0,
+        "the attribute is set: {}",
+        std::io::Error::last_os_error()
+    );
 }
 
 fn the_attribute_stands(slot: &Path) -> bool {

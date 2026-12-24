@@ -38,6 +38,8 @@
 //!   proving an unmounted clone through pool written space and a mount.
 //! - `add_proof_writes_after_the_comparison.rs`:
 //!   watching every folder of the clone for a change after the comparison and before its unmount.
+//! - `add_proof_watching_every_folder.rs`:
+//!   the walk on several threads that arms those watches and reads every entry's change time.
 //! - `add_proof_keep_tree_after_a_late_write.rs`:
 //!   keeping the tree mounted again when the watch finds a change,
 //!   and naming the path or the reason.
@@ -95,6 +97,9 @@
 //!   clearing what a comparison left before the kept-tree shortcut and naming both answers.
 //! - `add_proof_fresh_clone.rs`:
 //!   proving only the add's own changes touched the clone.
+//! - `add_proof_when_a_clone_was_made.rs`:
+//!   the time a clone was made,
+//!   and whether change times can still be compared with it.
 //! - `unfinished_add_rollback_tree.rs`:
 //!   the tree proof a retry or rollback makes before it may destroy the clone.
 //! - `unfinished_add_rollback_checks.rs`:
@@ -102,7 +107,7 @@
 //! - `add_proof_objects.rs`:
 //!   destroying the clone and origin snapshot an add itself recorded.
 //! - `add_proof_untouched_clone.rs`:
-//!   telling a copy nobody wrote into from its written space when it was made.
+//!   telling a copy nobody wrote into from its written space and change times since it was made.
 //! - `add_route_steps_waiting.rs`:
 //!   waiting for the clone's mount and recording the verified mount.
 //! - `add_route_steps.rs`:
@@ -229,7 +234,14 @@ pub(crate) mod add_proof_writes_after_the_comparison;
 /// mounted again with its kept-tree sentence.
 pub(crate) mod add_proof_keep_tree_after_a_late_write;
 
-/// Telling a copy nobody wrote into by the written space it was made with.
+/// The time a clone was made,
+/// and whether change times can still be compared with it.
+pub(crate) mod add_proof_when_a_clone_was_made;
+
+/// The walk that watches every folder of a clone and reads every entry's change time.
+mod add_proof_watching_every_folder;
+
+/// Telling a copy nobody wrote into by the written space and the change times since it was made.
 pub(crate) mod add_proof_untouched_clone;
 
 /// Letting the add's own trash folders pass the fresh-copy comparison.

@@ -539,3 +539,93 @@ its `written` equals the `8192` baseline and it is destroyed.
 A further control writes a same-size overwrite,
 and one uses `mmap` without `msync`;
 both must keep the clone as the measured `151552` readings did.
+
+## The count rises again when the clone is mounted
+
+Unapproved and non-final.
+Measured on 2026-12-24.
+The record of a new clone's written space did not keep an add that started again from comparing:
+the three such adds of releases `0.6.1-alpha.139` and `0.6.1-alpha.140` on the owner's workstation each compared,
+in 404 s,
+434 s and 379 s.
+
+### On the workstation
+
+One ordinary `git worktree add` of a throwaway worktree of this repository,
+with release `0.6.1-alpha.141`,
+was stopped with `SIGSTOP` as soon as its clone was mounted,
+read with `zfs get`,
+and continued.
+The add had recorded `written=8192`.
+The clone answered `8192` at the stop and `532480` seven and twenty-two seconds later.
+A walk of the clone (`find -newerct`) found no entry whose change time was at or after the second of the clone's creation,
+apart from the add's own capture and record folder,
+which the snapshot carried.
+`zfs diff` answers the account that runs the adds with
+`The diff delegated permission is needed in order to create a just-in-time snapshot for diffing`,
+so no list of changed objects is open to the add.
+
+### In a guest
+
+A libvirt guest with OpenZFS `2.4.4-1`,
+a file pool with `atime=off` and `relatime=off` and a dataset of 200 folders of 200 files.
+One clone was of a snapshot taken with nothing held open,
+one of a snapshot taken while a program held 100 removed files of 70,000 bytes,
+each written and synced.
+Each clone was mounted with `nosuid,nodev`,
+left 8 s,
+read and unmounted,
+with a pool sync before each reading:
+
+```text
+# guest output, package/git-policy/cli/doc/why-a-fresh-copy-counts-as-written-to.md
+quiet: after clone written=0
+quiet: after mount written=0
+quiet: 8 s later written=0
+quiet: after reads written=0
+quiet: entries with ctime after the snapshot: 0
+quiet: after unmount written=0
+held: after clone written=1024
+held: after mount written=118784
+held: 8 s later written=118784
+held: after reads written=118784
+held: entries with ctime after the snapshot: 0
+held: after unmount written=118784
+```
+
+A file removed while a program holds it open stays in the dataset until the program closes it,
+so a snapshot taken meanwhile carries it,
+and the mount of a clone of that snapshot frees it.
+That is a write by ZFS with no name in the tree and no change time moved.
+The guest shows the mechanism;
+which objects the workstation's clone freed was not read,
+because reading them needs root.
+
+### What could answer what was really changed
+
+- `zfs diff`:
+  17 to 22 ms in the section "`zfs diff`",
+  and refused to this account without a new delegation on the owner's pool.
+- The block pointers:
+  `zdb` reads the pool's device,
+  which needs root,
+  and names no path.
+- A written space that leaves out what ZFS frees:
+  nothing says beforehand how much that is,
+  and a change that rewrites a block already counted moves no count.
+- The change times of the entries:
+  one `stat` per entry,
+  sound while the clock was not set back.
+  This is what the add asks.
+
+A walk of one mounted clone on the workstation,
+2,004,915 entries,
+in a Python mirror:
+
+```text
+# host output, package/git-policy/cli/doc/why-a-fresh-copy-counts-as-written-to.md
+threads=1 entries=2004915 seconds=169.2
+threads=8 entries=2004915 seconds=25.5
+threads=1 entries=2004915 seconds=40.6
+threads=8 entries=2004915 seconds=23.2
+```

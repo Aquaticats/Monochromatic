@@ -6588,7 +6588,29 @@ the clone is unmounted,
 so no writer is left,
 the pool is synced,
 and the space written since the origin snapshot equals the recorded value.
-A mounted clone that already answers another value is left mounted for the proof.
+A higher value does not say that somebody wrote,
+because a mount frees the files that were removed while a program held them open at the snapshot.
+The settle then asks the change times of the mounted clone,
+syncing the clone's file system first:
+one walk on several threads puts a write watch on each folder,
+reads that folder's facts and every entry's,
+and looks for a change time at or after the time recorded beside the written space.
+That time is the kernel's coarse real-time clock,
+read with the boot identity and the clock that counts since boot,
+so another boot or a clock set back by more than 50 ms sends the clone to the proof.
+The clone is thrown away without a proof when no entry is that new,
+the watch holds no event after the unmount
+and the written space after the unmount equals the value read before the walk.
+A mounted clone with a changed entry is left mounted for the proof.
+An unmounted clone whose value differs from the recorded one is mounted for this question.
+A write through a memory mapping raises no watch event,
+so one made while the walk runs,
+into space the clone already counted,
+is not seen.
+Each reason for going on to the proof is said on standard error
+and noted in the add's timing record as `zfsCompareReason`.
+A service settling a clone whose worktree is gone asks only for the recorded written space
+and proves every other clone.
 A clone whose mount a killed add asked for is mounted before that question,
 so the root handler cannot mount it behind the destroy.
 Only an untouched clone has the snapshots taken of it since it was made destroyed with it,
@@ -6597,7 +6619,7 @@ because the pool answers busy to the destroy of a clone that has a snapshot;
 a snapshot of any other clone stops the destroy.
 A clone another mount namespace holds is handled as a held clone,
 not by this rule.
-Every other value,
+Every other answer,
 a read that fails and a record that is missing or about another add or clone go to the proof of the tree:
 an older release wrote no such record,
 and a command killed between making the clone and writing it leaves none.
