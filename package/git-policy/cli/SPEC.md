@@ -20057,6 +20057,11 @@ so no event is an exception.
   and
   the stacked push's own scope probe) carry `-c hook.pre-push.enabled=false` and a hooks directory that never exists,
   and a `--dry-run --porcelain` push reports its updates without any hook.
+  They also leave out every push option,
+  typed (`--push-option`) or configured (`push.pushOption`):
+  Git's dry run sends the options after it has told the destination that nothing comes,
+  and a destination that is gone by then ends Git without a word.
+  Whether the destination takes the options is answered by the push itself.
   No push runs a configured `pre-push` hook:
   the event is switched off like every other,
   and the wrapper injects no hook of its own.

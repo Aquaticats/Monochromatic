@@ -707,7 +707,9 @@ fn an_unforced_push_starts_no_extra_git() {
     );
     assert_refused(&forced);
     assert!(
-        forced_log.contains("push --quiet -f origin main --no-quiet --dry-run --porcelain"),
+        forced_log.contains(
+            "push --quiet -f origin main --no-quiet --no-push-option --dry-run --porcelain"
+        ),
         "the forced probe did not run: {forced_log}"
     );
     assert!(!forced_log.contains("--atomic"), "{forced_log}");
