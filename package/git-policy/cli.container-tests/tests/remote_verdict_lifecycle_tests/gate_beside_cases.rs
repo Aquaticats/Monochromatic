@@ -381,6 +381,24 @@ fn a_call_beside_a_gate_makes_its_machine_beside_it_writes_its_answer_whole_and_
 }
 
 #[test]
+fn a_call_beside_a_gate_names_each_step_of_its_machine_with_its_seconds() {
+    let mut machine = gate_machine(Err(String::new()));
+    machine.pull_files.insert(
+        String::from("rented-timeline.log"),
+        String::from("1796091000 step-began commit-fetch\n1796091100 step-ended commit-fetch 0\n"),
+    );
+    let ran = run(&machine, &beside_words(), None);
+    assert!(
+        ran.console
+            .stdout
+            .iter()
+            .any(|said| return said == "step commit-fetch: 100 s, status 0, from second 0 to second 100"),
+        "{}",
+        ran.said()
+    );
+}
+
+#[test]
 fn a_call_beside_a_gate_destroys_its_machine_though_its_log_cannot_be_copied() {
     let mut machine = gate_machine(Err(String::new()));
     machine.pull_status = Some(1);
