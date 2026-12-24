@@ -1749,6 +1749,51 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### In the Flatpak a track goes to the person's own trash, 2026-12-24
+
+- **Asked:**
+  through the desktop's portal,
+  and by the player itself where the portal refuses,
+  with Undo;
+  tried in rented Ubuntu 26.04 guests.
+- **Time:**
+  82 minutes,
+  then 40 for the folders the portal refuses.
+  The first ran past the hour.
+- **Done:**
+  all of it,
+  a full trash and the way back through the file manager included.
+- **Report against diff:**
+  every claim that was checked held;
+  it named the one guard no test can see.
+- **Found by the session:**
+  chosen folders,
+  which the first round only described.
+- **Rounds:**
+  two.
+
+### Third Android emulator round, 2026-12-24
+
+- **Asked:**
+  three mended faults tried as a person would,
+  with pictures,
+  films and log lines.
+- **Time:**
+  48 minutes,
+  ended by itself.
+- **Done:**
+  all but two cases the emulator would not produce,
+  which it named with the reason.
+- **Report against diff:**
+  the claims that were checked in the code held:
+  the worst fault it found has its cause exactly where the log pointed.
+- **Found by the session:**
+  nothing to send back;
+  it found five new faults,
+  one of them serious.
+- **Rounds:**
+  one.
+
 ### The desktop player as a Flatpak, second round, 2026-12-24
 
 - **Asked:**
