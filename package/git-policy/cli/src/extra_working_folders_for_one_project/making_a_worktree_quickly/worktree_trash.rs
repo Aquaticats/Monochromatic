@@ -28,27 +28,29 @@
 //! ```
 
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root;
-use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::{
-    is_stand_in,
-    is_subvolume_root,
-};
-use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::is_subvolume_root;
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_state::stored_stats;
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::message_when_a_step_on_a_path_fails::{
-    path_failure,
-    subject_failure,
-};
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::message_when_a_step_on_a_path_fails::subject_failure;
+/// Import the writer of the add's timing record.
+/// What:
+///     `note` adds one named value to the record of the add in progress,
+/// and does nothing outside an add.
+/// Why:
+///     The leave-out says how many folders it listed and moved,
+/// and how long each took.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { note } from './addTimingSteps';
+/// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::note;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source::SnapshotSource;
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::TrashManifest;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_prune::Prune;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_snapshot_placeholders::worktree_folders;
 use std::collections::HashSet;
-use std::ffi::{
-    OsStr,
-    OsString,
-};
+use std::ffi::OsStr;
 use std::fs::File;
 use std::os::unix::ffi::OsStrExt;
 use std::path::{
@@ -62,6 +64,27 @@ mod set_aside_entries;
 /// The parallel inspection of whole worktrees.
 #[path = "worktree_trash_copied_worktrees.rs"]
 mod copied_worktrees;
+
+// What:     attaches the file that walks the snapshot and finds what to set aside.
+// Why:      The listing runs on several threads and this file keeps the moves.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import * as leaveOutWalk from './worktreeTrashLeaveOutWalk';
+// ```
+#[path = "worktree_trash_leave_out_walk.rs"]
+mod leave_out_walk;
+
+/// What:
+///     `pub use` passes a name of the module on to the users of this one.
+/// Why:
+///     `Pruned` carries the walk's counts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { WalkWork } from './worktreeTrashLeaveOutWalk';
+/// ```
+pub use leave_out_walk::WalkWork;
 
 use set_aside_entries::{
     Aside,
@@ -102,6 +125,8 @@ pub struct Pruned {
     ///  A routine add takes over none:
     /// the stand-ins and the `.git` copy it hands over are its own.
     pub taken_over: usize,
+    /// What the walk that found them listed and asked for.
+    pub walked: WalkWork,
 }
 use crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_set_aside::Trash;
 use crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_set_aside::make_trash;
@@ -318,63 +343,53 @@ pub(crate) fn prune_snapshot_beside_destination(
         taken_over += 1;
     }
     copied_worktrees::set_aside_nested(&mut aside, &nested_copies)?;
-    let mut pending: Vec<(PathBuf, Vec<u8>)> = vec![(stage.to_path_buf(), Vec::new())];
-    while let Some((directory, relative)) = pending.pop() {
-        let mut children: Vec<(OsString, bool)> = Vec::new();
-        for listed in path_failure(
-            std::fs::read_dir(&directory),
-            directory.as_path(),
-            "cannot be listed",
-        )? {
-            let entry: std::fs::DirEntry =
-                path_failure(listed, directory.as_path(), "cannot be listed")?;
-            let is_directory: bool = match entry.file_type() {
-                Ok(kind) => kind.is_dir(),
-                Err(_unreadable) => false,
-            };
-            children.push((entry.file_name(), is_directory));
-        }
-        // The rules compare names with ASCII names only, so the text of a name that is not UTF-8 (with the replacement
-        //  character in it) can never equal one; the bytes alone decide every move and every protection.
-        let mut names: Vec<Vec<u8>> = Vec::new();
-        for (name, _is_directory) in &children {
-            names.push(path_bytes_of(Path::new(name.as_os_str())).to_vec());
-        }
+    // What:     `Instant::now()` reads a monotonic clock.
+    // Why:      The add's timing record says how the step divides between finding and moving.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const walkBegan = performance.now();
+    // ```
+    let walk_began: std::time::Instant = std::time::Instant::now();
+    // What:     `&tracked` lends the set to the walk; the trailing `?` returns its failure at once.
+    // Why:      Everything is found before anything the walk found is moved.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const found = await walkForLeftOut(stage, tracked, prune);
+    // ```
+    let found = leave_out_walk::walk_for_left_out(stage, &tracked, prune)?;
+    let walked: WalkWork = found.work;
+    // What:     `note` adds one named value to the add's timing record; `&` lends the text to it.
+    // Why:      A slow add then shows whether the listing or the moving grew, in counts and time.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // note('leaveOutWalkMs', String(performance.now() - walkBegan)); // and the counts
+    // ```
+    note("leaveOutWalkMs", &walk_began.elapsed().as_millis().to_string());
+    note("leaveOutFoldersListed", &walked.folders_listed.to_string());
+    note("leaveOutEntriesListed", &walked.entries_listed.to_string());
+    note("leaveOutEntryLookups", &walked.entry_lookups.to_string());
+    let moving_began: std::time::Instant = std::time::Instant::now();
+    for left_out in found.left_out {
+        // What:     `from_bytes` reads the stored bytes as a path, copying nothing.
+        // Why:      The mover takes a path.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const relative = leftOut.relative;
+        // ```
+        let relative: &Path = Path::new(OsStr::from_bytes(left_out.relative.as_slice()));
         // A directory that is another checkout is set aside whole, its pointer first.
-        if !relative.is_empty()
-            && prune.skips_checkout(names.as_slice())
-            && !tracked.contains(relative.as_slice())
-        {
-            unlink_pointer(directory.as_path())?;
-            aside.put(Path::new(OsStr::from_bytes(relative.as_slice())))?;
-            continue;
+        if left_out.checkout {
+            unlink_pointer(stage.join(relative).as_path())?;
         }
-        for (name, is_directory) in children {
-            if !is_directory {
-                continue;
-            }
-            let child_relative: Vec<u8> = if relative.is_empty() {
-                name.as_bytes().to_vec()
-            } else {
-                [relative.as_slice(), b"/", name.as_bytes()].concat()
-            };
-            if child_relative == b".git" || child_relative == TRASH_PARENT.as_bytes() {
-                continue;
-            }
-            // A stand-in of a nested subvolume the snapshot did not carry holds nothing and btrfs refuses to rename it, so it
-            //  stays for the stand-in sweep, which removes it as an empty directory in the two places that hold worktrees.
-            if is_stand_in(directory.join(&name).as_path()) {
-                continue;
-            }
-            if !tracked.contains(child_relative.as_slice())
-                && prune.skips_path(child_relative.as_slice())
-            {
-                aside.put(Path::new(OsStr::from_bytes(child_relative.as_slice())))?;
-            } else {
-                pending.push((directory.join(&name), child_relative));
-            }
-        }
+        // `?`: a move that fails ends the add, as before.
+        aside.put(relative)?;
     }
+    note("leaveOutMoveMs", &moving_began.elapsed().as_millis().to_string());
+    note("leaveOutMoves", &aside.count.to_string());
     let count: usize = aside.count;
     let manifest: Option<TrashManifest> = match aside.trash {
         Some(made) => match made.finish(aside.entries) {
@@ -403,6 +418,7 @@ pub(crate) fn prune_snapshot_beside_destination(
         count,
         trash: manifest,
         taken_over,
+        walked,
     });
 }
 
@@ -411,13 +427,13 @@ pub(crate) fn prune_snapshot_beside_destination(
 #[path = "worktree_trash_tests.rs"]
 mod tests;
 
-// What:     attaches the file that times one prune of a prepared clone, in test builds only.
-// Why:      The time depends on the filesystem, so it is measured on a guest and not asserted here.
+// What:     attaches the tests of the walk and the measurement of its time, in test builds only.
+// Why:      The tests count the walk's work; the measurement is run by hand on a guest.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import './worktree_trash_leave_out_measurement.test';
+// import './worktree_trash_leave_out_walk.test';
 // ```
 #[cfg(test)]
-#[path = "worktree_trash_leave_out_measurement_tests.rs"]
-mod leave_out_measurement;
+#[path = "worktree_trash_leave_out_walk_tests.rs"]
+mod leave_out_walk_tests;

@@ -276,6 +276,8 @@
 //!   found below the folders that hold worktrees and removed as empty directories.
 //! - `worktree_trash_copied_worktrees.rs`:
 //!   bounded read-only checks before moving the copies in order.
+//! - `worktree_trash_leave_out_walk.rs`:
+//!   the walk that lists a snapshot's folders several at once and says what to set aside.
 //! - `worktree_trash.rs`:
 //!   setting aside what a snapshot of the main checkout leaves out,
 //!   and having the commit service empty it.
