@@ -328,3 +328,73 @@ fn a_quit_while_the_saved_track_is_not_yet_found_keeps_the_position() {
     let kept = controller.keeping_what_is_not_known(stored, next);
     assert_eq!(kept.position_secs, 41.0);
 }
+
+/// The record a last run left about the drive of `root`,
+/// with no identity:
+/// the mark alone decides,
+/// on the real mounts of this computer.
+fn remember_drive(
+    root: &std::path::Path,
+    below_of: &std::path::Path,
+    mark: Option<&str>,
+) {
+    use crate::drive_of_the_folder::Drives;
+    let mounts = crate::drive_of_the_folder::ThisComputer.mounts();
+    crate::drive_of_the_folder::store(
+        &crate::identity::config_dir().expect("the test profile"),
+        &crate::drive_of_the_folder::Remembered {
+            folder: root.to_path_buf(),
+            below_mount: crate::drive_of_the_folder::below_mount(&mounts, below_of),
+            mark: mark.map(str::to_string),
+            ..crate::drive_of_the_folder::Remembered::default()
+        },
+    );
+}
+
+#[test]
+fn a_folder_back_under_another_path_opens_at_its_saved_place() {
+    let base = scratch("moved");
+    let before_path = base.join("gone").join("Music");
+    let now = base.join("back").join("Music");
+    put_track(&now);
+    let mark = crate::drive_of_the_folder::ensure_mark(&now.join(crate::music_folder_cache::CACHE_FOLDER_NAME))
+        .expect("a mark");
+    let now_real = std::fs::canonicalize(&now).expect("the folder resolves");
+    let before = session_before(&before_path);
+    remember_drive(&before_path, &now_real, Some(&mark));
+    let (engine, updates) = engine();
+    start(&engine, &before);
+    wait_for(&updates, |update| matches!(update, Update::NowPlaying { index: Some(0), .. }));
+    wait_for(&updates, |update| matches!(update, Update::Playing(false)));
+    engine.quit();
+    let after = Session::load();
+    assert_eq!(after.source_root, Some(now_real), "the session follows the drive");
+    assert_eq!(after.position_secs, 1.0, "the saved position was sought");
+}
+
+#[test]
+fn another_folder_at_the_saved_path_is_not_opened_and_nothing_is_written_into_it() {
+    let root = scratch("another-drive").join("Music");
+    put_track(&root);
+    let before = session_before(&root);
+    remember_drive(&root, &root, Some("0123456789abcdef0123456789abcdef"));
+    let (engine, updates) = engine();
+    start(&engine, &before);
+    wait_for(&updates, says_away);
+    engine.quit();
+    assert_eq!(Session::load(), before);
+    assert!(!root.join(crate::music_folder_cache::CACHE_FOLDER_NAME).exists());
+}
+
+#[test]
+fn a_folder_that_cannot_be_told_from_another_is_said_to_be_not_recognized() {
+    let root = scratch("unrecognized").join("Music");
+    put_track(&root);
+    let before = session_before(&root);
+    remember_drive(&root, &root, None);
+    let (engine, updates) = engine();
+    start(&engine, &before);
+    wait_for(&updates, |update| matches!(update, Update::FolderNotRecognized { name } if name == "Music"));
+    engine.quit();
+    assert_eq!(Session::load(), before);
+}

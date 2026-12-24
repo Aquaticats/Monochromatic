@@ -264,7 +264,7 @@ impl Controller {
         // const record = appFolder && rememberedFor(appFolder, root);
         // ```
         let record: Option<Remembered> =
-            self.cache_paths().and_then(|(app, _home)| return remembered_for(&app, &root));
+            crate::identity::config_dir().and_then(|app| return remembered_for(&app, &root));
         let then = OnceThere::Restore {
             saved_root: Some(root.clone()),
             selected: whole_path,
@@ -466,7 +466,7 @@ impl Controller {
                 tracing::warn!(?error, "the new path of the music folder was not saved");
             }
         }
-        if let Some((app, _home)) = self.cache_paths()
+        if let Some(app) = crate::identity::config_dir()
             && let Some(mut record) = remembered_for(&app, before)
         {
             record.folder = now.to_path_buf();

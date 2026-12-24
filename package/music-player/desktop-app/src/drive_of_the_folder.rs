@@ -531,7 +531,7 @@ pub(crate) fn store(
 /// ```ts
 /// function belowMount(mounts: [string, string][], folder: string): string | undefined
 /// ```
-fn below_mount(
+pub(crate) fn below_mount(
     mounts: &[(PathBuf, String)],
     folder: &Path,
 ) -> Option<PathBuf> {
