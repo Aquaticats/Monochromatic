@@ -29,7 +29,6 @@
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
-import { validateGcloudName, } from './config.ts';
 import { isIapNotReadyFailure, } from './iap-not-ready-retry.ts';
 import {
   runClient,
@@ -285,7 +284,6 @@ export async function runOnGcloudMachine({
   readonly deadlineMs: number;
   readonly forwardStdin: boolean;
 },): Promise<GcloudCallOutcome> {
-  validateGcloudName(name,);
   /**
    Folder of the sockets, when one can be used.
    */

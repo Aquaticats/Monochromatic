@@ -316,6 +316,11 @@ await describe({
         const [sshWords,] = await box.lines('ssh-calls.jsonl',) as readonly (readonly string[])[];
         expect(sshWords,).toContain('StrictHostKeyChecking=accept-new',);
         expect(sshWords,).toContain('ubuntu@compute.111',);
+        // The client that sends a command cannot connect by itself, and says at
+        // the debug level that it never reached the server.
+        const kept = (await box.lines('ssh-calls.jsonl',)).at(-1,);
+        expect(kept,).toContain('ProxyCommand=false',);
+        expect(kept,).toContain('LogLevel=DEBUG1',);
       },
     },),
     it({
@@ -757,6 +762,25 @@ await describe({
           expect(await box.tunnels(),).toEqual([],);
         },
       },);
+    },),
+    it({
+      name: 'the external-ip route is connected to by its address, with the same host-key policy',
+      timeout: 60_000,
+      fn: async () => {
+        await using box = await connectionCase({ world: { sshStdout: 'through gcloud', }, },);
+        await box.mvm(
+          [
+            'exec',
+            NAME,
+            '--',
+            'true',
+          ],
+          { MVM_GCLOUD_NETWORK: 'external-ip', },
+        );
+        const [opening,] = await box.lines('ssh-calls.jsonl',) as readonly (readonly string[])[];
+        expect(opening,).toContain('HostName=203.0.113.7',);
+        expect(opening,).toContain('StrictHostKeyChecking=accept-new',);
+      },
     },),
     it({
       name: 'where ssh may not make its socket, the call goes through gcloud and says why',

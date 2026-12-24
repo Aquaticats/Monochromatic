@@ -129,10 +129,10 @@ function tunnelOptions({
 
 /**
  How `ssh` connects to a machine by itself: the managed key and host-key file
- as `gcloud compute ssh --plain` is handed them, the host key under the name
- `gcloud` records it by (`compute.<instance number>`, `ssh_utils.HostKeyAlias`
- in the Google Cloud SDK), and the IAP tunnel as `ProxyCommand` or the external
- address.
+ as `gcloud compute ssh --plain` is handed them, and the host key recorded under
+ the name `gcloud` records it by (`surface/compute/ssh.py` of the Google Cloud
+ SDK): through the IAP tunnel, here the `ProxyCommand`,
+ `compute.<instance number>`, and by the external route the address itself.
 
  @param target - resolved machine
 
