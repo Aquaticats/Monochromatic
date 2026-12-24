@@ -243,6 +243,12 @@ impl Turn {
         }
     }
 
+    /// True when this reader is not held back and its last request has not moved for too long.
+    pub(crate) fn is_silent(&self) -> bool {
+        let turns = self.turns.turns.lock().unwrap_or_else(PoisonError::into_inner);
+        return turns.readers.iter().any(|reader| return reader.id == self.id && self.turns.is_stalled(reader));
+    }
+
     /// Sets whether this reader is held back,
     /// and that it moved now.
     fn mark(&self, held: bool) {
