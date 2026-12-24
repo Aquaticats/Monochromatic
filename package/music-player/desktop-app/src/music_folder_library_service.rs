@@ -190,6 +190,8 @@ impl MusicFolderLibrary {
         let (events_tx, events_rx) = mpsc::channel::<MusicFolderEvent>();
         let current_work: Arc<Mutex<&'static str>> = Arc::new(Mutex::new("opening"));
         let thread_work: Arc<Mutex<&'static str>> = Arc::clone(&current_work);
+        // Numbered here, in the order the folders were opened: the worker may reach its drive much later.
+        let number: u64 = crate::drive_of_the_folder::number_this_opening();
         let join: JoinHandle<()> = thread::spawn(move || {
             // The worker before this one is stopped here, not on the controller's thread.
             drop(previous);
@@ -242,6 +244,7 @@ impl MusicFolderLibrary {
                 None
             };
             drop(crate::drive_of_the_folder::remember_beside_the_opening(
+                number,
                 request.app_folder.clone(),
                 request.opened_folder.clone(),
                 mark.clone(),
