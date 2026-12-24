@@ -128,6 +128,7 @@ impl Controller {
             first_index,
             names,
         });
+        self.list_the_walked_rows();
     }
 
     /// Finishes a restore when the whole opened folder has been walked.

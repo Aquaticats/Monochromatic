@@ -730,6 +730,31 @@ pub enum Update {
         duration: f64,
     },
     /// What:
+    ///      `WalkedList { paths, names, current, walking }` a STRUCT variant:
+    ///  the window's list is the rows a walk has found so far.
+    /// Why:
+    ///       The window shows a folder's first songs while the rest is still being read,
+    ///  keeps the folder on screen as more arrive,
+    ///  and leaves the reading of names for Search to `ScanBatch`.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "walkedList"; paths: string[]; names: string[]; current: number | null; walking: boolean }
+    /// ```
+    WalkedList {
+        /// The files of the rows,
+        /// one for each name.
+        paths: std::sync::Arc<Vec<PathBuf>>,
+        /// Their names and pages.
+        names: crate::queue_names::QueueNames,
+        /// Where the current song stands in them,
+        /// or `None` (Rust's `undefined`) when it is not among them.
+        current: Option<usize>,
+        /// Whether these are rows of a walk that still runs;
+        /// `false` puts the queue's own list back.
+        walking: bool,
+    },
+    /// What:
     ///      `Reconciled { names, index, name, duration }` a STRUCT variant:
     ///  a live rescan reconciled the queue with disk IN PLACE (files added/removed/renamed),
     ///  keeping the Selected Track by path.

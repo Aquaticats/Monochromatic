@@ -1749,6 +1749,46 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The open page on Android is made row by row, 2026-12-24
+
+- **Asked:**
+  opening a page costs the same with 100 and with a million songs in it,
+  and nobody sees a difference.
+- **Time:**
+  133 minutes,
+  ended by itself.
+- **Done:**
+  2.1 seconds became 1 millisecond at a million songs in one folder.
+  It met another step that landed while it ran and measured again on top of it.
+  Two faults beside the task:
+  another folder with the same titles was not seen as another page,
+  and a half letter in a folder's name ended a build.
+- **Report against diff:**
+  it lists six places that still grow with the page and are not part of opening it.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### Scan batches join one packed list, 2026-12-24
+
+- **Asked:**
+  one step of a plan that touches how the whole app holds its library.
+- **Time:**
+  79 minutes,
+  ended by itself.
+- **Done:**
+  the app holds one list,
+  and what it hands out is made when asked.
+  The count of a heap test is the same in ten runs on one machine.
+- **Report against diff:**
+  it said in its first sentence which point it did not meet:
+  a rescan still builds a second list.
+- **Found by the session:**
+  that point went to a fresh run.
+- **Rounds:**
+  one.
+
 ### The new packages on the Windows laptop, 2026-12-24
 
 - **Asked:**
@@ -4256,5 +4296,32 @@ What a review at a gate finds later is added to the run it belongs to.
   nothing in the code.
   The session had landed the change that broke the fuzz package,
   because its own check before a landing did not build it.
+- **Rounds:**
+  one.
+
+### The gate machine prepares while it fetches, 2026-12-24
+
+- **Asked:**
+  the rented gate machine fetches its commit while its tools are set up,
+  and every step says how long it took.
+- **Time:**
+  136 minutes,
+  more than twice the hour a task may take.
+- **Done:**
+  all that can be done without a rented machine.
+  The scripts ran for real in a container up to the build of the gate program;
+  the gate itself and the checks script did not run there.
+- **Report against diff:**
+  every claim that was checked held.
+  It said that nothing is measured on a real gate yet,
+  and which guards it had not tried again after it made their tests stricter.
+  It left Clippy warnings open without knowing whether they were old;
+  they were,
+  and `main` had them mended already.
+- **Found by the session:**
+  nothing in the code.
+  The brief joined two deliverables,
+  the order of the steps and the report of their times,
+  which is why it took so long.
 - **Rounds:**
   one.

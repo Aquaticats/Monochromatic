@@ -1200,6 +1200,8 @@ pub(crate) mod controller_press_during_the_walk;
 
 /// The rows a walk that is still running has shown.
 pub(crate) mod walked_rows;
+/// `pub(crate) mod controller_rows_of_a_walk;` puts the songs a walk has found on the window's list.
+pub(crate) mod controller_rows_of_a_walk;
 
 /// The controller methods for a folder found under another path.
 pub(crate) mod controller_following_the_folder;

@@ -229,13 +229,19 @@ object PlayerHostModel {
         trackRowsTemplate: String,
         measuresByIndex: Map<Int, TrackMeasure> = emptyMap(),
         withSupportingLines: Boolean = true,
-    ): List<TrackListEntry> = trackListEntries(
-        folder = pageFolderFor(folderTitle = folderTitle, pageItems = pageItems),
-        currentIndexInLibrary = currentIndex,
-        template = trackRowsTemplate,
-        measuresByIndex = measuresByIndex,
-        withSupportingLines = withSupportingLines,
-    )
+    ): List<TrackListEntry> {
+        // The host's rows carry neither a line nor a playing flag, so each can be made when the list asks for it.
+        if (!withSupportingLines && currentIndex == null && pageItems is PageEntries) {
+            return PageRows(pageItems)
+        }
+        return trackListEntries(
+            folder = pageFolderFor(folderTitle = folderTitle, pageItems = pageItems),
+            currentIndexInLibrary = currentIndex,
+            template = trackRowsTemplate,
+            measuresByIndex = measuresByIndex,
+            withSupportingLines = withSupportingLines,
+        )
+    }
 
     /** Applies the saved track-row and playing-track templates to a screen model built from the controller. */
     fun contentWithTemplates(

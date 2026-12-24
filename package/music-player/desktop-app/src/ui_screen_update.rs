@@ -82,6 +82,25 @@ use super::{
     write_screen,
 };
 
+/// The messages that give the window its list,
+/// applied by a file of their own.
+#[path = "ui_screen_update_lists.rs"]
+mod lists;
+/// Import the functions that list them.
+/// What:
+///     Each puts one message's list on the window.
+/// Why:
+///     `apply_update` hands those messages to them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { listTheRowsOfAWalk, listTheWholeQueue } from "./ui_screen_update_lists";
+/// ```
+use lists::{
+    list_the_rows_of_a_walk,
+    list_the_whole_queue,
+};
+
 /// What:
 /// `apply_update` applies one engine message to the state and the window.
 /// Why:
@@ -104,24 +123,14 @@ pub(crate) fn apply_update(
             // freeing the list it replaces, which another thread does.
             free_elsewhere(std::mem::replace(&mut state.paths, std::sync::Arc::clone(paths)));
         }
-        Update::Queue(names) => {
-            let library = {
-                let mut state = write_screen();
-                let library = state.set_names(names.clone());
-                state.selected_key = String::new();
-                state.loaded = true;
-                state.reading = false;
-                state.unplayable.clear();
-                library
-            };
-            tracing::info!(
-                names = library.len(),
-                "queue applied; the library rows are projected next"
-            );
-            crate::ui_search::feed_library_names(library);
-            project(app);
-            tracing::info!("queue projected");
-        }
+        // The rows a running walk has found, or the queue's own list put back when the walk is given up.
+        Update::WalkedList {
+            paths,
+            names,
+            current,
+            walking,
+        } => list_the_rows_of_a_walk(app, paths, names, *current, *walking),
+        Update::Queue(names) => list_the_whole_queue(app, names),
         Update::NowPlaying {
             index,
             name,
@@ -145,6 +154,7 @@ pub(crate) fn apply_update(
             let library = {
                 let mut state = write_screen();
                 let library = state.set_names_keeping_place(names.clone());
+                state.walked = false;
                 state.loaded = true;
                 state.reading = false;
                 library
@@ -261,6 +271,7 @@ pub(crate) fn apply_update(
             tracing::info!(name = %name, "the folder is being read");
             {
                 let mut state = write_screen();
+                state.walked = false;
                 state.reading = true;
                 state.set_source_root_name(Some(name.clone()));
             }
