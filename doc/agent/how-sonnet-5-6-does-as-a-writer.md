@@ -1749,6 +1749,28 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The locks open without a keystore every time, 2026-12-24
+
+- **Asked:**
+  one test that failed now and then,
+  to be explained and mended where the fault was.
+- **Time:**
+  30 minutes,
+  ended by itself.
+- **Done:**
+  the order of events shown with planted delays,
+  the test mended,
+  and a fault of the player found beside it:
+  a quit did not wait for the newest levels.
+- **Report against diff:**
+  every claim that was checked held;
+  it said that the guess in the brief was wrong.
+- **Found by the session:**
+  nothing to send back;
+  the session checked that a quit with a sleeping cache does not wait.
+- **Rounds:**
+  one.
+
 ### The shared engine: the memory limit and facts that survive a failed write, 2026-12-24
 
 - **Asked:**
@@ -3226,3 +3248,25 @@ What a review at a gate finds later is added to the run it belongs to.
   It went back for that.
 - **Rounds:**
   two.
+
+### A refused destroy names who holds the dataset, 2026-12-24
+
+- **Asked:**
+  when ZFS refuses to destroy the dataset of a worktree as busy,
+  the person reads who holds it and how to end that (issue 7256).
+- **Time:**
+  54 minutes.
+- **Done:**
+  all of it,
+  with the refusal made on a real pool in a guest and ended by the command the message prints.
+  A whole removal was not run in that guest,
+  and the report says so.
+- **Report against diff:**
+  every claim that was checked held.
+  It said of its own first red run which failures were wrong expectations and not the defect.
+- **Found by the session:**
+  nothing that has to change.
+  A later try that meets the same refusal still names nobody,
+  which the report states.
+- **Rounds:**
+  one.
