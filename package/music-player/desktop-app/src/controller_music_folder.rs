@@ -99,9 +99,26 @@ use crate::walk_order::locate;
 /// Seconds in one day for the gone-day rule.
 const SECONDS_PER_DAY: u64 = 86_400;
 
+/// A track that is to be chosen and has to be looked for in a list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type AwaitedTrack = { path: string } | { hash: string };
+/// ```
+pub(crate) enum AwaitedTrack {
+    /// Known by its path.
+    Path(PathBuf),
+    /// Known by the hash of its path below the folder,
+    /// as the session keeps it.
+    Hash(String),
+}
+
 /// The session file's saved place and the library and track it belongs to.
 #[derive(Clone)]
 pub(crate) struct SessionPlace {
+    /// The newest place the session knows,
+    /// by the track's hash.
+    pub last_place: Option<crate::session::PlaceByHash>,
     /// Library the saved place belongs to.
     pub source_root: Option<PathBuf>,
     /// Plain saved track path when one was stored.
@@ -122,6 +139,7 @@ impl SessionPlace {
         let session = crate::session::Session::load();
         return SessionPlace {
             source_root: session.source_root,
+            last_place: session.last_place,
             selected: session.selected,
             holds_sealed_track: session.selected_sealed.is_some(),
             position_secs: session.position_secs,
@@ -306,7 +324,7 @@ pub(crate) struct MusicFolderStart {
     /// the place in it and whether to play it,
     /// that were to be chosen and that the list kept in the folder did not hold.
     /// Chosen once the walk has listed the track.
-    pub(crate) place_awaiting_the_walk: Option<(PathBuf, f64, bool)>,
+    pub(crate) place_awaiting_the_walk: Option<(AwaitedTrack, f64, bool)>,
     /// Test-only gate called before the look walks.
     #[cfg(test)]
     pub(crate) look_gate: Option<Arc<dyn Fn() + Send + Sync>>,

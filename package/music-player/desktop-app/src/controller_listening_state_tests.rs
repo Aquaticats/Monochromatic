@@ -13,7 +13,10 @@ use crate::music_folder_library_service::{
     OpenRequest,
 };
 use crate::peakcache::CacheHandle;
-use crate::refresh_test_support::TempTree;
+use crate::refresh_test_support::{
+    HANG_LIMIT,
+    TempTree,
+};
 use std::path::{
     Path,
     PathBuf,
@@ -59,7 +62,7 @@ fn observe(root: &Path, relative: &str) -> ObservedFile {
 }
 
 fn wait_event(library: &MusicFolderLibrary) -> MusicFolderEvent {
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
     loop {
         if let Some(event) = library.take_events().into_iter().next() {
             return event;
@@ -134,7 +137,7 @@ fn test_controller(
 }
 
 fn wait_until(controller: &mut Controller, mut condition: impl FnMut(&Controller) -> bool, what: &str) {
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
     loop {
         controller.poll_music_folder_events();
         if condition(controller) {
@@ -146,7 +149,7 @@ fn wait_until(controller: &mut Controller, mut condition: impl FnMut(&Controller
 }
 
 fn wait_writes(controller: &mut Controller, writes: &AtomicUsize, expected: usize, what: &str) {
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
     while writes.load(Ordering::SeqCst) < expected {
         controller.poll_music_folder_events();
         assert!(Instant::now() < deadline, "timed out waiting for {what}: got {}", writes.load(Ordering::SeqCst));
@@ -509,7 +512,7 @@ fn a_folder_that_cannot_be_written_keeps_the_sealed_state_in_the_session_and_mov
     assert!(!has_listening, "no listening file was left in the unwritable folder");
     fail.store(false, Ordering::SeqCst);
     controller.handle_command(Command::WindowLostFront);
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
     let mut moved = false;
     while Instant::now() < deadline {
         controller.poll_music_folder_events();
@@ -628,7 +631,7 @@ fn a_newer_format_or_damaged_start_is_left_alone_and_the_session_fallback_counts
         controller.listening_test_now_ns = Some(START_NS);
         controller.handle_command(Command::Play);
         controller.handle_command(Command::Pause);
-        let deadline = Instant::now() + Duration::from_secs(10);
+        let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
         let mut new_file = false;
         while Instant::now() < deadline {
             controller.poll_music_folder_events();
@@ -671,7 +674,7 @@ fn a_clock_set_back_still_ranks_the_newer_write_later() {
     let cache_folder = root.join(crate::music_folder_cache::CACHE_FOLDER_NAME);
     // The folder's library writes on a thread of its own, and a busy machine may take a while,
     // so the test looks until the newer write is there instead of waiting a fixed time.
-    let deadline = std::time::Instant::now() + Duration::from_secs(20);
+    let deadline = std::time::Instant::now() + crate::refresh_test_support::HANG_LIMIT;
     let mut times: Vec<i128> = Vec::new();
     while times.len() < 2 || times.last().copied() <= Some(i128::from(1_000_000_000)) {
         assert!(std::time::Instant::now() < deadline, "the newer write did not arrive; read so far: {times:?}");
@@ -810,7 +813,7 @@ fn a_kill_right_after_a_track_change_keeps_the_last_state() {
         .spawn()
         .expect("child spawned");
     let cache_folder = marker.join("library").join(crate::music_folder_cache::CACHE_FOLDER_NAME);
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
     let mut saw = false;
     while Instant::now() < deadline {
         if std::fs::read_dir(&cache_folder).ok().map(|entries| return entries.filter_map(Result::ok).any(|entry| return entry.file_name().to_string_lossy().starts_with("listening-"))).unwrap_or(false) {
@@ -915,4 +918,84 @@ fn opening_a_folder_chooses_its_saved_track_once_the_walk_finds_it() {
     wait_until(&mut controller, |state| return state.music_folder_start.integrated_looks > 0, "the look");
     assert_eq!(controller.queue.current_path(), Some(&root.join("b.wav")), "the saved track is chosen");
     assert!((controller.audible_secs() - 12.0).abs() < 0.01, "at its place: {}", controller.audible_secs());
+}
+
+/// The order a slow stick or share makes when the player is closed and started again within seconds:
+/// the closed player's last listening state is still on its way to the folder
+/// when the new one reads the folder.
+/// The worker that writes it is held,
+/// so nothing is left to chance.
+fn the_last_place_comes_back_while_its_write_is_still_on_the_way(tag: &str, restore: bool) {
+    crate::session::disposable_session_path();
+    let tree = TempTree::new(tag);
+    let (root, app, home) = (tree.path("library"), tree.path("app"), tree.path("home"));
+    put_fixture(&root.join("a.flac"), "tone.flac");
+    write_long_wav(&root.join("b.wav"), 30);
+    std::fs::create_dir_all(&home).expect("the home folder");
+    // The folder's own record still says the first track.
+    seed_library(&root, &app, &home, &["a.flac", "b.wav"], Some(("a.flac", 0.0, i128::from(START_NS))));
+    let held: Arc<AtomicBool> = Arc::new(AtomicBool::new(true));
+    let mut first = test_controller(&app, &home, CacheHandle::open_degraded(), Some(holding_hooks(&held)));
+    first.listening_test_now_ns = Some(START_NS + 1_000_000_000);
+    first.handle_command(Command::OpenRoot { root: root.clone(), select: None, play: false });
+    wait_until(&mut first, |state| return state.music_folder_start.integrated_looks > 0, "the first look");
+    first.handle_command(Command::SelectIndex(1));
+    first.handle_command(Command::Seek(12.0));
+    first.handle_command(Command::WindowLostFront);
+    first.save_session();
+    // Closing waits for the drive only so long, and leaves the write on its way.
+    drop(first);
+
+    let mut again = test_controller(&app, &home, CacheHandle::open_degraded(), None);
+    let session = crate::session::Session::load();
+    assert_eq!(session.selected, None, "no name is readable in the session file");
+    if restore {
+        again.handle_command(Command::Restore {
+            root: root.clone(),
+            selected: session.selected,
+            position: session.position_secs,
+            volume: 1.0,
+            playback_mode: PlaybackMode::InOrder,
+        });
+    } else {
+        again.handle_command(Command::OpenRoot { root: root.clone(), select: None, play: false });
+    }
+    wait_until(&mut again, |state| return state.music_folder_start.integrated_looks > 0, "the second look");
+    held.store(false, Ordering::SeqCst);
+    assert_eq!(again.queue.current_path(), Some(&root.join("b.wav")), "the track the session knows");
+    assert!((again.audible_secs() - 12.0).abs() < 0.01, "at its place: {}", again.audible_secs());
+}
+
+/// Hooks that hold the worker before it writes a listening state,
+/// as long as `held` is set.
+fn holding_hooks(held: &Arc<AtomicBool>) -> DesktopTestHooks {
+    let (at_append, at_new_file) = (Arc::clone(held), Arc::clone(held));
+    let wait = |held: &AtomicBool, path: &Path| {
+        let deadline = Instant::now() + HANG_LIMIT;
+        while path.to_string_lossy().contains("listening") && held.load(Ordering::SeqCst) && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    };
+    return DesktopTestHooks {
+        on_open_read: None,
+        before_append: Some(Box::new(move |path| {
+            wait(&at_append, path);
+            return Ok(());
+        })),
+        before_new_file: Some(Box::new(move |path| {
+            wait(&at_new_file, path);
+            return Ok(());
+        })),
+        on_cache_operation: None,
+    };
+}
+
+#[test]
+fn a_restart_takes_the_session_place_while_the_folders_write_is_on_its_way() {
+    the_last_place_comes_back_while_its_write_is_still_on_the_way("place-write-held", true);
+}
+
+#[test]
+fn reopening_the_folder_takes_the_session_place_while_the_folders_write_is_on_its_way() {
+    the_last_place_comes_back_while_its_write_is_still_on_the_way("place-write-held-open", false);
 }
