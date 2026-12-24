@@ -1749,6 +1749,31 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The window with a million tracks, and without a mouse, 2026-12-24
+
+- **Asked:**
+  four findings of the overall review:
+  work on the window's thread that grows with the library,
+  the keyboard lost when a message goes,
+  and a sentence that named two uses of several.
+- **Time:**
+  65 minutes,
+  ended by itself.
+  It ran past the hour.
+- **Done:**
+  all four,
+  with old and new measured in turns.
+  Settings opens in 3 milliseconds instead of 575 at a million tracks,
+  and the window holds less than half the memory.
+- **Report against diff:**
+  every claim that was checked held;
+  it corrected the review in one point.
+- **Found by the session:**
+  nothing in the diff;
+  the work it had left at a new list is a run of its own.
+- **Rounds:**
+  one.
+
 ### The locks open without a keystore every time, 2026-12-24
 
 - **Asked:**
