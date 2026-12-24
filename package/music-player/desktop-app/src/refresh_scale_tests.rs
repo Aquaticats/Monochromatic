@@ -20,10 +20,17 @@ use monochromatic_debounced_folder_watch::{
     Change,
     DirtyPaths,
 };
+use crate::change_plan::{
+    Plan,
+    apply_plan,
+};
 use crate::command::{
     Command,
     Update,
 };
+use crate::page_index::PageIndex;
+use crate::prepared_track_list::PreparedList;
+use crate::relpath::display_names_below;
 use crate::controller::Controller;
 use crate::peakcache::CacheHandle;
 use crate::refresh_scale_support::{
@@ -72,6 +79,23 @@ const LIST_BAR: Duration = if cfg!(debug_assertions) {
 } else {
     Duration::from_millis(1_200)
 };
+
+/// The bar for the longest turn of the engine's thread while a change is taken in:
+/// until that turn ends no press is answered.
+/// A turn takes about what the change costs,
+/// whatever the size of the library,
+/// so a list made or gone through on that thread fails it in either build.
+const TURN_BAR: Duration = if cfg!(debug_assertions) {
+    Duration::from_millis(400)
+} else {
+    Duration::from_millis(50)
+};
+
+/// The most tracks a turn of the engine's thread may go through while a change of a thousand files is taken in.
+/// It counts what `crate::walked::note` is told,
+/// which is the same in a debug build as in a release build.
+/// A turn that goes through the list is told a million.
+const TURN_WALKED_BAR: u64 = 10_000;
 
 /// What:
 /// `spread` prints the median with the minimum and maximum of the samples in milliseconds and returns the median.
@@ -154,6 +178,9 @@ impl Scale {
                 .push(report);
         });
         controller.source_root = Some(folder.clone());
+        // The queue names its rows from the opened folder, as it does once the player has opened one.
+        // Without this every list made for the folder is made again on the engine's thread.
+        controller.queue.set_display_root(Some(folder.clone()));
         controller.queue.set_tracks(tracks.clone());
         controller.queue.clear_selection();
         return Scale {
@@ -232,6 +259,106 @@ impl Scale {
             std::thread::sleep(Duration::from_micros(200));
         }
         panic!("the refresh sweep did not end");
+    }
+}
+
+/// What one change cost:
+/// the longest turn of the engine's thread,
+/// the most tracks a turn went through,
+/// and how long it took until the window was told the list.
+struct Taken {
+    longest_turn: Duration,
+    walked: u64,
+    listed_after: Duration,
+}
+
+impl Taken {
+    /// Run one call of the controller as the engine's thread would and keep it if it is the longest so far.
+    ///
+    /// `impl FnOnce(&mut Controller)` accepts any closure that is lent the controller and runs once;
+    /// `&mut` lends a value so that it can be changed.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// turn(controller: Controller, call: (controller: Controller) => void): void
+    /// ```
+    fn turn(
+        &mut self,
+        controller: &mut Controller,
+        call: impl FnOnce(&mut Controller),
+    ) {
+        // Forget what was counted before this turn.
+        let _before: u64 = crate::walked::taken();
+        let started = Instant::now();
+        call(controller);
+        // `.max` answers the larger of two values.
+        self.longest_turn = self.longest_turn.max(started.elapsed());
+        self.walked = self.walked.max(crate::walked::taken());
+    }
+}
+
+/// Methods of `Scale` that drive it as the engine's thread does.
+impl Scale {
+    /// Report the named paths as the watcher would and take turns until the answer is applied.
+    /// Unlike `handle_command` in the other tests,
+    /// nothing here waits on the engine's thread for the thread that asks the drive,
+    /// so a turn holds only what the engine's thread does itself.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// change(label: string, named: string[]): Taken
+    /// ```
+    fn change(
+        &mut self,
+        label: &str,
+        named: &[PathBuf],
+    ) -> Taken {
+        let mut change: Change = Change::Paths(DirtyPaths::default());
+        for path in named {
+            // `.clone()` copies the path, and `merge` joins two changes into one.
+            change = change.merge(Change::Paths(DirtyPaths::single(path.clone(), true)));
+        }
+        let mut taken: Taken = Taken {
+            longest_turn: Duration::ZERO,
+            walked: 0,
+            listed_after: Duration::ZERO,
+        };
+        let started = Instant::now();
+        // `move` gives the closure its own `change`.
+        taken.turn(&mut self.controller, move |controller| {
+            controller.handle_command(Command::SourceChanged(change));
+        });
+        let deadline = Instant::now() + Duration::from_secs(120);
+        while !self.controller.folder_questions.is_idle() {
+            assert!(Instant::now() < deadline, "no answer for {label}");
+            taken.turn(&mut self.controller, |controller| {
+                // Whether anything was handled does not matter here.
+                let _handled: bool = controller.poll_folder_answers();
+            });
+            std::thread::sleep(Duration::from_micros(200));
+        }
+        taken.listed_after = started.elapsed();
+        // The sweep the change started ends before the next change.
+        let reports = Instant::now() + Duration::from_secs(120);
+        while !self.controller.refresh.is_idle() {
+            assert!(Instant::now() < reports, "the sweep of {label} did not end");
+            let waiting: Vec<SweepReport> =
+                self.reports.lock().expect("the sink is not poisoned")[self.pumped..].to_vec();
+            for report in waiting {
+                self.pumped += 1;
+                taken.turn(&mut self.controller, move |controller| {
+                    controller.handle_command(Command::SweepReport(report));
+                });
+            }
+            std::thread::sleep(Duration::from_micros(200));
+        }
+        println!(
+            "REFRESH {label}: longest turn of the engine's thread {:.3} ms, {} tracks gone through, listed after {:.0} ms",
+            taken.longest_turn.as_secs_f64() * 1000.0,
+            taken.walked,
+            taken.listed_after.as_secs_f64() * 1000.0,
+        );
+        return taken;
     }
 }
 
@@ -344,4 +471,128 @@ fn one_added_and_one_deleted_file_in_a_million_tracks_edit_the_list_in_place() {
         deleted_median <= LIST_BAR,
         "a deleted file took {deleted_median:?}"
     );
+}
+
+/// Where the time of the thread that makes a list goes:
+/// each step of one added file,
+/// timed on its own.
+/// `#[ignore]` leaves it out of a run unless it is asked for by name.
+#[test]
+#[ignore = "a measurement, run by name on a release build"]
+fn measure_the_parts_of_a_list_with_one_more_track() {
+    let folder: PathBuf = PathBuf::from(ROOT);
+    let tracks: Vec<PathBuf> = million_library();
+    let added: PathBuf = tracks[tracks.len() / 2].with_file_name("zz added.wav");
+    // `Plan { .. }` builds the record; `..Default::default()` leaves the other fields empty.
+    let plan: Plan = Plan {
+        added: vec![added],
+        ..Plan::default()
+    };
+    for run in 0..5 {
+        let started = Instant::now();
+        let copy: Vec<PathBuf> = tracks.to_vec();
+        let copied = started.elapsed();
+        let edited: Vec<PathBuf> = apply_plan(copy, &folder, &plan);
+        let applied = started.elapsed();
+        let unnamed: PreparedList = PreparedList::prepare_unnamed(edited, Some(&folder));
+        let paged = started.elapsed();
+        let names: Vec<String> = display_names_below(&unnamed.tracks, unnamed.index.prefix_len);
+        let named = started.elapsed();
+        let index: PageIndex = PageIndex::build(&names);
+        let indexed = started.elapsed();
+        println!(
+            "REFRESH parts, run {run}: copy {} ms, edit {} ms, pages and order {} ms, names {} ms, page index of the names {} ms, {} pages",
+            copied.as_millis(),
+            (applied - copied).as_millis(),
+            (paged - applied).as_millis(),
+            (named - paged).as_millis(),
+            (indexed - named).as_millis(),
+            index.page_count(),
+        );
+    }
+}
+
+/// The changes a person makes to a library,
+/// each taken in without holding the engine's thread.
+#[test]
+fn no_change_in_a_million_tracks_holds_the_engines_thread() {
+    let mut scale = Scale::new("turns");
+    // The thread that asks the drive is not waited for on the engine's thread.
+    scale.controller.folder_questions.answers_are_polled_in_a_test = true;
+    // `.to_path_buf()` makes an owned copy of the borrowed folder of a track.
+    let artist: PathBuf = scale.tracks[scale.tracks.len() / 2]
+        .parent()
+        .expect("a track has a folder")
+        .to_path_buf();
+    // The first folder below the root that holds this track: the whole of one artist.
+    let below: PathBuf = scale.tracks[scale.tracks.len() / 4]
+        .strip_prefix(&scale.folder)
+        .expect("below the root")
+        .to_path_buf();
+    // `.components().next()` is the first part of the path.
+    let gone_artist: PathBuf = scale.folder.join(below.components().next().expect("a folder"));
+    let mut listed: usize = scale.controller.queue.len();
+    let mut all: Vec<(&str, Taken)> = Vec::new();
+
+    let one: PathBuf = artist.join("zz one.wav");
+    scale.put(&one, "tone.wav");
+    all.push(("one file added", scale.change("one file added", std::slice::from_ref(&one))));
+    listed += 1;
+    assert_eq!(scale.controller.queue.len(), listed);
+
+    let renamed: PathBuf = artist.join("zz one renamed.wav");
+    std::fs::rename(&one, &renamed).expect("renamed");
+    all.push(("one file renamed", scale.change("one file renamed", &[one.clone(), renamed.clone()])));
+    assert_eq!(scale.controller.queue.len(), listed);
+    assert!(scale.controller.queue.position_of_path(&renamed).is_some(), "the new name is listed");
+
+    std::fs::remove_file(&renamed).expect("removed");
+    all.push(("one file deleted", scale.change("one file deleted", std::slice::from_ref(&renamed))));
+    listed -= 1;
+    assert_eq!(scale.controller.queue.len(), listed);
+
+    let mut many: Vec<PathBuf> = Vec::new();
+    for number in 0..1_000 {
+        let path: PathBuf = artist.join(format!("zz many {number:04}.wav"));
+        // `b""` is an empty string of bytes: an empty file is listed like any other.
+        std::fs::write(&path, b"").expect("written");
+        many.push(path);
+    }
+    all.push(("1,000 files added", scale.change("1,000 files added", &many)));
+    listed += 1_000;
+    assert_eq!(scale.controller.queue.len(), listed);
+
+    let album: PathBuf = artist.join("zz album");
+    std::fs::create_dir_all(&album).expect("the folder is created");
+    for number in 0..12 {
+        std::fs::write(album.join(format!("{number:02}.wav")), b"").expect("written");
+    }
+    scale.change("an album of 12 added", std::slice::from_ref(&album));
+    listed += 12;
+    assert_eq!(scale.controller.queue.len(), listed);
+    let other: PathBuf = artist.join("zz album renamed");
+    std::fs::rename(&album, &other).expect("renamed");
+    all.push(("a folder of 12 renamed", scale.change("a folder of 12 renamed", &[album, other.clone()])));
+    assert_eq!(scale.controller.queue.len(), listed);
+    assert!(scale.controller.queue.position_of_path(&other.join("00.wav")).is_some(), "under the new name");
+
+    // The artist's folder was never written to the disk, so naming it says that it is gone.
+    let under: usize = scale.tracks.iter().filter(|track| return track.starts_with(&gone_artist)).count();
+    all.push(("a folder deleted", scale.change("a folder deleted", std::slice::from_ref(&gone_artist))));
+    listed -= under;
+    println!("REFRESH the deleted folder held {under} tracks");
+    assert_eq!(scale.controller.queue.len(), listed);
+
+    for (label, taken) in all {
+        assert!(
+            taken.walked <= TURN_WALKED_BAR,
+            "{label}: a turn of the engine's thread went through {} tracks",
+            taken.walked
+        );
+        assert!(
+            taken.longest_turn <= TURN_BAR,
+            "{label}: a turn of the engine's thread took {:?}",
+            taken.longest_turn
+        );
+    }
 }
