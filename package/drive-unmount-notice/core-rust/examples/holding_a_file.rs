@@ -1,6 +1,6 @@
 //! Holds one file of a drive open and lets go when the drive is about to be taken away.
 //! Used to try the crate by hand:
-//! `cargo run --example holding_a_file -- <file> [<answer seconds>] [silent]`.
+//! `cargo run --example holding_a_file -- <file> [<answer seconds>] [silent|release]`.
 
 /// Import the watch and what it says.
 ///
@@ -70,6 +70,11 @@ fn main() -> std::io::Result<()> {
     // Why: this is the handle that makes an unmount answer "busy".
     let mut held = Some(std::fs::File::open(path)?);
     let watch = watch_volume(std::path::Path::new(path), Duration::from_secs(seconds));
+    // What: `any` is TypeScript's `some`. Setting the holder to `None` closes the file.
+    // Why: "release" shows whether the watch alone keeps a system from taking the drive.
+    if arguments.iter().any(|argument| return argument == "release") {
+        held = None;
+    }
     say("watching, holding the file");
     while let Some(notice) = watch.next_notice() {
         say(&format!("notice: {notice:?}"));

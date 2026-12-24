@@ -127,6 +127,16 @@ The handle is closed as soon as the question comes.
 - A network share:
   `CannotTell`.
 
+The watch alone does not keep the volume:
+with it and no open file,
+a program could still lock the volume (`FSCTL_LOCK_VOLUME`) on a virtual disk.
+The trials were on a virtual disk mounted in a folder;
+a USB drive and a drive letter were not tried.
+A network share was not tried on any system,
+and neither was the Flatpak case.
+How long macOS and Windows themselves wait for an answer before going on was not measured,
+so give a short deadline.
+
 The window is a top-level one that is never shown,
 not a "message-only" one,
 which gets no announcements of volumes.
