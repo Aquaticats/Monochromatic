@@ -1749,6 +1749,50 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### A million tracks: a rescan never holds up a click, 2026-12-24
+
+- **Asked:**
+  the longest wait for a click with a million files,
+  measured before and after on a rented machine.
+- **Time:**
+  104 minutes in the first round,
+  15 in the second.
+  The first ran past the hour.
+- **Done:**
+  all of it;
+  the longest wait went from 356 to 8 milliseconds.
+- **Report against diff:**
+  every claim that was checked held;
+  it said itself what its measurement leaves out.
+- **Found by the session:**
+  nothing in the code;
+  the second round was the merge,
+  and it found two gaps the merge had opened.
+- **Rounds:**
+  two.
+
+### A lost sound output is opened again on the desktop, 2026-12-24
+
+- **Asked:**
+  the music goes on by itself when the sound service restarts,
+  recorded with tones on a rented machine.
+- **Time:**
+  79 minutes,
+  then 23.
+  The first ran past the hour.
+- **Done:**
+  all of it,
+  and a fault nobody had named:
+  a sound service without a device was never told to the person.
+- **Report against diff:**
+  every claim that was checked held;
+  for Windows and macOS it said that it had only read the source.
+- **Found by the session:**
+  four small points,
+  among them a question every five seconds while paused.
+- **Rounds:**
+  two.
+
 ### Android: nothing flickers, and a card that is pulled out is gone, 2026-12-24
 
 - **Asked:**
