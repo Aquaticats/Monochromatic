@@ -166,7 +166,11 @@ Still open:
   All of them are joined there since 2026-12-24T05:20-05:00.
   The gate `rg-r16` and the local checks run on it,
   and the release and its install follow by themselves only when both are green
-  (units `release-140-6360` and `install-140-6360`).
+  (units `release-140-c-6360` and `install-140-c-6360`).
+  One source rule is red in that gate by a line that was joined after it began;
+  the release asks to see that test green on the last state (`source-rules-140-6360`).
+  Seen by the writer of the push and not looked at:
+  a merge saved behind a held `index.lock` leaves two merge records from one command.
   It has to be in the release,
   because the wrong advice is on `main`.
   Also being written for it,

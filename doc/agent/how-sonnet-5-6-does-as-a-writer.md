@@ -1749,6 +1749,27 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### Android: measuring tells the truth and never stands still, 2026-12-24
+
+- **Asked:**
+  only a file that was read whole counts as undecodable,
+  a file that never opens is passed after a time,
+  nothing is measured twice after a card comes back.
+- **Time:**
+  48 minutes,
+  ended by itself.
+- **Done:**
+  all of it in the code,
+  with the steps for an emulator.
+- **Report against diff:**
+  every claim that was checked held;
+  it named what stays open,
+  a decoder held by a file that stops in the middle among it.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### Android: what plays is always shown and can be stopped, 2026-12-24
 
 - **Asked:**
@@ -2810,6 +2831,30 @@ What a review at a gate finds later is added to the run it belongs to.
   and said which of its checks was never seen red.
 - **Found by the session:**
   nothing.
+- **Rounds:**
+  one,
+  by the writer of the change under review.
+
+### What the second review found in pushing, 2026-12-24
+
+- **Asked:**
+  a merge that a later command finishes is pushed also when that command is killed,
+  two messages say what is true,
+  and one sentence of the README.
+- **Time:**
+  66 minutes.
+- **Done:**
+  all of it,
+  with a table of every place where a merge record goes and why each holds.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  one thing about the session itself:
+  it joined the branch before the report was in,
+  and the last commit,
+  one line of a test,
+  came after that.
+  The run also stopped 19 services that its tests had left.
 - **Rounds:**
   one,
   by the writer of the change under review.
