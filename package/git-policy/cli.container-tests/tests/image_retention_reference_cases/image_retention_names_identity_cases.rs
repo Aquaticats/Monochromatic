@@ -10,6 +10,16 @@
 //! // replay imageNames, isUnnamedImage, imagesToRemove and gate identity cases
 //! ```
 
+/// Import the shared corpus helpers.
+use crate::image_retention_corpus_values::{
+    assert_ok,
+    field,
+    group_cases,
+    integer,
+    object,
+    strings_value,
+    text,
+};
 /// Import the gate identity functions under test.
 use git_policy_cli_container_tests::image_retention_gate_identity::{
     GATE_RUN_LABEL_NAME,
@@ -33,16 +43,6 @@ use git_policy_cli_container_tests::image_retention_image_names::{
 };
 /// Import JSON values for expected and actual comparisons.
 use serde_json::Value;
-/// Import the shared corpus helpers.
-use crate::image_retention_corpus_values::{
-    assert_ok,
-    field,
-    group_cases,
-    integer,
-    object,
-    strings_value,
-    text,
-};
 
 /// Convert owned image name records into their captured JSON shape.
 ///
@@ -111,10 +111,7 @@ fn role_of(word: &str) -> GateContainerRole {
 /// ```
 fn identity_value(identity: &GateContainerIdentity) -> Value {
     return object(vec![
-        (
-            "role",
-            Value::String(identity.role.as_str().to_owned()),
-        ),
+        ("role", Value::String(identity.role.as_str().to_owned())),
         ("name", Value::String(identity.name.clone())),
         ("label", Value::String(identity.label.clone())),
     ]);
@@ -223,9 +220,7 @@ fn replays_gate_identity_arguments_and_lines() {
         let input: &Value = field(case, "input");
         let actual: Value = match operation {
             "gateRunLabelName" => Value::String(GATE_RUN_LABEL_NAME.to_owned()),
-            "gateRunIdOf" => {
-                Value::String(gate_run_id_of(text(field(input, "evidenceDirectory"))))
-            }
+            "gateRunIdOf" => Value::String(gate_run_id_of(text(field(input, "evidenceDirectory")))),
             "gateContainerIdentityOf" => {
                 let identity = gate_container_identity_of(
                     text(field(input, "runId")),
@@ -240,9 +235,7 @@ fn replays_gate_identity_arguments_and_lines() {
                 );
                 strings_value(gate_container_arguments_of(&identity).as_slice())
             }
-            "gateRunLineOf" => {
-                Value::String(gate_run_line_of(text(field(input, "runId"))))
-            }
+            "gateRunLineOf" => Value::String(gate_run_line_of(text(field(input, "runId")))),
             "gateContainerLineOf" => {
                 let identity = gate_container_identity_of(
                     text(field(input, "runId")),
@@ -310,14 +303,22 @@ fn replays_gate_identity_arguments_and_lines() {
 fn foreign_run_identities_keep_distinct_names_and_labels() {
     let run_id: &str = "native-HZPg8O";
     let foreign_run_id: &str = "native-OTHER1";
-    let suite: GateContainerIdentity =
-        gate_container_identity_of(run_id, GateContainerRole::Suite);
+    let suite: GateContainerIdentity = gate_container_identity_of(run_id, GateContainerRole::Suite);
     let clippy: GateContainerIdentity =
         gate_container_identity_of(run_id, GateContainerRole::Clippy);
     let foreign: GateContainerIdentity =
         gate_container_identity_of(foreign_run_id, GateContainerRole::Suite);
-    assert_ne!(suite.name, clippy.name, "the two checks have distinct names");
-    assert_eq!(suite.label, clippy.label, "the two checks share one run label");
+    assert_ne!(
+        suite.name, clippy.name,
+        "the two checks have distinct names"
+    );
+    assert_eq!(
+        suite.label, clippy.label,
+        "the two checks share one run label"
+    );
     assert_ne!(suite.name, foreign.name, "a foreign run id is not this run");
-    assert_ne!(suite.label, foreign.label, "a foreign run label lists no container of this run");
+    assert_ne!(
+        suite.label, foreign.label,
+        "a foreign run label lists no container of this run"
+    );
 }

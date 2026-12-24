@@ -285,9 +285,7 @@ pub fn parse_installed_git_version(
     };
     let first_word: &str = words.first().copied().unwrap_or("");
     let parts: Vec<&str> = first_word.split('.').collect();
-    let first_other: Option<usize> = parts
-        .iter()
-        .position(|part| return !is_number_part(part));
+    let first_other: Option<usize> = parts.iter().position(|part| return !is_number_part(part));
     let numbers: &[&str] = match first_other {
         Some(index) => &parts[..index],
         None => parts.as_slice(),
@@ -386,8 +384,8 @@ pub async fn run_concurrent_suite_with_git_version<R: ConcurrentCatalogSuiteRunn
         .get("E2E_SEED")
         .map(String::as_str)
         .unwrap_or("");
-    let parsed_seed = parse_seed(seed_text, fresh_seed)
-        .map_err(|error| return error.message().to_owned())?;
+    let parsed_seed =
+        parse_seed(seed_text, fresh_seed).map_err(|error| return error.message().to_owned())?;
     let scenario_filter: Vec<String> = split_filter(
         environment
             .get("E2E_SCENARIOS")
@@ -422,7 +420,10 @@ pub async fn run_concurrent_suite_with_git_version<R: ConcurrentCatalogSuiteRunn
     } else {
         ""
     };
-    write_line(output, format!("seed={seed_word}{generated_suffix}").as_str())?;
+    write_line(
+        output,
+        format!("seed={seed_word}{generated_suffix}").as_str(),
+    )?;
     write_line(
         output,
         format!(

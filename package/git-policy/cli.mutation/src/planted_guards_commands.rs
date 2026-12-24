@@ -12,19 +12,6 @@
 //! // package/git-policy/cli/bin/native-planted-controls.ts: createContainer/runCommand/cp calls
 //! ```
 
-/// Import the shared Node path join helper.
-///
-/// What:
-///     `join_path` joins parent and child text the way `node:path` join does.
-///     Its sibling `PathBuf::join` returns a path type the caller converts back to text.
-/// Why:
-///     context and evidence file paths must match the TypeScript spelling.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// join(context, `image-${String(index)}.rs`);
-/// ```
-use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_path::join_path;
 /// Import the shared planted-control setting record.
 ///
 /// What:
@@ -53,6 +40,19 @@ use crate::planted_evidence_ensure::PlantedControlSetting;
 /// control.file
 /// ```
 use crate::planted_evidence_record::PlantedControl;
+/// Import the shared Node path join helper.
+///
+/// What:
+///     `join_path` joins parent and child text the way `node:path` join does.
+///     Its sibling `PathBuf::join` returns a path type the caller converts back to text.
+/// Why:
+///     context and evidence file paths must match the TypeScript spelling.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// join(context, `image-${String(index)}.rs`);
+/// ```
+use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_path::join_path;
 
 /// Source folder inside the tested image.
 ///

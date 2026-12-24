@@ -12,6 +12,22 @@
 //! // readEveryRound({ root })
 //! ```
 
+/// Import rounds three,
+/// nine,
+/// ten and eleven.
+use crate::split_file_and_library_readings::{
+    round_eleven,
+    round_nine,
+    round_ten,
+    round_three,
+};
+/// Import rounds one,
+/// six and twelve.
+use crate::split_library_source_rounds::{
+    round_one,
+    round_six,
+    round_twelve,
+};
 /// Import the shared reading records,
 /// source walk and guard.
 use crate::split_placement_inputs::{
@@ -23,35 +39,8 @@ use crate::split_placement_inputs::{
     guarded,
     read_crate_sources,
 };
-/// Import round two and its linter runner seam.
-use crate::split_scan_and_linter_rounds::{
-    LinterRunner,
-    SharedLinterRunner,
-    round_four,
-    round_two_with_runner,
-};
-/// Import rounds one,
-/// six and twelve.
-use crate::split_library_source_rounds::{
-    round_one,
-    round_six,
-    round_twelve,
-};
 /// Import round eight.
 use crate::split_printed_manifest_names_round_eight::round_eight;
-/// Import rounds three,
-/// nine,
-/// ten and eleven.
-use crate::split_file_and_library_readings::{
-    round_eleven,
-    round_nine,
-    round_ten,
-    round_three,
-};
-/// Import round five.
-use crate::split_round_five::round_five;
-/// Import round seven.
-use crate::split_sidecar_positions::round_seven;
 /// Import round thirteen.
 use crate::split_program_dependencies::round_thirteen;
 /// Import the source record and reading conversions.
@@ -59,6 +48,17 @@ use crate::split_remaining_command_reading_types::{
     repair_sources_of,
     shared_round_reading,
 };
+/// Import round five.
+use crate::split_round_five::round_five;
+/// Import round two and its linter runner seam.
+use crate::split_scan_and_linter_rounds::{
+    LinterRunner,
+    SharedLinterRunner,
+    round_four,
+    round_two_with_runner,
+};
+/// Import round seven.
+use crate::split_sidecar_positions::round_seven;
 
 /// What:
 ///  How many rounds the order holds,
@@ -98,7 +98,7 @@ fn guarded_result<Error>(
 /// async function readEveryRound(context): Promise<readonly RoundReading[]>
 /// ```
 pub fn read_every_round(
-    context: &ReadingContext,
+    context: &ReadingContext
 ) -> Result<Vec<RoundReading>, SplitPlacementInputsError> {
     return read_every_round_with_runner(context, &SharedLinterRunner);
 }
@@ -162,17 +162,11 @@ pub fn read_every_round_with_runner(
         };
     });
     // Round nine reads the folder-rule allow lists.
-    let reading9: RoundReading = guarded_result(
-        9,
-        "split-folder-lists-and-links",
-        round_nine(root),
-    );
+    let reading9: RoundReading =
+        guarded_result(9, "split-folder-lists-and-links", round_nine(root));
     // Round ten reads the test-folders library's lift.
-    let reading10: RoundReading = guarded_result(
-        10,
-        "split-test-folders-library",
-        round_ten(root, &sources),
-    );
+    let reading10: RoundReading =
+        guarded_result(10, "split-test-folders-library", round_ten(root, &sources));
     // Round eleven reads every lifted library.
     let reading11: RoundReading =
         guarded_result(11, "split-lift-<library>", round_eleven(root, &sources));
@@ -189,7 +183,7 @@ pub fn read_every_round_with_runner(
         round_thirteen(context, Some(&sources)),
     );
     return Ok(vec![
-        reading1, reading2, reading3, reading4, reading5, reading6, reading7,
-        reading8, reading9, reading10, reading11, reading12, reading13,
+        reading1, reading2, reading3, reading4, reading5, reading6, reading7, reading8, reading9,
+        reading10, reading11, reading12, reading13,
     ]);
 }

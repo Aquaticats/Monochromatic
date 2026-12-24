@@ -71,13 +71,9 @@ pub(crate) fn podman(
         if scenario.seccomp_kind == "disabled" {
             return Ok(ok_out(String::from("{\"seccompEnabled\":false}\n")));
         }
-        let path_text: String = serde_json::to_string(
-            scenario
-                .host_profile_path
-                .as_deref()
-                .unwrap_or_default(),
-        )
-        .map_err(|error| return error.to_string())?;
+        let path_text: String =
+            serde_json::to_string(scenario.host_profile_path.as_deref().unwrap_or_default())
+                .map_err(|error| return error.to_string())?;
         return Ok(ok_out(format!(
             "{{\"seccompEnabled\":true,\"seccompProfilePath\":{path_text}}}\n"
         )));
@@ -212,9 +208,7 @@ pub(crate) fn cargo(
                 serde_json::to_string(&document).map_err(|error| return error.to_string())?;
             return Ok(ok_out(format!("{text}\n")));
         }
-        let directory: &Path = Path::new(manifest_path)
-            .parent()
-            .unwrap_or(Path::new(""));
+        let directory: &Path = Path::new(manifest_path).parent().unwrap_or(Path::new(""));
         let is_subject: bool = directory
             .file_name()
             .map(|name| return name.to_string_lossy() == "cli")

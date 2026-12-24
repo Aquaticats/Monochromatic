@@ -79,16 +79,18 @@ pub fn materialize_base(name: &str) -> TempDir {
     return temp;
 }
 
-pub fn materialize_named_tree(
-    name: &str,
-) -> TempDir {
+pub fn materialize_named_tree(name: &str) -> TempDir {
     let temp = tempfile::Builder::new()
         .prefix(name)
         .tempdir_in(scratch_parent())
         .expect("disposable fixture directory is created");
     // The repository ignores build directories called target.
     // The captured tree keeps an inert name until it is materialized.
-    let directory = if name == "target" { "target.fixture" } else { name };
+    let directory = if name == "target" {
+        "target.fixture"
+    } else {
+        name
+    };
     let source: PathBuf = fixture_root().join("trees").join(directory);
     copy_tree(&source, temp.path());
     create_directories(temp.path(), &source.join("meta.json.fixture"));
@@ -126,10 +128,7 @@ pub fn materialize_command_fixture(
         .tempdir_in(scratch_parent())
         .expect("disposable command fixture is created");
     if !overwrite {
-        let base_name: &str = case
-            .get("base")
-            .and_then(Value::as_str)
-            .unwrap_or("main");
+        let base_name: &str = case.get("base").and_then(Value::as_str).unwrap_or("main");
         // The base tree copied into the disposable root.
         let base_root: PathBuf = fixture_root().join("bases").join(base_name);
         copy_tree(&base_root, temp.path());
@@ -277,9 +276,11 @@ pub fn parse_placement_answer(value: &Value) -> PlacementAnswer {
         }
     }
     // The target folders the placement answer names.
-    let target_folders: Vec<String> = strings_of(value.get("targetFolders").unwrap_or(&Value::Null));
+    let target_folders: Vec<String> =
+        strings_of(value.get("targetFolders").unwrap_or(&Value::Null));
     // The old indexes a split replaced.
-    let removed_indexes: Vec<String> = strings_of(value.get("removedIndexes").unwrap_or(&Value::Null));
+    let removed_indexes: Vec<String> =
+        strings_of(value.get("removedIndexes").unwrap_or(&Value::Null));
     // The reported target folders of a split.
     let reported_target_folders: Vec<String> =
         strings_of(value.get("reportedTargetFolders").unwrap_or(&Value::Null));

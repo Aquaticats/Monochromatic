@@ -1,17 +1,17 @@
 //! Run the captured repository cases through the same command implementation as the live suite.
 //! The fixture has its own deadline because these cases run without the scenario watchdog.
 
-/// Repository setup and the actual command implementation.
-use git_policy_cli_e2e::concurrent_repository_command::{
-    RepositoryCommand,
-    RepositoryCommandRunner,
-};
 use git_policy_cli_e2e::concurrent_live_repository::LiveRepositoryCommands;
 /// On timeout,
 /// settle the process groups belonging to this nextest process.
 use git_policy_cli_e2e::concurrent_process::{
     ProcessOutcome,
     kill_active_groups,
+};
+/// Repository setup and the actual command implementation.
+use git_policy_cli_e2e::concurrent_repository_command::{
+    RepositoryCommand,
+    RepositoryCommandRunner,
 };
 /// The repository command interface returns asynchronous results in a fixed location.
 use std::future::Future;

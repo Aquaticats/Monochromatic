@@ -64,7 +64,9 @@ impl CargoMutantsToolingError {
         // ```ts
         // return new CargoMutantsToolingError(message);
         // ```
-        return Self { message };
+        return Self {
+            message,
+        };
     }
 
     /// What:
@@ -115,7 +117,10 @@ impl std::fmt::Display for CargoMutantsToolingError {
     /// ```ts
     /// formatter.write(`${this.name}: ${this.message}`);
     /// ```
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut std::fmt::Formatter<'_>,
+    ) -> std::fmt::Result {
         return write!(formatter, "{}: {}", self.name(), self.message());
     }
 }
@@ -278,9 +283,11 @@ pub(crate) fn memory_bytes(size: &str) -> Result<f64, CargoMutantsToolingError> 
     }
     let last: char = match size.chars().next_back() {
         Some(character) => character,
-        None => return Err(CargoMutantsToolingError::new(
-            "a memory size was empty".to_string(),
-        )),
+        None => {
+            return Err(CargoMutantsToolingError::new(
+                "a memory size was empty".to_string(),
+            ));
+        }
     };
     if let Some(multiplier) = multiplier_of(last) {
         let number_text: &str = match size.strip_suffix(last) {

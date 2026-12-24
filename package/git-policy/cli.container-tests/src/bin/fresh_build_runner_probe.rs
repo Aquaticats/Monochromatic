@@ -181,10 +181,7 @@ fn result_value(built: &NativeBuildResult) -> Value {
             Value::String(directory.clone()),
         );
     }
-    object.insert(
-        String::from("member"),
-        Value::String(built.member.clone()),
-    );
+    object.insert(String::from("member"), Value::String(built.member.clone()));
     return Value::Object(object);
 }
 
@@ -204,10 +201,7 @@ fn failure_value(error: &FreshBuildError) -> Value {
         String::from("name"),
         Value::String(error.class_name().to_owned()),
     );
-    error_object.insert(
-        String::from("message"),
-        Value::String(error.message()),
-    );
+    error_object.insert(String::from("message"), Value::String(error.message()));
     // `object` holds the ok flag and the error record.
     let mut object: Map<String, Value> = Map::new();
     object.insert(String::from("ok"), Value::Bool(false));

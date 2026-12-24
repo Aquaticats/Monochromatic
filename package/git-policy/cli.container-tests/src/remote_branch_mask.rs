@@ -12,15 +12,15 @@
 //! import { maskMachineText, failedTestNamesOf, newFailedTestNamesOf, summaryLinesOf, stepIsBad } from './native-rented-branch-mask.ts';
 //! ```
 
-/// Import the supported known-pattern matcher.
-use crate::remote_branch_pattern::KnownPattern;
 /// Import UTF-16 ordering for JavaScript string behavior.
 use crate::module_index_text_units::compare_utf16;
+/// Import the supported known-pattern matcher.
+use crate::remote_branch_pattern::KnownPattern;
 
-/// Re-export the machine text masking helper from its sibling module.
-pub use crate::remote_branch_mask_text::mask_machine_text;
 /// Import the shared ASCII word-character test.
 use crate::remote_branch_mask_text::is_word_character;
+/// Re-export the machine text masking helper from its sibling module.
+pub use crate::remote_branch_mask_text::mask_machine_text;
 /// Answers the failed test name one nextest status line carries,
 /// or nothing when the line is not a status line.
 ///
@@ -56,7 +56,9 @@ fn nextest_failure_name(line: &str) -> Option<String> {
         || status == "TIMEOUT"
         || (status.starts_with("SIG")
             && status.len() > 3
-            && status[3..].chars().all(|character| return is_word_character(character)));
+            && status[3..]
+                .chars()
+                .all(|character| return is_word_character(character)));
     if !status_matches {
         return None;
     }

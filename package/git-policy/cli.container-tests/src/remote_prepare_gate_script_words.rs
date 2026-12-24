@@ -41,8 +41,7 @@ pub const ACCOUNT_WORDS: [&str; 4] = ["runuser", "--user", RENTED_MACHINE_ACCOUN
 /// ```ts
 /// const LAUNCHER_PATH_NODE_SCRIPT = 'import { computeEnvironment } from "@monochromatic-dev/environment-launcher/ts"; const computed = await computeEnvironment({ cwd: process.cwd(), env: process.env, root: process.cwd() }); process.stdout.write(computed.path);';
 /// ```
-pub const LAUNCHER_PATH_NODE_SCRIPT: &str =
-    "import { computeEnvironment } from \"@monochromatic-dev/environment-launcher/ts\"; const computed = await computeEnvironment({ cwd: process.cwd(), env: process.env, root: process.cwd() }); process.stdout.write(computed.path);";
+pub const LAUNCHER_PATH_NODE_SCRIPT: &str = "import { computeEnvironment } from \"@monochromatic-dev/environment-launcher/ts\"; const computed = await computeEnvironment({ cwd: process.cwd(), env: process.env, root: process.cwd() }); process.stdout.write(computed.path);";
 
 /// What:
 ///  `GATE_PROGRAM_BUILD_LINE` builds the program that runs the whole gate.
@@ -166,8 +165,7 @@ pub const RENTED_GATE_LOG: &str = "/home/ubuntu/git-policy-cli-rented/rented-gat
 /// ```ts
 /// const RENTED_GATE_CHECKS_LOG = `${RENTED_MACHINE_ROOT}/rented-checks.log`;
 /// ```
-pub const RENTED_GATE_CHECKS_LOG: &str =
-    "/home/ubuntu/git-policy-cli-rented/rented-checks.log";
+pub const RENTED_GATE_CHECKS_LOG: &str = "/home/ubuntu/git-policy-cli-rented/rented-checks.log";
 
 /// What:
 ///  `RENTED_GATE_TIMELINE` is the path of the `<epoch second> <mark>` timeline.
@@ -178,8 +176,7 @@ pub const RENTED_GATE_CHECKS_LOG: &str =
 /// ```ts
 /// const RENTED_GATE_TIMELINE = `${RENTED_MACHINE_ROOT}/rented-timeline.log`;
 /// ```
-pub const RENTED_GATE_TIMELINE: &str =
-    "/home/ubuntu/git-policy-cli-rented/rented-timeline.log";
+pub const RENTED_GATE_TIMELINE: &str = "/home/ubuntu/git-policy-cli-rented/rented-timeline.log";
 
 /// What:
 ///  `RENTED_GATE_SAMPLES_FILE` is the path of the per-second memory and container samples.
@@ -190,8 +187,7 @@ pub const RENTED_GATE_TIMELINE: &str =
 /// ```ts
 /// const RENTED_GATE_SAMPLES_FILE = `${RENTED_MACHINE_ROOT}/rented-samples.txt`;
 /// ```
-pub const RENTED_GATE_SAMPLES_FILE: &str =
-    "/home/ubuntu/git-policy-cli-rented/rented-samples.txt";
+pub const RENTED_GATE_SAMPLES_FILE: &str = "/home/ubuntu/git-policy-cli-rented/rented-samples.txt";
 
 /// What:
 ///  `GATE_END_MARK` is the line prefix the gate's script stamps when its program answered.

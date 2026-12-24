@@ -11,9 +11,15 @@ use std::time::{
 /// Exact terminal lines and wall-clock reading one gate program uses.
 pub trait RemoteGateConsole {
     /// Print one line on standard output.
-    fn stdout_line(&mut self, line: &str);
+    fn stdout_line(
+        &mut self,
+        line: &str,
+    );
     /// Print one line on standard error.
-    fn stderr_line(&mut self, line: &str);
+    fn stderr_line(
+        &mut self,
+        line: &str,
+    );
     /// Everything one stage wrote,
     /// standard output first,
     /// handed over after the stage ended.
@@ -58,7 +64,10 @@ impl RemoteGateConsole for ProcessConsole {
     /// ```ts
     /// console.log(line);
     /// ```
-    fn stdout_line(&mut self, line: &str) {
+    fn stdout_line(
+        &mut self,
+        line: &str,
+    ) {
         println!("{line}");
     }
 
@@ -71,7 +80,10 @@ impl RemoteGateConsole for ProcessConsole {
     /// ```ts
     /// console.error(line);
     /// ```
-    fn stderr_line(&mut self, line: &str) {
+    fn stderr_line(
+        &mut self,
+        line: &str,
+    ) {
         eprintln!("{line}");
     }
 

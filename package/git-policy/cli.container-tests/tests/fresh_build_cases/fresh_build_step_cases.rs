@@ -10,7 +10,6 @@
 //! // for (const item of cases) await assertReplay(item);
 //! ```
 
-
 /// Import the supervisor's bounded captured run for the probe process.
 ///
 /// What:
@@ -182,9 +181,7 @@ fn replay_case(name: &str) {
     // `root` is the canonical disposable case root.
     let root: PathBuf = fs::canonicalize(scratch.path()).expect("case root canonicalizes");
     // `missing_crate` says whether the package directory is absent.
-    let missing_crate: bool = input["missingCrate"]
-        .as_bool()
-        .unwrap_or(false);
+    let missing_crate: bool = input["missingCrate"].as_bool().unwrap_or(false);
     if !missing_crate {
         materialize_package_tree(root.as_path());
     }
@@ -217,10 +214,7 @@ fn replay_case(name: &str) {
     if let Ok(path_value) = std::env::var("PATH") {
         environment.insert(String::from("PATH"), path_value);
     }
-    environment.insert(
-        String::from("HOME"),
-        home.to_string_lossy().into_owned(),
-    );
+    environment.insert(String::from("HOME"), home.to_string_lossy().into_owned());
     environment.insert(
         String::from("XDG_RUNTIME_DIR"),
         runtime.to_string_lossy().into_owned(),
@@ -229,10 +223,7 @@ fn replay_case(name: &str) {
         String::from("FRESH_BUILD_STAND_IN_DIR"),
         control.to_string_lossy().into_owned(),
     );
-    environment.insert(
-        String::from("FRESH_BUILD_ARTIFACT_REL"),
-        artifact_relative,
-    );
+    environment.insert(String::from("FRESH_BUILD_ARTIFACT_REL"), artifact_relative);
     // `cargo_program` is the native cargo stand-in binary path.
     let cargo_program: &str = env!("CARGO_BIN_EXE_fresh_build_cargo_stand_in");
     // `package_directory` is the crate folder, or an absent folder for the missing case.
@@ -251,14 +242,8 @@ fn replay_case(name: &str) {
         String::from("cargoProgram"),
         Value::String(cargo_program.to_owned()),
     );
-    request_object.insert(
-        String::from("binName"),
-        Value::String(bin_name.to_owned()),
-    );
-    request_object.insert(
-        String::from("profile"),
-        Value::String(profile.to_owned()),
-    );
+    request_object.insert(String::from("binName"), Value::String(bin_name.to_owned()));
+    request_object.insert(String::from("profile"), Value::String(profile.to_owned()));
     // `environment_object` carries the child environment into the request.
     let mut environment_object: Map<String, Value> = Map::new();
     for (key, value) in &environment {
@@ -284,18 +269,19 @@ fn replay_case(name: &str) {
     command.stdin(Stdio::null());
     // `output` is the probe's captured status and inherited stand-in streams.
     let output: std::process::Output =
-        output_of_within_bound(&mut command, Duration::from_secs(30))
-            .expect("runner probe starts");
-    assert!(output.status.success(), "case {name} probe exits successfully");
+        output_of_within_bound(&mut command, Duration::from_secs(30)).expect("runner probe starts");
+    assert!(
+        output.status.success(),
+        "case {name} probe exits successfully"
+    );
     // `result_text` is the result document the probe wrote.
-    let result_text: String = fs::read_to_string(result_path.as_path())
-        .expect("probe result is readable");
+    let result_text: String =
+        fs::read_to_string(result_path.as_path()).expect("probe result is readable");
     // `result` is the parsed result document.
     let result: Value = serde_json::from_str(result_text.as_str()).expect("probe result is JSON");
     if result["ok"].as_bool() == Some(true) {
         // `actual_value` is the normalized built result record.
-        let actual_value: Value =
-            normalize_value(&result["value"], root.as_path(), cargo_program);
+        let actual_value: Value = normalize_value(&result["value"], root.as_path(), cargo_program);
         assert_eq!(actual_value, expected["result"], "case {name} result");
     } else {
         // `actual_error` is the refusal record the probe wrote.
@@ -307,8 +293,12 @@ fn replay_case(name: &str) {
             "case {name} error class"
         );
         assert_message_matches(
-            actual_error["message"].as_str().expect("actual error message"),
-            expected_error["message"].as_str().expect("expected error message"),
+            actual_error["message"]
+                .as_str()
+                .expect("actual error message"),
+            expected_error["message"]
+                .as_str()
+                .expect("expected error message"),
             root.as_path(),
             cargo_program,
         );

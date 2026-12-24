@@ -67,15 +67,13 @@ fn missing_programs_keep_order_and_check_runnability() {
 /// The error names expected refusals and filesystem failures apart.
 #[test]
 fn error_names_refusal_and_filesystem_variants() {
-    let refusal = GateClippyToolchainError::Refusal(NativeVerificationError::new(
-        "the toolchain refused",
-    ));
+    let refusal =
+        GateClippyToolchainError::Refusal(NativeVerificationError::new("the toolchain refused"));
     assert_eq!(refusal.name(), "NativeVerificationError");
     assert_eq!(refusal.message(), "the toolchain refused");
     assert_eq!(format!("{refusal}"), "the toolchain refused");
     assert!(std::error::Error::source(&refusal).is_some());
-    let filesystem =
-        GateClippyToolchainError::Filesystem(std::io::Error::other("disk refused"));
+    let filesystem = GateClippyToolchainError::Filesystem(std::io::Error::other("disk refused"));
     assert_eq!(filesystem.name(), "Error");
     assert_eq!(filesystem.message(), "disk refused");
     assert_eq!(format!("{filesystem}"), "disk refused");

@@ -25,10 +25,10 @@ use crate::source_groups_layout_block_record::{
     list_stands,
     rule_of,
 };
-/// Import JSON values for rule settings.
-use serde_json::Value;
 /// Import maps for rule objects.
 use serde_json::Map;
+/// Import JSON values for rule settings.
+use serde_json::Value;
 /// Import paths for the repository root.
 use std::path::Path;
 
@@ -136,11 +136,7 @@ pub fn faults_of_block(
     let mut faults: Vec<LayoutBlockFault> = Vec::new();
     if files.len() != 1 || files.first().map(String::as_str) != Some(crate_glob.as_str()) {
         let count: usize = files.len();
-        let glob_word: &str = if count == 1 {
-            "glob"
-        } else {
-            "globs"
-        };
+        let glob_word: &str = if count == 1 { "glob" } else { "globs" };
         let listed: String = if files.is_empty() {
             "none".to_string()
         } else {

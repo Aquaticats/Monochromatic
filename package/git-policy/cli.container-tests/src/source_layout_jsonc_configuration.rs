@@ -170,10 +170,7 @@ pub fn without_comments(text: &str) -> String {
             }
             continue;
         }
-        if character == '/'
-            && at + 1 < chars.len()
-            && chars[at + 1] == '/'
-        {
+        if character == '/' && at + 1 < chars.len() && chars[at + 1] == '/' {
             while at < chars.len() && chars[at] != '\n' {
                 at += 1;
             }
@@ -182,10 +179,7 @@ pub fn without_comments(text: &str) -> String {
             }
             continue;
         }
-        if character == '/'
-            && at + 1 < chars.len()
-            && chars[at + 1] == '*'
-        {
+        if character == '/' && at + 1 < chars.len() && chars[at + 1] == '*' {
             while at < chars.len()
                 && !(chars[at] == '*' && at + 1 < chars.len() && chars[at + 1] == '/')
             {

@@ -138,11 +138,17 @@ fn brace_group_at(
     loop {
         cursor = after_blanks_chars(chars, cursor);
         if cursor >= chars.len() {
-            return UseTree { entries, after: cursor };
+            return UseTree {
+                entries,
+                after: cursor,
+            };
         }
         if char_at(chars, cursor) == CLOSING_BRACE {
             cursor += 1;
-            return UseTree { entries, after: cursor };
+            return UseTree {
+                entries,
+                after: cursor,
+            };
         }
         let entry: UseTree = use_tree_at_chars(chars, cursor, prefix, depth + 1);
         entries.extend(entry.entries);
@@ -154,7 +160,10 @@ fn brace_group_at(
         if char_at(chars, cursor) == CLOSING_BRACE {
             cursor += 1;
         }
-        return UseTree { entries, after: cursor };
+        return UseTree {
+            entries,
+            after: cursor,
+        };
     }
 }
 
@@ -274,7 +283,12 @@ pub(crate) fn use_tree_at_chars(
 /// ```ts
 /// useTreeAt({ text, at, prefix, depth });
 /// ```
-pub fn use_tree_at(text: &str, at: usize, prefix: &[String], depth: usize) -> UseTree {
+pub fn use_tree_at(
+    text: &str,
+    at: usize,
+    prefix: &[String],
+    depth: usize,
+) -> UseTree {
     let chars: Vec<char> = characters_of(text);
     return use_tree_at_chars(&chars, at, prefix, depth);
 }

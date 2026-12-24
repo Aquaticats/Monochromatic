@@ -17,7 +17,11 @@ pub fn fixture_index_digests_match() {
         let expected_bytes: u64 = item["bytes"].as_u64().expect("size is a number");
         let content: Vec<u8> =
             std::fs::read(fixture_root().join(path)).expect("fixture file is readable");
-        assert_eq!(sha256_hex(content.as_slice()), expected_sha, "digest of {path}");
+        assert_eq!(
+            sha256_hex(content.as_slice()),
+            expected_sha,
+            "digest of {path}"
+        );
         assert_eq!(content.len() as u64, expected_bytes, "size of {path}");
     }
 }

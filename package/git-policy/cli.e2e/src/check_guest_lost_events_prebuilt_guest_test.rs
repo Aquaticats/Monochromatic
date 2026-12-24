@@ -334,8 +334,10 @@ pub fn check_guest_test<Runner: ProgramRunner>(
         HOST_COMMAND_TIMEOUT_MS,
     )?;
     // The selected member is the sole native binary test under target.
-    let listing_path: String =
-        join_posix(&[chosen.log_dir.clone(), String::from("native-test-archive.log")]);
+    let listing_path: String = join_posix(&[
+        chosen.log_dir.clone(),
+        String::from("native-test-archive.log"),
+    ]);
     let listing: String = read_log(listing_path.as_str())?;
     let member: String = binary_member(listing.as_str())?;
     // Extract only that one literal member into this run's private folder.
@@ -361,10 +363,7 @@ pub fn check_guest_test<Runner: ProgramRunner>(
     )?;
     // The archive member must be a regular file of its own.
     let directory_absolute: String = resolve_from_working_directory(directory)?;
-    let path: String = resolved_against(
-        Path::new(directory_absolute.as_str()),
-        member.as_str(),
-    );
+    let path: String = resolved_against(Path::new(directory_absolute.as_str()), member.as_str());
     let metadata = match std::fs::symlink_metadata(path.as_str()) {
         Ok(found) => found,
         Err(error) => return Err(GuestScriptRefusal::plain(error.to_string())),
@@ -404,8 +403,8 @@ pub fn check_guest_test<Runner: ProgramRunner>(
         }
     }
     // The linked wrapper's SHA-256 and hex encoder compute the digest.
-    let bytes: Vec<u8> =
-        std::fs::read(path.as_str()).map_err(|error| return GuestScriptRefusal::plain(error.to_string()))?;
+    let bytes: Vec<u8> = std::fs::read(path.as_str())
+        .map_err(|error| return GuestScriptRefusal::plain(error.to_string()))?;
     let digest: String = hexadecimal_of_bytes(&sha256(bytes.as_slice()));
     return Ok(GuestTest {
         path,
@@ -456,7 +455,10 @@ pub fn install_guest_test<Runner: ProgramRunner>(
             "install --mode=0755 {}/{} native_binary",
             target.backend.guest_shared_folder, name
         ),
-        format!("echo '{}  native_binary' | sha256sum --check", binary.digest),
+        format!(
+            "echo '{}  native_binary' | sha256sum --check",
+            binary.digest
+        ),
         String::from("echo /opt/lost-events/native_binary > binary"),
     ]
     .join("\n");

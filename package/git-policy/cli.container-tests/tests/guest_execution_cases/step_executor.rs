@@ -88,7 +88,9 @@ fn write_preexisting_log(
     let path = case_dir.join("logs").join(log);
     let mut options = fs::OpenOptions::new();
     options.write(true).create(true).truncate(true).mode(0o600);
-    let mut file = options.open(path.as_path()).expect("preexisting log is opened");
+    let mut file = options
+        .open(path.as_path())
+        .expect("preexisting log is opened");
     file.write_all(content.as_bytes())
         .expect("preexisting log is written");
 }
@@ -99,9 +101,7 @@ fn write_preexisting_log(
 /// ```ts
 /// ({ ok: true, value: { status, stdout, stderr, timedOut, ...(problem ? { problem } : {}) } });
 /// ```
-fn host_answer_outcome(
-    result: Result<GuestHostCommandOutcome, GuestScriptRefusal>,
-) -> Value {
+fn host_answer_outcome(result: Result<GuestHostCommandOutcome, GuestScriptRefusal>) -> Value {
     // Map the answer to the captured GateCommandOutcome shape.
     // Why: The fixture records status, both streams, timeout flag and start problem.
     //
@@ -178,14 +178,22 @@ fn step_executor_cases_match_calls_outcomes_and_logs() {
             write_preexisting_log(case_dir, log.as_str(), existing);
         }
         let answers: &Value = &input["answers"];
-        if answers.as_array().map(|items| return !items.is_empty()).unwrap_or(false) {
+        if answers
+            .as_array()
+            .map(|items| return !items.is_empty())
+            .unwrap_or(false)
+        {
             let materialized: Value = support::materialized_answers(answers, case_dir);
             support::write_stand_in(case_dir, program.as_str(), &materialized);
         }
         let runner: SupervisorProgramRunner =
             SupervisorProgramRunner::with_environment(support::environment_for(case_dir));
         let mut active_runner = runner;
-        let log_path: String = case_dir.join("logs").join(log.as_str()).to_string_lossy().into_owned();
+        let log_path: String = case_dir
+            .join("logs")
+            .join(log.as_str())
+            .to_string_lossy()
+            .into_owned();
         let mut actual: Value = match operation {
             "runStepCommand" => {
                 let request: GuestStepCommandRequest = GuestStepCommandRequest {
@@ -241,7 +249,8 @@ fn step_executor_cases_match_calls_outcomes_and_logs() {
                     argument_words,
                     timeout_milliseconds,
                 };
-                let result: Result<i32, GuestScriptRefusal> = if operation == "runQuietStepCommand" {
+                let result: Result<i32, GuestScriptRefusal> = if operation == "runQuietStepCommand"
+                {
                     run_quiet_step_command(&mut active_runner, &request)
                 } else {
                     run_visible_step_command(&mut active_runner, &request)
@@ -282,8 +291,7 @@ fn step_executor_cases_match_calls_outcomes_and_logs() {
                 };
                 let result: Result<GuestHostCommandOutcome, GuestScriptRefusal> =
                     answer_of_host_command(&mut active_runner, &request);
-                let mut outcome: Value =
-                    support::normalize(&host_answer_outcome(result), case_dir);
+                let mut outcome: Value = support::normalize(&host_answer_outcome(result), case_dir);
                 if name == "answer-missing-program" {
                     outcome["value"]["problem"] = Value::String(String::from("<spawn-refusal>"));
                 }

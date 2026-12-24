@@ -28,10 +28,12 @@ use crate::run_parallel_git_commands_fixture_runner::{
 };
 /// Import the record builder for the compiled proof identity test.
 use git_policy_cli_mutation::planted_evidence_record::planted_controls_passed_record;
-/// Import the shared limit defaults used by the proof record.
-use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::default_container_limits;
 /// Import the compact JSON serializer for the proof record bytes.
 use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_json_write::stringify_compact;
+/// Import the shared limit defaults used by the proof record.
+use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::default_container_limits;
+/// Import JSON values for captured comparisons.
+use serde_json::Value;
 /// Import file creation and reading for fixture observations.
 use std::fs;
 /// Import borrowed and owned path types.
@@ -39,8 +41,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-/// Import JSON values for captured comparisons.
-use serde_json::Value;
 
 /// What:
 ///  Read the call log and normalize every recorded call.
@@ -128,19 +128,25 @@ fn captured_parallel_git_worker_cases_match_the_executable() {
         };
         assert_eq!(
             status,
-            expected["status"].as_i64().expect("expected status is a whole number"),
+            expected["status"]
+                .as_i64()
+                .expect("expected status is a whole number"),
             "case {name}: exit status differs"
         );
         let stdout_text: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
         let stderr_text: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
         assert_eq!(
             normalize_text(stdout_text.as_str(), root_text.as_str(), repo_text.as_str()),
-            expected["stdout"].as_str().expect("expected stdout is text"),
+            expected["stdout"]
+                .as_str()
+                .expect("expected stdout is text"),
             "case {name}: stdout differs"
         );
         assert_eq!(
             normalize_text(stderr_text.as_str(), root_text.as_str(), repo_text.as_str()),
-            expected["stderr"].as_str().expect("expected stderr is text"),
+            expected["stderr"]
+                .as_str()
+                .expect("expected stderr is text"),
             "case {name}: stderr differs"
         );
         assert_eq!(
@@ -184,7 +190,8 @@ fn compiled_proof_identity_proves_the_controls_and_skips_the_planted_unit() {
         .1
         .clone();
     let controls = git_policy_cli_mutation::planted_guards_controls::planted_controls();
-    let harness: String = git_policy_cli_mutation::planted_proof_identity::running_planted_harness_id();
+    let harness: String =
+        git_policy_cli_mutation::planted_proof_identity::running_planted_harness_id();
     let limits = default_container_limits();
     let limit_arguments: Vec<String> = vec![
         format!("--memory={}", limits.memory),
@@ -208,12 +215,16 @@ fn compiled_proof_identity_proves_the_controls_and_skips_the_planted_unit() {
         .join("verification")
         .join("native-mutation-proof");
     fs::create_dir_all(evidence_folder.as_path()).expect("the proof evidence folder is created");
-    fs::write(evidence_folder.join("planted-controls-passed.json"), record_text.as_bytes())
-        .expect("the proof record is written");
+    fs::write(
+        evidence_folder.join("planted-controls-passed.json"),
+        record_text.as_bytes(),
+    )
+    .expect("the proof record is written");
     let output = run_case(root.path(), root_text.as_str(), repo_text.as_str(), &input);
     assert_eq!(output.status.code(), Some(0), "proved launch exits zero");
     let stdout_raw: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
-    let stdout_text: String = normalize_text(stdout_raw.as_str(), root_text.as_str(), repo_text.as_str());
+    let stdout_text: String =
+        normalize_text(stdout_raw.as_str(), root_text.as_str(), repo_text.as_str());
     let record_path: String = expand_placeholders(
         "<root>/work/package/git-policy/cli/target/verification/native-mutation-proof/planted-controls-passed.json",
         root_text.as_str(),
@@ -232,7 +243,10 @@ fn compiled_proof_identity_proves_the_controls_and_skips_the_planted_unit() {
     let mut campaign_starts: usize = 0;
     for call in calls.as_array().expect("calls are an array") {
         let program: &str = call["program"].as_str().expect("call program is text");
-        assert!(program != "systemctl", "no controls unit is inspected when a record proves it");
+        assert!(
+            program != "systemctl",
+            "no controls unit is inspected when a record proves it"
+        );
         if program == "systemd-run" {
             campaign_starts += 1;
             let arguments: Vec<String> = string_array(&call["args"]);
@@ -261,7 +275,8 @@ fn launch_without_systemctl_reports_actionable_error_without_panicking() {
     let test_case = cases
         .iter()
         .find(|entry| {
-            return entry["name"].as_str() == Some("launches the planted controls unit and the campaign unit");
+            return entry["name"].as_str()
+                == Some("launches the planted controls unit and the campaign unit");
         })
         .expect("the successful launch case exists");
     let input: &Value = &test_case["input"];
@@ -275,9 +290,16 @@ fn launch_without_systemctl_reports_actionable_error_without_panicking() {
         .into_owned();
     let repo_text: String = repository_root().to_string_lossy().into_owned();
     let output = run_case(root.path(), root_text.as_str(), repo_text.as_str(), input);
-    assert_eq!(output.status.code(), Some(1), "a missing systemctl is a refusal");
+    assert_eq!(
+        output.status.code(),
+        Some(1),
+        "a missing systemctl is a refusal"
+    );
     let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
-    assert!(!stderr.contains("panicked"), "stderr must not carry a panic: {stderr}");
+    assert!(
+        !stderr.contains("panicked"),
+        "stderr must not carry a panic: {stderr}"
+    );
     assert!(
         stderr.contains("could not inspect user unit"),
         "stderr names the inspected unit: {stderr}"

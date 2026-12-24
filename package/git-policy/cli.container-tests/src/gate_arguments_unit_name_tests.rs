@@ -95,7 +95,10 @@ fn names_and_labels_compose_their_parts() {
         gate_unit_name("wrapper-next-alpha", "20261110T180203-0500"),
         "gpc-gate-wrapper-next-alpha-20261110T180203-0500"
     );
-    assert_eq!(gate_label_stem("gate-wrapper-next-alpha"), "wrapper-next-alpha");
+    assert_eq!(
+        gate_label_stem("gate-wrapper-next-alpha"),
+        "wrapper-next-alpha"
+    );
     assert_eq!(gate_label_stem("wrapper-next-alpha"), "wrapper-next-alpha");
     assert_eq!(
         gate_label_stem("/repo/.claude/worktrees/gate-wrapper-next-alpha/"),
@@ -107,9 +110,11 @@ fn names_and_labels_compose_their_parts() {
         gate_label_on_main_tip("gate-wrapper-next-alpha", "47eb745abb"),
         "wrapper-next-alpha-on-47eb745abb"
     );
-    assert!(gate_label_problems(&gate_label_on_main_tip(
-        "gate-wrapper-next-alpha",
-        "47eb745abb"
-    ))
-    .is_empty());
+    assert!(
+        gate_label_problems(&gate_label_on_main_tip(
+            "gate-wrapper-next-alpha",
+            "47eb745abb"
+        ))
+        .is_empty()
+    );
 }

@@ -1,10 +1,6 @@
 //! Captured-fixture controls for trace execution path decisions.
 
 use super::*;
-use crate::trace_replay_planning::{
-    TraceReplayPlan,
-    plan_trace_operations,
-};
 use crate::trace_replay_fixture_reading::{
     array,
     field,
@@ -16,6 +12,10 @@ use crate::trace_replay_fixture_records::{
     parse_operation,
     parse_window,
 };
+use crate::trace_replay_planning::{
+    TraceReplayPlan,
+    plan_trace_operations,
+};
 use serde_json::Value;
 
 #[test]
@@ -25,12 +25,7 @@ fn created_paths_match_every_captured_operation() {
     for row in array(execution, "createdPaths") {
         let operation: TraceOperation = parse_operation(field(row, "operation"));
         let expected: Vec<String> = path_list(field(row, "created"));
-        assert_eq!(
-            created_paths(&operation),
-            expected,
-            "{}",
-            text(row, "id")
-        );
+        assert_eq!(created_paths(&operation), expected, "{}", text(row, "id"));
     }
 }
 
@@ -41,12 +36,7 @@ fn removed_paths_match_every_captured_operation() {
     for row in array(execution, "removedPaths") {
         let operation: TraceOperation = parse_operation(field(row, "operation"));
         let expected: Vec<String> = path_list(field(row, "removed"));
-        assert_eq!(
-            removed_paths(&operation),
-            expected,
-            "{}",
-            text(row, "id")
-        );
+        assert_eq!(removed_paths(&operation), expected, "{}", text(row, "id"));
     }
 }
 
@@ -64,18 +54,13 @@ fn blocker_of_matches_every_captured_claim_combination() {
             "finished" => TraceReplayBlockerSignal::Finished,
             other => panic!("unknown awaited signal {other}"),
         };
-        assert_eq!(
-            blocker_of(&claim, removes),
-            expected,
-            "{}",
-            text(row, "id")
-        );
+        assert_eq!(blocker_of(&claim, removes), expected, "{}", text(row, "id"));
     }
 }
 
 #[test]
 fn a_removal_of_a_path_an_in_flight_operation_creates_waits_for_that_operation_to_land_every_other_overlap_for_its_capture()
-{
+ {
     let root: Value = fixture();
     let trace_replay: &Value = field(&root, "traceReplay");
     let plan_windows: &Value = field(trace_replay, "planWindows");
@@ -94,20 +79,18 @@ fn a_removal_of_a_path_an_in_flight_operation_creates_waits_for_that_operation_t
         Some(operation) => operation,
         None => panic!("the plan has a removal operation"),
     };
-    assert_eq!(
-        created_paths(add),
-        vec![String::from("trace/p0")]
-    );
-    assert_eq!(
-        removed_paths(rename),
-        vec![String::from("trace/p2")]
-    );
+    assert_eq!(created_paths(add), vec![String::from("trace/p0")]);
+    assert_eq!(removed_paths(rename), vec![String::from("trace/p2")]);
     assert_eq!(
         removed_paths(remove),
         vec![String::from("trace/p0"), String::from("trace/p3")]
     );
-    let creating_claim: TraceReplayPathClaim = TraceReplayPathClaim { adds: true };
-    let other_claim: TraceReplayPathClaim = TraceReplayPathClaim { adds: false };
+    let creating_claim: TraceReplayPathClaim = TraceReplayPathClaim {
+        adds: true,
+    };
+    let other_claim: TraceReplayPathClaim = TraceReplayPathClaim {
+        adds: false,
+    };
     assert_eq!(
         blocker_of(&creating_claim, true),
         TraceReplayBlockerSignal::Finished

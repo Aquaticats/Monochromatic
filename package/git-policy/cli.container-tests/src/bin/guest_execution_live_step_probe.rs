@@ -229,7 +229,11 @@ fn watch_counts_line() -> String {
     // ```
     let mut parts: Vec<String> = Vec::new();
     for signal in InterruptSignal::watched() {
-        let count: i32 = if handler_installed(signal.raw()) { 1 } else { 0 };
+        let count: i32 = if handler_installed(signal.raw()) {
+            1
+        } else {
+            0
+        };
         parts.push(format!("{}={count}", signal.name()));
     }
     return parts.join(",");
@@ -266,8 +270,7 @@ fn watch_kept(command: &ProbeCommand) {
     // SAFETY: `setpgid` and error conversion are async-signal-safe; the child touches no parent memory.
     unsafe {
         child_command.pre_exec(|| {
-            rustix::process::setpgid(None, None)
-                .map_err(std::io::Error::from)?;
+            rustix::process::setpgid(None, None).map_err(std::io::Error::from)?;
             return Ok(());
         });
     }
@@ -391,8 +394,7 @@ fn hold_two_steps(command: &ProbeCommand) {
         // SAFETY: `setpgid` and error conversion are async-signal-safe; the child touches no parent memory.
         unsafe {
             child_command.pre_exec(|| {
-                rustix::process::setpgid(None, None)
-                    .map_err(std::io::Error::from)?;
+                rustix::process::setpgid(None, None).map_err(std::io::Error::from)?;
                 return Ok(());
             });
         }
@@ -414,10 +416,7 @@ fn hold_two_steps(command: &ProbeCommand) {
     let second_pid: u32 = second.id();
     let second_hold = hold_the_live_step(second_pid, String::from("step two"));
     if let Some(record_path) = command.record.as_ref() {
-        let _written = write(
-            record_path.as_str(),
-            format!("[{first_pid},{second_pid}]"),
-        );
+        let _written = write(record_path.as_str(), format!("[{first_pid},{second_pid}]"));
     }
     loop {
         // Keep both holds and both children alive until a signal ends the process.

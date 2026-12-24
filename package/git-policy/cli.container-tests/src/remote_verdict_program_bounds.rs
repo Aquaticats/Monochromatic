@@ -55,7 +55,9 @@ const GATE_REAL_BTRFS_ROOT_VARIABLE: &str = "CLI_GIT_REAL_BTRFS_ROOT";
 
 /// Read the image tag from an optional environment value.
 pub fn gate_image_tag_of(environment_value: Option<&str>) -> String {
-    return environment_value.unwrap_or(DEFAULT_GATE_IMAGE_TAG).to_string();
+    return environment_value
+        .unwrap_or(DEFAULT_GATE_IMAGE_TAG)
+        .to_string();
 }
 
 /// The run id every container of one run carries.
@@ -141,7 +143,9 @@ pub fn clippy_toolchain_arguments(sysroot: &str) -> Vec<String> {
         String::from("--volume"),
         format!("{sysroot}:/toolchain:ro"),
         String::from("--env"),
-        String::from("PATH=/toolchain/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"),
+        String::from(
+            "PATH=/toolchain/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+        ),
         String::from("--env"),
         String::from("RUSTC=/toolchain/bin/rustc"),
         String::from("--env"),

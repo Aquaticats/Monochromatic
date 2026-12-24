@@ -38,8 +38,10 @@ fn start_fixture_cases_match() {
         let scratch = scratch_dir("start");
         prepare_base(scratch.path());
         let _repository = create_gate_repository(scratch.path());
-        let repository_text: String =
-            replace_root(input["repository"].as_str().expect("repository"), scratch.path());
+        let repository_text: String = replace_root(
+            input["repository"].as_str().expect("repository"),
+            scratch.path(),
+        );
         let worktree: String = input["worktree"].as_str().expect("worktree").to_string();
         let label: String = input["label"].as_str().expect("label").to_string();
         let log_directory: String = replace_root(

@@ -6,6 +6,10 @@
 //!  and a second sweep meets a moved folder as already at its target.
 //!  Captured from `native-move-every-source-folder-the-folders-the-data-places.ts`.
 
+/// Import the boundary failure type.
+use crate::source_move_sweep_failure::SweepFailure;
+/// Import the path existence probe.
+use crate::source_move_sweep_paths::stands_at;
 /// Import the placement records already in this crate.
 use crate::source_placement::{
     PlacementAnswer,
@@ -21,10 +25,6 @@ use crate::source_placement_the_path_a_placed_file_takes::{
     target_folder_path,
     under_source_root,
 };
-/// Import the boundary failure type.
-use crate::source_move_sweep_failure::SweepFailure;
-/// Import the path existence probe.
-use crate::source_move_sweep_paths::stands_at;
 /// Import sorted collections for deterministic output.
 use std::collections::{
     BTreeMap,
@@ -121,8 +121,7 @@ pub fn named_folders(
     decided: Option<&BTreeMap<String, PlacementRow>>,
 ) -> Vec<String> {
     // The empty group record used when the tree holds no group file.
-    let empty_group: TheGroupOfEachTargetFolder =
-        TheGroupOfEachTargetFolder::default();
+    let empty_group: TheGroupOfEachTargetFolder = TheGroupOfEachTargetFolder::default();
     // The group record, or the empty one.
     let the_group: &TheGroupOfEachTargetFolder = match group {
         Some(found) => found,
@@ -143,8 +142,7 @@ pub fn named_folders(
     if let Some(rows) = decided {
         for row in rows.values() {
             if !row.folder.is_empty() {
-                let _inserted =
-                    targets.insert(format!("{}/{}", row.crate_name, row.folder));
+                let _inserted = targets.insert(format!("{}/{}", row.crate_name, row.folder));
             }
         }
     }
@@ -175,8 +173,7 @@ pub fn named_folders(
     }
     for library in the_group.libraries.values() {
         if library.stands == "lifted" {
-            let _inserted = folders
-                .insert(under_source_root(source_root, &library.spelled_as));
+            let _inserted = folders.insert(under_source_root(source_root, &library.spelled_as));
         }
     }
     return folders.into_iter().collect();
@@ -220,8 +217,8 @@ pub fn target_folders_of(
             if let Some(index) = slash
                 && index > 0
             {
-                let _inserted = targets
-                    .insert(format!("{source_root}/{}", &target.target[index + 1..]));
+                let _inserted =
+                    targets.insert(format!("{source_root}/{}", &target.target[index + 1..]));
             }
         }
     }

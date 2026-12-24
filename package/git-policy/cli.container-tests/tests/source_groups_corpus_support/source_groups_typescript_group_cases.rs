@@ -56,10 +56,7 @@ fn refuses_a_target_folder_whose_sentence_is_empty() {
 
 #[test]
 fn refuses_a_target_folder_whose_sentence_is_more_than_one() {
-    run_tree_case(
-        "group",
-        "a-target-folder-whose-sentence-is-more-than-one",
-    );
+    run_tree_case("group", "a-target-folder-whose-sentence-is-more-than-one");
 }
 
 #[test]
@@ -72,10 +69,7 @@ fn refuses_a_target_folder_whose_sentence_only_repeats_its_name() {
 
 #[test]
 fn refuses_a_target_folder_whose_sentence_is_a_placeholder() {
-    run_tree_case(
-        "group",
-        "a-target-folder-whose-sentence-is-a-placeholder",
-    );
+    run_tree_case("group", "a-target-folder-whose-sentence-is-a-placeholder");
 }
 
 #[test]

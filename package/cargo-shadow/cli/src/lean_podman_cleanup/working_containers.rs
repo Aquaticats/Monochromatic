@@ -134,7 +134,9 @@ pub fn remove_working_containers(
                     log,
                     format!("keeping working container {}: {reason}", container.id),
                 );
-                outcome.kept.push((container.id.clone(), KeepCause::BuildRunning, reason));
+                outcome
+                    .kept
+                    .push((container.id.clone(), KeepCause::BuildRunning, reason));
             }
             return outcome;
         }
@@ -147,7 +149,9 @@ pub fn remove_working_containers(
                     log,
                     format!("keeping working container {}: {why}", container.id),
                 );
-                outcome.kept.push((container.id.clone(), KeepCause::BuildRunning, why));
+                outcome
+                    .kept
+                    .push((container.id.clone(), KeepCause::BuildRunning, why));
             }
             return outcome;
         }
@@ -202,7 +206,9 @@ pub fn remove_working_containers(
                         .failures
                         .push(format!("podman rm --force {}: {reason}", container.id));
                 }
-                outcome.kept.push((container.id.clone(), KeepCause::Refused, why));
+                outcome
+                    .kept
+                    .push((container.id.clone(), KeepCause::Refused, why));
             }
         }
     }

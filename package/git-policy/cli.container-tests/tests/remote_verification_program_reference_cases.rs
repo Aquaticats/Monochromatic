@@ -162,7 +162,13 @@ fn remote_verification_program_system_operations_run_command_uses_stand_in_selec
         capture: true,
         allow_failure: true,
     };
-    assert_eq!(fixture.operations.run_command(&request).expect("allowed exit"), 7);
+    assert_eq!(
+        fixture
+            .operations
+            .run_command(&request)
+            .expect("allowed exit"),
+        7
+    );
     let refused = fixture
         .operations
         .run_command(&ProgramCommandRequest {

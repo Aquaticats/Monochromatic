@@ -71,7 +71,7 @@ use git_policy_cli::rules_about_what_a_command_may_do::rules_about_where_a_comma
 /// How one form resolves the revision word it carries.
 use git_policy_cli::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_target_tree::TreeWordForm;
 /// What one abort form would discard besides the operation's own state.
-use git_policy_cli::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::{AbortDiscard, DiscardBaseline};
+use git_policy_cli::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::{AbortDiscard, ApartFromTheMerge, DiscardBaseline};
 use git_policy_cli::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::repository_location::RepositoryLocation;
 /// One entry that stood outside the worktree at a written place.
 use git_policy_cli::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::StandingOutsideEntry;
@@ -848,6 +848,9 @@ impl RepositoryFacts for FixedFacts {
                 Vec::<Vec<u8>>::new()
             },
             conflicted: Vec::<Vec<u8>>::new(),
+            // `default()` is the record with both lists empty. The fake holds no waiting merge with staged paths
+            //  apart from it.
+            apart_from_the_merge: ApartFromTheMerge::default(),
             // The fake answers fixed lists whatever paths are asked about, so the abort asks about its whole tree.
             written_paths: None,
         });

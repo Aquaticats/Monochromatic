@@ -42,13 +42,6 @@ use git_policy_cli_container_tests::installation_release_version::{
     root_modes_version_line,
     wrapper_version_line,
 };
-/// Import `Ordering` for the typed comparison result.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // compareReleases returns a number whose sign is the ordering.
-/// ```
-use std::cmp::Ordering;
 /// Import the JSON value type for fixture comparisons.
 ///
 /// In TS you'd write (pseudocode):
@@ -56,6 +49,13 @@ use std::cmp::Ordering;
 /// // The fixture values are JSON trees.
 /// ```
 use serde_json::Value;
+/// Import `Ordering` for the typed comparison result.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // compareReleases returns a number whose sign is the ordering.
+/// ```
+use std::cmp::Ordering;
 
 /// What:
 ///  `sign_of` converts a typed ordering into the captured comparator sign.
@@ -179,7 +179,12 @@ fn replay_case(item: &Value) {
         // ```ts
         // expect(actual).toBe(item.expected.value);
         // ```
-        assert_eq!(Value::from(actual), *expected_value(item), "{}", case_name(item));
+        assert_eq!(
+            Value::from(actual),
+            *expected_value(item),
+            "{}",
+            case_name(item)
+        );
         return;
     }
     // What: `root-modes-version-line` builds the installed handler's version line.
@@ -213,7 +218,12 @@ fn replay_case(item: &Value) {
         // ```ts
         // expect(actual).toBe(item.expected.value);
         // ```
-        assert_eq!(Value::from(actual), *expected_value(item), "{}", case_name(item));
+        assert_eq!(
+            Value::from(actual),
+            *expected_value(item),
+            "{}",
+            case_name(item)
+        );
         return;
     }
     // What: `compare-releases` covers ordering and malformed comparison inputs.
@@ -257,7 +267,12 @@ fn replay_case(item: &Value) {
                 // ```ts
                 // expect(Math.sign(actual)).toBe(item.expected.value);
                 // ```
-                assert_eq!(Value::from(sign_of(order)), *expected_value(item), "{}", case_name(item));
+                assert_eq!(
+                    Value::from(sign_of(order)),
+                    *expected_value(item),
+                    "{}",
+                    case_name(item)
+                );
             }
             Err(error) => {
                 // What: Check the captured refusal fields.
@@ -312,7 +327,12 @@ fn replay_case(item: &Value) {
                 // ```ts
                 // expect(answers).toBe(item.expected.value);
                 // ```
-                assert_eq!(Value::from(answers), *expected_value(item), "{}", case_name(item));
+                assert_eq!(
+                    Value::from(answers),
+                    *expected_value(item),
+                    "{}",
+                    case_name(item)
+                );
             }
             Err(error) => {
                 // What: Check the captured refusal fields.
@@ -376,7 +396,9 @@ fn captured_release_version_cases_match_the_typescript_oracle() {
     // expect(constants.wrapperToolName).toBe(wrapperToolName);
     // ```
     assert_eq!(
-        Value::from(git_policy_cli_container_tests::installation_release_version::WRAPPER_TOOL_NAME),
+        Value::from(
+            git_policy_cli_container_tests::installation_release_version::WRAPPER_TOOL_NAME
+        ),
         constants["wrapperToolName"]
     );
     assert_eq!(
@@ -384,21 +406,31 @@ fn captured_release_version_cases_match_the_typescript_oracle() {
         constants["lockFileName"]
     );
     assert_eq!(
-        Value::from(git_policy_cli_container_tests::installation_release_version::COMMIT_TIMING_FILE_NAME),
+        Value::from(
+            git_policy_cli_container_tests::installation_release_version::COMMIT_TIMING_FILE_NAME
+        ),
         constants["commitTimingFileName"]
     );
     assert_eq!(
-        Value::from(git_policy_cli_container_tests::installation_release_version::SUMMARY_LINE_LIMIT as u64),
+        Value::from(
+            git_policy_cli_container_tests::installation_release_version::SUMMARY_LINE_LIMIT as u64
+        ),
         constants["summaryLineLimit"]
     );
     assert_eq!(
-        serde_json::to_value(git_policy_cli_container_tests::installation_release_version::JOURNAL_IDENTIFIERS.as_slice())
-            .expect("journal identifiers serialize"),
+        serde_json::to_value(
+            git_policy_cli_container_tests::installation_release_version::JOURNAL_IDENTIFIERS
+                .as_slice()
+        )
+        .expect("journal identifiers serialize"),
         constants["journalIdentifiers"]
     );
     assert_eq!(
-        serde_json::to_value(git_policy_cli_container_tests::installation_release_version::ROOT_MODE_WORDS.as_slice())
-            .expect("root mode words serialize"),
+        serde_json::to_value(
+            git_policy_cli_container_tests::installation_release_version::ROOT_MODE_WORDS
+                .as_slice()
+        )
+        .expect("root mode words serialize"),
         constants["rootModeWords"]
     );
     assert_eq!(
@@ -487,7 +519,8 @@ fn names_the_release_text_the_installed_handler_prints() {
 /// for (const [version, answers] of rootModesAnswers) expect(releaseAnswersTheRootModes({ version })).toBe(answers);
 /// ```
 #[test]
-fn asks_the_root_modes_of_every_release_from_the_first_one_that_answers_them_and_of_none_before_it() {
+fn asks_the_root_modes_of_every_release_from_the_first_one_that_answers_them_and_of_none_before_it()
+{
     // What: `fixture` holds the captured root-mode answers.
     // Why:  The loop checks every captured release against its answer.
     //
@@ -573,7 +606,12 @@ fn asks_the_root_modes_of_every_release_from_the_first_one_that_answers_them_and
         // ```ts
         // expect(answers).toBe(item.expected.value);
         // ```
-        assert_eq!(Value::from(answers), *expected_value(item), "{}", case_name(item));
+        assert_eq!(
+            Value::from(answers),
+            *expected_value(item),
+            "{}",
+            case_name(item)
+        );
         // What: Update whether false and true answers were both observed.
         // Why:
         //  Both must occur for this control to be meaningful.
@@ -612,7 +650,8 @@ fn asks_the_root_modes_of_every_release_from_the_first_one_that_answers_them_and
 /// }
 /// ```
 #[test]
-fn orders_releases_the_way_a_rollback_moves_prereleases_by_their_identifiers_and_a_release_above_its_prereleases() {
+fn orders_releases_the_way_a_rollback_moves_prereleases_by_their_identifiers_and_a_release_above_its_prereleases()
+ {
     // What: `ascending` lists releases oldest first from the captured TypeScript control.
     // Why:
     //  Each adjacent pair and its reverse exercises prerelease identifier and core ordering.
@@ -784,7 +823,8 @@ fn keeps_the_first_release_that_answers_the_root_modes_in_step_with_the_release_
 /// expect(rootModesReleases).not.toContain(aboveTheList);
 /// ```
 #[test]
-fn says_the_floor_decides_and_the_list_never_does_so_a_release_no_round_adds_is_answered_by_its_place() {
+fn says_the_floor_decides_and_the_list_never_does_so_a_release_no_round_adds_is_answered_by_its_place()
+ {
     // What: `above_the_list` is a release newer than every witness list entry.
     // Why:
     //  Its answer must come from its place against the floor.
@@ -866,7 +906,9 @@ fn refuses_a_version_that_is_not_a_release_it_can_order_naming_what_was_typed() 
         // ```ts
         // if (operation(item) !== 'release-answers-the-root-modes' || !expected(item).error) continue;
         // ```
-        if operation(item) != "release-answers-the-root-modes" || expected(item).get("error").is_none() {
+        if operation(item) != "release-answers-the-root-modes"
+            || expected(item).get("error").is_none()
+        {
             continue;
         }
         // What: `version` borrows the malformed release text.
@@ -896,7 +938,9 @@ fn refuses_a_version_that_is_not_a_release_it_can_order_naming_what_was_typed() 
         // if (!(actual instanceof Error)) throw ...;
         // ```
         let error: InstallationGateError = match actual {
-            Ok(_answers) => panic!("{version} was ordered, and no release of this wrapper has that shape"),
+            Ok(_answers) => {
+                panic!("{version} was ordered, and no release of this wrapper has that shape")
+            }
             Err(error) => error,
         };
         // What: Check the refusal sentence and class against the fixture.

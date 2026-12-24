@@ -166,8 +166,7 @@ impl RunningRealGit for ProcessRealGit<'_> {
             };
             let running = self.process.start(&spec).await?;
             let outcome: ProcessOutcome = running.settle().await?;
-            let stdout_bytes: CapturedBytes =
-                CapturedBytes(outcome.stdout.as_bytes().to_vec());
+            let stdout_bytes: CapturedBytes = CapturedBytes(outcome.stdout.as_bytes().to_vec());
             return Ok(RealGitRun {
                 outcome,
                 stdout_bytes,
@@ -209,13 +208,17 @@ pub(super) async fn checked_git(
     args: &[&str],
 ) -> Result<String, String> {
     let target: GitReadTarget = target_of(repository);
-    let owned: Vec<String> = args
-        .iter()
-        .map(|word| return (*word).to_owned())
-        .collect();
-    let runner = ProcessRealGit { process };
-    return checked_stdout(&runner, &target, owned.as_slice(), target.worktree.as_path())
-        .await;
+    let owned: Vec<String> = args.iter().map(|word| return (*word).to_owned()).collect();
+    let runner = ProcessRealGit {
+        process,
+    };
+    return checked_stdout(
+        &runner,
+        &target,
+        owned.as_slice(),
+        target.worktree.as_path(),
+    )
+    .await;
 }
 
 /// What:
@@ -233,6 +236,8 @@ pub(super) async fn landed_commit_text(
     attempt: &AttemptRecord,
 ) -> Result<String, String> {
     let target: GitReadTarget = target_of(repository);
-    let runner = ProcessRealGit { process };
+    let runner = ProcessRealGit {
+        process,
+    };
     return landed_commit(&runner, &target, attempt).await;
 }

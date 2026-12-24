@@ -27,6 +27,18 @@
 /// ```
 use git_policy_cli_container_tests::smoke_execution_fixture_response::RecordedResponse;
 /// What:
+///  Imports serde's JSON value for fixture access and invocation comparison.
+///  The sibling typed fixture struct would duplicate the harness schema;
+///  `Value` serves the nested expected records directly.
+/// Why:
+///  One fixture holds every command case.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.parse(text)
+/// ```
+use serde_json::Value;
+/// What:
 ///  Imports filesystem operations for disposable case folders and response files.
 ///  The sibling `PathBuf` only names paths;
 ///  `fs` creates folders and writes files.
@@ -91,18 +103,6 @@ use std::path::{
 /// import { spawnSync } from 'node:child_process';
 /// ```
 use std::process::Command;
-/// What:
-///  Imports serde's JSON value for fixture access and invocation comparison.
-///  The sibling typed fixture struct would duplicate the harness schema;
-///  `Value` serves the nested expected records directly.
-/// Why:
-///  One fixture holds every command case.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// JSON.parse(text)
-/// ```
-use serde_json::Value;
 
 /// What:
 ///  `fixture_root` returns the committed release host command fixture folder.
@@ -136,9 +136,11 @@ fn read_fixture() -> Value {
     // `join` locates the case document inside the fixture folder.
     let path: PathBuf = fixture_root().join("cases.json");
     // `read` loads the fixture bytes or panics naming the path.
-    let bytes: Vec<u8> = fs::read(path.as_path()).expect("release host command fixture is readable");
+    let bytes: Vec<u8> =
+        fs::read(path.as_path()).expect("release host command fixture is readable");
     // `from_slice` parses the fixture JSON.
-    return serde_json::from_slice(bytes.as_slice()).expect("release host command fixture is valid JSON");
+    return serde_json::from_slice(bytes.as_slice())
+        .expect("release host command fixture is valid JSON");
 }
 
 /// What:
@@ -158,7 +160,11 @@ fn string_list(value: &Value) -> Vec<String> {
     let mut strings: Vec<String> = Vec::new();
     for item in items {
         // `as_str` requires each item to be text.
-        strings.push(item.as_str().expect("fixture list item is a string").to_owned());
+        strings.push(
+            item.as_str()
+                .expect("fixture list item is a string")
+                .to_owned(),
+        );
     }
     // `strings` holds the decoded list in order.
     return strings;
@@ -228,7 +234,8 @@ fn write_response(
     // `Some` tells the helper to write its invocation record at this path.
     typed.record_path = Some(record_path.to_string_lossy().into_owned());
     // `to_string_pretty` formats the typed response as indented JSON.
-    let mut text: String = serde_json::to_string_pretty(&typed).expect("response serializes as JSON");
+    let mut text: String =
+        serde_json::to_string_pretty(&typed).expect("response serializes as JSON");
     // `push` ends the file with a newline.
     text.push('\n');
     // `write` stores the response file bytes.
@@ -280,7 +287,11 @@ fn run_command_case(
     // `record_path` names where the helper writes its invocation record.
     let record_path: PathBuf = case_root.join("record.json");
     // `write_response` materializes the recorded answer and record path.
-    write_response(response_path.as_path(), record_path.as_path(), &input["response"]);
+    write_response(
+        response_path.as_path(),
+        record_path.as_path(),
+        &input["response"],
+    );
     // `args` borrows the captured command words.
     let args: Vec<String> = string_list(&input["args"]);
     // `path_text` spells the stand-in folder for the child.
@@ -307,9 +318,11 @@ fn run_command_case(
         return (output, None);
     }
     // `read` loads the helper's invocation record bytes.
-    let record_bytes: Vec<u8> = fs::read(record_path.as_path()).expect("invocation record is readable");
+    let record_bytes: Vec<u8> =
+        fs::read(record_path.as_path()).expect("invocation record is readable");
     // `from_slice` parses the recorded arguments and environment.
-    let recorded: Value = serde_json::from_slice(record_bytes.as_slice()).expect("invocation record is valid JSON");
+    let recorded: Value =
+        serde_json::from_slice(record_bytes.as_slice()).expect("invocation record is valid JSON");
     // `Some` returns the recorded invocation beside the command output.
     return (output, Some(recorded));
 }
@@ -357,8 +370,16 @@ fn captured_command_cases_match() {
         let stdout_text: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
         // `stderr_text` decodes the command's standard error.
         let stderr_text: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
-        assert_eq!(stdout_text, expected["stdout"].as_str().expect("stdout is a string"), "{name}");
-        assert_eq!(stderr_text, expected["stderr"].as_str().expect("stderr is a string"), "{name}");
+        assert_eq!(
+            stdout_text,
+            expected["stdout"].as_str().expect("stdout is a string"),
+            "{name}"
+        );
+        assert_eq!(
+            stderr_text,
+            expected["stderr"].as_str().expect("stderr is a string"),
+            "{name}"
+        );
         // `wanted_record` is the captured helper invocation record.
         let wanted_record: &Value = &expected["recorded"];
         // `match` compares the recorded invocation with the captured one.

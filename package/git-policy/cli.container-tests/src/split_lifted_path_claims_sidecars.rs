@@ -14,13 +14,6 @@
 
 /// Import the shared placement row record.
 use crate::split_file_placement::PlacementRow;
-/// Import the shared declared file record and path predicates.
-use crate::split_rust_source_paths::{
-    DeclaredFile,
-    WhereEachTargetFolderStands,
-    is_sidecar,
-    module_of,
-};
 /// Import this group's path records and path builder.
 use crate::split_lifted_path_claims_shapes::library_target_path_of;
 /// Import the shapes the sidecar's path and given files are read in.
@@ -39,6 +32,13 @@ use crate::split_lifted_path_claims_shapes::library_target_path_of;
 use crate::split_lifted_path_claims_types::{
     GivenFile,
     PlacedPath,
+};
+/// Import the shared declared file record and path predicates.
+use crate::split_rust_source_paths::{
+    DeclaredFile,
+    WhereEachTargetFolderStands,
+    is_sidecar,
+    module_of,
 };
 /// Import borrowed path type.
 use std::path::Path;

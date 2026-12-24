@@ -209,28 +209,28 @@ fn run() -> std::process::ExitCode {
     // const given = await environmentAGuestDriversChildIsGiven();
     // spawn(program, args, { env: given.kind === 'this-run-named-a-home' ? given.variables : process.env });
     // ```
-    let mut runner: SupervisorProgramRunner =
-        match supervisor_runner_from_environment(&environment) {
-            // A built runner carries the named check home or inherits this process's environment.
-            // Why: One shared helper owns both branches.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return new SupervisorProgramRunner({ environment });
-            // ```
-            Ok(built) => built,
-            // A folder failure is reported as a plain Error line.
-            // Why: No guest command should start when the child home cannot be made.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // throw error;
-            // ```
-            Err(error) => {
-                eprintln!("{}: {}", error.name(), error.message());
-                return std::process::ExitCode::from(1);
-            }
-        };
+    let mut runner: SupervisorProgramRunner = match supervisor_runner_from_environment(&environment)
+    {
+        // A built runner carries the named check home or inherits this process's environment.
+        // Why: One shared helper owns both branches.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return new SupervisorProgramRunner({ environment });
+        // ```
+        Ok(built) => built,
+        // A folder failure is reported as a plain Error line.
+        // Why: No guest command should start when the child home cannot be made.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // throw error;
+        // ```
+        Err(error) => {
+            eprintln!("{}: {}", error.name(), error.message());
+            return std::process::ExitCode::from(1);
+        }
+    };
     // Build the configuration the driver resolves its inputs from.
     // Why: The driver reads no process state itself.
     //

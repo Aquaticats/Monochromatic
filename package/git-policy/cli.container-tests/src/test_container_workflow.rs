@@ -33,18 +33,11 @@ use std::collections::BTreeMap;
 /// ```
 use std::path::Path;
 
-/// Import the shared disk weight options type.
-use monochromatic_mutation_test_cli_cargo_mutants::container_options_disk_weight::DiskWeightOptions;
 /// Import the bounded command runner the Git question runs through.
 use crate::base_image_command_process::{
     CommandOutcome,
     CommandRequest,
     run_command,
-};
-/// Import the question to the test image's Git and the line made of its answer.
-use crate::gate_git_release_line::{
-    gate_git_line_of,
-    git_release_question_of,
 };
 /// Import the ordered environment pairs type of the seccomp reporter.
 use crate::gate_arguments_clippy_toolchain::{
@@ -53,15 +46,20 @@ use crate::gate_arguments_clippy_toolchain::{
 };
 /// Import the check pair options.
 use crate::gate_checks_pair::GateChecksOptions;
+/// Import the base image entry that reads the fixture repository layout.
+use crate::gate_checks_test_base::ensure_test_base;
+/// Import the test base location record.
+use crate::gate_checks_test_base_layers::TestBaseLocations;
 /// Import the child run container builder and live pair naming adapter.
 use crate::gate_child_run_containers::{
     GateChildRunContainers,
     gate_run_containers_of as child_run_containers_of,
 };
-/// Import the base image entry that reads the fixture repository layout.
-use crate::gate_checks_test_base::ensure_test_base;
-/// Import the test base location record.
-use crate::gate_checks_test_base_layers::TestBaseLocations;
+/// Import the question to the test image's Git and the line made of its answer.
+use crate::gate_git_release_line::{
+    gate_git_line_of,
+    git_release_question_of,
+};
 /// Import the gate live build context prefix,
 /// error and image name listing.
 use crate::gate_live_build_image_cleanup::local_gate_live_image_names;
@@ -78,13 +76,6 @@ use crate::gate_live_build_image_cleanup::local_gate_live_image_names;
 /// import { GATE_LIVE_BUILD_CONTEXT_PREFIX } from './gate-live-build-types.ts';
 /// ```
 use crate::gate_live_build_types::GATE_LIVE_BUILD_CONTEXT_PREFIX;
-/// Import the manifest run container builder.
-use crate::gate_manifest_run_containers::gate_run_containers_of as manifest_run_containers_of;
-/// Import the gate image tag function and repository name.
-use crate::gate_manifest_image_tag::{
-    NATIVE_TEST_IMAGE_REPOSITORY,
-    gate_image_tag_of,
-};
 /// Import the run containers naming adapter.
 ///
 /// What:
@@ -98,6 +89,28 @@ use crate::gate_manifest_image_tag::{
 /// import { GateLivePairNaming } from './gate-live-pair-naming.ts';
 /// ```
 use crate::gate_live_pair_naming::GateLivePairNaming;
+/// Import the gate image tag function and repository name.
+use crate::gate_manifest_image_tag::{
+    NATIVE_TEST_IMAGE_REPOSITORY,
+    gate_image_tag_of,
+};
+/// Import the manifest run container builder.
+use crate::gate_manifest_run_containers::gate_run_containers_of as manifest_run_containers_of;
+/// Import the production Podman security reporter and profile builder.
+use crate::gate_profile_podman_report::PlainPodmanSecurity;
+/// Import the chooser of the gate containers' seccomp profile.
+///
+/// What:
+///     `syscall_profile_for_the_gate_containers` reads the profile and returns the arguments the gate containers take;
+///     its sibling a fixed profile would ignore what the gate profile reader found.
+/// Why:
+///     the workflow runs its gate containers under the chosen seccomp profile.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { syscallProfileForTheGateContainers } from './gate-profile-syscall-profile.ts';
+/// ```
+use crate::gate_profile_syscall_profile::syscall_profile_for_the_gate_containers;
 /// Import the line a gate prints once before any container starts.
 ///
 /// What:
@@ -116,21 +129,6 @@ use crate::image_retention_scratch::{
     NativeContext,
     create_native_context_in,
 };
-/// Import the production Podman security reporter and profile builder.
-use crate::gate_profile_podman_report::PlainPodmanSecurity;
-/// Import the chooser of the gate containers' seccomp profile.
-///
-/// What:
-///     `syscall_profile_for_the_gate_containers` reads the profile and returns the arguments the gate containers take;
-///     its sibling a fixed profile would ignore what the gate profile reader found.
-/// Why:
-///     the workflow runs its gate containers under the chosen seccomp profile.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { syscallProfileForTheGateContainers } from './gate-profile-syscall-profile.ts';
-/// ```
-use crate::gate_profile_syscall_profile::syscall_profile_for_the_gate_containers;
 /// Import the sidecar lock check and diagnostic formatter.
 use crate::sidecar_locks_problems::{
     describe_problem,
@@ -236,6 +234,8 @@ use crate::test_container_workflow_image::{
     TestContainerWorkflowImageInput,
     build_test_container_workflow_image,
 };
+/// Import the shared disk weight options type.
+use monochromatic_mutation_test_cli_cargo_mutants::container_options_disk_weight::DiskWeightOptions;
 
 /// What:
 ///  Every caller-controlled input of one gate test-container workflow run.
@@ -368,8 +368,10 @@ pub fn run_test_container_workflow(
     let names_before = local_gate_live_image_names(input.podman_program, Some(input.environment))?;
     let context: NativeContext =
         create_native_context_in(GATE_LIVE_BUILD_CONTEXT_PREFIX, input.context_parent).map_err(
-            |error| return TestContainerWorkflowError::Io {
-                message: error.to_string(),
+            |error| {
+                return TestContainerWorkflowError::Io {
+                    message: error.to_string(),
+                };
             },
         )?;
     let evidence_root = input.working_directory.join("target/verification");
@@ -469,11 +471,8 @@ pub fn run_test_container_workflow(
         rootful: None,
         stderr: None,
     };
-    let bounds = test_container_workflow_bounds(
-        shared.as_slice(),
-        &parsed.limits,
-        &mut disk_weight_options,
-    );
+    let bounds =
+        test_container_workflow_bounds(shared.as_slice(), &parsed.limits, &mut disk_weight_options);
     let manifest_run = manifest_run_containers_of(evidence.as_str());
     let manifest = make_test_container_workflow_manifest(TestContainerWorkflowManifestInput {
         evidence_directory: evidence.as_str(),

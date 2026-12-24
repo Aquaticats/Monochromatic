@@ -106,13 +106,7 @@ fn the_error_keeps_its_class_name_sentence_and_display() {
 /// ```
 #[test]
 fn the_backend_kind_round_trips_every_word_and_display() {
-    let words: [&str; 5] = [
-        "beam",
-        "gcloud",
-        "libvirt",
-        "local-beam-gcloud",
-        "ovh",
-    ];
+    let words: [&str; 5] = ["beam", "gcloud", "libvirt", "local-beam-gcloud", "ovh"];
     for word in words {
         let kind: GuestBackendKind = GuestBackendKind::from_name(word)
             .expect("every captured backend word maps to an enum value");
@@ -152,7 +146,9 @@ fn javascript_whitespace_and_digit_runs_follow_ecmascript() {
     assert_eq!(trim_javascript_whitespace("\u{FEFF} a \u{FEFF}"), "a");
     assert_eq!(trim_javascript_whitespace("\u{0085}a"), "\u{0085}a");
     assert_eq!(
-        trim_javascript_whitespace("\t\n\u{000B}\u{000C}\r \u{00A0}\u{1680}\u{2000}\u{200A}\u{2028}\u{2029}\u{202F}\u{205F}\u{3000}\u{FEFF}x\u{FEFF}"),
+        trim_javascript_whitespace(
+            "\t\n\u{000B}\u{000C}\r \u{00A0}\u{1680}\u{2000}\u{200A}\u{2028}\u{2029}\u{202F}\u{205F}\u{3000}\u{FEFF}x\u{FEFF}"
+        ),
         "x"
     );
     assert_eq!(trim_javascript_whitespace(""), "");
@@ -198,22 +194,16 @@ fn javascript_number_spellings_parse_as_number_does() {
         let parsed: f64 = parse_javascript_number(word).expect("valid JavaScript number word");
         assert_eq!(parsed, wanted, "word {word}");
     }
-    for word in [
-        "0x",
-        "0b2",
-        "inf",
-        "NaN",
-        "1,2",
-        "4 of",
-        "-0x4",
-        "1e",
-    ] {
+    for word in ["0x", "0b2", "inf", "NaN", "1,2", "4 of", "-0x4", "1e"] {
         assert_eq!(parse_javascript_number(word), None, "word {word}");
     }
     assert_eq!(safe_integer_of(0.0), Some(0));
     assert_eq!(safe_integer_of(4.0), Some(4));
     assert_eq!(safe_integer_of(-4.0), Some(-4));
-    assert_eq!(safe_integer_of(MAX_SAFE_INTEGER), Some(9_007_199_254_740_991));
+    assert_eq!(
+        safe_integer_of(MAX_SAFE_INTEGER),
+        Some(9_007_199_254_740_991)
+    );
     assert_eq!(safe_integer_of(MAX_SAFE_INTEGER + 1.0), None);
     assert_eq!(safe_integer_of(4.5), None);
     assert_eq!(safe_integer_of(f64::INFINITY), None);
@@ -251,12 +241,13 @@ fn javascript_number_text_matches_shortest_spelling_and_special_values() {
         (-0.0, "0"),
     ];
     for (number, wanted) in cases {
-        assert_eq!(javascript_number_to_string(number), wanted, "number {number:?}");
+        assert_eq!(
+            javascript_number_to_string(number),
+            wanted,
+            "number {number:?}"
+        );
     }
-    assert_eq!(
-        epoch_milliseconds_of("1796091000"),
-        1_796_091_000_000.0
-    );
+    assert_eq!(epoch_milliseconds_of("1796091000"), 1_796_091_000_000.0);
     assert_eq!(epoch_milliseconds_of("0010"), 10_000.0);
 }
 
@@ -301,8 +292,8 @@ fn seconds_rounding_matches_javascript_half_behavior() {
 #[test]
 fn extra_option_refusals_name_their_flag_and_empty_deadline() {
     let prefix_without_value: Vec<String> = vec![String::from("--prefix")];
-    let prefix_error: RentedMachineError = rented_gate_options_of(&prefix_without_value)
-        .expect_err("missing prefix value is refused");
+    let prefix_error: RentedMachineError =
+        rented_gate_options_of(&prefix_without_value).expect_err("missing prefix value is refused");
     assert_eq!(prefix_error.to_string(), "--prefix needs a value after it");
 
     let deadline_without_value: Vec<String> = vec![
@@ -327,8 +318,8 @@ fn extra_option_refusals_name_their_flag_and_empty_deadline() {
         String::from("--checks-deadline-seconds"),
         String::from(""),
     ];
-    let empty_error: RentedMachineError = rented_gate_options_of(&empty_deadline)
-        .expect_err("empty deadline is refused");
+    let empty_error: RentedMachineError =
+        rented_gate_options_of(&empty_deadline).expect_err("empty deadline is refused");
     assert_eq!(
         empty_error.to_string(),
         "--checks-deadline-seconds takes a whole number of seconds, and this call gave ''"

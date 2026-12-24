@@ -78,7 +78,12 @@ fn a_pool_sync_passes_force_false() {
     assert_eq!(request.operation(), Operation::PoolSync);
     assert_eq!(request.command().name(), "pool");
     let input: NvList = NvList::unpack(request.input_bytes()).expect("the input decodes");
-    assert_eq!(input.get("force"), Some(&NvData::Boolean { value: false }));
+    assert_eq!(
+        input.get("force"),
+        Some(&NvData::Boolean {
+            value: false
+        })
+    );
     assert_eq!(input.pairs.len(), 1);
 }
 

@@ -22,8 +22,8 @@ use git_policy_cli_container_tests::fuzz_options_snapshot::{
     wrapper_snapshot_entries,
 };
 use git_policy_cli_container_tests::fuzz_verification_inputs::{
-    VERIFICATION_CRATES,
     VERIFICATION_CRATE_ENTRIES,
+    VERIFICATION_CRATES,
     fuzz_snapshot_entries,
     verification_snapshot_entries,
 };
@@ -69,7 +69,10 @@ fn resolve_relative(
     relative: &str,
 ) -> PathBuf {
     let mut parts: Vec<String> = Vec::<String>::new();
-    for component in crate_folder.components().chain(Path::new(relative).components()) {
+    for component in crate_folder
+        .components()
+        .chain(Path::new(relative).components())
+    {
         if let Component::Normal(name) = component {
             parts.push(name.to_string_lossy().into_owned());
         } else if matches!(component, Component::ParentDir) {
@@ -97,12 +100,10 @@ fn linked_crates_of_fuzz(package_root: &Path) -> BTreeSet<String> {
             .expect("fuzz path dependency manifest is readable");
         for line in text.split('\n') {
             if let Some(relative) = path_dependency_of(line) {
-                let linked: String = resolve_relative(
-                    Path::new(crate_folder.as_str()),
-                    relative.as_str(),
-                )
-                .to_string_lossy()
-                .into_owned();
+                let linked: String =
+                    resolve_relative(Path::new(crate_folder.as_str()), relative.as_str())
+                        .to_string_lossy()
+                        .into_owned();
                 if linked != fuzz_crate && reached.insert(linked.clone()) {
                     pending.push(linked);
                 }
@@ -120,12 +121,19 @@ fn write_fixture_fuzz_source(source: &Path) {
     for directory in ["src", "fuzz_targets", "seed"] {
         fs::create_dir_all(source.join(directory)).expect("fixture fuzz folder is created");
     }
-    for relative in ["Cargo.toml", "Cargo.lock", "src/lib.rs", "fuzz_targets/placeholder.rs", "seed/placeholder.txt"] {
+    for relative in [
+        "Cargo.toml",
+        "Cargo.lock",
+        "src/lib.rs",
+        "fuzz_targets/placeholder.rs",
+        "seed/placeholder.txt",
+    ] {
         let path: PathBuf = source.join(relative);
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent).expect("fixture fuzz parent is created");
         }
-        fs::write(path.as_path(), format!("fixture:{relative}\n")).expect("fixture fuzz file is written");
+        fs::write(path.as_path(), format!("fixture:{relative}\n"))
+            .expect("fixture fuzz file is written");
     }
 }
 
@@ -168,9 +176,11 @@ fn verification_crates_match_the_fuzz_manifest_path_dependencies() {
     assert_eq!(reached, expected);
     for verification_crate in VERIFICATION_CRATES {
         assert!(!WRAPPER_CRATES.contains(verification_crate));
-        assert!(VERIFICATION_CRATE_ENTRIES
-            .iter()
-            .any(|entry| return entry.crate_folder == *verification_crate));
+        assert!(
+            VERIFICATION_CRATE_ENTRIES
+                .iter()
+                .any(|entry| return entry.crate_folder == *verification_crate)
+        );
     }
     assert_eq!(CRATE_ENTRIES.len(), WRAPPER_CRATES.len());
 }
@@ -178,7 +188,10 @@ fn verification_crates_match_the_fuzz_manifest_path_dependencies() {
 #[test]
 fn verification_snapshot_entries_match_the_expected_table() {
     let expected_table: &[(&str, &[&str])] = &[
-        ("git-policy/cli.container-tests", &["Cargo.toml", "Cargo.lock", "src"]),
+        (
+            "git-policy/cli.container-tests",
+            &["Cargo.toml", "Cargo.lock", "src"],
+        ),
         (
             "git-policy/cli.e2e",
             &[
@@ -188,8 +201,14 @@ fn verification_snapshot_entries_match_the_expected_table() {
                 "fixtures/concurrent-commit-suite/current-service/catalog.json",
             ],
         ),
-        ("git-policy/cli.mutation", &["Cargo.toml", "Cargo.lock", "src"]),
-        ("mutation-test/cli-cargo-mutants", &["Cargo.toml", "Cargo.lock", "src"]),
+        (
+            "git-policy/cli.mutation",
+            &["Cargo.toml", "Cargo.lock", "src"],
+        ),
+        (
+            "mutation-test/cli-cargo-mutants",
+            &["Cargo.toml", "Cargo.lock", "src"],
+        ),
     ];
     assert_eq!(VERIFICATION_CRATE_ENTRIES.len(), expected_table.len());
     for (index, (crate_folder, names)) in expected_table.iter().enumerate() {
@@ -229,7 +248,8 @@ fn real_verification_inputs_copy_into_a_disposable_context() {
         .expect("real verification scratch is created");
     let context: PathBuf = root.path().join("context");
     fs::create_dir_all(context.as_path()).expect("real verification context is created");
-    let entries: Vec<SnapshotEntry> = fuzz_snapshot_entries(package_root.as_path(), context.as_path());
+    let entries: Vec<SnapshotEntry> =
+        fuzz_snapshot_entries(package_root.as_path(), context.as_path());
     for entry in &entries {
         assert!(
             entry.from.exists(),
@@ -249,17 +269,20 @@ fn real_verification_inputs_copy_into_a_disposable_context() {
             assert!(copied.exists(), "copied real path {}", copied.display());
         }
     }
-    let catalog: PathBuf = context
-        .join("package/git-policy/cli.e2e/fixtures/concurrent-commit-suite/current-service/catalog.json");
+    let catalog: PathBuf = context.join(
+        "package/git-policy/cli.e2e/fixtures/concurrent-commit-suite/current-service/catalog.json",
+    );
     let text: String = fs::read_to_string(catalog.as_path()).expect("copied catalog is readable");
-    let value: serde_json::Value = serde_json::from_str(text.as_str()).expect("copied catalog is JSON");
+    let value: serde_json::Value =
+        serde_json::from_str(text.as_str()).expect("copied catalog is JSON");
     assert!(value.is_array(), "copied catalog remains a JSON array");
     let wrapper_entries: Vec<SnapshotEntry> =
         wrapper_snapshot_entries(package_root.as_path(), context.as_path());
-    let wrapper_manifest: PathBuf = context
-        .join("package")
-        .join("git-policy/cli/Cargo.toml");
-    assert!(wrapper_manifest.exists(), "ordinary wrapper entries still copy");
+    let wrapper_manifest: PathBuf = context.join("package").join("git-policy/cli/Cargo.toml");
+    assert!(
+        wrapper_manifest.exists(),
+        "ordinary wrapper entries still copy"
+    );
     assert_eq!(wrapper_entries.len(), 48);
 }
 
@@ -286,10 +309,11 @@ fn a_missing_verification_entry_is_refused_and_counted() {
             fs::create_dir_all(context.as_path()).expect("missing-entry context is created");
             let entries: Vec<SnapshotEntry> =
                 verification_snapshot_entries(package_root.as_path(), context.as_path());
-            let error: FuzzInputsError = match copy_inputs(source.as_path(), context.as_path(), entries.as_slice()) {
-                Ok(()) => panic!("missing entry {} must be refused", target.display()),
-                Err(caught) => caught,
-            };
+            let error: FuzzInputsError =
+                match copy_inputs(source.as_path(), context.as_path(), entries.as_slice()) {
+                    Ok(()) => panic!("missing entry {} must be refused", target.display()),
+                    Err(caught) => caught,
+                };
             assert_eq!(
                 error,
                 FuzzInputsError::SnapshotEntriesFailed {

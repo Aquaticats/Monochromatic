@@ -14,44 +14,6 @@
 //! // import { thePathsOfAMove } from './native-source-folder-move-the-paths-a-move-writes.ts';
 //! ```
 
-/// Import serialization support for the plan record.
-use serde::Serialize;
-/// Import placement records the plan embeds.
-use crate::source_placement::FilePlacement;
-/// What:
-///  `PlacementAnswer` is every placement one read answered,
-///  with the refused files and split indexes.
-///  Its sibling `PlacementData` is the planning rows the placements came from.
-/// Why:
-///  the path planner reads the answer's placements to work out every rewrite.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const answer: PlacementAnswer = readPlacement(...);
-/// ```
-use crate::source_placement::PlacementAnswer;
-/// What:
-///  `PlacementData` is the plan's placement data as the placement step holds it.
-///  Its sibling `PlacementAnswer` is what placing one source folder's files answered.
-/// Why:
-///  the path planner hands the planning rows back to the file readers that need them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const data: PlacementData = readPlacementData({ path });
-/// ```
-use crate::source_placement::PlacementData;
-/// What:
-///  `SplitIndexPlacement` is one old index read into one new index for a target folder.
-///  Its sibling `PlacementData` is the planning rows rather than a split index.
-/// Why:
-///  each split index's re-exported names are rewritten as the move plans.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const split: SplitIndexPlacement = answer.splitIndexes[0];
-/// ```
-use crate::source_placement::SplitIndexPlacement;
 /// Import the boundary traits and layout facts.
 use crate::source_move_model_boundaries::DeclaredPairsInput;
 /// What:
@@ -101,6 +63,31 @@ use crate::source_move_model_boundaries::SourceLayoutFacts;
 /// const boundaries: TheMovePathBoundaries = concreteMovePathBoundaries;
 /// ```
 use crate::source_move_model_boundaries::TheMovePathBoundaries;
+/// Import the files-kept reader and its sentinel.
+use crate::source_move_model_files_a_folder_keeps::TheFilesKept;
+/// What:
+///  `TheFilesLeaving` is which files leave one folder,
+///  with every file that stays beside them.
+///  Its sibling `TheFilesKept` is the answer that includes the no-files-kept sentinel.
+/// Why:
+///  the planner rewrites the paths of the staying files too.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const leaving: TheFilesLeaving = { sources, theFolderGoes };
+/// ```
+use crate::source_move_model_files_a_folder_keeps::TheFilesLeaving;
+/// What:
+///  `the_files_a_folder_keeps` answers which files a folder keeps standing in it.
+///  Its sibling `TheFilesLeaving` is what leaves instead.
+/// Why:
+///  the planner asks whether a folder keeps files so it knows which placements stay.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const kept = theFilesAFolderKeeps({ answer, sourceFolder });
+/// ```
+use crate::source_move_model_files_a_folder_keeps::the_files_a_folder_keeps;
 /// Import the folder-map and nested-folder rewrite builders.
 use crate::source_move_model_folder_paths_of_a_move::FolderMapsInput;
 /// What:
@@ -150,31 +137,6 @@ use crate::source_move_model_folder_paths_of_a_move::nested_folder_rewrites_of;
 /// const maps = theFolderMapsOf({ placements, programCrate });
 /// ```
 use crate::source_move_model_folder_paths_of_a_move::the_folder_maps_of;
-/// Import the files-kept reader and its sentinel.
-use crate::source_move_model_files_a_folder_keeps::TheFilesKept;
-/// What:
-///  `TheFilesLeaving` is which files leave one folder,
-///  with every file that stays beside them.
-///  Its sibling `TheFilesKept` is the answer that includes the no-files-kept sentinel.
-/// Why:
-///  the planner rewrites the paths of the staying files too.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const leaving: TheFilesLeaving = { sources, theFolderGoes };
-/// ```
-use crate::source_move_model_files_a_folder_keeps::TheFilesLeaving;
-/// What:
-///  `the_files_a_folder_keeps` answers which files a folder keeps standing in it.
-///  Its sibling `TheFilesLeaving` is what leaves instead.
-/// Why:
-///  the planner asks whether a folder keeps files so it knows which placements stay.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const kept = theFilesAFolderKeeps({ answer, sourceFolder });
-/// ```
-use crate::source_move_model_files_a_folder_keeps::the_files_a_folder_keeps;
 /// Import the path helpers.
 use crate::source_move_model_path_of_each_move::last_segment;
 /// What:
@@ -241,8 +203,46 @@ use crate::source_move_model_records::PathRewrite;
 /// const block: TargetBlock = blocks.get(target);
 /// ```
 use crate::source_move_model_records::TargetBlock;
+/// Import placement records the plan embeds.
+use crate::source_placement::FilePlacement;
+/// What:
+///  `PlacementAnswer` is every placement one read answered,
+///  with the refused files and split indexes.
+///  Its sibling `PlacementData` is the planning rows the placements came from.
+/// Why:
+///  the path planner reads the answer's placements to work out every rewrite.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer: PlacementAnswer = readPlacement(...);
+/// ```
+use crate::source_placement::PlacementAnswer;
+/// What:
+///  `PlacementData` is the plan's placement data as the placement step holds it.
+///  Its sibling `PlacementAnswer` is what placing one source folder's files answered.
+/// Why:
+///  the path planner hands the planning rows back to the file readers that need them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const data: PlacementData = readPlacementData({ path });
+/// ```
+use crate::source_placement::PlacementData;
+/// What:
+///  `SplitIndexPlacement` is one old index read into one new index for a target folder.
+///  Its sibling `PlacementData` is the planning rows rather than a split index.
+/// Why:
+///  each split index's re-exported names are rewritten as the move plans.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const split: SplitIndexPlacement = answer.splitIndexes[0];
+/// ```
+use crate::source_placement::SplitIndexPlacement;
 /// Import the group record.
 use crate::source_placement_group_record::TheGroupOfEachTargetFolder;
+/// Import serialization support for the plan record.
+use serde::Serialize;
 /// Import sorted maps and sets for the plan.
 use std::collections::BTreeMap;
 /// What:
@@ -425,14 +425,15 @@ pub fn the_paths_of_a_move(
         the_folder_goes,
     });
     // The rewrites a line naming an old index's re-export needs.
-    let reexports: Vec<PathRewrite> = boundaries.reexports_for_the_moved_indexes(&ReexportsInput {
-        crate_root: input.options.crate_root.as_str(),
-        answer: input.answer,
-        placements: placements.as_slice(),
-        leaving_files: leaving_files.as_ref(),
-        old_folder: old_folder.as_str(),
-        source_root,
-    })?;
+    let reexports: Vec<PathRewrite> =
+        boundaries.reexports_for_the_moved_indexes(&ReexportsInput {
+            crate_root: input.options.crate_root.as_str(),
+            answer: input.answer,
+            placements: placements.as_slice(),
+            leaving_files: leaving_files.as_ref(),
+            old_folder: old_folder.as_str(),
+            source_root,
+        })?;
     // Each index the folder's own index was split into.
     let split_indexes: Vec<SplitIndexPlacement> = if !the_folder_goes {
         Vec::new()
@@ -472,17 +473,16 @@ pub fn the_paths_of_a_move(
     // Every folder this move carries away.
     let carried: Vec<CarriedFolder> = boundaries.carried_folders_of(paths.as_slice());
     // The source folders standing inside the moved folder.
-    let child_folders: BTreeSet<String> = boundaries
-        .source_folders_inside(input.options.crate_root.as_str(), source_folder)?;
+    let child_folders: BTreeSet<String> =
+        boundaries.source_folders_inside(input.options.crate_root.as_str(), source_folder)?;
     // The folder-and-module pairs a moved file's `#[path]` line declares.
-    let declared_pairs: Vec<PathRewrite> = boundaries.declared_pairs_of_the_placed_files(
-        &DeclaredPairsInput {
+    let declared_pairs: Vec<PathRewrite> =
+        boundaries.declared_pairs_of_the_placed_files(&DeclaredPairsInput {
             crate_root: input.options.crate_root.as_str(),
             answer: input.answer,
             placements: placements.as_slice(),
             source_root,
-        },
-    )?;
+        })?;
     // The path each target folder has, and each placed file's folders.
     let maps: TheFolderMaps = the_folder_maps_of(&FolderMapsInput {
         placements: placements.as_slice(),

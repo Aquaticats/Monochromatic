@@ -341,12 +341,7 @@ pub fn parse_concurrent_image_invocation(
     environment: &BTreeMap<String, String>,
 ) -> Result<ConcurrentImageInvocation, ConcurrentImageError> {
     let mut options: Vec<String> = Vec::<String>::new();
-    append_environment_option(
-        &mut options,
-        environment,
-        USAGE_MEMORY_VARIABLE,
-        "--memory",
-    );
+    append_environment_option(&mut options, environment, USAGE_MEMORY_VARIABLE, "--memory");
     append_environment_option(&mut options, environment, USAGE_CPUS_VARIABLE, "--cpus");
     if arguments.len() > 1 {
         options.extend(arguments[1..].iter().cloned());

@@ -60,20 +60,14 @@ pub fn replaced_files() -> Vec<String> {
 /// The commands that name the migration's mount drop-in.
 pub fn migration_drop_in() -> Vec<String> {
     return vec![
-        format!(
-            "mounted_unit=$(systemd-escape --path --suffix=mount {MIGRATION_CHECKOUT})"
-        ),
-        String::from(
-            "drop_in=\"/etc/systemd/system/$mounted_unit.d/10-upholds-propagation.conf\"",
-        ),
+        format!("mounted_unit=$(systemd-escape --path --suffix=mount {MIGRATION_CHECKOUT})"),
+        String::from("drop_in=\"/etc/systemd/system/$mounted_unit.d/10-upholds-propagation.conf\""),
     ];
 }
 
 /// The live dependency read.
 pub fn read_propagation() -> String {
-    return String::from(
-        "systemctl show --value --property=BindsTo checkout-propagation.service",
-    );
+    return String::from("systemctl show --value --property=BindsTo checkout-propagation.service");
 }
 
 /// Preserve the already loaded boot plan before the migration.

@@ -54,10 +54,8 @@ pub fn replay_both_roles(case_dir: &Path) -> Value {
     fs::create_dir_all(&tree).expect("fixture tree is made");
     let log_path: PathBuf = write_fixture_run(tree.as_path());
     let root: PathBuf = tree.join("cgroup");
-    let suite_scope: PathBuf =
-        scope_path_of(root.as_path(), container_id().as_str());
-    let clippy_scope: PathBuf =
-        scope_path_of(root.as_path(), clippy_id().as_str());
+    let suite_scope: PathBuf = scope_path_of(root.as_path(), container_id().as_str());
+    let clippy_scope: PathBuf = scope_path_of(root.as_path(), clippy_id().as_str());
     write_running_scope(suite_scope.as_path(), 1_589_641_216);
     write_running_scope(clippy_scope.as_path(), 5_535_055_872);
     let out_path: PathBuf = tree.join("peaks.jsonl");
@@ -92,13 +90,9 @@ pub fn replay_both_roles(case_dir: &Path) -> Value {
         }
         poll_index += 1;
     };
-    let outcome: GatePeakOutcome = record_gate_container_peaks_with(
-        &recording,
-        &mut now_ms,
-        &mut read_processes,
-        &mut pause,
-    )
-    .expect("both roles record");
+    let outcome: GatePeakOutcome =
+        record_gate_container_peaks_with(&recording, &mut now_ms, &mut read_processes, &mut pause)
+            .expect("both roles record");
     let lines: Vec<Value> = parsed_lines(out_path.as_path());
     let suite_lines: Vec<&Value> = lines
         .iter()
@@ -112,7 +106,9 @@ pub fn replay_both_roles(case_dir: &Path) -> Value {
     let mut normalized_processes: Vec<Value> = Vec::new();
     if let Some(processes) = first_suite["processes"].as_array() {
         for process in processes {
-            let rss: u64 = process["rssBytes"].as_u64().expect("process rss is a number");
+            let rss: u64 = process["rssBytes"]
+                .as_u64()
+                .expect("process rss is a number");
             assert!(rss > 0, "injected resident set is positive");
             let pid_value: Value = match process["pid"].as_u64() {
                 Some(pid) if pid == INJECTED_PID => Value::String(String::from("{{HELD_PID}}")),
@@ -150,7 +146,10 @@ pub fn replay_both_roles(case_dir: &Path) -> Value {
             json_object(vec![
                 ("samples", Value::String(String::from(samples_word))),
                 ("rolesRead", role_list(outcome.roles_read.as_slice())),
-                ("rolesStillRunning", role_list(outcome.roles_still_running.as_slice())),
+                (
+                    "rolesStillRunning",
+                    role_list(outcome.roles_still_running.as_slice()),
+                ),
             ]),
         ),
         (
@@ -164,7 +163,9 @@ pub fn replay_both_roles(case_dir: &Path) -> Value {
                 (
                     "cgroupPath",
                     Value::String(normalize_case_dir(
-                        first_suite["cgroupPath"].as_str().expect("cgroup path is a string"),
+                        first_suite["cgroupPath"]
+                            .as_str()
+                            .expect("cgroup path is a string"),
                         case_dir,
                     )),
                 ),

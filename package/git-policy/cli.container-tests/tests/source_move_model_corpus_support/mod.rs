@@ -157,15 +157,15 @@ fn needs_crate_base(operation: &str) -> bool {
 /// Run one capture case from the committed corpus.
 pub fn run_case(case_name: &str) {
     let case_root: PathBuf = fixture_root().join("cases").join(case_name);
-    let case_text: String = fs::read_to_string(case_root.join("case.json"))
-        .expect("case file is readable");
+    let case_text: String =
+        fs::read_to_string(case_root.join("case.json")).expect("case file is readable");
     let case: Value = serde_json::from_str(&case_text).expect("case file is valid JSON");
     let request: &Value = &case["request"];
     let operation: &str = request["operation"]
         .as_str()
         .expect("operation is a string");
-    let temp = tempfile::tempdir_in(scratch_parent())
-        .expect("disposable fixture directory is created");
+    let temp =
+        tempfile::tempdir_in(scratch_parent()).expect("disposable fixture directory is created");
     if needs_crate_base(operation) {
         copy_tree(&fixture_root().join("bases/crate"), temp.path());
     }
@@ -174,10 +174,7 @@ pub fn run_case(case_name: &str) {
         copy_tree(&overlay, temp.path());
     }
     let actual: Value = match run_operation(operation, request, temp.path()) {
-        Ok(value) => object_of(vec![
-            ("ok", Value::Bool(true)),
-            ("value", value),
-        ]),
+        Ok(value) => object_of(vec![("ok", Value::Bool(true)), ("value", value)]),
         Err(error) => object_of(vec![
             ("ok", Value::Bool(false)),
             (

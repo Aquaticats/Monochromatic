@@ -10,12 +10,6 @@
 //! // import { postMoveFolderGraph, reachesBack, linkPathsNow, firstOfEach, reportAddedLines, countByFirstWord } from './native-source-folder-move-the-allow-list-graph.ts';
 //! ```
 
-/// Import sorted sets and maps for counts and uniqueness.
-use std::collections::BTreeMap;
-/// Import sorted sets for counts and uniqueness.
-use std::collections::BTreeSet;
-/// Import paths for link discovery.
-use std::path::Path;
 /// Import the ordered collections.
 use crate::source_move_allow_collections::{
     OrderedStringMap,
@@ -41,6 +35,12 @@ use crate::source_move_allow_text::{
     without_level,
     without_the_src_prefix,
 };
+/// Import sorted sets and maps for counts and uniqueness.
+use std::collections::BTreeMap;
+/// Import sorted sets for counts and uniqueness.
+use std::collections::BTreeSet;
+/// Import paths for link discovery.
+use std::path::Path;
 
 /// The folder one `crate::` path reaches,
 /// and the prefix that names it.
@@ -71,9 +71,7 @@ fn folder_reached_by(
 /// ```ts
 /// function postMoveFolderGraph(input) { ... }
 /// ```
-pub fn post_move_folder_graph(
-    input: &PostMoveFolderGraphInput,
-) -> PostMoveFolderGraph {
+pub fn post_move_folder_graph(input: &PostMoveFolderGraphInput) -> PostMoveFolderGraph {
     let mut placed: OrderedStringMap<String> = OrderedStringMap::new();
     for placement in &input.placements {
         placed.insert(
@@ -104,11 +102,9 @@ pub fn post_move_folder_graph(
         if !seen_folders.insert(folder.clone()) {
             continue;
         }
-        let segments: String = module_path_of_folder(
-            &without_the_src_prefix(folder),
-            &input.source_root,
-        )
-        .replace('/', "::");
+        let segments: String =
+            module_path_of_folder(&without_the_src_prefix(folder), &input.source_root)
+                .replace('/', "::");
         module_folders.insert(segments, folder.clone());
     }
     let mut edges: OrderedStringMap<OrderedStringSet> = OrderedStringMap::new();
@@ -123,10 +119,7 @@ pub fn post_move_folder_graph(
         if !placement.target_module.is_empty() {
             parts.push(placement.target_module.clone());
         }
-        module_of_file.insert(
-            parts.join("::"),
-            format!("src/{}", placement.source),
-        );
+        module_of_file.insert(parts.join("::"), format!("src/{}", placement.source));
     }
     for (path, text) in input.new_source_text.iter() {
         let here: String = match folder_of_file.get(path) {
@@ -138,8 +131,7 @@ pub fn post_move_folder_graph(
             continue;
         }
         for segments in crate_chains_in(&read) {
-            let reaches: Option<(String, String)> =
-                folder_reached_by(&segments, &module_folders);
+            let reaches: Option<(String, String)> = folder_reached_by(&segments, &module_folders);
             let (reaches_folder, resolved) = match reaches {
                 Some(found) => found,
                 None => continue,
@@ -170,9 +162,7 @@ pub fn post_move_folder_graph(
             let moved: Option<String> = if below.is_empty() {
                 None
             } else {
-                module_of_file
-                    .get(&format!("{resolved}::{below}"))
-                    .cloned()
+                module_of_file.get(&format!("{resolved}::{below}")).cloned()
             };
             if let Some(moved_file) = moved
                 && !moved_of.contains_key(&key)
@@ -230,8 +220,7 @@ pub fn reaches_back(
 /// async function linkPathsNow({ crateRoot }) { const entries = await everyEntryUnder({ folder: join(crateRoot, 'src') }); const candidates = entries.filter((path) => path.split('/').includes('uses')); const aLink = await Promise.all(candidates.map((path) => isALink({ path: join(crateRoot, 'src', path) }))); return candidates.flatMap((path, at) => aLink[at] === true ? [`src/${path}`] : []); }
 /// ```
 pub fn link_paths_now(crate_root: &Path) -> Result<Vec<String>, std::io::Error> {
-    let entries: Vec<String> =
-        every_entry_under(&crate_root.join("src"), "")?;
+    let entries: Vec<String> = every_entry_under(&crate_root.join("src"), "")?;
     let mut results: Vec<String> = Vec::new();
     for path in entries {
         let in_uses: bool = path.split('/').any(|segment| return segment == "uses");

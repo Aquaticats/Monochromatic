@@ -10,10 +10,8 @@
 //! // import { COVERED_PACKAGES, CONFIGURATION_FILE, layoutBlocksReadingOf } from './the-layout-blocks-of-the-repository-configuration.ts';
 //! ```
 
-/// Import serialization for fixture comparisons.
-use serde::Serialize;
-/// Import the JSONC block reader.
-use crate::source_groups_layout_jsonc::configuration_blocks_of;
+/// Import the block fault reader.
+use crate::source_groups_layout_block_faults::faults_of_block;
 /// Import block records and faults.
 use crate::source_groups_layout_block_record::{
     CORE_RUST_FOLDER,
@@ -24,8 +22,10 @@ use crate::source_groups_layout_block_record::{
     crate_glob_of,
     packages_of,
 };
-/// Import the block fault reader.
-use crate::source_groups_layout_block_faults::faults_of_block;
+/// Import the JSONC block reader.
+use crate::source_groups_layout_jsonc::configuration_blocks_of;
+/// Import serialization for fixture comparisons.
+use serde::Serialize;
 /// Import JSON values for parsed block entries.
 use serde_json::Value;
 /// Import paths for the repository root.
@@ -157,13 +157,7 @@ pub fn layout_blocks_reading_of(
             Some(found) => found,
             None => continue,
         };
-        let block_faults = faults_of_block(
-            &one.job,
-            &one.block,
-            &block.files,
-            &block.rules,
-            root,
-        );
+        let block_faults = faults_of_block(&one.job, &one.block, &block.files, &block.rules, root);
         faults.extend(block_faults);
     }
     // The covered packages, defaulting to this project's list.

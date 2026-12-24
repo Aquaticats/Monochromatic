@@ -10,12 +10,12 @@
 //! normalizeOutcome(actual, root)
 //! ```
 
+/// Import the placement tree reading refusal.
+use git_policy_cli_container_tests::split_placement_tree::SplitPlacementTreeError;
 /// Import JSON maps for building envelopes without `json!`.
 use serde_json::Map;
 /// Import JSON values for compared envelopes.
 use serde_json::Value;
-/// Import the placement tree reading refusal.
-use git_policy_cli_container_tests::split_placement_tree::SplitPlacementTreeError;
 
 /// What:
 ///  Build a JSON object from key and value pairs without an unwrapping macro.

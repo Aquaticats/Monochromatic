@@ -12,10 +12,10 @@
 //! import { scriptActionOf, stepNameSlugOf, filterSlugOf, stepLogNameOf, accountIsFullOf } from './native-rented-branch-task.ts';
 //! ```
 
-/// Import the branch refusal type for a non-missing read error.
-use crate::remote_branch_error::RemoteBranchError;
 /// Import JavaScript UTF-16 slicing.
 use crate::module_index_text_units::js_slice;
+/// Import the branch refusal type for a non-missing read error.
+use crate::remote_branch_error::RemoteBranchError;
 /// Import JavaScript whitespace trimming.
 use crate::rented_options_javascript_text::trim_javascript_whitespace;
 /// Import file reading for the default create-log reader.
@@ -308,7 +308,9 @@ pub fn account_is_full_of<F: Fn(&str) -> std::io::Result<String>>(
         Some(index) => &extended[index..],
         None => "",
     };
-    return Ok(named_the_log && extended.contains("create step exited") && !from_log.contains("failed:"));
+    return Ok(named_the_log
+        && extended.contains("create step exited")
+        && !from_log.contains("failed:"));
 }
 
 /// Account-full test reading the create log from disk.

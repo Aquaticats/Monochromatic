@@ -56,7 +56,11 @@ pub fn printed_lines(source: &str) -> Result<Vec<String>, String> {
         let after_call: usize = call_at.saturating_add(PRINTLN_OPENS.len());
         let quote_at: usize = match source[after_call..].find('"') {
             Some(found) => after_call.saturating_add(found),
-            None => return Err(String::from("the slot-state arm hands a println! no literal this guard reads")),
+            None => {
+                return Err(String::from(
+                    "the slot-state arm hands a println! no literal this guard reads",
+                ));
+            }
         };
         let mut index: usize = quote_at.saturating_add(1);
         let mut text: Vec<u8> = Vec::new();
@@ -73,7 +77,9 @@ pub fn printed_lines(source: &str) -> Result<Vec<String>, String> {
             index = index.saturating_add(1);
         }
         if !closed {
-            return Err(String::from("a string literal of the slot-state arm is never closed"));
+            return Err(String::from(
+                "a string literal of the slot-state arm is never closed",
+            ));
         }
         lines.push(String::from_utf8_lossy(text.as_slice()).into_owned());
         at = index.saturating_add(1);
@@ -264,5 +270,4 @@ pub const THE_TWO_REMOVAL_LINES: [&str; 2] = [
 /// ```ts
 /// 'SKIP worktree_clone_slot_state::guest:'
 /// ```
-pub const THE_ARMS_ONLY_LINE_OUTSIDE_THE_FAMILIES: &str =
-    "SKIP worktree_clone_slot_state::guest:";
+pub const THE_ARMS_ONLY_LINE_OUTSIDE_THE_FAMILIES: &str = "SKIP worktree_clone_slot_state::guest:";

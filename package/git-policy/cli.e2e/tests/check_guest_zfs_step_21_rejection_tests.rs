@@ -8,10 +8,10 @@
 //! environmentAGuestDriversChildIsGiven();
 //! await buildInGuest({ chosen });
 //! ```
-#[path = "check_guest_zfs_step_21_support/check_guest_zfs_step_21_fixture_support.rs"]
-mod support_fixture;
 #[path = "check_guest_zfs_step_21_support/check_guest_zfs_step_21_case_folder_support.rs"]
 mod support_case_folder;
+#[path = "check_guest_zfs_step_21_support/check_guest_zfs_step_21_fixture_support.rs"]
+mod support_fixture;
 #[path = "check_guest_zfs_step_21_support/check_guest_zfs_step_21_recording_support.rs"]
 mod support_recording;
 #[path = "check_guest_zfs_step_21_support/check_guest_zfs_step_21_snapshot_support.rs"]
@@ -25,9 +25,14 @@ use serde_json::Value;
 use std::path::Path;
 
 /// Normalize every string inside one JSON value.
-fn normalize_value_local(value: &Value, case_dir: &Path) -> Value {
+fn normalize_value_local(
+    value: &Value,
+    case_dir: &Path,
+) -> Value {
     match value {
-        Value::String(text) => return Value::String(support_fixture::normalize_text(text.as_str(), case_dir)),
+        Value::String(text) => {
+            return Value::String(support_fixture::normalize_text(text.as_str(), case_dir));
+        }
         Value::Array(items) => {
             let mut normalized: Vec<Value> = Vec::new();
             for item in items {
@@ -126,52 +131,53 @@ fn child_environment_cases_match_captured() {
         // ```ts
         // const given = await environmentAGuestDriversChildIsGiven();
         // ```
-        let actual_answer: Value = match git_policy_cli_e2e::guest_check_home::guest_child_environment_from_pairs(
-            pairs.as_slice(),
-        )
-        .expect("check home folders are made")
-        {
-            // An unset check home leaves the process environment standing.
-            // Why: The fixture records only the kind word.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return { kind: 'this-run-named-none' };
-            // ```
-            None => support_fixture::object_of(vec![(
-                "kind",
-                Value::String(String::from("this-run-named-none")),
-            )]),
-            // A set check home returns the complete variable map.
-            // Why: The fixture compares every variable with paths normalized.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return { kind: 'this-run-named-a-home', variables };
-            // ```
-            Some(variables) => {
-                // Build the normalized variable object.
-                // Why: The fixture records variable names and values.
+        let actual_answer: Value =
+            match git_policy_cli_e2e::guest_check_home::guest_child_environment_from_pairs(
+                pairs.as_slice(),
+            )
+            .expect("check home folders are made")
+            {
+                // An unset check home leaves the process environment standing.
+                // Why: The fixture records only the kind word.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // const variables = Object.fromEntries(pairs);
+                // return { kind: 'this-run-named-none' };
                 // ```
-                let normalized: Value = normalize_value_local(
-                    &object_of_owned_local(
-                        variables
-                            .into_iter()
-                            .map(|(key, value)| return (key, Value::String(value)))
-                            .collect(),
-                    ),
-                    case_dir,
-                );
-                support_fixture::object_of(vec![
-                    ("kind", Value::String(String::from("this-run-named-a-home"))),
-                    ("variables", normalized),
-                ])
-            }
-        };
+                None => support_fixture::object_of(vec![(
+                    "kind",
+                    Value::String(String::from("this-run-named-none")),
+                )]),
+                // A set check home returns the complete variable map.
+                // Why: The fixture compares every variable with paths normalized.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // return { kind: 'this-run-named-a-home', variables };
+                // ```
+                Some(variables) => {
+                    // Build the normalized variable object.
+                    // Why: The fixture records variable names and values.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // const variables = Object.fromEntries(pairs);
+                    // ```
+                    let normalized: Value = normalize_value_local(
+                        &object_of_owned_local(
+                            variables
+                                .into_iter()
+                                .map(|(key, value)| return (key, Value::String(value)))
+                                .collect(),
+                        ),
+                        case_dir,
+                    );
+                    support_fixture::object_of(vec![
+                        ("kind", Value::String(String::from("this-run-named-a-home"))),
+                        ("variables", normalized),
+                    ])
+                }
+            };
         // Compare the helper's answer with the captured one.
         // Why: Both kinds and every variable must agree.
         //
@@ -179,7 +185,10 @@ fn child_environment_cases_match_captured() {
         // ```ts
         // expect(actualAnswer).toEqual(test_case.expected.answer);
         // ```
-        assert_eq!(actual_answer, test_case["expected"]["answer"], "environment answer {name}");
+        assert_eq!(
+            actual_answer, test_case["expected"]["answer"],
+            "environment answer {name}"
+        );
         // Compare the folder tree below CHECK_HOME.
         // Why: The helper makes seven folders and tightens the runtime folder to 0700.
         //
@@ -226,9 +235,13 @@ fn build_without_a_subject_archive_refuses() {
     // ```
     let answers: Value = support_fixture::object_of(vec![(
         "tar",
-        Value::Array(vec![support_fixture::object_of(vec![("status", Value::from(0))])]),
+        Value::Array(vec![support_fixture::object_of(vec![(
+            "status",
+            Value::from(0),
+        )])]),
     )]);
-    let mut runner: support_recording::RecordingRunner = support_recording::RecordingRunner::new(&answers);
+    let mut runner: support_recording::RecordingRunner =
+        support_recording::RecordingRunner::new(&answers);
     // Select the build step with a parsed command line.
     // Why: The test runs the same selection and dispatcher as the binary.
     //
@@ -236,11 +249,10 @@ fn build_without_a_subject_archive_refuses() {
     // ```ts
     // const argv = ['build', '--name', 'guest-a', '--log-dir', join(caseDir, 'logs'), '--backend', 'ovh'];
     // ```
-    let log_dir: String =
-        git_policy_cli_container_tests::guest_script_host_paths::join_posix(&[
-            case_dir.to_string_lossy().into_owned(),
-            String::from("logs"),
-        ]);
+    let log_dir: String = git_policy_cli_container_tests::guest_script_host_paths::join_posix(&[
+        case_dir.to_string_lossy().into_owned(),
+        String::from("logs"),
+    ]);
     let argv: Vec<String> = vec![
         String::from("build"),
         String::from("--name"),
@@ -250,13 +262,9 @@ fn build_without_a_subject_archive_refuses() {
         String::from("--backend"),
         String::from("ovh"),
     ];
-    let selected = select_step21_command(
-        argv.as_slice(),
-        None,
-        DEFAULT_GUEST_NAME,
-        log_dir.as_str(),
-    )
-    .expect("build command selects");
+    let selected =
+        select_step21_command(argv.as_slice(), None, DEFAULT_GUEST_NAME, log_dir.as_str())
+            .expect("build command selects");
     // Run the step over the tiny package root and recording runner.
     // Why: The snapshot copies,
     // then the missing archive read refuses before any push.
@@ -267,7 +275,8 @@ fn build_without_a_subject_archive_refuses() {
     // ```
     let package: std::path::PathBuf = support_snapshot::write_tiny_package_root(case_dir);
     let provider_directory: std::path::PathBuf = case_dir.join("provider-records");
-    let mut reporter: support_recording::CollectingReporter = support_recording::CollectingReporter::default();
+    let mut reporter: support_recording::CollectingReporter =
+        support_recording::CollectingReporter::default();
     let result = run_selected_step(
         &selected.options,
         &selected.backend,
@@ -295,9 +304,17 @@ fn build_without_a_subject_archive_refuses() {
         .iter()
         .map(|call| return call.program.as_str())
         .collect();
-    assert_eq!(programs, vec!["tar", "mvm"], "calls stop after the snapshot push");
+    assert_eq!(
+        programs,
+        vec!["tar", "mvm"],
+        "calls stop after the snapshot push"
+    );
     let calls: Value = support_tree::calls_value(runner.calls.as_slice(), case_dir);
-    assert_eq!(calls.as_array().map(Vec::len), Some(2), "two snapshot calls");
+    assert_eq!(
+        calls.as_array().map(Vec::len),
+        Some(2),
+        "two snapshot calls"
+    );
     let tree: Value = support_tree::capture_tree(Path::new(log_dir.as_str()), case_dir);
     assert_eq!(tree["exists"], Value::Bool(true), "log folder exists");
     assert_eq!(reporter.stdout_text(), "", "missing archive stdout");

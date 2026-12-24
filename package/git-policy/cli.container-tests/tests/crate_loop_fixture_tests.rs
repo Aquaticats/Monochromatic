@@ -37,12 +37,18 @@ mod placement_vectors;
 #[path = "crate_loop_test_support/crate_loop_command_edge_tests.rs"]
 mod command_edge;
 
-use git_policy_cli_container_tests::crate_loop_command::{CommandOutcome, run_command};
+use git_policy_cli_container_tests::crate_loop_command::{
+    CommandOutcome,
+    run_command,
+};
 use git_policy_cli_container_tests::crate_loop_printed::lines_of;
 use git_policy_cli_container_tests::crate_loop_reading::read_loops;
 use git_policy_cli_container_tests::crate_loop_reading_shapes::LoopsReading;
 use serde_json::Value;
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 // Turn a JSON string array into a Rust string vector.
 fn strings_of(value: &Value) -> Vec<String> {
@@ -67,21 +73,23 @@ fn fixture_index_digests_match_the_committed_files() {
         let expected_bytes: u64 = item["bytes"].as_u64().expect("size is a number");
         let full: PathBuf = support::fixture_root().join(path_text);
         let content: Vec<u8> = std::fs::read(&full).expect("fixture file is readable");
-        let actual: String = git_policy_cli_container_tests::container_image_sha256::sha256_hex(&content);
+        let actual: String =
+            git_policy_cli_container_tests::container_image_sha256::sha256_hex(&content);
         assert_eq!(actual, expected_sha, "digest of {path_text}");
         assert_eq!(content.len() as u64, expected_bytes, "size of {path_text}");
     }
 }
 
 // Verify one captured tree reading and its printed lines.
-fn check_reading(tree_name: &str, case_name: &str) {
+fn check_reading(
+    tree_name: &str,
+    case_name: &str,
+) {
     let group: Option<Value> = support::group_override_for(case_name);
     let (_temporary, root) = support::write_tree(tree_name, group.as_ref());
     let reading = read_loops(&root).expect("fixture tree reads");
-    let expected: Value =
-        support::read_fixture_json(&format!("cases/readings/{case_name}.json"));
-    let actual_reading: Value =
-        serde_json::to_value(&reading).expect("reading serializes as JSON");
+    let expected: Value = support::read_fixture_json(&format!("cases/readings/{case_name}.json"));
+    let actual_reading: Value = serde_json::to_value(&reading).expect("reading serializes as JSON");
     assert_eq!(actual_reading, expected["reading"], "reading {case_name}");
     let actual_lines: Vec<String> = lines_of(&reading);
     assert_eq!(
@@ -136,9 +144,21 @@ fn check_command_case(
         .env("HOME", root)
         .output()
         .expect("start the compiled loop reader");
-    assert_eq!(process.status.code(), Some(outcome.status), "binary status {name}");
-    assert_eq!(process.stdout, outcome.stdout.as_bytes(), "binary stdout {name}");
-    assert_eq!(process.stderr, outcome.stderr.as_bytes(), "binary stderr {name}");
+    assert_eq!(
+        process.status.code(),
+        Some(outcome.status),
+        "binary status {name}"
+    );
+    assert_eq!(
+        process.stdout,
+        outcome.stdout.as_bytes(),
+        "binary stdout {name}"
+    );
+    assert_eq!(
+        process.stderr,
+        outcome.stderr.as_bytes(),
+        "binary stderr {name}"
+    );
     assert_eq!(
         outcome.status,
         expected["status"].as_i64().expect("status is a number") as i32,
@@ -173,9 +193,19 @@ fn command_accepted_and_rejected_cases_match_the_capture() {
         check_command_case(&one_args, &one_root, &cli["one_folder"], "one_folder");
     assert_eq!(one_outcome.status, 0);
     let unknown_args: Vec<String> = vec!["--nope".to_string()];
-    let _ = check_command_case(&unknown_args, &base_root, &cli["unknown_option"], "unknown_option");
+    let _ = check_command_case(
+        &unknown_args,
+        &base_root,
+        &cli["unknown_option"],
+        "unknown_option",
+    );
     let positional_args: Vec<String> = vec!["extra".to_string()];
-    let _ = check_command_case(&positional_args, &base_root, &cli["positional"], "positional");
+    let _ = check_command_case(
+        &positional_args,
+        &base_root,
+        &cli["positional"],
+        "positional",
+    );
     let repeated_args: Vec<String> = vec![
         "--repository".to_string(),
         base_text.clone(),
@@ -204,11 +234,8 @@ fn command_accepted_and_rejected_cases_match_the_capture() {
         &cli["positional_after_separator"],
         "positional_after_separator",
     );
-    let unknown_first: Vec<String> = vec![
-        "--nope".to_string(),
-        "--repository".to_string(),
-        base_text,
-    ];
+    let unknown_first: Vec<String> =
+        vec!["--nope".to_string(), "--repository".to_string(), base_text];
     let _ = check_command_case(
         &unknown_first,
         &base_root,
@@ -222,8 +249,8 @@ fn printed_edge_case_lines_match_the_capture() {
     let cases: Value = support::read_fixture_json("cases/printed-edge-cases.json");
     let entries = cases.as_object().expect("printed cases are an object");
     for (name, item) in entries {
-        let reading: LoopsReading = serde_json::from_value(item["reading"].clone())
-            .expect("captured reading parses");
+        let reading: LoopsReading =
+            serde_json::from_value(item["reading"].clone()).expect("captured reading parses");
         assert_eq!(
             lines_of(&reading),
             strings_of(&item["lines"]),
@@ -247,8 +274,14 @@ fn command_json_output_matches_the_capture_bytes() {
     ];
     let outcome: CommandOutcome = run_command(&args, &base_root, &base_root);
     let expected: &Value = &cli["json_output"];
-    assert_eq!(outcome.status, expected["status"].as_i64().expect("status is a number") as i32);
-    assert_eq!(outcome.stderr, expected["stderr"].as_str().expect("stderr is text"));
+    assert_eq!(
+        outcome.status,
+        expected["status"].as_i64().expect("status is a number") as i32
+    );
+    assert_eq!(
+        outcome.stderr,
+        expected["stderr"].as_str().expect("stderr is text")
+    );
     let expected_stdout: &str = expected["stdout"].as_str().expect("stdout is text");
     let expected_lines: Vec<&str> = expected_stdout.lines().collect();
     let actual_lines: Vec<&str> = outcome.stdout.lines().collect();

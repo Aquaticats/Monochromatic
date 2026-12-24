@@ -22,7 +22,10 @@ pub fn valid_controls() -> BTreeMap<String, String> {
         no_configuration_markers().join("\n")
     );
     let mut controls: BTreeMap<String, String> = BTreeMap::new();
-    controls.insert(String::from("guest-crate-build.log"), String::from("DONE=0\n"));
+    controls.insert(
+        String::from("guest-crate-build.log"),
+        String::from("DONE=0\n"),
+    );
     controls.insert(String::from("poll-statuses"), String::from("0\n"));
     controls.insert(String::from("exec-green.stdout"), union.clone());
     controls.insert(String::from("exec-no-configuration.stdout"), union);
@@ -90,9 +93,8 @@ impl CaseFolder {
             fs::set_permissions(logs.as_path(), fs::Permissions::from_mode(0o700))
                 .expect("log folder is owner only");
         }
-        let helper: PathBuf = PathBuf::from(env!(
-            "CARGO_BIN_EXE_check_guest_start_probe_inert_program"
-        ));
+        let helper: PathBuf =
+            PathBuf::from(env!("CARGO_BIN_EXE_check_guest_start_probe_inert_program"));
         for name in ["mvm", "node", "tar", "python3"] {
             std::os::unix::fs::symlink(helper.as_path(), bin.join(name).as_path())
                 .expect("inert program link is made");

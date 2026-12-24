@@ -13,20 +13,6 @@
 //! ```
 
 /// What:
-///  `Path` and `PathBuf` are borrowed and owned filesystem paths.
-/// Why:
-///  The entry builders join the package root,
-///  crate folder and entry name into owned paths.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Path = string;
-/// ```
-use std::path::{
-    Path,
-    PathBuf,
-};
-/// What:
 ///  `SnapshotEntry` is the source and destination pair the input copy consumes.
 /// Why:
 ///  Fuzz snapshots combine these verification entries with wrapper entries into one typed list.
@@ -56,6 +42,20 @@ use crate::fuzz_options_snapshot::CrateSnapshotEntries;
 /// import { wrapperSnapshotEntries } from './native-wrapper-snapshot.ts';
 /// ```
 use crate::fuzz_options_snapshot::wrapper_snapshot_entries;
+/// What:
+///  `Path` and `PathBuf` are borrowed and owned filesystem paths.
+/// Why:
+///  The entry builders join the package root,
+///  crate folder and entry name into owned paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Path = string;
+/// ```
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
 ///  `VERIFICATION_CRATES` lists the path crates the fuzz sidecar links beyond the wrapper snapshot.
@@ -148,9 +148,7 @@ pub fn verification_snapshot_entries(
             // ```ts
             // const from = resolve(packageRoot, crate, name);
             // ```
-            let from: PathBuf = package_root
-                .join(crate_entries.crate_folder)
-                .join(name);
+            let from: PathBuf = package_root.join(crate_entries.crate_folder).join(name);
             // What: `to` keeps the repository layout below `context/package`.
             // Why:  Relative path dependencies in the copied manifests must resolve.
             //

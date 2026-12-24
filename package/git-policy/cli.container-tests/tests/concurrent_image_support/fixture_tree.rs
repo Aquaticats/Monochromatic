@@ -79,13 +79,11 @@ fn copy_fixture_tree(
     source: &Path,
     target: &Path,
 ) {
-    let mut pending: Vec<(PathBuf, PathBuf)> = vec![(
-        source.to_path_buf(),
-        target.to_path_buf(),
-    )];
+    let mut pending: Vec<(PathBuf, PathBuf)> = vec![(source.to_path_buf(), target.to_path_buf())];
     while let Some((from_directory, to_directory)) = pending.pop() {
         fs::create_dir_all(to_directory.as_path()).expect("fixture directory is created");
-        let entries = fs::read_dir(from_directory.as_path()).expect("fixture directory is readable");
+        let entries =
+            fs::read_dir(from_directory.as_path()).expect("fixture directory is readable");
         for entry_result in entries {
             let entry = entry_result.expect("fixture entry is readable");
             let from_path: PathBuf = entry.path();
@@ -130,7 +128,8 @@ fn copy_input(
     if let Some(parent) = to_path.parent() {
         fs::create_dir_all(parent).expect("input parent directory is created");
     }
-    fs::copy(from_path.as_path(), to_path.as_path()).expect("input fixture is copied to the mirror");
+    fs::copy(from_path.as_path(), to_path.as_path())
+        .expect("input fixture is copied to the mirror");
 }
 
 /// Materialize the repository-shaped mirror one case runs against.
@@ -148,10 +147,7 @@ fn copy_input(
 /// // copy workspace fixture tree; copy inputs; mkdir dirs; symlink node, podman, cargo to standin
 /// ```
 pub fn materialize_mirror(root: &Path) {
-    copy_fixture_tree(
-        fixture_root().join("workspace").as_path(),
-        root,
-    );
+    copy_fixture_tree(fixture_root().join("workspace").as_path(), root);
     copy_input(root, "chromapm.lock.json", "chromapm.lock.json");
     copy_input(
         root,
@@ -191,9 +187,8 @@ pub fn materialize_mirror(root: &Path) {
         "// fixture resolver\n",
     )
     .expect("resolver placeholder is written");
-    let stand_in_path: PathBuf = PathBuf::from(env!(
-        "CARGO_BIN_EXE_concurrent_image_program_stand_in"
-    ));
+    let stand_in_path: PathBuf =
+        PathBuf::from(env!("CARGO_BIN_EXE_concurrent_image_program_stand_in"));
     for name in ["node", "podman", "cargo"] {
         symlink(stand_in_path.as_path(), root.join("bin").join(name))
             .expect("stand-in program link is created");

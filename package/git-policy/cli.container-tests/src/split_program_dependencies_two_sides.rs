@@ -11,20 +11,6 @@
 //! // import { filesOfTheTwoSides } from './the-crate-split-rounds-left-dependency-lines-the-program-keeps-lines-and-files.ts';
 //! ```
 
-/// Import the program crate source record and read refusal.
-use crate::split_placement_inputs::{
-    CrateSources,
-    ReadingContext,
-};
-/// Import the placement data reader and its tree facts.
-use crate::split_placement_tree::{
-    PlacementDataWithTheFacts,
-    PlacementTree,
-    placement_data_of,
-    placement_tree_of,
-};
-/// Import the tree source record the placement tree reads.
-use crate::split_rust_source_paths_sources::CrateSources as TreeSources;
 /// Import the placement reading and its input record.
 use crate::split_file_placement::{
     Placements,
@@ -40,10 +26,18 @@ use crate::split_library_source_rounds::{
 };
 /// Import the source root helper.
 use crate::split_placement_inputs::source_root_of;
-/// Import the comment and literal blanker.
-use crate::split_syntax_in_code_scans::text_outside_its_comments_and_literals;
-/// Import the tree-relative path helper.
-use crate::split_syntax_in_code_lines::name_in_tree;
+/// Import the program crate source record and read refusal.
+use crate::split_placement_inputs::{
+    CrateSources,
+    ReadingContext,
+};
+/// Import the placement data reader and its tree facts.
+use crate::split_placement_tree::{
+    PlacementDataWithTheFacts,
+    PlacementTree,
+    placement_data_of,
+    placement_tree_of,
+};
 /// Import the refusal type of this group.
 use crate::split_program_dependencies_error::SplitProgramDependenciesError;
 /// Import the returned file records.
@@ -52,8 +46,14 @@ use crate::split_program_dependencies_types::{
     ProgramFile,
     TwoSides,
 };
+/// Import the tree source record the placement tree reads.
+use crate::split_rust_source_paths_sources::CrateSources as TreeSources;
 /// Convert the same source walk used by the other placement readers.
 use crate::split_sidecar_positions_tree_sources::tree_sources_of_input;
+/// Import the tree-relative path helper.
+use crate::split_syntax_in_code_lines::name_in_tree;
+/// Import the comment and literal blanker.
+use crate::split_syntax_in_code_scans::text_outside_its_comments_and_literals;
 /// Import the owned path type for the source root and absolute paths.
 use std::path::PathBuf;
 
@@ -84,8 +84,7 @@ pub fn files_of_the_two_sides(
     let data: PlacementDataWithTheFacts = placement_data_of(context)?;
     // The tree facts built from the caller's source walk.
     let tree_sources: TreeSources = tree_sources_of_input(sources);
-    let tree: PlacementTree =
-        placement_tree_of(&tree_sources, source_root.as_path());
+    let tree: PlacementTree = placement_tree_of(&tree_sources, source_root.as_path());
     // Every file's placing over that data and tree.
     let placements: Placements<'_> = placements_in(PlacementsInput {
         data: &data,
@@ -125,8 +124,7 @@ pub fn files_of_the_two_sides(
     // The package files with their code blanked.
     let mut library_files: Vec<LibraryFile> = Vec::with_capacity(lifted_files.len());
     for file in lifted_files {
-        let code: String =
-            text_outside_its_comments_and_literals(file.text.as_str());
+        let code: String = text_outside_its_comments_and_literals(file.text.as_str());
         library_files.push(LibraryFile {
             library: file.library,
             file: file.file,

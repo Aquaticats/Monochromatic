@@ -52,10 +52,7 @@ fn group_error_value(
     root: &str,
 ) -> Value {
     let mut map = serde_json::Map::new();
-    let _ = map.insert(
-        "name".to_string(),
-        Value::String(error.name().to_string()),
-    );
+    let _ = map.insert("name".to_string(), Value::String(error.name().to_string()));
     let _ = map.insert(
         "message".to_string(),
         Value::String(normalize_text(&error.message(), root)),
@@ -78,7 +75,9 @@ fn group_error_outcome(
 ) -> Value {
     let findings: Option<Vec<String>> = match error {
         GroupRecordReadError::Record(_) => Some(error.findings().to_vec()),
-        GroupRecordReadError::Failed { .. } => None,
+        GroupRecordReadError::Failed {
+            ..
+        } => None,
     };
     return error_outcome(error.name(), error.message(), findings, root);
 }
@@ -112,20 +111,15 @@ pub fn run_group_layout_tree_case(
         "group.findingsAndCheckFromRoot" => {
             let actual: Value = match read_the_group_of_each_target_folder(root) {
                 Ok(read) => {
-                    let findings: Vec<String> = findings_of_the_group(
-                        &read.the_group,
-                        &read.placement,
-                    );
+                    let findings: Vec<String> =
+                        findings_of_the_group(&read.the_group, &read.placement);
                     let finding_values: Vec<Value> = findings
                         .iter()
                         .map(|finding| return Value::String(finding.clone()))
                         .collect();
                     let check: Value = check_outcome(&read.the_group, &read.placement, root_text);
                     let mut map = serde_json::Map::new();
-                    let _ = map.insert(
-                        "findings".to_string(),
-                        Value::Array(finding_values),
-                    );
+                    let _ = map.insert("findings".to_string(), Value::Array(finding_values));
                     let _ = map.insert("check".to_string(), check);
                     normalize_value(&Value::Object(map), root_text)
                 }

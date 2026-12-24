@@ -358,9 +358,11 @@ impl<Runner: ProgramRunner> GuestRunStepSet for AllGuestRunSteps<'_, Runner> {
     ) -> Result<(), GuestScriptRefusal> {
         let receiver = match self.build_result.take() {
             Some(found) => found,
-            None => return Err(GuestScriptRefusal::plain(String::from(
-                "the build result was already read",
-            ))),
+            None => {
+                return Err(GuestScriptRefusal::plain(String::from(
+                    "the build result was already read",
+                )));
+            }
         };
         let built = match receiver.recv() {
             Ok(answer) => answer,
@@ -371,13 +373,8 @@ impl<Runner: ProgramRunner> GuestRunStepSet for AllGuestRunSteps<'_, Runner> {
         built.map_err(|error| return error.into_refusal())?;
         measure_the_stop(self.runner, self.backend, self.options)
             .map_err(|error| return error.into_refusal())?;
-        return run_the_guest_arm(
-            self.runner,
-            &mut self.prepared,
-            self.backend,
-            self.options,
-        )
-        .map_err(|error| return error.into_refusal());
+        return run_the_guest_arm(self.runner, &mut self.prepared, self.backend, self.options)
+            .map_err(|error| return error.into_refusal());
     }
 
     /// Run the recipe's destroy step.
@@ -497,12 +494,8 @@ pub fn run_named_step<GuestRunner: ProgramRunner, BuildRunner: ProgramRunner + S
             );
         }
         "build" => {
-            let _archive: String = build_the_libtest_binary(
-                build_runner,
-                options,
-                package_root,
-                environment,
-            )?;
+            let _archive: String =
+                build_the_libtest_binary(build_runner, options, package_root, environment)?;
             return Ok(());
         }
         "user-manager" => {

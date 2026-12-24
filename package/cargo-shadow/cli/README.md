@@ -4775,15 +4775,19 @@ Release workflows that build with `cargo build --locked` fail on a stale lockfil
 # package/cargo-shadow/cli/README.md
 pants --no-pantsd export-codegen //package/cargo-shadow/cli:test
 pants --no-pantsd export-codegen //package/cargo-shadow/cli:lint.clippy
-pants --no-pantsd run //package/cargo-shadow/cli:format.rust
+pants --no-pantsd export-codegen //package/cargo-shadow/cli:format.rust
 ```
 
-`format:rust` lays the crate's Rust out as the root `rustfmt.toml` says,
-and `pants --no-pantsd run //package/cargo-shadow/cli:format.rust -- --check` prints every file it would rewrite,
-changing nothing.
-As of 7a3f027ca7 the crate's Rust is laid out by it:
+`pants --no-pantsd export-codegen //package/cargo-shadow/cli:format.rust` lays the Rust out as the root `rustfmt.toml` says,
+with the `rustfmt` of the toolchain `chromapm.lock.json` names,
+and `pants --no-pantsd export-codegen //package/cargo-shadow/cli:format.rust.check` is the check,
+which changes nothing.
+The check is part of `test.push-check`,
+which a push that touches this package runs.
+Words after `--` do not reach these two tasks.
+As of 7a3f027ca7 the crate's Rust was laid out by the formatter:
 that commit holds the formatter's output for 118 files and 646 hunks.
-The check above exits 0 on it.
+The check exited 0 on it.
 The reformat was issue 6877's round,
 which changed no line by hand.
 What the check printed before it is kept,

@@ -13,16 +13,6 @@
 //! ```
 
 /// What:
-///     `Path` is a borrowed path and `PathBuf` an owned one.
-/// Why:
-///     The step takes its base and names its outcomes as paths.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Path = string
-/// ```
-use std::path::Path;
-/// What:
 ///     `collect_build_folders` is the whole step,
 ///     `FolderCollectionRequest` its inputs,
 ///     `FolderCollection` its result and `FolderVerdict` what it decided for one folder.
@@ -96,6 +86,16 @@ use crate::lean_policy::{
 /// import { realEnvironment } from './lean_test_support.ts'
 /// ```
 use crate::lean_test_support::real_environment;
+/// What:
+///     `Path` is a borrowed path and `PathBuf` an owned one.
+/// Why:
+///     The step takes its base and names its outcomes as paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Path = string
+/// ```
+use std::path::Path;
 
 /// What:
 ///     `collect` runs the step over `trees` two days after the base was last written,

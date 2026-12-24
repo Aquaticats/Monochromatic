@@ -13,18 +13,6 @@
 //! // import { gateCapsProblems, checkedGateCaps, defaultGateCaps } from './native-gate-caps.ts';
 //! ```
 
-/// Import the gate refusal type.
-///
-/// What:
-///     `NativeGateError` is the gate commands' person-actionable refusal.
-/// Why:
-///     an unusable cap is reported through the same type every gate command catches.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { NativeGateError } from './native-gate-error.ts';
-/// ```
-use crate::gate_verdict_error::NativeGateError;
 /// Import the existing memory-size parser used by gate proof.
 ///
 /// What:
@@ -38,6 +26,18 @@ use crate::gate_verdict_error::NativeGateError;
 /// import { memoryBytes } from './container-limits.ts';
 /// ```
 use crate::gate_proof_memory_size::memory_bytes;
+/// Import the gate refusal type.
+///
+/// What:
+///     `NativeGateError` is the gate commands' person-actionable refusal.
+/// Why:
+///     an unusable cap is reported through the same type every gate command catches.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { NativeGateError } from './native-gate-error.ts';
+/// ```
+use crate::gate_verdict_error::NativeGateError;
 /// Import the JavaScript number text renderer.
 ///
 /// What:

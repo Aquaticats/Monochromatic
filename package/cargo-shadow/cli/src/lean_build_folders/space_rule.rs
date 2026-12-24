@@ -138,7 +138,9 @@ impl RoomBudget {
     /// belowBound() { const free = this.effectiveFree(); return free === undefined ? undefined : free < this.boundBytes }
     /// ```
     pub fn below_bound(&mut self) -> Option<bool> {
-        return self.effective_free().map(|free| return free < self.bound_bytes);
+        return self
+            .effective_free()
+            .map(|free| return free < self.bound_bytes);
     }
 
     /// What:

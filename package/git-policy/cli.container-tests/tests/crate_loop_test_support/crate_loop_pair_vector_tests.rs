@@ -18,7 +18,11 @@ use git_policy_cli_container_tests::crate_loop_folder_pairs::{
     uses_after_the_move,
 };
 use git_policy_cli_container_tests::crate_loop_folders_cut::fewest_files_to_move;
-use git_policy_cli_container_tests::crate_loop_graph_sets::{Edge, Graph, graph_of};
+use git_policy_cli_container_tests::crate_loop_graph_sets::{
+    Edge,
+    Graph,
+    graph_of,
+};
 use git_policy_cli_container_tests::crate_loop_graphs::loop_member_of;
 use git_policy_cli_container_tests::crate_loop_use_shapes::Use;
 use serde_json::Value;
@@ -42,8 +46,7 @@ fn folder_pair_cut_and_pair_vectors_match_the_capture() {
         );
         let actual_value: Value = serde_json::to_value(actual).expect("counts serialize");
         assert_eq!(
-            actual_value,
-            expected["folder_pairs"]["uses_after_the_move"][at],
+            actual_value, expected["folder_pairs"]["uses_after_the_move"][at],
             "uses_after_the_move {at}"
         );
     }
@@ -73,8 +76,7 @@ fn folder_pair_cut_and_pair_vectors_match_the_capture() {
         );
         let actual_value: Value = serde_json::to_value(actual).expect("moved serializes");
         assert_eq!(
-            actual_value,
-            expected["folder_pairs"]["fewest_files_that_end"][at],
+            actual_value, expected["folder_pairs"]["fewest_files_that_end"][at],
             "fewest pair {at}"
         );
     }
@@ -104,8 +106,7 @@ fn folder_pair_cut_and_pair_vectors_match_the_capture() {
         ))
         .expect("cut serializes");
         assert_eq!(
-            actual,
-            expected["folder_pairs"]["cuts_raw"][at]["result"],
+            actual, expected["folder_pairs"]["cuts_raw"][at]["result"],
             "cut {at}"
         );
     }
@@ -130,11 +131,7 @@ fn folder_pair_cut_and_pair_vectors_match_the_capture() {
             .collect();
         let actual: Value = serde_json::to_value(fewest_files_to_move(&first, &second, &edges))
             .expect("direct cut serializes");
-        assert_eq!(
-            actual,
-            expected["fewest_direct"][at],
-            "direct cut {at}"
-        );
+        assert_eq!(actual, expected["fewest_direct"][at], "direct cut {at}");
     }
     let pairs_expected: &Vec<Value> = expected["folder_pairs"]["pairs_of"]
         .as_array()
@@ -201,23 +198,14 @@ fn folder_pair_cut_and_pair_vectors_match_the_capture() {
     let _ = map_two.insert("a/one.rs".to_string(), "cli/a".to_string());
     let _ = map_two.insert("b/two.rs".to_string(), "cli/b".to_string());
     let release: Vec<String> = vec!["a/one.rs".to_string(), "b/two.rs".to_string()];
-    let loop_members = loop_member_of(&[vec![
-        "a/one.rs".to_string(),
-        "b/two.rs".to_string(),
-    ]]);
+    let loop_members = loop_member_of(&[vec!["a/one.rs".to_string(), "b/two.rs".to_string()]]);
     let loop_pair: Vec<_> = pairs_of(&graph, &loop_uses, &release, &map_two, &loop_members);
     assert_eq!(
         serde_json::to_value(&loop_pair).expect("pairs serialize"),
         pairs_expected[1],
         "loop pair"
     );
-    let code_pair: Vec<_> = pairs_of(
-        &graph,
-        &loop_uses,
-        &release,
-        &map_two,
-        &loop_member_of(&[]),
-    );
+    let code_pair: Vec<_> = pairs_of(&graph, &loop_uses, &release, &map_two, &loop_member_of(&[]));
     assert_eq!(
         serde_json::to_value(&code_pair).expect("pairs serialize"),
         pairs_expected[2],

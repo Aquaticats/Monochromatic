@@ -155,3 +155,17 @@ which mounts that root,
 is running.
 The expected summary line of the four passed controls no longer ends by saying that they passed
 before the suite's container started.
+
+## Steps side by side
+
+On 2026-12-24 `scripts.json` was edited over its parsed JSON,
+with the text the Rust builders write,
+not recaptured:
+`gatePreparationScript` times and names each of its steps and no longer installs Pants or the launcher,
+and every case of `gateScriptCases` and `checksScriptCases` times its steps,
+fetches the crates beside `pnpm install`
+and no longer empties the timeline,
+which the preparation does.
+`prepareScript` is unchanged.
+The preparation of a gate or checks call is not recorded here:
+`tests/rented_machine_step_order_shell_tests.rs` runs it with stand-ins and watches the order of its steps.

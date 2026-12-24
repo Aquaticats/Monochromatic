@@ -4,6 +4,17 @@
 //! run it with `cargo nextest run --run-ignored only` and read its standard error.
 
 /// What:
+///     The request the step is given.
+/// Why:
+///     The run states its own free room,
+///     which stays at nothing so every folder is removed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { FolderCollectionRequest } from './lean-build-folders';
+/// ```
+use super::FolderCollectionRequest;
+/// What:
 ///     The entry point of the whole step,
 ///     which answers once every removal has ended.
 /// Why:
@@ -15,17 +26,6 @@
 /// import { collectBuildFolders } from './lean-build-folders';
 /// ```
 use super::collect_build_folders;
-/// What:
-///     The request the step is given.
-/// Why:
-///     The run states its own free room,
-///     which stays at nothing so every folder is removed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { FolderCollectionRequest } from './lean-build-folders';
-/// ```
-use super::FolderCollectionRequest;
 /// What:
 ///     The listing of the trees under a build base.
 /// Why:
@@ -61,6 +61,16 @@ use crate::lean_policy::{
     FREE_SPACE_BOUND_BYTES,
 };
 /// What:
+///     The reading of the process table that the step makes before it claims a folder.
+/// Why:
+///     The run times one reading by itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { scanProcesses } from './lean-proc-scan';
+/// ```
+use crate::lean_proc_scan::scan_processes;
+/// What:
 ///     The fixture builders every build-folder test shares,
 ///     and the guard environment that reads this computer's own process table.
 /// Why:
@@ -76,16 +86,6 @@ use crate::lean_test_support::{
     make_tree,
     real_environment,
 };
-/// What:
-///     The reading of the process table that the step makes before it claims a folder.
-/// Why:
-///     The run times one reading by itself.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { scanProcesses } from './lean-proc-scan';
-/// ```
-use crate::lean_proc_scan::scan_processes;
 /// What:
 ///     The scratch folder that is removed when the test ends.
 /// Why:
@@ -157,8 +157,13 @@ fn folders_a_minute_while_room_is_short() {
     for folder in 0..FOLDERS {
         let tree: PathBuf = make_tree(&base, &format!("ab/{folder:014x}"), None);
         for file in 0..FILES_IN_EACH {
-            fs::write(tree.join("debug").join("deps").join(format!("object-{file}")), &contents)
-                .expect("a fixture file");
+            fs::write(
+                tree.join("debug")
+                    .join("deps")
+                    .join(format!("object-{file}")),
+                &contents,
+            )
+            .expect("a fixture file");
         }
         age_everything(&tree, now - 3600);
     }
@@ -179,7 +184,10 @@ fn folders_a_minute_while_room_is_short() {
         -1,
         &Deadline::after(Duration::from_secs(60)),
     );
-    eprintln!("measured: one reading of the process table took {:?}", before_scan.elapsed());
+    eprintln!(
+        "measured: one reading of the process table took {:?}",
+        before_scan.elapsed()
+    );
     let started: Instant = Instant::now();
     let collection = collect_build_folders(
         FolderCollectionRequest {
@@ -198,7 +206,11 @@ fn folders_a_minute_while_room_is_short() {
         &mut Vec::new(),
     );
     let elapsed: Duration = started.elapsed();
-    assert_eq!(collection.removed_for_room, FOLDERS, "{}", collection.removed_for_room);
+    assert_eq!(
+        collection.removed_for_room, FOLDERS,
+        "{}",
+        collection.removed_for_room
+    );
     eprintln!(
         "measured: {FOLDERS} folders of {FILES_IN_EACH} files removed for room in {elapsed:?}, {:.0} folders a minute",
         FOLDERS as f64 * 60.0 / elapsed.as_secs_f64()

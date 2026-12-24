@@ -590,14 +590,7 @@ pub fn run_the_step<Runner: ProgramRunner, Reporter: GuestRunReporter>(
             return Ok(());
         }
         "all" => {
-            return all(
-                runner,
-                prepared,
-                target,
-                package_root,
-                options,
-                reporter,
-            );
+            return all(runner, prepared, target, package_root, options, reporter);
         }
         _ => {
             return Err(unknown_step_refusal(options.step.as_str()));

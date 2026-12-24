@@ -25,23 +25,23 @@ use std::path::{
     Path,
     PathBuf,
 };
+/// Import process builder and command.
+use std::process::Command;
 /// Import child process wait status.
 use std::process::{
     Child,
     ExitStatus,
     Stdio,
 };
-/// Import process builder and command.
-use std::process::Command;
+/// Import channels for the live stream readers.
+use std::sync::mpsc;
+/// Import thread join and spawning for the live stream readers.
+use std::thread;
 /// Import bounded timing for live reads and child waits.
 use std::time::{
     Duration,
     Instant,
 };
-/// Import channels for the live stream readers.
-use std::sync::mpsc;
-/// Import thread join and spawning for the live stream readers.
-use std::thread;
 
 /// Import JSON values for scenarios and call records.
 use serde_json::Value;
@@ -78,10 +78,7 @@ fn base_scenario() -> Value {
             "cachyosImage",
             Value::String(String::from("docker.io/cachyos/cachyos-v4:latest")),
         ),
-        (
-            "cachyosImageIdDigits",
-            Value::String("c".repeat(64)),
-        ),
+        ("cachyosImageIdDigits", Value::String("c".repeat(64))),
         ("baseIdDigits", Value::String("b".repeat(64))),
         ("baseCached", Value::Bool(true)),
         ("seccomp", Value::String(String::from("disabled"))),
@@ -97,10 +94,7 @@ fn base_scenario() -> Value {
             Value::String(String::from("fixture-test-image-id")),
         ),
         ("suiteId", Value::String(String::from("fixture-suite-id"))),
-        (
-            "clippyId",
-            Value::String(String::from("fixture-clippy-id")),
-        ),
+        ("clippyId", Value::String(String::from("fixture-clippy-id"))),
         (
             "suite",
             object_value(vec![
@@ -169,10 +163,15 @@ fn local_environment(
         String::from("XDG_RUNTIME_DIR"),
         root.join("runtime").to_string_lossy().into_owned(),
     );
-    environment.insert(String::from("CONTAINER_LIMIT_DISK_WEIGHT"), String::from("off"));
+    environment.insert(
+        String::from("CONTAINER_LIMIT_DISK_WEIGHT"),
+        String::from("off"),
+    );
     environment.insert(
         String::from("WORKFLOW_STANDIN_LOG"),
-        root.join("state/calls.jsonl").to_string_lossy().into_owned(),
+        root.join("state/calls.jsonl")
+            .to_string_lossy()
+            .into_owned(),
     );
     environment.insert(
         String::from("WORKFLOW_STANDIN_STATE"),
@@ -180,7 +179,9 @@ fn local_environment(
     );
     environment.insert(
         String::from("WORKFLOW_STANDIN_SCENARIO"),
-        root.join("state/scenario.json").to_string_lossy().into_owned(),
+        root.join("state/scenario.json")
+            .to_string_lossy()
+            .into_owned(),
     );
     environment.insert(
         String::from("WORKFLOW_STANDIN_ROOT"),
@@ -260,7 +261,8 @@ fn write_probe_configuration(
     );
     fs::write(
         root.join("state/library-probe.json"),
-        serde_json::to_string(&Value::Object(configuration)).expect("probe configuration serializes"),
+        serde_json::to_string(&Value::Object(configuration))
+            .expect("probe configuration serializes"),
     )
     .expect("probe configuration writes");
 }
@@ -384,17 +386,20 @@ fn assert_closed_environment(
     root: &Path,
     records: &[Value],
 ) {
-    assert!(!records.is_empty(), "the workflow called its local stand-ins");
-    let expected_path: String = root
-        .join("fake-bin")
-        .to_string_lossy()
-        .into_owned();
+    assert!(
+        !records.is_empty(),
+        "the workflow called its local stand-ins"
+    );
+    let expected_path: String = root.join("fake-bin").to_string_lossy().into_owned();
     for record in records {
         let role: &str = record["role"].as_str().expect("call role");
         let path: &str = record["path"]
             .as_str()
             .expect("local stand-in records the PATH it received");
-        assert_eq!(path, expected_path, "stand-in {role} receives the closed PATH");
+        assert_eq!(
+            path, expected_path,
+            "stand-in {role} receives the closed PATH"
+        );
     }
     let host_records: Vec<Value> = call_records(root.join("state/host-calls.jsonl").as_path());
     assert!(
@@ -419,12 +424,15 @@ fn workflow_passes_the_supplied_closed_environment_to_every_stand_in() {
         180_000,
         &input_environment,
     );
-    let status: ExitStatus = wait_with_bound(
-        &mut child,
-        Duration::from_millis(CONTROL_WAIT_MILLISECONDS),
-    );
+    let status: ExitStatus =
+        wait_with_bound(&mut child, Duration::from_millis(CONTROL_WAIT_MILLISECONDS));
     let output = child.wait_with_output().expect("probe output reads");
-    assert_eq!(status.code(), Some(0), "probe accepted: {}", String::from_utf8_lossy(output.stderr.as_slice()));
+    assert_eq!(
+        status.code(),
+        Some(0),
+        "probe accepted: {}",
+        String::from_utf8_lossy(output.stderr.as_slice())
+    );
     let records: Vec<Value> = call_records(root.join("state/calls.jsonl").as_path());
     assert_closed_environment(root, records.as_slice());
 }
@@ -446,10 +454,8 @@ fn preparation_rejection_uses_the_local_closed_environment() {
         180_000,
         &input_environment,
     );
-    let status: ExitStatus = wait_with_bound(
-        &mut child,
-        Duration::from_millis(CONTROL_WAIT_MILLISECONDS),
-    );
+    let status: ExitStatus =
+        wait_with_bound(&mut child, Duration::from_millis(CONTROL_WAIT_MILLISECONDS));
     let output = child.wait_with_output().expect("probe output reads");
     assert_eq!(status.code(), Some(1), "stale sidecar is refused");
     let stderr_text: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
@@ -473,7 +479,10 @@ fn workflow_starts_no_test_container_when_the_image_does_not_say_its_git() {
     scenario["gitVersion"] = object_value(vec![
         ("status", Value::from(127)),
         ("stdout", Value::String(String::new())),
-        ("stderr", Value::String(String::from("stand-in: no git here\n"))),
+        (
+            "stderr",
+            Value::String(String::from("stand-in: no git here\n")),
+        ),
     ]);
     write_scenario(root, &scenario);
     let output = run_workflow_binary(root, &local_environment(root, false));
@@ -506,8 +515,7 @@ fn suite_output_streams_live_to_its_stdout_and_stderr_destinations() {
         ("stdout", Value::String(String::from("LIVE SUITE OUT\n"))),
         ("stderr", Value::String(String::from("LIVE SUITE ERR\n"))),
     ]);
-    scenario["suiteLiveReleaseFile"] =
-        Value::String(release_file.to_string_lossy().into_owned());
+    scenario["suiteLiveReleaseFile"] = Value::String(release_file.to_string_lossy().into_owned());
     scenario["clippy"] = object_value(vec![
         ("exit", Value::from(0)),
         ("stdout", Value::String(String::from("CLIPPY HIDDEN\n"))),
@@ -588,10 +596,8 @@ fn suite_output_streams_live_to_its_stdout_and_stderr_destinations() {
         "the suite was still running when both live lines arrived"
     );
     fs::write(release_file.as_path(), b"go").expect("live release writes");
-    let status: ExitStatus = wait_with_bound(
-        &mut child,
-        Duration::from_millis(CONTROL_WAIT_MILLISECONDS),
-    );
+    let status: ExitStatus =
+        wait_with_bound(&mut child, Duration::from_millis(CONTROL_WAIT_MILLISECONDS));
     let _ = out_reader.join();
     let _ = err_reader.join();
     while let Ok((is_stdout, line)) = receiver.try_recv() {
@@ -602,10 +608,26 @@ fn suite_output_streams_live_to_its_stdout_and_stderr_destinations() {
         }
     }
     assert_eq!(status.code(), Some(0), "live run succeeds");
-    assert!(stdout_lines.iter().any(|line| return line == "LIVE SUITE OUT"));
-    assert!(!stderr_lines.iter().any(|line| return line == "LIVE SUITE OUT"));
-    assert!(stderr_lines.iter().any(|line| return line == "LIVE SUITE ERR"));
-    assert!(!stdout_lines.iter().any(|line| return line == "LIVE SUITE ERR"));
+    assert!(
+        stdout_lines
+            .iter()
+            .any(|line| return line == "LIVE SUITE OUT")
+    );
+    assert!(
+        !stderr_lines
+            .iter()
+            .any(|line| return line == "LIVE SUITE OUT")
+    );
+    assert!(
+        stderr_lines
+            .iter()
+            .any(|line| return line == "LIVE SUITE ERR")
+    );
+    assert!(
+        !stdout_lines
+            .iter()
+            .any(|line| return line == "LIVE SUITE ERR")
+    );
     assert!(
         !stdout_lines
             .iter()
@@ -647,10 +669,8 @@ fn workflow_deadline_cancels_a_sigterm_ignoring_suite_and_its_descendant() {
     let _guard: PidGuard = PidGuard {
         pid: descendant_pid,
     };
-    let status: ExitStatus = wait_with_bound(
-        &mut child,
-        Duration::from_millis(CONTROL_WAIT_MILLISECONDS),
-    );
+    let status: ExitStatus =
+        wait_with_bound(&mut child, Duration::from_millis(CONTROL_WAIT_MILLISECONDS));
     let output = child.wait_with_output().expect("probe output reads");
     assert_eq!(status.code(), Some(1), "the deadline refuses the run");
     let stderr_text: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
@@ -673,7 +693,10 @@ fn workflow_caps_image_listing_output_and_stops_the_writer() {
     let mut scenario: Value = base_scenario();
     scenario["imagesOverflow"] = object_value(vec![
         ("bytes", Value::from(OVERFLOW_BYTES)),
-        ("sleepMilliseconds", Value::from(OVERFLOW_SLEEP_MILLISECONDS)),
+        (
+            "sleepMilliseconds",
+            Value::from(OVERFLOW_SLEEP_MILLISECONDS),
+        ),
         (
             "markerFile",
             Value::String(marker_file.to_string_lossy().into_owned()),
@@ -683,7 +706,11 @@ fn workflow_caps_image_listing_output_and_stops_the_writer() {
     write_scenario(root, &scenario);
     let environment: BTreeMap<String, String> = local_environment(root, false);
     let output = run_workflow_binary(root, &environment);
-    assert_eq!(output.status.code(), Some(1), "image listing overflow refuses");
+    assert_eq!(
+        output.status.code(),
+        Some(1),
+        "image listing overflow refuses"
+    );
     let stderr_text: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
     assert_eq!(
         stderr_text,
@@ -707,7 +734,10 @@ fn workflow_caps_security_report_output_and_stops_the_writer() {
     let mut scenario: Value = base_scenario();
     scenario["infoOverflow"] = object_value(vec![
         ("bytes", Value::from(OVERFLOW_BYTES)),
-        ("sleepMilliseconds", Value::from(OVERFLOW_SLEEP_MILLISECONDS)),
+        (
+            "sleepMilliseconds",
+            Value::from(OVERFLOW_SLEEP_MILLISECONDS),
+        ),
         (
             "markerFile",
             Value::String(marker_file.to_string_lossy().into_owned()),
@@ -717,7 +747,11 @@ fn workflow_caps_security_report_output_and_stops_the_writer() {
     write_scenario(root, &scenario);
     let environment: BTreeMap<String, String> = local_environment(root, false);
     let output = run_workflow_binary(root, &environment);
-    assert_eq!(output.status.code(), Some(1), "security report overflow refuses");
+    assert_eq!(
+        output.status.code(),
+        Some(1),
+        "security report overflow refuses"
+    );
     let stderr_text: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
     assert_eq!(
         stderr_text,

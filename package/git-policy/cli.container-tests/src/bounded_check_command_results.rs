@@ -24,6 +24,30 @@
 /// import type { ScopeOutcome } from './native-capped-scope-command.ts';
 /// ```
 use crate::bounded_check_command_scope_run::ScopeOutcome;
+/// Import the "ran what it says" line builder.
+///
+/// What:
+///     `ran_what_it_says_of` checks a passing check's output against its task name and package files.
+/// Why:
+///     a check that exited zero without reporting suites does not count as passed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ranWhatItSaysOf } from './native-check-ran-what-it-says.ts';
+/// ```
+use crate::check_results_ran_what_it_says::ran_what_it_says_of;
+/// Import the gate refusal type.
+///
+/// What:
+///     `NativeGateError` is returned when a package folder cannot be examined.
+/// Why:
+///     the decision of what a passing check ran can refuse through the shared type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { NativeGateError } from './native-gate-error.ts';
+/// ```
+use crate::gate_verdict_error::NativeGateError;
 /// Import the bound-line builder.
 ///
 /// What:
@@ -52,30 +76,6 @@ use crate::scope_accounting_leftover_processes::{
     LeftoverProcessesLine,
     leftover_processes_line,
 };
-/// Import the "ran what it says" line builder.
-///
-/// What:
-///     `ran_what_it_says_of` checks a passing check's output against its task name and package files.
-/// Why:
-///     a check that exited zero without reporting suites does not count as passed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { ranWhatItSaysOf } from './native-check-ran-what-it-says.ts';
-/// ```
-use crate::check_results_ran_what_it_says::ran_what_it_says_of;
-/// Import the gate refusal type.
-///
-/// What:
-///     `NativeGateError` is returned when a package folder cannot be examined.
-/// Why:
-///     the decision of what a passing check ran can refuse through the shared type.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { NativeGateError } from './native-gate-error.ts';
-/// ```
-use crate::gate_verdict_error::NativeGateError;
 
 /// How many failure lines a failing check keeps.
 ///
@@ -299,11 +299,8 @@ pub fn result_lines_of(
     // ```ts
     // const boundLines = boundLinesOf({ task: check.task, accounting: check.outcome.accounting, passed });
     // ```
-    let bound_lines: Vec<String> = bound_lines_of(
-        check.task.as_str(),
-        &check.outcome.accounting,
-        passed,
-    );
+    let bound_lines: Vec<String> =
+        bound_lines_of(check.task.as_str(), &check.outcome.accounting, passed);
     // What: `leftover_lines` holds the leftover sentence only when a process was left.
     // Why:  the check's own status stays what it was while the runner reports what it ended.
     //
@@ -326,11 +323,7 @@ pub fn result_lines_of(
     // ```ts
     // const output = `${check.outcome.stdout}\n${check.outcome.stderr}`;
     // ```
-    let combined: String = format!(
-        "{}\n{}",
-        check.outcome.stdout,
-        check.outcome.stderr
-    );
+    let combined: String = format!("{}\n{}", check.outcome.stdout, check.outcome.stderr);
     // What: `if check.outcome.timed_out` returns the deadline result lines.
     // Why:  a stopped check reports its deadline and why it did not pass.
     //
@@ -401,10 +394,7 @@ pub fn result_lines_of(
         // ```ts
         // const lines = [`${check.task}: exit ${check.outcome.status}`];
         // ```
-        let mut lines: Vec<String> = vec![format!(
-            "{}: exit {}",
-            check.task, check.outcome.status
-        )];
+        let mut lines: Vec<String> = vec![format!("{}: exit {}", check.task, check.outcome.status)];
         // What: `.extend(...)` appends the failure lines.
         // Why:  the failing check's own account is printed.
         //
@@ -448,11 +438,7 @@ pub fn result_lines_of(
     // ```ts
     // const ran = await ranWhatItSaysOf({ task: check.task, output, worktree });
     // ```
-    let ran = ran_what_it_says_of(
-        check.task.as_str(),
-        combined.as_str(),
-        worktree,
-    )?;
+    let ran = ran_what_it_says_of(check.task.as_str(), combined.as_str(), worktree)?;
     // What: `lines` starts with the exit-zero status sentence.
     // Why:  every passing check prints its status first.
     //

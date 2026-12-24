@@ -266,9 +266,7 @@ fn exit_fields(status: ExitStatus) -> (Option<i32>, Option<String>) {
     // `code` is the exit code when the command exited by itself.
     let code: Option<i32> = status.code();
     // `signal` is the terminating signal number when a signal ended it.
-    let signal: Option<String> = status
-        .signal()
-        .map(signal_name);
+    let signal: Option<String> = status.signal().map(signal_name);
     return (code, signal);
 }
 
@@ -370,7 +368,9 @@ pub fn run_captured_command(
             });
         }
         Err(_error) => {
-            return Err(FreshBuildError::CommandCouldNotStart { step });
+            return Err(FreshBuildError::CommandCouldNotStart {
+                step,
+            });
         }
     };
     // `(status, signal)` read the child's own ending.
@@ -415,7 +415,9 @@ pub fn run_streamed_command(
     let child: std::process::Child = match command.spawn_retrying() {
         Ok(started) => started,
         Err(_error) => {
-            return Err(FreshBuildError::CommandCouldNotStart { step });
+            return Err(FreshBuildError::CommandCouldNotStart {
+                step,
+            });
         }
     };
     // `waited` waits within the deadline and kills and reaps the child at the ceiling.
@@ -428,16 +430,13 @@ pub fn run_streamed_command(
             });
         }
         Err(_error) => {
-            return Err(FreshBuildError::CommandCouldNotStart { step });
+            return Err(FreshBuildError::CommandCouldNotStart {
+                step,
+            });
         }
     };
     // `(code, signal)` read the child's own ending.
     let (code, signal) = exit_fields(status);
     // `failed_outcome` keeps streamed stderr empty in the sentence, as the TypeScript does.
-    return failed_outcome(
-        step.as_str(),
-        code,
-        signal,
-        String::new(),
-    );
+    return failed_outcome(step.as_str(), code, signal, String::new());
 }

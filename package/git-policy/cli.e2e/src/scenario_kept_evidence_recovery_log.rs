@@ -55,10 +55,7 @@ use crate::scenario_kept_evidence_types::{
 /// ] as const;
 /// ```
 const KEEP_LINE_SHAPES: [(&str, &str); 3] = [
-    (
-        ": the commit ",
-        " of a batch that did not land is kept at ",
-    ),
+    (": the commit ", " of a batch that did not land is kept at "),
     (" is not on its branch, so its commit ", " is kept at "),
     (
         " is not on its branch, and its commit ",
@@ -264,7 +261,7 @@ pub fn parse_kept_recovery_log(service_log: &str) -> Vec<KeptRecoveryEntry> {
 /// }
 /// ```
 pub fn recovered_kept_reference_identities(
-    input: &RecoveredKeptIdentityInput,
+    input: &RecoveredKeptIdentityInput
 ) -> Vec<SideReference> {
     // What: Return no identities when the kill came after the branch moved.
     // Why: A batch whose branch already moved has its commit on the branch and keeps nothing.
@@ -283,8 +280,7 @@ pub fn recovered_kept_reference_identities(
     // ```ts
     // const entries = parseKeptRecoveryLog(serviceLog);
     // ```
-    let entries: Vec<KeptRecoveryEntry> =
-        parse_kept_recovery_log(input.service_log.as_str());
+    let entries: Vec<KeptRecoveryEntry> = parse_kept_recovery_log(input.service_log.as_str());
     // What: Start an empty list of reference pairs.
     // Why: Pairs are returned in log order.
     //

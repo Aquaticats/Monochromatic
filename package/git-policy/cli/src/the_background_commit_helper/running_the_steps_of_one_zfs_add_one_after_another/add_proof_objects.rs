@@ -15,6 +15,7 @@
 
 use super::add_proof_compare_clone_cleanup::TheLiveCompareCloneCleanup;
 use super::add_proof_compare_clone_removal_cleanup::destroy_the_adds_origin_snapshot;
+use super::add_proof_left_over_comparison_clone::hand_over_a_second_clone_that_will_not_go;
 use super::add_proof_fresh_clone::{
     TheFillsProof,
     fill_proof_for_settle,
@@ -319,7 +320,12 @@ pub(crate) fn destroy_the_added_objects(
             )
             .map_err(StepRefusal::refused)?;
     }
-    destroy_the_adds_origin_snapshot(steps.device, record).map_err(StepRefusal::refused)?;
+    // A second clone that will not go goes to the service, and the snapshot it was made from with it.
+    if !hand_over_a_second_clone_that_will_not_go(steps.device, record)
+        .map_err(StepRefusal::refused)?
+    {
+        destroy_the_adds_origin_snapshot(steps.device, record).map_err(StepRefusal::refused)?;
+    }
     return Ok(());
 }
 

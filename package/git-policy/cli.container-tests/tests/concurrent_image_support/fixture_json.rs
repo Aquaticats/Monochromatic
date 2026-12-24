@@ -8,6 +8,8 @@
 //! // const corpus = JSON.parse(readFileSync(fixturePath, 'utf8'));
 //! ```
 
+/// Import JSON values for fixture documents and cases.
+use serde_json::Value;
 /// Import filesystem reads for the committed corpus.
 use std::fs;
 /// Import path types for the crate-relative fixture path.
@@ -15,8 +17,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-/// Import JSON values for fixture documents and cases.
-use serde_json::Value;
 
 /// Read the committed corpus document.
 ///
@@ -30,8 +30,8 @@ use serde_json::Value;
 /// const document = JSON.parse(readFileSync(join(manifestDir, 'fixtures/concurrent-image/cases.json'), 'utf8'));
 /// ```
 pub fn load_corpus() -> Value {
-    let path: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("fixtures/concurrent-image/cases.json");
+    let path: PathBuf =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/concurrent-image/cases.json");
     let text: String =
         fs::read_to_string(path.as_path()).expect("concurrent image corpus is readable");
     // Only the program's name in the usage line is translated.

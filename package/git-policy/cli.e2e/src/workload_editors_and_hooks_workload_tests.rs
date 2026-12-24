@@ -9,6 +9,17 @@
 //! // captured scenario workloads, ledgers, invocations and files
 //! ```
 
+/// Import the public workload entry point.
+/// What:
+///     `run` dispatches the captured scenario workload.
+/// Why:
+///     The tests exercise the same API the catalog runner will call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// definition.run(context)
+/// ```
+use super::run;
 /// Import the typed workload fixture readers.
 /// What:
 ///     The fixture reader returns every captured workload case.
@@ -25,28 +36,6 @@ use super::workload_editors_and_hooks_fixture::{
     WorkloadCase,
     workload_fixture,
 };
-/// Import the public workload entry point.
-/// What:
-///     `run` dispatches the captured scenario workload.
-/// Why:
-///     The tests exercise the same API the catalog runner will call.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// definition.run(context)
-/// ```
-use super::run;
-/// Import the native fake process.
-/// What:
-///     `WorkloadFakeProcess` mirrors the inert captured stand-in behavior.
-/// Why:
-///     Tests avoid Node and shell fixture programs and run deterministically.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // inert Node stand-ins
-/// ```
-use super::workload_editors_and_hooks_test_fake_process::WorkloadFakeProcess;
 /// Import the scenario name constants.
 /// What:
 ///     They are the exact names accepted by the module.
@@ -58,6 +47,52 @@ use super::workload_editors_and_hooks_test_fake_process::WorkloadFakeProcess;
 /// // five scenario names
 /// ```
 use super::workload_editors_and_hooks_scenario_names::CHECKER_POSITIVE_CONTROL_SCENARIO;
+/// Import the native fake process.
+/// What:
+///     `WorkloadFakeProcess` mirrors the inert captured stand-in behavior.
+/// Why:
+///     Tests avoid Node and shell fixture programs and run deterministically.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // inert Node stand-ins
+/// ```
+use super::workload_editors_and_hooks_test_fake_process::WorkloadFakeProcess;
+/// Import the parsed saved report model for live comparisons.
+/// What:
+///     `SavedReportRow` and `parse_saved_report` read the committed current-service reports.
+/// Why:
+///     The captured workloads are compared with the live TypeScript suite rows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const report = JSON.parse(readFileSync('fixtures/concurrent-commit-suite/current-service/seed-0.json'));
+/// ```
+use super::workload_editors_and_hooks_test_fixture_support::{
+    create_directories,
+    environments_for,
+    repository_for,
+    work_records,
+    worktree_files,
+};
+/// Import the scenario context,
+/// trace and generators.
+/// What:
+///     `ScenarioContext` carries the workload inputs,
+/// `CommitShapeTrace` is the empty trace,
+/// `SeededRandom` and `derive_seed_from_number` derive the exact forks.
+/// Why:
+///     The captured fixture pins these exact fork derivations.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const random = createSeededRandom(deriveSeed({ seed, label: `${scenario}@${gitVersion}` })).fork('workload');
+/// ```
+use crate::commit_shape_trace::CommitShapeTrace;
+use crate::concurrent_catalog_scenario_types::{
+    Expectations,
+    ScenarioContext,
+};
 /// Import the ledger and repository records.
 /// What:
 ///     `create_ledger` starts a fresh ledger,
@@ -93,44 +128,9 @@ use crate::concurrent_worker_test_support::{
     fresh_root,
     normalized_snapshot,
 };
-/// Import the scenario context,
-/// trace and generators.
-/// What:
-///     `ScenarioContext` carries the workload inputs,
-/// `CommitShapeTrace` is the empty trace,
-/// `SeededRandom` and `derive_seed_from_number` derive the exact forks.
-/// Why:
-///     The captured fixture pins these exact fork derivations.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const random = createSeededRandom(deriveSeed({ seed, label: `${scenario}@${gitVersion}` })).fork('workload');
-/// ```
-use crate::commit_shape_trace::CommitShapeTrace;
-use crate::concurrent_catalog_scenario_types::{
-    Expectations,
-    ScenarioContext,
-};
 use crate::seeded_random::{
     SeededRandom,
     derive_seed_from_number,
-};
-/// Import the parsed saved report model for live comparisons.
-/// What:
-///     `SavedReportRow` and `parse_saved_report` read the committed current-service reports.
-/// Why:
-///     The captured workloads are compared with the live TypeScript suite rows.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const report = JSON.parse(readFileSync('fixtures/concurrent-commit-suite/current-service/seed-0.json'));
-/// ```
-use super::workload_editors_and_hooks_test_fixture_support::{
-    create_directories,
-    environments_for,
-    repository_for,
-    work_records,
-    worktree_files,
 };
 /// Import filesystem and path types for disposable roots and observations.
 /// What:
@@ -157,18 +157,24 @@ use std::path::PathBuf;
 /// expect(fixture.sourceRevision).toBe(...)
 /// ```
 fn check_metadata(metadata: &FixtureMetadata) {
-    assert_eq!(metadata.schema_version, 1, "workload fixture schema version");
     assert_eq!(
-        metadata.source_revision,
-        "63a2f3e1edf08e978d3cb8f015de90bc5863381d",
+        metadata.schema_version, 1,
+        "workload fixture schema version"
+    );
+    assert_eq!(
+        metadata.source_revision, "63a2f3e1edf08e978d3cb8f015de90bc5863381d",
         "captured workload source revision"
     );
-    assert!(metadata.file_revisions.contains_key(
-        "package/git-policy/cli/e2e/scenario-baseline-editor-fixture.ts"
-    ));
-    assert!(metadata.file_revisions.contains_key(
-        "package/git-policy/cli/e2e/scenario-baseline-hook-fixture.ts"
-    ));
+    assert!(
+        metadata
+            .file_revisions
+            .contains_key("package/git-policy/cli/e2e/scenario-baseline-editor-fixture.ts")
+    );
+    assert!(
+        metadata
+            .file_revisions
+            .contains_key("package/git-policy/cli/e2e/scenario-baseline-hook-fixture.ts")
+    );
     assert!(!metadata.normalization.normalized_fields.is_empty());
     assert!(!metadata.normalization.note.is_empty());
 }
@@ -193,8 +199,7 @@ async fn replay_case(case: &WorkloadCase) {
     }
     let missing_git: bool = case.input.config.missing_git == Some(true);
     let (real_env, wrapper_env) = environments_for(root, missing_git);
-    let repository: ScenarioRepository =
-        repository_for(root, real_env, wrapper_env);
+    let repository: ScenarioRepository = repository_for(root, real_env, wrapper_env);
     let process: WorkloadFakeProcess = WorkloadFakeProcess::new(
         root.to_path_buf(),
         repository.branch.as_str(),
@@ -202,8 +207,7 @@ async fn replay_case(case: &WorkloadCase) {
     );
     let mut ledger: WorkloadLedger = create_ledger();
     let label: String = format!("{}@{}", case.input.scenario, case.input.git_version);
-    let scenario_seed: u32 =
-        derive_seed_from_number(f64::from(case.input.seed), label.as_str());
+    let scenario_seed: u32 = derive_seed_from_number(f64::from(case.input.seed), label.as_str());
     let scenario_random: SeededRandom = SeededRandom::new(scenario_seed);
     let mut workload_random: SeededRandom = scenario_random.fork("workload");
     let trace: CommitShapeTrace = CommitShapeTrace {
@@ -227,10 +231,7 @@ async fn replay_case(case: &WorkloadCase) {
             let message = result.expect_err("the captured rejection is returned");
             assert_eq!(rejection.name, "FixtureCommandError");
             assert_eq!(
-                message.replace(
-                    root.to_string_lossy().as_ref(),
-                    "<root>"
-                ),
+                message.replace(root.to_string_lossy().as_ref(), "<root>"),
                 rejection.message,
                 "{} rejection message",
                 case.name
@@ -242,7 +243,10 @@ async fn replay_case(case: &WorkloadCase) {
             });
             assert_eq!(actual, *expected, "{} expectations", case.name);
         }
-        _ => panic!("{}: fixture must name either expectations or a rejection", case.name),
+        _ => panic!(
+            "{}: fixture must name either expectations or a rejection",
+            case.name
+        ),
     }
     let snapshot = ledger.snapshot();
     assert_eq!(
@@ -279,7 +283,11 @@ async fn replay_case(case: &WorkloadCase) {
         .iter()
         .map(|record| return (record.placement.clone(), record.text.clone()))
         .collect();
-    assert_eq!(actual_records, expected_records, "{} work records", case.name);
+    assert_eq!(
+        actual_records, expected_records,
+        "{} work records",
+        case.name
+    );
     let stale_path: PathBuf = root
         .join("repo")
         .join(".git")
@@ -413,7 +421,9 @@ async fn workload_failure_controls_match_captured_cases() {
 /// ```ts
 /// entries.some((entry) => !entry.holds)
 /// ```
-fn cases_hold_false(entries: &[crate::commit_invariants_observation::ExpectationObservation]) -> bool {
+fn cases_hold_false(
+    entries: &[crate::commit_invariants_observation::ExpectationObservation]
+) -> bool {
     return entries.iter().any(|entry| return !entry.holds);
 }
 

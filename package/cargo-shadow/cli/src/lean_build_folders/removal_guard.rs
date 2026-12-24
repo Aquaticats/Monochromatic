@@ -19,6 +19,8 @@
 //! export function claimIntoTrash(request: ClaimRequest): ClaimedFolder
 //! ```
 
+/// The reason this folder qualified.
+use super::verdicts::RemovalReason;
 /// The profile lock probe and the proof text of a held lock.
 use crate::lean_lock_probe::{
     HeldLocks,
@@ -35,8 +37,6 @@ use crate::lean_removal::{
     claim_into_trash,
     item_of,
 };
-/// The reason this folder qualified.
-use super::verdicts::RemovalReason;
 /// Paths.
 use std::path::{
     Path,
@@ -88,8 +88,16 @@ pub fn lock_folder_profiles(
     for profile in profiles {
         match lock_profile_directory(profile, lock_table) {
             LockOutcome::Held(found) => held.push(found),
-            LockOutcome::Busy(file) => return Err(LockRefusal::Busy { file }),
-            LockOutcome::Waiting(file) => return Err(LockRefusal::Waiting { file }),
+            LockOutcome::Busy(file) => {
+                return Err(LockRefusal::Busy {
+                    file,
+                });
+            }
+            LockOutcome::Waiting(file) => {
+                return Err(LockRefusal::Waiting {
+                    file,
+                });
+            }
             LockOutcome::Unlockable {
                 file,
                 reason,
@@ -100,7 +108,6 @@ pub fn lock_folder_profiles(
                 });
             }
             LockOutcome::NoLockFile => {}
-
         }
     }
     return Ok(held);
@@ -179,7 +186,11 @@ pub fn claim_folder(request: ClaimRequest<'_>) -> Result<ClaimedFolder, String> 
         Ok(target) => target,
         Err(refusal) => return Err(refusal.to_string()),
     };
-    let proofs: String = format!("{} | {}", locks_proof_text(&request.proof), request.scan.describe());
+    let proofs: String = format!(
+        "{} | {}",
+        locks_proof_text(&request.proof),
+        request.scan.describe()
+    );
     return Ok(ClaimedFolder {
         folder: request.folder.to_path_buf(),
         reason: request.reason,

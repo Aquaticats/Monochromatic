@@ -79,21 +79,11 @@ fn replay_clippy_toolchain(
                 ),
                 (
                     "stdout",
-                    Value::String(
-                        input["rustup"]["stdout"]
-                            .as_str()
-                            .unwrap_or("")
-                            .to_string(),
-                    ),
+                    Value::String(input["rustup"]["stdout"].as_str().unwrap_or("").to_string()),
                 ),
                 (
                     "stderr",
-                    Value::String(
-                        input["rustup"]["stderr"]
-                            .as_str()
-                            .unwrap_or("")
-                            .to_string(),
-                    ),
+                    Value::String(input["rustup"]["stderr"].as_str().unwrap_or("").to_string()),
                 ),
             ])]),
         )])
@@ -127,8 +117,9 @@ fn replay_clippy_toolchain(
         (PathBuf::from(fd_root.as_str()), "<root>"),
         (case_root.to_path_buf(), "<root>"),
     ];
-    let result: Result<ClippyToolchain, RemoteVerdictError> =
-        fixture.operations.gate_clippy_toolchain(start_from_fd.as_path());
+    let result: Result<ClippyToolchain, RemoteVerdictError> = fixture
+        .operations
+        .gate_clippy_toolchain(start_from_fd.as_path());
     let actual_result: Value = match result {
         Ok(resolved) => object_value(vec![
             ("kind", Value::String(String::from("ok"))),
@@ -153,8 +144,7 @@ fn replay_clippy_toolchain(
         ]),
     };
     assert_eq!(actual_result, expected["result"]);
-    let calls: Value =
-        normalized_calls(&case_root.join("calls.jsonl"), roots.as_slice(), false);
+    let calls: Value = normalized_calls(&case_root.join("calls.jsonl"), roots.as_slice(), false);
     assert_eq!(calls, expected["calls"]);
     assert_eq!(expected["stdout"], "");
     assert_eq!(expected["stderr"], "");

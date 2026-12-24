@@ -80,11 +80,8 @@ impl ProgramRunner for RecordingRunner {
                     .get(request.argument_words.len().saturating_sub(2))
                     .cloned()
                     .unwrap_or_default();
-                let destination: String = request
-                    .argument_words
-                    .last()
-                    .cloned()
-                    .unwrap_or_default();
+                let destination: String =
+                    request.argument_words.last().cloned().unwrap_or_default();
                 let machine_file: PathBuf = self.machine_file_of(source.as_str());
                 if !machine_file.exists() {
                     let mut file = fs::OpenOptions::new()
@@ -98,10 +95,12 @@ impl ProgramRunner for RecordingRunner {
                         )
                         .expect("pull log opens");
                     use std::io::Write;
-                    file.write_all(b"cat: no such file\n").expect("pull log writes");
+                    file.write_all(b"cat: no such file\n")
+                        .expect("pull log writes");
                     return Ok(1);
                 }
-                let content: Vec<u8> = fs::read(machine_file.as_path()).expect("machine file reads");
+                let content: Vec<u8> =
+                    fs::read(machine_file.as_path()).expect("machine file reads");
                 let dest_path: PathBuf = PathBuf::from(destination.as_str());
                 if let Some(parent) = dest_path.parent() {
                     fs::create_dir_all(parent).expect("pull destination folder exists");
@@ -114,7 +113,9 @@ impl ProgramRunner for RecordingRunner {
                     .open(dest_path.as_path())
                     .expect("pull destination opens");
                 use std::io::Write;
-                dest_file.write_all(content.as_slice()).expect("pull destination writes");
+                dest_file
+                    .write_all(content.as_slice())
+                    .expect("pull destination writes");
                 fs::set_permissions(dest_path.as_path(), fs::Permissions::from_mode(0o600))
                     .expect("pull destination mode is set");
                 return Ok(0);
@@ -157,10 +158,7 @@ impl ProgramRunner for RecordingRunner {
                 } else {
                     &after_dash
                 };
-                let first: &str = action
-                    .first()
-                    .map(String::as_str)
-                    .unwrap_or("");
+                let first: &str = action.first().map(String::as_str).unwrap_or("");
                 if first == "sh"
                     && let Some(script_path) = action.get(1)
                     && script_path.ends_with(".launch.sh")
@@ -169,10 +167,7 @@ impl ProgramRunner for RecordingRunner {
                         Some(found) => found.to_string_lossy().into_owned(),
                         None => String::new(),
                     };
-                    let step_log: String = base
-                        .strip_suffix(".launch.sh")
-                        .unwrap_or("")
-                        .to_owned();
+                    let step_log: String = base.strip_suffix(".launch.sh").unwrap_or("").to_owned();
                     let backend_kind: String =
                         self.backend_kind_of(request.argument_words.as_slice());
                     let guest_name: String =
@@ -212,11 +207,7 @@ impl ProgramRunner for RecordingRunner {
         request: &GuestQuietCommandRequest,
     ) -> Result<i32, GuestScriptRefusal> {
         self.record(request.program.as_str(), request.argument_words.as_slice());
-        let step: String = request
-            .argument_words
-            .get(1)
-            .cloned()
-            .unwrap_or_default();
+        let step: String = request.argument_words.get(1).cloned().unwrap_or_default();
         let name_position: Option<usize> = request
             .argument_words
             .iter()

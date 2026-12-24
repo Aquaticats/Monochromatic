@@ -122,7 +122,9 @@ impl TraceReadError {
     /// ```
     pub fn name(&self) -> &'static str {
         return match self {
-            TraceReadError::Json { .. } => "SyntaxError",
+            TraceReadError::Json {
+                ..
+            } => "SyntaxError",
             TraceReadError::Trace(error) => error.name(),
         };
     }
@@ -138,7 +140,9 @@ impl TraceReadError {
     /// ```
     pub fn message(&self) -> &str {
         return match self {
-            TraceReadError::Json { message } => message,
+            TraceReadError::Json {
+                message,
+            } => message,
             TraceReadError::Trace(error) => error.message(),
         };
     }
@@ -200,7 +204,8 @@ fn count_from_json(value: &Value) -> Option<u64> {
         return Some(signed as u64);
     }
     let float: f64 = number.as_f64()?;
-    if !float.is_finite() || float.fract() != 0.0 || float < 0.0 || float > MAX_SAFE_INTEGER as f64 {
+    if !float.is_finite() || float.fract() != 0.0 || float < 0.0 || float > MAX_SAFE_INTEGER as f64
+    {
         return None;
     }
     return Some(float as u64);
@@ -311,30 +316,40 @@ fn parse_commit_shape(value: &Value) -> Option<CommitShape> {
 /// ```ts
 /// function assertCommitShapeTrace(value: unknown): CommitShapeTrace;
 /// ```
-pub fn assert_commit_shape_trace(
-    value: &Value,
-) -> Result<CommitShapeTrace, CommitShapeTraceError> {
+pub fn assert_commit_shape_trace(value: &Value) -> Result<CommitShapeTrace, CommitShapeTraceError> {
     let Some(object) = value.as_object() else {
-        return Err(CommitShapeTraceError::new("trace schema mismatch".to_string()));
+        return Err(CommitShapeTraceError::new(
+            "trace schema mismatch".to_string(),
+        ));
     };
     let schema_matches: bool = match object.get("schemaVersion") {
         Some(version) => count_from_json(version) == Some(1),
         None => false,
     };
     if !schema_matches {
-        return Err(CommitShapeTraceError::new("trace schema mismatch".to_string()));
+        return Err(CommitShapeTraceError::new(
+            "trace schema mismatch".to_string(),
+        ));
     }
     let Some(source) = object.get("source").and_then(Value::as_str) else {
-        return Err(CommitShapeTraceError::new("trace header fields malformed".to_string()));
+        return Err(CommitShapeTraceError::new(
+            "trace header fields malformed".to_string(),
+        ));
     };
     let Some(commit_count) = object.get("commitCount").and_then(count_from_json) else {
-        return Err(CommitShapeTraceError::new("trace header fields malformed".to_string()));
+        return Err(CommitShapeTraceError::new(
+            "trace header fields malformed".to_string(),
+        ));
     };
     let Some(path_count) = object.get("pathCount").and_then(count_from_json) else {
-        return Err(CommitShapeTraceError::new("trace header fields malformed".to_string()));
+        return Err(CommitShapeTraceError::new(
+            "trace header fields malformed".to_string(),
+        ));
     };
     let Some(commit_values) = object.get("commits").and_then(Value::as_array) else {
-        return Err(CommitShapeTraceError::new("trace header fields malformed".to_string()));
+        return Err(CommitShapeTraceError::new(
+            "trace header fields malformed".to_string(),
+        ));
     };
     let mut commits: Vec<CommitShape> = Vec::new();
     for commit_value in commit_values {
@@ -350,12 +365,16 @@ pub fn assert_commit_shape_trace(
     for commit in &commits {
         for change in &commit.changes {
             if change.path >= path_count {
-                return Err(CommitShapeTraceError::new("trace path ID out of range".to_string()));
+                return Err(CommitShapeTraceError::new(
+                    "trace path ID out of range".to_string(),
+                ));
             }
             if let Some(from) = change.from
                 && from >= path_count
             {
-                return Err(CommitShapeTraceError::new("trace path ID out of range".to_string()));
+                return Err(CommitShapeTraceError::new(
+                    "trace path ID out of range".to_string(),
+                ));
             }
         }
     }

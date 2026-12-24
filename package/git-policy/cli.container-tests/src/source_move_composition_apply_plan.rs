@@ -4,11 +4,6 @@
 //!  The apply family keeps its own narrow plan shape and ordered text writes,
 //!  while the composition plan keeps the shared model shape and insertion order.
 
-/// Import path types for the crate and repository roots.
-use std::path::{
-    Path,
-    PathBuf,
-};
 /// Import the apply option and plan records.
 use crate::source_move_apply_options::{
     ApplyOptions,
@@ -41,8 +36,6 @@ use crate::source_move_apply_plan_types::{
     ApplyRewrittenFile,
     ApplyText,
 };
-/// Import the move option record.
-use crate::source_move_model_records::MoveOptions;
 /// What:
 ///  `CompositionPlan` is the shared model plan the composition step composed,
 ///  holding the ordered text writes and move records this module converts.
@@ -55,6 +48,13 @@ use crate::source_move_model_records::MoveOptions;
 /// const plan: CompositionPlan = planOf({ ... });
 /// ```
 use crate::source_move_composition_plan::CompositionPlan;
+/// Import the move option record.
+use crate::source_move_model_records::MoveOptions;
+/// Import path types for the crate and repository roots.
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// Convert one composition plan into the apply plan with ordered text writes.
 ///

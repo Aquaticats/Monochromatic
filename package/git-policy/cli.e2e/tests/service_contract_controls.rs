@@ -160,10 +160,7 @@ fn borrowed_words(words: &[String]) -> Vec<&str> {
     // ```ts
     // return words.map((word) => word);
     // ```
-    return words
-        .iter()
-        .map(|word| return word.as_str())
-        .collect();
+    return words.iter().map(|word| return word.as_str()).collect();
 }
 
 /// What:
@@ -301,9 +298,7 @@ fn claim_recovery_budget_outlasts_the_lease_and_fits_the_scenario_timeout() {
     // ```ts
     // expect(CLAIM_RECOVERY_BUDGET_MS).toBeLessThan(SCENARIO_TIMEOUT_MS);
     // ```
-    const {
-        assert!(CLAIM_RECOVERY_BUDGET_MS < SCENARIO_TIMEOUT_MS)
-    };
+    const { assert!(CLAIM_RECOVERY_BUDGET_MS < SCENARIO_TIMEOUT_MS) };
     assert!(claim_recovery_budget_fits(
         CLAIM_RECOVERY_BUDGET_MS,
         SCENARIO_TIMEOUT_MS
@@ -515,9 +510,8 @@ fn every_catalog_scenario_socket_fits_the_longest_socket_path() {
     // const runtime = scenarioRuntimeDirectory(launch.overlongControl.root);
     // const socket = join(scenarioSocketDirectory(runtime), `${VECTOR_NAME}.sock`);
     // ```
-    let overlong_runtime: PathBuf = scenario_runtime_directory(Path::new(
-        launch.overlong_control.root.as_str(),
-    ));
+    let overlong_runtime: PathBuf =
+        scenario_runtime_directory(Path::new(launch.overlong_control.root.as_str()));
     assert_eq!(
         overlong_runtime.to_string_lossy(),
         launch.overlong_control.runtime.as_str()
@@ -643,7 +637,8 @@ fn launcher_service_words_match_the_rust_dispatch_and_arguments() {
         String::from(instance),
     ];
     assert_eq!(
-        consumed_service_options(arguments.as_slice()).expect("launcher arguments select service mode"),
+        consumed_service_options(arguments.as_slice())
+            .expect("launcher arguments select service mode"),
         expected_options
     );
     // What: Feed the captured changed words to the same guards.
@@ -655,7 +650,10 @@ fn launcher_service_words_match_the_rust_dispatch_and_arguments() {
     // ```
     let changed_words: Vec<&str> = borrowed_words(&mode_words.changed_word.words);
     assert!(mode_words.changed_word.differs);
-    assert!(!service_words_match(captured_words.as_slice(), changed_words.as_slice()));
+    assert!(!service_words_match(
+        captured_words.as_slice(),
+        changed_words.as_slice()
+    ));
     assert!(!dispatch_accepts_words(changed_words.as_slice()));
 }
 
@@ -689,10 +687,11 @@ fn a_changed_service_word_changes_the_verdict() {
     // ```ts
     // const [originalWord, replacementWord] = changed.replacement.split(' -> ');
     // ```
-    let (original_word, replacement_word): (&str, &str) = match mode_words.changed_word.replacement.split_once(" -> ") {
-        Some((before, after)) => (before, after),
-        None => panic!("the changed word names both words"),
-    };
+    let (original_word, replacement_word): (&str, &str) =
+        match mode_words.changed_word.replacement.split_once(" -> ") {
+            Some((before, after)) => (before, after),
+            None => panic!("the changed word names both words"),
+        };
     // What: Rebuild the changed list from the production words and the captured replacement.
     // Why: The fixture words and the local mutation must agree.
     //
@@ -743,7 +742,10 @@ fn a_changed_service_word_changes_the_verdict() {
         changed_words.as_slice()
     ));
     assert!(!dispatch_accepts_words(changed_words.as_slice()));
-    assert!(service_words_match(SERVICE_WORDS, expected_words.as_slice()));
+    assert!(service_words_match(
+        SERVICE_WORDS,
+        expected_words.as_slice()
+    ));
     assert!(dispatch_accepts_words(SERVICE_WORDS));
     // What: Check the changed list differs from the live production words too.
     // Why: The local broken control must fail against the linked declaration rather than only the fixture.
@@ -784,10 +786,11 @@ fn a_malformed_service_word_is_refused_and_not_guessed() {
     // ```ts
     // const [originalWord, malformedWord] = malformed.replacement.split(' -> ');
     // ```
-    let (original_word, malformed_word): (&str, &str) = match malformed.replacement.split_once(" -> ") {
-        Some((before, after)) => (before, after),
-        None => panic!("the malformed element names both words"),
-    };
+    let (original_word, malformed_word): (&str, &str) =
+        match malformed.replacement.split_once(" -> ") {
+            Some((before, after)) => (before, after),
+            None => panic!("the malformed element names both words"),
+        };
     // What: Check the captured parser refusal is recorded.
     // Why: The fixture still documents what the removed TypeScript parser rejected.
     //
@@ -857,8 +860,11 @@ fn a_malformed_service_word_is_refused_and_not_guessed() {
         Path::new("/work/socket.sock"),
         fixture.launch.vector_name.as_str(),
     );
-    assert!(!arguments.iter().any(|argument| return argument == malformed_word));
-    let allowed_refusal: Option<Vec<String>> =
-        consumed_service_options(arguments.as_slice()).ok();
+    assert!(
+        !arguments
+            .iter()
+            .any(|argument| return argument == malformed_word)
+    );
+    let allowed_refusal: Option<Vec<String>> = consumed_service_options(arguments.as_slice()).ok();
     assert!(allowed_refusal.is_some());
 }

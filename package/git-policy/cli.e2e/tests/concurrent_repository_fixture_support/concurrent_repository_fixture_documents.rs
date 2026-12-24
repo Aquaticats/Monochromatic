@@ -285,7 +285,12 @@ pub fn string_list(value: &Value) -> Vec<String> {
         .as_array()
         .expect("the fixture value is an array")
         .iter()
-        .map(|item| return item.as_str().expect("the array item is a string").to_owned())
+        .map(|item| {
+            return item
+                .as_str()
+                .expect("the array item is a string")
+                .to_owned();
+        })
         .collect();
 }
 
@@ -333,10 +338,9 @@ pub fn options_from_case(case: &Value) -> RepositoryOptions {
     // ```ts
     // const worktree = options.worktree as 'linked' | 'main';
     // ```
-    let worktree: RepositoryWorktree = RepositoryWorktree::from_word(
-        options["worktree"].as_str().expect("worktree word"),
-    )
-    .expect("the captured worktree word is known");
+    let worktree: RepositoryWorktree =
+        RepositoryWorktree::from_word(options["worktree"].as_str().expect("worktree word"))
+            .expect("the captured worktree word is known");
     // What: parse the hooks source variant from its captured word.
     // Why:  creation installs config hooks only when the word is `config`.
     //
@@ -344,10 +348,9 @@ pub fn options_from_case(case: &Value) -> RepositoryOptions {
     // ```ts
     // const hooks = options.hooks as 'config' | 'none';
     // ```
-    let hooks: RepositoryHooks = RepositoryHooks::from_word(
-        options["hooks"].as_str().expect("hooks word"),
-    )
-    .expect("the captured hooks word is known");
+    let hooks: RepositoryHooks =
+        RepositoryHooks::from_word(options["hooks"].as_str().expect("hooks word"))
+            .expect("the captured hooks word is known");
     // What: parse hook events into the closed event set.
     // Why:  config hook rows need typed event words.
     //

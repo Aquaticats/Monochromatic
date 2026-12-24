@@ -100,11 +100,8 @@ pub fn run_cli_case(case: &Value) {
     }
     let scenario: Scenario = scenario_of(input);
     let package_root: PathBuf = tiny_package_root(case_root.as_path());
-    let mut runner: RecordingRunner = RecordingRunner::new(
-        case_root.clone(),
-        guest_home_path,
-        scenario,
-    );
+    let mut runner: RecordingRunner =
+        RecordingRunner::new(case_root.clone(), guest_home_path, scenario);
     let mut reporter: RecordingReporter = RecordingReporter {
         stdout_lines: Vec::new(),
         stderr_lines: Vec::new(),
@@ -187,12 +184,11 @@ pub fn run_cli_case(case: &Value) {
         expected["stderr"],
         "{name} stderr"
     );
-    let chosen: git_policy_cli_e2e::measure_guest_zfs_step_22::Step22Options =
-        parse_driver_options(
-            argv.as_slice(),
-            "zfs-step-22-measurements",
-            default_log_dir.as_str(),
-        );
+    let chosen: git_policy_cli_e2e::measure_guest_zfs_step_22::Step22Options = parse_driver_options(
+        argv.as_slice(),
+        "zfs-step-22-measurements",
+        default_log_dir.as_str(),
+    );
     let log_dir_path: PathBuf = PathBuf::from(chosen.log_dir.as_str());
     let actual_log_dir: Value = directory_value(
         log_dir_path.as_path(),

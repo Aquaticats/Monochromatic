@@ -122,10 +122,8 @@ pub fn check_guest_settling_backend(
             Some(path) => path.clone(),
             None => PathBuf::new(),
         };
-        let folder: PathBuf = provider_records_folder(
-            home.as_path(),
-            environment.provider_records_dir.as_deref(),
-        );
+        let folder: PathBuf =
+            provider_records_folder(home.as_path(), environment.provider_records_dir.as_deref());
         recorded_provider_of(name, folder.as_path())
     } else {
         String::new()

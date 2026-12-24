@@ -44,6 +44,16 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
 use std::ffi::OsString;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_the_checkout_of_a_branch::checkout_of_branch;
+/// What:
+///  `Landed` is the branch a landing named and the commit that landed.
+/// Why:
+///  The look is handed both.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Landed } from './worktree_removal_the_checkout_a_landed_commit_is_compared_in';
+/// ```
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_the_checkout_a_landed_commit_is_compared_in::Landed;
 use std::path::{
     Path,
     PathBuf,
@@ -247,15 +257,15 @@ pub(crate) fn examine_and_remove(
     };
     // Save the decision before the service can be woken. A service that
     // finishes immediately may retire the record before the sweep returns.
-    // What: `(Option<&str>, Option<PathBuf>)` is a pair: the branch the work landed on, and a folder.
-    // Why:  the look finds that branch's checkout itself; the folder is what the hand-over writes for the service,
+    // What: `(Option<Landed<'_>>, Option<PathBuf>)` is a pair: the branch and commit of the landing, and a folder.
+    // Why:  the look finds the checkout to compare with itself; the folder is what the hand-over writes for the service,
     //       and for a candidate with no landing it is also what is compared.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const [landedOn, comparedWith] = landing ? [landing.destination, checkoutOf(landing.destination)] : [undefined, currentRoot];
     // ```
-    let (landed_on, compared_with): (Option<&str>, Option<PathBuf>) = match landing {
+    let (landed_on, compared_with): (Option<Landed<'_>>, Option<PathBuf>) = match landing {
         Some(record) => {
             if let Err(reason) = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::remember_kept(place.common_dir, record) {
                 return Examined::Kept(reason);
@@ -270,7 +280,13 @@ pub(crate) fn examine_and_remove(
             )
             .ok()
             .flatten();
-            (Some(record.destination.as_str()), checkout)
+            // What: `Landed { .. }` builds the record from two borrowed texts.
+            // Why:  the look compares with a checkout that holds this commit.
+            let landed: Landed<'_> = Landed {
+                branch: record.destination.as_str(),
+                tip: record.tip.as_str(),
+            };
+            (Some(landed), checkout)
         }
         None => (None, place.current_root.map(Path::to_path_buf)),
     };

@@ -11,14 +11,14 @@
 
 /// Import the ordered map for folder paths and source texts.
 use crate::source_move_allow_collections::OrderedStringMap;
+/// Import folder shelves and target folders.
+use crate::source_move_allow_folders::shelves_of_the_move;
 /// Import the answer and placement records.
 use crate::source_move_allow_model::{
     AddedAllowLine,
     AllowFilePlacement,
     AllowLineAnswer,
 };
-/// Import folder shelves and target folders.
-use crate::source_move_allow_folders::shelves_of_the_move;
 /// Import the path and text helpers.
 use crate::source_move_allow_text::{
     SourceFolderMoveRefusalError,
@@ -61,8 +61,7 @@ pub fn names_group_of_a_folder_inside_the_moved_one(
     let group: String = word_of(words, 2)?;
     let group_after: String = folder_after_the_move(&group, level_take, source_root);
     let group_prefix: String = format!("{group_after}/");
-    let the_group_goes: bool = (group == old_path
-        || group.starts_with(&format!("{old_path}/")))
+    let the_group_goes: bool = (group == old_path || group.starts_with(&format!("{old_path}/")))
         && !placements
             .iter()
             .any(|placement| return format!("src/{}", placement.target).starts_with(&group_prefix));
@@ -103,7 +102,10 @@ pub fn names_group_of_a_folder_inside_the_moved_one(
             });
         }
     }
-    return Ok(Some(AllowLineAnswer { lines, added }));
+    return Ok(Some(AllowLineAnswer {
+        lines,
+        added,
+    }));
 }
 
 /// The files of one target folder whose text after the move names a folder.
@@ -136,13 +138,7 @@ fn files_naming_the_folder_after_the_move(
             Some(found) => production_text_of(found, &standing),
             None => production_text_of("", &standing),
         };
-        if !text_names_folder(
-            &text,
-            &folder_arg,
-            source_root,
-            &source_paths,
-            folder_paths,
-        ) {
+        if !text_names_folder(&text, &folder_arg, source_root, &source_paths, folder_paths) {
             continue;
         }
         files.push(standing);

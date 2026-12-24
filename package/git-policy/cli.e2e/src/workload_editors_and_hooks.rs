@@ -170,46 +170,31 @@ pub async fn run(
     } = context;
     if name == EDITOR_TRAILER_SCENARIO {
         return workload_editors_and_hooks_sequence::run_editor_trailer(
-            repository,
-            ledger,
-            random,
-            process,
+            repository, ledger, random, process,
         )
         .await;
     }
     if name == SIGKILL_AFTER_LANDING_SCENARIO {
         return workload_editors_and_hooks_sigkill::run_sigkill_after_landing(
-            repository,
-            ledger,
-            random,
-            process,
+            repository, ledger, random, process,
         )
         .await;
     }
     if name == HOOKS_CONFIG_SCENARIO {
         return workload_editors_and_hooks_sequence::run_hooks_config(
-            repository,
-            ledger,
-            random,
-            process,
+            repository, ledger, random, process,
         )
         .await;
     }
     if name == SSH_SIGNING_SCENARIO {
         return workload_editors_and_hooks_sequence::run_hooked_sequence(
-            repository,
-            ledger,
-            random,
-            process,
+            repository, ledger, random, process,
         )
         .await;
     }
     if name == CHECKER_POSITIVE_CONTROL_SCENARIO {
         return workload_editors_and_hooks_checker::run_checker_positive_control(
-            repository,
-            ledger,
-            random,
-            process,
+            repository, ledger, random, process,
         )
         .await;
     }

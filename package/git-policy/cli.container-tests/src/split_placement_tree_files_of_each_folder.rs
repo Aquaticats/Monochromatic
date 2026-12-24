@@ -11,21 +11,21 @@
 //! // filesOfEachFolderOf({ tree, testTargets })
 //! ```
 
-/// Import serialization for the captured folder-file record.
-use serde::Serialize;
 /// Import the shared source file record.
 use crate::source_placement::SourceFile;
 /// Import the module name helper.
 use crate::source_placement_the_names_of_a_file::module_of_file;
-/// Import the placement tree facts.
-use crate::split_rust_source_paths_placement_facts::PlacementTree;
 /// Import path helpers.
 use crate::split_rust_source_paths_paths::{
     folder_of,
     is_sidecar,
 };
+/// Import the placement tree facts.
+use crate::split_rust_source_paths_placement_facts::PlacementTree;
 /// Import the relative path calculation.
 use crate::split_rust_source_paths_sources::name_in_tree;
+/// Import serialization for the captured folder-file record.
+use serde::Serialize;
 /// Import ordered maps and sets.
 use std::collections::{
     BTreeMap,

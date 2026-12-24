@@ -502,20 +502,15 @@ adhoc_tool(
     log_output=True,
 )
 
-# Both `format.rust` and `format.rust.check` run this, so what one writes the other accepts.
-# The rustfmt is the one of the toolchain chromapm.lock.json names: the `cargo` found on PATH runs rustup's default,
-# and a stable one ignores the layout settings of the root rustfmt.toml.
-# Node hands the arguments after `--` to `cargo fmt`.
-CARGO_FMT_OF_THE_LOCKED_TOOLCHAIN = "const { readFileSync } = await import('node:fs')\nconst { execFileSync, spawnSync } = await import('node:child_process')\nconst toolchain = JSON.parse(readFileSync('../../../chromapm.lock.json', 'utf8')).tools.rust.version\nconst rustfmt = execFileSync('rustup', ['which', '--toolchain', toolchain, 'rustfmt'], { encoding: 'utf8' }).trim()\nprocess.stdout.write(`rustfmt of the toolchain chromapm.lock.json names, ${toolchain}: ${execFileSync(rustfmt, ['--version'], { encoding: 'utf8' })}`)\nconst ran = spawnSync('rustup', ['run', toolchain, 'cargo', 'fmt', ...process.argv.slice(1)], { stdio: 'inherit', env: { ...process.env, RUSTFMT: rustfmt } })\nif (ran.error) throw ran.error\nprocess.exit(ran.status ?? 1)"
-
 # task //package/git-policy/cli:format:rust
+# The script is the one definition of both targets here and of the other Rust packages, so what this writes the check accepts.
 # Workspace: formats or generates files in the checkout, so it is never cached or replayed
 adhoc_tool(
     name="format.rust",
     runnable="//:node",
-    args=["--input-type=module-typescript", "-e", CARGO_FMT_OF_THE_LOCKED_TOOLCHAIN],
+    args=["package/monorepo-task/core-exec/src/cargo-fmt-of-the-locked-toolchain.ts", "package/git-policy/cli"],
     execution_dependencies=[":sources", "//:gitignore"],
-    workdir=".",
+    workdir="/",
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
@@ -530,9 +525,9 @@ adhoc_tool(
 adhoc_tool(
     name="format.rust.check",
     runnable="//:node",
-    args=["--input-type=module-typescript", "-e", CARGO_FMT_OF_THE_LOCKED_TOOLCHAIN, "--", "--check"],
+    args=["package/monorepo-task/core-exec/src/cargo-fmt-of-the-locked-toolchain.ts", "package/git-policy/cli", "--check"],
     execution_dependencies=[":sources", "//:gitignore"],
-    workdir=".",
+    workdir="/",
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",

@@ -260,12 +260,17 @@ pub(super) async fn run_hooks_config(
     max_jitter_ms: f64,
 ) -> Result<Expectations, String> {
     let plans = disjoint_plans(HOOKED_WORKERS);
-    let attempts = run_plans(process, repository, ledger, random, plans.as_slice(), max_jitter_ms)
-        .await?;
-    let mut expectations: Expectations = vec![all_succeeded(
-        ALL_COMMITS_SUCCEED_NAME,
-        attempts.as_slice(),
-    )];
+    let attempts = run_plans(
+        process,
+        repository,
+        ledger,
+        random,
+        plans.as_slice(),
+        max_jitter_ms,
+    )
+    .await?;
+    let mut expectations: Expectations =
+        vec![all_succeeded(ALL_COMMITS_SUCCEED_NAME, attempts.as_slice())];
     let mut fields: Vec<AttemptWarningFields<'_>> = Vec::with_capacity(attempts.len());
     for attempt in &attempts {
         fields.push(AttemptWarningFields {
@@ -289,25 +294,16 @@ async fn run_plans(
     plans: &[WorkerPlan],
     max_jitter_ms: f64,
 ) -> Result<Vec<crate::concurrent_report_ledger_model::AttemptRecord>, String> {
-    return run_disjoint_workers(
-        process,
-        repository,
-        random,
-        ledger,
-        plans,
-        max_jitter_ms,
-    )
-    .await
-    .map_err(|error| return error.to_string());
+    return run_disjoint_workers(process, repository, random, ledger, plans, max_jitter_ms)
+        .await
+        .map_err(|error| return error.to_string());
 }
 
 /// What:
 /// Convert the hook module's expectations to the scenario expectation record.
 /// Why:
 /// The hook helper owns the names and details while the workload returns the runner type.
-fn convert_hook_expectations(
-    expectations: Vec<HookExpectation>,
-) -> Expectations {
+fn convert_hook_expectations(expectations: Vec<HookExpectation>) -> Expectations {
     let mut converted: Expectations = Vec::with_capacity(expectations.len());
     for expectation in expectations {
         converted.push(ExpectationObservation {
@@ -331,8 +327,15 @@ pub(super) async fn run_ssh_signing(
     max_jitter_ms: f64,
 ) -> Result<Expectations, String> {
     let plans = disjoint_plans(HOOKED_WORKERS);
-    let attempts = run_plans(process, repository, ledger, random, plans.as_slice(), max_jitter_ms)
-        .await?;
+    let attempts = run_plans(
+        process,
+        repository,
+        ledger,
+        random,
+        plans.as_slice(),
+        max_jitter_ms,
+    )
+    .await?;
     return Ok(vec![all_succeeded(
         ALL_COMMITS_SUCCEED_NAME,
         attempts.as_slice(),
@@ -398,13 +401,7 @@ pub(super) async fn run_lint_staged(
     let empty_environment: BTreeMap<String, String> = BTreeMap::new();
     let empty_arguments: Vec<String> = Vec::new();
     let (explicit_result, index_result) = tokio::join!(
-        start_workers(
-            process,
-            repository,
-            random,
-            plans.as_slice(),
-            max_jitter_ms
-        ),
+        start_workers(process, repository, random, plans.as_slice(), max_jitter_ms),
         start_attempt(
             process,
             repository,

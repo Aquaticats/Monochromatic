@@ -208,7 +208,9 @@ fn package_root() -> Result<PathBuf, String> {
     let manifest: &Path = Path::new(env!("CARGO_MANIFEST_DIR"));
     return match manifest.ancestors().nth(2) {
         Some(found) => Ok(found.to_path_buf()),
-        None => Err(String::from("the package folder above this crate was not found")),
+        None => Err(String::from(
+            "the package folder above this crate was not found",
+        )),
     };
 }
 
@@ -222,15 +224,14 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    let options = forced_act_options(
-        &command,
-        DEFAULT_NAME,
-        default_log_dir().as_str(),
-    );
+    let options = forced_act_options(&command, DEFAULT_NAME, default_log_dir().as_str());
     // The backend resolves before any step validation, as the TypeScript's
     // module-level `guestBackend()` does.
-    let raw_backend: Option<&str> =
-        command.flags.backend.first().map(|word| return word.as_str());
+    let raw_backend: Option<&str> = command
+        .flags
+        .backend
+        .first()
+        .map(|word| return word.as_str());
     let environment_backend: Option<String> = std::env::var("MVM_BACKEND").ok();
     let backend = match resolve_guest_backend(raw_backend, environment_backend.as_deref()) {
         Ok(found) => found,

@@ -18,7 +18,10 @@ use crate::remote_verdict_support::{
     strings,
 };
 
-fn replay_main_refusal(input: &Value, expected: &Value) {
+fn replay_main_refusal(
+    input: &Value,
+    expected: &Value,
+) {
     let scratch = scratch_dir("main-refusal");
     let argv: Vec<String> = strings(&input["argv"]);
     let log_dir: PathBuf = scratch.path().join("logs-not-made");
@@ -48,7 +51,6 @@ fn replay_main_refusal(input: &Value, expected: &Value) {
     );
     assert!(!log_dir.exists(), "log folder is not made on a refusal");
 }
-
 
 /// Replay one main case,
 /// answering whether it was handled.

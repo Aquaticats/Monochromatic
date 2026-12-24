@@ -366,7 +366,10 @@ impl ScenarioService {
     ///  the connection probe fails,
     ///  the process exits before listening,
     ///  or the start deadline passes.
-    pub async fn bind(&self, git_dir: &Path) -> Result<(), String> {
+    pub async fn bind(
+        &self,
+        git_dir: &Path,
+    ) -> Result<(), String> {
         let instance: String = instance_of(git_dir);
         let socket: PathBuf = socket_path(&self.runtime, instance.as_str());
         {
@@ -397,7 +400,10 @@ impl ScenarioService {
     /// # Errors
     ///  Returns the startup failure with the socket path and accumulated log,
     ///  or frames a probe error.
-    async fn launch(&self, armed_fault: Option<&str>) -> Result<(), String> {
+    async fn launch(
+        &self,
+        armed_fault: Option<&str>,
+    ) -> Result<(), String> {
         if let Err(error) = std::fs::create_dir_all(&self.socket_directory) {
             return Err(format!(
                 "cannot make the socket directory {}: {error}",
@@ -556,7 +562,10 @@ impl ScenarioService {
     ///
     /// # Errors
     ///  Returns the stop or launch error.
-    pub async fn restart(&self, fault: Option<&str>) -> Result<(), String> {
+    pub async fn restart(
+        &self,
+        fault: Option<&str>,
+    ) -> Result<(), String> {
         self.stop().await?;
         return self.launch(fault).await;
     }

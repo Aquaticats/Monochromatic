@@ -41,9 +41,7 @@ pub fn run_tree_case(
     let (_temporary, root) = materialize_case(topic, name, &case);
     let root_text: String = root.to_string_lossy().into_owned();
     let actual: Value = match topic {
-        "group" | "layout" => {
-            run_group_layout_tree_case(operation, request, &root, &root_text)
-        }
+        "group" | "layout" => run_group_layout_tree_case(operation, request, &root, &root_text),
         "links" => run_link_tree_case(operation, request, &root, &root_text),
         _ => None,
     }

@@ -8,6 +8,16 @@
 //! Why:
 //!  Every replay test compares the Rust answer with the captured TypeScript behavior.
 
+/// Import the shared planted-evidence refusal type.
+use git_policy_cli_mutation::planted_evidence_error::PlantedEvidenceError;
+/// Import the shared control record and result record.
+use git_policy_cli_mutation::planted_evidence_record::PlantedControl;
+use git_policy_cli_mutation::planted_guards_result::PlantedControlResult;
+/// Import parsed JSON values and insertion-ordered maps.
+use serde_json::{
+    Map,
+    Value,
+};
 /// Import filesystem calls for fixture inputs and artifact snapshots.
 use std::fs;
 /// Import owned and borrowed path types for scratch and fixture paths.
@@ -15,18 +25,8 @@ use std::path::{
     Path,
     PathBuf,
 };
-/// Import parsed JSON values and insertion-ordered maps.
-use serde_json::{
-    Map,
-    Value,
-};
 /// Import the disposable directory builder that creates under the package build root.
 use tempfile::TempDir;
-/// Import the shared planted-evidence refusal type.
-use git_policy_cli_mutation::planted_evidence_error::PlantedEvidenceError;
-/// Import the shared control record and result record.
-use git_policy_cli_mutation::planted_evidence_record::PlantedControl;
-use git_policy_cli_mutation::planted_guards_result::PlantedControlResult;
 
 /// Load one committed fixture case file.
 ///
@@ -161,12 +161,7 @@ pub fn string_list(value: &Value) -> Vec<String> {
     // for (const entry of entries) texts.push(entry);
     // ```
     for entry in entries.iter() {
-        texts.push(
-            entry
-                .as_str()
-                .expect("entry is a string")
-                .to_string(),
-        );
+        texts.push(entry.as_str().expect("entry is a string").to_string());
     }
     // What: Return the owned string list.
     // Why:  Callers store or compare the list after this call.
@@ -280,18 +275,9 @@ pub fn control_value(control: &PlantedControl) -> Value {
     // const object = {};
     // ```
     let mut object: Map<String, Value> = Map::new();
-    object.insert(
-        "name".to_string(),
-        Value::String(control.name.clone()),
-    );
-    object.insert(
-        "file".to_string(),
-        Value::String(control.file.clone()),
-    );
-    object.insert(
-        "from".to_string(),
-        Value::String(control.from.clone()),
-    );
+    object.insert("name".to_string(), Value::String(control.name.clone()));
+    object.insert("file".to_string(), Value::String(control.file.clone()));
+    object.insert("from".to_string(), Value::String(control.from.clone()));
     object.insert("to".to_string(), Value::String(control.to.clone()));
     object.insert(
         "failing".to_string(),
@@ -411,10 +397,7 @@ pub fn result_value(result: &PlantedControlResult) -> Value {
     // if (result.buildFailure !== undefined) object.buildFailure = result.buildFailure;
     // ```
     if let Some(detail) = result.build_failure.as_ref() {
-        object.insert(
-            "buildFailure".to_string(),
-            Value::String(detail.clone()),
-        );
+        object.insert("buildFailure".to_string(), Value::String(detail.clone()));
     }
     // What: Return the assembled result object.
     // Why:  The test compares it with the captured expected result.
@@ -623,10 +606,7 @@ pub fn error_value(
     // const object = { name: error.name };
     // ```
     let mut object: Map<String, Value> = Map::new();
-    object.insert(
-        "name".to_string(),
-        Value::String(error.name().to_string()),
-    );
+    object.insert("name".to_string(), Value::String(error.name().to_string()));
     if let Some(code) = error.code() {
         object.insert("code".to_string(), Value::String(code.to_string()));
     }
@@ -770,10 +750,7 @@ fn walk_snapshot(
     let read = fs::read_dir(current).expect("artifact folder is readable");
     for entry_result in read {
         let entry = entry_result.expect("artifact entry is readable");
-        children.push((
-            entry.file_name().to_string_lossy().into_owned(),
-            entry,
-        ));
+        children.push((entry.file_name().to_string_lossy().into_owned(), entry));
     }
     // What: Sort children by file name before visiting them.
     // Why:  The captured listing uses JavaScript code-unit order.
@@ -782,9 +759,11 @@ fn walk_snapshot(
     // ```ts
     // children.sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
     // ```
-    children.sort_by(|left: &(String, fs::DirEntry), right: &(String, fs::DirEntry)| {
-        return left.0.cmp(&right.0);
-    });
+    children.sort_by(
+        |left: &(String, fs::DirEntry), right: &(String, fs::DirEntry)| {
+            return left.0.cmp(&right.0);
+        },
+    );
     // What: Visit each sorted child and record its relative entry.
     // Why:  Entries and file contents follow the same sorted order.
     //

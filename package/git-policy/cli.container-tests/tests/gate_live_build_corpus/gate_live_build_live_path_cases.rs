@@ -3,10 +3,13 @@
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 
-use git_policy_cli_container_tests::gate_live_build_test_image::run_gate_live_build;
 use git_policy_cli_container_tests::gate_live_build_error::GateLiveBuildIoStep;
+use git_policy_cli_container_tests::gate_live_build_test_image::run_gate_live_build;
 use git_policy_cli_container_tests::gate_live_build_types::{
     GateLiveBuildInput,
     GateLiveBuildOutcome,
@@ -55,7 +58,10 @@ fn fixed_inputs_match_shared_limit_helpers() {
     let fixed: &Value = &fixture["fixedInputs"];
     let container_limits: ContainerLimits = parse_limits(&fixed["containerLimits"]);
     let build_limits: ContainerLimits = parse_limits(&fixed["buildLimits"]);
-    assert_eq!(parallel_jobs(&container_limits), fixed["jobs"].as_u64().expect("jobs"));
+    assert_eq!(
+        parallel_jobs(&container_limits),
+        fixed["jobs"].as_u64().expect("jobs")
+    );
     let expected_arguments: Vec<Value> = string_list(&fixed["buildLimitArguments"])
         .iter()
         .map(|argument| return json_text(argument.as_str()))
@@ -64,7 +70,10 @@ fn fixed_inputs_match_shared_limit_helpers() {
         .iter()
         .map(|argument| return json_text(argument.as_str()))
         .collect();
-    assert_eq!(actual_arguments, expected_arguments, "build limit arguments");
+    assert_eq!(
+        actual_arguments, expected_arguments,
+        "build limit arguments"
+    );
 }
 
 #[test]
@@ -86,7 +95,10 @@ fn context_creation_refusal_names_its_local_step() {
     let mut environment: BTreeMap<String, String> = BTreeMap::new();
     environment.insert(
         String::from("PATH"),
-        case_directory.join("fake-bin").to_string_lossy().into_owned(),
+        case_directory
+            .join("fake-bin")
+            .to_string_lossy()
+            .into_owned(),
     );
     let tag_environment: BTreeMap<String, String> = BTreeMap::new();
     let limits = default_container_limits();
@@ -124,7 +136,9 @@ fn live_path_fixture_cases_match() {
     let fixed: &Value = &fixture["fixedInputs"];
     let container_limits: ContainerLimits = parse_limits(&fixed["containerLimits"]);
     let build_limits: ContainerLimits = parse_limits(&fixed["buildLimits"]);
-    let cases: &Vec<Value> = fixture["cases"].as_array().expect("live cases are an array");
+    let cases: &Vec<Value> = fixture["cases"]
+        .as_array()
+        .expect("live cases are an array");
     for case in cases {
         let name: &str = case["name"].as_str().expect("case name");
         let input: &Value = &case["input"];
@@ -174,12 +188,18 @@ fn live_path_fixture_cases_match() {
             run_gate_live_build(&build_input, &mut print, &mut observer);
         let actual: Value = match result {
             Ok(outcome) => {
-                assert_eq!(outcome.printed_lines, printed, "{name}: printed lines agree");
+                assert_eq!(
+                    outcome.printed_lines, printed,
+                    "{name}: printed lines agree"
+                );
                 ok_outcome(json_object(vec![
                     ("imageTag", json_text(outcome.image_tag.as_str())),
                     ("testImage", json_text(outcome.test_image.as_str())),
                     ("image", json_text(outcome.image.as_str())),
-                    ("printed", json_text(printed_text(printed.as_slice()).as_str())),
+                    (
+                        "printed",
+                        json_text(printed_text(printed.as_slice()).as_str()),
+                    ),
                 ]))
             }
             Err(error) => error_outcome(error.name(), error.message().as_str()),
@@ -191,16 +211,24 @@ fn live_path_fixture_cases_match() {
         };
         let replacements = vec![
             (context_path.clone(), String::from("<CONTEXT>")),
-            (case_directory.to_string_lossy().into_owned(), String::from("<WORK>")),
-            (context_parent.to_string_lossy().into_owned(), String::from("<CONTEXT_PARENT>")),
+            (
+                case_directory.to_string_lossy().into_owned(),
+                String::from("<WORK>"),
+            ),
+            (
+                context_parent.to_string_lossy().into_owned(),
+                String::from("<CONTEXT_PARENT>"),
+            ),
         ];
         let actual_outcome: Value = normalize_paths(&actual, &replacements);
         assert_eq!(&actual_outcome, &case["outcome"], "{name}: live outcome");
-        let calls: Value =
-            normalize_paths(&Value::Array(raw_calls), &replacements);
+        let calls: Value = normalize_paths(&Value::Array(raw_calls), &replacements);
         assert_eq!(&calls, &case["calls"], "{name}: recorded live calls");
         if case["contextRemoved"].as_bool() == Some(true) {
-            assert!(!Path::new(context_path.as_str()).exists(), "{name}: context is removed");
+            assert!(
+                !Path::new(context_path.as_str()).exists(),
+                "{name}: context is removed"
+            );
         }
         if let Some(expected_context) = case.get("context") {
             let summary: Value = observed
@@ -208,7 +236,10 @@ fn live_path_fixture_cases_match() {
                 .take()
                 .expect("successful live path observes its context before build");
             let normalized_summary: Value = normalize_paths(&summary, &replacements);
-            assert_eq!(&normalized_summary, expected_context, "{name}: context summary");
+            assert_eq!(
+                &normalized_summary, expected_context,
+                "{name}: context summary"
+            );
         }
     }
 }

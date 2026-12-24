@@ -753,7 +753,13 @@ fn run_guest_driver(
     // ```
     let log_folder: PathBuf = case_root.join("logs");
     let log_text: String = log_folder.to_string_lossy().into_owned();
-    command.args(["create", "--name", GUEST_NAME, "--log-dir", log_text.as_str()]);
+    command.args([
+        "create",
+        "--name",
+        GUEST_NAME,
+        "--log-dir",
+        log_text.as_str(),
+    ]);
     // Wait for the driver under the stated bound.
     // Why: A stuck driver fails rather than holding the suite open.
     //
@@ -771,7 +777,10 @@ fn run_guest_driver(
 /// ```ts
 /// for (const driver of drivers) expect(childEnvironment).toEqual(expected);
 /// ```
-fn check_named(driver_name: &str, driver_binary: &str) {
+fn check_named(
+    driver_name: &str,
+    driver_binary: &str,
+) {
     // Make one disposable case for this driver and scenario.
     // Why: No two cases share a check home or a record file.
     //
@@ -897,7 +906,10 @@ fn check_named(driver_name: &str, driver_binary: &str) {
 /// ```ts
 /// for (const driver of drivers) expect(childEnvironment).toEqual(startedEnvironment);
 /// ```
-fn check_inherited(driver_name: &str, driver_binary: &str) {
+fn check_inherited(
+    driver_name: &str,
+    driver_binary: &str,
+) {
     for scenario in [CheckHomeScenario::Absent, CheckHomeScenario::Empty] {
         // Make one disposable case for this driver and missing-variable scenario.
         // Why: Both absence and empty text mean the run named no check home.
@@ -923,8 +935,7 @@ fn check_inherited(driver_name: &str, driver_binary: &str) {
             "driver {driver_name} {scenario:?} create succeeded; stderr: {}",
             String::from_utf8_lossy(output.stderr.as_slice())
         );
-        let expected_map: BTreeMap<String, String> =
-            expected_child_environment(&driver_map, None);
+        let expected_map: BTreeMap<String, String> = expected_child_environment(&driver_map, None);
         let invocations: Vec<ChildInvocation> =
             read_child_invocations(case_root.join("children.jsonl").as_path());
         assert!(
@@ -968,7 +979,10 @@ fn check_inherited(driver_name: &str, driver_binary: &str) {
 /// ```ts
 /// for (const driver of drivers) expect(() => run(driver)).toThrow(/ENOTDIR/);
 /// ```
-fn check_refused(driver_name: &str, driver_binary: &str) {
+fn check_refused(
+    driver_name: &str,
+    driver_binary: &str,
+) {
     // Make one disposable case whose CHECK_HOME lies below a regular file.
     // Why: Folder creation must fail without touching host state.
     //
@@ -1162,11 +1176,7 @@ fn store_paths_under_home(home: &Path) -> Vec<String> {
     // ```ts
     // const store = join(home, '.local', 'share', 'mvm', 'vms');
     // ```
-    let store: PathBuf = home
-        .join(".local")
-        .join("share")
-        .join("mvm")
-        .join("vms");
+    let store: PathBuf = home.join(".local").join("share").join("mvm").join("vms");
     // Return no paths when the store folder was never made.
     // Why: An unwritten store is an empty answer rather than an error.
     //
@@ -1215,10 +1225,7 @@ fn store_paths_under_home(home: &Path) -> Vec<String> {
 /// [GUEST_NAME, join(GUEST_NAME, 'shared')];
 /// ```
 fn expected_store_paths() -> Vec<String> {
-    return vec![
-        String::from(GUEST_NAME),
-        format!("{GUEST_NAME}/shared"),
-    ];
+    return vec![String::from(GUEST_NAME), format!("{GUEST_NAME}/shared")];
 }
 
 /// What:
@@ -1311,7 +1318,10 @@ fn snapshot_schedule_check_home_keeps_the_recipe_store_inside_the_check_home() {
 #[test]
 fn without_a_named_check_home_the_recipe_store_lands_under_the_started_home() {
     let drivers: [(&str, &str); 2] = [
-        ("check_guest_doctor", env!("CARGO_BIN_EXE_check_guest_doctor")),
+        (
+            "check_guest_doctor",
+            env!("CARGO_BIN_EXE_check_guest_doctor"),
+        ),
         (
             "check_guest_snapshot_schedule",
             env!("CARGO_BIN_EXE_check_guest_snapshot_schedule"),

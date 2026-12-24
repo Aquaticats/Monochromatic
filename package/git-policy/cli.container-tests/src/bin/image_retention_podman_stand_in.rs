@@ -175,8 +175,7 @@ fn record_invocation(
     args: &[String],
 ) {
     let record_path: PathBuf = directory.join("invocations.jsonl");
-    let serialized: String =
-        serde_json::to_string(&args).expect("the argument array serializes");
+    let serialized: String = serde_json::to_string(&args).expect("the argument array serializes");
     let mut file = OpenOptions::new()
         .create(true)
         .append(true)

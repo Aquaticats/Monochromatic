@@ -164,10 +164,16 @@ pub fn sweep_arms<Runner: ProgramRunner>(
     let mut lines: Vec<String> = vec![
         String::from("set -eu"),
         format!("export PATH={OPEN_ZFS_PATH}"),
-        format!("for slot in {SWEEP_CHECKOUT}/.claude/worktrees/*; do umount --force \"$slot\" 2>/dev/null || true; done"),
-        format!("for target in $(findmnt --list --noheadings --output TARGET | grep --fixed-strings {SWEEP_CHECKOUT} || true); do umount \"$target\" 2>/dev/null || true; done"),
+        format!(
+            "for slot in {SWEEP_CHECKOUT}/.claude/worktrees/*; do umount --force \"$slot\" 2>/dev/null || true; done"
+        ),
+        format!(
+            "for target in $(findmnt --list --noheadings --output TARGET | grep --fixed-strings {SWEEP_CHECKOUT} || true); do umount \"$target\" 2>/dev/null || true; done"
+        ),
         format!("umount --force {SWEEP_CHECKOUT} 2>/dev/null || true"),
-        format!("for slot in {SWEEP_STALE_CHECKOUT}/.claude/worktrees/*; do umount --force \"$slot\" 2>/dev/null || true; done"),
+        format!(
+            "for slot in {SWEEP_STALE_CHECKOUT}/.claude/worktrees/*; do umount --force \"$slot\" 2>/dev/null || true; done"
+        ),
         format!("umount --force {SWEEP_STALE_CHECKOUT} 2>/dev/null || true"),
         format!("zfs destroy -r -f {STORE_POOL}/step8 || true"),
         format!("zfs destroy -r -f {STORE_POOL}/step8-bound || true"),
@@ -176,7 +182,9 @@ pub fn sweep_arms<Runner: ProgramRunner>(
         format!("zfs destroy -r -f {STORE_POOL}/step8-stale || true"),
         format!("zfs destroy -r -f {STORE_POOL}/account-clones || true"),
         format!("zfs destroy -r -f {STORE_POOL}/nosnap || true"),
-        String::from("others=$(findmnt --list --noheadings --output SOURCE --type zfs | grep --fixed-strings monochromatic-git-checkout | grep --invert-match \"git-policy-cli-store/step8\" | sort --unique || true)"),
+        String::from(
+            "others=$(findmnt --list --noheadings --output SOURCE --type zfs | grep --fixed-strings monochromatic-git-checkout | grep --invert-match \"git-policy-cli-store/step8\" | sort --unique || true)",
+        ),
         String::from("for other in $others; do zfs unmount \"$other\" 2>/dev/null || true; done"),
         format!("rm --recursive --force {SWEEP_CHECKOUT}"),
         format!("mkdir --parents {SWEEP_CHECKOUT}"),
@@ -186,10 +194,14 @@ pub fn sweep_arms<Runner: ProgramRunner>(
         format!("export CLI_GIT_ZFS_SWEEP_POOL={STORE_POOL}"),
         String::from("export CLI_GIT_ZFS_SWEEP_SBIN=/opt/openzfs-2.4.4/sbin"),
         format!("export CLI_GIT_ZFS_SWEEP_CHECKOUT={SWEEP_CHECKOUT}"),
-        String::from("if cargo nextest run --release --locked --features test-only-switches --test native_binary --no-capture --no-fail-fast --status-level all --filterset \"test(zfs_sweep_guest)\" > /root/sweep-arm.log 2>&1; then status=0; else status=$?; fi"),
+        String::from(
+            "if cargo nextest run --release --locked --features test-only-switches --test native_binary --no-capture --no-fail-fast --status-level all --filterset \"test(zfs_sweep_guest)\" > /root/sweep-arm.log 2>&1; then status=0; else status=$?; fi",
+        ),
         String::from("tail --lines=60 /root/sweep-arm.log"),
         String::from("test \"$status\" = 0"),
-        String::from("if grep --quiet '^SKIPPED' /root/sweep-arm.log; then echo 'the sweep arm returned without running'; exit 1; fi"),
+        String::from(
+            "if grep --quiet '^SKIPPED' /root/sweep-arm.log; then echo 'the sweep arm returned without running'; exit 1; fi",
+        ),
     ];
     for marker in expected_sweep_markers() {
         lines.push(format!(
@@ -203,8 +215,12 @@ pub fn sweep_arms<Runner: ProgramRunner>(
             shell_quote(marker.as_str())
         ));
     }
-    lines.push(String::from("cp /root/sweep-arm.log /mnt/shared/sweep-arm.log"));
-    lines.push(String::from("for other in $others; do zfs mount \"$other\" 2>/dev/null || true; done"));
+    lines.push(String::from(
+        "cp /root/sweep-arm.log /mnt/shared/sweep-arm.log",
+    ));
+    lines.push(String::from(
+        "for other in $others; do zfs mount \"$other\" 2>/dev/null || true; done",
+    ));
     lines.push(format!("for target in $(findmnt --list --noheadings --output TARGET | grep --fixed-strings {SWEEP_CHECKOUT} || true); do umount \"$target\" 2>/dev/null || true; done"));
     lines.push(format!("umount {SWEEP_CHECKOUT} 2>/dev/null || true"));
     lines.push(format!("for layout in step8 step8-stale step8-encrypted step8-foreign step8-bound account-clones nosnap; do zfs destroy -r -f {STORE_POOL}/$layout 2>/dev/null || true; done"));

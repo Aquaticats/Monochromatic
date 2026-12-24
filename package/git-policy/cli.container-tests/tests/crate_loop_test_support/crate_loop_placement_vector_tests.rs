@@ -15,12 +15,15 @@
 
 use crate::support;
 use git_policy_cli_container_tests::crate_loop_placement_data::{
-    placement_data_of,
     key_of_standing_path,
+    placement_data_of,
 };
 use git_policy_cli_container_tests::crate_loop_placement_rows::Placements;
 use git_policy_cli_container_tests::crate_loop_reading::read_loops;
-use serde_json::{Map, Value};
+use serde_json::{
+    Map,
+    Value,
+};
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -30,18 +33,12 @@ fn placement_tree() -> (tempfile::TempDir, std::path::PathBuf) {
     std::fs::create_dir_all(&target).expect("target exists");
     let temporary = tempfile::tempdir_in(&target).expect("disposable tree is created");
     let root: std::path::PathBuf = temporary.path().to_path_buf();
-    let manifest: &str = "[package]\nname = \"x\"\n[lib]\nname = \"git_policy_cli\"\npath = \"src/native/lib.rs\"\n";
-    support::write_fixture_file(
-        &root,
-        "package/git-policy/cli/Cargo.toml",
-        manifest,
-    );
-    let lib_text: &str = "pub mod base;\npub mod base_child;\npub mod placed;\npub mod one_folder;\n";
-    support::write_fixture_file(
-        &root,
-        "package/git-policy/cli/src/native/lib.rs",
-        lib_text,
-    );
+    let manifest: &str =
+        "[package]\nname = \"x\"\n[lib]\nname = \"git_policy_cli\"\npath = \"src/native/lib.rs\"\n";
+    support::write_fixture_file(&root, "package/git-policy/cli/Cargo.toml", manifest);
+    let lib_text: &str =
+        "pub mod base;\npub mod base_child;\npub mod placed;\npub mod one_folder;\n";
+    support::write_fixture_file(&root, "package/git-policy/cli/src/native/lib.rs", lib_text);
     support::write_fixture_file(
         &root,
         "package/git-policy/cli/src/native/base.rs",
@@ -154,8 +151,8 @@ fn placement_tree() -> (tempfile::TempDir, std::path::PathBuf) {
         "native/legacy/decided_file.rs".to_string(),
         Value::Object(decided_row),
     );
-    let mut decided_text: String = serde_json::to_string_pretty(&Value::Object(decided))
-        .expect("decided rows serialize");
+    let mut decided_text: String =
+        serde_json::to_string_pretty(&Value::Object(decided)).expect("decided rows serialize");
     decided_text.push('\n');
     support::write_fixture_file(
         &root,
@@ -211,8 +208,7 @@ fn placement_rows_cover_decided_one_target_split_and_whole_folder_rules() {
     assert!(data.stands.is_some());
     assert!(data.decided.contains_key("native/legacy/decided_file.rs"));
     let mut texts: BTreeMap<String, String> = BTreeMap::new();
-    let source_root: std::path::PathBuf =
-        root.join("package/git-policy/cli/src");
+    let source_root: std::path::PathBuf = root.join("package/git-policy/cli/src");
     for path in [
         "native/lib.rs",
         "native/base.rs",
@@ -226,14 +222,12 @@ fn placement_rows_cover_decided_one_target_split_and_whole_folder_rules() {
         "shelf_x/one_target/whole_file.rs",
         "lib_spelled/inside/lifted_file.rs",
     ] {
-        let text: String =
-            std::fs::read_to_string(source_root.join(path)).expect("source reads");
+        let text: String = std::fs::read_to_string(source_root.join(path)).expect("source reads");
         let _ = texts.insert(path.to_string(), text);
     }
     let files: Vec<String> = texts.keys().cloned().collect();
-    let manifest: String =
-        std::fs::read_to_string(root.join("package/git-policy/cli/Cargo.toml"))
-            .expect("manifest reads");
+    let manifest: String = std::fs::read_to_string(root.join("package/git-policy/cli/Cargo.toml"))
+        .expect("manifest reads");
     let placements = Placements::new(data, &files, &texts, &manifest);
     let split_row = placements
         .row_of("native/placed/base_child.rs")
@@ -267,11 +261,7 @@ fn placement_data_rejects_a_malformed_row_and_missing_section() {
     let root: std::path::PathBuf = temporary.path().to_path_buf();
     let bad: &str =
         "{\"after_the_reformat\":{\"placements\":{\"x\":[1,2,3]},\"folder_placement\":{}}}\n";
-    support::write_fixture_file(
-        &root,
-        "doc/planning/cli-git-source-layout-groups.json",
-        bad,
-    );
+    support::write_fixture_file(&root, "doc/planning/cli-git-source-layout-groups.json", bad);
     let malformed_row_error = placement_data_of(&root).expect_err("malformed row is refused");
     assert!(malformed_row_error.contains("is not [crate, folder, file]"));
     support::write_fixture_file(

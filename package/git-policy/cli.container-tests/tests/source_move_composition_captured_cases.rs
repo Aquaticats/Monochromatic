@@ -256,7 +256,9 @@ fn source_move_composition_parent_then_nested_matches_by_file() {
     // What: The nested folder's index after the move.
     // Why: The folder's only file left, so the folder and its index go with it.
     assert!(
-        sweep_tree.get("src/native/first_folder/inner/mod.rs").is_none(),
+        sweep_tree
+            .get("src/native/first_folder/inner/mod.rs")
+            .is_none(),
         "the nested folder and its index are gone"
     );
     // What: The target folder's merged index after the move.
@@ -270,10 +272,10 @@ fn source_move_composition_parent_then_nested_matches_by_file() {
     );
     // What: The published-name list after the move.
     // Why: The published row follows the file into the second folder.
-    let published: &str = sweep_tree
-        ["src/native/source_guard/items_nameable_from_outside_release.txt"]["text"]
-        .as_str()
-        .expect("published names text is captured");
+    let published: &str =
+        sweep_tree["src/native/source_guard/items_nameable_from_outside_release.txt"]["text"]
+            .as_str()
+            .expect("published names text is captured");
     assert!(
         published.contains("second_folder::keep_inside fn keep"),
         "the published row follows the file: {published}"

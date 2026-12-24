@@ -16,6 +16,20 @@
 #[path = "remote_prepare_release_types.rs"]
 pub mod remote_prepare_release_types;
 
+/// The shell functions that run a rented machine script's steps one after another or beside each other,
+/// and the reader of their timeline marks.
+#[path = "remote_prepare_steps_beside_each_other.rs"]
+pub mod remote_prepare_steps_beside_each_other;
+
+/// The shell lines that give a rented machine the locked Rust toolchain.
+#[path = "remote_prepare_rust_toolchain_lines.rs"]
+pub mod remote_prepare_rust_toolchain_lines;
+
+/// The preparation script of a gate or checks call,
+/// whose steps run beside each other.
+#[path = "remote_prepare_gate_call_script.rs"]
+pub mod remote_prepare_gate_call_script;
+
 /// Constants of the releases a rented machine downloads and installs.
 #[path = "remote_prepare_downloaded_release_constants.rs"]
 pub mod remote_prepare_downloaded_release_constants;
@@ -173,6 +187,10 @@ pub mod remote_prepare_gate_images_pull;
 #[path = "remote_prepare_gate_images_base.rs"]
 pub mod remote_prepare_gate_images_base;
 
+/// What a failed image build says and where everything it printed is kept.
+#[path = "remote_prepare_gate_images_failed_build.rs"]
+pub mod remote_prepare_gate_images_failed_build;
+
 /// Building the derived gate base image and reporting its stage.
 #[path = "remote_prepare_gate_images_derived.rs"]
 pub mod remote_prepare_gate_images_derived;
@@ -262,6 +280,11 @@ pub mod remote_verdict_program_bounds;
 /// The gate program lifecycle on a rented machine.
 #[path = "remote_verdict_program.rs"]
 pub mod remote_verdict_program;
+
+/// Copying a rented gate's logs off its machine,
+/// a failed build's whole output among them.
+#[path = "remote_verdict_failed_build_logs.rs"]
+pub mod remote_verdict_failed_build_logs;
 
 /// Reading a gate call's files,
 /// printing its report and verdict.

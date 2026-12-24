@@ -8,17 +8,17 @@
 //! // recording service and queued launcher stand-ins
 //! ```
 
-/// Import the process outcome and process boundary records.
+/// Import the boxed future alias and repository record.
 /// What:
-///     `ProcessOutcome` is unused here except by type inference and `ProcessSpec` describes one start.
+///     `ConcurrentCatalogFuture` is the boxed result and `ScenarioRepository` is the launcher context.
 /// Why:
-///     The launcher forwards starts through the shared attempt helper.
+///     The trait names both types.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { ProcessSpec } from './process-fixture.ts';
+/// Promise<{ attempt: StartedAttempt; queued: boolean }>
 /// ```
-use git_policy_cli_e2e::concurrent_worker_process::ConcurrentWorkerProcess;
+use git_policy_cli_e2e::concurrent_catalog_scenario_lifecycle::ConcurrentCatalogFuture;
 /// Import the queued attempt contract types.
 /// What:
 ///     `QueuedAttemptLauncher`,
@@ -35,17 +35,6 @@ use git_policy_cli_e2e::concurrent_catalog_scenario_queue::{
     QueuedAttemptLauncher,
     QueuedAttemptRequest,
 };
-/// Import the boxed future alias and repository record.
-/// What:
-///     `ConcurrentCatalogFuture` is the boxed result and `ScenarioRepository` is the launcher context.
-/// Why:
-///     The trait names both types.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// Promise<{ attempt: StartedAttempt; queued: boolean }>
-/// ```
-use git_policy_cli_e2e::concurrent_catalog_scenario_lifecycle::ConcurrentCatalogFuture;
 use git_policy_cli_e2e::concurrent_repository_model::ScenarioRepository;
 /// Import the attempt launch helper and its returned attempt.
 /// What:
@@ -61,7 +50,17 @@ use git_policy_cli_e2e::concurrent_worker_attempt_launch::{
     StartedAttempt,
     start_attempt,
 };
-use git_policy_cli_e2e::workload_client_death::ClientDeathService;
+/// Import the process outcome and process boundary records.
+/// What:
+///     `ProcessOutcome` is unused here except by type inference and `ProcessSpec` describes one start.
+/// Why:
+///     The launcher forwards starts through the shared attempt helper.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ProcessSpec } from './process-fixture.ts';
+/// ```
+use git_policy_cli_e2e::concurrent_worker_process::ConcurrentWorkerProcess;
 /// Import the landing-kill service trait.
 /// What:
 ///     `LandingKillService` names the stall operation.
@@ -73,6 +72,7 @@ use git_policy_cli_e2e::workload_client_death::ClientDeathService;
 /// service.stall()
 /// ```
 use git_policy_cli_e2e::scenario_arrival_barrier_landing_kill::LandingKillService;
+use git_policy_cli_e2e::workload_client_death::ClientDeathService;
 /// Import shared state and path types.
 /// What:
 ///     `Arc`,
@@ -277,6 +277,8 @@ impl QueuedAttemptLauncher for TestLauncher<'_> {
         &'a self,
         _started: &'a Self::Started,
     ) -> ConcurrentCatalogFuture<'a, Result<QueueConnection, String>> {
-        return Box::pin(async move { return Ok(self.connection); });
+        return Box::pin(async move {
+            return Ok(self.connection);
+        });
     }
 }

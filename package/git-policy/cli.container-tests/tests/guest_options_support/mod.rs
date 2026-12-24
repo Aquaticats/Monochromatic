@@ -7,7 +7,9 @@
 
 // Import backend record builders for command line tests.
 use git_policy_cli_container_tests::guest_options_backend::{
-    GuestBackend, guest_backend_of, kind_of,
+    GuestBackend,
+    guest_backend_of,
+    kind_of,
 };
 // Import the name-check enum for detached script cases.
 use git_policy_cli_container_tests::guest_options_command_line::GuestNameCheck;
@@ -153,7 +155,10 @@ pub fn name_check_of(word: &str) -> GuestNameCheck {
 /// ```ts
 /// word.startsWith(`${repoRoot}/`) ? `<repo>${word.slice(repoRoot.length)}` : word;
 /// ```
-pub fn normalize_recipe_words(words: Vec<String>, repo_root: &str) -> Vec<String> {
+pub fn normalize_recipe_words(
+    words: Vec<String>,
+    repo_root: &str,
+) -> Vec<String> {
     // Replace only words that begin with the repository root path.
     let prefix: String = format!("{repo_root}/");
     return words

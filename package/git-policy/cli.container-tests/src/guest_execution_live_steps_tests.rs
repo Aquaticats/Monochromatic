@@ -38,8 +38,7 @@ impl LiveSignalBackend for RecordingBackend {
         &mut self,
         signal: InterruptSignal,
     ) {
-        self.events
-            .push(format!("end-as:{}", signal.name()));
+        self.events.push(format!("end-as:{}", signal.name()));
     }
     /// Record one printed line.
     fn write_line(
@@ -98,11 +97,7 @@ fn interrupt_stops_each_group_prints_one_line_and_ends_as_the_signal() {
     let backend: RecordingBackend = steps.backend;
     assert_eq!(
         backend.events,
-        vec![
-            "watch",
-            "stop-group:7002",
-            "end-as:SIGHUP",
-        ]
+        vec!["watch", "stop-group:7002", "end-as:SIGHUP",]
     );
     assert_eq!(
         backend.lines,

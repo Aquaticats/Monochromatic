@@ -110,15 +110,7 @@ const WORDS_BEFORE_A_NAME: [&str; 6] = ["async", "const", "extern", "fn", "mut",
 /// const DECLARING_KEYWORDS = ['const', 'enum', 'fn', 'mod', 'static', 'struct', 'trait', 'type', 'union'];
 /// ```
 const DECLARING_KEYWORDS: [&str; 9] = [
-    "const",
-    "enum",
-    "fn",
-    "mod",
-    "static",
-    "struct",
-    "trait",
-    "type",
-    "union",
+    "const", "enum", "fn", "mod", "static", "struct", "trait", "type", "union",
 ];
 /// What:
 ///  `PUBLICATION_RESET_WORDS` are the twelve keywords after which a `pub` standing before them no longer applies
@@ -235,7 +227,10 @@ pub struct OneFileScan {
 /// ```ts
 /// if (!list.includes(value)) list.push(value);
 /// ```
-pub(crate) fn push_unique(list: &mut Vec<String>, value: String) {
+pub(crate) fn push_unique(
+    list: &mut Vec<String>,
+    value: String,
+) {
     if !list.contains(&value) {
         list.push(value);
     }
@@ -251,7 +246,10 @@ pub(crate) fn push_unique(list: &mut Vec<String>, value: String) {
 /// ```ts
 /// words.includes(name);
 /// ```
-fn word_in(words: &[&str], name: &str) -> bool {
+fn word_in(
+    words: &[&str],
+    name: &str,
+) -> bool {
     for word in words {
         if *word == name {
             return true;
@@ -295,7 +293,10 @@ fn may_open_literal(code: u32) -> bool {
 /// let cursor = skipBlanks(chars, at);
 /// for (;;) { skip literal; const [word, after] = nameAt(chars, cursor); if (!word) return [null, cursor]; if (WORDS_BEFORE_A_NAME.includes(word)) { cursor = skipBlanks(chars, after); continue; } return [word, skipBlanks(chars, after)]; }
 /// ```
-pub(crate) fn declared_name_at_chars(chars: &[char], at: usize) -> (Option<String>, usize) {
+pub(crate) fn declared_name_at_chars(
+    chars: &[char],
+    at: usize,
+) -> (Option<String>, usize) {
     let mut cursor: usize = after_blanks_chars(chars, at);
     loop {
         if may_open_literal(char_at(chars, cursor))
@@ -330,7 +331,11 @@ pub(crate) fn declared_name_at_chars(chars: &[char], at: usize) -> (Option<Strin
 /// const tree = useTreeAt(chars, at);
 /// return [tree.entries.map((e) => ({ written: e.segments.join('::') + (e.glob ? '::*' : ''), ...e, localName: ..., exported: published })), end];
 /// ```
-fn read_use_at(chars: &[char], at: usize, published: bool) -> (Vec<NamedPath>, usize) {
+fn read_use_at(
+    chars: &[char],
+    at: usize,
+    published: bool,
+) -> (Vec<NamedPath>, usize) {
     let tree = use_tree_at_chars(chars, after_blanks_chars(chars, at), &[], 0);
     let after: usize = after_blanks_chars(chars, tree.after);
     let mut named: Vec<NamedPath> = Vec::new();
@@ -399,7 +404,10 @@ fn resets_publication(code: u32) -> bool {
 /// ```ts
 /// for (let at = 0; at < chars.length;) { skip literals; read word; record definition or path; }
 /// ```
-pub(crate) fn scan_chars(chars: &[char], crate_names: &[String]) -> OneFileScan {
+pub(crate) fn scan_chars(
+    chars: &[char],
+    crate_names: &[String],
+) -> OneFileScan {
     let mut definitions: Vec<String> = Vec::new();
     let mut named: Vec<NamedPath> = Vec::new();
     let mut paths: Vec<PathWritten> = Vec::new();
@@ -515,7 +523,10 @@ pub(crate) fn scan_chars(chars: &[char], crate_names: &[String]) -> OneFileScan 
 /// ```ts
 /// scanOf({ text, crateNames });
 /// ```
-pub fn scan_of(text: &str, crate_names: &[String]) -> OneFileScan {
+pub fn scan_of(
+    text: &str,
+    crate_names: &[String],
+) -> OneFileScan {
     let chars: Vec<char> = characters_of(text);
     return scan_chars(&chars, crate_names);
 }

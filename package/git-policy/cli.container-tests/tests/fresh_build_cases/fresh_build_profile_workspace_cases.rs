@@ -8,7 +8,6 @@
 //! // for (const item of fixture.cases) assertEqual(run(item), item.expected);
 //! ```
 
-
 /// Import the fresh-build profile and target guard operations.
 ///
 /// What:
@@ -110,10 +109,7 @@ fn workspace_to_value(workspace: &CargoWorkspace) -> Value {
     for member in &workspace.members {
         // `entry` is one member object.
         let mut entry: Map<String, Value> = Map::new();
-        entry.insert(
-            String::from("name"),
-            Value::String(member.name.clone()),
-        );
+        entry.insert(String::from("name"), Value::String(member.name.clone()));
         entry.insert(
             String::from("manifestPath"),
             Value::String(member.manifest_path.clone()),
@@ -217,10 +213,7 @@ fn profile_words_and_constants_match_captured_cases() {
         constants["buildDeadlineMilliseconds"].as_u64(),
         Some(BUILD_DEADLINE_MILLISECONDS)
     );
-    assert_eq!(
-        constants["defaultBinName"].as_str(),
-        Some(DEFAULT_BIN_NAME)
-    );
+    assert_eq!(constants["defaultBinName"].as_str(), Some(DEFAULT_BIN_NAME));
     assert_eq!(
         constants["profileDirectories"]["dev"].as_str(),
         Some(Profile::Dev.directory())
@@ -311,11 +304,7 @@ fn workspace_reader_and_target_guard_match_captured_cases() {
             match member_of(&workspace, package_directory) {
                 Ok(member) => {
                     assert_eq!(expected["ok"], Value::Bool(true), "case {name}");
-                    assert_eq!(
-                        Value::String(member),
-                        expected["value"],
-                        "case {name}"
-                    );
+                    assert_eq!(Value::String(member), expected["value"], "case {name}");
                 }
                 Err(error) => {
                     assert_eq!(expected["ok"], Value::Bool(false), "case {name}");
@@ -324,8 +313,7 @@ fn workspace_reader_and_target_guard_match_captured_cases() {
             }
         } else {
             assert_eq!(
-                operation,
-                "refuse-a-foreign-target-directory",
+                operation, "refuse-a-foreign-target-directory",
                 "known workspace operation"
             );
             // `package_directory` is the package input.

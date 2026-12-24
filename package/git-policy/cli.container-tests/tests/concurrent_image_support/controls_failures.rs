@@ -37,6 +37,7 @@ use crate::controls_helpers::{
     locations_of,
     responses_list,
 };
+use crate::fixed_clock::FixedClock;
 use crate::fixture_json::{
     case_by_id,
     load_corpus,
@@ -46,7 +47,6 @@ use crate::fixture_tree::{
     create_case_root,
     materialize_mirror,
 };
-use crate::fixed_clock::FixedClock;
 use crate::scripted_layers::ScriptedConcurrentImageLayers;
 
 #[test]
@@ -56,8 +56,7 @@ fn concurrent_image_image_action_removes_context_when_snapshot_copy_fails() {
     let input: &Value = object(&case, "input");
     let responses: &Value = object(input, "standInResponses");
     let mut queue: Vec<TestBaseCommandOutcome> = responses_list(responses, "node");
-    let mut podman_responses: Vec<TestBaseCommandOutcome> =
-        responses_list(responses, "podman");
+    let mut podman_responses: Vec<TestBaseCommandOutcome> = responses_list(responses, "podman");
     let kept_podman: Vec<TestBaseCommandOutcome> = podman_responses.drain(..4).collect();
     queue.extend(kept_podman);
     let root_guard = create_case_root("snapshot-failure");
@@ -90,16 +89,28 @@ fn concurrent_image_image_action_removes_context_when_snapshot_copy_fails() {
     };
     assert_eq!(error.name(), "NativeVerificationError");
     assert!(
-        error.message().starts_with("Copying 1 snapshot entries into "),
+        error
+            .message()
+            .starts_with("Copying 1 snapshot entries into "),
         "snapshot copy refusal: {}",
         error.message()
     );
     assert!(error.message().ends_with(" failed."));
-    assert_eq!(layers.commands.borrow().len(), 5, "no native image build starts");
-    assert!(layers.vendor_contexts.borrow().is_empty(), "vendor does not run");
+    assert_eq!(
+        layers.commands.borrow().len(),
+        5,
+        "no native image build starts"
+    );
+    assert!(
+        layers.vendor_contexts.borrow().is_empty(),
+        "vendor does not run"
+    );
     let contexts = layers.context_paths.borrow();
     assert_eq!(contexts.len(), 1, "one disposable native context was made");
-    assert!(!contexts[0].exists(), "failed image action removed its context");
+    assert!(
+        !contexts[0].exists(),
+        "failed image action removed its context"
+    );
 }
 
 #[test]

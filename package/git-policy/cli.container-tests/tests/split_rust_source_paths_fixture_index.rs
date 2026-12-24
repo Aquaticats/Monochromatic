@@ -10,15 +10,15 @@ use std::path::{
 
 // The root holding the committed split source path fixtures.
 fn fixture_root() -> PathBuf {
-    return Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("fixtures/split-rust-source-paths");
+    return Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/split-rust-source-paths");
 }
 
 #[test]
 fn split_rust_source_paths_fixture_index_digests_match_the_committed_files() {
     let index_text: String =
         fs::read_to_string(fixture_root().join("index.json")).expect("fixture index is readable");
-    let index: Value = serde_json::from_str(index_text.as_str()).expect("fixture index is valid JSON");
+    let index: Value =
+        serde_json::from_str(index_text.as_str()).expect("fixture index is valid JSON");
     let fixtures: &Vec<Value> = index["fixtures"]
         .as_array()
         .expect("fixture list is present");
@@ -38,7 +38,8 @@ fn split_rust_source_paths_fixture_index_digests_match_the_committed_files() {
 fn split_rust_source_paths_fixture_index_names_one_case_directory_for_each_case() {
     let index_text: String =
         fs::read_to_string(fixture_root().join("index.json")).expect("fixture index is readable");
-    let index: Value = serde_json::from_str(index_text.as_str()).expect("fixture index is valid JSON");
+    let index: Value =
+        serde_json::from_str(index_text.as_str()).expect("fixture index is valid JSON");
     let cases: &Vec<Value> = index["cases"].as_array().expect("case list is present");
     for case in cases {
         let name: &str = case.as_str().expect("case name is a string");
@@ -57,7 +58,8 @@ fn split_rust_source_paths_fixture_index_names_one_case_directory_for_each_case(
 fn split_rust_source_paths_fixture_index_holds_no_living_markdown() {
     let index_text: String =
         fs::read_to_string(fixture_root().join("index.json")).expect("fixture index is readable");
-    let index: Value = serde_json::from_str(index_text.as_str()).expect("fixture index is valid JSON");
+    let index: Value =
+        serde_json::from_str(index_text.as_str()).expect("fixture index is valid JSON");
     let fixtures: &Vec<Value> = index["fixtures"]
         .as_array()
         .expect("fixture list is present");

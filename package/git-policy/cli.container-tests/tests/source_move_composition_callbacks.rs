@@ -10,16 +10,16 @@ mod source_move_composition_fixture;
 #[path = "source_move_composition_support/source_move_composition_tree.rs"]
 mod source_move_composition_tree;
 
-use git_policy_cli_container_tests::source_move_sweep_boundary::{
-    LayoutRequest,
-    MoveCall,
-};
 use git_policy_cli_container_tests::source_move_composition_callbacks::{
     move_source_files_callback,
     move_source_folder_callback,
     read_placement_callback,
 };
 use git_policy_cli_container_tests::source_move_composition_layout::read_layout_callback;
+use git_policy_cli_container_tests::source_move_sweep_boundary::{
+    LayoutRequest,
+    MoveCall,
+};
 use git_policy_cli_container_tests::source_move_sweep_folder_report::print_source_folder_report;
 use serde_json::Value;
 use source_move_composition_fixture::{
@@ -40,7 +40,7 @@ use std::path::Path;
 /// const call = { ...options, sourceFolder };
 /// ```
 fn call_from_options<'a>(
-    options: &'a git_policy_cli_container_tests::source_move_model_records::MoveOptions,
+    options: &'a git_policy_cli_container_tests::source_move_model_records::MoveOptions
 ) -> MoveCall<'a> {
     return MoveCall {
         crate_root: options.crate_root.as_str(),

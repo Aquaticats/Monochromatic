@@ -34,7 +34,10 @@ fn input_text(path: &Path) -> String {
 }
 
 /// The digest of the gate's image from the files captured with the cases.
-fn captured_gate_digest(inputs: &Path, toolchain: &str) -> String {
+fn captured_gate_digest(
+    inputs: &Path,
+    toolchain: &str,
+) -> String {
     return gate_digest(
         input_text(inputs.join("native-test-base.Containerfile").as_path()).as_str(),
         input_text(inputs.join("browserslist-data.lock.json").as_path()).as_str(),
@@ -54,7 +57,12 @@ fn live_gate_digest(toolchain: &str) -> String {
 }
 
 /// A gate build hashes the exact text of its recipe and its build arguments.
-fn gate_digest(recipe: &str, lock: &str, download: &str, toolchain: &str) -> String {
+fn gate_digest(
+    recipe: &str,
+    lock: &str,
+    download: &str,
+    toolchain: &str,
+) -> String {
     let text = format!(
         "{recipe}\nBROWSERSLIST_DATA_LOCK={lock}\nBROWSERSLIST_DATA_DOWNLOAD={download}\nRUST_TOOLCHAIN={toolchain}"
     );
@@ -62,40 +70,70 @@ fn gate_digest(recipe: &str, lock: &str, download: &str, toolchain: &str) -> Str
 }
 
 /// Obtain the tag length and old digest from the captured inspection call itself.
-fn recorded_suffix(inputs: &Path, records: &Value) -> String {
+fn recorded_suffix(
+    inputs: &Path,
+    records: &Value,
+) -> String {
     let cases = records["cases"].as_array().expect("base image cases");
-    let case = cases.iter().find(|case| return case["name"] == "ensure-test-base-builds-absent-derived-image")
+    let case = cases
+        .iter()
+        .find(|case| return case["name"] == "ensure-test-base-builds-absent-derived-image")
         .expect("the reference build");
     let calls = case["calls"].as_array().expect("the recorded Podman calls");
-    let tag = calls.iter()
+    let tag = calls
+        .iter()
         .filter_map(Value::as_array)
         .flatten()
         .filter_map(Value::as_str)
         .find(|word| return word.starts_with("localhost/git-policy-native-test-base:"))
         .expect("a tagged gate image in the captured command");
-    let (_, suffix) = tag.rsplit_once('-').expect("the gate tag ends with the input digest");
+    let (_, suffix) = tag
+        .rsplit_once('-')
+        .expect("the gate tag ends with the input digest");
     let captured = version(&inputs.join(LOCK_FILE_NAME));
     let digest = captured_gate_digest(inputs, &captured);
-    assert!(!suffix.is_empty() && digest.starts_with(suffix), "the recorded arguments must reproduce {tag}");
+    assert!(
+        !suffix.is_empty() && digest.starts_with(suffix),
+        "the recorded arguments must reproduce {tag}"
+    );
     return suffix.to_owned();
 }
 
 /// Recover the end-to-end tag from the recording independently of the command under test.
 /// This build passes no extra arguments to the hash.
 /// A new recipe may change the suffix alone.
-fn concurrent_tags(inputs: &Path, records: &Value) -> (String, String) {
-    let case = records["cases"].as_array().expect("base image cases").iter()
+fn concurrent_tags(
+    inputs: &Path,
+    records: &Value,
+) -> (String, String) {
+    let case = records["cases"]
+        .as_array()
+        .expect("base image cases")
+        .iter()
         .find(|case| return case["name"] == "ensure-end-to-end-base-builds-absent-derived-image")
         .expect("the captured end-to-end build");
-    let tag = case["result"]["value"]["tag"].as_str().expect("recorded build tag");
-    let (prefix, suffix) = tag.rsplit_once('-').expect("recipe digest follows the image ID");
+    let tag = case["result"]["value"]["tag"]
+        .as_str()
+        .expect("recorded build tag");
+    let (prefix, suffix) = tag
+        .rsplit_once('-')
+        .expect("recipe digest follows the image ID");
     let recipe = "concurrent-commits.Containerfile";
     let recorded = std::fs::read(inputs.join(recipe)).expect("captured concurrent recipe");
-    assert!(!suffix.is_empty() && sha256_hex(&recorded).starts_with(suffix), "the original recipe must reproduce {tag}");
-    let live = std::fs::read(repository_root().join("package/git-policy/cli/e2e").join(recipe))
-        .expect("current concurrent recipe");
+    assert!(
+        !suffix.is_empty() && sha256_hex(&recorded).starts_with(suffix),
+        "the original recipe must reproduce {tag}"
+    );
+    let live = std::fs::read(
+        repository_root()
+            .join("package/git-policy/cli/e2e")
+            .join(recipe),
+    )
+    .expect("current concurrent recipe");
     let digest = sha256_hex(&live);
-    let replacement = digest.get(..suffix.len()).expect("a digest of the same length");
+    let replacement = digest
+        .get(..suffix.len())
+        .expect("a digest of the same length");
     return (tag.to_owned(), format!("{prefix}-{replacement}"));
 }
 
@@ -103,14 +141,20 @@ fn concurrent_tags(inputs: &Path, records: &Value) -> (String, String) {
 /// Podman arguments,
 /// return values,
 /// all other tags and both streams remain compared.
-pub fn using_current_toolchain(mut fixture: Value, root: &Path, records: &Value) -> Value {
+pub fn using_current_toolchain(
+    mut fixture: Value,
+    root: &Path,
+    records: &Value,
+) -> Value {
     let inputs = root.join("inputs");
     let captured = version(&inputs.join(LOCK_FILE_NAME));
     let live = version(&repository_root().join(LOCK_FILE_NAME));
     let suffix = recorded_suffix(&inputs, records);
     let (old_tag, live_tag) = concurrent_tags(&inputs, records);
     let digest = live_gate_digest(&live);
-    let replacement = digest.get(..suffix.len()).expect("the new digest has the same length");
+    let replacement = digest
+        .get(..suffix.len())
+        .expect("the new digest has the same length");
     if live == captured && old_tag == live_tag && replacement == suffix {
         return fixture;
     }

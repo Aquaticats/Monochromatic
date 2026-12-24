@@ -10,8 +10,8 @@
 //! ```
 
 use git_policy_cli_container_tests::split_file_and_library_readings::round_nine;
-use git_policy_cli_container_tests::split_remaining_command::read_every_round;
 use git_policy_cli_container_tests::split_placement_inputs::ReadingContext;
+use git_policy_cli_container_tests::split_remaining_command::read_every_round;
 use std::fs;
 
 use super::fixture_tree::{
@@ -41,8 +41,8 @@ fn split_remaining_command_round_nine_counts_four_more_with_dead_lines() {
     let before = round_nine(root.as_path()).expect("round nine reads the baseline");
     assert!(before.done, "baseline folder list holds no finding");
     let list_path = root.join("package/git-policy/cli/layout-allow-list/folder-rule.txt");
-    let original: String = fs::read_to_string(list_path.as_path())
-        .expect("folder-rule list is readable");
+    let original: String =
+        fs::read_to_string(list_path.as_path()).expect("folder-rule list is readable");
     let mut appended: String = original;
     appended.push('\n');
     for line in FOUR_DEAD_LINES {
@@ -53,7 +53,9 @@ fn split_remaining_command_round_nine_counts_four_more_with_dead_lines() {
     let after = round_nine(root.as_path()).expect("round nine reads the restored list");
     assert!(!after.done, "restored lines read not done");
     assert!(
-        after.reason.starts_with("4 findings are still tolerated in "),
+        after
+            .reason
+            .starts_with("4 findings are still tolerated in "),
         "round nine counts four findings: {}",
         after.reason
     );
@@ -101,6 +103,10 @@ fn split_remaining_command_reading_refuses_a_tree_with_no_sources() {
     let error = read_every_round(&context).expect_err("missing source folder is refused");
     assert_eq!(error.name(), "Error");
     assert_eq!(error.code(), Some("ENOENT"));
-    assert!(error.path().is_some_and(|path| return path.ends_with("package/git-policy/cli/src")));
+    assert!(
+        error
+            .path()
+            .is_some_and(|path| return path.ends_with("package/git-policy/cli/src"))
+    );
     drop(temporary);
 }

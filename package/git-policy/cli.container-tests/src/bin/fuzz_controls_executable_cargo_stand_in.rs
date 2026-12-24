@@ -13,6 +13,16 @@
 //! ```
 
 /// What:
+///  `getpid`,
+///  `kill_process` and `Signal` reproduce a signal-ended child.
+/// Why:
+///  nextest's status field is absent when a signal ended the command.
+use rustix::process::{
+    Signal,
+    getpid,
+    kill_process,
+};
+/// What:
 ///  `Deserialize` reads one recorded child outcome from `outcomes.json`.
 /// Why:
 ///  The fixture writes captured stdout,
@@ -62,16 +72,6 @@ use std::process::ExitCode;
 /// Why:
 ///  The outcome schema keeps this field for capture parity even when no case sleeps.
 use std::time::Duration;
-/// What:
-///  `getpid`,
-///  `kill_process` and `Signal` reproduce a signal-ended child.
-/// Why:
-///  nextest's status field is absent when a signal ended the command.
-use rustix::process::{
-    Signal,
-    getpid,
-    kill_process,
-};
 
 /// What:
 ///  `Outcome` is one recorded stream pair and exit state.
@@ -223,13 +223,7 @@ fn main() -> ExitCode {
     // const inputsPresent = Object.fromEntries(['Cargo.toml', ...].map((name) => [name, existsSync(join(cwd, name))]));
     // ```
     let mut inputs_present: BTreeMap<String, bool> = BTreeMap::<String, bool>::new();
-    for name in [
-        "Cargo.toml",
-        "Cargo.lock",
-        "src",
-        "fuzz_targets",
-        "seed",
-    ] {
+    for name in ["Cargo.toml", "Cargo.lock", "src", "fuzz_targets", "seed"] {
         inputs_present.insert(String::from(name), cwd.join(name).exists());
     }
     // What: Build the invocation record from the arguments after the program word.

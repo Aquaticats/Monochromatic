@@ -85,8 +85,8 @@ pub fn materialize_case(
     name: &str,
     case: &Value,
 ) -> (tempfile::TempDir, PathBuf) {
-    let temporary = tempfile::tempdir_in(scratch_parent())
-        .expect("disposable fixture directory is created");
+    let temporary =
+        tempfile::tempdir_in(scratch_parent()).expect("disposable fixture directory is created");
     let root: PathBuf = temporary.path().to_path_buf();
     let case_directory: PathBuf = fixture_root().join("trees").join(topic).join(name);
     copy_tree(&case_directory, &root, true);

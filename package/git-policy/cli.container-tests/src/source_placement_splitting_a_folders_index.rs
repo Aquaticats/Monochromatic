@@ -25,11 +25,6 @@ use crate::source_placement::{
 };
 /// Import the group record.
 use crate::source_placement_group_record::TheGroupOfEachTargetFolder;
-/// Import old-index splitting and placement row helpers.
-use crate::source_placement_one_files_placement::{
-    OneFilePlacementInput,
-    placement_row_of_one_file,
-};
 /// Import the writer that splits one old index across its target folders.
 ///
 /// What:
@@ -45,6 +40,11 @@ use crate::source_placement_one_files_placement::{
 /// import { oneIndexPerTargetFolder } from './native-one-index-per-target-folder.ts';
 /// ```
 use crate::source_placement_old_index_writing::one_index_per_target_folder;
+/// Import old-index splitting and placement row helpers.
+use crate::source_placement_one_files_placement::{
+    OneFilePlacementInput,
+    placement_row_of_one_file,
+};
 /// Import the directory part of a forward-slash path.
 ///
 /// What:
@@ -178,9 +178,7 @@ pub fn place_index_file(
     file: &SourceFile,
 ) -> Result<IndexFilePlacement, PlacementDataError> {
     // The index as a folder of its own, when every line declares an already moved child folder.
-    if let Some(children) =
-        index_carries_nothing_but_child_folders(data, file, placements)
-    {
+    if let Some(children) = index_carries_nothing_but_child_folders(data, file, placements) {
         return Ok(IndexFilePlacement::Retired {
             children,
         });
@@ -196,18 +194,16 @@ pub fn place_index_file(
     // The declarations map is empty for an index placed alone.
     let declarations: BTreeMap<String, String> = BTreeMap::new();
     // Where the mover places this index.
-    let answer: OneFilesPlacement = placement_row_of_one_file(
-        &OneFilePlacementInput {
-            inputs,
-            folder,
-            files,
-            declarations: &declarations,
-            file,
-            chain: None,
-            own: None,
-            place_the_subject: None,
-        },
-    )?;
+    let answer: OneFilesPlacement = placement_row_of_one_file(&OneFilePlacementInput {
+        inputs,
+        folder,
+        files,
+        declarations: &declarations,
+        file,
+        chain: None,
+        own: None,
+        place_the_subject: None,
+    })?;
     match answer {
         OneFilesPlacement::ByItsOwnRules => {
             return Ok(IndexFilePlacement::Refusals(vec![format!(
@@ -221,9 +217,7 @@ pub fn place_index_file(
         OneFilesPlacement::SplitsInto(_) => {
             let split_answer = split_index(file, placements, group, data)?;
             return match split_answer {
-                SplitIndexAnswer::Refusals(messages) => {
-                    Ok(IndexFilePlacement::Refusals(messages))
-                }
+                SplitIndexAnswer::Refusals(messages) => Ok(IndexFilePlacement::Refusals(messages)),
                 SplitIndexAnswer::Split {
                     indexes,
                     reported,
@@ -268,12 +262,8 @@ pub fn split_index(
     // Each target folder's opening sentence line.
     let preambles = preambles_of(placements, group);
     // The whole splitter answer for this old index.
-    let answer = one_index_per_target_folder(
-        &file.text,
-        &dirname_of(&file.path),
-        &declared,
-        &preambles,
-    );
+    let answer =
+        one_index_per_target_folder(&file.text, &dirname_of(&file.path), &declared, &preambles);
     // The sentences refusing the folder.
     let mut refusals: Vec<String> = Vec::new();
     for finding in &answer.unsplit {

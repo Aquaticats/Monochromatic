@@ -24,18 +24,6 @@
 // ```ts
 // import { guestDriverOptions } from '../bin/mvm-guest-options.ts';
 // ```
-/// Import the shared clap command parser.
-/// What:
-///     `parse_guest_driver_command(arguments)` parses the shared guest flags with clap and answers the typed command or
-///     clap's own usage error.
-/// Why:
-///     The CLI parses its command line through it and keeps the shared flags and defaults.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { parseGuestDriverCommand } from '../bin/mvm-guest-options.ts';
-/// ```
-use git_policy_cli_container_tests::guest_options_clap::parse_guest_driver_command;
 /// Import the three shared conversions of a parsed command.
 /// What:
 ///     `guest_cli_options_from_command(command, defaultName, defaultLogDir)` builds the shared options record;
@@ -55,6 +43,18 @@ use git_policy_cli_container_tests::guest_execution_guest_cli_hooks::{
     guest_cli_chosen_of,
     guest_cli_options_from_command,
 };
+/// Import the shared clap command parser.
+/// What:
+///     `parse_guest_driver_command(arguments)` parses the shared guest flags with clap and answers the typed command or
+///     clap's own usage error.
+/// Why:
+///     The CLI parses its command line through it and keeps the shared flags and defaults.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { parseGuestDriverCommand } from '../bin/mvm-guest-options.ts';
+/// ```
+use git_policy_cli_container_tests::guest_options_clap::parse_guest_driver_command;
 
 // What: The shared backend, chosen guest and options records.
 // Why: Selection and dispatch pass the same records every guest helper reads.
@@ -305,16 +305,10 @@ pub fn select_removal_lineage_step(
     // ```ts
     // const chosen = guestDriverOptions({ argv, defaultName, defaultLogDir });
     // ```
-    let command = parse_guest_driver_command(argv)
-        .map_err(GuestRemovalLineageCliError::Usage)?;
-    let default_log_dir: String = default_log_directory()
-        .to_string_lossy()
-        .into_owned();
-    let options: GuestDriverOptions = guest_cli_options_from_command(
-        &command,
-        DEFAULT_GUEST_NAME,
-        default_log_dir.as_str(),
-    );
+    let command = parse_guest_driver_command(argv).map_err(GuestRemovalLineageCliError::Usage)?;
+    let default_log_dir: String = default_log_directory().to_string_lossy().into_owned();
+    let options: GuestDriverOptions =
+        guest_cli_options_from_command(&command, DEFAULT_GUEST_NAME, default_log_dir.as_str());
     // Resolve the backend before the step lookup, as the TypeScript driver does.
     // Why: A run naming no backend refuses even when its step is also unknown.
     //
@@ -322,8 +316,7 @@ pub fn select_removal_lineage_step(
     // ```ts
     // const backend = guestBackend();
     // ```
-    let backend: GuestBackend = match guest_cli_backend_from_command(&command, backend_env)
-    {
+    let backend: GuestBackend = match guest_cli_backend_from_command(&command, backend_env) {
         Ok(resolved) => resolved,
         Err(error) => {
             return Err(GuestRemovalLineageCliError::Refusal(
@@ -403,7 +396,10 @@ struct RemovalLineageWholeRunSteps<'borrow, Runner: ProgramRunner> {
 /// ```
 impl<Runner: ProgramRunner> GuestRunStepSet for RemovalLineageWholeRunSteps<'_, Runner> {
     /// Create the guest.
-    fn create(&mut self, chosen: &GuestChosen) -> Result<(), GuestScriptRefusal> {
+    fn create(
+        &mut self,
+        chosen: &GuestChosen,
+    ) -> Result<(), GuestScriptRefusal> {
         // Build guest facts and delegate to the driver's recipe create step.
         // Why: The recipe binding stays in one function.
         //
@@ -419,7 +415,10 @@ impl<Runner: ProgramRunner> GuestRunStepSet for RemovalLineageWholeRunSteps<'_, 
     }
 
     /// Prepare the guest.
-    fn prepare(&mut self, chosen: &GuestChosen) -> Result<(), GuestScriptRefusal> {
+    fn prepare(
+        &mut self,
+        chosen: &GuestChosen,
+    ) -> Result<(), GuestScriptRefusal> {
         // Build guest facts and delegate to the driver's recipe prepare step.
         // Why: The recipe binding stays in one function.
         //
@@ -435,7 +434,10 @@ impl<Runner: ProgramRunner> GuestRunStepSet for RemovalLineageWholeRunSteps<'_, 
     }
 
     /// Push the snapshot and run the arms.
-    fn work(&mut self, chosen: &GuestChosen) -> Result<(), GuestScriptRefusal> {
+    fn work(
+        &mut self,
+        chosen: &GuestChosen,
+    ) -> Result<(), GuestScriptRefusal> {
         // Run the driver's whole work step over the same runner and prepared state.
         // Why: The arm build and scripts stay one ordered operation.
         //
@@ -454,7 +456,10 @@ impl<Runner: ProgramRunner> GuestRunStepSet for RemovalLineageWholeRunSteps<'_, 
     }
 
     /// Destroy the guest.
-    fn destroy(&mut self, chosen: &GuestChosen) -> Result<(), GuestScriptRefusal> {
+    fn destroy(
+        &mut self,
+        chosen: &GuestChosen,
+    ) -> Result<(), GuestScriptRefusal> {
         // Build guest facts and delegate to the driver's recipe destroy step.
         // Why: The recipe binding stays in one function.
         //
@@ -546,14 +551,13 @@ pub fn run_selected_removal_lineage_step<Runner: ProgramRunner, Reporter: GuestR
             destroy(runner, &facts, &selected.backend)
         }
         RemovalLineageStep::All => {
-            let mut steps: RemovalLineageWholeRunSteps<'_, Runner> =
-                RemovalLineageWholeRunSteps {
-                    runner,
-                    prepared,
-                    backend: selected.backend,
-                    hostname,
-                    package_root: package_root.to_path_buf(),
-                };
+            let mut steps: RemovalLineageWholeRunSteps<'_, Runner> = RemovalLineageWholeRunSteps {
+                runner,
+                prepared,
+                backend: selected.backend,
+                hostname,
+                package_root: package_root.to_path_buf(),
+            };
             run_whole_guest_run(
                 DRIVER_LABEL,
                 &chosen,

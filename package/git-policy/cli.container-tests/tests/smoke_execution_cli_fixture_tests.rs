@@ -31,6 +31,17 @@ mod support;
 mod normalize_root;
 
 /// What:
+///  Imports the typed fixture response record for the wrapper stand-in.
+///  The sibling raw map would repeat every camelCase answer field.
+/// Why:
+///  Each CLI case writes one wrapper response file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { goodAnswers } from './stand-in-wrapper-for-release-smoke-tests.ts';
+/// ```
+use git_policy_cli_container_tests::smoke_execution_fixture_response::RecordedResponse;
+/// What:
 ///  Imports the fixture archive builder for the archive way-in cases.
 ///  The sibling `tar` shell text would duplicate the builder's staging rules;
 ///  `create_release_archive` stages real gzip tar archives.
@@ -46,16 +57,15 @@ use git_policy_cli_container_tests::smoke_execution_release_archive_builder::{
     create_release_archive,
 };
 /// What:
-///  Imports the typed fixture response record for the wrapper stand-in.
-///  The sibling raw map would repeat every camelCase answer field.
+///  Imports serde's JSON value for fixture access.
 /// Why:
-///  Each CLI case writes one wrapper response file.
+///  One fixture holds every command case.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { goodAnswers } from './stand-in-wrapper-for-release-smoke-tests.ts';
+/// JSON.parse(text)
 /// ```
-use git_policy_cli_container_tests::smoke_execution_fixture_response::RecordedResponse;
+use serde_json::Value;
 /// What:
 ///  Imports filesystem operations for case folders,
 ///  response files,
@@ -120,16 +130,6 @@ use std::path::{
 /// import { spawnSync } from 'node:child_process';
 /// ```
 use std::process::Command;
-/// What:
-///  Imports serde's JSON value for fixture access.
-/// Why:
-///  One fixture holds every command case.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// JSON.parse(text)
-/// ```
-use serde_json::Value;
 
 /// What:
 ///  `archive_name_of` reads the archive file name from a case's `--archive` argument.
@@ -201,7 +201,8 @@ fn setup_archive_case(
     match setup_name {
         "good-archive" => {
             // `read` loads the native helper bytes used as the release executable.
-            let helper_bytes: Vec<u8> = fs::read(support::helper_program().as_path()).expect("native helper is readable");
+            let helper_bytes: Vec<u8> =
+                fs::read(support::helper_program().as_path()).expect("native helper is readable");
             // `vec!` stages the executable beside the README.
             let entries: Vec<ReleaseArchiveEntry> = vec![
                 ReleaseArchiveEntry::Executable {
@@ -313,7 +314,8 @@ fn captured_cli_cases_match() {
         // `wrapper_path` is the shared wrapper path the captured argv names.
         let wrapper_folder: PathBuf = root_path.join("cli").join("bin");
         // `symlink_helper` makes the wrapper path point at the native helper.
-        let _wrapper_path: PathBuf = support::symlink_helper(wrapper_folder.as_path(), "monochromatic-git-policy-cli");
+        let _wrapper_path: PathBuf =
+            support::symlink_helper(wrapper_folder.as_path(), "monochromatic-git-policy-cli");
         // `response_path` holds this case's wrapper answers for the helper.
         let response_path: PathBuf = case_dir.join("wrapper-response.json");
         // `wrapper_response` builds the typed wrapper response.
@@ -337,7 +339,11 @@ fn captured_cli_cases_match() {
         // `mapped_argv` replaces the captured markers with this case's paths.
         let mapped_argv: Vec<String> = raw_argv
             .iter()
-            .map(|argument| return argument.replace("<case-root>", case_text.as_str()).replace("<work-root>", root_text.as_str()))
+            .map(|argument| {
+                return argument
+                    .replace("<case-root>", case_text.as_str())
+                    .replace("<work-root>", root_text.as_str());
+            })
             .collect();
         // `runner_temp_text` spells the runner temp folder for the child.
         let runner_temp_text: String = runner_temp.to_string_lossy().into_owned();
@@ -367,19 +373,40 @@ fn captured_cli_cases_match() {
         let stdout_text: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
         // `stderr_text` decodes the binary's standard error.
         let stderr_text: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
-        assert_eq!(normalize_root::normalize_root(stdout_text.as_str(), root_path.as_path()), expected["stdout"].as_str().expect("stdout is a string"), "{name}");
-        assert_eq!(normalize_root::normalize_root(stderr_text.as_str(), root_path.as_path()), expected["stderr"].as_str().expect("stderr is a string"), "{name}");
+        assert_eq!(
+            normalize_root::normalize_root(stdout_text.as_str(), root_path.as_path()),
+            expected["stdout"].as_str().expect("stdout is a string"),
+            "{name}"
+        );
+        assert_eq!(
+            normalize_root::normalize_root(stderr_text.as_str(), root_path.as_path()),
+            expected["stderr"].as_str().expect("stderr is a string"),
+            "{name}"
+        );
         // `runner_temp_expected` holds the captured folder state.
         let runner_temp_expected: &Value = &expected["runnerTemp"];
-        assert_eq!(Value::from(runner_temp.exists()), runner_temp_expected["exists"], "{name}");
+        assert_eq!(
+            Value::from(runner_temp.exists()),
+            runner_temp_expected["exists"],
+            "{name}"
+        );
         if runner_temp_expected["exists"].as_bool() == Some(true) {
             // `metadata` reads the runner temp folder mode.
-            let metadata = fs::metadata(runner_temp.as_path()).expect("runner temp metadata is readable");
+            let metadata =
+                fs::metadata(runner_temp.as_path()).expect("runner temp metadata is readable");
             // `format!` spells the octal mode string the fixture records.
             let actual_mode: String = format!("{:o}", metadata.permissions().mode() & 0o777);
-            assert_eq!(Value::from(actual_mode), runner_temp_expected["mode"], "{name}");
+            assert_eq!(
+                Value::from(actual_mode),
+                runner_temp_expected["mode"],
+                "{name}"
+            );
             let actual_entries: Vec<String> = runner_temp_entries(runner_temp.as_path());
-            assert_eq!(actual_entries, support::string_list(&runner_temp_expected["entries"]), "{name}");
+            assert_eq!(
+                actual_entries,
+                support::string_list(&runner_temp_expected["entries"]),
+                "{name}"
+            );
         }
     }
 }

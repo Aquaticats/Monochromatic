@@ -145,14 +145,12 @@ fn main() -> ExitCode {
         |_call: &MoveCall<'_>, _source_root: &str| -> Result<(), SweepFailure> {
             return Err(unconnected("dirty-tree guard"));
         };
-    let mut read_placement =
-        |_call: &MoveCall<'_>| -> Result<PlacementAnswer, SweepFailure> {
-            return Err(unconnected("placement reader"));
-        };
-    let mut move_source_folder =
-        |_call: &MoveCall<'_>| -> Result<UnconnectedReport, SweepFailure> {
-            return Err(unconnected("source-folder mover"));
-        };
+    let mut read_placement = |_call: &MoveCall<'_>| -> Result<PlacementAnswer, SweepFailure> {
+        return Err(unconnected("placement reader"));
+    };
+    let mut move_source_folder = |_call: &MoveCall<'_>| -> Result<UnconnectedReport, SweepFailure> {
+        return Err(unconnected("source-folder mover"));
+    };
     let mut callbacks = SweepCallbacks {
         read_layout: &mut read_layout,
         refuse_dirty_tree: &mut refuse_dirty_tree,

@@ -583,8 +583,8 @@ fn collect_manifest_rows(
             // ```ts
             // const normalizedTarget = target.replaceAll(normalizeRoot, '<root>');
             // ```
-            let normalized_target: String = path_text(&target)
-                .replace(&path_text(normalized_root), "<root>");
+            let normalized_target: String =
+                path_text(&target).replace(&path_text(normalized_root), "<root>");
             rows.push(row(vec![
                 ("path", Value::from(relative)),
                 ("kind", Value::from("symlink")),

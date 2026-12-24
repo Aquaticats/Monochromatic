@@ -362,10 +362,8 @@ pub fn run_hook_with_clock(
     let log_directory: &Path = environment.log_directory_or_error()?;
     let log_path: PathBuf =
         environment.resolve_against_current_directory(&log_directory.join(HOOK_LOG_FILE_NAME));
-    let current_directory_text: String = environment
-        .current_directory
-        .to_string_lossy()
-        .into_owned();
+    let current_directory_text: String =
+        environment.current_directory.to_string_lossy().into_owned();
     let record = HookLogRecord {
         event: &invocation.event,
         token: &token,
@@ -374,8 +372,7 @@ pub fn run_hook_with_clock(
         work_tree: environment.work_tree_or_empty(),
         cwd: &current_directory_text,
     };
-    let line: String =
-        serde_json::to_string(&record).map_err(io::Error::other)?;
+    let line: String = serde_json::to_string(&record).map_err(io::Error::other)?;
     let mut log_file = OpenOptions::new()
         .create(true)
         .append(true)
@@ -412,8 +409,7 @@ pub fn run_hook_with_clock(
         message_file.write_all(COMMIT_MESSAGE_TRAILER.as_bytes())?;
     }
     if (invocation.event == "pre-commit") && environment.hook_mode_is_lint_staged() {
-        let patch_directory: PathBuf =
-            environment.resolve_against_current_directory(log_directory);
+        let patch_directory: PathBuf = environment.resolve_against_current_directory(log_directory);
         run_lint_staged(&patch_directory, &environment.current_directory, stderr)?;
     }
     return Ok(());
@@ -522,8 +518,7 @@ fn run_lint_staged(
         stderr,
     )?;
     let staged: Vec<String> = split_nul_entries(&staged_text);
-    let unstaged_text: String =
-        run_git(["diff", "--name-only", "-z"], current_directory, stderr)?;
+    let unstaged_text: String = run_git(["diff", "--name-only", "-z"], current_directory, stderr)?;
     let unstaged: HashSet<String> = split_nul_entries(&unstaged_text).into_iter().collect();
     let partial: Vec<String> = staged
         .iter()
@@ -551,11 +546,8 @@ fn run_lint_staged(
             diff_arguments.push(OsString::from(file));
         }
         run_git(diff_arguments, current_directory, stderr)?;
-        let mut checkout_arguments: Vec<OsString> = vec![
-            "checkout".into(),
-            "--force".into(),
-            "--".into(),
-        ];
+        let mut checkout_arguments: Vec<OsString> =
+            vec!["checkout".into(), "--force".into(), "--".into()];
         for file in &partial {
             checkout_arguments.push(OsString::from(file));
         }

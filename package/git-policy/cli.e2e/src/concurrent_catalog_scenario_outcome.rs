@@ -14,17 +14,6 @@
 //! import { allSucceeded, isReportedConflict, isAlreadyCommitted, landedOrConflicted } from './scenario-expectation-fixture.ts';
 //! ```
 
-/// Import the ledger attempt and process records these predicates read.
-/// What:
-///     `AttemptRecord` carries selected paths and the settled outcome.
-/// Why:
-///     Pure decisions read the same typed records the ledger records.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { AttemptRecord } from './ledger-fixture.ts';
-/// ```
-use crate::concurrent_report_ledger_model::AttemptRecord;
 /// Import the expectation record the helpers return.
 /// What:
 ///     `ExpectationObservation` holds one named expectation's holds flag and detail.
@@ -36,6 +25,17 @@ use crate::concurrent_report_ledger_model::AttemptRecord;
 /// import type { ExpectationObservation } from './invariant-model-fixture.ts';
 /// ```
 use crate::commit_invariants_observation::ExpectationObservation;
+/// Import the ledger attempt and process records these predicates read.
+/// What:
+///     `AttemptRecord` carries selected paths and the settled outcome.
+/// Why:
+///     Pure decisions read the same typed records the ledger records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { AttemptRecord } from './ledger-fixture.ts';
+/// ```
+use crate::concurrent_report_ledger_model::AttemptRecord;
 /// Import JavaScript-compatible trimming and number spelling.
 /// What:
 ///     `trim_javascript_whitespace` matches `String.prototype.trim`,
@@ -134,7 +134,10 @@ pub const ALL_COMMITS_SUCCEED_NAME: &str = "all-commits-succeed";
 /// ```
 pub fn is_branch_kept_changing(attempt: &AttemptRecord) -> bool {
     return attempt.outcome.exit_code == 1.0
-        && attempt.outcome.stderr.contains(BRANCH_KEPT_CHANGING_MESSAGE);
+        && attempt
+            .outcome
+            .stderr
+            .contains(BRANCH_KEPT_CHANGING_MESSAGE);
 }
 
 /// What:
@@ -148,7 +151,10 @@ pub fn is_branch_kept_changing(attempt: &AttemptRecord) -> bool {
 /// ```
 pub fn is_pruned_before_landing(attempt: &AttemptRecord) -> bool {
     return attempt.outcome.exit_code == 1.0
-        && attempt.outcome.stderr.contains(PRUNED_BEFORE_LANDING_MESSAGE);
+        && attempt
+            .outcome
+            .stderr
+            .contains(PRUNED_BEFORE_LANDING_MESSAGE);
 }
 
 /// What:

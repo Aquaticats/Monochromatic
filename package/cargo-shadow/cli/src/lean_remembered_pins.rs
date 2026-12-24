@@ -12,16 +12,15 @@
 //! because an older release reads every file of that list as a workspace's path.
 
 /// What:
-///     `read_small_text` reads a file as text,
-///     up to a bound.
+///     `Deadline` is the moment the pass stops at.
 /// Why:
-///     A record is read by it.
+///     The walk over the records stops there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { readSmallText } from './lean-text.ts'
+/// import type { Deadline } from './lean-identity.ts'
 /// ```
-use crate::lean_text::read_small_text;
+use crate::lean_identity::Deadline;
 /// What:
 ///     `confirmed_gone` says that a path is not there and that no file system that is not mounted could explain it.
 /// Why:
@@ -43,15 +42,16 @@ use crate::lean_mounts::confirmed_gone;
 /// ```
 use crate::lean_progress::save_staged;
 /// What:
-///     `Deadline` is the moment the pass stops at.
+///     `read_small_text` reads a file as text,
+///     up to a bound.
 /// Why:
-///     The walk over the records stops there.
+///     A record is read by it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { Deadline } from './lean-identity.ts'
+/// import { readSmallText } from './lean-text.ts'
 /// ```
-use crate::lean_identity::Deadline;
+use crate::lean_text::read_small_text;
 /// What:
 ///     `sha2` is the RustCrypto library of the SHA-2 hashes,
 ///     `Sha256` one of them,
@@ -155,9 +155,7 @@ pub(crate) enum PinRecord {
 /// const recordName = (workspace: string): string => sha256(workspace)
 /// ```
 fn record_name(workspace: &Path) -> String {
-    return crate::verify::hex(&Sha256::digest(
-        workspace.as_os_str().as_encoded_bytes(),
-    ));
+    return crate::verify::hex(&Sha256::digest(workspace.as_os_str().as_encoded_bytes()));
 }
 
 /// What:
@@ -307,7 +305,10 @@ pub(crate) fn write_pin_record(
     // if (workspace.includes('\\n')) throw new Error(...)
     // ```
     let Some(path) = workspace.to_str().filter(is_one_line) else {
-        return Err(format!("{} cannot be written as one line", workspace.display()));
+        return Err(format!(
+            "{} cannot be written as one line",
+            workspace.display()
+        ));
     };
     // What:
     //     `format!` builds a `String` from a template, and `push_str` appends to it.

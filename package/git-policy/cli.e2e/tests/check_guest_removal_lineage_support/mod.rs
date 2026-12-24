@@ -180,11 +180,7 @@ pub fn normalize(
     // return replaceText(replaceText(value, caseDir, '<case>'), repoRoot, '<repo>');
     // ```
     let with_case: Value = replace_text(value, case_dir.to_string_lossy().as_ref(), "<case>");
-    return replace_text(
-        &with_case,
-        repo_root().to_string_lossy().as_ref(),
-        "<repo>",
-    );
+    return replace_text(&with_case, repo_root().to_string_lossy().as_ref(), "<repo>");
 }
 
 /// Create one disposable case folder under this crate's build target.

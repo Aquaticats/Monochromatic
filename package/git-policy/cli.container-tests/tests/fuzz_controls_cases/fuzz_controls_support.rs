@@ -9,7 +9,6 @@
 //! // JSON.parse(readFileSync('fixtures/fuzz-controls/' + name, 'utf8'));
 //! ```
 
-
 use serde_json::Value;
 use std::fs;
 use std::path::{

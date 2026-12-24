@@ -55,11 +55,9 @@ async fn run_rejects_unknown_scenario_names() {
     let root = scratch.path();
     let random: SeededRandom = scenario_random("baseline-amend", 0.0, git_version.as_str());
     let mut repository_random: SeededRandom = random.fork("repository");
-    let options = workload_amend_and_switch::repository_options(
-        "baseline-amend",
-        &mut repository_random,
-    )
-    .expect("the control repository options build");
+    let options =
+        workload_amend_and_switch::repository_options("baseline-amend", &mut repository_random)
+            .expect("the control repository options build");
     let repository = build_repository(root, options);
     // What: Build inert process and reader stand-ins.
     // Why: The rejected run must not start or read anything.
@@ -129,8 +127,7 @@ async fn run_rejects_unknown_scenario_names() {
         CAPTURED_MAX_JITTER_MILLISECONDS,
     )
     .await;
-    let error: String =
-        result.expect_err("an unknown scenario name is rejected by run");
+    let error: String = result.expect_err("an unknown scenario name is rejected by run");
     assert!(
         error.contains("unlisted-amend-scenario"),
         "unknown run error {error:?} names the scenario"

@@ -204,8 +204,7 @@ pub const RENTED_LAUNCHER_PATH: &str = "/usr/local/bin/launcher";
 /// ```ts
 /// const RENTED_ENVIRONMENT_LAUNCHER_ENTRY = `${RENTED_MACHINE_ROOT}/repository/package/environment/launcher/dist/final/node/bin.mjs`;
 /// ```
-pub const RENTED_ENVIRONMENT_LAUNCHER_ENTRY: &str =
-    "/home/ubuntu/git-policy-cli-rented/repository/package/environment/launcher/dist/final/node/bin.mjs";
+pub const RENTED_ENVIRONMENT_LAUNCHER_ENTRY: &str = "/home/ubuntu/git-policy-cli-rented/repository/package/environment/launcher/dist/final/node/bin.mjs";
 
 /// What:
 ///  `RENTED_OPENSSH_PREFIX` is the prefix the OpenSSH release is built into.

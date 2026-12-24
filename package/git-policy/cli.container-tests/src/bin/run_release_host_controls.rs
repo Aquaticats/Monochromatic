@@ -15,42 +15,6 @@
 //! ```
 
 /// What:
-///  Imports the process argument iterator so this entry reads the words after its own name.
-///  The sibling `std::env::args` panics on non-Unicode arguments;
-///  `args_os` keeps them and the parser receives lossy text like Node's argv.
-/// Why:
-///  The command line may carry a path that is not UTF-8.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// process.argv.slice(2)
-/// ```
-use std::env;
-/// What:
-///  Imports `ExitCode` for the process status.
-///  Its sibling `std::process::exit` skips destructors and buffered output;
-///  returning `ExitCode` lets standard streams flush before exit.
-/// Why:
-///  The gate answers zero for a passing run and one for a refusal.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// process.exitCode = 1
-/// ```
-use std::process::ExitCode;
-/// What:
-///  Imports `Duration` for the fixed release deadline.
-///  Its sibling bare seconds would lose the unit;
-///  the host control runner takes a typed span.
-/// Why:
-///  The requirements ship the deadline in seconds and the runner takes a duration.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// setTimeout(stop, hostControlLimitSeconds * 1000)
-/// ```
-use std::time::Duration;
-/// What:
 ///  Imports the clap filter parser this command owns.
 ///  The sibling gate takes already-filtered words;
 ///  this parser drops every `--` and keeps hyphen-leading filters.
@@ -112,6 +76,42 @@ use git_policy_cli_container_tests::smoke_execution_host_control_run::run_host_c
 /// import { runHostControlGate } from './native-release-host-controls.ts';
 /// ```
 use git_policy_cli_container_tests::smoke_execution_host_controls::run_host_control_gate;
+/// What:
+///  Imports the process argument iterator so this entry reads the words after its own name.
+///  The sibling `std::env::args` panics on non-Unicode arguments;
+///  `args_os` keeps them and the parser receives lossy text like Node's argv.
+/// Why:
+///  The command line may carry a path that is not UTF-8.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.argv.slice(2)
+/// ```
+use std::env;
+/// What:
+///  Imports `ExitCode` for the process status.
+///  Its sibling `std::process::exit` skips destructors and buffered output;
+///  returning `ExitCode` lets standard streams flush before exit.
+/// Why:
+///  The gate answers zero for a passing run and one for a refusal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.exitCode = 1
+/// ```
+use std::process::ExitCode;
+/// What:
+///  Imports `Duration` for the fixed release deadline.
+///  Its sibling bare seconds would lose the unit;
+///  the host control runner takes a typed span.
+/// Why:
+///  The requirements ship the deadline in seconds and the runner takes a duration.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// setTimeout(stop, hostControlLimitSeconds * 1000)
+/// ```
+use std::time::Duration;
 
 /// What:
 ///  `main` reads the command words,
@@ -154,11 +154,8 @@ fn main() -> ExitCode {
     // `print_line` emits one gate line to standard output.
     let mut print_line = |line: &str| println!("{line}");
     // `run_host_control_gate` prints the verdict and returns zero or one.
-    let status: i32 = run_host_control_gate(
-        filters.as_slice(),
-        &mut run_host_controls,
-        &mut print_line,
-    );
+    let status: i32 =
+        run_host_control_gate(filters.as_slice(), &mut run_host_controls, &mut print_line);
     // `try_from` maps the small status to the byte `ExitCode::from` takes.
     let status_byte: u8 = u8::try_from(status).unwrap_or(1);
     // `ExitCode::from` returns the process status after streams flush.

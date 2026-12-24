@@ -8,14 +8,13 @@ use std::path::PathBuf;
 
 /// The root holding the committed source-move visibility fixtures.
 fn fixture_root() -> PathBuf {
-    return Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("fixtures/source-move-visibility");
+    return Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/source-move-visibility");
 }
 
 /// The parsed fixture index.
 fn fixture_index() -> Value {
-    let index_text: String = fs::read_to_string(fixture_root().join("index.json"))
-        .expect("fixture index is readable");
+    let index_text: String =
+        fs::read_to_string(fixture_root().join("index.json")).expect("fixture index is readable");
     return serde_json::from_str(&index_text).expect("fixture index is valid JSON");
 }
 
@@ -81,9 +80,7 @@ fn fixture_index_records_the_capture_commit_and_sources() {
         "source commit is a Git hex hash"
     );
     let digest_length: usize = sha256_hex(b"").len();
-    let sources: &Vec<Value> = index["sources"]
-        .as_array()
-        .expect("source list is present");
+    let sources: &Vec<Value> = index["sources"].as_array().expect("source list is present");
     assert!(!sources.is_empty(), "source list names captured sources");
     for source in sources {
         let path: &str = source["path"].as_str().expect("source path is a string");
@@ -91,7 +88,13 @@ fn fixture_index_records_the_capture_commit_and_sources() {
             path.starts_with("package/git-policy/cli/bin/"),
             "source path stays in the wrapper bin folder: {path}"
         );
-        let digest: &str = source["sha256"].as_str().expect("source digest is a string");
-        assert_eq!(digest.len(), digest_length, "source digest is one SHA-256 text");
+        let digest: &str = source["sha256"]
+            .as_str()
+            .expect("source digest is a string");
+        assert_eq!(
+            digest.len(),
+            digest_length,
+            "source digest is one SHA-256 text"
+        );
     }
 }
