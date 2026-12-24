@@ -36,6 +36,7 @@ import {
   runKindOf,
 } from './ci-push-checks-plan.ts';
 import { previousDailyRunOf, } from './ci-push-checks-previous-daily-run.ts';
+import { requestBaseOf, } from './ci-push-checks-request-base.ts';
 import {
   readRecordsOf,
   RUNS_READ_LIMIT,
@@ -450,6 +451,20 @@ export async function decideRun({
       detail: '',
     };
   /**
+   The commit a pull request or merge group is compared with, which only those runs have.
+   */
+  const request = kind === 'request'
+    ? await requestBaseOf({
+      runner,
+      head,
+      named: firstOf(['CI_PUSH_CHECKS_BASE',],),
+      eventPath: environmentOf('GITHUB_EVENT_PATH',),
+    },)
+    : {
+      commit: '',
+      detail: '',
+    };
+  /**
    What the deepening the store asks for left.
 
    One field on one object rather than a `let` of its own: the store takes both callbacks and settles the deepening before
@@ -488,7 +503,7 @@ export async function decideRun({
       },
       runsLimit: runsLimitOf(),
     },)
-    : recordsReadNowhere({ history: daily.detail, },);
+    : recordsReadNowhere({ history: daily.detail || request.detail, },);
   /**
    What one check's record is, which a run that reads no records answers as absent for every check.
 
@@ -534,7 +549,7 @@ export async function decideRun({
   const decisions = await planOf({
     kind,
     headCommit: head,
-    baseCommit: firstOf(['CI_PUSH_CHECKS_BASE',],),
+    baseCommit: request.commit,
     dayStart: daily.commit,
     checks: CHECK_CATALOGUE,
     graph: manifestGraphOf(manifests,),

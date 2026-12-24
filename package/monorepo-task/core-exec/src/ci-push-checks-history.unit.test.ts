@@ -19,7 +19,6 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { spawnSync, } from 'node:child_process';
-import { readFileSync, } from 'node:fs';
 import {
   chmod,
   mkdir,
@@ -29,7 +28,6 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
-import { fileURLToPath, } from 'node:url';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import { fixtureGitEnvironment, } from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 
@@ -39,6 +37,7 @@ import {
   jobsAnswerOf,
   runsAnswerOf,
   STAND_IN_GH,
+  workflowFetchArguments,
 } from './ci-push-checks-plan-fixture.ts';
 import {
   CHECK_CATALOGUE,
@@ -51,21 +50,6 @@ import {
  The step under test, run as the workflow runs it.
  */
 const PROGRAM = join(import.meta.dirname, 'ci-push-checks.ts',);
-
-/**
- The workflow whose own fetch step this suite runs against its fixture.
- */
-const WORKFLOW_PATH = join(
-  fileURLToPath(new URL('../../../../', import.meta.url,),),
-  '.github',
-  'workflows',
-  'push-checks.yml',
-);
-
-/**
- The step whose command brings the history the plan measures its ranges against.
- */
-const FETCH_STEP_NAME = 'Fetch the history the ranges are measured against';
 
 /**
  The sentinel a run that refuses must leave the output file with: a refusal writes no line at all.
@@ -186,69 +170,6 @@ function scriptedGit({
 }
 
 //endregion A stand-in Git
-
-//region The workflow's own fetch step
-
-/**
- The arguments of the step that fetches the history, taken from the workflow file itself.
-
- The step is one `run:` line of one command with no quote in it, which is what the repository's shell rules ask of a
- workflow step; a line that stops being one command fails here instead of quietly running something else.
-
- @returns the arguments after `git`
-
- @throws {@link Error} when the workflow no longer holds that step as one unquoted command
-
- @example
- ```ts
- fetchArguments(); // ['fetch', '--no-tags', '--prune', 'origin', '+refs/heads/main:refs/remotes/origin/main']
- ```
- */
-function fetchArguments(): readonly string[] {
-  /**
-   Every line of the workflow file.
-   */
-  const lines = readFileSync(WORKFLOW_PATH, 'utf8',).split('\n',);
-  /**
-   Where the fetch step's own name stands.
-   */
-  const nameAt = lines.findIndex(function namesFetchStep(line: string,): boolean {
-    return line.trim() === `- name: ${FETCH_STEP_NAME}`;
-  },);
-  if (nameAt === (-1)) throw new Error(`push-checks.yml no longer holds the step named "${FETCH_STEP_NAME}"`,);
-  /**
-   The step's own command, which is the first `run:` line below its name.
-   */
-  const runAt = lines.findIndex(function runsFetchStep(line: string, at: number,): boolean {
-    return (at > nameAt) && line.trim()
-      .startsWith('run:',);
-  },);
-  if (runAt === (-1)) throw new Error(`the step "${FETCH_STEP_NAME}" runs no command`,);
-  /**
-   The command, as the step writes it.
-   */
-  const command = lines[runAt]
-    ?.trim()
-    .slice('run:'.length,)
-    .trim()
-    ?? '';
-  if ((command.includes('"',)) || (command.includes('\'',))) {
-    throw new Error(`the step "${FETCH_STEP_NAME}" is quoted, so this fixture cannot run it as one command: ${command}`,);
-  }
-  /**
-   The command's own words, which are its program and its arguments.
-   */
-  const words = command.split(' ',)
-    .filter(function hasText(word: string,): boolean {
-      return word !== '';
-    },);
-  if ((words[0] !== 'git') || (words.length < 2)) {
-    throw new Error(`the step "${FETCH_STEP_NAME}" is not one Git command: ${command}`,);
-  }
-  return words.slice(1,);
-}
-
-//endregion The workflow's own fetch step
 
 //region The shallow fixture
 
@@ -461,7 +382,7 @@ async function createFixture({
   await gitIn({
     folder,
     checkout,
-    args: fetchArguments(),
+    args: workflowFetchArguments(),
   },);
 
   return {

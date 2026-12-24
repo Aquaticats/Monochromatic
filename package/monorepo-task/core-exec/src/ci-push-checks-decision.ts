@@ -220,6 +220,7 @@ export function decideCheck({
   }
 
   if (kind === 'request') return decideRequestCheck({
+    check,
     evidence,
     answer,
   },);
@@ -235,6 +236,8 @@ export function decideCheck({
 /**
  One check of a pull request or merge group.
 
+ @param check - the check being decided
+
  @param evidence - the store's answer and the check's cumulative comparison against the base
 
  @param answer - the answer being built
@@ -243,13 +246,15 @@ export function decideCheck({
 
  @example
  ```ts
- decideRequestCheck({ evidence, answer });
+ decideRequestCheck({ check, evidence, answer });
  ```
  */
 function decideRequestCheck({
+  check,
   evidence,
   answer,
 }: {
+  readonly check: PushCheck;
   readonly evidence: CheckEvidence;
   readonly answer: CheckDecision;
 },): CheckDecision {
@@ -259,6 +264,14 @@ function decideRequestCheck({
       run: true,
       start: WHOLE_TREE_START,
       reason: 'no comparison base was usable, so the check reads the whole tree',
+    };
+  }
+  if (check.alwaysRun) {
+    return {
+      ...answer,
+      run: true,
+      reason: `it runs on every run and reads every tracked file; compared with the merge base ${shortCommitOf(evidence.coverage
+        .start,)}`,
     };
   }
   if (evidence.coverage

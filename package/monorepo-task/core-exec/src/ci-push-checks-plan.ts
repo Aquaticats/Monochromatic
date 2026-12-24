@@ -48,6 +48,11 @@ export const MAIN_BRANCH_REF = 'refs/heads/main';
 const NO_RECORD: RecordState = { kind: 'absent', };
 
 /**
+ What a check that selects packages says when a request has no base to select them by.
+ */
+const NO_BASE_REASON = 'no comparison base was usable, so the check takes every package';
+
+/**
  A comparison this run has no base for, which is how a request with no base is told from a request with an empty range.
  */
 const NO_RANGE: ChangedPaths = {
@@ -184,6 +189,12 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
     ? NO_RANGE
     : await rangeAt(input.baseCommit,);
   /**
+   Whether this is a request with nothing to compare with. A check that selects packages by what changed would read an
+   empty range as nothing changed and lint no package at all, so it is decided as a manual dispatch decides it, which
+   takes every one.
+   */
+  const unbasedRequest = (input.kind === 'request') && (requestChanged.start === WHOLE_TREE_START);
+  /**
    Each of this run's answers, taken one check at a time so a read is never repeated for the same anchor.
    */
   const decisions: CheckDecision[] = [];
@@ -199,7 +210,7 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
        */
       const decision = await decideOxlintCheck({
         record,
-        kind: input.kind,
+        kind: unbasedRequest ? 'dispatch' : input.kind,
         requestChanged,
         changedPathsFrom: rangeAt,
         graph: input.graph,
@@ -220,6 +231,7 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
       },);
       decisions.push({
         ...decision,
+        ...(unbasedRequest ? { reason: NO_BASE_REASON, } : {}),
         matrix,
         ...(carry === '' ? {} : { carry, }),
       },);
@@ -235,7 +247,7 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
        */
       const decision = await decideClosureRustCheck({
         record,
-        kind: input.kind,
+        kind: unbasedRequest ? 'dispatch' : input.kind,
         requestChanged,
         changedPathsFrom: rangeAt,
         graph: input.graph,
@@ -257,6 +269,7 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
       },);
       decisions.push({
         ...decision,
+        ...(unbasedRequest ? { reason: NO_BASE_REASON, } : {}),
         matrix,
         ...(carry === '' ? {} : { carry, }),
       },);
