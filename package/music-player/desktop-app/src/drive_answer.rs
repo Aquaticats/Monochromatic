@@ -94,6 +94,56 @@ pub(crate) fn opened_folder_answers(opened: &Path) -> bool {
     };
 }
 
+/// Whether the system refuses to let the player list `folder`.
+/// The refusal comes from the permission check,
+/// before anything in the folder is read,
+/// so asking again and again costs the drive nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function systemDeniesListing(folder: string): boolean {
+///   try { opendirSync(folder).closeSync(); return false; } catch (error) { return ['EACCES', 'EPERM'].includes(error.code); }
+/// }
+/// ```
+pub(crate) fn system_denies_listing(folder: &Path) -> bool {
+    // What:     `matches!(x, Err(error) if ...)` is true when the answer is a failure for which the condition holds.
+    // Why:      Only a denial counts; silence and a missing folder are told elsewhere.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return error?.code === 'EACCES' || error?.code === 'EPERM';
+    // ```
+    return matches!(std::fs::read_dir(folder), Err(error) if error.kind() == ErrorKind::PermissionDenied);
+}
+
+/// Whether the system refuses to let the player open `file`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function systemDeniesReading(file: string): boolean
+/// ```
+pub(crate) fn system_denies_reading(file: &Path) -> bool {
+    // `matches!(x, Err(error) if ...)` is true when opening fails and the condition holds.
+    return matches!(std::fs::File::open(file), Err(error) if error.kind() == ErrorKind::PermissionDenied);
+}
+
+/// Whether opening a track failed because the system refuses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isDenial = (error: PlayerError) => ['EACCES', 'EPERM'].includes(error.cause?.code);
+/// ```
+pub(crate) fn is_denial(error: &crate::error::PlayerError) -> bool {
+    // What:     `matches!` with the pattern `PlayerError::Io(cause) if ...` is true for a file-system failure of that kind.
+    // Why:      A file that cannot be decoded is another matter.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return error instanceof IoError && error.kind === 'PermissionDenied';
+    // ```
+    return matches!(error, crate::error::PlayerError::Io(cause) if cause.kind() == ErrorKind::PermissionDenied);
+}
+
 /// Whether `path` is a folder,
 /// or the failure of asking.
 /// A link is followed.

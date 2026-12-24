@@ -172,6 +172,8 @@ pub struct ScreenState {
     /// `true` when its drive answered that it is not there,
     /// `false` when it has not answered.
     pub folder_away: Option<bool>,
+    /// Set while the folder to open is one the system does not let the player read.
+    pub folder_denied: bool,
     /// Library paths that could not be opened for playback,
     /// which their rows mark.
     pub unplayable: std::collections::HashSet<std::path::PathBuf>,

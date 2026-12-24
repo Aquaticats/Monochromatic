@@ -119,6 +119,7 @@ fn wait_for(
             Update::Reading { name } => format!("Reading {name}"),
             Update::SourceRoot(name) => format!("SourceRoot {name:?}"),
             Update::FolderAway { name, answering } => format!("FolderAway {name} {answering}"),
+            Update::FolderDenied { name } => format!("FolderDenied {name}"),
             _ => "other".to_string(),
         });
     }
@@ -184,6 +185,45 @@ fn another_folder_chosen_while_one_is_away_is_saved_and_the_first_never_opens() 
     );
     engine.quit();
     assert_eq!(Session::load().source_root, Some(other));
+}
+
+#[test]
+fn a_denied_saved_folder_is_said_to_be_denied_and_opens_once_it_may_be_read() {
+    if crate::drive_answer::tests::rights_cannot_be_taken_away() {
+        return;
+    }
+    let root = scratch("denied").join("Music");
+    put_track(&root);
+    let before = session_before(&root);
+    let locked = crate::drive_answer::tests::Locked::new(&root);
+    let (engine, updates) = engine();
+    start(&engine, &before);
+    wait_for(&updates, |update| matches!(update, Update::FolderDenied { name } if name == "Music"));
+    drop(locked);
+    wait_for(&updates, |update| matches!(update, Update::NowPlaying { index: Some(0), .. }));
+    engine.quit();
+    assert_eq!(Session::load().position_secs, 1.0, "the saved position was sought");
+}
+
+#[test]
+fn a_chosen_folder_that_is_denied_is_said_to_be_denied_and_opens_once_it_may_be_read() {
+    if crate::drive_answer::tests::rights_cannot_be_taken_away() {
+        return;
+    }
+    crate::session::disposable_session_path();
+    let root = scratch("chosen_denied").join("Music");
+    put_track(&root);
+    let locked = crate::drive_answer::tests::Locked::new(&root);
+    let (engine, updates) = engine();
+    engine.send(Command::OpenRoot {
+        root: root.clone(),
+        select: None,
+        play: false,
+    });
+    wait_for(&updates, |update| matches!(update, Update::FolderDenied { name } if name == "Music"));
+    drop(locked);
+    wait_for(&updates, |update| matches!(update, Update::Queue(names) if names.len() == 1));
+    engine.quit();
 }
 
 #[test]

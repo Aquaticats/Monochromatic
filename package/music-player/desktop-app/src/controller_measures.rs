@@ -410,6 +410,10 @@ impl Controller {
             let mut reported =
                 crate::mutex_poison_recovery::lock_recovering_from_poison(&self.reported_unplayable);
             for (file, version) in versions {
+                // Nobody is told by a notification about a file the system denies: that is the person's own setting.
+                if crate::drive_answer::system_denies_reading(&file) {
+                    continue;
+                }
                 if reported.insert(file.clone(), version) != Some(version) {
                     fresh.push(file);
                 }

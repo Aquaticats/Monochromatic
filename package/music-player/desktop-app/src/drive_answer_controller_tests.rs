@@ -153,6 +153,32 @@ fn tracks_really_deleted_leave_the_list_and_those_of_a_denied_folder_stay() {
     assert_eq!(rig.controller.queue.tracks(), &listed[..], "taken back: the same list");
 }
 
+// A chosen file that may not be read is answered in the app; one walked past is told to nobody.
+#[test]
+fn a_denied_file_is_answered_when_chosen_and_never_reported() {
+    if crate::drive_answer::tests::rights_cannot_be_taken_away() {
+        return;
+    }
+    let mut rig = Rig::new("drive-denied-file");
+    let denied = rig.tree.path("library/z.flac");
+    let _locked = Locked::new(&denied);
+    let at: usize = rig.controller.queue.position_of_path(&denied).expect("listed");
+    let before: usize = (at + 2) % 3;
+    rig.controller.handle_command(Command::SelectIndex(at));
+    rig.controller.handle_command(Command::SelectIndex(before));
+    rig.controller.handle_command(Command::Next);
+    let updates = rig.updates.lock().expect("sink");
+    let chosen: usize = updates
+        .iter()
+        .filter(|update| return matches!(update, Update::TapDenied(path) if *path == denied))
+        .count();
+    assert_eq!(chosen, 1, "choosing it is answered");
+    assert!(
+        !updates.iter().any(|update| return matches!(update, Update::Unplayable(_) | Update::TapUnplayable(_))),
+        "and nothing else is told about it"
+    );
+}
+
 #[test]
 fn a_walk_without_an_answer_from_one_folder_keeps_its_playing_track() {
     let mut rig = Rig::new("drive-silent-folder");

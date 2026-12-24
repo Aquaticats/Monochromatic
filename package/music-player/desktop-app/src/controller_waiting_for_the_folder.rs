@@ -134,6 +134,28 @@ fn track_in_folder(
     return Some(root.join(below));
 }
 
+/// What a look at a folder to be opened finds:
+/// the folder,
+/// unless the system refuses to let the player list it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const unlessDenied = (root: string, select?: string): Looked =>
+///   systemDeniesListing(root) ? 'denied' : { found: { root, select } };
+/// ```
+fn unless_denied(
+    root: PathBuf,
+    select: Option<PathBuf>,
+) -> Looked {
+    if crate::drive_answer::system_denies_listing(&root) {
+        return Looked::Denied;
+    }
+    return Looked::Found {
+        root,
+        select,
+    };
+}
+
 /// The waiting methods of the controller.
 impl Controller {
     /// Open the saved folder at its saved place when it is there,
@@ -188,10 +210,8 @@ impl Controller {
                 position: 0.0,
             },
             move || match find() {
-                Some(root) => return Looked::Found {
-                    root,
-                    select: None,
-                },
+                // The music folder of a system that denies it (macOS privacy protection) is waited for too.
+                Some(root) => return unless_denied(root, None),
                 None => return Looked::NothingToOpen,
             },
         );
@@ -211,10 +231,7 @@ impl Controller {
         let name: String = crate::controller_measures::display_name_of(&path);
         self.wait_for_a_folder(name, OnceThere::Open { play }, move || {
             let (root, select) = crate::cli::open_target(&path);
-            return Looked::Found {
-                root,
-                select,
-            }
+            return unless_denied(root, select)
         });
     }
 
@@ -225,6 +242,26 @@ impl Controller {
     /// ```ts
     /// waitForAFolder(name: string, then: OnceThere, look: () => Looked): void
     /// ```
+    /// Waits for a folder that was opened and turned out to be denied:
+    /// says so at once and opens it when it may be read.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// waitForADeniedFolder(root: string, play: boolean): void
+    /// ```
+    pub(crate) fn wait_for_a_denied_folder(
+        &mut self,
+        root: PathBuf,
+        play: bool,
+    ) {
+        let name: String = crate::controller_measures::display_name_of(&root);
+        self.emit(Update::FolderDenied {
+            // `.clone()` copies the name, which the wait keeps too.
+            name: name.clone(),
+        });
+        self.wait_for_a_folder(name, OnceThere::Open { play }, move || return look_at_saved_folder(&root, false));
+    }
+
     fn wait_for_a_folder(
         &mut self,
         name: String,
@@ -273,6 +310,9 @@ impl Controller {
             Heard::Answered(Looked::Away) => self.emit(Update::FolderAway {
                 name,
                 answering: true,
+            }),
+            Heard::Answered(Looked::Denied) => self.emit(Update::FolderDenied {
+                name,
             }),
             Heard::Answered(Looked::NothingToOpen) => {
                 self.folder_wait = None;
