@@ -232,6 +232,13 @@ Still open:
   when the images are done in the same package:
   `cargo-shadow lean run` ends the ones shown dead,
   and whatever makes a runtime folder of its own starts Podman with `PODMAN_NO_PAUSE_PROCESS=1`.
+- The rented gate with a second machine for its package checks
+  (`perf/git-policy-cli-container-tests-the-gate-beside-its-checks-and-planted-controls`) is written and read,
+  and ran on stand-ins only.
+  Its first real run is open,
+  and that run prints how long the copying of the logs and each destroy take.
+  `is destroyed and is no longer billed` then prints once for each of the two machines,
+  so a script that looks for that line looks for both names.
 - While the gate of a release runs,
   `main` gets no wrapper code that gate did not see:
   the release refuses otherwise.
