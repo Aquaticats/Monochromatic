@@ -164,6 +164,10 @@ mod ui_window_focus;
 /// and restore from the trash for Undo.
 mod ui_files;
 
+/// The trash asked for on a thread of its own,
+/// so the window draws and answers while a track goes to the trash or comes back.
+mod ui_trash;
+
 /// Keyboard shortcuts for the player:
 /// each key becomes a `ShortcutRequest`,
 /// the `keymap` classifier names the action,
@@ -1237,6 +1241,9 @@ fn main() -> Result<()> {
     // engine.quit();
     // ```
     engine.quit();
+    // A move asked for just before the quit gets its moment; a drive that never answers is left behind.
+    // `_` drops the answer: the warning is logged where the wait ends.
+    let _ = ui_trash::finish_within(ui_trash::QUIT_WAIT);
 
     analysis_notifier.shutdown();
     if let Some(watch) = permission_watch.as_ref() {
