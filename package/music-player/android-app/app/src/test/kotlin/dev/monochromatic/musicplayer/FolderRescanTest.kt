@@ -226,6 +226,17 @@ class FolderRescanTest {
         assertTrue("B/four.flac" !in paths(again.tracksKeepingMissing(replaced)))
     }
 
+    /** The end of a walk that found nothing changed reads no song of the list the player holds. */
+    @Test
+    fun adoptingAnUnchangedListReadsNoSong() {
+        holding(small())
+        val first: FolderWalkResult = walk()
+        val controller = PlayerController(FakeAudioEngine())
+        controller.openLibrary(first.tracks)
+        runBlocking { controller.reconcileFromScan(Unreadable((first.tracks as LibraryRows).packed)) }
+        assertEquals(4, controller.urisSnapshot().size)
+    }
+
     /** What a walk found different is laid over a later index listing, as before. */
     @Test
     fun theDifferenceIsRememberedForTheIndex() {

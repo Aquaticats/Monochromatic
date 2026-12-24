@@ -363,7 +363,7 @@ internal class BackgroundSweepRun(
             return BackgroundSweepResult.NOTHING_NEW
         }
         /** Library tracks by URI, to measure the planned addresses and name failures. */
-        val byUri: Map<String, Track> = indexed.associateBy { track -> track.uri }
+        val byUri: Map<String, Track> = tracksByAddress(indexed, plan.todo)
         /** Planned tracks in plan order. */
         val planned: List<Track> = plan.todo.mapNotNull { uri -> byUri[uri] }
         /** Planned URIs the cache is asked about before decoding. */
