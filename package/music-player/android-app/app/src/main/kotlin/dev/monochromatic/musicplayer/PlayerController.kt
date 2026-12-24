@@ -86,6 +86,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import dev.monochromatic.musicplayer.core.BuiltLibrary
 import dev.monochromatic.musicplayer.core.Page
+// What:     `boundedMeasures` merges new reads into the held measures and lets the oldest go.
+// Why:      The held measures must not grow with the library.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { boundedMeasures } from './core/MeasureBounds';
+// ```
+import dev.monochromatic.musicplayer.core.boundedMeasures
 import dev.monochromatic.musicplayer.core.PageEntries
 import dev.monochromatic.musicplayer.core.PageEntry
 
@@ -2727,7 +2735,7 @@ class PlayerController(private val engine: AudioEngine) {
         if (updates.isEmpty()) {
             return
         }
-        uiState = uiState.copy(measures = uiState.measures + updates)
+        uiState = uiState.copy(measures = boundedMeasures(uiState.measures, updates, keep = loadedUri))
     }
 
     // What:     `private fun detachedItem(): SnapshotItem?` builds the one timeline row a resumed track gets while

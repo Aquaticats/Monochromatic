@@ -9,6 +9,14 @@
 // ```
 package dev.monochromatic.musicplayer
 
+// What:     `MEASURES_HELD` is the most measures the window holds.
+// Why:      A longer report cannot be about more than these.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { MEASURES_HELD } from './core/MeasureBounds';
+// ```
+import dev.monochromatic.musicplayer.core.MEASURES_HELD
 import android.content.Context
 
 // What: Android's service that shows and removes notifications.
@@ -92,6 +100,10 @@ object MeasureInvalidation {
     var pending: Map<String, Long> by mutableStateOf(emptyMap())
         private set
 
+    /** How many reports named more songs than [MEASURES_HELD]; the window then reports what it holds. */
+    var everything: Long by mutableStateOf(0L)
+        private set
+
     /**
      * Marks tracks whose measures were just recomputed.
      *
@@ -99,6 +111,14 @@ object MeasureInvalidation {
      */
     fun report(uris: Collection<String>) {
         if (uris.isEmpty()) {
+            return
+        }
+        // More songs than the window holds measures for: keeping their addresses would keep an object for each, and
+        // only the held ones can be shown stale. So only the fact is kept, and the window names what it holds.
+        if (uris.size > MEASURES_HELD) {
+            synchronized(lock) {
+                everything += 1
+            }
             return
         }
         synchronized(lock) {

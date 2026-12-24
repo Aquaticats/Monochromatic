@@ -849,6 +849,20 @@ fun playerHost(
     // ```
     /** Tracks the analysis measured again, whose shown measures are stale (D113). */
     /** The tracks measured again since their shown measures were read, which keep those until they are read anew. */
+    // What:     `everything` counts the reports that named more songs than the window holds; an effect keyed on it
+    //           then reports the held addresses themselves.
+    // Why:      A report of a whole library would keep an address of each song until that song's row was read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // useEffect(() => { if (everything > 0) report(Object.keys(measures)); }, [everything]);
+    // ```
+    val everything: Long = MeasureInvalidation.everything
+    LaunchedEffect(everything) {
+        if (everything > 0L) {
+            MeasureInvalidation.report(controller.uiState.measures.keys.toList())
+        }
+    }
     val staleMeasures: Map<String, Long> = MeasureInvalidation.pending
     LaunchedEffect(staleMeasures, pageTracks) {
         pageMeasurePasses(
