@@ -108,6 +108,18 @@ internal fun PackedTracks.takeFactsOf(newer: PackedTracks): Boolean {
     return true
 }
 
+/** Whether an address is one of [tracks], answered by the packed rows' own index when there is one. */
+internal fun addressesOf(tracks: List<Track>): (String) -> Boolean {
+    /** The packed rows, or null for a list of track objects. */
+    val rows: PackedTracks? = tracks.packedRows()
+    if (rows != null) {
+        return { uri -> rows.positionOfUri(uri) >= 0 }
+    }
+    /** Every address of a list that has no index. */
+    val addresses: Set<String> = tracks.mapTo(HashSet()) { track -> track.uri }
+    return { uri -> uri in addresses }
+}
+
 /**
  * What an incomplete walk shows: the songs it found and those of [previous] it did not, in path order, in rows that
  * carry what each listing read about them. Records would leave the list with no size or time for any song.
@@ -116,9 +128,9 @@ internal fun walkedAndKept(walked: List<Track>, previous: List<Track>): List<Tra
     /** The rows of both. */
     val builder = PackedTracksBuilder()
     /** Addresses the walk listed. */
-    val walkedUris: MutableSet<String> = HashSet()
-    builder.addSongs(walked) { uri -> walkedUris.add(uri); true }
-    builder.addSongs(previous) { uri -> uri !in walkedUris }
+    val walkedUri: (String) -> Boolean = addressesOf(walked)
+    builder.addSongs(walked) { true }
+    builder.addSongs(previous) { uri -> !walkedUri(uri) }
     return LibraryRows(builder.snapshot())
 }
 

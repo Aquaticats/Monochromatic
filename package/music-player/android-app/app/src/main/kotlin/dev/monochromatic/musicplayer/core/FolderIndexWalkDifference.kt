@@ -54,6 +54,15 @@ import dev.monochromatic.musicplayer.PackedTracksBuilder
 // import { packedRows } from '../PackedTracks';
 // ```
 import dev.monochromatic.musicplayer.packedRows
+
+// What:     `addressesOf` answers whether an address is one of a list's.
+// Why:      Neither list of a comparison is made into a set of all its addresses.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { addressesOf } from '../ListedRowsFacts';
+// ```
+import dev.monochromatic.musicplayer.addressesOf
 // What:     `import kotlinx.coroutines.Dispatchers` names the thread pools a coroutine can run on; `Default` is the
 //           one for computing.
 // Why:      both listings' rows are read there and not on the main thread.
@@ -456,18 +465,6 @@ object FolderIndexWalkOverlay {
     fun clear() {
         differences.clear()
     }
-}
-
-/** Whether an address is one of [tracks], answered by the packed rows' own index when there is one. */
-private fun addressesOf(tracks: List<Track>): (String) -> Boolean {
-    /** The packed rows, or null for a list of track objects. */
-    val rows: PackedTracks? = tracks.packedRows()
-    if (rows != null) {
-        return { uri -> rows.positionOfUri(uri) >= 0 }
-    }
-    /** Every address of a list that has no index. */
-    val addresses: Set<String> = tracks.mapTo(HashSet()) { track -> track.uri }
-    return { uri -> uri in addresses }
 }
 
 /** Adds the row of [rows] at [position], whose address is [uri], with all the listing said of it. */
