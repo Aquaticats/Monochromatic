@@ -365,7 +365,9 @@ async function pinOnce({
     await unpin();
     rl.debug(String(error,),);
     // No name at the public path: the daemon removed its socket as it left, or none has run.
-    if ((error instanceof Error) && ('code' in error) && (error.code === 'ENOENT'))
+    if (Error.isError(error,)
+      && ('code' in error)
+      && (error.code === 'ENOENT'))
       return { gone: String(error,), };
     throw new GuestPlacementError(`Could not verify ${path}. ${String(error,)}`,);
   }

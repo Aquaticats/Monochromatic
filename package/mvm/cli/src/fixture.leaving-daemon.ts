@@ -13,9 +13,9 @@
  */
 
 import { once, } from 'node:events';
-import { existsSync, } from 'node:fs';
 import {
   link,
+  readdir,
   readFile,
   rename,
   rm,
@@ -26,6 +26,8 @@ import {
   type Server,
 } from 'node:net';
 import { join, } from 'node:path';
+
+import { wait, } from '@monochromatic-dev/async-time-core/ts';
 
 import { SESSION_DAEMON_UNIT, } from '../dist/final/node/index.mjs';
 import {
@@ -55,12 +57,7 @@ import {
  - `before-peer`: before the kernel is asked for the peer process
  - `at-define`: after mvm proved the listener, before `virsh define` connects
  */
-export type LeavingStep =
-  | 'after-the-question'
-  | 'after-ss'
-  | 'at-define'
-  | 'before-peer'
-  | 'before-ss';
+export type LeavingStep = 'after-the-question' | 'after-ss' | 'at-define' | 'before-peer' | 'before-ss';
 
 /**
  How the daemon leaves: `exits` removes its socket as a clean exit does, and
@@ -114,8 +111,8 @@ function preamble(state: string,): string {
     `    gone: () => fs.existsSync(at(${JSON.stringify(GONE_FILE,)})),`,
     `    armed: (step) => fs.existsSync(at(${JSON.stringify(ARMED_FILE,)})) && fs.readFileSync(at(${JSON.stringify(ARMED_FILE,)}), 'utf8') === step,`,
     '    ask: (what) => {',
-    `      fs.writeFileSync(at(${JSON.stringify(REQUEST_FILE + '.tmp',)}), what);`,
-    `      fs.renameSync(at(${JSON.stringify(REQUEST_FILE + '.tmp',)}), at(${JSON.stringify(REQUEST_FILE,)}));`,
+    `      fs.writeFileSync(at(${JSON.stringify(`${REQUEST_FILE}.tmp`,)}), what);`,
+    `      fs.renameSync(at(${JSON.stringify(`${REQUEST_FILE}.tmp`,)}), at(${JSON.stringify(REQUEST_FILE,)}));`,
     '      // A blocking wait, not a busy loop: the stand-in adds no host load while it waits.',
     `      while (!fs.existsSync(at(${JSON.stringify(DONE_FILE,)}))) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ${String(LOOK_INTERVAL_MS,)});`,
     `      fs.unlinkSync(at(${JSON.stringify(DONE_FILE,)}));`,
@@ -325,7 +322,10 @@ export async function leavingDaemon({
   /**
    The listener now, absent while the daemon is gone, and the departures left.
    */
-  const now: { busy?: Promise<void>; left: number; server?: Server; } = {
+  const now: {
+    left: number;
+    server?: Server;
+  } = {
     left: leaves,
     server: await listen(path,),
   };
@@ -341,27 +341,31 @@ export async function leavingDaemon({
       ),
       step,
     );
-  await Promise.all(
-    Object.entries({
-      virsh: virshBody(sandbox.state,),
-      ...toolBodies({
-        python3,
-        state: sandbox.state,
-      },),
-    },)
-      .map(async function install([name, body,],) {
-        await writeExecutable({
-          body,
-          name,
-          sandbox,
-        },);
-      },),
-  );
+  /**
+   Stand-ins by the executable name each is installed under.
+   */
+  const bodies: Readonly<Record<string, string>> = {
+    virsh: virshBody(sandbox.state,),
+    ...toolBodies({
+      python3,
+      state: sandbox.state,
+    },),
+  };
+  await Promise.all(Object.keys(bodies,)
+    .map(async function install(name,) {
+      await writeExecutable({
+        body: bodies[name] ?? '',
+        name,
+        sandbox,
+      },);
+    },),);
 
   /**
    Does what a waiting stand-in asked for, then lets it go on.
    */
   async function answer(): Promise<void> {
+    if (!(await readdir(sandbox.state,)).includes(REQUEST_FILE,))
+      return;
     /**
      What was asked, taken so it is answered once.
      */
@@ -419,22 +423,24 @@ export async function leavingDaemon({
   }
 
   /**
-   Looks for the next request while the test runs.
+   Ends the look for requests when the test is done.
    */
-  const looking = setInterval(
-    function look(): void {
-      if ((now.busy !== undefined) || (!existsSync(join(
-        sandbox.state,
-        REQUEST_FILE,
-      ),)))
-        return;
-      now.busy = (async function handle(): Promise<void> {
-        await answer();
-        delete now.busy;
-      })();
-    },
-    LOOK_INTERVAL_MS,
-  );
+  const done = new AbortController();
+  /**
+   Answers requests one at a time while the test runs.
+   */
+  const serving = (async function serve(): Promise<void> {
+    /**
+     Says when the test is done.
+     */
+    const { signal, } = done;
+    while (!signal.aborted) {
+      // oxlint-disable-next-line no-await-in-loop -- one request is answered before the next is looked for
+      await answer();
+      // oxlint-disable-next-line no-await-in-loop -- deliberate pause between two looks
+      await wait(LOOK_INTERVAL_MS,);
+    }
+  })();
 
   return {
     env: {
@@ -446,9 +452,13 @@ export async function leavingDaemon({
       ),],),
     },
     async [Symbol.asyncDispose](): Promise<void> {
-      clearInterval(looking,);
-      await now.busy;
-      now.server?.close();
+      done.abort();
+      await serving;
+      /**
+       The listener still bound, when the daemon did not stay gone.
+       */
+      const { server, } = now;
+      server?.close();
     },
   };
 }

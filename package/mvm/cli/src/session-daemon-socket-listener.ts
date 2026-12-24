@@ -46,6 +46,14 @@ export async function listenerHasLeft(pinned: string,): Promise<boolean> {
    Connection that is only opened and closed.
    */
   const connection = connect(pinned,);
+  /**
+   Closes the connection however the question ends.
+   */
+  using _closing = {
+    [Symbol.dispose](): void {
+      connection.destroy();
+    },
+  };
   try {
     await once(
       connection,
@@ -55,10 +63,9 @@ export async function listenerHasLeft(pinned: string,): Promise<boolean> {
   }
   catch (error) {
     rl.debug(`connecting to ${pinned}: ${String(error,)}`,);
-    return (error instanceof Error) && ('code' in error) && (error.code === 'ECONNREFUSED');
-  }
-  finally {
-    connection.destroy();
+    return Error.isError(error,)
+      && ('code' in error)
+      && (error.code === 'ECONNREFUSED');
   }
 }
 
