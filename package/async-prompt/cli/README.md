@@ -319,8 +319,8 @@ a one-character account becomes one star,
 and a two-character account keeps its first character and stars the second.
 A rewrite whose pattern matches nothing in the account shows that same earlier mask,
 not the address.
-A rewrite that leaves the whole account readable,
-unchanged or with text added around it,
+A rewrite that leaves every character of the account readable in its order,
+unchanged or with text added around or between them,
 shows one `*` per character instead.
 
 Replace `segments.gcloud.rewrite` in your own file to change the mask,
@@ -630,7 +630,12 @@ so its kept value stays dimmed.
 - When Linux does not say what bash is waiting for (`/proc/<pid>/wchan` is empty,
   `0` or an unknown name),
   bash still shows every late result,
-  each up to half a second later.
+  the first one of each prompt half a second later.
+- When the worker is killed in bash,
+  zsh or PowerShell on Linux,
+  the prompt's results folder stays in `$XDG_RUNTIME_DIR` until the person logs out.
+  It holds only what the prompt showed.
+  fish removes the folder at the next prompt.
 - When `git status` exits with a failure or is ended early,
   it writes no fresh result for that prompt.
   The segment shows nothing when the folder has no old value,

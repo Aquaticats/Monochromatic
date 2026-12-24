@@ -1163,7 +1163,15 @@ fn an_account_rewrite_that_leaves_the_account_readable_shows_stars_and_names_fil
     // alone or with other text beside it.
     // Why:
     // Every one would show the whole address without this guard.
-    let cases: [(&str, &str); 4] = [
+    let cases: [(&str, &str); 6] = [
+        (
+            "spaces added inside",
+            r#"{"value":"account","replace":"@","with":" @ "}"#,
+        ),
+        (
+            "text added between all characters",
+            r#"{"value":"account","replace":".","with":"$0-"}"#,
+        ),
         (
             "a space added in front",
             r#"{"value":"account","replace":"^","with":" "}"#,

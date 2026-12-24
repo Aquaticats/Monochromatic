@@ -656,15 +656,15 @@ impl Configuration {
                 // ```
                 let masked: String = rewrite.apply(account);
                 // What:
-                // `masked.contains(account)` asks whether the whole account still stands somewhere in the result.
+                // `every_character_is_still_there(account, &masked)` asks whether the account can be read in the result.
                 // Why:
-                // The rewrite then changed nothing or only added text around the address, which must fail closed.
+                // The rewrite then changed nothing or only added text to the address, which must fail closed.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // if (masked.includes(account)) return starsToLength(account);
+                // if (everyCharacterIsStillThere(account, masked)) return starsToLength(account);
                 // ```
-                if masked.contains(account) {
+                if every_character_is_still_there(account, &masked) {
                     return stars_to_length(account);
                 }
                 return masked;
@@ -682,4 +682,47 @@ impl Configuration {
             AccountMasking::Unmasked => return account.to_string(),
         }
     }
+}
+
+/// What:
+/// Says whether `rewritten` still holds every character of `original` in its order,
+/// with or without others around and between them.
+/// Both are borrowed;
+/// `bool` is true for an unchanged text too.
+/// Why:
+/// `person @ example.com` hides nothing of an address,
+/// although the address does not stand in it as one piece.
+/// The texts are walked once,
+/// side by side.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function everyCharacterIsStillThere(original: string, rewritten: string): boolean {
+///   const left = [...rewritten][Symbol.iterator]();
+///   return [...original].every((wanted) => left.some((found) => found === wanted));
+/// }
+/// ```
+pub(super) fn every_character_is_still_there(
+    original: &str,
+    rewritten: &str,
+) -> bool {
+    // What:
+    // `rewritten.chars()` gives the characters one by one and remembers where it stands;
+    // `mut` lets each search move it on.
+    // Why:
+    // A character found for one place must not be used again for the next.
+    let mut left = rewritten.chars();
+    // What:
+    // `.all(...)` asks the question for each character of the original and stops at the first no;
+    // `left.any(...)` moves on until it meets that character or the end.
+    // Why:
+    // One character that is missing from there on means something is hidden.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return [...original].every((wanted) => left.some((found) => found === wanted));
+    // ```
+    return original
+        .chars()
+        .all(|wanted| return left.any(|found| return found == wanted));
 }

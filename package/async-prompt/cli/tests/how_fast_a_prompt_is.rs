@@ -126,6 +126,17 @@ const WARM_UP_ROUNDS: usize = 3;
 /// The limit on every wait for a screen.
 const WAIT_LIMIT: Duration = Duration::from_secs(30);
 
+/// How long the late parts of one prompt may take before they count as lost.
+/// The slowest prompt known took two seconds,
+/// with `0.1.0-alpha.11` in bash on GitHub's runner.
+const LATE_PARTS_LIMIT: Duration = Duration::from_secs(5);
+
+/// The pause before each timed prompt.
+/// The prompt timed before it,
+/// of another arm,
+/// then has nothing left to do that would slow this one.
+const PAUSE_BETWEEN_TURNS: Duration = Duration::from_millis(60);
+
 /// What:
 /// How many times as long as the last release the build under test may take,
 /// comparing the middle values.
@@ -387,6 +398,7 @@ fn time_one_prompt(
     round: &str,
 ) -> (Duration, Duration) {
     fs::write(&running.round_file, format!("{round}\n")).expect("write the round's name");
+    running.session.collect_for(PAUSE_BETWEEN_TURNS);
     let line: String = line_that_does_nothing(shell, round);
     // The line is typed before the clock starts, so only the Enter is timed.
     running.session.send(&line);
@@ -406,22 +418,30 @@ fn time_one_prompt(
             return prompt_waits_below(screen, round);
         });
     let until_prompt: Duration = entered.elapsed();
-    running
-        .session
-        .wait_for_screen("every late part", WAIT_LIMIT, |screen| {
-            // `checked_sub(1)` is the row above the cursor's, or `None` on the first row.
-            return prompt_waits_below(screen, round)
-                && screen
-                    .cursor_row
-                    .checked_sub(1)
-                    .and_then(|above| return screen.rows.get(above))
-                    .is_some_and(|row| {
-                        return LATE_PARTS
-                            .iter()
-                            .all(|part| return row.contains(&format!("{part}-{round}")));
-                    });
-        });
-    return (until_prompt, entered.elapsed());
+    // What:
+    // The loop feeds the terminal in short steps and ends when every late part shows or the limit is over;
+    // `checked_sub(1)` is the row above the cursor's, or `None` on the first row.
+    // Why:
+    // `0.1.0-alpha.11` now and then never showed a part in fish.
+    // Its time then counts as the limit, and the comparison goes on.
+    while entered.elapsed() < LATE_PARTS_LIMIT {
+        let screen: ScreenSnapshot = running.session.snapshot();
+        let every_part_shows: bool = prompt_waits_below(&screen, round)
+            && screen
+                .cursor_row
+                .checked_sub(1)
+                .and_then(|above| return screen.rows.get(above))
+                .is_some_and(|row| {
+                    return LATE_PARTS
+                        .iter()
+                        .all(|part| return row.contains(&format!("{part}-{round}")));
+                });
+        if every_part_shows {
+            return (until_prompt, entered.elapsed());
+        }
+        running.session.collect_for(Duration::from_millis(1));
+    }
+    return (until_prompt, LATE_PARTS_LIMIT);
 }
 
 /// What:
@@ -430,7 +450,8 @@ fn time_one_prompt(
 /// Why:
 /// A machine that gets slower for a while slows every arm of that round alike.
 /// The arm that goes first changes with the round,
-/// so none has the better place.
+/// and every other round goes backwards,
+/// so no arm always follows the same one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -449,8 +470,13 @@ fn take_turns(
         // `:03` writes three digits, so no round makes the prompt wider than another and wraps its row.
         let round: String = format!("round{round_number:03}");
         for turn in 0..arm_count {
-            // `%` wraps past the last arm back to the first.
-            let chosen: &mut RunningArm = &mut running[(round_number + turn) % arm_count];
+            // `%` wraps past the last arm back to the first; an odd round counts its turns down.
+            let place: usize = if round_number % 2 == 0 {
+                turn
+            } else {
+                arm_count - 1 - turn
+            };
+            let chosen: &mut RunningArm = &mut running[(round_number + place) % arm_count];
             let (until_prompt, until_late_parts) = time_one_prompt(chosen, shell, &round);
             if round_number >= WARM_UP_ROUNDS {
                 chosen.until_prompt.push(until_prompt);
@@ -537,59 +563,68 @@ fn ratio(
 /// What:
 /// Times `shell` with the build under test and the last release and fails when the build is slower.
 /// Why:
-/// The last release runs twice,
-/// so each run also shows how far two equal programs differ.
+/// Each program runs in two shells,
+/// so a run also shows how far two equal programs differ.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function theBuildIsAsFastAsTheLastRelease(shell: ShellOnScreen): void
 /// ```
 fn the_build_is_as_fast_as_the_last_release(shell: ShellOnScreen) {
+    let arm = |label: &'static str, program: PathBuf| {
+        return Arm {
+            label,
+            program,
+            forced_wait_channel: None,
+        };
+    };
     let done: Vec<RunningArm> = take_turns(
         shell,
         vec![
-            Arm {
-                label: "last-release",
-                program: last_release(),
-                forced_wait_channel: None,
-            },
-            Arm {
-                label: "this-build",
-                program: built_program(),
-                forced_wait_channel: None,
-            },
-            Arm {
-                label: "last-release-again",
-                program: last_release(),
-                forced_wait_channel: None,
-            },
+            arm("last-release", last_release()),
+            arm("this-build", built_program()),
+            arm("last-release-again", last_release()),
+            arm("this-build-again", built_program()),
         ],
     );
-    // A slice pattern names the three arms in the order they were given.
-    let [last, build, last_again] = done.as_slice() else {
-        panic!("three arms were given");
+    // A slice pattern names the four arms in the order they were given.
+    let [last, build, last_again, build_again] = done.as_slice() else {
+        panic!("four arms were given");
     };
-    for (what, last_spans, build_spans, again_spans) in [
-        (
-            "until the prompt",
-            &last.until_prompt,
-            &build.until_prompt,
-            &last_again.until_prompt,
-        ),
-        (
-            "until the late parts",
-            &last.until_late_parts,
-            &build.until_late_parts,
-            &last_again.until_late_parts,
-        ),
-    ] {
-        let _spread: f64 = ratio(
+    // What:
+    // `until_prompt` and `until_late_parts` pick one list of an arm; each entry of the array names what it picks.
+    // Why:
+    // Both times are judged the same way.
+    let until_prompt = |of: &RunningArm| return of.until_prompt.clone();
+    let until_late_parts = |of: &RunningArm| return of.until_late_parts.clone();
+    let measures: [(&str, &dyn Fn(&RunningArm) -> Vec<Duration>); 2] = [
+        ("until the prompt", &until_prompt),
+        ("until the late parts", &until_late_parts),
+    ];
+    for (what, spans_of) in measures {
+        // The two ratios of equal programs are the spread this run has by itself.
+        for (first, second) in [(last, last_again), (build, build_again)] {
+            let _spread: f64 = ratio(
+                shell,
+                what,
+                (second.label, &spans_of(second)),
+                (first.label, &spans_of(first)),
+            );
+        }
+        // `.concat()` puts the two shells' times of one program into one list.
+        let last_spans: Vec<Duration> = [spans_of(last), spans_of(last_again)].concat();
+        let build_spans: Vec<Duration> = [spans_of(build), spans_of(build_again)].concat();
+        assert!(
+            build_spans.iter().all(|span| return *span < LATE_PARTS_LIMIT),
+            "{} {what}: a late part of this build never showed",
+            shell.name()
+        );
+        let found: f64 = ratio(
             shell,
             what,
-            (last_again.label, again_spans),
-            (last.label, last_spans),
+            ("both this-build", &build_spans),
+            ("both last-release", &last_spans),
         );
-        let found: f64 = ratio(shell, what, (build.label, build_spans), (last.label, last_spans));
         assert!(
             found <= SLOWEST_ALLOWED_RATIO,
             "{} {what}: this build takes {found:.2} times as long as the last release, and {SLOWEST_ALLOWED_RATIO} is allowed",

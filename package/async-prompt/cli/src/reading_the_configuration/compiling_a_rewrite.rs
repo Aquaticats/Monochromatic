@@ -91,6 +91,7 @@ use crate::reading_the_configuration::configuration_ready_to_use::{
     CompiledRewrite,
     GCLOUD_ACCOUNT_VALUE,
     GCLOUD_REGION_VALUE,
+    every_character_is_still_there,
 };
 
 /// What:
@@ -285,7 +286,7 @@ pub(super) fn compile_rewrite_for_segment(
 
 /// What:
 /// Says whether a compiled rewrite matches representative texts and leaves every one readable in its result,
-/// unchanged or with text added around it.
+/// unchanged or with text added to it.
 /// Why:
 /// A rewrite that matches the account but only adds to it shows the whole address,
 /// so preparation treats it like a rewrite that cannot run.
@@ -347,7 +348,7 @@ pub(super) fn rewrite_leaves_the_text_readable(rewrite: &CompiledRewrite) -> boo
         // const rewritten = rewrite.apply(probe);
         // ```
         let rewritten: String = rewrite.apply(probe);
-        if !rewritten.contains(probe) {
+        if !every_character_is_still_there(probe, &rewritten) {
             return false;
         }
     }
@@ -384,7 +385,7 @@ pub(super) fn rewrite_leaves_the_text_readable(rewrite: &CompiledRewrite) -> boo
         matched_one = true;
     }
     let simplified_rewritten: String = rewrite.apply(simplified_text);
-    if !simplified_rewritten.contains(simplified_text) {
+    if !every_character_is_still_there(simplified_text, &simplified_rewritten) {
         return false;
     }
     // What:
@@ -401,7 +402,7 @@ pub(super) fn rewrite_leaves_the_text_readable(rewrite: &CompiledRewrite) -> boo
         matched_one = true;
     }
     let pattern_rewritten: String = rewrite.apply(pattern_text);
-    if !pattern_rewritten.contains(pattern_text) {
+    if !every_character_is_still_there(pattern_text, &pattern_rewritten) {
         return false;
     }
     return matched_one;

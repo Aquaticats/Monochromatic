@@ -1127,3 +1127,58 @@ fn fish_goes_on_after_its_worker_was_killed() {
         || return runtime_is_empty(scratch.runtime()),
     );
 }
+
+/// fish also goes on when another process has the killed worker's number by now,
+/// and when the worker was killed between removing its pipe and its results folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('fish trusts neither a reused number nor a missing pipe', () => { /* ... */ });
+/// ```
+#[test]
+fn fish_trusts_neither_a_reused_number_nor_a_missing_pipe() {
+    // Each pair names a case and says whether the worker had removed its pipe before it was killed.
+    for (name, pipe_is_gone) in [("reused-number", false), ("missing-pipe", true)] {
+        let scratch: FishHookScratch = FishHookScratch::new(name);
+        let mut fish: InteractiveFish = start_fish_with_hook(&scratch);
+        // What:
+        // The key Ctrl+T gives the hook fish's own process number for the worker's.
+        // Why:
+        // fish is certain to run and is not the worker, as a process that got the old number would be.
+        // A key changes it without a command, which would end this prompt first.
+        let mark: usize = fish.collected().len();
+        fish.send_line("bind ctrl-t 'set -g __async_prompt_worker_pid $fish_pid'");
+        wait_for_rendered_prompt(&mut fish, mark, "prompt after binding the key");
+        let groups = scratch.wait_for_worker_log(2, Duration::from_secs(5));
+        let worker: i32 = groups[1].1;
+        wait_until("one results folder", Duration::from_secs(5), || {
+            return results_folders(scratch.runtime()).len() == 1;
+        });
+        let mut folders: Vec<PathBuf> = results_folders(scratch.runtime());
+        let left_folder: PathBuf = folders.pop().expect("the prompt's results folder");
+        let worker_process: rustix::process::Pid =
+            rustix::process::Pid::from_raw(worker).expect("a worker's process number is not zero");
+        // The whole group is killed, so the slow child does not outlive the test.
+        rustix::process::kill_process_group(worker_process, rustix::process::Signal::KILL)
+            .expect("kill the worker and its child");
+        wait_for_group_ended(worker, "the killed worker's group is gone");
+        if pipe_is_gone {
+            for pipe in hook_pipe_paths(scratch.runtime()) {
+                fs::remove_file(&pipe).expect("remove the killed worker's pipe");
+            }
+        } else {
+            fish.send("\u{14}");
+        }
+        let mark_after_kill: usize = fish.collected().len();
+        fish.send_line("");
+        wait_for_rendered_prompt(&mut fish, mark_after_kill, "prompt after the killed worker");
+        let _next = scratch.wait_for_worker_log(3, Duration::from_secs(5));
+        wait_for_folder_ended(&left_folder, "the killed worker's results folder removed");
+        let _output: Vec<u8> = fish.finish();
+        wait_until(
+            "runtime folder empty after shell exit",
+            Duration::from_secs(5),
+            || return runtime_is_empty(scratch.runtime()),
+        );
+    }
+}
