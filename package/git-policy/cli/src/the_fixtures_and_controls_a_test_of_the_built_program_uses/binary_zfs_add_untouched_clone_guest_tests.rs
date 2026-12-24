@@ -1187,10 +1187,6 @@ fn a_clone_zfs_itself_wrote_into_is_destroyed_without_comparing(asking: Asking) 
 #[test]
 fn a_retry_destroys_a_clone_zfs_itself_wrote_into_without_comparing_it() {
     a_clone_zfs_itself_wrote_into_is_destroyed_without_comparing(Asking::ThePool);
-}
-
-#[test]
-fn a_retry_destroys_a_clone_zfs_itself_wrote_into_by_walking_it() {
     a_clone_zfs_itself_wrote_into_is_destroyed_without_comparing(Asking::TheWalk);
 }
 
@@ -1271,9 +1267,10 @@ fn one_change_keeps_the_clone(
     assert!(said.contains("tree differs"), "{said}");
     assert!(said.contains("It is compared with"), "{said}");
     assert!(timing.contains("zfsCompareReason"), "{timing}");
+    // Which way answered: the walk has a step of its own, which the pool's answer never starts.
     assert_eq!(
-        timing.contains("zfsProofChangedObjects"),
-        asking == Asking::ThePool,
+        timing.contains("zfsProofChangeTimes"),
+        asking == Asking::TheWalk,
         "{timing}"
     );
     assert!(
@@ -1402,6 +1399,25 @@ fn a_file_changed_in_a_clone_zfs_wrote_into_keeps_it() {
         change_a_file,
         the_changed_file_stands,
     );
+    a_change_in_a_clone_zfs_wrote_into_keeps_it(
+        "freed-old-time",
+        "proof",
+        change_a_file_and_give_it_its_old_time_back,
+        the_changed_file_stands,
+    );
+    a_change_in_a_clone_zfs_wrote_into_keeps_it(
+        "freed-linked",
+        "proof",
+        change_a_file_through_its_second_link,
+        the_change_stands_under_the_first_name,
+    );
+    // The pages of this write are not on disk when the settle starts.
+    a_change_in_a_clone_zfs_wrote_into_keeps_it(
+        "freed-mapping",
+        "proof",
+        change_a_file_through_a_mapping,
+        the_changed_file_stands,
+    );
 }
 
 #[test]
@@ -1411,6 +1427,12 @@ fn a_file_renamed_in_a_clone_zfs_wrote_into_keeps_it() {
         "proof",
         rename_a_file,
         the_rename_stands,
+    );
+    a_change_in_a_clone_zfs_wrote_into_keeps_it(
+        "freed-removed",
+        "proof",
+        remove_a_file,
+        the_removal_stands,
     );
 }
 
@@ -1539,47 +1561,6 @@ fn noted_number(
         .unwrap_or_else(|| panic!("the record notes {key}: {timing}"));
     let (number, _rest) = after.split_once('"').expect("the note ends");
     return number.parse().expect("the note is a number");
-}
-
-#[test]
-fn a_file_removed_from_a_clone_zfs_wrote_into_keeps_it() {
-    a_change_in_a_clone_zfs_wrote_into_keeps_it(
-        "freed-removed",
-        "proof",
-        remove_a_file,
-        the_removal_stands,
-    );
-}
-
-#[test]
-fn a_file_given_its_old_time_back_in_a_clone_zfs_wrote_into_keeps_it() {
-    a_change_in_a_clone_zfs_wrote_into_keeps_it(
-        "freed-old-time",
-        "proof",
-        change_a_file_and_give_it_its_old_time_back,
-        the_changed_file_stands,
-    );
-}
-
-#[test]
-fn a_change_through_a_second_hard_link_in_a_clone_zfs_wrote_into_keeps_it() {
-    a_change_in_a_clone_zfs_wrote_into_keeps_it(
-        "freed-linked",
-        "proof",
-        change_a_file_through_its_second_link,
-        the_change_stands_under_the_first_name,
-    );
-}
-
-/// The pages of this write are not on disk when the settle starts.
-#[test]
-fn a_write_through_a_mapping_into_a_clone_zfs_wrote_into_keeps_it() {
-    a_change_in_a_clone_zfs_wrote_into_keeps_it(
-        "freed-mapping",
-        "proof",
-        change_a_file_through_a_mapping,
-        the_changed_file_stands,
-    );
 }
 
 /// The walk of the change times has passed every entry when this write is made,
