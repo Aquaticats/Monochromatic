@@ -13,6 +13,13 @@
 /// Imports the formatting traits that render `FileActionError` as text.
 use std::fmt;
 
+/// Imports the package that moves a file to the system's trash and back:
+/// its record of a trashed file and why a move or a way back failed.
+use monochromatic_trash_and_put_back::{
+    MoveFailure,
+    PutBackFailure,
+    Trashed,
+};
 /// Imports the cut in the middle of a long path or system detail that a message shows.
 use music_player::shortened_in_the_middle::{
     SHOWN_DETAIL_MOST_CLUSTERS,
@@ -24,13 +31,6 @@ use music_player::system_trash_name::{
     System,
     THIS_SYSTEM,
     trash_name,
-};
-/// Imports the package that moves a file to the system's trash and back:
-/// its record of a trashed file and why a move or a way back failed.
-use monochromatic_trash_and_put_back::{
-    MoveFailure,
-    PutBackFailure,
-    Trashed,
 };
 /// Imports the path types that name the files acted on.
 use std::path::{
@@ -243,9 +243,9 @@ fn move_sentence(
         MoveFailure::NotAllowed => format!(
             "{name} could not be moved to the {trash}: its folder or drive may not be changed."
         ),
-        MoveFailure::NoTrash => format!(
-            "{name} was not deleted: its drive has no {trash} the player can use."
-        ),
+        MoveFailure::NoTrash => {
+            format!("{name} was not deleted: its drive has no {trash} the player can use.")
+        }
         MoveFailure::Other(_) => format!("{name} could not be moved to the {trash}."),
     };
 }
@@ -298,7 +298,11 @@ pub fn move_to_trash(path: &Path) -> Result<(), FileActionError> {
         Ok(trashed) => trashed,
         Err(failure) => {
             tracing::warn!(path = %path.display(), %failure, "the file was not moved to the trash");
-            return Err(FileActionError::Trash(move_sentence(THIS_SYSTEM, &name_shown(path), &failure)));
+            return Err(FileActionError::Trash(move_sentence(
+                THIS_SYSTEM,
+                &name_shown(path),
+                &failure,
+            )));
         }
     };
     remember_trashed(path, Some(trashed));
@@ -315,8 +319,7 @@ fn remember_trashed(
     path: &Path,
     trashed_file: Option<Trashed>,
 ) {
-    let mut trashed =
-        music_player::mutex_poison_recovery::lock_recovering_from_poison(&TRASHED);
+    let mut trashed = music_player::mutex_poison_recovery::lock_recovering_from_poison(&TRASHED);
     trashed.push((path.to_path_buf(), std::time::Instant::now(), trashed_file));
 }
 
@@ -336,8 +339,7 @@ static TRASHED: std::sync::Mutex<Vec<(PathBuf, std::time::Instant, Option<Trashe
 /// and the trash message already explains it;
 /// a second message about the same file would be noise.
 pub fn was_just_trashed(path: &Path) -> bool {
-    let trashed =
-        music_player::mutex_poison_recovery::lock_recovering_from_poison(&TRASHED);
+    let trashed = music_player::mutex_poison_recovery::lock_recovering_from_poison(&TRASHED);
     for (trashed_path, when, _trashed_file) in trashed.iter() {
         if trashed_path == path && when.elapsed() < JUST_TRASHED {
             return true;
@@ -356,8 +358,7 @@ pub fn was_just_trashed(path: &Path) -> bool {
 /// const lastTrashed = (path: string) => list.findLast(([from]) => from === path)?.[2];
 /// ```
 fn last_trashed(path: &Path) -> Option<Trashed> {
-    let trashed =
-        music_player::mutex_poison_recovery::lock_recovering_from_poison(&TRASHED);
+    let trashed = music_player::mutex_poison_recovery::lock_recovering_from_poison(&TRASHED);
     for (trashed_path, _when, trashed_file) in trashed.iter().rev() {
         if trashed_path == path {
             return trashed_file.clone();
@@ -381,7 +382,11 @@ pub fn restore_from_trash(path: &Path) -> Result<(), FileActionError> {
         Ok(()) => Ok(()),
         Err(failure) => {
             tracing::warn!(path = %path.display(), %failure, "the file was not put back from the trash");
-            Err(FileActionError::Restore(put_back_sentence(THIS_SYSTEM, &name_shown(path), &failure)))
+            Err(FileActionError::Restore(put_back_sentence(
+                THIS_SYSTEM,
+                &name_shown(path),
+                &failure,
+            )))
         }
     };
 }
