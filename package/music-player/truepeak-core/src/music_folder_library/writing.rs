@@ -346,9 +346,6 @@ fn write_one_file(
         FileKind::Facts => write_new_file,
         FileKind::ListeningState => write_new_file_unforced,
     };
-    // A folder that takes no additions cannot read the file it is writing either,
-    // so a failure from here may be that too.
-    *folder_refused = true;
     let write_result = folder.create_new_file(final_name.as_os_str(), &mut |file| {
         // `&` reads through the box to the list it holds.
         // What:     `if checked_after_closing` picks the writer that reads nothing back.
@@ -375,6 +372,9 @@ fn write_one_file(
         return Ok(());
     });
     if let Err(error) = write_result {
+        // A folder that takes no additions cannot read the file it is writing either;
+        // a refusal to make or rename the file is not helped by a second try.
+        *folder_refused = closure_error.is_some();
         let returned = match closure_error {
             Some(inner) => inner,
             None => error,
@@ -392,7 +392,6 @@ fn write_one_file(
         }
         return Err(failure(error, earlier_write_worked));
     }
-    *folder_refused = false;
     let (length, last_record): (u64, Vec<u8>) = match observed {
         Some(pair) => pair,
         None => match read_position(folder, final_name.as_os_str()) {
