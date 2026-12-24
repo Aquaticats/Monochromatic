@@ -555,6 +555,9 @@ Outside those rows:
   The folder pane's lazy list has one item a letter,
   and that item composes every name under the letter.
   These libraries have 42 and 167 names under one letter.
+  Songs and folder names grow together in them,
+  so the dumps alone cannot tell the two apart:
+  that it is the names rests on reading `FolderPickerPane.kt`.
 - The media session,
   the framework and the rest hold 1.1 to 1.5 MB.
 - **The media session's queue rows were not counted.**
@@ -668,6 +671,10 @@ Large and in no step:
 
 Computed from the sums,
 taking the whole 256 MB (268,435,456 bytes) for what grows with a song.
+256 MB is the phone's limit read from Android's source;
+the emulator's own is 192 MB.
+The counts stop at 20,000 songs,
+so these reach far past what was measured.
 The app's own heap,
 garbage not yet collected and a rescan's copies take from it,
 so each figure is above what a phone would reach.
