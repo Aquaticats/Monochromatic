@@ -3711,3 +3711,48 @@ What a review at a gate finds later is added to the run it belongs to.
   It said so itself and left the removal to the session.
 - **Rounds:**
   one.
+
+### A large ordinary file starts no git-lfs, 2026-12-24
+
+- **Asked:**
+  a push that changes a large file which is no pointer finds that out by itself,
+  with no pointer ever missed.
+- **Time:**
+  70 minutes.
+- **Done:**
+  all of it.
+  The four pushes measured with it took 4.6 to 5.6 seconds,
+  and 15.6 to 32.3 without it.
+  It compared the answer with the real `git-lfs` over every length a pointer can have and every form Git keeps a file in.
+- **Report against diff:**
+  every claim that was checked held.
+  It named what the repair would not have helped in this clone,
+  two gaps it had only read about,
+  and which guard it had never seen fail.
+- **Found by the session:**
+  nothing.
+- **Rounds:**
+  one.
+
+### The gate machine gets its program ready built, 2026-12-24
+
+- **Asked:**
+  the rented gate builds the program that runs its stages here,
+  while the machine is made,
+  and copies it over.
+- **Time:**
+  53 minutes.
+- **Done:**
+  all of it,
+  on stand-ins and in containers.
+  It found that a plain build here would have carried the paths of this computer into the program,
+  which the check it was asked for would not have shown.
+- **Report against diff:**
+  every claim that was checked held.
+  It said that its tests came after the code,
+  and listed what only a real gate can show.
+- **Found by the session:**
+  nothing in the code.
+  The next gate shows the times.
+- **Rounds:**
+  one.
