@@ -1749,6 +1749,130 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### One package that reads which volumes are mounted, 2026-12-24
+
+- **Asked:**
+  a crate for three systems and fs-id's way back from an identity to a place,
+  tried on both of the owner's machines in its second round.
+- **Time:**
+  16 minutes,
+  then 22 and 14 for what came back,
+  all ended by themselves.
+- **Done:**
+  all of it;
+  it found two faults of its own on the real Windows laptop and mended them.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing in the code;
+  the second and third round were the trial on real machines and the neighbor's double.
+- **Rounds:**
+  three.
+
+### Reading ahead, system notifications and the trash as packages, 2026-12-24
+
+- **Asked:**
+  three parts of the desktop player taken out into packages of their own,
+  in three runs,
+  with nothing changed for a person.
+- **Time:**
+  37,
+  44 and 27 minutes for the first rounds,
+  the later ones for merges and one false sentence.
+- **Done:**
+  all of it;
+  the notifications were compared before and after in a nested session's recorder.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  the trash run said that a file could not be moved when macOS had moved it without naming the place;
+  mended with a test.
+  A commit message named an issue it had nothing to do with.
+- **Rounds:**
+  one,
+  two and two.
+
+### The desktop suite on the Mac and on Windows, 2026-12-24
+
+- **Asked:**
+  two runs that make the same suite pass on the owner's real machines for the right reasons.
+- **Time:**
+  72 and 45 minutes.
+  The first ran past the hour.
+- **Done:**
+  all of it,
+  with no test switched off to make it pass,
+  and the reasons for the few that Windows cannot play.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  the first found by itself that the suite had written a test's value into the owner's own settings,
+  said so first,
+  and mended the tests;
+  the session repaired the settings.
+- **Rounds:**
+  one each.
+
+### Old lock folders of the private cache go, 2026-12-24
+
+- **Asked:**
+  folders that nobody names are removed,
+  and one question about a lost lock.
+- **Time:**
+  41 minutes,
+  then 65 for what came back.
+- **Done:**
+  all of it,
+  and a real fault found:
+  a sweep of part of a folder had replaced the whole folder's locks.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  code that took over folders of older versions,
+  which the owner does not want;
+  taken out in the second round.
+- **Rounds:**
+  two.
+
+### The open folder goes away while the player runs, 2026-12-24
+
+- **Asked:**
+  the list,
+  the levels and the music stay,
+  and everything is back by itself.
+- **Time:**
+  56 minutes,
+  ended by itself.
+- **Done:**
+  all of it;
+  it named the three seconds in which a wrong sentence was still possible.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  a question to the drive every three seconds for as long as the player is open;
+  sent back.
+- **Rounds:**
+  two.
+
+### Variants for a short window, and the Android app on an emulator, 2026-12-24
+
+- **Asked:**
+  seven built variants for the owner to choose from,
+  and a trial of everything merged on Android that evening.
+- **Time:**
+  48 and 42 minutes,
+  both ended by themselves.
+- **Done:**
+  all of it;
+  the trial found eight faults that no test had seen,
+  with pictures and films.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one each.
+
 ### A commit beside a moved reference store, 2026-12-24
 
 - **Asked:**
