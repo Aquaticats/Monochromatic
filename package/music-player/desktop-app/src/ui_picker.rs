@@ -264,15 +264,35 @@ fn blocked_for(pending: &Option<(PickerBuilt, Receiver<Made>)>) -> Option<(Picke
     return Some((wanted.clone(), receive.recv().ok()));
 }
 
-/// Waits for the build that is running and shows it as the poll would,
-/// so a test counts what showing it costs and not how long it took.
+/// What a build sent and which list it was for.
+#[cfg(test)]
+pub(crate) type Sent = Option<(PickerBuilt, Option<Made>)>;
+
+/// Waits for the build that is running,
+/// if one is.
+#[cfg(test)]
+pub(crate) fn wait_for_build() -> Sent {
+    return PENDING.with_borrow(blocked_for);
+}
+
+/// Shows what a build sent,
+/// as the poll would,
+/// so a test counts what showing it costs apart from how long it took.
+#[cfg(test)]
+pub(crate) fn show_built(
+    app: &AppWindow,
+    sent: Sent,
+) {
+    if let Some((wanted, made)) = sent {
+        take(app, wanted, made);
+    }
+}
+
+/// Waits for the builds that are running and shows them.
 #[cfg(test)]
 pub(crate) fn finish_building(app: &AppWindow) {
     while building() {
-                let made = PENDING.with_borrow(blocked_for);
-        if let Some((wanted, received)) = made {
-            take(app, wanted, received);
-        }
+        show_built(app, wait_for_build());
     }
 }
 

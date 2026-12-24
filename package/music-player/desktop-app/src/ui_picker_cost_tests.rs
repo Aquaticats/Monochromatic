@@ -194,20 +194,26 @@ fn measured(
 ) {
     let (tracks, list): (Vec<PathBuf>, [Update; 2]) = updates(folders);
     let show = |name: &str, call: &mut dyn FnMut()| {
-        // The testing backend builds names when they are asked for, as a frame would; asking walks every one of them,
-        // so only the two steps that make names are asked.
-        let makes_names: bool = name == "a new list" || name == "the picker opens";
-        let cost: Cost = cost_of(|| {
+        // The testing backend builds names when they are asked for,
+        // as a frame would.
+        let started: Cost = cost_of(|| {
             call();
             settle();
-            if makes_names {
-                let _built: usize = names_built(app);
-            }
+            let _built: usize = names_built(app);
+        });
+        // A picker made on another thread is waited for off the clock,
+        // and showing it is this thread's work again.
+        let sent = crate::ui_picker::wait_for_build();
+        let shown: Cost = cost_of(|| {
+            crate::ui_picker::show_built(app, sent);
+            settle();
+            let _built: usize = names_built(app);
         });
         println!(
-            "  {name:<28} {:>10.3} ms, {:>9} allocations",
-            cost.time.as_secs_f64() * 1000.0,
-            cost.allocations
+            "  {name:<28} {:>10.3} ms, {:>9} allocations; then showing what another thread made: {:>8.3} ms",
+            started.time.as_secs_f64() * 1000.0,
+            started.allocations,
+            shown.time.as_secs_f64() * 1000.0,
         );
     };
     show("a new list", &mut || {
