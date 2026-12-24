@@ -33,9 +33,9 @@ use std::sync::{
 // Why:      The drain hold and the idle park are spans of time that the tests build and compare.
 use std::time::Duration;
 
-// What:     `use crate::change_set::{Change, DirtyPaths}` and `Command`.
+// What:     `use monochromatic_debounced_folder_watch::{Change, DirtyPaths}` and `Command`.
 // Why:      The trash regression sends the watcher's structural removal command through the real controller.
-use crate::change_set::{
+use monochromatic_debounced_folder_watch::{
     Change,
     DirtyPaths,
 };

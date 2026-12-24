@@ -116,6 +116,8 @@ not observed as a loop).
 real changes inside a folder arrive as their own events.
 Both have unit tests in `src/change_set_tests.rs`;
 `src/watch_tests.rs` prints the event that arrived on failure and accepts the modified parent folder on Windows.
+These four files lay under `package/music-player/desktop-app/` when this was written;
+on 2026-12-24 they moved to `package/debounced-folder-watch/core-rust/`.
 
 ### Tradeoff
 

@@ -41,9 +41,9 @@ use crate::command::Command;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Change, DirtyPaths } from './change_set';
+/// import { Change, DirtyPaths } from 'monochromatic-debounced-folder-watch';
 /// ```
-use crate::change_set::{Change, DirtyPaths};
+use monochromatic_debounced_folder_watch::{Change, DirtyPaths};
 /// What:
 /// the handle of the private level cache.
 /// Why:
