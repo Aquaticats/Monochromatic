@@ -57,6 +57,10 @@ use std::time::{
 /// of a holder the person will state is over.
 const STATED_BOOT: &str = "11111111111111111111111111111111";
 
+/// The stated boot as the kernel prints one,
+/// with dashes.
+const STATED_BOOT_AS_THE_KERNEL_PRINTS_IT: &str = "11111111-1111-1111-1111-111111111111";
+
 /// Another boot,
 /// which nobody states.
 const OTHER_BOOT: &str = "22222222222222222222222222222222";
@@ -276,7 +280,10 @@ fn only_a_whole_boot_id_in_a_plain_file_states_anything() {
     assert!(record.exists());
     std::fs::remove_file(common.join(ENDED_BOOTS_FILE)).expect("the link goes");
     // The kernel's spelling, with dashes and in capitals, and a note after it.
-    state(common, "11111111-1111-1111-1111-111111111111 before the reinstall\n");
+    state(
+        common,
+        format!("{STATED_BOOT_AS_THE_KERNEL_PRINTS_IT} before the reinstall\n").as_str(),
+    );
     assert_eq!(sweep_whole(common, 8).0, 1);
     assert!(!record.exists());
     remove(root.as_path());
