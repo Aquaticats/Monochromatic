@@ -120,10 +120,11 @@ by comparing each `BUILD` file with the tasks the workflows and the push-checks 
 - **257 of 262 `lint.types` tasks never run in CI**,
   so a type error reaches `main` unseen.
   Open.
-- **The Android app's device tests do not compile**
+- **The Android app's device tests did not compile**
   (`PeakSweepWorkerTest.kt:271`),
-  so its new job in the push checks is red.
-  Reported to the session that owns the app.
+  which its new job in the push checks found on its first run.
+  Fixed on `main` (`ef12cd658fc`);
+  waiting for a run that shows the job green.
 - **That job downloads what only the tests need on every run.**
   Saved with the rest,
   the Gradle cache entry is about 1.2 GB,
