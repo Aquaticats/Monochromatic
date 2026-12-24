@@ -1749,6 +1749,29 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The new packages on the Mac, 2026-12-24
+
+- **Asked:**
+  Clippy and the suites of ten packages on a machine that belongs to somebody,
+  inside own folders only.
+- **Time:**
+  10 minutes,
+  ended by itself.
+- **Done:**
+  everything green after one mend in a test.
+- **Report against diff:**
+  it reported a breach of its limits by itself:
+  it had listed the person's trash folder to look for what a test left.
+  The transcript bears it out:
+  one listing,
+  nothing changed.
+- **Found by the session:**
+  the brief had said "only your own folders" and not named the trash,
+  which its own tests led it to;
+  briefs for such machines name it now.
+- **Rounds:**
+  one.
+
 ### A broad search word in a million songs, 2026-12-24
 
 - **Asked:**
