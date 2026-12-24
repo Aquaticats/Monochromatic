@@ -963,3 +963,70 @@ What a review at a gate finds later is added to the run it belongs to.
   nothing to send back.
 - **Rounds:**
   one.
+
+### Neither the start nor the quit of the desktop player waits for the drive, 2026-12-23
+
+- **Asked:**
+  the window comes and goes at once whatever the drive does,
+  and a start without the drive forgets nothing
+  (`package/music-player/desktop-app`).
+  In the middle of the run the owner approved the words on the screen.
+- **Time:**
+  44 minutes,
+  ended by itself.
+- **Done:**
+  everything but the run on imitated storage,
+  which its first line says.
+- **Report against diff:**
+  every claim that was checked held.
+  It found by a guard run that its tests of the quit had not been part of the build,
+  and named four things without a test.
+- **Found by the session:**
+  a place whose track name cannot be sealed kept an older track's name with the new position;
+  the merge lacked a function that another run had removed.
+- **Rounds:**
+  one.
+
+### Each track is measured once and the music goes first, 2026-12-23
+
+- **Asked:**
+  one read for each file,
+  as many readers as the storage bears,
+  and a stop at once when something is to be heard.
+- **Time:**
+  51 minutes,
+  ended by itself.
+- **Done:**
+  the code and its tests with a drive in memory.
+  The number of readers was tried with made-up rates only,
+  as its first line says.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### What plays is read ahead into memory, 2026-12-23
+
+- **Asked:**
+  one read of the playing file for everything that needs its bytes,
+  the next track after it,
+  and an outage that is not heard.
+- **Time:**
+  51 minutes,
+  ended by itself.
+- **Done:**
+  all of it but the opening,
+  which still waits on the player's thread for the first pieces,
+  and the run on imitated storage;
+  its first line says both.
+  The estimate of a ten-minute MP3 reads 9.6 MB where it had read 1.65 GB.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  it left one marked place for the other run's sign,
+  as asked;
+  the session joined the two.
+- **Rounds:**
+  one.
