@@ -1749,6 +1749,26 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### Known levels live in the packed list, 2026-12-24
+
+- **Asked:**
+  one step of a plan,
+  with two more faults added while it ran.
+- **Time:**
+  62 minutes,
+  ended by itself.
+- **Done:**
+  71 bytes a song less.
+  It mended a fault that its own step would have brought:
+  levels forgotten because of times in seconds and in milliseconds.
+- **Report against diff:**
+  it corrected the brief where the brief assumed that one thread writes,
+  and it told which of its own control runs were spoiled.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### The media library on Android writes into the packed list, 2026-12-24
 
 - **Asked:**
