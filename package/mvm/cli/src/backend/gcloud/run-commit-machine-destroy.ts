@@ -47,14 +47,24 @@ import { resolveGcloudZones, } from './zones.ts';
  await destroyGcloudRunCommitMachine({ machines, name: 'wt-e1a2b3c4', rl, templateSaved: true });
  ```
  */
-export async function destroyGcloudRunCommitMachine(input: {
+export async function destroyGcloudRunCommitMachine({
+  machines,
+  name,
+  rl,
+  templateSaved,
+}: {
   readonly machines: Map<string, GcloudRunCommitMachineState>;
   readonly name: string;
   readonly rl: GcloudLog;
   readonly templateSaved: boolean;
 },): Promise<void> {
   await runGcloudOutOfSignalReach(async function destroyOutOfReach(): Promise<void> {
-    await destroyMachineAndDisk(input,);
+    await destroyMachineAndDisk({
+      machines,
+      name,
+      rl,
+      templateSaved,
+    },);
   },);
 }
 

@@ -92,13 +92,13 @@ export function keepCleaningUpThroughSignals({
   }
   process.stdout
     .on(
-      'error',
-      overlookGoneReader,
+    'error',
+    overlookGoneReader,
     );
   process.stderr
     .on(
-      'error',
-      overlookGoneReader,
+    'error',
+    overlookGoneReader,
     );
   return {
     [Symbol.dispose](): void {

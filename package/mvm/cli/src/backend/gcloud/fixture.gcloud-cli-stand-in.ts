@@ -2411,8 +2411,11 @@ await record(argv,);
  The world the case wrote.
  */
 const world = await readWorld();
-if ((world.holdBefore !== undefined) && argv.join(' ',)
-  .includes(world.holdBefore,))
+/**
+ This invocation's words as one line, which the holds are matched against.
+ */
+const commandLine = argv.join(' ',);
+if ((world.holdBefore !== undefined) && commandLine.includes(world.holdBefore,))
   await delay(world.holdAfterMs ?? 0,);
 /**
  Project this invocation runs in.
@@ -2586,8 +2589,7 @@ else if ((argv[0] === 'compute')
 else {
   fail(`the stand-in does not answer: ${argv.join(' ',)}`,);
 }
-if ((world.holdAfter !== undefined) && argv.join(' ',)
-  .includes(world.holdAfter,))
+if ((world.holdAfter !== undefined) && commandLine.includes(world.holdAfter,))
   await delay(world.holdAfterMs ?? 0,);
 
 //endregion Main

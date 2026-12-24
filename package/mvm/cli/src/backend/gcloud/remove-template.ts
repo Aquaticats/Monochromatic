@@ -127,10 +127,13 @@ export async function gcloudRemoveCommitTemplate({
       && candidates.includes(disk.labels[RUN_COMMIT_RUN_LABEL] ?? '',);
   },);
   /**
+   First disk a run of the name left, when any.
+   */
+  const [leftDisk,] = leftDisks;
+  /**
    Lock of the run that left such a disk, held while it goes: a run of the name
    that still works on this computer refuses the removal here.
    */
-  const [leftDisk,] = leftDisks;
   await using _lock = (leftDisk === undefined)
     ? undefined
     : await acquireRunCommitLock({ name: leftDisk.labels[RUN_COMMIT_RUN_LABEL] ?? name, },);
@@ -195,7 +198,9 @@ export async function gcloudRemoveCommitTemplate({
    */
   const templateName = (firstDisk === undefined)
     ? name
-    : (firstDisk.labels[RUN_COMMIT_TEMPLATE_LABEL] ?? firstDisk.labels[RUN_COMMIT_RUN_LABEL] ?? name);
+    : (firstDisk.labels[RUN_COMMIT_TEMPLATE_LABEL]
+      ?? firstDisk.labels[RUN_COMMIT_RUN_LABEL]
+      ?? name);
   /**
    Names of the template disks a machine could attach.
    */
