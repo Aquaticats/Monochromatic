@@ -253,9 +253,6 @@ impl Controller {
         }
     }
 
-    /// Apply one finished listening write's result.
-    /// Why:
-    /// a failed write keeps the state in the app folder and allows a later retry of the same place.
     /// Write the state the music folder could not take while it was away.
     ///
     /// In TS you'd write (pseudocode):
@@ -279,6 +276,9 @@ impl Controller {
         }
     }
 
+    /// Apply one finished listening write's result.
+    /// Why:
+    /// a failed write keeps the state in the app folder and allows a later retry of the same place.
     pub(crate) fn on_listening_written(
         &mut self,
         result: crate::music_folder_library_service::ListeningFlushResult,

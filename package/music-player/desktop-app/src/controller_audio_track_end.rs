@@ -84,7 +84,12 @@ impl Controller {
         let before = self.queue.current_index();
         let moved = self.queue.advance(true);
         // With the folder away and the next track not in memory, playback stops on the finished one.
-        if moved.is_some() && self.queue.current_path().is_some_and(|path| return !self.can_be_read(path)) {
+        // `match` takes the selected path out; `Some(path)` binds it when something is selected.
+        let next_is_away: bool = match self.queue.current_path() {
+            Some(path) => !self.can_be_read(path),
+            None => false,
+        };
+        if moved.is_some() && next_is_away {
             self.select_again(before);
             self.set_playing(false);
             if !self.load_current() {

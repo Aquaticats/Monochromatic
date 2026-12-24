@@ -99,6 +99,7 @@ fn device_of(metadata: &std::fs::Metadata) -> Option<u64> {
     // ```ts
     // return stats.dev;
     // ```
+    /// The trait that gives metadata its drive number.
     use std::os::unix::fs::MetadataExt;
     return Some(metadata.dev())
 }

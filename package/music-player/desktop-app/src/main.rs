@@ -77,6 +77,9 @@ mod ui_notices;
 /// ```
 mod ui_system_notices;
 
+/// The window's answers to a folder that goes away while the player runs.
+mod ui_folder_gone;
+
 /// Page selection on the screen state:
 /// the cached page index,
 /// the selected page,
