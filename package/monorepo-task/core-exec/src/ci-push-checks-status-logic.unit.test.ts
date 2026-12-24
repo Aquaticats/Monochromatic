@@ -19,6 +19,7 @@ import {
   allJobs,
   CHECK_CATALOGUE,
   jobVariableOf,
+  QUICK_JOB,
   recordOf,
   reportOf,
   verdictOf,
@@ -199,11 +200,12 @@ function jobOf2({
 }
 
 /**
- Every job the fixture does not name, concluded without running.
+ Every job the fixture does not name: the quick job concluded green, as it does when no check of it failed, and every
+ other job concluded without running. The workflow hands the last job an answer for each of them.
 
  @param named - the jobs the fixture gave an answer of its own
 
- @returns one skipped answer per other job
+ @returns one answer per other job
 
  @example
  ```ts
@@ -211,16 +213,16 @@ function jobOf2({
  ```
  */
 function otherJobsOf(named: readonly JobAnswer[],): readonly JobAnswer[] {
-  return allJobs()
+  return [QUICK_JOB, ...allJobs(),]
     .filter(function isNotNamed(job: string,): boolean {
       return !named.some(function isNamed(candidate: JobAnswer,): boolean {
         return candidate.job === job;
       },);
     },)
-    .map(function skipped(job: string,): JobAnswer {
+    .map(function answered(job: string,): JobAnswer {
       return jobOf2({
         job,
-        result: 'skipped',
+        result: job === QUICK_JOB ? SUCCEEDED : 'skipped',
       },);
     },);
 }
@@ -447,7 +449,7 @@ await describe({
               },),
             },);
             expect(verdictOfCheck({ report, id: LOGGER_FUZZ, },).verdict,).toBe('failed',);
-            expect(verdictOfCheck({ report, id: LOGGER_FUZZ, },).detail,).toContain('HEAVY_LINUX_RESULT',);
+            expect(verdictOfCheck({ report, id: LOGGER_FUZZ, },).detail,).toContain(`no result for the job "${job}"`,);
             expect(report.failedJobs,).toStrictEqual([`${job} reported no result`,],);
             expect(report.passed,).toBe(false,);
           },

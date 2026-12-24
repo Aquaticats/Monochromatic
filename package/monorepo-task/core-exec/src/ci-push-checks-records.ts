@@ -41,6 +41,7 @@ import {
 } from './ci-push-checks-records-runs.ts';
 import {
   recordEntriesInJobsOf as recordEntriesInJobsOfMarks,
+  recordedOf as recordedOfMarks,
   type RecordMark as RecordMarkShape,
 } from './ci-push-checks-records-marks.ts';
 import { tableOf, } from './ci-push-checks-records-table.ts';
@@ -160,7 +161,7 @@ export type RecordTable = {
  Every check's record, read from the newest runs of the workflow on `main` that this head descends from.
 
  The read stops as soon as every check has a record. A run whose read fails is reported as unreadable for the checks it
- was still needed for, and the checks already found keep their record: a partial read is still evidence. A run whose head
+ could still have answered, and the checks already found keep their record: a partial read is still evidence. A run whose head
  the fetched history cannot reach is counted, and the line the run's log carries names how many there were and why.
 
  @param runner - the program every read goes through
@@ -238,6 +239,11 @@ export async function readRecordsOf({
     deepening: '',
   };
   /**
+   Checks a run read before any failed read left out of its record steps, which no failed run can answer for: the runs
+   come newest first, so every run that could not be read is older than the one that lacked the step.
+   */
+  const addedSince = new Set<string>();
+  /**
    The runs of this workflow on `main`, newest first, or nothing when the list itself could not be read.
    */
   const runs = await runsOfRunList({
@@ -284,10 +290,13 @@ export async function readRecordsOf({
     if (descent !== 'ancestor') continue;
     note.runsRead += 1;
     /**
-     The checks this run's jobs hold a record for, with the marks each step carries, or no check at all when its own
-     read failed.
+     The checks this run's jobs hold a record for, with the marks each step carries, and the checks its record steps
+     name whether they ran or not; neither holds any check when its own read failed.
      */
-    const recorded = await recordsInRun({
+    const {
+      recorded,
+      listed,
+    } = await recordsInRun({
       runner,
       repository,
       run,
@@ -295,6 +304,13 @@ export async function readRecordsOf({
       attempts,
       note,
     },);
+    // A run that lists no record step at all, such as a replaced waiting run with no job, says nothing about which
+    // checks existed.
+    if ((note.failure === '') && (listed.size > 0)) {
+      for (const check of checks) {
+        if (!listed.has(check.id,)) addedSince.add(check.id,);
+      }
+    }
     for (const [id, mark,] of recorded) {
       if (stateOf.has(id,)) continue;
       if ((mark.passed !== undefined) && (mark.passed !== run.headSha)) {
@@ -418,6 +434,7 @@ export async function readRecordsOf({
     stateOf,
     checks,
     note,
+    addedSince,
   },);
 }
 
@@ -485,19 +502,10 @@ async function runsOfRunList({
 }
 
 /**
- Which checks one run holds a record for.
+ Which checks one run holds a record for, and which its record steps name at all.
 
- @param options - the runner, the repository, the run, the checks, the attempts, and the note a failure is recorded in
-
- @returns the check ids the run recorded, or none when its own read failed
-
- @example
- ```ts
- await recordsInRun({ runner, repository, run, checks, attempts: READ_ATTEMPTS, note });
- ```
- */
-/**
- Which checks one run holds a record for.
+ A job's record steps are listed whether they ran or were skipped, under the check ids and markers the workflow had at
+ the run's commit, so the ids a run lists are the checks it could have recorded.
 
  @param runner - the program every read goes through
 
@@ -511,7 +519,8 @@ async function runsOfRunList({
 
  @param note - the note a failed read is recorded in
 
- @returns the check ids the run recorded, or none when its own read failed
+ @returns the run's records, and the ids its record steps name under each check's current marker; both empty when its
+ read failed
 
  @example
  ```ts
@@ -537,20 +546,52 @@ async function recordsInRun({
     missing: number;
     deepening: string
   };
-},): Promise<ReadonlyMap<string, RecordMark>> {
+},): Promise<{
+  readonly recorded: ReadonlyMap<string, RecordMark>;
+  readonly listed: ReadonlySet<string>;
+}> {
   try {
-    return recordEntriesInJobsOf({
-      jobs: stepsOf(await readApi({
-        runner,
-        path: `repos/${repository}/actions/runs/${String(run.id,)}/jobs${JOB_QUERY}`,
-        attempts,
-      },),),
-      checks,
-    },);
+    /**
+     Every step of every job of this run.
+     */
+    const jobs = stepsOf(await readApi({
+      runner,
+      path: `repos/${repository}/actions/runs/${String(run.id,)}/jobs${JOB_QUERY}`,
+      attempts,
+    },),);
+    /**
+     The marker each check carries today, by its id.
+     */
+    const markerOf = new Map(checks.map(function pairOf(check: PushCheck,): readonly [string, string] {
+      return [check.id, check.marker,] as const;
+    },),);
+    /**
+     The ids this run's record steps name, run or skipped.
+     */
+    const listed = new Set(jobs.flat()
+      .flatMap(function declaredBy(step: JobStep,) {
+        return recordedOfMarks(step.name,);
+      },)
+      .filter(function isCurrent(declared,): boolean {
+        return markerOf.get(declared.id,) === declared.marker;
+      },)
+      .map(function idOf(declared,): string {
+        return declared.id;
+      },),);
+    return {
+      recorded: recordEntriesInJobsOf({
+        jobs,
+        checks,
+      },),
+      listed,
+    };
   }
   catch (error) {
     note.failure = `run ${String(run.id,)} could not be read: ${String(error,)}`;
-    return new Map<string, RecordMark>();
+    return {
+      recorded: new Map<string, RecordMark>(),
+      listed: new Set<string>(),
+    };
   }
 }
 
