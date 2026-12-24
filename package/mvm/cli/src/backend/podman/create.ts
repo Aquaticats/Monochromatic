@@ -22,6 +22,7 @@ import {
   podmanContainerName,
   validatePodmanName,
 } from './config.ts';
+import { makeContainerKeyring, } from './container-keyring.ts';
 import { podmanImageNamed, } from './image-of-a-name.ts';
 import { runPodman, } from './runner.ts';
 
@@ -225,6 +226,11 @@ export async function podmanCreate({
       }`,
     },);
   }
+  await makeContainerKeyring({
+    deadlineMs: CREATE_TIMEOUT_MS,
+    fullName,
+    image: chosenImage,
+  },);
   return {
     machineKind: 'container',
     notes: [

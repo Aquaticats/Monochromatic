@@ -43,7 +43,7 @@ function linuxPlainRecipeDigest(spec: FixedImageSpec,): string {
   /**
    Script every Linux bake runs before shutdown to remove machine traces.
    */
-  const machineTraces = machineTracesRemovalScript();
+  const machineTraces = machineTracesRemovalScript(spec,);
   /**
    Cloud-init user-data describing the guest and its packages.
    */

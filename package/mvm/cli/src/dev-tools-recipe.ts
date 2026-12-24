@@ -22,6 +22,7 @@ import {
   type DevToolsSystem,
 } from './dev-tools-recipe-systems.ts';
 import { machineTracesRemovalLinesOf, } from './dev-tools-recipe-tool-lines.ts';
+import type { PacmanKeyringMaker, } from './pacman-keyring.ts';
 
 //region Constants
 
@@ -104,7 +105,13 @@ export async function devToolsRecipeOf({
    */
   const digest = createHash('sha256',)
     .update(JSON.stringify({
-      cleanup: machineTracesRemovalScript(),
+      // Each way CachyOS is cleared, so a change to either bakes its images anew.
+      cleanup: (system === 'cachyos')
+        ? [
+          machineTracesRemovalScript({ pacmanKeyringMadeBy: 'boot-service', },),
+          machineTracesRemovalScript({ pacmanKeyringMadeBy: 'mvm-create', },),
+        ].join('\n',)
+        : machineTracesRemovalScript(),
       packages,
       pins,
     },),)
@@ -131,19 +138,25 @@ export async function devToolsRecipeOf({
 /**
  One POSIX shell script that removes what belongs to one machine or account and
  must not reach a baked image: machine identity, SSH host keys, snakeoil key,
- shell histories, account SSH folders and cloud-init's instance state. Run it
+ shell histories, account SSH folders, cloud-init's instance state and, on a
+ system with pacman, pacman's keyring with its private key. Run it
  as root at the end of a bake, right before shutdown, when the bake's machine is
  not one a job goes on using; `run-commit` does not run it.
+
+ @param traces - who makes the next pacman keyring, given for a system with
+ pacman and absent for any other; an image specification says it itself
 
  @returns a POSIX shell script ending nonzero when a removal fails
 
  @example
  ```ts
- const script = machineTracesRemovalScript();
+ const script = machineTracesRemovalScript({ pacmanKeyringMadeBy: 'boot-service' });
  ```
  */
-export function machineTracesRemovalScript(): string {
-  return machineTracesRemovalLinesOf()
+export function machineTracesRemovalScript(traces: {
+  readonly pacmanKeyringMadeBy?: PacmanKeyringMaker;
+} = {},): string {
+  return machineTracesRemovalLinesOf(traces,)
     .join('\n',);
 }
 

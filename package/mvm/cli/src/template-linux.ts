@@ -222,7 +222,7 @@ export async function ensureLinuxTemplate(spec: LinuxImageSpec,): Promise<string
     }),
     guest: effectiveSpec,
     machineTraces: {
-      script: machineTracesRemovalScript(),
+      script: machineTracesRemovalScript(effectiveSpec,),
       scriptPath: DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH,
     },
     name: TEMPLATE_GUEST_HOSTNAME,
