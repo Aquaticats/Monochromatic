@@ -74,10 +74,19 @@ each with one writer and its own worktree under `.claude/worktrees/ci-*`:
 - `docs/handover-slint-apps-are-tested-in-our-nested-wayland-session`:
   the guide for testing Slint apps.
 
+Briefed,
+with a worktree and a pushed branch each,
+and waiting for one of the sixteen places for writers:
+
+- `feat/monorepo-task-core-exec-push-checks-type-check-every-changed-package`:
+  `lint.types` of every TypeScript package.
+- `feat/linter-kotlin-tests-run-on-every-change`:
+  the Kotlin linter's tests in the push checks.
+- `feat/monorepo-task-core-exec-a-pants-command-that-would-run-nothing-is-refused`:
+  [the owner's decision](../decision/a-pants-command-that-would-run-nothing-is-refused.md).
+
 Next,
 not begun:
-`lint.types` of every package,
-the Kotlin linter's tests in the push checks,
 tests before each publish that is not named in a branch here,
 and speed tests.
 
@@ -279,9 +288,7 @@ and names each one it left out.
   `//package/monorepo-task/core-exec:lint.oxlint` is one:
   it printed "No codegen files/targets matched" and passed while two findings stood.
   No workflow step names such a target today.
-  Branch `proto/monorepo-task-a-pants-command-that-runs-nothing-fails` holds a tried way out
-  (a launcher that refuses the command and names the right one)
-  and waits for the owner's answer.
+  [Such a command will be refused](../decision/a-pants-command-that-would-run-nothing-is-refused.md).
 - **The push lint reads only changed files**,
   so a rule that starts to apply to an unchanged file shows up in the daily run alone.
   In work.
