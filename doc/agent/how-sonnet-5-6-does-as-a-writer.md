@@ -2858,3 +2858,25 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one,
   by the writer of the change under review.
+
+### No commit service outlives its test, 2026-12-24
+
+- **Asked:**
+  find which tests leave a commit service running,
+  mend the cause,
+  and add a control that notices it.
+- **Time:**
+  49 minutes.
+- **Done:**
+  all of it.
+  Thirteen services stayed after a run before,
+  and none after.
+- **Report against diff:**
+  every claim that was checked held.
+  It said which of the thirteen it had not traced to a step,
+  and what a killed test still leaves.
+- **Found by the session:**
+  nothing.
+  Two failures it named and left alone were known or are mended on `main` already.
+- **Rounds:**
+  one.

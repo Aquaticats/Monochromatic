@@ -216,8 +216,16 @@ Still open:
   each with a copy of every worktree's mount.
   One held a worktree by an overlay of a build that had ended,
   and the refusal named nobody (comment of that day on issue 7256).
-  Who leaves them is being found out
-  (`docs/troubleshooting-podman-pause-processes-that-nobody-ends`).
+  [What they are and what they cost](../troubleshooting/rootless-podman-leaves-a-pause-process-for-each-runtime-folder.md):
+  Podman still knows one of the 114,
+  and a hundred of them make a mount or unmount about six times as expensive.
+  Next,
+  when the images are done in the same package:
+  `cargo-shadow lean run` ends the ones shown dead,
+  and whatever makes a runtime folder of its own starts Podman with `PODMAN_NO_PAUSE_PROCESS=1`.
+- **Finished and waiting for the release of `0.6.1-alpha.140` to be out**,
+  because `main` may hold no wrapper code the gate did not see:
+  `test/git-policy-cli-no-commit-service-outlives-the-test-that-started-it`.
 - **Container images**:
   on 2026-12-24 Podman held 821,
   137 GB,
