@@ -77,9 +77,13 @@ pub(super) fn read_folder(
     folders: &mut FoldersReadAhead,
     dir: &Path,
 ) -> FolderListing {
-    // `None` comes only for a walk that was told to end, which this one never is;
-    // `unwrap_or_else` then reads the folder here.
-    let read = folders.get(dir).unwrap_or_else(|| return crate::folder_listing::read_folder_listing(dir, dir));
+    // `None` comes only for a walk that was told to end,
+    // which this one never is;
+    // `match` then reads the folder here.
+    let read = match folders.get(dir) {
+        Some(read) => read,
+        None => crate::folder_listing::read_folder_listing(dir, dir),
+    };
     let Some(scanned) = read.folder else {
         return FolderListing {
             files: Vec::new(),

@@ -33,7 +33,7 @@ use crate::change_set::DirtyPaths;
 /// What a walk tells the watcher,
 /// and what the registration thread keeps of it.
 use crate::as_read::{
-    KnownFolders,
+    WatchRequest,
     Watched,
 };
 
@@ -100,53 +100,6 @@ const DEBOUNCE_MS: u64 = 500;
 const MAX_DEBOUNCE_MS: u64 = 5_000;
 
 /// What:
-///      `enum WatchRequest { .. }`.
-///  The things the registration thread is asked to do.
-/// Why:
-///       The caller only sends a request,
-/// so it never waits for a registration.
-pub(crate) enum WatchRequest {
-    /// Watch this folder as its program reads it,
-    /// after unwatching the previous one.
-    WatchAsRead {
-        /// Which request of the kind this is.
-        opening: u64,
-        /// The new folder.
-        root: PathBuf,
-    },
-    /// A folder is about to be listed.
-    AboutToList {
-        /// The `WatchAsRead` whose walk asks.
-        opening: u64,
-        /// The folder.
-        folder: PathBuf,
-        /// Told once the folder is watched.
-        done: mpsc::Sender<()>,
-    },
-    /// An event named a path that may be a new folder.
-    Appeared(
-        /// The path.
-        PathBuf,
-    ),
-    /// An event said a folder left its place.
-    Left(
-        /// The path it had.
-        PathBuf,
-    ),
-    /// Take the watch away,
-    /// for a drive that is leaving.
-    Unwatch,
-    /// Watch this root recursively,
-    /// after unwatching the previous one.
-    Watch(
-        /// The new folder to watch.
-        PathBuf,
-    ),
-    /// Stop the thread.
-    Stop,
-}
-
-/// What:
 ///      `pub struct FolderWatcher { requests, registered }`.
 ///  A handle to the registration thread,
 /// which owns the raw watcher.
@@ -161,13 +114,13 @@ pub(crate) enum WatchRequest {
 /// ```
 pub struct FolderWatcher {
     /// Requests to the registration thread.
-    requests: mpsc::Sender<WatchRequest>,
+    pub(crate) requests: mpsc::Sender<WatchRequest>,
     /// How many `watch` and `unwatch` requests the thread has handled,
     /// with the condition variable that announces each one.
     registered: Arc<(Mutex<u64>, Condvar)>,
     /// How many `watch_as_read` requests were made;
     /// the newest one's number.
-    openings: u64,
+    pub(crate) openings: u64,
 }
 
 /// What:
@@ -266,32 +219,6 @@ impl FolderWatcher {
             registered,
             openings: 0,
         });
-    }
-
-    /// Watch `root` and what lies below it as the program itself reads it:
-    /// the program calls `KnownFolders::about_to_list` before it lists each folder,
-    /// and no catch-up report of everything is made.
-    /// A folder the program never tells is not watched where folders are watched one by one.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// watchAsRead(root: string): KnownFolders
-    /// ```
-    pub fn watch_as_read(
-        &mut self,
-        root: &Path,
-    ) -> KnownFolders {
-        self.openings += 1;
-        let _sent = self.requests.send(WatchRequest::WatchAsRead {
-            opening: self.openings,
-            root: root.to_path_buf(),
-        });
-        // `Arc::default()` is a shared flag that is not set.
-        return KnownFolders {
-            requests: self.requests.clone(),
-            opening: self.openings,
-            registered: Arc::default(),
-        };
     }
 
     /// What:

@@ -272,8 +272,8 @@ pub(crate) fn read_folder_listing_telling(
         }
     };
     // Opening a folder reads none of its entries yet: the watch stands before the first one is read.
-    if let Some(known) = known {
-        known.about_to_list(dir);
+    if let Some(teller) = known {
+        teller.about_to_list(dir);
     }
     return read_entries(entries, dir, opened);
 }

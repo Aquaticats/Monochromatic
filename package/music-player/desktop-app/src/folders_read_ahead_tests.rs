@@ -159,7 +159,7 @@ impl BatchListener for OnTheHeldDrive {
 /// the answer arrives on the returned channel.
 fn walk_on_a_thread(mut listener: OnTheHeldDrive) -> std::sync::mpsc::Receiver<Vec<PathBuf>> {
     let (found_in, found) = std::sync::mpsc::channel();
-    std::thread::spawn(move || found_in.send(scan_streaming(Path::new("/in-memory"), usize::MAX, &mut listener)));
+    std::thread::spawn(move || return found_in.send(scan_streaming(Path::new("/in-memory"), usize::MAX, &mut listener)));
     return found;
 }
 
@@ -182,13 +182,13 @@ fn a_silent_folder_holds_up_no_other_folder() {
         abandoned: Arc::new(AtomicBool::new(false)),
         heard: Arc::new(HeardFirst::default()),
     };
-    let found = walk_on_a_thread(listener);
+    let answer = walk_on_a_thread(listener);
     // All but the three folders below the silent one.
     let all: usize = drive.tree.folders.len() - 3;
     wait_until("every other folder is asked", || return drive.asked() == all);
-    assert!(found.try_recv().is_err(), "the rows after the silent folder wait for it");
+    assert!(answer.try_recv().is_err(), "the rows after the silent folder wait for it");
     drive.release();
-    let found: Vec<PathBuf> = found.recv_timeout(Duration::from_secs(10)).expect("the walk ends");
+    let found: Vec<PathBuf> = answer.recv_timeout(Duration::from_secs(10)).expect("the walk ends");
     assert_eq!(found, rows_in_walk_order(&drive.tree));
 }
 
@@ -201,10 +201,10 @@ fn a_closed_folder_is_asked_nothing_more_and_leaves_no_asker() {
         abandoned: abandoned.clone(),
         heard: Arc::new(HeardFirst::default()),
     };
-    let found = walk_on_a_thread(listener);
+    let answer = walk_on_a_thread(listener);
     wait_until("the silent folder is asked", || return drive.asked() == 1);
     abandoned.store(true, Ordering::Release);
-    let found: Vec<PathBuf> = found.recv_timeout(Duration::from_secs(10)).expect("the walk ends while the drive is silent");
+    let found: Vec<PathBuf> = answer.recv_timeout(Duration::from_secs(10)).expect("the walk ends while the drive is silent");
     assert!(found.is_empty());
     drive.release();
     wait_until("no asker is left", || return Arc::strong_count(&drive) == 1);
@@ -213,19 +213,23 @@ fn a_closed_folder_is_asked_nothing_more_and_leaves_no_asker() {
 
 #[test]
 fn nothing_is_read_ahead_while_what_is_heard_goes_first() {
-    let drive = DriveWithAHeldFolder::new(&[300], "/not-in-the-tree");
+    let drive = DriveWithAHeldFolder::new(&[600], "/not-in-the-tree");
     let heard = Arc::new(HeardFirst::default());
-    let _click = heard.raise();
     let listener = OnTheHeldDrive {
         drive: drive.clone(),
         abandoned: Arc::new(AtomicBool::new(false)),
         heard: heard.clone(),
     };
-    let found = walk_on_a_thread(listener);
-    let found: Vec<PathBuf> = found.recv_timeout(Duration::from_secs(30)).expect("the walk ends");
+    let answer = walk_on_a_thread(listener);
+    let most = || return drive.tree.counted.lock().expect("the counts are not poisoned").most_at_once;
+    wait_until("several folders are asked at once", || return most() >= 4);
+    let _click = heard.raise();
+    // The questions already out are answered.
+    std::thread::sleep(5 * A_QUESTION_TAKES);
+    drive.tree.counted.lock().expect("the counts are not poisoned").most_at_once = 0;
+    let found: Vec<PathBuf> = answer.recv_timeout(Duration::from_secs(60)).expect("the walk ends");
     assert_eq!(found, rows_in_walk_order(&drive.tree));
-    let counted = drive.tree.counted.lock().expect("the counts are not poisoned");
-    assert_eq!(counted.most_at_once, 1, "one folder at a time while a click waits");
+    assert_eq!(most(), 1, "one folder at a time while a click waits");
 }
 
 /// A walk's listener that asks the drive in memory.
@@ -279,7 +283,7 @@ fn a_deep_tree_is_read_several_folders_at_once() {
 
 #[test]
 fn a_flat_tree_is_read_several_folders_at_once() {
-    walk_a_tree(&[600]);
+    walk_a_tree(&[2000]);
 }
 
 #[test]

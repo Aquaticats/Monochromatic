@@ -19,23 +19,9 @@
 /// Import the answer of one folder,
 /// from this crate's `folder_listing.rs`.
 use crate::folder_listing::FolderRead;
-/// Import what a walk tells the folder watcher.
-/// What:
-///     `KnownFolders` comes from `package/debounced-folder-watch/core-rust`.
-/// Why:
-///     each folder is watched before it is listed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { KnownFolders } from 'monochromatic-debounced-folder-watch';
-/// ```
-use monochromatic_debounced_folder_watch::KnownFolders;
 /// Import the search for the number of questions at once,
 /// from this crate's `measure/how_many_readers.rs`.
 use crate::measure::how_many_readers::ReaderCount;
-/// Import the sign that what is heard goes first,
-/// from this crate's `what_is_heard_goes_first.rs`.
-use crate::what_is_heard_goes_first::HeardFirst;
 /// Import the sorted map.
 /// What:
 ///     `BTreeMap` is the standard library's map that keeps its keys in order;
@@ -93,17 +79,6 @@ use std::path::PathBuf;
 /// // Built in: every object is shared.
 /// ```
 use std::sync::Arc;
-/// Import the flag that threads can read and set.
-/// What:
-///     `AtomicBool` is a boolean that needs no lock.
-/// Why:
-///     the controller says that a folder was closed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // No equivalent: { closed: boolean } shared with a worker.
-/// ```
-use std::sync::atomic::AtomicBool;
 /// Import how an atomic is read.
 /// What:
 ///     `Ordering` says which other writes must be seen with this one.
@@ -183,6 +158,16 @@ use std::time::Duration;
 /// ```
 use std::time::Instant;
 
+/// Who is asked and how one walk asks (`folders_read_ahead_how.rs`).
+#[path = "folders_read_ahead_how.rs"]
+mod how;
+/// Passed on to the walks and their tests.
+/// A test's drive in memory answers as a drive.
+#[cfg(test)]
+pub(crate) use how::AsksFolders;
+/// Passed on to the walks.
+pub(crate) use how::HowFoldersAreAsked;
+
 /// The most folders asked at once,
 /// and so the most threads of one walk.
 /// Threads that only wait cost little;
@@ -202,76 +187,6 @@ const LOOK_WHETHER_CLOSED: Duration = Duration::from_millis(20);
 /// How often an asker with nothing to do looks whether a question fell silent.
 const LOOK_FOR_SILENCE: Duration = Duration::from_millis(500);
 
-/// Something that can be asked what a folder holds.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// interface AsksFolders { ask(folder: string, opened: string): FolderRead }
-/// ```
-pub(crate) trait AsksFolders: Send + Sync + 'static {
-    /// What `folder` holds;
-    /// `opened` is the folder the person opened.
-    fn ask(&self, folder: &Path, opened: &Path) -> FolderRead;
-}
-
-/// The real drive:
-/// every question is a listing of the file system.
-pub(crate) struct TheDrive {
-    /// Who is told of each folder listed.
-    pub(crate) known: Option<KnownFolders>,
-}
-
-/// The real drive answers with `read_folder_listing`.
-impl AsksFolders for TheDrive {
-    /// List the folder.
-    fn ask(&self, folder: &Path, opened: &Path) -> FolderRead {
-        // `.as_ref()` lends what the `Option` holds.
-        return crate::folder_listing::read_folder_listing_telling(folder, opened, self.known.as_ref());
-    }
-}
-
-/// How one walk asks for its folders.
-pub(crate) struct HowFoldersAreAsked {
-    /// Who answers.
-    /// `Arc<dyn AsksFolders>` is a shared pointer to any value that can be asked.
-    pub(crate) drive: Arc<dyn AsksFolders>,
-    /// Set when the folder was closed:
-    /// nothing more is asked and the walk ends.
-    pub(crate) abandoned: Arc<AtomicBool>,
-    /// Raised while what is to be heard is being read:
-    /// nothing new is asked meanwhile.
-    pub(crate) heard: Arc<HeardFirst>,
-    /// A question older than this no longer counts among those in flight.
-    pub(crate) silent_after: Duration,
-}
-
-/// A walk that says nothing else asks the real drive and is never closed.
-impl Default for HowFoldersAreAsked {
-    /// The real drive.
-    fn default() -> HowFoldersAreAsked {
-        // `Arc::new` moves a value behind a shared pointer; `AtomicBool::new(false)` is a flag not set.
-        return HowFoldersAreAsked {
-            drive: Arc::new(TheDrive { known: None }),
-            abandoned: Arc::new(AtomicBool::new(false)),
-            heard: HeardFirst::shared(),
-            silent_after: crate::measure::STALLED_AFTER,
-        };
-    }
-}
-
-/// How a walk of a watched folder asks.
-impl HowFoldersAreAsked {
-    /// The real drive,
-    /// telling `known` of each folder.
-    pub(crate) fn telling(known: Option<KnownFolders>) -> HowFoldersAreAsked {
-        // `..Default::default()` fills the other fields as `default` does.
-        return HowFoldersAreAsked {
-            drive: Arc::new(TheDrive { known }),
-            ..Default::default()
-        };
-    }
-}
-
 /// Where a folder stands.
 /// `Vec<u32>` is its place in the tree:
 /// the number of each subfolder taken on the way down,
@@ -283,11 +198,17 @@ impl HowFoldersAreAsked {
 /// ```
 enum Folder {
     /// Not yet asked for.
-    Waiting(Vec<u32>),
+    Waiting(
+        /// Its place.
+        Vec<u32>,
+    ),
     /// Asked and not yet answered.
     Asked,
     /// Answered and not yet taken by the walk.
-    Answered(FolderRead),
+    Answered(
+        /// The answer.
+        FolderRead,
+    ),
     /// The thread that asked died;
     /// the walk asks itself,
     /// and fails as that thread did.
@@ -435,8 +356,8 @@ impl Shared {
                 return;
             };
             let read: FolderRead = self.how.drive.ask(asked, &self.opened);
-            if let Some(folder) = leaving.folder.take() {
-                self.keep_answer(folder, place, read);
+            if let Some(answered) = leaving.folder.take() {
+                self.keep_answer(answered, place, read);
             }
         }
     }
@@ -503,11 +424,11 @@ impl Shared {
 
 /// Whether the walk waits for a folder that is not yet asked.
 fn wanted_is_waiting(questions: &Questions) -> bool {
-    // `matches!` answers whether a value has the given shape; `Some(..)` is "a value".
-    return questions
-        .wanted
-        .as_ref()
-        .is_some_and(|wanted| return matches!(questions.folders.get(wanted), Some(Folder::Waiting(_))));
+    // `match` looks at the wanted folder, if there is one; `Some(..)` is "a value".
+    let Some(wanted) = &questions.wanted else {
+        return false;
+    };
+    return matches!(questions.folders.get(wanted), Some(Folder::Waiting(_)));
 }
 
 /// The next folder to ask:
@@ -515,13 +436,14 @@ fn wanted_is_waiting(questions: &Questions) -> bool {
 /// or else the first in walk order.
 /// `Option` is "a value or nothing".
 fn take_next(questions: &mut Questions) -> Option<(PathBuf, Vec<u32>)> {
-    // `.as_ref()` and `.and_then` look up the wanted folder if there is one.
-    let wanted_place: Option<Vec<u32>> = questions.wanted.as_ref().and_then(|wanted| {
-        return match questions.folders.get(wanted) {
-            Some(Folder::Waiting(place)) => Some(place.clone()),
-            _ => None,
-        };
-    });
+    // `let mut` makes the place changeable; it is filled when the wanted folder is waiting.
+    let mut wanted_place: Option<Vec<u32>> = None;
+    if let Some(wanted) = &questions.wanted
+        && let Some(Folder::Waiting(place)) = questions.folders.get(wanted)
+    {
+        // `.clone()` copies the place, so the states can be changed.
+        wanted_place = Some(place.clone());
+    }
     // `match` picks the wanted folder's entry or the map's first one.
     let (place, folder): (Vec<u32>, PathBuf) = match wanted_place {
         Some(place) => questions.waiting.remove_entry(&place)?,
@@ -646,6 +568,8 @@ impl Drop for FoldersReadAhead {
     }
 }
 
+/// The tests,
+/// over a drive in memory.
 #[cfg(test)]
 #[path = "folders_read_ahead_tests.rs"]
 mod tests;

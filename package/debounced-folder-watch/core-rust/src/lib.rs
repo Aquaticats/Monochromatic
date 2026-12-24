@@ -46,6 +46,7 @@ mod watch;
 pub use watch::FolderWatcher;
 /// What a program's own walk tells the watcher (`src/as_read.rs`).
 mod as_read;
+/// What the module hands on to a walk.
 pub use as_read::KnownFolders;
 
 /// Where the tests make their folders:
