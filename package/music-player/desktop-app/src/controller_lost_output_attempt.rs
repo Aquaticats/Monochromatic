@@ -1,7 +1,6 @@
 //! One attempt to open an output,
 //! on a thread of its own,
-//! so that an opening that takes long or hangs
-//! holds nothing.
+//! so that an opening that takes long or hangs holds nothing.
 
 /// The ring's home is shared with the thread;
 /// its answer comes back on a channel.

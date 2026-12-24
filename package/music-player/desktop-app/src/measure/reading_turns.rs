@@ -1,7 +1,6 @@
 //! Whose turn it is to read:
 //! the readers of all sweeps together,
-//! the sign that what is heard goes
-//! first,
+//! the sign that what is heard goes first,
 //! and the files that do not answer.
 //!
 //! A reader holds a turn for one file.

@@ -379,8 +379,7 @@ impl LibraryFacts {
     ///     applies files a watcher added or changed and paths it reported removed.
     /// Why:
     ///     a watcher names what changed,
-    ///     so the facts take only those files
-    ///     without a full look that could mark other files gone.
+    ///     so the facts take only those files without a full look that could mark other files gone.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -455,8 +454,7 @@ impl LibraryFacts {
     }
 
     /// What:
-    ///     `pub fn take_over(&mut self, other_records: &[TrackFact], present: &[ObservedFile])`
-    ///     takes levels,
+    ///     `pub fn take_over(&mut self, other_records: &[TrackFact], present: &[ObservedFile])` takes levels,
     ///     lengths,
     ///     and content IDs from another device's facts.
     /// Why:
@@ -820,8 +818,7 @@ fn entry_of(fact: TrackFact) -> Option<LaunchEntry> {
 }
 
 /// What:
-///     `pub(super) fn bare_fact(file: &ObservedFile) -> TrackFact`
-///     builds an unmeasured fact from an observed file.
+///     `pub(super) fn bare_fact(file: &ObservedFile) -> TrackFact` builds an unmeasured fact from an observed file.
 /// Why:
 ///     A new or changed file starts with its path,
 ///     size,

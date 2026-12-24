@@ -5,8 +5,7 @@
 //! When it does not answer in time,
 //! because a call to a drive holds it,
 //! the thread that quits saves the place the engine last made known.
-//! A process whose thread waits for an answer of a file system in user space
-//! stays until the answer comes:
+//! A process whose thread waits for an answer of a file system in user space stays until the answer comes:
 //! the kernel keeps it,
 //! and no code here changes that.
 

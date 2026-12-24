@@ -10,8 +10,7 @@
 //! this installation wrote.
 //! Why:
 //! the cache lies beside the music,
-//! so every folder of one library must agree on the topmost cache
-//! folder,
+//! so every folder of one library must agree on the topmost cache folder,
 //! and two running copies of the desktop app must never append to the same numbered file.
 //!
 //! In TS you'd write (pseudocode):
@@ -37,8 +36,7 @@ mod own_write_state;
 /// `OwnFileVerdict`,
 /// `own_write_state_path`,
 /// `load_own_write_position`,
-/// `store_own_write_position` and
-/// `own_file_verdict` are the app-folder last-write record's shapes and operations.
+/// `store_own_write_position` and `own_file_verdict` are the app-folder last-write record's shapes and operations.
 /// Why:
 ///     callers keep the same public paths at `crate::music_folder_cache` after the split.
 ///
@@ -307,8 +305,7 @@ fn folder_is_on_device(
 
 /// What:
 /// `pub fn cache_folder_for(opened_folder: &Path, home_folder: &Path) -> io::Result<PathBuf>`
-/// finds the topmost `.monochromatic-music-player` folder between the opened folder and the allowed
-/// edge,
+/// finds the topmost `.monochromatic-music-player` folder between the opened folder and the allowed edge,
 /// or names the one inside the opened folder when none exists.
 /// `&Path` borrows both folder names read-only;
 /// `PathBuf` is the owned answer (siblings:

@@ -43,8 +43,7 @@ pub mod takeover;
 ///     `CacheFileEntry`,
 /// `WriteFailure`,
 /// `OpenAnswer`,
-/// `FlushResult` and
-/// `ListeningFlushResult` are the module's public values.
+/// `FlushResult` and `ListeningFlushResult` are the module's public values.
 /// Why:
 ///     Apps construct and return these shapes at the module's public boundary.
 ///

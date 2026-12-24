@@ -137,13 +137,11 @@ pub(crate) fn display_names_below(
 
 /// What:
 ///     `display_name_below` builds the name of one track:
-///     the parts of `path` after the first
-///     `prefix_len` ones,
+///     the parts of `path` after the first `prefix_len` ones,
 ///     joined with "/".
 ///     `&Path` is a borrowed path (the owned kind is `PathBuf`),
 ///     `usize` is the unsigned integer used for counts (not `u32`,
-///     which the standard library's counts would
-///     need converting to),
+///     which the standard library's counts would need converting to),
 ///     and `String` is an owned text (`&str` is a borrowed one,
 ///     which could not outlive this call).
 /// Why:

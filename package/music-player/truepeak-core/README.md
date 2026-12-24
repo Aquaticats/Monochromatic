@@ -171,8 +171,7 @@ so playback cannot overflow the converter.
 - `decoder_lock_hash`,
    `pcm_conversion`
   (always available):
-   the shared Cargo.lock decoder-package hash and Opus pre-skip slice step
-  both apps and their build scripts use.
+   the shared Cargo.lock decoder-package hash and Opus pre-skip slice step both apps and their build scripts use.
 - `PrivacyCacheLibrary`,
    `PrivacyCacheUnlocked`,
    `KeystoreAnswer`,
@@ -429,10 +428,8 @@ and time,
 which is compared as finely as the coarser of the two devices tells it
 (Android's document providers cut a time to a millisecond,
 a FAT drive or an archive to a second),
-else a whole-second time modulo 15 minutes with the file's name
-through `cache_derive::stat_input`,
-else size with the parent folder's and file's name
-through `cache_derive::name_input`.
+else a whole-second time modulo 15 minutes with the file's name through `cache_derive::stat_input`,
+else size with the parent folder's and file's name through `cache_derive::name_input`.
 Size and time alone never count;
 two fitting candidates with different levels take none.
 

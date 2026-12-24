@@ -770,8 +770,7 @@ pub(super) fn choose_candidate<'a>(
 }
 
 /// What:
-///     `pub(super) fn copy_optional_fields(source: &TrackFact, target: &mut TrackFact)`
-///     copies measurement,
+///     `pub(super) fn copy_optional_fields(source: &TrackFact, target: &mut TrackFact)` copies measurement,
 ///     length,
 ///     and content ID from a chosen fact.
 /// Why:
@@ -837,8 +836,7 @@ pub(super) struct PresentIndex<'a> {
 /// ```
 impl<'a> PresentIndex<'a> {
     /// What:
-    ///     `pub(super) fn build(present: &'a [ObservedFile]) -> PresentIndex<'a>`
-    ///     indexes every file present here.
+    ///     `pub(super) fn build(present: &'a [ObservedFile]) -> PresentIndex<'a>` indexes every file present here.
     /// Why:
     ///     Each foreign record is then matched in constant time.
     ///

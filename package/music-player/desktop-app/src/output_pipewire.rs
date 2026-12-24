@@ -428,8 +428,7 @@ struct ProcessData {
     ///      on loan.
     /// Why:
     ///       The callback pops decoded samples from it;
-    ///      closing the stream sends it home
-    ///       with every sample not yet played,
+    ///      closing the stream sends it home with every sample not yet played,
     ///      for the next output.
     ///
     /// In TS you'd write (pseudocode):

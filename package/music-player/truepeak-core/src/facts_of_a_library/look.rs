@@ -180,8 +180,7 @@ fn lies_at_or_below(
 }
 
 /// What:
-///     `pub(super) fn apply_look(...) -> LookReport`
-///     applies one folder look to the facts.
+///     `pub(super) fn apply_look(...) -> LookReport` applies one folder look to the facts.
 /// Why:
 ///     The public `LibraryFacts::apply_look` delegates here.
 ///

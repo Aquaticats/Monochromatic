@@ -66,8 +66,7 @@ const READY_LIMIT_MS: u64 = 1500;
 
 /// Fill the folder that pauses the scan before it reaches the saved track.
 /// The walk needs distinct names only.
-/// Linking all of them to one file
-/// exceeded the Windows link limit before either restore test started.
+/// Linking all of them to one file exceeded the Windows link limit before either restore test started.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

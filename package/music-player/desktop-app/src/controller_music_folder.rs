@@ -56,8 +56,7 @@ use crate::folder_write_notification::FolderWriteNotifier;
 /// Maximum looks started at one opened folder after a look was dropped as stale.
 /// Why:
 /// changes can keep arriving during the first look;
-/// a few retries let the look settle
-/// without restarting forever.
+/// a few retries let the look settle without restarting forever.
 const MAX_LOOK_RETRIES: u32 = 3;
 /// What:
 /// imports `` so controller music folder can reach the shared types and helpers it names.

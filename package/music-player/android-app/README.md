@@ -216,8 +216,7 @@ and about two thirds of a second lie between its announcement and that.
   Facts that could not be written are written,
   and tracks passed over are measured.
 - **An eject that does not happen**
-  (the volume is still mounted a few seconds later)
-  opens the track again and goes on playing if it was playing.
+  (the volume is still mounted a few seconds later) opens the track again and goes on playing if it was playing.
 - **A track still opening** when the card leaves fails as the folder's,
   and the track that was playing keeps its place.
   A track of another volume that was asked to play goes on opening and plays.
@@ -405,8 +404,7 @@ It resolves the topmost persisted grant that contains the remembered opened fold
 and already holds the hidden `.monochromatic-music-player` folder,
 or the opened folder itself;
 grants of other providers are never compared as paths,
-and the chosen folder is read from `LibraryRoot.rememberedRoot`
-rather than inferred from the grant list.
+and the chosen folder is read from `LibraryRoot.rememberedRoot` rather than inferred from the grant list.
 Provider calls obtain a detached descriptor for one read or write at a time
 and close it on every path;
 renames refuse an existing target,
@@ -420,15 +418,13 @@ the cache actor or a track start.
 Errors keep provider words out of logs
 and map a missing folder,
 a provider without create support,
-a refused write and a full card
-to distinct `io::ErrorKind` values
+a refused write and a full card to distinct `io::ErrorKind` values
 (`NotFound`,
 `Unsupported`,
 `PermissionDenied`,
 `StorageFull`).
 The app's own folder `music-folder-library` holds the notes and installation writer number
-and is excluded from backup and device transfer
-in both `backup_rules.xml` and `data_extraction_rules.xml`.
+and is excluded from backup and device transfer in both `backup_rules.xml` and `data_extraction_rules.xml`.
 
 ## The chosen folder's library in the running app
 
@@ -555,33 +551,26 @@ pants --no-pantsd export-codegen //package/music-player/android-app:run.release
 
 The launcher theme `Theme.MusicPlayer` paints the system starting window and,
 on API 31 and later,
-the splash screen
-with the player's own canvas:
+the splash screen with the player's own canvas:
 `@color/player_canvas` is white in light and pure black in dark,
-matching the
-`PlayerTheme` canvas (D34,
+matching the `PlayerTheme` canvas (D34,
 D41).
 The splash icon is `@mipmap/ic_launcher`.
 
 Until `PlaybackService` binds,
 `MainActivity` draws `startingPlayerContent`
 ([`StartingPlayer.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/StartingPlayer.kt)),
-the real player layout
-over an empty `PlayerContentModel`,
+the real player layout over an empty `PlayerContentModel`,
 so the first frame has the player's shape instead of a starting gate.
-While the
-library loads the empty-library notice stays off the player's frame.
-`deleteLegacyAnalysisChannel` runs on the IO
-dispatcher after `onCreate` instead of before the first frame.
+While the library loads the empty-library notice stays off the player's frame.
+`deleteLegacyAnalysisChannel` runs on the IO dispatcher after `onCreate` instead of before the first frame.
 
 The manifest marks the application `<profileable android:shell="true" />`,
 and
 [`app/src/main/baseline-prof.txt`](app/src/main/baseline-prof.txt) and [`app/src/main/startup-prof.txt`](app/src/main/startup-prof.txt)
 carry the methods one cold start of the release app executed,
-recorded with `am start-activity --start-profiler` and
-mapped back through the R8 mapping.
-AGP packs them with the library profiles through
-`androidx.profileinstaller:profileinstaller` into `assets/dexopt/`,
+recorded with `am start-activity --start-profiler` and mapped back through the R8 mapping.
+AGP packs them with the library profiles through `androidx.profileinstaller:profileinstaller` into `assets/dexopt/`,
 so an APK installed outside a store is compiled
 as well.
 
@@ -823,20 +812,17 @@ lets the library walk continue with ordinary lookups,
 and retries preload at the next save.
 
 The time and Opus locks a listing renews are built from content IDs the cache already knows.
-`ActorState::finish_view` looks up only the rows whose content ID is still unknown in
-`PrivacyCacheLibrary::lookup`,
+`ActorState::finish_view` looks up only the rows whose content ID is still unknown in `PrivacyCacheLibrary::lookup`,
 matched by file name,
 size and time,
 and stores the content ID each cache record carries;
 no music file is opened to renew a lock.
 That lookup logs its elapsed milliseconds and row count without names,
 so a phone run can tell whether the whole-library step matters.
-A new or changed file keeps no content ID until its measurement arrives through
-`ActorState::put`,
+A new or changed file keeps no content ID until its measurement arrives through `ActorState::put`,
 which carries the content ID of the file the sweep opened to measure.
 When times do not fit and an Opus lock must open the store,
-`Cache::fall_back` in
-[`truepeak-core/src/cache_flow/unlock_steps.rs`](../truepeak-core/src/cache_flow/unlock_steps.rs)
+`Cache::fall_back` in [`truepeak-core/src/cache_flow/unlock_steps.rs`](../truepeak-core/src/cache_flow/unlock_steps.rs)
 ranks each folder's Opus files by size alone,
 reads only one lock's `K + EXTRA` candidates,
 moves to the next lock index only when that lock does not open,
@@ -844,8 +830,7 @@ and stops after `OPUS_TRY_LOCKS` lock indices per folder.
 
 ## Early cache start and locked selections
 
-`MusicPlayerApplication` starts the cache service on its process-start worker right after the native library
-loads,
+`MusicPlayerApplication` starts the cache service on its process-start worker right after the native library loads,
 the saved memory limit is applied,
 and `startCacheService` calls `TruePeakGain.startEarly`.
 That creates the shared native service and starts its quiet keystore ask off the main thread,
@@ -919,14 +904,12 @@ so the old track's level never changes through the load of the next.
 No session save waits on the main thread for the peak cache actor or for the disk.
 `SessionStore.save` captures the session values on the calling thread and returns at once:
 - A session with no selection,
-  or whose selection payload matches the sealed bytes already stored and remembered
-  from a seal or an opened selection,
+  or whose selection payload matches the sealed bytes already stored and remembered from a seal or an opened selection,
   writes its preference keys at once with `apply()`.
   `apply()` updates the in-memory preference map before it returns and queues the disk write.
 - Any other selection is sealed and written by one daemon thread named `session-save`.
   A newer capture replaces one still waiting,
-  and an older capture whose seal finishes after a newer capture arrived
-  is discarded,
+  and an older capture whose seal finishes after a newer capture arrived is discarded,
   so the newest state always wins.
 
 Android waits for queued `apply()` writes after `Activity.onStop`,
@@ -952,15 +935,12 @@ Neither refusal escapes the app any more.
 [`ForegroundServiceStartRefusal.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/ForegroundServiceStartRefusal.kt),
 logs it with its cause and remembers the sweep as waiting.
 A refused promotion inside `PeakSweepService.onStartCommand` removes the analysis notification,
-stops the service and
-remembers the sweep the same way,
+stops the service and remembers the sweep the same way,
 so no notification is left behind.
 `PlaybackService` retries a waiting sweep when the app comes to the front in `rescanOnForeground`,
-and after a media3
-notification update while `isPlaybackOngoing` holds.
+and after a media3 notification update while `isPlaybackOngoing` holds.
 A retry starts the service once and clears the waiting state,
-and the existing ledger and cache keep a retry from
-measuring a track twice;
+and the existing ledger and cache keep a retry from measuring a track twice;
 the charging sweep of `PeakSweepWorker` remains the scheduled fallback.
 A media-button promotion refused by `startForeground` logs its cause and leaves media3 to handle the key.
 `PlaybackService` installs media3's `MediaSessionService.Listener.onForegroundServiceStartNotAllowedException`,
@@ -969,8 +949,7 @@ removes a waiting resume notice and stops the started service.
 While music plays the service goes on for as long as Android lets it.
 `PeakSweepStartRefusalTest`,
 `PeakSweepServiceStartTest`,
-`MediaButtonForegroundTest` and
-`PlaybackServiceForegroundStartTest` pin these cases.
+`MediaButtonForegroundTest` and `PlaybackServiceForegroundStartTest` pin these cases.
 
 ## Folder lock reports during a listing
 
@@ -1473,8 +1452,7 @@ because it is information and no setting.
 
 The message itself is a system notification (D147),
 never part of the player's window.
-[`ReadOnlyFolderNotification.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/ReadOnlyFolderNotification.kt)
-and
+[`ReadOnlyFolderNotification.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/ReadOnlyFolderNotification.kt) and
 [`core/ReadOnlyFolderNotification.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/ReadOnlyFolderNotification.kt)
 post it:
 `postReadOnlyFolderNotification` takes a folder identifier and a situation,
@@ -1538,8 +1516,7 @@ The write-protected card's text needs a folder never written
 on a card that the volume list or `/proc/self/mounts` shows mounted read only.
 No fact tells a shared folder,
 so it stays the last text.
-A working write clears that folder's remembered situation through
-`SessionStore.clearReadOnlyFolderNoticeSituation`,
+A working write clears that folder's remembered situation through `SessionStore.clearReadOnlyFolderNoticeSituation`,
 so the next failure is told anew.
 
 `ReadOnlyFolderNoticeTest` compares every Android text,
@@ -1683,8 +1660,7 @@ Measurements for the chosen URI update the duration and true peak while the dial
 Use **Close**,
 Back or a tap outside to dismiss it.
 
-Run `pants --no-pantsd export-codegen //package/music-player/android-app:test.file-details`
-to check the file facts,
+Run `pants --no-pantsd export-codegen //package/music-player/android-app:test.file-details` to check the file facts,
 row menu and feedback timers.
 
 ## The feedback overlay
@@ -2080,8 +2056,7 @@ asking for another one (a row tap,
 Next,
 Previous,
 the end of a track,
-a headset key)
-leaves the loaded one playing,
+a headset key) leaves the loaded one playing,
 shown,
 saved and given to the media session,
 with its own time,

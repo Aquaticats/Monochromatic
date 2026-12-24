@@ -1002,8 +1002,7 @@ fn every_text_size_target_is_at_least_48_by_48_px_in_both_forms() {
 /// `the_stepper_width_and_row_places_do_not_move_with_the_digits_or_the_size` checks the fixed row geometry.
 /// Why:
 /// D145 requires no layout jumps:
-/// the row width is fixed however many digits the number has and at every allowed
-/// size,
+/// the row width is fixed however many digits the number has and at every allowed size,
 /// and the four rows line up.
 #[test]
 fn the_stepper_width_and_row_places_do_not_move_with_the_digits_or_the_size() {

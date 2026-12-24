@@ -78,8 +78,7 @@ use std::sync::Arc;
 use crate::folder_question::DriveNow;
 
 /// What:
-/// `use crate::change_plan::{Plan, apply_plan};` imports one type and one function from
-/// `src/change_plan.rs`.
+/// `use crate::change_plan::{Plan, apply_plan};` imports one type and one function from `src/change_plan.rs`.
 /// `crate::` means "from the root of this crate",
 /// and the braces import several names in one line.
 /// Why:

@@ -5,8 +5,7 @@
 //! which both apps can use.
 //! This module gives its reader to the decoders,
 //! keeps the room,
-//! and lets a background measurement
-//! find the bytes of a file that is already held.
+//! and lets a background measurement find the bytes of a file that is already held.
 
 /// Import symphonia's interface for a stream of bytes.
 /// What:

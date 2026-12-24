@@ -301,8 +301,7 @@ The saved folder is never replaced by another one unless one is chosen.
 A chosen folder is saved at once,
 so a player that is ended before it can quit opens it again.
 While it is not there,
-the window says
-"The folder “Music” is not there right now.
+the window says "The folder “Music” is not there right now.
 It opens by itself when its drive is back.",
 with the folder's name,
 with no button in the message,
@@ -311,8 +310,7 @@ because the folder opens by itself;
 The saved folder,
 track and position stay in the session,
 and the folder opens paused when it is back.
-A folder that has not answered for two seconds gets
-"The folder “Music” is not answering yet.
+A folder that has not answered for two seconds gets "The folder “Music” is not answering yet.
 It opens by itself when its drive answers."
 A folder that is there but empty,
 while a position or a track is saved in it,
@@ -1120,23 +1118,18 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    the controller opens it for each folder and drives its look,
    measurement,
    change and flush requests.
-   `MusicFolderLibrary::open(OpenRequest)` owns a thread that finds the cache folder with
-   `cache_folder_for`,
+   `MusicFolderLibrary::open(OpenRequest)` owns a thread that finds the cache folder with `cache_folder_for`,
    holds a writer number with `hold_writer_number`,
-   implements the shared
-   `CacheFolder` and `AppFolder` traits on real paths,
+   implements the shared `CacheFolder` and `AppFolder` traits on real paths,
    and answers with the launch list,
    levels,
    the device's own last listening state,
-   the cache folder and whether an own file had a damaged
-   start or a newer format.
+   the cache folder and whether an own file had a damaged start or a newer format.
    Afterwards `apply_look`,
    `record_measurement`,
-   `take_over` and `carry_over_private_levels`
-   feed changes,
+   `take_over` and `carry_over_private_levels` feed changes,
    `flush_facts` writes held fact changes in one go when measuring pauses or ends,
-   and `write_listening_state` writes the last track and position only when playback pauses or
-   stops,
+   and `write_listening_state` writes the last track and position only when playback pauses or stops,
    the track changes,
    the window loses the front,
    another library opens,
@@ -1148,8 +1141,7 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    and restores the session's saved place from `position_written_at_nanos`,
    which the session file stores with its library and track;
    a position past the end starts the track at its beginning.
-   A failed write returns the design's `FolderWriteFailureNotice` from `folder_write_failure` and
-   keeps the records;
+   A failed write returns the design's `FolderWriteFailureNotice` from `folder_write_failure` and keeps the records;
    `FlushResult.kept` is the call that gives them back for the private cache,
    and `carry_over_private_levels` is the call that takes private-cache levels to be written once
    the folder can be written again.
@@ -2552,8 +2544,7 @@ and a file whose size and modified time are unchanged is not measured again.
 A folder found under another path is not looked for.
 
 The folder's own entry is looked at (`folder_presence.rs`,
-on a thread of its own)
-when something hints at a loss:
+on a thread of its own) when something hints at a loss:
 the watcher reports an error or an event about the folder,
 a file below it does not open,
 read or write,
@@ -2703,8 +2694,7 @@ A file the person chose themselves
 (a click,
 `Enter`,
 a Search result,
-the menu Play or Play on a selected row)
-is answered in the window with "`name` can't be played."
+the menu Play or Play on a selected row) is answered in the window with "`name` can't be played."
 each time,
 and posts no notification (D148).
 macOS and Windows post the same notification through the same crate;
@@ -3119,8 +3109,7 @@ help address and the title as the Settings line.
 
 `src/folder_write_notification_logic.rs`,
 `src/folder_write_notification_history.rs`,
-`src/folder_write_notification.rs` post the message as a
-system notification (D147).
+`src/folder_write_notification.rs` post the message as a system notification (D147).
 The title is the bold line and the text is the paragraph shown whole.
 One action,
 **Learn more**,
@@ -3183,8 +3172,7 @@ and otherwise the anything-else text with the system's reason.
 A snapshot,
 a disk image,
 a shared folder,
-a drive connected read-only and another account's folder
-stay untold there,
+a drive connected read-only and another account's folder stay untold there,
 and can be added in the same shape.
 
 Unapproved and non-final:

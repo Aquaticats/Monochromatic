@@ -290,8 +290,7 @@ mod accepted_licenses_tests;
 /// its two placements,
 /// the 48 px actions,
 /// OK and Learn more,
-/// and
-/// the Settings line.
+/// and the Settings line.
 #[cfg(test)]
 #[path = "ui_folder_write_notice_tests.rs"]
 mod ui_folder_write_notice_tests;

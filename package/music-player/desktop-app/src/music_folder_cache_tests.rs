@@ -1,6 +1,5 @@
 //! Tests of `music_folder_cache.rs`:
-//! where a library's cache folder is and which
-//! writer number a running copy holds.
+//! where a library's cache folder is and which writer number a running copy holds.
 //!
 //! Every path is given in under the build directory's test scratch root,
 //! so no test reads the real home folder,

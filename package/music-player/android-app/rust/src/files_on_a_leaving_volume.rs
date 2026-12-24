@@ -14,8 +14,7 @@
 //!
 //! One window is left.
 //! A number is looked at and then replaced,
-//! and in between its owner may close it and the system may give the number
-//! to a file of somewhere else.
+//! and in between its owner may close it and the system may give the number to a file of somewhere else.
 //! At worst that other file's number is replaced:
 //! its next read or write fails.
 //! The app's own records are then written again at the next flush,

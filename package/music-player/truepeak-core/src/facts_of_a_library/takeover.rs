@@ -232,8 +232,7 @@ fn unanimous_content(foreign: &[&TrackFact]) -> Option<u128> {
 }
 
 /// What:
-///     `pub(super) fn take_over(...) -> TakeOverReport`
-///     takes usable facts from another device's records.
+///     `pub(super) fn take_over(...) -> TakeOverReport` takes usable facts from another device's records.
 /// Why:
 ///     The public `LibraryFacts::take_over` delegates here.
 ///
