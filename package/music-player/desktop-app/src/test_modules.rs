@@ -309,6 +309,12 @@ mod ui_window_thread_cost_tests;
 #[cfg(test)]
 #[path = "ui_picker_cost_tests.rs"]
 mod ui_picker_cost_tests;
+
+/// What the window does with the rows of a walk that still runs.
+#[cfg(test)]
+#[path = "ui_rows_of_a_walk_tests.rs"]
+mod ui_rows_of_a_walk_tests;
+
 /// What a person meets when only the folder names in view are built.
 #[cfg(test)]
 #[path = "ui_picker_behaviour_tests.rs"]

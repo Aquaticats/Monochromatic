@@ -441,6 +441,18 @@ impl Queue {
         return std::sync::Arc::clone(&self.tracks);
     }
 
+    /// The folder the installed list was prepared for,
+    /// which is not the display root while another folder is being opened.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// listRoot(): string | undefined
+    /// ```
+    pub(crate) fn list_root(&self) -> Option<&std::path::Path> {
+        // `as_deref()` lends the owned path inside the `Option` as a borrowed one.
+        return self.index.root.as_deref();
+    }
+
     /// The display names of the list:
     /// those it was prepared with,
     /// else made when somebody reads them,

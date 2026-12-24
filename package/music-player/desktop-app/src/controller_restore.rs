@@ -94,6 +94,9 @@ pub(crate) struct RestoreRun {
     pub(crate) pending_first_album_listed: bool,
     /// Whether the list came from the music folder file and is already shown.
     pub(crate) cached_start: bool,
+    /// Whether the saved song is known only by its sealed name,
+    /// which the keyring has to open.
+    pub(crate) sealed: bool,
 }
 
 /// Restore methods added to `Controller`.
@@ -190,6 +193,8 @@ impl Controller {
             wake.clone(),
             settled_in,
         );
+        // `is_some` is read before `sealed` is moved to the keyring's thread.
+        let holds_a_sealed_song: bool = sealed.is_some();
         spawn_keystore_open(
             id,
             self.peaks.clone(),
@@ -209,6 +214,7 @@ impl Controller {
             keystore_answered: false,
             pending_first_album_listed: false,
             cached_start: false,
+            sealed: holds_a_sealed_song,
         });
         if let Some(path) = saved {
             self.apply_restore_secret(id, true, Some(path));
@@ -338,6 +344,8 @@ impl Controller {
         if pending {
             self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FirstAlbumListed));
         }
+        // A sealed song the keyring did not open leaves the walk's rows to be listed now.
+        self.list_the_walked_rows();
         let cached_started: bool = match self.restore_run.as_ref() {
             Some(run) => run.cached_start,
             None => false,
