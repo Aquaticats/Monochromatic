@@ -12,22 +12,6 @@
 //! // await runCampaign({ testImage, mutationImage, keyParts, baselineProof, beforeBuild, afterReport, manifest });
 //! ```
 
-/// Import the shared campaign definition and hook trait.
-use monochromatic_mutation_test_cli_cargo_mutants::mutation_plan_campaign_definition::{
-    CampaignDefinition,
-    CampaignHooks,
-    PassOneDefinition,
-};
-/// Import the shared runner entry point and its error.
-use monochromatic_mutation_test_cli_cargo_mutants::campaign_runtime_runner::run_campaign;
-/// What:
-/// `CampaignRuntimeError` is the shared campaign runner's typed failure;
-/// its sibling `GitMutationCampaignError` holds preparation refusals instead.
-/// Why:
-/// the run error enum carries this type for runner failures.
-use monochromatic_mutation_test_cli_cargo_mutants::campaign_runtime_error::CampaignRuntimeError;
-/// Import the shared execution limits record.
-use git_policy_cli_container_tests::gate_proof::ExecutionLimits;
 /// Import the campaign command integration point.
 use crate::git_mutation_campaign_command::GitMutationSharedCampaignCommandBuilder;
 /// Import the container campaign preparation and its error.
@@ -47,10 +31,26 @@ use crate::planted_evidence_key_parts::campaign_key_parts;
 /// Why:
 /// the workflow builds the controls key from its plan before it runs the campaign.
 use crate::planted_evidence_record::controls_key_of;
-/// Import the hooks implementation.
-use crate::run_git_container_campaign_hooks::GitContainerCampaignHooks;
 /// Import the effects seam.
 use crate::run_git_container_campaign_effects::GitContainerCampaignEffects;
+/// Import the hooks implementation.
+use crate::run_git_container_campaign_hooks::GitContainerCampaignHooks;
+/// Import the shared execution limits record.
+use git_policy_cli_container_tests::gate_proof::ExecutionLimits;
+/// What:
+/// `CampaignRuntimeError` is the shared campaign runner's typed failure;
+/// its sibling `GitMutationCampaignError` holds preparation refusals instead.
+/// Why:
+/// the run error enum carries this type for runner failures.
+use monochromatic_mutation_test_cli_cargo_mutants::campaign_runtime_error::CampaignRuntimeError;
+/// Import the shared runner entry point and its error.
+use monochromatic_mutation_test_cli_cargo_mutants::campaign_runtime_runner::run_campaign;
+/// Import the shared campaign definition and hook trait.
+use monochromatic_mutation_test_cli_cargo_mutants::mutation_plan_campaign_definition::{
+    CampaignDefinition,
+    CampaignHooks,
+    PassOneDefinition,
+};
 /// Import standard formatting for failures.
 use std::fmt;
 /// Import shared references between hooks and definition.
@@ -209,12 +209,11 @@ pub fn build_git_container_campaign_workflow(
         input.campaign.environment.clone(),
         Arc::clone(&effects),
     ));
-    let pass_one: Option<PassOneDefinition> = preparation
-        .pass_one
-        .as_ref()
-        .map(|found| return PassOneDefinition {
+    let pass_one: Option<PassOneDefinition> = preparation.pass_one.as_ref().map(|found| {
+        return PassOneDefinition {
             command: found.command.clone(),
-        });
+        };
+    });
     let hook_object: Arc<dyn CampaignHooks> = Arc::clone(&hooks) as Arc<dyn CampaignHooks>;
     let definition: CampaignDefinition = CampaignDefinition {
         test_image: preparation.test_image.clone(),

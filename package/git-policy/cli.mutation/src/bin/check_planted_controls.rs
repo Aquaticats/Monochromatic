@@ -25,42 +25,6 @@
 /// process.argv.slice(2);
 /// ```
 use clap::Parser;
-/// Import the ordered environment map.
-///
-/// What:
-///  `BTreeMap` owns explicit environment values for the shared adapter.
-/// Why:
-///  The adapter reads named variables without touching process state.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// process.env;
-/// ```
-use std::collections::BTreeMap;
-/// Import the write trait for the locked standard error stream.
-///
-/// What:
-///  `Write` supplies `writeln!` for the refusal already printed under the stderr lock.
-/// Why:
-///  Writing through the held lock avoids taking the same stream lock twice.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// console.error(`${error.name}: ${error.message}`);
-/// ```
-use std::io::Write;
-/// Import the process exit status.
-///
-/// What:
-///  `ExitCode` returns a typed status after streams flush.
-/// Why:
-///  The command exits zero on a skipped or passed run and one on every refusal.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// process.exitCode = 1;
-/// ```
-use std::process::ExitCode;
 /// Import the command adapter and its records.
 ///
 /// What:
@@ -103,6 +67,42 @@ use git_policy_cli_mutation::planted_controls_command_host::ProductionPlantedCon
 /// process.cwd();
 /// ```
 use git_policy_cli_mutation::planted_evidence_error::PlantedEvidenceError;
+/// Import the ordered environment map.
+///
+/// What:
+///  `BTreeMap` owns explicit environment values for the shared adapter.
+/// Why:
+///  The adapter reads named variables without touching process state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.env;
+/// ```
+use std::collections::BTreeMap;
+/// Import the write trait for the locked standard error stream.
+///
+/// What:
+///  `Write` supplies `writeln!` for the refusal already printed under the stderr lock.
+/// Why:
+///  Writing through the held lock avoids taking the same stream lock twice.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// console.error(`${error.name}: ${error.message}`);
+/// ```
+use std::io::Write;
+/// Import the process exit status.
+///
+/// What:
+///  `ExitCode` returns a typed status after streams flush.
+/// Why:
+///  The command exits zero on a skipped or passed run and one on every refusal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.exitCode = 1;
+/// ```
+use std::process::ExitCode;
 
 /// What:
 ///  `CheckPlantedControlsCli` collects every command word through clap.

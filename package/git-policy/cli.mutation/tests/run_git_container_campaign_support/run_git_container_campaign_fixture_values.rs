@@ -140,8 +140,11 @@ pub fn write_case_file(
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).expect("fixture parent folder is created");
     }
-    fs::write(path, replace_root(content, root.to_string_lossy().as_ref()).as_bytes())
-        .expect("fixture file is written");
+    fs::write(
+        path,
+        replace_root(content, root.to_string_lossy().as_ref()).as_bytes(),
+    )
+    .expect("fixture file is written");
 }
 
 /// Copy the committed sample crate into a case folder stripping the `.fixture` suffix.
@@ -153,9 +156,7 @@ fn copy_fixture_crate(target: &Path) {
     let mut pending: Vec<(PathBuf, PathBuf)> = vec![(source, target.to_path_buf())];
     while let Some((from, to)) = pending.pop() {
         fs::create_dir_all(to.as_path()).expect("fixture crate folder is created");
-        for entry in fs::read_dir(from.as_path())
-            .expect("fixture crate folder is read")
-        {
+        for entry in fs::read_dir(from.as_path()).expect("fixture crate folder is read") {
             let found = entry.expect("fixture crate entry is read");
             let path: PathBuf = found.path();
             let name: String = found.file_name().to_string_lossy().into_owned();
@@ -311,9 +312,7 @@ pub fn read_tree(
                 .strip_prefix(root)
                 .expect("tree file is below root")
                 .to_path_buf();
-            let relative_text: String = relative
-                .to_string_lossy()
-                .replace('\\', "/");
+            let relative_text: String = relative.to_string_lossy().replace('\\', "/");
             files.push((relative_text, path));
         }
     }

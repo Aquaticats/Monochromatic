@@ -193,7 +193,10 @@ pub fn sync_command_for(path: &Path) -> Command {
 /// ```ts
 /// runSync({ command: 'sync', args: ['--data', '--', path], deadlineMilliseconds: 60_000 })
 /// ```
-fn run_default_sync(path: &Path, deadline_milliseconds: u64) -> Result<(), PlantedEvidenceError> {
+fn run_default_sync(
+    path: &Path,
+    deadline_milliseconds: u64,
+) -> Result<(), PlantedEvidenceError> {
     let mut command: Command = sync_command_for(path);
     let output: std::process::Output = match output_of_within_bound(
         &mut command,
@@ -265,7 +268,10 @@ fn remove_temporary(path: &Path) {
 /// ```ts
 /// await writeFile(temporary, text, { flag: 'wx', encoding: 'utf8' })
 /// ```
-fn write_temporary(file: &Path, text: &str) -> Result<PathBuf, PlantedEvidenceError> {
+fn write_temporary(
+    file: &Path,
+    text: &str,
+) -> Result<PathBuf, PlantedEvidenceError> {
     let mut attempt: u32 = 0;
     loop {
         attempt += 1;
@@ -275,16 +281,14 @@ fn write_temporary(file: &Path, text: &str) -> Result<PathBuf, PlantedEvidenceEr
             .create_new(true)
             .open(temporary.as_path())
         {
-            Ok(mut handle) => {
-                match handle.write_all(text.as_bytes()) {
-                    Ok(()) => return Ok(temporary),
-                    Err(error) => {
-                        drop(handle);
-                        remove_temporary(temporary.as_path());
-                        return Err(PlantedEvidenceError::from_io(&error));
-                    }
+            Ok(mut handle) => match handle.write_all(text.as_bytes()) {
+                Ok(()) => return Ok(temporary),
+                Err(error) => {
+                    drop(handle);
+                    remove_temporary(temporary.as_path());
+                    return Err(PlantedEvidenceError::from_io(&error));
                 }
-            }
+            },
             Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists && attempt < 8 => {
                 continue;
             }
@@ -343,7 +347,10 @@ pub fn write_file_atomically_with_sync(
 /// ```ts
 /// writeFileAtomically({ file, text })
 /// ```
-pub fn write_file_atomically(file: &Path, text: &str) -> Result<(), PlantedEvidenceError> {
+pub fn write_file_atomically(
+    file: &Path,
+    text: &str,
+) -> Result<(), PlantedEvidenceError> {
     return write_file_atomically_with_sync(file, text, &mut run_default_sync);
 }
 

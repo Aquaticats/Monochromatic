@@ -13,69 +13,6 @@
 //! // package/git-policy/cli/bin/native-planted-parallel.ts: startPlantedControls, PlantedLaunch
 //! ```
 
-/// Import the write trait for proof diagnostics.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// console.log(message);
-/// ```
-use std::io::Write;
-/// Import the shared gate proof limits record.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type ExecutionLimits = { readonly memory: string; readonly pidsLimit: number };
-/// ```
-use git_policy_cli_container_tests::gate_proof::{
-    CAMPAIGN_PREFIX,
-    ExecutionLimits,
-};
-/// Import the shared unit state record.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type UnitState = { state: string; invocation: string };
-/// ```
-use git_policy_cli_container_tests::gate_verdict_unit_running::UnitState;
-/// Import the random token source shared with the rental tooling.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// randomUUID().replaceAll('-', '');
-/// ```
-use git_policy_cli_container_tests::remote_verdict_production_process::RandomTokens;
-/// Import the shared container limit parser and its input record.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// parseContainerLimitOptions({ options, acceptPidsLimit: true });
-/// ```
-use monochromatic_mutation_test_cli_cargo_mutants::container_options_limit_options::{
-    ParseContainerLimitOptionsInput,
-    ParsedContainerLimitOptions,
-    parse_container_limit_options,
-};
-/// Import the shared POSIX path join.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// join(options.root, 'package', 'git-policy', 'cli', 'target', 'verification');
-/// ```
-use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_path::join_path;
-/// Import the shared launcher options record.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type LauncherOptions = { ... };
-/// ```
-use monochromatic_mutation_test_cli_cargo_mutants::mutation_arguments_launcher_options::LauncherOptions;
-/// Import the shared planned unit record.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type UnitPlan = { readonly unit: string; readonly tag: string; ... };
-/// ```
-use monochromatic_mutation_test_cli_cargo_mutants::mutation_units_unit_plan::UnitPlan;
 /// Import the planted evidence refusal type.
 ///
 /// In TS you'd write (pseudocode):
@@ -130,6 +67,69 @@ use crate::planted_units_parallel_plan::{
     authoritative_variables,
     plan_controls_unit,
 };
+/// Import the shared gate proof limits record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ExecutionLimits = { readonly memory: string; readonly pidsLimit: number };
+/// ```
+use git_policy_cli_container_tests::gate_proof::{
+    CAMPAIGN_PREFIX,
+    ExecutionLimits,
+};
+/// Import the shared unit state record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type UnitState = { state: string; invocation: string };
+/// ```
+use git_policy_cli_container_tests::gate_verdict_unit_running::UnitState;
+/// Import the random token source shared with the rental tooling.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// randomUUID().replaceAll('-', '');
+/// ```
+use git_policy_cli_container_tests::remote_verdict_production_process::RandomTokens;
+/// Import the shared POSIX path join.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// join(options.root, 'package', 'git-policy', 'cli', 'target', 'verification');
+/// ```
+use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_path::join_path;
+/// Import the shared container limit parser and its input record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// parseContainerLimitOptions({ options, acceptPidsLimit: true });
+/// ```
+use monochromatic_mutation_test_cli_cargo_mutants::container_options_limit_options::{
+    ParseContainerLimitOptionsInput,
+    ParsedContainerLimitOptions,
+    parse_container_limit_options,
+};
+/// Import the shared launcher options record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type LauncherOptions = { ... };
+/// ```
+use monochromatic_mutation_test_cli_cargo_mutants::mutation_arguments_launcher_options::LauncherOptions;
+/// Import the shared planned unit record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type UnitPlan = { readonly unit: string; readonly tag: string; ... };
+/// ```
+use monochromatic_mutation_test_cli_cargo_mutants::mutation_units_unit_plan::UnitPlan;
+/// Import the write trait for proof diagnostics.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// console.log(message);
+/// ```
+use std::io::Write;
 
 /// How the launcher learns the full ID of the image a tag names.
 ///
@@ -247,9 +247,11 @@ pub struct StartPlantedControlsCall<'a> {
     /// or absent to draw one.
     pub launch_token: Option<&'a str>,
     /// Resolves a tag to its full image ID or failure text.
-    pub inspect_image: &'a mut dyn FnMut(&str) -> Result<PlantedImageResolution, PlantedEvidenceError>,
+    pub inspect_image:
+        &'a mut dyn FnMut(&str) -> Result<PlantedImageResolution, PlantedEvidenceError>,
     /// Starts one unit with its systemd-run arguments.
-    pub start_unit: &'a mut dyn FnMut(&str, &[String]) -> Result<PlantedUnitStart, PlantedEvidenceError>,
+    pub start_unit:
+        &'a mut dyn FnMut(&str, &[String]) -> Result<PlantedUnitStart, PlantedEvidenceError>,
     /// Asks what systemd reports about one started unit.
     pub inspect_unit: &'a mut dyn FnMut(&str) -> Result<UnitState, PlantedEvidenceError>,
     /// Receives proof diagnostic lines.
@@ -368,14 +370,8 @@ fn decide_image(
     }
     // What: Plan the controls unit for this image.
     // Why: The name and arguments are needed before asking systemd-run to start it.
-    let planned = plan_controls_unit(
-        call.options,
-        image,
-        tag,
-        taken,
-        token,
-    )
-    .map_err(|error| return PlantedEvidenceError::tooling(error.message().to_string()))?;
+    let planned = plan_controls_unit(call.options, image, tag, taken, token)
+        .map_err(|error| return PlantedEvidenceError::tooling(error.message().to_string()))?;
     // What: Ask the injected starter to start the unit.
     // Why: A refused start leaves the campaign units to plant the controls themselves.
     let started: PlantedUnitStart = (call.start_unit)(
@@ -437,7 +433,7 @@ fn decide_image(
 /// startPlantedControls({ options, plans, inspectImage, start, inspectUnit, launchToken }): Promise<PlantedLaunch>
 /// ```
 pub fn start_planted_controls(
-    call: &mut StartPlantedControlsCall<'_>,
+    call: &mut StartPlantedControlsCall<'_>
 ) -> Result<PlantedLaunch, PlantedEvidenceError> {
     // What: Check whether a `--setenv` names a launcher-owned variable.
     // Why: An override would run another image than the one inspected for proof.
@@ -489,14 +485,13 @@ pub fn start_planted_controls(
         limit_options.push(cpus.clone());
     }
     let no_valueless_flags: Vec<String> = Vec::new();
-    let parsed: ParsedContainerLimitOptions = parse_container_limit_options(
-        &ParseContainerLimitOptionsInput {
+    let parsed: ParsedContainerLimitOptions =
+        parse_container_limit_options(&ParseContainerLimitOptionsInput {
             options: limit_options.as_slice(),
             accept_pids_limit: true,
             valueless_flags: no_valueless_flags.as_slice(),
-        },
-    )
-    .map_err(|error| return PlantedEvidenceError::tooling(error.to_string()))?;
+        })
+        .map_err(|error| return PlantedEvidenceError::tooling(error.to_string()))?;
     // What: Keep the memory and process bounds the proof lookup compares.
     // Why: CPU count is not part of the recorded proof limits.
     let limits: ExecutionLimits = ExecutionLimits {
