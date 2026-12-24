@@ -18,8 +18,13 @@ use crate::command::Update;
 use crate::controller::Controller;
 /// The questions,
 /// the answers and the asking.
+/// What a walk could not read,
+/// in the controller's terms.
 use crate::drive_answer::Gaps;
+/// A walk's list,
+/// made off the controller's thread.
 use crate::prepared_track_list::PreparedList;
+/// The size and time of one file a walk saw.
 use truepeak_core::facts_of_a_library::ObservedFile;
 use crate::folder_question::{Answer, Asked, Question, Reply, ask};
 /// The window's keystore notice timing.
@@ -260,7 +265,11 @@ impl Controller {
         let kept: Option<PathBuf> = self.queue.current_path().cloned();
         self.queue.set_display_root(Some(root));
         self.queue.install(list);
-        match kept.and_then(|path| return self.queue.position_of_path(&path)) {
+        let found: Option<usize> = match kept {
+            Some(path) => self.queue.position_of_path(&path),
+            None => None,
+        };
+        match found {
             Some(index) => {
                 self.queue.restore_index_preserving_page(index);
             }

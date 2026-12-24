@@ -140,7 +140,10 @@ async function main(): Promise<void> {
       .slice(2,) : Object.keys(STORAGES,);
   for (const name of names)
     need({
-      present: name in STORAGES,
+      present: name.replace(
+        '-read-only',
+        '',
+      ) in STORAGES,
       sentence: `There is no storage named ${name}; the names are ${Object.keys(STORAGES,)
         .join(', ',)}.`,
     },);

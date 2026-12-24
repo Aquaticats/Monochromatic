@@ -218,7 +218,7 @@ impl Controller {
         let mut arrived: bool = false;
         for feed in [&mut self.music_folder_start.wake_feed, &mut self.music_folder_start.listing_settling] {
             // A sender that is gone without sending has nothing left to give either.
-            if feed.as_ref().is_some_and(|done| return !matches!(done.try_recv(), Err(mpsc::TryRecvError::Empty))) {
+            if matches!(feed, Some(done) if !matches!(done.try_recv(), Err(mpsc::TryRecvError::Empty))) {
                 *feed = None;
                 arrived = true;
             }

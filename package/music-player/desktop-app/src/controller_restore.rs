@@ -177,7 +177,10 @@ impl Controller {
         let (settled_in, settled) = std::sync::mpsc::channel::<()>();
         self.music_folder_start.listing_settling = Some(settled);
         // A saved track named in clear needs neither the keyring nor the walk.
-        let saved: Option<PathBuf> = selected.clone().filter(|path| return path.starts_with(&root));
+        let saved: Option<PathBuf> = match selected.as_ref() {
+            Some(path) if path.starts_with(&root) => Some(path.clone()),
+            _ => None,
+        };
         spawn_restore_walk(
             id,
             root,

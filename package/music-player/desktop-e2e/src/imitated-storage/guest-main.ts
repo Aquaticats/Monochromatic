@@ -24,6 +24,7 @@ import {
   mountStorage,
   opensOfFilesEndingIn,
   pathExists,
+  runHoldingEventLoop,
   SLEEP_AFTER_MS,
   STORAGES,
   waitedOn,
@@ -62,6 +63,16 @@ const GUEST_PROGRAMS = {
  What the path of a track of the made library ends with.
  */
 const TRACK_ENDING = '.wav';
+
+/**
+ Ending of a storage's name that asks for a read-only mount; only for the network storages.
+ */
+const READ_ONLY = '-read-only';
+
+/**
+ Where the storages package mounts a network folder.
+ */
+const NETWORK_MOUNT = '/mnt/n';
 
 /**
  Folders of short tracks and tracks in each: 2000 tracks to walk and measure.
@@ -120,9 +131,16 @@ const MEDIAN_AT = 20;
  */
 async function main(name: string,): Promise<Record<string, unknown>> {
   /**
+   Whether the music folder is to be mounted read-only, as a share that cannot be written is.
+   */
+  const readOnly = name.endsWith(READ_ONLY,);
+  /**
    The storage asked for.
    */
-  const storage = STORAGES[name];
+  const storage = STORAGES[readOnly ? name.slice(
+    0,
+    -READ_ONLY.length,
+  ) : name];
   if (storage === undefined)
     throw new Error(`no storage named ${name}`,);
   if (!(await pathExists(LIBRARY,)))
@@ -139,6 +157,15 @@ async function main(name: string,): Promise<Record<string, unknown>> {
     library: LIBRARY,
     programs: GUEST_PROGRAMS,
   },);
+  if (readOnly)
+    runHoldingEventLoop({
+      command: 'mount',
+      args: [
+        '-o',
+        'remount,ro',
+        NETWORK_MOUNT,
+      ],
+    },);
   mounted.dropCaches();
   /**
    Loopback bytes before the first start.
@@ -238,7 +265,8 @@ async function main(name: string,): Promise<Record<string, unknown>> {
     mounted,
     name: `${name}-second`,
   },);
-  await pause(name === 'sleeping-disk' ? SLEEP_AFTER_MS + ASLEEP_MARGIN_MS : SETTLE_MS,);
+  // Over a folder that cannot be written the click comes while the walk may still go on.
+  await pause(name === 'sleeping-disk' ? SLEEP_AFTER_MS + ASLEEP_MARGIN_MS : (readOnly ? AIM_MS : SETTLE_MS),);
   mounted.dropCaches();
   /**
    Click with whatever measuring is left.
