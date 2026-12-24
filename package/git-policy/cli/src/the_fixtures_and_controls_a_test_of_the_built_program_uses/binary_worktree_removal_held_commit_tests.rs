@@ -1526,6 +1526,45 @@ fn a_held_commit_a_merge_lands(label: &str) -> HeldScene {
 /// the commit went
 ///  (a review of `ee545033ad`,
 ///  finding 1).
+/// What:
+///  A notice a commit service left about a removal that waits is printed by the next command,
+///  once.
+/// Why:
+///  A service that cannot see every program has no person in front of it,
+///  and these words are all the person hears where no other service comes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(run(['status']).stderr).toContain(words);
+/// expect(run(['status']).stderr).not.toContain(words);
+/// ```
+#[test]
+fn a_command_prints_the_notice_of_a_removal_that_waits_once() {
+    let scene: HeldScene = a_held_commit("binary-waiting-removal-notice");
+    let directory: PathBuf = scene
+        .common
+        .join("monochromatic-git-policy-cli/removals-waiting-notices");
+    std::fs::create_dir_all(directory.as_path()).expect("the notices' folder");
+    // A stand-in for the service's record, in the form `worktree_waiting_removal_notices.rs` writes.
+    std::fs::write(
+        directory.join("waiting-subvolume-delete-stand-in.txt"),
+        b"monochromatic-git-policy-cli removal waits 1\nstand-in words of a removal that waits\n",
+    )
+    .expect("the notice record");
+    let first: Observed = run_wrapped(&scene.fixture, scene.repo.as_path(), &["status", "--short"]);
+    assert!(
+        stderr_of(&first).contains("stand-in words of a removal that waits"),
+        "the person is told: {}",
+        stderr_of(&first)
+    );
+    let second: Observed = run_wrapped(&scene.fixture, scene.repo.as_path(), &["status", "--short"]);
+    assert!(
+        !stderr_of(&second).contains("stand-in words of a removal that waits"),
+        "once: {}",
+        stderr_of(&second)
+    );
+}
+
 #[test]
 fn a_prune_keeps_the_held_commit_of_a_checkout_that_is_gone() {
     let scene: HeldScene = a_held_commit("binary-removal-held-prune-checkout-gone");
