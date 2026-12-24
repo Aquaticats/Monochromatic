@@ -38,6 +38,10 @@ export type PackageCheckWords = {
    What of a package a change must reach: `lint reads`, `tests read`.
    */
   readonly reads: string;
+  /**
+   What the check looks at, when that is not TypeScript packages: `Rust crates`.
+   */
+  readonly subjects?: string;
 };
 
 /**
@@ -193,7 +197,9 @@ async function requestDecision({
     return {
       ...shared,
       run: false,
-      reason: `nothing the TypeScript packages' ${check.words
+      reason: `nothing the ${check.words
+        .subjects
+        ?? 'TypeScript packages'}' ${check.words
         .reads} changed in the request`,
       packages: '',
     };
