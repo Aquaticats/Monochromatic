@@ -143,8 +143,7 @@ impl<'a> Lineage<'a> {
         // Why:  the caller judges its pairs with it.
         return Lineage {
             common_dir,
-            main_branch: main_checkout_branch(context, common_dir)
-                .filter(|reference| return is_nobodys_task_branch(common_dir, reference)),
+            main_branch: main_checkout_branch(context, common_dir),
         };
     }
 
@@ -178,6 +177,7 @@ impl<'a> Lineage<'a> {
 
 /// What:
 ///  The full name of the branch `HEAD` of `common_dir` names,
+///  unless that branch is a task's,
 ///  or nothing.
 /// Why:
 ///  Git answers it for loose files and for a reftable store alike.
@@ -204,8 +204,8 @@ fn main_checkout_branch(
         .trim()
         .to_owned();
     // What: `then_some` gives `Some(text)` when the test is true and nothing otherwise.
-    // Why:  an empty answer names no branch.
-    return (!text.is_empty()).then_some(text);
+    // Why:  an empty answer names no branch, and a task's branch parked in the main checkout is not the main one.
+    return (!text.is_empty() && is_nobodys_task_branch(common_dir, text.as_str())).then_some(text);
 }
 
 /// What:

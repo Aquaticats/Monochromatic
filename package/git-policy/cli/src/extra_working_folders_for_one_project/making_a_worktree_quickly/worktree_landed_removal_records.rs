@@ -237,7 +237,7 @@ impl LandedSweep {
     /// ```ts
     /// landedOn(worktree) { return this.landedEarlierOn.get(worktree) ?? this.landedBranch; }
     /// ```
-    pub fn landed_on(
+    pub(crate) fn landed_on(
         &self,
         worktree: &Path,
     ) -> &str {
