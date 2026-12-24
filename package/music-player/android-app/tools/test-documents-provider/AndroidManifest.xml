@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="dev.probe.files">
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36" />
+    <application android:label="Probe Files" android:allowBackup="false">
+        <provider
+            android:name=".ProbeProvider"
+            android:authorities="dev.probe.files.docs"
+            android:exported="true"
+            android:grantUriPermissions="true"
+            android:readPermission="android.permission.MANAGE_DOCUMENTS"
+            android:writePermission="android.permission.MANAGE_DOCUMENTS">
+            <intent-filter>
+                <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
+            </intent-filter>
+        </provider>
+        <receiver
+            android:name=".ProbeConfigReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="dev.probe.files.CONFIG" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

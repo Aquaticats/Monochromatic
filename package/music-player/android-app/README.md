@@ -2017,3 +2017,14 @@ The exact specification that the desktop page copies is in `package/music-player
 so its test JVM runs with a 3 GiB heap and the serial collector (`app/build.gradle.kts`):
 G1's loop strip mining made short counted loops about twenty times slower on the development host,
 which made timings measure the collector.
+
+## Test documents provider
+
+[`tools/test-documents-provider`](tools/test-documents-provider/README.md) builds a small DocumentsProvider
+with roots that refuse creation,
+take files and later refuse,
+hang on listing,
+size or opening,
+and list many virtual long tracks for a kill during measuring.
+Its README gives the manual SDK build commands,
+the broadcast controls and the call-log location.
