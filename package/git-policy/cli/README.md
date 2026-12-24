@@ -4573,6 +4573,13 @@ and removes the registration and the three records once the two flags confirm th
 or only the records when a checkout has begun there
 (`SPEC.md`,
 "The settling command").
+Where the worktree is gone,
+slot folder and registration both,
+and the clone is proved gone,
+it also destroys the add's origin snapshot,
+which is what holds the room.
+It destroys no clone:
+where one still stands it says what stands and which step comes first.
 It takes one operand and two flags and has no `--help` of its own,
 so the sentences that name it send a person to a command that answers.
 A refusal about a destruction plan that cannot be read names this command,

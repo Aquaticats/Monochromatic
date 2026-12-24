@@ -44,6 +44,14 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 };
 
 /// The placeholder a report leaves where a person must copy a value the record holds.
+// `shell_quote` writes bytes as one word a shell reads back unchanged.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { shellQuote } from 'fix-packages/quoting';
+// ```
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote;
+
 const GUIDE_DIGITS_PLACEHOLDER: &str = "<the last four decimal digits of cloneGuid=>";
 
 /// The placeholder a mount request's nonce is written as.
@@ -147,8 +155,10 @@ fn unfinished_add(
         Some(reason) => format!(" (settle reason `{}`)", reason.word()),
         None => String::new(),
     };
+    // The dataset as one shell word, for the command a person may paste.
+    let quoted_clone: String = shell_quote(clone_dataset.as_bytes());
     return format!(
-        "do not run Git in this folder and do not add here: the add that made this slot did not finish at `phase=settling`{stopping}. Read the record and take the command its state names: run the add again at `{slot}` while its clone is proved gone and the registration stands, run `git worktree remove {slot}` while the clone still stands, or, when the clone's absence cannot be proved or the registration is gone, the settling command (`{SETTLING_COMMAND_WORDS} {slot} --confirm-removal-of {slot} --confirm-clone-guid {GUIDE_DIGITS_PLACEHOLDER}`) removes the records once you have confirmed the slot and the record's own clone GUID. The clone dataset is `{clone_dataset}`."
+        "do not run Git in this folder and do not add here: the add that made this slot did not finish at `phase=settling`{stopping}. Read the record and take the command its state names: run the add again at `{slot}` while its clone is proved gone and the registration stands, run `git worktree remove {slot}` while the clone still stands and the registration does; while the clone stands and the registration is gone, look at what the clone holds and, after confirming it may be lost, run `zfs destroy -r -- {quoted_clone}`; when the clone is proved gone and the registration is gone, or when the clone's absence cannot be proved, the settling command (`{SETTLING_COMMAND_WORDS} {slot} --confirm-removal-of {slot} --confirm-clone-guid {GUIDE_DIGITS_PLACEHOLDER}`) removes the records once you have confirmed the slot and the record's own clone GUID. The clone dataset is `{clone_dataset}`."
     );
 }
 
@@ -233,8 +243,8 @@ pub fn next_safe_action(
             // The owner answered on 2026-11-28 that these two states refuse a removal without force, and each has its own
             //  way on (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`).
             ProofStoppedBy::ADestructionPlanThatCannotBeRead => format!(
-                "nothing until the plan is read or gone past: {reason} Do not add here and do not run Git here. `git monochromatic-git-policy-cli settle-worktree-clone-record {} --confirm-removal-of {} --confirm-clone-guid {GUIDE_DIGITS_PLACEHOLDER}` prints the plan it finds and acts on none it cannot read, and `git worktree remove --force {}` goes past it: it proves the clone by the record's GUID against the pool, destroys the clone and its snapshots from the pool's own list, and removes the plan file with its own records.",
-                readings.slot, readings.slot, readings.slot
+                "nothing until the plan is read or gone past: {reason} Do not add here and do not run Git here. `git worktree remove --force {}` goes past it: it proves the clone by the record's GUID against the pool, destroys the clone and its snapshots from the pool's own list, and removes the plan file with its own records.",
+                readings.slot
             ),
             ProofStoppedBy::ACloneAtTheStagingFolder => format!(
                 "nothing until the clone is back at its slot or gone: {reason} Do not add here and do not run Git here. `git monochromatic-git-policy-cli cancel-worktree-removal {}` puts the clone back at its slot, and `git worktree remove --force {}` unmounts it where it stands and destroys it once the record's GUID proves the clone.",

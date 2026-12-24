@@ -38,6 +38,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_r
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_refusal::SettlingStop;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_request::SettlingRequest;
 use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::LiveMountedDatasets;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_removals::TheAddsOriginSnapshot;
 use std::path::PathBuf;
 
 /// What:
@@ -54,6 +55,8 @@ use std::path::PathBuf;
 pub(crate) fn a_settling_command_answered(
     invocation: Result<SettlingRequest, SettlingStop>,
     route: Result<TheRoute, AnAnswer>,
+    // The commit service's own snapshot destroy, handed in because this folder never uses the service's.
+    origin: &dyn TheAddsOriginSnapshot,
 ) -> AnAnswer {
     let request: SettlingRequest = match invocation {
         Ok(request) => request,
@@ -69,6 +72,7 @@ pub(crate) fn a_settling_command_answered(
     let reads: SettlingReads<'_> = SettlingReads {
         probe: &pool,
         mounts: &mounts,
+        origin,
     };
     // What: the one line about a forced act of this slot that did not finish, read before the command does anything else.
     // Why:  the act's child returns to nobody, so this command is where its failure reaches a person, and a line read after

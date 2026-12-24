@@ -3,6 +3,7 @@
 //! Why:
 //! This route can finish before the ordinary checkout sees the command.
 //! A decline must give the ordinary checkout a fresh recorder.
+//! The words an add prints at a slot left settling stand here too.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -18,6 +19,27 @@ use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::{begin, end_step, note};
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::finish_attempt;
 use std::io::Write as _;
+// A borrowed file path (`PathBuf` is the owned form).
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type Path = string;
+// ```
+use std::path::Path;
+// The one printed form of the settling command's line, with its placeholders.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { NextCommand } from './add-state-commands';
+// ```
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::add_state_commands::NextCommand;
+// The record as the file holds it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { BindingRecord } from './binding-record';
+// ```
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 
 /// What:
 /// Finish measuring a route step before its caller propagates an error.
@@ -135,3 +157,46 @@ pub(super) fn served_lines_after_the_claim(
 #[cfg(test)]
 #[path = "add_route_report_tests.rs"]
 mod tests;
+
+/// What:
+///     The words an add prints at a slot whose record says an unfinished add is settling.
+///     `Option<&Path>` is "a borrowed path,
+///     or nothing" (TS:
+///     `string | undefined`).
+/// Why:
+///     `git worktree remove` takes only a worktree Git lists,
+///     so where the registration the record names is gone the sentence names the steps that work instead.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theRefusalOfASlotLeftSettling(destination, slot, record): string
+/// ```
+pub(super) fn the_refusal_of_a_slot_left_settling(
+    destination: &Path,
+    slot: &str,
+    record: &BindingRecord,
+) -> String {
+    // The registration's path, once the record's phase holds one.
+    let registration: Option<std::path::PathBuf> = record.registration_path();
+    // `match` picks a branch by the value's shape: no path at all, or what the path answers.
+    let unlisted: bool = match registration {
+        None => true,
+        Some(path) => match std::fs::symlink_metadata(path) {
+            Ok(_found) => false,
+            Err(error) => error.kind() == std::io::ErrorKind::NotFound,
+        },
+    };
+    if unlisted {
+        return format!(
+            "the worktree {} says an unfinished add is settling, which this release does not finish; its clone stands and Git lists no worktree there. Ways forward: look at what the clone holds; after confirming it may be lost, run `zfs destroy -r -- {}`, after that {}.",
+            destination.display(),
+            monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(record.clone_dataset.as_bytes()),
+            NextCommand::TheSettlingCommand.printed_line(slot)
+        );
+    }
+    return format!(
+        "the worktree {} says an unfinished add is settling, which this release does not finish; its clone stands. Ways forward: run `git worktree remove {}` after inspecting it",
+        destination.display(),
+        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(slot.as_bytes())
+    );
+}

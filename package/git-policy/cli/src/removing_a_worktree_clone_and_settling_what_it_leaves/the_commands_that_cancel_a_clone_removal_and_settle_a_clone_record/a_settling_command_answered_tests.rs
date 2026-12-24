@@ -54,6 +54,7 @@ fn the_slot_alone_answers_the_two_flags_it_needs() {
     let answer: AnAnswer = a_settling_command_answered(
         parse_settling_arguments(words(&["one"]).as_slice()),
         no_place(),
+        &crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_fixtures::ScriptedOrigin::default(),
     );
     assert_eq!(answer.code, 2, "the caller's mistake is status 2");
     assert!(
@@ -98,6 +99,7 @@ fn a_pasted_placeholder_answers_the_callers_status() {
             .as_slice(),
         ),
         no_place(),
+        &crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_fixtures::ScriptedOrigin::default(),
     );
     assert_eq!(answer.code, 2);
     assert!(
@@ -124,6 +126,7 @@ fn help_is_no_option_of_this_command() {
     let answer: AnAnswer = a_settling_command_answered(
         parse_settling_arguments(words(&["--help"]).as_slice()),
         no_place(),
+        &crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_fixtures::ScriptedOrigin::default(),
     );
     assert_eq!(answer.code, 2);
     assert!(
@@ -167,6 +170,7 @@ fn a_place_that_cannot_be_read_answers_its_own_sentence() {
             .as_slice(),
         ),
         no_place(),
+        &crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_fixtures::ScriptedOrigin::default(),
     );
     assert_eq!(answer.code, 1);
     assert!(

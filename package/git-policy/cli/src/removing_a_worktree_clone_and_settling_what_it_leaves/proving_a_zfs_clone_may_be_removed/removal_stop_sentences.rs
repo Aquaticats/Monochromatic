@@ -214,7 +214,7 @@ impl RemovalStop {
                 recorded_guid,
                 live_guid,
             } => format!(
-                "the name `{name}` now holds a dataset with GUID `{live_guid}` and the plan recorded `{recorded_guid}`, so the recorded clone's absence is unproved and nothing is settled. Ways forward: `git monochromatic-git-policy-cli settle-worktree-clone-record` is the command for a slot whose clone cannot be proved gone; no removal settles a reused name."
+                "the name `{name}` now holds a dataset with GUID `{live_guid}` and the plan recorded `{recorded_guid}`, so the recorded clone's absence is unproved and nothing is settled. Ways forward: inspect `{name}`, and run the removal again once nothing holds that name; no command of this wrapper settles a reused name."
             ),
             RemovalStop::TheRootScanStoppedADelete {
                 report,

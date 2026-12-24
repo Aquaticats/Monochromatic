@@ -534,7 +534,7 @@ const KEPT_PLACES: &[(&str, usize, &str)] = &[
         "a-name-in-another-grammar",
     ),
     (
-        "removing_a_worktree_clone_and_settling_what_it_leaves/settling_the_records_of_a_zfs_clone/settling_command.rs",
+        "removing_a_worktree_clone_and_settling_what_it_leaves/settling_the_records_of_a_zfs_clone/settling_lines.rs",
         1,
         "a-folder-the-layout-rule-closes",
     ),
@@ -545,7 +545,7 @@ const KEPT_PLACES: &[(&str, usize, &str)] = &[
     ),
     (
         "removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/removal_force_refusal_sentences.rs",
-        4,
+        2,
         "the-program-refuses-the-mark",
     ),
     (
@@ -560,7 +560,7 @@ const KEPT_PLACES: &[(&str, usize, &str)] = &[
     ),
     (
         "making_and_mounting_a_worktree_clone/the_state_of_one_zfs_clone_slot/slot_state_next_actions.rs",
-        21,
+        18,
         "a-folder-the-layout-rule-closes",
     ),
     (

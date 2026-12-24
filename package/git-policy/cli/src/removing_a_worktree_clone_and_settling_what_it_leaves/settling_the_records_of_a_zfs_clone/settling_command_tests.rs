@@ -16,6 +16,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_r
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_fixtures::{
     CLONE_GUID,
+    ScriptedOrigin,
     ScriptedProbe,
     TheFixture,
     a_guid,
@@ -50,6 +51,8 @@ struct TheReads {
     probe: ScriptedProbe,
     /// The scripted mount table.
     table: ScriptedMountTable,
+    /// The scripted snapshot destroy.
+    origin: ScriptedOrigin,
 }
 
 impl TheReads {
@@ -58,6 +61,7 @@ impl TheReads {
         return SettlingReads {
             probe: &self.probe,
             mounts: &self.table,
+            origin: &self.origin,
         };
     }
 }
@@ -71,6 +75,7 @@ fn ready(name: &str) -> (TheFixture, TheReads) {
     let reads: TheReads = TheReads {
         probe: ScriptedProbe::empty(),
         table: ScriptedMountTable::holding(&[]),
+        origin: ScriptedOrigin::default(),
     };
     return (made, reads);
 }
@@ -197,6 +202,7 @@ fn an_unprovable_absence_settles_and_prints_the_refusal() {
     let reads: TheReads = TheReads {
         probe: ScriptedProbe::empty().refusing_the_listing("the pool answered EIO"),
         table: ScriptedMountTable::holding(&[]),
+        origin: ScriptedOrigin::default(),
     };
     let done: SettlingDone =
         settle_the_records_of_a_slot(made.common.as_path(), &ask(), &reads.borrowed())
@@ -221,6 +227,7 @@ fn a_clone_that_stands_changes_nothing() {
     let reads: TheReads = TheReads {
         probe,
         table: ScriptedMountTable::holding(&[]),
+        origin: ScriptedOrigin::default(),
     };
     let refused = settle_the_records_of_a_slot(made.common.as_path(), &ask(), &reads.borrowed())
         .expect_err("a standing clone refuses");
@@ -389,6 +396,7 @@ fn a_registration_of_another_identity_changes_nothing() {
     let reads: TheReads = TheReads {
         probe: ScriptedProbe::empty(),
         table: ScriptedMountTable::holding(&[]),
+        origin: ScriptedOrigin::default(),
     };
     let refused = settle_the_records_of_a_slot(made.common.as_path(), &ask(), &reads.borrowed())
         .expect_err("another identity refuses");
@@ -422,6 +430,7 @@ fn a_record_without_a_clone_names_the_add_again() {
     let reads: TheReads = TheReads {
         probe: ScriptedProbe::empty(),
         table: ScriptedMountTable::holding(&[]),
+        origin: ScriptedOrigin::default(),
     };
     let refused = settle_the_records_of_a_slot(made.common.as_path(), &ask(), &reads.borrowed())
         .expect_err("no clone refuses");
@@ -441,6 +450,7 @@ fn the_pool_is_asked_about_the_clone_and_the_parent() {
     let reads: TheReads = TheReads {
         probe,
         table: ScriptedMountTable::holding(&[]),
+        origin: ScriptedOrigin::default(),
     };
     settle_the_records_of_a_slot(made.common.as_path(), &ask(), &reads.borrowed())
         .expect("the slot settles");
@@ -506,6 +516,7 @@ fn a_clone_that_stands_beside_a_plan_nobody_can_read_names_the_plan() {
     let reads: TheReads = TheReads {
         probe: ScriptedProbe::answering(vec![(CLONE, an_identity(CLONE_GUID, 121_294))]),
         table: ScriptedMountTable::holding(&[]),
+        origin: ScriptedOrigin::default(),
     };
     // The stop a standing clone is.
     let refused = settle_the_records_of_a_slot(made.common.as_path(), &ask(), &reads.borrowed())
@@ -590,4 +601,253 @@ fn a_plan_nobody_can_read_with_the_clone_gone_says_the_release_has_no_route() {
     );
     assert!(plan.exists(), "nothing removed a plan it cannot read");
     assert!(binding_path(&made).exists(), "the binding stands");
+}
+
+/// The state the guest run of 2026-12-24 found:
+/// the slot's folder,
+/// the registration and Git's whole `worktrees` folder are gone,
+/// and so is the clone.
+fn a_gone_worktree(name: &str) -> (TheFixture, TheReads) {
+    let (made, reads) = ready(name);
+    std::fs::remove_dir_all(made.slot_path.as_path()).expect("the slot goes");
+    std::fs::remove_dir_all(made.common.join("worktrees")).expect("the registrations go");
+    return (made, reads);
+}
+
+fn settled(
+    made: &TheFixture,
+    reads: &TheReads,
+) -> SettlingDone {
+    return settle_the_records_of_a_slot(made.common.as_path(), &ask(), &reads.borrowed())
+        .expect("the slot settles");
+}
+
+#[test]
+fn a_gone_worktree_of_a_gone_clone_is_settled_and_its_origin_snapshot_goes() {
+    let (made, reads) = a_gone_worktree("settling-command-gone-worktree");
+    let done: SettlingDone = settled(&made, &reads);
+    assert_eq!(
+        done.steps,
+        vec![
+            SettlingStep::TheOriginSnapshot,
+            SettlingStep::TheOriginInventory,
+            SettlingStep::TheCloneInventory,
+            SettlingStep::TheBinding,
+            SettlingStep::TheClaim
+        ]
+    );
+    assert_eq!(reads.origin.asked.borrow().len(), 1);
+    assert!(!binding_path(&made).exists(), "the binding went");
+}
+
+/// A kill after the recipe removed the registration leaves the empty folder and the records.
+#[test]
+fn a_registration_already_gone_beside_an_empty_folder_is_settled_and_the_snapshot_is_named() {
+    let (made, reads) = ready("settling-command-registration-gone");
+    std::fs::remove_file(made.slot_path.join(".git")).expect("the pointer goes");
+    std::fs::remove_dir_all(made.common.join("worktrees")).expect("the registrations go");
+    let done: SettlingDone = settled(&made, &reads);
+    assert!(!binding_path(&made).exists(), "the binding went");
+    assert!(made.slot_path.exists(), "the folder stays for a person");
+    assert!(
+        reads.origin.asked.borrow().is_empty(),
+        "a folder still stands, so the worktree is not gone"
+    );
+    assert!(
+        done.lines
+            .iter()
+            .any(|line| return line.contains("zfs destroy -- ")),
+        "{:?}",
+        done.lines
+    );
+}
+
+#[test]
+fn a_pointer_left_to_a_gone_registration_goes() {
+    let (made, reads) = ready("settling-command-pointer-left");
+    std::fs::remove_dir_all(made.common.join("worktrees")).expect("the registrations go");
+    let done: SettlingDone = settled(&made, &reads);
+    assert_eq!(done.steps.first(), Some(&SettlingStep::TheSlotPointer));
+    assert!(!made.slot_path.join(".git").exists(), "the pointer went");
+    assert!(!binding_path(&made).exists(), "the binding went");
+}
+
+/// A refused destroy keeps every record,
+/// so the next run finishes from where this one stopped.
+#[test]
+fn a_refused_origin_snapshot_keeps_the_records_and_the_next_run_finishes() {
+    let (made, reads) = a_gone_worktree("settling-command-origin-refused");
+    reads
+        .origin
+        .refusing
+        .replace(Some(String::from("it holds a tag")));
+    let stop: SettlingStop =
+        settle_the_records_of_a_slot(made.common.as_path(), &ask(), &reads.borrowed())
+            .expect_err("a refused destroy stops");
+    assert!(
+        matches!(stop, SettlingStop::TheOriginSnapshotStays { .. }),
+        "{stop:?}"
+    );
+    assert!(stop.sentence().contains("zfs holds"), "{}", stop.sentence());
+    assert!(binding_path(&made).exists(), "the binding stays");
+    reads.origin.refusing.replace(None);
+    let _done: SettlingDone = settled(&made, &reads);
+    assert!(!binding_path(&made).exists(), "the binding went");
+}
+
+#[test]
+fn an_unproved_absence_keeps_the_origin_snapshot_and_names_it() {
+    let (made, _unused) = a_gone_worktree("settling-command-gone-unproved");
+    let reads: TheReads = TheReads {
+        probe: ScriptedProbe::empty().refusing_the_listing("the pool answered EIO"),
+        table: ScriptedMountTable::holding(&[]),
+        origin: ScriptedOrigin::default(),
+    };
+    let done: SettlingDone = settled(&made, &reads);
+    assert!(reads.origin.asked.borrow().is_empty());
+    assert!(
+        done.lines
+            .iter()
+            .any(|line| return line.contains("zfs destroy -- ")),
+        "{:?}",
+        done.lines
+    );
+}
+
+#[test]
+fn a_standing_clone_of_a_gone_worktree_names_what_stands_and_the_first_step() {
+    let (made, _unused) = a_gone_worktree("settling-command-gone-stands");
+    let reads: TheReads = TheReads {
+        probe: ScriptedProbe::answering(vec![(CLONE, an_identity(CLONE_GUID, 17))]),
+        table: ScriptedMountTable::holding(&[]),
+        origin: ScriptedOrigin::default(),
+    };
+    let stop: SettlingStop =
+        settle_the_records_of_a_slot(made.common.as_path(), &ask(), &reads.borrowed())
+            .expect_err("a standing clone refuses");
+    let said: String = stop.sentence();
+    assert!(said.contains("zfs destroy -r -- "), "{said}");
+    assert!(said.contains("look at what the clone holds"), "{said}");
+    assert!(
+        !said.contains("remove the clone with `git worktree remove`"),
+        "{said}"
+    );
+    assert!(!said.contains("run the add again"), "{said}");
+    assert!(
+        reads.origin.asked.borrow().is_empty(),
+        "nothing is destroyed"
+    );
+    assert!(binding_path(&made).exists(), "the records stay");
+}
+
+/// A slot folder removed by hand while its registration stands:
+/// the recipe ends the registration,
+/// so the worktree is gone when the snapshot's turn comes.
+#[test]
+fn a_removed_folder_beside_a_standing_registration_ends_the_origin_snapshot_too() {
+    let (made, reads) = ready("settling-command-folder-removed");
+    std::fs::remove_dir_all(made.slot_path.as_path()).expect("the slot goes");
+    let done: SettlingDone = settled(&made, &reads);
+    assert_eq!(reads.origin.asked.borrow().len(), 1, "{:?}", done.lines);
+    assert_eq!(
+        done.steps
+            .iter()
+            .position(|step| return *step == SettlingStep::TheOriginSnapshot),
+        Some(2),
+        "after the lock and the recipe: {:?}",
+        done.steps
+    );
+    assert!(
+        !done
+            .lines
+            .iter()
+            .any(|line| return line.contains("zfs destroy -- ")),
+        "{:?}",
+        done.lines
+    );
+}
+
+/// A standing origin cleanup record carries the snapshot,
+/// so this command leaves it to that record.
+#[test]
+fn a_standing_cleanup_record_keeps_the_origin_snapshot() {
+    use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_publication::CleanupFolder;
+    use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_record::OriginCleanupRecord;
+    use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_record::read_the_record;
+    let (made, reads) = a_gone_worktree("settling-command-cleanup-stands");
+    let recorded = read_the_record(made.common.as_path(), "topic")
+        .expect("the record reads")
+        .recorded;
+    let own_name: &str = recorded
+        .origin_snapshot
+        .rsplit('@')
+        .next()
+        .expect("an own name");
+    let owed: OriginCleanupRecord = OriginCleanupRecord::owed(
+        recorded.origin_dataset.as_str(),
+        recorded.origin_dataset_guid,
+        own_name,
+        recorded.origin_snapshot_guid,
+        recorded.origin_snapshot_createtxg,
+        recorded.clone_dataset.as_str(),
+        recorded.clone_guid,
+        recorded.slot_path.as_path(),
+        "2026-12-24T09:12:44-05:00",
+    );
+    let folder: CleanupFolder =
+        CleanupFolder::open_or_create(made.common.as_path()).expect("the cleanup folder");
+    assert!(
+        folder
+            .publish_when_absent(&owed)
+            .expect("the record publishes")
+    );
+    let done: SettlingDone = settled(&made, &reads);
+    assert!(reads.origin.asked.borrow().is_empty(), "{:?}", done.lines);
+    assert!(!done.steps.contains(&SettlingStep::TheOriginSnapshot));
+}
+
+/// A checkout with no registration:
+/// the folder,
+/// its files and its pointer all stay.
+#[test]
+fn a_checkout_without_its_registration_keeps_its_files_and_pointer() {
+    let (made, reads) = ready("settling-command-checkout-unlisted");
+    std::fs::write(made.slot_path.join("kept.txt"), b"a person's").expect("the file");
+    std::fs::remove_dir_all(made.common.join("worktrees")).expect("the registrations go");
+    let done: SettlingDone = settled(&made, &reads);
+    assert!(made.slot_path.join("kept.txt").exists());
+    assert!(
+        made.slot_path.join(".git").exists(),
+        "the pointer stays with the files"
+    );
+    assert!(reads.origin.asked.borrow().is_empty());
+    assert!(
+        done.lines
+            .iter()
+            .any(|line| return line.contains("Git lists no worktree there")),
+        "{:?}",
+        done.lines
+    );
+}
+
+/// The stop for a standing clone names a folder still at the slot and a plan nobody can read.
+#[test]
+fn a_standing_clone_beside_a_folder_and_an_unreadable_plan_names_both() {
+    let (made, _unused) = ready("settling-command-gone-stands-plan");
+    std::fs::remove_dir_all(made.common.join("worktrees")).expect("the registrations go");
+    let folder: PathBuf = crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::plans_folder(made.common.as_path());
+    std::fs::create_dir_all(folder.as_path()).expect("the plan folder");
+    std::fs::write(folder.join(CLONE_GUID.to_string()), b"not a plan\n").expect("the plan");
+    let reads: TheReads = TheReads {
+        probe: ScriptedProbe::answering(vec![(CLONE, an_identity(CLONE_GUID, 17))]),
+        table: ScriptedMountTable::holding(&[]),
+        origin: ScriptedOrigin::default(),
+    };
+    let said: String =
+        settle_the_records_of_a_slot(made.common.as_path(), &ask(), &reads.borrowed())
+            .expect_err("a standing clone refuses")
+            .sentence();
+    assert!(said.contains("rmdir -- "), "{said}");
+    assert!(said.contains("cannot be read"), "{said}");
+    assert!(said.contains("move it out of that folder"), "{said}");
 }
