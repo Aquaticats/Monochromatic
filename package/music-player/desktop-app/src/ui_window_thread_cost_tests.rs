@@ -227,6 +227,21 @@ fn measure_what_the_window_thread_pays() {
             rounds.push(steps(&app, &list));
         }
         println!("== {} tracks: {held} bytes more on the window thread with the list shown ==", list.names.len());
+        // Two costs of a new list that the steps above leave out: its names, which the engine leaves for the window's
+        // thread to make, and freeing the list it replaces.
+        let named: Cost = cost_of(|| {
+            let _names: Vec<String> = music_player::relpath::relative_display_paths_in(
+                &list.tracks,
+                Some(std::path::Path::new("/library")),
+            );
+        });
+        let replaced: Vec<PathBuf> = list.tracks.to_vec();
+        let freed: Cost = cost_of(|| drop(replaced));
+        println!(
+            "  names made and dropped {:.3} ms, a replaced list of paths freed {:.3} ms",
+            named.time.as_secs_f64() * 1000.0,
+            freed.time.as_secs_f64() * 1000.0
+        );
         for (position, step) in STEPS.iter().enumerate() {
             let mut times: Vec<Duration> = rounds.iter().map(|round| return round[position].time).collect();
             times.sort();
