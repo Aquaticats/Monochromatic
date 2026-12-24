@@ -31,6 +31,9 @@ fn plays_while_the_sound_server_is_taken_apart() {
     tracing_subscriber::fmt().with_writer(std::io::stderr).init();
     let start = Instant::now();
     let identity = crate::analysis_notification::Identity {
+        bundle_identifier: crate::identity::MACOS_BUNDLE_IDENTIFIER.to_string(),
+        windows_app_user_model_id: crate::identity::WINDOWS_APP_USER_MODEL_ID.to_string(),
+        icon_file: None,
         desktop_entry: crate::identity::APP_ID.to_string(),
         app_name: "Music Player".to_string(),
         app_icon: env!("CARGO_PKG_NAME").to_string(),
