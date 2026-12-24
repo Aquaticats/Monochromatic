@@ -13,8 +13,8 @@ refuses or is missing holds nobody up:
 every bus step ends within a stated time,
 and the app is warned once.
 Nothing takes the place of a notification that cannot appear.
-Only Linux is built so far.
-`Poster` and `ProgressNotification` exist on macOS and Windows too,
+Linux and Windows are built.
+`Poster` and `ProgressNotification` exist on macOS too,
 with the same functions,
 and answer `NotificationError::NotBuilt`,
 so an app is written once;
@@ -82,6 +82,89 @@ with the feature `recording-server`,
 a private bus with a notification service that records each call,
 for an app's own tests.
 
+## Windows
+
+Toast notifications through the `windows` crate,
+for a program that was not installed as a package.
+No process is started for a notification and no window is opened.
+Everything in this section was seen in a Windows Server 2025 (build 26100) guest,
+unless it says it was not tried.
+
+### Registration
+
+`windows::register(identity)` writes one key for the current person,
+`HKCU\\Software\\Classes\\AppUserModelId\\<windows_app_user_model_id>`,
+with `DisplayName` (`app_name`) and `IconUri` (`icon_file`,
+when there is one).
+`windows::unregister(identity)` takes the app's toasts out of the notification center and deletes the key.
+What Windows keeps of the person's notification settings for the app stays.
+
+The crate never calls `register` by itself,
+and neither does the player:
+whether an app may make this entry without asking is the owner's decision.
+Until then every post answers `NotificationError::NoService`.
+
+The key alone was enough to show,
+replace,
+update and remove toasts and to hear presses while the program runs.
+No Start menu shortcut and no COM activator are made.
+A shortcut without the key was not tried,
+and counts as not registered.
+A picture from an `.exe` as `icon_file` did not show on a toast.
+
+### What each function does
+
+- `post`:
+  a toast with a tag of its own.
+- `replace`:
+  a toast with the same tag and group,
+  which takes the old one's place;
+  with a banner again unless the urgency is low.
+- `withdraw`:
+  `ToastNotificationHistory.Remove`.
+- `Urgency::Low`:
+  no banner,
+  only the notification center.
+  `Sound::Silent`:
+  a silent audio element.
+- `Lifetime`:
+  nothing is set for either,
+  so Windows' own expiry applies;
+  Microsoft documents it as three days,
+  which was not tried.
+- Buttons and `on_press`:
+  `ToastNotification.Activated`,
+  from the banner and from the notification center,
+  on a thread of Windows',
+  and only while the program runs.
+  A click on the body calls nothing.
+  Windows takes a toast down at every press;
+  one with `AfterPress::Stays` is shown again at once without a banner.
+- `permission` and `ask_permission`:
+  `ToastNotifier.Setting` (off for the app,
+  the person or by policy is `Refused`).
+  Before the app's first toast Windows has nothing to say,
+  and the answer is `NothingToAsk`.
+  Nothing is opened:
+  Windows has no prompt.
+  The switched-off cases were not tried.
+- Texts are encoded for XML,
+  characters XML forbids are left out,
+  and a toast Windows refuses as too large is posted again with its texts cut.
+- `ProgressNotification`:
+  one toast with `AdaptiveProgressBar`,
+  no banner,
+  no sound,
+  its values changed with `ToastNotifier.Update`.
+  Pause and Resume replace the toast,
+  because a button's words cannot change in place.
+  It is removed at `close`,
+  also after a failed job,
+  whose message is not shown.
+
+A player that ends without withdrawing leaves its toasts in the notification center.
+A press on one does nothing then.
+
 ### Where the code of a system goes
 
 `src/linux`,
@@ -92,65 +175,34 @@ Building a system means changing its folder,
 its dependencies in `Cargo.toml` under its own `[target.…]` table,
 and its part of this page.
 
-## How each function will be answered on macOS and Windows
+## How each function will be answered on macOS
 
 Nothing in this section was run.
 It rests on `doc/planning/music-player-desktop-notifications-on-macos-and-windows.md`,
 which names the sources and the trials still owed.
 
 - Identity.
-  macOS:
-  the bundle identifier and name of the signed bundle;
+  The bundle identifier and name of the signed bundle;
   `bundle_identifier` must match it;
   the other fields are not sent.
-  Windows:
-  `windows_app_user_model_id` is registered with a Start menu shortcut and a COM activator;
-  `app_name` is the shortcut's name and `icon_file` its icon.
 - `post`.
-  macOS:
-  a `UNNotificationRequest` with an identifier of its own.
-  Windows:
-  a toast with a tag and group.
+  A `UNNotificationRequest` with an identifier of its own.
 - `replace`.
-  macOS:
-  a request with the same identifier.
-  Windows:
-  a toast with the same tag and group,
-  or `ToastNotifier.Update` for data alone.
+  A request with the same identifier.
 - `withdraw`.
-  macOS:
   `removeDeliveredNotifications`.
-  Windows:
-  `ToastNotificationHistory.Remove`.
 - Lifetime.
-  macOS:
-  the person's alert style decides how long a banner shows,
+  The person's alert style decides how long a banner shows,
   and every notification stays in Notification Center until removed.
-  Windows:
-  a lasting toast stays in the action centre until removed;
-  one that goes by itself gets an expiry time.
 - Urgency and sound.
-  macOS:
-  the interruption level (`passive` for low,
+  The interruption level (`passive` for low,
   `active` for normal) and no sound for `Sound::Silent`.
-  Windows:
-  a silent audio element for `Sound::Silent`;
-  low urgency posts without a banner.
 - Buttons and `on_press`.
-  macOS:
-  a registered category of actions,
+  A registered category of actions,
   answered by the delegate's `didReceive`.
-  Windows:
-  toast actions with `activationType="background"`,
-  answered by the COM activator.
 - Permission.
-  macOS:
   `getNotificationSettings` for `permission()`,
   `requestAuthorization` once for `ask_permission()`.
-  Windows:
-  `ToastNotifier.Setting` for `permission()`;
-  there is no prompt,
-  so `ask_permission()` answers as `permission()` does.
 - Progress.
   macOS has no progress bar,
   by design:
@@ -159,9 +211,6 @@ which names the sources and the trials still owed.
   with the Pause button,
   withdrawn when the job ends.
   `ProgressView::percent` is not shown there.
-  Windows:
-  a toast with `AdaptiveProgressBar`,
-  updated with `ToastNotifier.Update`.
 - The thread.
   macOS delivers answers on the main run loop,
   so the next run has to hand them to the notifier's thread.
@@ -191,4 +240,13 @@ Neither was moved.
 # from the repository root
 pants --no-pantsd export-codegen //package/desktop-notification/core-rust:test
 pants --no-pantsd export-codegen //package/desktop-notification/core-rust:lint.clippy
+```
+
+The tests that show real toasts are ignored in an ordinary run,
+because they write the current person's registry.
+On a disposable Windows machine with a signed-in desktop:
+
+```powershell
+# from package/desktop-notification/core-rust
+cargo test -- --include-ignored --test-threads=1
 ```
