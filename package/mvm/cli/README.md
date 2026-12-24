@@ -3632,27 +3632,79 @@ The daily update renews the CachyOS templates that stand
 pacman signs what it trusts with a private master key in `/etc/pacman.d/gnupg`,
 made on the machine itself.
 An image that kept it would give one key to every machine made from it,
-so every CachyOS image mvm bakes is cleared of it,
-and each machine and container made from one gets its own:
+so no CachyOS image mvm bakes holds the private key it was baked with.
 
-- A libvirt or Google Cloud machine makes it at its first boot,
-  with CachyOS's `cachyos-pacman-init.service`;
-  the bake fails when that service is not enabled.
-  The bake also orders the guest agent after that service,
-  so a first `mvm exec` finds the keyring.
-- A Podman container boots no service,
-  and CachyOS's published container image ships a keyring with its private key,
-  so `mvm create` replaces it in each new container of a CachyOS dev-tools image with a new one,
-  also for an image baked earlier.
-  The create fails,
-  and removes the container,
-  when that cannot be done.
-  On a computer whose AppArmor profile for `pacman-key` confines it inside containers,
-  see [the denial](../../../doc/troubleshooting/apparmor-pacman-key-profile-denies-mkdir-inside-a-container.md).
+A libvirt or Google Cloud machine makes its own keyring at its first boot,
+with CachyOS's `cachyos-pacman-init.service`;
+the bake fails when that service is not enabled.
+The bake also orders the guest agent after that service,
+so a first `mvm exec` finds the keyring.
+
+The Podman dev-tools image holds a keyring without its private half.
+Its build makes a new keyring,
+ends `gpg-agent`,
+and deletes `private-keys-v1.d` and `openpgp-revocs.d`.
+A container of it installs packages at once,
+pacman refuses a package that does not match its signature,
+and `mvm create` spends no time on a keyring
+(making one took 6 to 7 seconds in a container on 2026-12-23).
+The build runs `pacman-key`,
+so on a computer whose AppArmor profiles also confine it inside containers,
+see [what they refused and how they were widened](../../../doc/troubleshooting/apparmor-host-profiles-refuse-pacman-key-inside-a-container.md).
+
+##### When the keyring package is upgraded in a container
+
+`pacman-key --populate` needs a secret key,
+and an upgrade of `archlinux-keyring` or `cachyos-keyring` calls it.
+The upgrade prints this,
+and `pacman` still exits 0:
+
+```text
+# pacman's output
+==> ERROR: There is no secret key available to sign with.
+==> Use 'pacman-key --init' to generate a default secret key.
+error: command failed to execute correctly
+```
+
+The new package is installed and the keyring is left as it was:
+keys the new package adds are not taken in,
+and keys it revokes are not disabled.
+To end that,
+give the container a key of its own and take the package's keys in:
+
+```sh
+# inside the container
+pacman-key --init
+pacman-key --populate archlinux cachyos
+```
+
+What was trusted before stays trusted:
+after `--init` a package verified as before and installed with no complaint about trust.
+
+In a rootless container,
+`pacman` without `--disable-sandbox` does not run the upgrade's script at all
+(`could not isolate the network`),
+so the keyring is left as it was and none of those lines appear,
+with or without a secret key.
+
+##### The key CachyOS publishes
+
+CachyOS's published container image holds a private master key in its own layer.
+Our image stands on that layer,
+and a layer above cannot take anything out of it,
+so the image still carries that key below ours.
+It is CachyOS's,
+public to everybody who pulls their image,
+and our keyring does not trust it:
+the keyring does not hold it,
+and `pacman` refused a package signed with it,
+also after its public half was imported.
 
 `--image cachyos-plain` on Podman and Beam containers starts CachyOS's published image as it is,
-so it holds the published key.
-A template or image baked before this rule keeps its key until it is baked anew.
+so it trusts the published key.
+So does a create that uses the plain image because no dev-tools image stands yet.
+A template or image baked before these rules keeps its key,
+and a create may use it until the next bake stands.
 
 Read the marker in a guest with `cat /opt/mvm-dev-tools/manifest`.
 Its first line is `digest=<32 lower-case hex characters>`,

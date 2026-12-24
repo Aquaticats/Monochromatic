@@ -2,13 +2,14 @@
  pacman's keyring as a machine's own trace. `/etc/pacman.d/gnupg` holds the
  private master key `pacman-key --init` makes on the machine itself, so an image
  that kept it would give one key to every machine made from it. This module says
- how a bake clears it and who then makes the next one:
+ how a bake clears it:
 
- - A machine that boots makes it with CachyOS's `cachyos-pacman-init.service`,
-   which runs when `trustdb.gpg` is missing.
+ - A machine that boots gets its own keyring from CachyOS's
+   `cachyos-pacman-init.service`, which runs when `trustdb.gpg` is missing.
  - A container has no boot and no such service (CachyOS's published container
-   image ships a keyring, private key included), so `mvm create` makes one in
-   each new container.
+   image ships a keyring, private key included), so the image build makes a new
+   keyring and deletes its private half. Containers then verify packages with it
+   and hold no secret key; `pacman-key --init` makes a container's own.
 
  @module
  */
@@ -16,14 +17,15 @@
 //region Names
 
 /**
- Who makes the next pacman keyring once a bake has cleared the image's.
+ How a bake replaces the pacman keyring its machine holds: the next boot's
+ service makes one, or the image build makes one without its private half.
 
  @example
  ```ts
  const maker: PacmanKeyringMaker = 'boot-service';
  ```
  */
-export type PacmanKeyringMaker = 'boot-service' | 'mvm-create';
+export type PacmanKeyringMaker = 'boot-service' | 'image-build';
 
 /**
  Folder holding pacman's keyring.
@@ -42,6 +44,15 @@ const KEYRING_SERVICE = 'cachyos-pacman-init.service';
 const GUEST_AGENT_DROP_IN_FOLDER = '/etc/systemd/system/qemu-guest-agent.service.d';
 
 /**
+ Parts of a keyring only the owner of its private key needs: the secret keys and
+ the certificates that revoke them.
+ */
+const PRIVATE_HALF_FOLDERS: readonly string[] = [
+  `${PACMAN_KEYRING_FOLDER}/private-keys-v1.d`,
+  `${PACMAN_KEYRING_FOLDER}/openpgp-revocs.d`,
+];
+
+/**
  Command that removes the keyring.
  */
 const KEYRING_REMOVAL_LINE: string = `rm --recursive --force ${PACMAN_KEYRING_FOLDER}`;
@@ -52,6 +63,10 @@ const KEYRING_REMOVAL_LINE: string = `rm --recursive --force ${PACMAN_KEYRING_FO
 
 /**
  Lines of a bake's machine trace removal that clear pacman's keyring.
+
+ For a container image, the lines make a new keyring, populate it as
+ `cachyos-pacman-init.service` does, end the programs gpg left running and
+ delete the private half.
 
  For a machine that boots, the script first fails, so no image is made, unless
  the service that makes the next keyring is enabled. It also orders the guest
@@ -64,12 +79,19 @@ const KEYRING_REMOVAL_LINE: string = `rm --recursive --force ${PACMAN_KEYRING_FO
 
  @example
  ```ts
- pacmanKeyringRemovalLinesOf('mvm-create');
+ pacmanKeyringRemovalLinesOf('image-build');
  ```
  */
 export function pacmanKeyringRemovalLinesOf(maker: PacmanKeyringMaker,): readonly string[] {
-  if (maker === 'mvm-create')
-    return [KEYRING_REMOVAL_LINE,];
+  if (maker === 'image-build') {
+    return [
+      KEYRING_REMOVAL_LINE,
+      'pacman-key --init',
+      'pacman-key --populate archlinux cachyos',
+      `gpgconf --homedir ${PACMAN_KEYRING_FOLDER} --kill all`,
+      `rm --recursive --force ${PRIVATE_HALF_FOLDERS.join(' ',)}`,
+    ];
+  }
   return [
     `systemctl is-enabled --quiet ${KEYRING_SERVICE}`,
     `mkdir --parents ${GUEST_AGENT_DROP_IN_FOLDER}`,
@@ -77,18 +99,5 @@ export function pacmanKeyringRemovalLinesOf(maker: PacmanKeyringMaker,): readonl
     KEYRING_REMOVAL_LINE,
   ];
 }
-
-/**
- Shell script run as root in a new CachyOS container: it replaces whatever
- keyring the image holds with one made now, so no two containers share a private
- key, also when the image was baked before bakes removed the keyring. The last
- command populates it as `cachyos-pacman-init.service` does.
- */
-export const CONTAINER_PACMAN_KEYRING_SCRIPT: string = [
-  'set -eu',
-  KEYRING_REMOVAL_LINE,
-  'pacman-key --init',
-  'pacman-key --populate archlinux cachyos',
-].join('\n',);
 
 //endregion Scripts

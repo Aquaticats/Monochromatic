@@ -109,7 +109,7 @@ export async function devToolsRecipeOf({
       cleanup: (system === 'cachyos')
         ? [
           machineTracesRemovalScript({ pacmanKeyringMadeBy: 'boot-service', },),
-          machineTracesRemovalScript({ pacmanKeyringMadeBy: 'mvm-create', },),
+          machineTracesRemovalScript({ pacmanKeyringMadeBy: 'image-build', },),
         ].join('\n',)
         : machineTracesRemovalScript(),
       packages,

@@ -261,12 +261,10 @@ async function writeFakeState(state: {
   readonly builds?: readonly string[];
   readonly containers?: readonly { Image: string; Labels: Record<string, string>; Names: string[]; State: string }[];
   readonly images?: readonly { Created: number; RepoTags: string[] }[];
-  readonly refusesExec?: boolean;
 },): Promise<void> {
   await writeFile(
     join(PODMAN_STATE, 'state.json',),
     JSON.stringify({
-      refusesExec: state.refusesExec ?? false,
       builds: state.builds ?? [],
       containers: state.containers ?? [],
       images: state.images ?? [],
@@ -597,7 +595,7 @@ await describe({
       timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     it({
-      name: 'clears the keyring in the CachyOS image it builds and in no Ubuntu one',
+      name: 'makes a keyring without its private half in the CachyOS image it builds, and in no Ubuntu one',
       fn: async () => {
         await writeFakeState({},);
         await ensurePodmanDevToolsImage({ root: LOCK_ROOT, },);
@@ -614,95 +612,29 @@ await describe({
           await readFile(join(PODMAN_STATE, 'state.json',), 'utf8',),
         ) as { builtTraces: string[] }).builtTraces;
         expect(ubuntuTraces,).not.toContain('gnupg',);
-        expect(cachyosTraces,).toContain('rm --recursive --force /etc/pacman.d/gnupg',);
+        /**
+         Lines of the CachyOS build's removal.
+         */
+        const lines = (cachyosTraces ?? '').split('\n',);
+        /**
+         Where each step stands, in the order they must run.
+         */
+        const steps = [
+          'rm --recursive --force /etc/pacman.d/gnupg',
+          'pacman-key --init',
+          'pacman-key --populate archlinux cachyos',
+          'gpgconf --homedir /etc/pacman.d/gnupg --kill all',
+          'rm --recursive --force /etc/pacman.d/gnupg/private-keys-v1.d /etc/pacman.d/gnupg/openpgp-revocs.d',
+        ].map(function placeOf(step,) {
+          return lines.indexOf(step,);
+        },);
+        expect(steps,).not.toContain(-1,);
+        expect(steps,).toEqual(steps.toSorted(function ascending(one, other,) {
+          return one - other;
+        },),);
         expect(cachyosTraces,).not.toContain('systemctl',);
       },
       timeout: WAIT_CASE_TIMEOUT_MS,
-    },),
-    it({
-      name: 'makes a keyring of its own in each new CachyOS dev-tools container, an older image\'s too, and in no other',
-      fn: async () => {
-        await writeFakeState({},);
-        /**
-         Reads the commands run inside containers since one point of the log.
-
-         @param from - calls already logged
-
-         @returns the exec calls after it
-         */
-        const execsAfter = async (from: number,): Promise<readonly (readonly string[])[]> => (await podmanCalls())
-          .slice(from,)
-          .filter(function isExec(args,) {
-            return args[0] === 'exec';
-          },);
-        /**
-         Creates one container from a CachyOS dev-tools image and checks the
-         one command run inside it.
-
-         @param name - machine name
-
-         @param tag - tag of the CachyOS dev-tools image
-         */
-        const createMakesKeyring = async (name: string, tag: string,): Promise<void> => {
-          /**
-           Calls logged before this create.
-           */
-          const before = (await podmanCalls()).length;
-          await podmanCreate({ image: `${PODMAN_DEV_TOOLS_CACHYOS_IMAGE_NAME}:${tag}`, name, },);
-          /**
-           The one command this create ran inside its container.
-           */
-          const execs = await execsAfter(before,);
-          expect(execs.length,).toBe(1,);
-          expect(execs[0]?.slice(0, 4,),).toEqual(['exec', `mvm-${name}`, 'sh', '-c',],);
-          expect((execs[0]?.[4] ?? '').split('\n',),).toEqual([
-            'set -eu',
-            'rm --recursive --force /etc/pacman.d/gnupg',
-            'pacman-key --init',
-            'pacman-key --populate archlinux cachyos',
-          ],);
-          /**
-           Subcommands of this create, in order.
-           */
-          const commands = (await podmanCalls()).slice(before,)
-            .map(function commandOf(args,) {
-              return args[0];
-            },);
-          expect(commands.indexOf('exec',),).toBeGreaterThan(commands.indexOf('start',),);
-        };
-        // One after another: both read the same calls log.
-        await createMakesKeyring('keyring-current', 'current',);
-        await createMakesKeyring('keyring-older', 'older',);
-        /**
-         Calls logged before the creates of other images.
-         */
-        const beforeOthers = (await podmanCalls()).length;
-        await podmanCreate({ image: `${PODMAN_DEV_TOOLS_IMAGE_NAME}:current`, name: 'keyring-ubuntu', },);
-        await podmanCreate({ image: 'docker.io/cachyos/cachyos-v4:latest', name: 'keyring-published', },);
-        expect(await execsAfter(beforeOthers,),).toEqual([],);
-      },
-    },),
-    it({
-      name: 'removes the container and fails the create when its keyring cannot be made',
-      fn: async () => {
-        await writeFakeState({ refusesExec: true, },);
-        /**
-         What the create threw.
-         */
-        let message = '';
-        try {
-          await podmanCreate({ image: `${PODMAN_DEV_TOOLS_CACHYOS_IMAGE_NAME}:current`, name: 'keyring-refused', },);
-        }
-        catch (error) {
-          if (!(Error.isError(error,)))
-            throw error;
-          ({ message, } = error);
-        }
-        expect(message,).toContain('pacman keyring',);
-        expect(message,).toContain('/usr/sbin/mkdir: Permission denied',);
-        expect(await readFile(join(PODMAN_STATE, 'state.json',), 'utf8',),).not.toContain('mvm-keyring-refused',);
-        await writeFakeState({},);
-      },
     },),
     it({
       name: 'removing an older image of one system leaves the other system\'s images alone',

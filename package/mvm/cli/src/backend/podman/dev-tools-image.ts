@@ -366,7 +366,7 @@ export async function ensurePodmanDevToolsImage({
       buildDir,
       'mvm-machine-traces-removal.sh',
     ),
-    machineTracesRemovalScript((system === 'cachyos') ? { pacmanKeyringMadeBy: 'mvm-create', } : {},),
+    machineTracesRemovalScript((system === 'cachyos') ? { pacmanKeyringMadeBy: 'image-build', } : {},),
   );
   /**
    What `podman build` answered.

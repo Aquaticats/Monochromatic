@@ -50,10 +50,6 @@ type FakeState = {
    */
   refusedBuildsOf?: string[];
   /**
-   Whether a test wants every `exec` refused.
-   */
-  refusesExec?: boolean;
-  /**
    Machine-traces removal script of each build, in build order.
    */
   builtTraces?: string[];
@@ -268,12 +264,6 @@ async function run(args: readonly string[],): Promise<number> {
       args,
       state,
     },);
-  if ((command === 'exec') && (state.refusesExec === true)) {
-    // Words of a run on this computer on 2026-12-23, whose AppArmor profile refused pacman-key's mkdir.
-    process.stderr
-      .write('/usr/sbin/pacman-key: line 225: /usr/sbin/mkdir: Permission denied\n',);
-    return 1;
-  }
   if ((command === 'start') || ((command === 'rm') && ((args[1] ?? '') !== '--force')))
     return 0;
   if ((command === 'rm') && (args[1] === '--force')) {

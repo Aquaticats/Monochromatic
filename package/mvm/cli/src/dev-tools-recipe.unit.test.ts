@@ -475,13 +475,14 @@ await describe({
       },
     },),
     it({
-      name: 'for a container, removes the keyring and asks no service manager',
+      name: 'for a container image, makes a new keyring, deletes its private half and asks no service manager',
       fn: async () => {
         /**
          Removal of a CachyOS container image.
          */
-        const script = machineTracesRemovalScript({ pacmanKeyringMadeBy: 'mvm-create', },);
-        expect(script,).toContain('rm --recursive --force /etc/pacman.d/gnupg',);
+        const script = machineTracesRemovalScript({ pacmanKeyringMadeBy: 'image-build', },);
+        expect(script,).toContain('pacman-key --init',);
+        expect(script,).toContain('/etc/pacman.d/gnupg/private-keys-v1.d',);
         expect(script,).not.toContain('systemctl',);
       },
     },),
@@ -505,7 +506,7 @@ await describe({
           {
             cleanup: [
               machineTracesRemovalScript({ pacmanKeyringMadeBy: 'boot-service', },),
-              machineTracesRemovalScript({ pacmanKeyringMadeBy: 'mvm-create', },),
+              machineTracesRemovalScript({ pacmanKeyringMadeBy: 'image-build', },),
             ].join('\n',),
             packages: DEV_TOOLS_CACHYOS_PACKAGES,
             system: 'cachyos',
