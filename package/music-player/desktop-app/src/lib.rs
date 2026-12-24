@@ -81,6 +81,9 @@ pub mod licenses;
 /// ```
 pub mod identity;
 
+/// Makes the player known to Windows' notifications before its first one.
+mod windows_notification_registration;
+
 /// What:
 ///      `pub mod queue;` the play-queue model module.
 /// Why:
