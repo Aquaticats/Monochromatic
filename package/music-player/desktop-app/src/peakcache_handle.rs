@@ -546,6 +546,20 @@ impl CacheHandle {
         return reply_rx.recv().unwrap_or_default();
     }
 
+    /// Give the actor a cap in bytes,
+    /// below the whole megabytes a person can choose,
+    /// so a test can hold a gain table smaller than its folder.
+    #[cfg(test)]
+    pub(crate) fn set_memory_cap_bytes_for_test(
+        &self,
+        cap: usize,
+    ) {
+        let _ = self.read_tx.send(Read::SetMemoryCap {
+            cap,
+            transient: cap,
+        });
+    }
+
     /// What:
     ///     `gain_capacity_for_test` reads the in-memory gain table's entry capacity through this handle's reader.
     /// Why:

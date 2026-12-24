@@ -1026,17 +1026,17 @@ class RustEngine(context: Context) : AudioEngine {
         }
         /** Number of this load; a later load makes every answer to this one stale. */
         val generation: Int = ++loadGeneration
-        // What:     `val tableGain: Float? = TruePeakGain.tableGain(uri)` reads this track's gain from the shared
-        //           memory table without creating the service and without waiting for the cache actor.
+        // What:     `gainInMemory` reads this track's gain from the shared memory table, or from what the music
+        //           folder's file holds, without creating the service and without waiting for the cache actor.
         // Why:      A start reads its saved gain from memory, so a hit asks the cache nothing more; a miss/null
         //           starts the cache lookup while the file opens.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const tableGain = TruePeakGain.tableGain(uri);
+        // const tableGain = gainInMemory(app, uri);
         // ```
-        /** Gain saved in the shared table for this track, or null on a miss. */
-        val tableGain: Float? = TruePeakGain.tableGain(uri)
+        /** Gain that stands in memory for this track, or null on a miss. */
+        val tableGain: Float? = MusicFolderMeasuring.gainInMemory(appContext, uri)
         pendingLoad = PendingLoad(
             generation = generation,
             uri = uri,
@@ -1227,7 +1227,7 @@ class RustEngine(context: Context) : AudioEngine {
         /** One finished load's starting gain, source label, known gain, and any differing late answer. */
         val resolved: StartGainResolution = resolveStartGain(
             tableGainAtLoad = load.tableGain,
-            readTableGain = { TruePeakGain.tableGain(load.uri) },
+            readTableGain = { MusicFolderMeasuring.gainInMemory(appContext, load.uri) },
             savedGain = load.savedGain,
             gainFoundWhileOpening = load.gainWhileOpening,
         )
