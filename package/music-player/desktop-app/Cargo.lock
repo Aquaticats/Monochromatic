@@ -3231,6 +3231,7 @@ dependencies = [
  "i-slint-core",
  "icu_provider",
  "libc",
+ "music-player",
  "notify-debouncer-mini",
  "opus",
  "paired-text",

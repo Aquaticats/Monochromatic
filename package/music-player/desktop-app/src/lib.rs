@@ -1363,7 +1363,7 @@ pub mod music_folder_cache;
 
 /// Registers the unit-test scratch root,
 /// placed in the build directory instead of `/tmp`.
-#[cfg(test)]
+#[cfg(any(test, feature = "disposable-profile"))]
 mod test_scratch;
 
 /// What:

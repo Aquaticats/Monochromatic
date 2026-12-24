@@ -143,7 +143,7 @@ pub const CONFIG_APPLICATION: &str = "musicplayer";
 ///   return dirs ? dirs.configDir : null;
 /// }
 /// ```
-#[cfg(not(test))]
+#[cfg(not(any(test, feature = "disposable-profile")))]
 pub(crate) fn config_dir() -> Option<PathBuf> {
     // What:     `directories::ProjectDirs::from(CONFIG_QUALIFIER, CONFIG_ORGANIZATION,
     //           CONFIG_APPLICATION)`. Ask the `directories` crate for the standard
@@ -163,7 +163,7 @@ pub(crate) fn config_dir() -> Option<PathBuf> {
 
 /// A nextest process and all its worker threads share a fresh profile under the build directory.
 /// Even an engine using an in-memory peak cache still saves a session when its worker receives Quit.
-#[cfg(test)]
+#[cfg(any(test, feature = "disposable-profile"))]
 pub(crate) fn config_dir() -> Option<PathBuf> {
     /// The test profile directory shared by one nextest process.
     static PROFILE: std::sync::LazyLock<PathBuf> = std::sync::LazyLock::new(|| {
@@ -177,6 +177,22 @@ pub(crate) fn config_dir() -> Option<PathBuf> {
         return directory;
     });
     return Some(PROFILE.clone());
+}
+
+/// What:
+///      `pub fn profile_folder` answers with the folder the session and the other records are kept in.
+///      `Option<PathBuf>` is an owned path or nothing.
+/// Why:
+///      A test of the binary,
+///      which is another crate than this library,
+///      asks it that the folder is a test's own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const profileFolder = (): string | undefined => configDir();
+/// ```
+pub fn profile_folder() -> Option<PathBuf> {
+    return config_dir();
 }
 
 /// What:
