@@ -1,5 +1,4 @@
-//! The notifier thread of the true-peak analysis indicator (D107),
-//! Linux only.
+//! The notifier thread of the true-peak analysis indicator (D107).
 //!
 //! What:
 //!  `Input` is the message the app and the signal listeners send the thread,

@@ -11,9 +11,11 @@
 //! so posting never holds up the window,
 //! the playing or the measuring.
 //! Linux uses `org.freedesktop.Notifications` with the Learn more action when the server lists `actions`.
-//! The handle is the same on every system:
-//! on macOS and Windows the notification crate answers that it cannot post yet (D122),
-//! so there the Settings line is the only sign.
+//! The handle is the same on every system,
+//! and the notification crate posts on Linux,
+//! macOS and Windows;
+//! where the system shows none,
+//! the Settings line is the only sign.
 
 /// What:
 /// `Path` is the borrowed filesystem path of the folder that cannot be written.

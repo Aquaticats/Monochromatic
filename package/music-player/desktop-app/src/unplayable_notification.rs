@@ -18,9 +18,11 @@
 //! - The analysis indicator (D107) has its own thread and connection with its own failure rule,
 //!   so a failure of one never disables the other.
 //!
-//! The handle is the same on every system:
-//! on macOS and Windows the notification crate answers that it cannot post yet (D122),
-//! so nothing is shown there.
+//! The handle is the same on every system,
+//! and the notification crate posts on Linux,
+//! macOS and Windows;
+//! where the system shows none,
+//! the row mark is the only sign.
 
 /// Imports the path type that names an unplayable file.
 use std::path::PathBuf;

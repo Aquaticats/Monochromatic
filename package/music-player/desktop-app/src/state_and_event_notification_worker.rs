@@ -1,5 +1,4 @@
-//! The notifier thread of the notifications for states and events,
-//! Linux only.
+//! The notifier thread of the notifications for states and events.
 //!
 //! It keeps which lasting states hold and the id of each one's notification,
 //! posts,

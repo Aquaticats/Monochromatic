@@ -919,6 +919,13 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    and Windows `THREAD_PRIORITY_IDLE`,
    with a no-op on any other target.
    That one request is written once per platform in `src/measure/thread_idle_priority.rs`.
+- `src/ui_menu_size.rs`:
+   the file size in a track menu's File details row.
+   The drive is asked on a thread of its own:
+  the menu waits two frames for it,
+   so an ordinary drive's size is there from the first picture,
+  then opens without it and fills the row when the answer comes;
+  an answer for a closed menu is dropped.
 - `src/sweep_gate.rs`:
    the pause gate of the background sweep (D107).
    Every sweep worker asks the gate for admission before it claims the next track,
@@ -931,10 +938,13 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    the true-peak analysis indicator (D107),
   which replaced the in-app banner.
    On KDE it is a Plasma job (`org.kde.kuiserver`) with a native Pause button;
-   elsewhere it is one freedesktop notification replaced in place;
-  with neither,
+   on other Linux desktops it is one freedesktop notification replaced in place,
+  on macOS one notification and on Windows one toast with a progress bar;
+  where none can be shown,
   analysis runs without an indicator
   until the notification permission changes.
+   An indicator that can no longer be updated is taken away,
+  as far as the system still answers.
    The logic file holds the pure rules (rate limit of two updates a second,
   skipping repeats,
   pause and dismissal),
@@ -986,12 +996,10 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
   and hears the Learn more action until the notification closes;
    and the handle runs it all on its own thread so the window,
   playing and measuring never wait.
-   `FolderWriteNotifier::notify(folder, notice)` is the one posting function and no real folder calls it yet.
+   `FolderWriteNotifier::notify(folder, notice)` is the one posting function.
    Its tests run against the shared private `dbus-daemon` with a recording server,
   never the session bus.
-   On macOS and Windows the handle does nothing:
-  there is no notification code yet (D122),
-  so the Settings line is the only sign of a folder that cannot be written.
+   On macOS and Windows the same handle posts through the same crate.
 - `src/peak_swap.rs`:
    current-track peak swap orchestration.
    Cache hits return the measured gain immediately;
@@ -2487,7 +2495,9 @@ Then:
    with the lengths and peaks it had,
    and music held in memory (the playing track and the one read ahead) goes on;
 - the line under the track title ends with a struck-out folder and "Folder not there",
-   and nothing else moves;
+   and nothing else moves,
+   also after the person ejected the drive,
+   when no notification is posted;
 - choosing a track that is not in memory,
    or Next or Previous onto one,
    keeps the selection where it was and says "The folder “name” is not there right now.";
@@ -2666,9 +2676,11 @@ the menu Play or Play on a selected row)
 is answered in the window with "`name` can't be played."
 each time,
 and posts no notification (D148).
-macOS and Windows have no notification code yet (the analysis indicator has none either),
-so there the row mark is the only sign of an unplayable file,
-and no message is shown.
+macOS and Windows post the same notification through the same crate;
+where the system shows none
+(macOS outside an app bundle or without the person's permission,
+Windows with notifications turned off),
+the row mark is the only sign.
 When the selected file leaves the folder,
 the row disappears,
 playback stops,
@@ -2729,9 +2741,9 @@ With no notification server,
 or one that does not answer,
 one warning goes to the log and nothing else is shown.
 Nothing waits for the server on the controller's or the window's thread.
-macOS and Windows can show notifications and this package cannot post them yet,
-so until it can,
-nothing appears there.
+macOS and Windows post them too,
+through the same crate;
+[its page](../../desktop-notification/core-rust/README.md) says what each system needs before it shows one.
 
 [The window side](src/ui_system_notices.rs) words the messages;
 [the notifier](src/state_and_event_notification.rs) alone decides what is posted and taken back,
@@ -3066,11 +3078,10 @@ one log line without folder names is written and nothing appears in the window.
 Posting happens on its own thread and never holds up the window,
 the playing or the measuring.
 On Linux the notification goes through `org.freedesktop.Notifications`.
-On macOS and Windows the app has no notification code yet (D122),
-so the Settings line is the only sign of a folder that cannot be written.
-`FolderWriteNotifier::notify(folder, notice)` is the one posting function;
-no real folder calls it yet,
-and a later task calls it when a write fails.
+On macOS and Windows the same crate posts it;
+where the system shows none,
+the Settings line is the only sign of a folder that cannot be written.
+`FolderWriteNotifier::notify(folder, notice)` is the one posting function.
 Its tests run against a private `dbus-daemon` and a recording server,
 never the session bus.
 
@@ -3078,8 +3089,12 @@ never the session bus.
 the one Settings line with the same title and link and no warning sign,
 with its Learn more action at least 48 by 48.
 The in-window notice card and its two placements are gone.
-`src/ui_folder_write_notice.rs` wires the Settings line's Learn more action to a callback that hands the
-help address on without opening anything.
+`src/ui_folder_write_notice.rs` wires the Settings line's Learn more action to the opener
+the notification's action uses:
+`xdg-open` on Linux (the desktop's portal inside a Flatpak),
+`open` on macOS
+and the address handler of `rundll32` on Windows (not tried there),
+each on a thread of its own.
 The preview entry is gone too.
 
 Unapproved and non-final:

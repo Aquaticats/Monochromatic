@@ -28,9 +28,11 @@
 //!   or a silent one,
 //!   one warning is logged and nothing is drawn in the window.
 //!
-//! The handle is the same on every system:
-//! on macOS and Windows the notification crate answers that it cannot post yet (D122),
-//! and each message is only logged.
+//! The handle is the same on every system,
+//! and the notification crate posts on Linux,
+//! macOS and Windows;
+//! where the system shows none,
+//! one warning is logged.
 
 /// What:
 ///     `Arc` is a pointer to one value that several owners share,

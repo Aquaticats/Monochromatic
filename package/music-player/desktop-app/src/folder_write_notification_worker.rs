@@ -1,5 +1,4 @@
-//! The notifier thread of the folder write notification (D147),
-//! Linux only.
+//! The notifier thread of the folder write notification (D147).
 //!
 //! What:
 //! `Input` is one message to the thread,
