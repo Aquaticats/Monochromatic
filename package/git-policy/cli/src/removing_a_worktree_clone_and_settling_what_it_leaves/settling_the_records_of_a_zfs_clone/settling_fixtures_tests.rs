@@ -355,7 +355,7 @@ pub(crate) struct ScriptedOrigin {
     pub refusing: RefCell<Option<String>>,
 }
 
-impl crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_command::TheAddsOriginSnapshot
+impl crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_removals::TheAddsOriginSnapshot
     for ScriptedOrigin
 {
     fn destroy(
@@ -367,6 +367,26 @@ impl crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_
             Some(said) => Err(said.clone()),
             None => Ok(()),
         };
+    }
+}
+
+/// A destroy for a control whose steps hold no origin snapshot:
+/// reaching it fails the control.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const origin = { destroy: () => { throw new Error('no step reaches this'); } };
+/// ```
+pub(crate) struct AnOriginNoStepReaches;
+
+impl crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_removals::TheAddsOriginSnapshot
+    for AnOriginNoStepReaches
+{
+    fn destroy(
+        &self,
+        _record: &BindingRecord,
+    ) -> Result<(), String> {
+        panic!("no step of this control destroys an origin snapshot");
     }
 }
 

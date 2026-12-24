@@ -37,13 +37,6 @@ use crate::converting_the_main_checkout::single_owner_claim::{
     OwnerClaim,
     take_claim,
 };
-// The record as the file holds it, which the commit service's snapshot destroy takes.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { BindingRecord } from './binding-record';
-// ```
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 // The commit service's own answer to "is this worktree gone": slot folder and registration absent.
 //
 // In TS you'd write (pseudocode):
@@ -51,13 +44,6 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 // import { theWorktreeIsGone } from './whether-the-recorded-worktree-is-gone';
 // ```
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::whether_the_recorded_worktree_is_gone::the_worktree_is_gone;
-// `shell_quote` writes bytes as one word a shell reads back unchanged.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { shellQuote } from 'fix-packages/quoting';
-// ```
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
     binding_name,
     home_folder,
@@ -70,9 +56,9 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_r
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_lines::{
     TheEvidence,
-    evidence_lines,
-    last_line,
-    removal_lines,
+    done_lines,
+    the_snapshot_left_line,
+    TheDoneFacts,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_record::{
     TheRecord,
@@ -84,7 +70,14 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_r
     TheAbsenceBesideThePlan,
     ThePlanNobodyCouldRead,
 };
+// The trait is defined where the step that uses it runs; this path is the one callers name.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// export type { TheAddsOriginSnapshot } from './settling-removals';
+// ```
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_removals::{
+    TheAddsOriginSnapshot,
     RemovalsGone,
     RemovalsToMake,
     make_the_removals,
@@ -135,32 +128,6 @@ pub struct SettlingReads<'a> {
     /// ending the add's origin snapshot.
     /// `pub(crate)` (not `pub`) because the trait it names is the crate's own.
     pub(crate) origin: &'a dyn TheAddsOriginSnapshot,
-}
-
-/// What:
-///     A `trait` is an interface:
-///     a list of methods a type promises to have.
-///     This one has one method,
-///     which destroys the origin snapshot a record names.
-///     `&BindingRecord` lends the record (nothing is copied or handed over),
-///     and
-///     `Result<(), String>` is "nothing,
-///     or the words of why not".
-/// Why:
-///     The release path asks the commit service's own pool code,
-///     and a control answers without a pool.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// interface TheAddsOriginSnapshot { destroy(record: BindingRecord): void /* throws */ }
-/// ```
-pub(crate) trait TheAddsOriginSnapshot {
-    /// Destroy the origin snapshot the record names,
-    /// or say why it stays.
-    fn destroy(
-        &self,
-        record: &BindingRecord,
-    ) -> Result<(), String>;
 }
 
 /// What:
@@ -281,155 +248,6 @@ fn refuse_a_slot_of_another_registration(
 }
 
 /// What:
-///  The lines a completed run prints:
-///  the evidence,
-///  the removals,
-///  what went or what was left,
-///  and the cost the person confirmed.
-/// Why:
-///  One list keeps the order the design states,
-///  so a person reads what was read before what was removed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const lines = doneLines(evidence, gone, steps, checkoutBegun, lockWritten);
-/// ```
-fn done_lines(
-    TheDoneFacts {
-        evidence,
-        gone,
-        checkout_begun,
-        lock_written,
-        registration_gone,
-        snapshot_left,
-        slot_path,
-    }: TheDoneFacts<'_>,
-    steps: &[SettlingStep],
-    slot: &str,
-) -> Vec<String> {
-    let mut lines: Vec<String> = evidence_lines(evidence);
-    if lock_written {
-        lines.push(String::from(
-            "the registration's managed lock was gone or cut short, so it was written again with this add's sentence before the recipe removed it.",
-        ));
-    }
-    lines.extend(removal_lines(steps));
-    lines.push(what_went(gone, checkout_begun, registration_gone, slot_path, slot));
-    // `if let Some(x)` runs when there is a value.
-    if let Some(line) = snapshot_left {
-        lines.push(line);
-    }
-    lines.push(last_line(slot));
-    return lines;
-}
-
-/// The line naming what the removals left standing.
-fn what_went(
-    gone: &RemovalsGone,
-    checkout_begun: bool,
-    registration_gone: bool,
-    slot_path: &Path,
-    slot: &str,
-) -> String {
-    if checkout_begun && registration_gone {
-        return format!(
-            "the records are gone, and the registration was already gone, so Git lists no worktree there: the folder {} and the files in it stay for a person.",
-            slot_path.display()
-        );
-    }
-    if checkout_begun {
-        return format!(
-            "the records are gone and the registration and the slot stay, because a checkout had begun there: run `git worktree remove {slot}`, and `--force` if Git refuses it because the worktree holds files it did not index."
-        );
-    }
-    let registration: &str = match gone.registration_removed {
-        true => "the registration and its lock are gone",
-        false => "the registration was already gone",
-    };
-    if !slot_path.exists() {
-        return format!(
-            "{registration}, no folder stands at the slot, and the records are gone."
-        );
-    }
-    return format!(
-        "{registration}, the records are gone, and the slot folder stays for a person: it is the underlay the worktree's files were written into, and nothing of it is this command's to remove."
-    );
-}
-
-/// What:
-///  The values the done lines print,
-///  together so the line order and the values cannot drift apart.
-/// Why:
-///  A refusal prints nothing and a completed run prints everything,
-///  so the two sets of values travel as one value.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type DoneFacts = { evidence; gone; checkoutBegun; lockWritten };
-/// ```
-struct TheDoneFacts<'a> {
-    /// What the reads answered.
-    evidence: &'a TheEvidence<'a>,
-    /// What the removals did.
-    gone: &'a RemovalsGone,
-    /// Whether a checkout had begun.
-    checkout_begun: bool,
-    /// Whether the lost lock was written again.
-    lock_written: bool,
-    /// Whether the registration was gone when the run read it.
-    registration_gone: bool,
-    /// The line about an origin snapshot this run left,
-    /// where it left one.
-    snapshot_left: Option<String>,
-    /// The folder at the slot.
-    slot_path: &'a Path,
-}
-
-/// What:
-///     The line about an origin snapshot that outlives the records,
-///     or nothing (`None`) where
-///     this run ends it or a cleanup record carries it.
-/// Why:
-///     The records are the only memory of the snapshot,
-///     and it is what holds the room,
-///     so the run
-///     that drops them says its name and the command that frees it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const line = theSnapshotLeftLine(snapshot, presence, facts, cleanupStands);
-/// ```
-fn the_snapshot_left_line(
-    snapshot: &str,
-    presence: &TheClonesPresence,
-    facts: TheOrderFacts,
-    cleanup_stands: bool,
-) -> Option<String> {
-    if facts.origin_snapshot_goes || cleanup_stands {
-        return None;
-    }
-    // Why the run may not end it, in the order the checks are made.
-    let why: &str = if *presence != TheClonesPresence::ProvedGone {
-        "the pool could not prove the clone gone"
-    } else {
-        "a folder stands at the slot, so the worktree is not gone by the commit service's check"
-    };
-    return Some(format!(
-        "the origin snapshot `{snapshot}` stays, because {why}. It holds room until it is destroyed, and no record names it after this run: `zfs destroy -- {}`.",
-        shell_quote(snapshot.as_bytes())
-    ));
-}
-
-/// Whether nothing answers at the registration's path.
-/// Any other error leaves it standing.
-fn registration_is_gone(registration: &Path) -> bool {
-    return match std::fs::symlink_metadata(registration) {
-        Ok(_found) => false,
-        Err(error) => error.kind() == std::io::ErrorKind::NotFound,
-    };
-}
-
-/// What:
 ///  Settle one slot's records,
 ///  after the two flags confirm the record this slot holds.
 /// Why:
@@ -475,12 +293,11 @@ pub fn settle_the_records_of_a_slot(
                 clone: name.clone(),
                 guid: guid.file_name(),
                 origin: record.recorded.origin_snapshot.clone(),
-                // `.then(...)` is "this value when true, nothing when false".
-                folder: record
-                    .recorded
-                    .slot_path
-                    .exists()
-                    .then(|| return record.recorded.slot_path.clone()),
+                folder: if record.recorded.slot_path.exists() {
+                    Some(record.recorded.slot_path.clone())
+                } else {
+                    None
+                },
                 plan: beside.map(Box::new),
             });
         }
@@ -522,9 +339,8 @@ pub fn settle_the_records_of_a_slot(
         registration: registration.as_path(),
         nonce: &record.nonce,
         clone_guid: record.recorded.clone_guid,
-        origin_snapshot: record.recorded.origin_snapshot.as_str(),
-        // `|| ...` is a closure with no parameters (TS: `() => ...`).
-        end_the_origin_snapshot: &|| return reads.origin.destroy(&record.binding),
+        binding: &record.binding,
+        origin: reads.origin,
     };
     let gone: RemovalsGone = make_the_removals(&to, steps.as_slice(), &mut claim)?;
     let evidence: TheEvidence<'_> = TheEvidence {
@@ -581,6 +397,15 @@ fn registration_path(
         String::from_utf8_lossy(record.recorded.registration_id.as_slice()).into_owned(),
     );
     return common_dir.join("worktrees").join(name);
+}
+
+/// Whether nothing answers at the registration's path.
+/// Any other error leaves it standing.
+fn registration_is_gone(registration: &Path) -> bool {
+    return match std::fs::symlink_metadata(registration) {
+        Ok(_found) => false,
+        Err(error) => error.kind() == std::io::ErrorKind::NotFound,
+    };
 }
 
 /// Controls stay out of the release executable.

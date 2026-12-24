@@ -18,6 +18,34 @@
 //! const lines = evidenceLines(evidence).concat(removalLines(steps), [lastLine(slot)]);
 //! ```
 
+// What the removals did, and the two answers the order was chosen by.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { RemovalsGone } from './settling-removals';
+// ```
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_removals::RemovalsGone;
+// The order facts, which say why a snapshot was left.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { TheOrderFacts } from './settling-steps';
+// ```
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_steps::TheOrderFacts;
+// `shell_quote` writes bytes as one word a shell reads back unchanged.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { shellQuote } from 'fix-packages/quoting';
+// ```
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote;
+// A borrowed file path.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type Path = string;
+// ```
+use std::path::Path;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_record::OriginCleanupRecord;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_absence::TheClonesPresence;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_record::TheRecord;
@@ -246,6 +274,145 @@ pub fn last_line(slot: &str) -> String {
     return format!(
         "after these removals the wrapper can no longer prove which clone the slot `{slot}` held: the records that named it are gone, and only the pool's own history remembers it."
     );
+}
+
+/// What:
+///  The lines a completed run prints:
+///  the evidence,
+///  the removals,
+///  what went or what was left,
+///  and the cost the person confirmed.
+/// Why:
+///  One list keeps the order the design states,
+///  so a person reads what was read before what was removed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lines = doneLines(evidence, gone, steps, checkoutBegun, lockWritten);
+/// ```
+pub(super) fn done_lines(
+    TheDoneFacts {
+        evidence,
+        gone,
+        checkout_begun,
+        lock_written,
+        registration_gone,
+        snapshot_left,
+        slot_path,
+    }: TheDoneFacts<'_>,
+    steps: &[SettlingStep],
+    slot: &str,
+) -> Vec<String> {
+    let mut lines: Vec<String> = evidence_lines(evidence);
+    if lock_written {
+        lines.push(String::from(
+            "the registration's managed lock was gone or cut short, so it was written again with this add's sentence before the recipe removed it.",
+        ));
+    }
+    lines.extend(removal_lines(steps));
+    lines.push(what_went(gone, checkout_begun, registration_gone, slot_path, slot));
+    // `if let Some(x)` runs when there is a value.
+    if let Some(line) = snapshot_left {
+        lines.push(line);
+    }
+    lines.push(last_line(slot));
+    return lines;
+}
+
+/// The line naming what the removals left standing.
+fn what_went(
+    gone: &RemovalsGone,
+    checkout_begun: bool,
+    registration_gone: bool,
+    slot_path: &Path,
+    slot: &str,
+) -> String {
+    if checkout_begun && registration_gone {
+        return format!(
+            "the records are gone, and the registration was already gone, so Git lists no worktree there: the folder {} and the files in it stay for a person.",
+            slot_path.display()
+        );
+    }
+    if checkout_begun {
+        return format!(
+            "the records are gone and the registration and the slot stay, because a checkout had begun there: run `git worktree remove {slot}`, and `--force` if Git refuses it because the worktree holds files it did not index."
+        );
+    }
+    let registration: &str = match gone.registration_removed {
+        true => "the registration and its lock are gone",
+        false => "the registration was already gone",
+    };
+    if !slot_path.exists() {
+        return format!(
+            "{registration}, no folder stands at the slot, and the records are gone."
+        );
+    }
+    return format!(
+        "{registration}, the records are gone, and the slot folder stays for a person: it is the underlay the worktree's files were written into, and nothing of it is this command's to remove."
+    );
+}
+
+/// What:
+///  The values the done lines print,
+///  together so the line order and the values cannot drift apart.
+/// Why:
+///  A refusal prints nothing and a completed run prints everything,
+///  so the two sets of values travel as one value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type DoneFacts = { evidence; gone; checkoutBegun; lockWritten };
+/// ```
+pub(super) struct TheDoneFacts<'a> {
+    /// What the reads answered.
+    pub(super) evidence: &'a TheEvidence<'a>,
+    /// What the removals did.
+    pub(super) gone: &'a RemovalsGone,
+    /// Whether a checkout had begun.
+    pub(super) checkout_begun: bool,
+    /// Whether the lost lock was written again.
+    pub(super) lock_written: bool,
+    /// Whether the registration was gone when the run read it.
+    pub(super) registration_gone: bool,
+    /// The line about an origin snapshot this run left,
+    /// where it left one.
+    pub(super) snapshot_left: Option<String>,
+    /// The folder at the slot.
+    pub(super) slot_path: &'a Path,
+}
+
+/// What:
+///     The line about an origin snapshot that outlives the records,
+///     or nothing (`None`) where this run ends it or a cleanup record carries it.
+/// Why:
+///     The records are the only memory of the snapshot,
+///     and it is what holds the room,
+///     so the run
+///     that drops them says its name and the command that frees it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const line = theSnapshotLeftLine(snapshot, presence, facts, cleanupStands);
+/// ```
+pub(super) fn the_snapshot_left_line(
+    snapshot: &str,
+    presence: &TheClonesPresence,
+    facts: TheOrderFacts,
+    cleanup_stands: bool,
+) -> Option<String> {
+    if facts.origin_snapshot_goes || cleanup_stands {
+        return None;
+    }
+    // Why the run may not end it, in the order the checks are made.
+    let why: &str = if *presence != TheClonesPresence::ProvedGone {
+        "the pool could not prove the clone gone"
+    } else {
+        "a folder stands at the slot, so the worktree is not gone by the commit service's check"
+    };
+    return Some(format!(
+        "the origin snapshot `{snapshot}` stays, because {why}. It holds room until it is destroyed, and no record names it after this run: `zfs destroy -- {}`.",
+        shell_quote(snapshot.as_bytes())
+    ));
 }
 
 /// Controls stay out of the release executable.

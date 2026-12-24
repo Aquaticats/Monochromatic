@@ -931,8 +931,7 @@ fn the_clone_destroy_does_not_guess_a_permission_error() {
 }
 
 /// The settling command refuses a reused name and a plan nobody can read,
-/// so a stop about either
-/// never offers it as the way through.
+/// so a stop about either never offers it as the way through.
 #[test]
 fn a_state_the_settling_command_refuses_is_not_sent_to_it() {
     let reused: String = RemovalStop::TheCloneNameWasReused {

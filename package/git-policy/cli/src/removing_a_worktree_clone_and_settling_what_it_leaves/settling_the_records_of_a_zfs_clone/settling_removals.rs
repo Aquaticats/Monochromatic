@@ -41,6 +41,13 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     clear_registration,
 };
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_removals::ToClear;
+// The record as the file holds it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { BindingRecord } from './binding-record';
+// ```
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_refusal::SettlingStop;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_steps::SettlingStep;
 use std::ffi::{
@@ -55,6 +62,30 @@ use std::path::{
 
 /// The lock file's name inside a registration.
 const LOCK_NAME: &str = "locked";
+
+/// What:
+///     A `trait` is an interface:
+///     a list of methods a type promises to have.
+///     This one has one method,
+///     which destroys the origin snapshot a record names.
+///     `&BindingRecord` lends the record,
+///     and `Result<(), String>` is nothing or the words of why not.
+/// Why:
+///     The release path asks the commit service's own pool code,
+///     and a control answers without a pool.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface TheAddsOriginSnapshot { destroy(record: BindingRecord): void /* throws */ }
+/// ```
+pub(crate) trait TheAddsOriginSnapshot {
+    /// Destroy the origin snapshot the record names,
+    /// or say why it stays.
+    fn destroy(
+        &self,
+        record: &BindingRecord,
+    ) -> Result<(), String>;
+}
 
 /// What:
 ///  The names one run removes,
@@ -83,13 +114,13 @@ pub struct RemovalsToMake<'a> {
     /// The clone's GUID,
     /// whose name the plan is filed under.
     pub clone_guid: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid,
-    /// The origin snapshot's full name,
-    /// for the stop that says it stays.
-    pub(crate) origin_snapshot: &'a str,
-    /// The destroy of that snapshot.
-    /// `&dyn Fn() -> ...` is a borrowed function value (TS:
-    /// `() => void`).
-    pub(crate) end_the_origin_snapshot: &'a dyn Fn() -> Result<(), String>,
+    /// The record that names the origin snapshot.
+    pub(crate) binding: &'a BindingRecord,
+    /// What destroys that snapshot.
+    /// `&dyn Trait` is "any value that keeps the trait's promise,
+    /// borrowed" (TS:
+    /// the interface type).
+    pub(crate) origin: &'a dyn TheAddsOriginSnapshot,
 }
 
 /// What:
@@ -415,10 +446,9 @@ pub fn make_the_removals(
                 gone.files.push(name);
             }
             SettlingStep::TheOriginSnapshot => {
-                // `(to.end_the_origin_snapshot)()` calls the function held in that field.
-                if let Err(said) = (to.end_the_origin_snapshot)() {
+                if let Err(said) = to.origin.destroy(to.binding) {
                     return Err(SettlingStop::TheOriginSnapshotStays {
-                        snapshot: String::from(to.origin_snapshot),
+                        snapshot: to.binding.origin_snapshot.clone(),
                         said,
                     });
                 }

@@ -605,8 +605,7 @@ fn a_plan_nobody_can_read_with_the_clone_gone_says_the_release_has_no_route() {
 
 /// The state the guest run of 2026-12-24 found:
 /// the slot's folder,
-/// the registration and
-/// Git's whole `worktrees` folder are gone,
+/// the registration and Git's whole `worktrees` folder are gone,
 /// and so is the clone.
 fn a_gone_worktree(name: &str) -> (TheFixture, TheReads) {
     let (made, reads) = ready(name);

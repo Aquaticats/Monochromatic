@@ -534,7 +534,7 @@ const KEPT_PLACES: &[(&str, usize, &str)] = &[
         "a-name-in-another-grammar",
     ),
     (
-        "removing_a_worktree_clone_and_settling_what_it_leaves/settling_the_records_of_a_zfs_clone/settling_command.rs",
+        "removing_a_worktree_clone_and_settling_what_it_leaves/settling_the_records_of_a_zfs_clone/settling_lines.rs",
         1,
         "a-folder-the-layout-rule-closes",
     ),

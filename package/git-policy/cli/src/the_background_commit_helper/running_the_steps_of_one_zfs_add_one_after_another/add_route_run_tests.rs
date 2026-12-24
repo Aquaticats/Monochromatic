@@ -705,20 +705,22 @@ fn an_owed_clone_of_the_same_slot_leaves_a_new_clone_dataset_name() {
 /// An add at a slot left settling names `git worktree remove` only while Git lists the worktree.
 #[test]
 fn a_slot_left_settling_without_its_registration_is_not_sent_to_the_removal() {
-    let gone: String = super::the_refusal_of_a_slot_left_settling(
-        std::path::Path::new("/repo/.claude/worktrees/topic"),
-        "topic",
-        "tank/clones/topic",
-        Some(std::path::Path::new("/nothing/answers/at/this/registration")),
-    );
+    let said_with = |registration: &str| {
+        let mut record: BindingRecord = record_at(
+            Phase::Settling,
+            std::path::Path::new("/repo/.claude/worktrees/topic"),
+        );
+        record.registration = Some(registration.as_bytes().to_vec());
+        return super::super::add_route_report::the_refusal_of_a_slot_left_settling(
+            std::path::Path::new("/repo/.claude/worktrees/topic"),
+            "topic",
+            &record,
+        );
+    };
+    let gone: String = said_with("/nothing/answers/at/this/registration");
     assert!(!gone.contains("git worktree remove"), "{gone}");
     assert!(gone.contains("zfs destroy -r -- "), "{gone}");
     assert!(gone.contains("settle-worktree-clone-record"), "{gone}");
-    let listed: String = super::the_refusal_of_a_slot_left_settling(
-        std::path::Path::new("/repo/.claude/worktrees/topic"),
-        "topic",
-        "tank/clones/topic",
-        Some(std::path::Path::new("/")),
-    );
+    let listed: String = said_with("/");
     assert!(listed.contains("git worktree remove"), "{listed}");
 }

@@ -8948,8 +8948,7 @@ and a state that prevents the command exits `1`.
 - A clone that stands where the registration is gone is refused with what stands
   (the clone,
   its origin snapshot,
-  the records)
-  and the first step:
+  the records) and the first step:
   look at what the clone holds,
   then `zfs destroy -r -- <clone>` once a person accepts the loss,
   then this command.

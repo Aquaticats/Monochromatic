@@ -101,18 +101,11 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     the_line_of_a_handed_on_removal,
 };
 use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::LiveMountedDatasets;
-use super::add_route_report::{end_step_with, report_zfs_attempt, served_lines_after_the_claim};
+use super::add_route_report::{end_step_with, the_refusal_of_a_slot_left_settling, report_zfs_attempt, served_lines_after_the_claim};
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::PendingTrash;
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step;
 use std::ffi::OsString;
 use std::path::PathBuf;
-// The borrowed form of `PathBuf`.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// type Path = string;
-// ```
-use std::path::Path;
 
 /// The line a filled clone prints,
 /// unless the person asked for no lines.
@@ -348,8 +341,7 @@ fn run_the_route(
             return Err(StepRefusal::refused(the_refusal_of_a_slot_left_settling(
                 route.destination.as_path(),
                 route.slot.as_str(),
-                record.clone_dataset.as_str(),
-                record.registration_path().as_deref(),
+                &record,
             )));
         }
         let phase_before: Phase = record.phase;
@@ -436,45 +428,6 @@ fn run_the_route(
     }
     // What: `Answered::Served(lines)` hands back every line a served add printed, ...
     return Ok(Answered::Served(lines));
-}
-
-/// What:
-///     The words an add prints at a slot whose record says an unfinished add is settling.
-///     `Option<&Path>` is "a borrowed path,
-///     or nothing" (TS:
-///     `string | undefined`).
-/// Why:
-///     `git worktree remove` takes only a worktree Git lists,
-///     so where the registration the record
-///     names is gone the sentence names the steps that work instead.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function theRefusalOfASlotLeftSettling(destination, slot, cloneDataset, registration): string
-/// ```
-fn the_refusal_of_a_slot_left_settling(
-    destination: &Path,
-    slot: &str,
-    clone_dataset: &str,
-    registration: Option<&Path>,
-) -> String {
-    // `is_none_or` is "no path at all, or the test holds for the path": nothing answers there.
-    let unlisted: bool = registration.is_none_or(|path| {
-        return std::fs::symlink_metadata(path)
-            .is_err_and(|error| return error.kind() == std::io::ErrorKind::NotFound);
-    });
-    if unlisted {
-        return format!(
-            "the worktree {} says an unfinished add is settling, which this release does not finish; its clone stands and Git lists no worktree there. Ways forward: look at what the clone holds; after confirming it may be lost, run `zfs destroy -r -- {}`, then `git monochromatic-git-policy-cli settle-worktree-clone-record` for the slot, which prints the values it asks for.",
-            destination.display(),
-            monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(clone_dataset.as_bytes())
-        );
-    }
-    return format!(
-        "the worktree {} says an unfinished add is settling, which this release does not finish; its clone stands. Ways forward: run `git worktree remove {}` after inspecting it",
-        destination.display(),
-        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(slot.as_bytes())
-    );
 }
 
 /// Controls stay out of the release executable.

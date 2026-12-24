@@ -126,8 +126,7 @@ fn every_step_names_itself() {
 }
 
 /// A registration already gone leaves the lock and the recipe out,
-/// and keeps the slot's
-/// pointer only when it still stands.
+/// and keeps the slot's pointer only when it still stands.
 /// The origin snapshot goes before any record.
 #[test]
 fn a_gone_registration_takes_neither_the_lock_nor_the_recipe() {
