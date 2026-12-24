@@ -1749,6 +1749,29 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The desktop player as a Flatpak, second round, 2026-12-24
+
+- **Asked:**
+  six points from the first round,
+  tried in a rented Ubuntu 24.04 with AppArmor from both kinds of install.
+- **Time:**
+  115 minutes over two rounds.
+  It ran past the hour.
+- **Done:**
+  five of six points seen working,
+  the taskbar only on the bus;
+  it found that no bus connection worked there at all and why.
+- **Report against diff:**
+  one did not:
+  its first report said a chosen folder is not reopened after a restart,
+  and it corrected that itself.
+- **Found by the session:**
+  nothing by reading;
+  while merging,
+  a place of the earlier folder that would have been taken for one of the new folder.
+- **Rounds:**
+  two.
+
 ### The run-throughs in a real window pass on the merged state, 2026-12-24
 
 - **Asked:**
