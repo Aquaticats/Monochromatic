@@ -74,7 +74,7 @@ internal class AddedRows(
         }
         /** Place of the row in the scan's list. */
         val place: Int = from + index
-        return Track(uri = TrackSignatures.heldUri(rows.uri(place)), displayPath = rows.path(place))
+        return Track(uri = rows.uri(place), displayPath = rows.path(place))
     }
 }
 
@@ -118,7 +118,7 @@ internal class LibraryRows(override val size: Int, private val sorted: Lazy<Pack
     override fun get(index: Int): Track {
         /** The sorted list. */
         val list: PackedTracks = sorted.value
-        return Track(uri = TrackSignatures.heldUri(list.uriAt(index)), displayPath = list.pathAt(index))
+        return Track(uri = list.uriAt(index), displayPath = list.pathAt(index))
     }
 }
 
@@ -131,7 +131,7 @@ internal class PackedUris(val packed: PackedTracks) : AbstractList<String>() {
     override val size: Int get() = packed.size
 
     /** The value at one position. */
-    override fun get(index: Int): String = TrackSignatures.heldUri(packed.uriAt(index))
+    override fun get(index: Int): String = packed.uriAt(index)
 
     /** Position of an address, or -1, found by the list's own search. */
     override fun indexOf(element: String): Int = packed.positionOfUri(element)

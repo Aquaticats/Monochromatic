@@ -1,5 +1,8 @@
 package dev.monochromatic.musicplayer.core
 
+import dev.monochromatic.musicplayer.HeldTrackFacts
+import dev.monochromatic.musicplayer.PackedTracksBuilder
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Test
@@ -20,12 +23,14 @@ class TrackSignaturesTest {
     }
 
     @Test
-    fun recordedSignaturesAreReadBackUntilCleared() {
+    fun aHeldListAnswersForItsSongsUntilCleared() {
         TrackSignatures.clear()
-        TrackSignatures.record("content://a/1", 42L)
-        assertEquals(42L, TrackSignatures.of("content://a/1"))
-        assertEquals(0L, TrackSignatures.of("content://a/2"))
+        val builder = PackedTracksBuilder()
+        builder.add(uri = "a-1", displayPath = "one.flac", sizeBytes = 1000L, modifiedMs = 5_000L)
+        HeldTrackFacts.hold(this, builder.snapshot())
+        assertEquals(TrackSignatures.signatureOf(sizeBytes = 1000L, modifiedMs = 5_000L), TrackSignatures.of("a-1"))
+        assertEquals(0L, TrackSignatures.of("a-2"))
         TrackSignatures.clear()
-        assertEquals(0L, TrackSignatures.of("content://a/1"))
+        assertEquals(0L, TrackSignatures.of("a-1"))
     }
 }
