@@ -212,8 +212,13 @@ fn a_forced_removal_without_a_copy_run_takes_read_only_folders() {
 fn the_commit_services_removal_after_a_landing_takes_read_only_folders() {
     let (fixture, repo, linked) = a_worktree_with_read_only_folders("read-only-landed");
     land(&fixture, &repo, &linked);
-    let said: String = settle_and_ask(&fixture, &repo);
-    assert_gone(&repo, &linked, &said);
+    // Asked before any later command runs: the service's own removal takes the folder whole, with nothing kept as
+    // failed for a later command to pick up.
+    settle_service_work(repo.as_path());
+    assert_gone(&repo, &linked, "after the service's work");
+    let failed: PathBuf = repo.join(".git/monochromatic-git-policy-cli/work/failed");
+    let kept_as_failed: usize = std::fs::read_dir(failed).map_or(0, |listing| return listing.count());
+    assert_eq!(kept_as_failed, 0, "the service's removal did not fail");
     remove(&fixture);
 }
 
