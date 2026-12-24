@@ -86,10 +86,10 @@ impl Drop for Image {
 
 /// Make and attach a small HFS+ image with one file on it.
 fn image(label: &str) -> Image {
-    let folder = std::env::temp_dir().join(format!(
-        "drive-unmount-notice-{label}-{}",
-        std::process::id()
-    ));
+    // In the package's build folder, as the clippy rule asks: the system's temporary folder may be any device.
+    let folder = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("target/test-scratch")
+        .join(format!("image-{label}-{}", std::process::id()));
     std::fs::create_dir_all(&folder).expect("a folder");
     let file = folder.join("image.dmg").display().to_string();
     let volume = format!("DUN{label}{}", std::process::id());
