@@ -15,9 +15,9 @@
 //! `Shown`,
 //! `ProgressNotification` and `ProgressSignal` exist on Linux,
 //! macOS and Windows with the same functions.
-//! Only Linux is built so far;
-//! the other two answer `NotificationError::NotBuilt`.
-//! `README.md` says how they will answer.
+//! Linux and Windows are built;
+//! macOS answers `NotificationError::NotBuilt`.
+//! `README.md` says how each answers.
 //!
 //! The folders,
 //! each using only those listed before it:
@@ -47,12 +47,16 @@ mod macos;
 #[cfg(target_os = "macos")]
 use macos as this_system;
 
-/// Windows.
+/// Windows;
+/// public,
+/// because the registration that Windows alone needs is offered here.
 #[cfg(windows)]
-mod windows;
-/// The Windows folder under the one name.
+pub mod windows;
+/// The Windows folder under the one name;
+/// `self::` says the folder,
+/// not the library of the same name.
 #[cfg(windows)]
-use windows as this_system;
+use self::windows as this_system;
 
 /// Offers what the running system has.
 pub use this_system::{
