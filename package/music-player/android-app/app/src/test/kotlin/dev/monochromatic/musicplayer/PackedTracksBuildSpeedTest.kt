@@ -26,7 +26,9 @@ private const val MANY: Int = 200_000
 /**
  * By how much the best round of the packed side may stand over today's at the small library, in percent. Measured on
  * 2026-12-24 in runs of this test alone, today's best round moved between 2.8 and 3.7 ms and the packed one between
- * 3.4 and 3.8 ms; before the list was made faster the packed one took 17 ms, seven times today's.
+ * 3.4 and 3.8 ms; before the list was made faster the packed one took 17 ms, seven times today's. With this much
+ * room the test catches the list becoming several times slower again; it does not show that it is no slower, which
+ * the gated probe's figures do.
  */
 private const val SMALL_NOISE_PERCENT: Int = 50
 
