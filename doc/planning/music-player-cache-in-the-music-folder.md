@@ -749,6 +749,13 @@ The choice of the folder,
 the last track and the position stay as they were,
 and the system's music folder does not open in its place.
 
+When the drive is there and has said nothing for two seconds:
+
+"The folder “Music” is not answering yet.
+It opens by itself when its drive answers."
+
+The owner chose this on 2026-12-23 over the same words as for a missing drive and over saying nothing.
+
 ### What is measured on a cloud mount or a phone
 
 Everything,
