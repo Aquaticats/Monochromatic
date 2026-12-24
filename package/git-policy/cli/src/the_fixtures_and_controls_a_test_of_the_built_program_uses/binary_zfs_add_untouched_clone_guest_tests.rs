@@ -1400,7 +1400,17 @@ fn add_that_compares(
         at_the_proof.as_str(),
     );
     while_comparing(fixture, name);
+    let held_second_clone: bool = fixture
+        .zfs(&["holds", "-r", the_second_clone(fixture, name).as_str()])
+        .stdout
+        .windows(HELD_TAG.len())
+        .any(|word| return word == HELD_TAG.as_bytes());
     std::fs::write(release.as_path(), b"release\n").expect("the control releases the comparison");
+    if held_second_clone {
+        // The second clone stays beside the first, so a pass has to be served for the one that asked.
+        serve_naming_every_clone(fixture, &child);
+        return output_of_the_started_child(child);
+    }
     let mut seen: String = comparing;
     while let Some(next) = fixture.serve_the_real_handler_until_the_next_hold_or_end(
         &child,
