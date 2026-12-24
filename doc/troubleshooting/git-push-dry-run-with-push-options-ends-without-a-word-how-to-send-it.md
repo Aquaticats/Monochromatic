@@ -132,7 +132,7 @@ TODO
    Note it.
 
 One need not subscribe to send:
-[the maintainer's note](https://github.com/git/git/blob/c6452a97db94b8778333ff63b2c2c32c153e8147/MaintNotes#L14-L19).
+[the maintainer's note](https://github.com/git/git/blob/c6452a97db94b8778333ff63b2c2c32c153e8147/MaintNotes#L23-L26).
 The list address is
 [`git@vger.kernel.org`](https://github.com/git/git/blob/dec13ab65fd1479d0d70a320aeac692fd289dcf2/README.md?plain=1#L33-L36).
 
@@ -185,7 +185,7 @@ The list address is
    (on 2026-12-24 it printed the maintainer and two contributors).
    [`SubmittingPatches`](https://github.com/git/git/blob/dec13ab65fd1479d0d70a320aeac692fd289dcf2/Documentation/SubmittingPatches#L646-L652) asks for the list in **To** and these in **Cc**.
    Write to the maintainer only with the list copied
-   ([why](https://github.com/git/git/blob/c6452a97db94b8778333ff63b2c2c32c153e8147/MaintNotes#L2-L9)).
+   ([why](https://github.com/git/git/blob/c6452a97db94b8778333ff63b2c2c32c153e8147/MaintNotes#L9-L16)).
 6. Try it on yourself:
 
    ```bash
@@ -233,7 +233,7 @@ set **Settings**,
 **Mail preferences**,
 **Compose format** to **Plain text**
 ([Fastmail's page](https://www.fastmail.help/hc/en-us/articles/360058753734#:~:text=Compose%20format));
-the list [drops mail that is not plain text](https://github.com/git/git/blob/c6452a97db94b8778333ff63b2c2c32c153e8147/MaintNotes#L21-L23).
+the list [drops mail that is not plain text](https://github.com/git/git/blob/c6452a97db94b8778333ff63b2c2c32c153e8147/MaintNotes#L28-L30).
 Send it to yourself first and read the raw message for broken command lines.
 This was not tried.
 
