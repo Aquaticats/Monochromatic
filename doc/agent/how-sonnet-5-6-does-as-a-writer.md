@@ -1749,6 +1749,30 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### One update of the session file, 2026-12-24
+
+- **Asked:**
+  one finding of the overall review:
+  every writer of the settings file read it,
+  changed its part and wrote the whole back,
+  so that two of them could undo each other.
+- **Time:**
+  57 minutes,
+  ended by itself.
+- **Done:**
+  one operation under one lock for every writer,
+  the window's saves on a thread of their own,
+  and beside it a loss nobody had named:
+  a file that could not be read was written over with defaults.
+- **Report against diff:**
+  every claim that was checked held;
+  it listed its failed rented runs one by one.
+- **Found by the session:**
+  nothing to send back;
+  the session checked what is waited for while the lock is held.
+- **Rounds:**
+  one.
+
 ### The desktop suite on the Mac after the review's mends, 2026-12-24
 
 - **Asked:**
