@@ -2700,8 +2700,9 @@ The service waits while a program works in the folder,
 and deletes only what stood there when the removal was allowed:
 if something there is newer,
 the folder is treated as a leftover folder instead.
-A removal killed while Git itself was still deleting leaves the worktree registered;
-type the removal again,
+A removal killed while Git itself was still deleting leaves the worktree registered.
+The commit service takes its own removal up again;
+type yours again,
 with `--force` if Git says files were deleted.
 
 The wrapper's deletion follows no link,
@@ -2713,7 +2714,8 @@ the folder,
 how many bytes it takes,
 why,
 and the `sudo rm --recursive --one-file-system` command that deletes it.
-Everything else in the worktree is deleted.
+Everything else in the worktree is deleted,
+and a command that leaves something ends with a failing status.
 The folder is then treated as a [leftover folder](#a-commit-service-that-cannot-see-every-program-removes-nothing):
 the commit service removes it by itself later only if nothing in it differs from what `main` holds or ignores.
 
