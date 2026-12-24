@@ -20323,6 +20323,11 @@ What was asked decides whether the failure is judged
   a push that asks about submodules (`--recurse-submodules` other than `no`,
   `push.recurseSubmodules` or `submodule.recurse`),
   because no destination of this repository shows what became of one;
+  a push that sends push options or signs (`--push-option`,
+  `--signed`,
+  `push.pushOption`,
+  `push.gpgSign`),
+  because no reference shows whether the server received either;
   a configuration that cannot be read;
   and a push that records an upstream and also forces or removes something,
   because its second push could overwrite what arrived in between.

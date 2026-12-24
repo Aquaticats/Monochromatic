@@ -296,6 +296,14 @@ fn a_failed_push_is_judged_by_everything_it_asked_for() {
         asks_for_submodules: true,
         ..plain
     };
+    let options = ConfiguredPush {
+        sends_push_options: true,
+        ..plain
+    };
+    let signing = ConfiguredPush {
+        signs: true,
+        ..plain
+    };
     let cases: &[(&[&str], ConfiguredPush, HeldJudgement)] = &[
         (&[], plain, HeldJudgement::Judged),
         (&["backup", "main", "topic"], plain, HeldJudgement::Judged),
@@ -311,6 +319,12 @@ fn a_failed_push_is_judged_by_everything_it_asked_for() {
         (&["--recurse-submodules=no"], submodules, HeldJudgement::Judged),
         (&["--no-recurse-submodules"], submodules, HeldJudgement::Judged),
         (&[], submodules, HeldJudgement::LeftToGit),
+        (&["-o", "ci.skip"], plain, HeldJudgement::LeftToGit),
+        (&["--push-option=ci.skip"], plain, HeldJudgement::LeftToGit),
+        (&["--signed=if-asked"], plain, HeldJudgement::LeftToGit),
+        (&[], options, HeldJudgement::LeftToGit),
+        (&[], signing, HeldJudgement::LeftToGit),
+        (&["--no-signed"], signing, HeldJudgement::Judged),
         (&["-u", "origin", "topic"], plain, HeldJudgement::JudgedThenPushedAgain),
         (&["-u", "origin", ":"], plain, HeldJudgement::JudgedThenPushedAgain),
         (&[], auto_upstream, HeldJudgement::JudgedThenPushedAgain),

@@ -158,7 +158,7 @@ fn needs_lfs_upload(
             None,
             ConfiguredPush {
                 asks_for_submodules: true,
-                sets_up_upstream: false,
+                ..ConfiguredPush::default()
             },
         ),
     };
@@ -182,7 +182,38 @@ fn is_the_submodule_setting_of_a_push(
 }
 
 /// What:
-///  Read the two settings of `ConfiguredPush` from one configuration reading.
+///  Whether this configuration entry is a `push.pushOption` that names words.
+/// Why:
+///   An empty value clears the list,
+///  so it sends nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isAPushOption = (entry) => entry.key === 'push.pushoption' && entry.value !== '';
+/// ```
+fn is_a_push_option(
+    entry: &crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::ConfigEntry,
+) -> bool {
+    return entry.key == "push.pushoption"
+        && entry.value.as_deref().is_some_and(holds_words);
+}
+
+/// What:
+///  Whether these bytes of a value are not empty.
+///  `&[u8]` is a borrowed view of bytes.
+/// Why:
+///   A named function takes the place of a closure that captures nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const holdsWords = (value: Uint8Array) => value.length > 0;
+/// ```
+fn holds_words(value: &[u8]) -> bool {
+    return !value.is_empty();
+}
+
+/// What:
+///  Read the settings of `ConfiguredPush` from one configuration reading.
 /// Why:
 ///   `push.recurseSubmodules` decides when set,
 ///  and `submodule.recurse` stands in for it when it is not,
@@ -213,8 +244,15 @@ fn configured_push(snapshot: &ConfigSnapshot) -> ConfiguredPush {
             Lookup::Unset | Lookup::Found(false)
         ),
     };
+    // `.any(..)` asks whether some entry passes the test.
+    let sends_push_options: bool = snapshot.entries().iter().any(is_a_push_option);
     return ConfiguredPush {
         asks_for_submodules,
+        sends_push_options,
+        signs: !matches!(
+            snapshot.bool_value("push.gpgsign"),
+            Lookup::Unset | Lookup::Found(false)
+        ),
         sets_up_upstream: matches!(
             snapshot.bool_value("push.autosetupremote"),
             Lookup::Found(true)

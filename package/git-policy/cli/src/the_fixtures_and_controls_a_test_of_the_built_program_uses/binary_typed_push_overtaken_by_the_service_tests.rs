@@ -135,6 +135,8 @@ fn overtaken_push(
     let gate: PathBuf = fixture.root.join("gate");
     let started: PathBuf = fixture.root.join("hook-started.txt");
     std::fs::write(&gate, b"").expect("gate");
+    // So that a push with a push option gets as far as the reference the origin refuses.
+    git(&fixture, origin.as_path(), &["config", "receive.advertisePushOptions", "true"]);
     install_holding_hook(origin.as_path(), gate.as_path(), started.as_path());
     let mut command: std::process::Command = super::support::bounded_for(
         &fixture,
@@ -305,6 +307,31 @@ fn a_plain_push_overtaken_by_another_commit_keeps_its_refusal() {
         "overtaken-another-commit-plain",
         &["push", "origin", "topic"],
         &[&["push", "--quiet", "origin", "another:refs/heads/topic"]],
+    );
+    assert_stays_refused(&overtaken);
+    remove(&overtaken.fixture);
+}
+
+/// A refused push sent the server no push option to act on,
+/// which no reference of the origin can show.
+#[test]
+fn a_push_with_a_push_option_keeps_its_refusal() {
+    let overtaken = overtaken_push(
+        "overtaken-push-option",
+        &["push", "--push-option=ci.skip", "origin", "topic"],
+        &[SAME_COMMIT],
+    );
+    assert_stays_refused(&overtaken);
+    remove(&overtaken.fixture);
+}
+
+/// The same when a setting names the push option.
+#[test]
+fn a_push_whose_settings_name_a_push_option_keeps_its_refusal() {
+    let overtaken = overtaken_push(
+        "overtaken-push-option-setting",
+        &["-c", "push.pushOption=ci.skip", "push", "origin", "topic"],
+        &[SAME_COMMIT],
     );
     assert_stays_refused(&overtaken);
     remove(&overtaken.fixture);

@@ -98,6 +98,15 @@ pub const NO_VERIFY: u16 = 16384;
 /// `--recurse-submodules`:
 ///  also push the submodules' commits.
 pub const RECURSE_SUBMODULES: u16 = 32768;
+/// `-o`,
+///  `--push-option`:
+///  words the server is asked to act on.
+///  Ids are compared for equality and every bit of a `u16` is taken,
+///  so this one and `SIGNED` are plain numbers no other option has.
+pub(crate) const PUSH_OPTION: u16 = 3;
+/// `--signed`:
+///  the server is asked to record a signed certificate of the push.
+pub(crate) const SIGNED: u16 = 5;
 
 /// What:
 ///  Rows of `options[]` in `cmd_push` (builtin/push.c:707-743),
@@ -161,10 +170,10 @@ pub const PUSH_TABLE: &[OptionSpec] = &[
     row(NO_VERIFY, None, Some("no-verify"), Arity::None, true),
     row(FOLLOW_TAGS, None, Some("follow-tags"), Arity::None, true),
     // `PARSE_OPT_OPTARG`: only `--signed=<mode>` carries a value.
-    row(UNREAD, None, Some("signed"), Arity::Optional, true),
+    row(SIGNED, None, Some("signed"), Arity::Optional, true),
     row(ATOMIC, None, Some("atomic"), Arity::None, true),
     row(
-        UNREAD,
+        PUSH_OPTION,
         Some(b'o'),
         Some("push-option"),
         Arity::Required,
@@ -430,17 +439,24 @@ pub fn stackable_option_tokens(region: &[OsString]) -> Option<Vec<OsString>> {
 ///  What the configuration says about a push,
 ///  as far as judging a failed push needs it.
 /// Why:
-///   Two settings make a push do more than its words say:
-///  pushing submodules and recording an upstream.
+///   Settings can make a push do more than its words say:
+///  push submodules,
+///  send push options,
+///  sign,
+///  and record an upstream.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ConfiguredPush = { asksForSubmodules: boolean; setsUpUpstream: boolean };
+/// type ConfiguredPush = { asksForSubmodules: boolean; sendsPushOptions: boolean; signs: boolean; setsUpUpstream: boolean };
 /// ```
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub(crate) struct ConfiguredPush {
     /// `push.recurseSubmodules` or `submodule.recurse` asks the push to see to submodules.
     pub(crate) asks_for_submodules: bool,
+    /// `push.pushOption` sends the server words to act on with every push.
+    pub(crate) sends_push_options: bool,
+    /// `push.gpgSign` asks the server to record a signed certificate.
+    pub(crate) signs: bool,
     /// `push.autoSetupRemote` makes a push record an upstream without `--set-upstream`.
     pub(crate) sets_up_upstream: bool,
 }
@@ -489,7 +505,8 @@ fn names_submodule_work(value: OsString) -> bool {
 /// Why:
 ///   `--dry-run` publishes nothing;
 ///  the reader of `--porcelain` was told of a refused reference;
-///  no destination of this repository shows what became of a submodule;
+///  no destination of this repository shows what became of a submodule,
+///  and no reference shows whether the server acted on a push option or recorded a signature;
 ///  and a push that forces or removes is never run a second time to record an upstream,
 ///  because the second run could overwrite what arrived in between.
 ///
@@ -522,6 +539,20 @@ pub(crate) fn held_judgement(
     };
     if asks_for_submodules {
         return HeldJudgement::LeftToGit;
+    }
+    // A typed option overrides its setting.
+    for (id, configured_to) in [
+        (PUSH_OPTION, configured.sends_push_options),
+        (SIGNED, configured.signs),
+    ] {
+        let asked: bool = if is_stated(&parsed, id) {
+            is_enabled(&parsed, id)
+        } else {
+            configured_to
+        };
+        if asked {
+            return HeldJudgement::LeftToGit;
+        }
     }
     if !is_enabled(&parsed, SET_UPSTREAM) && !configured.sets_up_upstream {
         return HeldJudgement::Judged;

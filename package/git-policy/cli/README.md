@@ -876,6 +876,7 @@ run the real Git unchanged.
   Git's refusal and status stand when the remote lacks anything the push asked for,
    for `--porcelain` and `--dry-run`,
    for a push that asks about submodules,
+   sends push options or signs,
    and for a push that records an upstream and also forces or removes something.
 - Linked worktrees.
   When a Git command creates a linked worktree,
