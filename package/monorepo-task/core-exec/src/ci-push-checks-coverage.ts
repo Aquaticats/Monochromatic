@@ -86,7 +86,7 @@ function foldersNamedBy({
  and adding them here changes nothing for it.
 
  A check no longer names the workflow file that used to run it either: the shared inputs cover that file, and the file a
- check names is the one that exists today.
+ check names is the one that exists today. A check that carries `sharedInputs` reads those in place of the shared inputs.
 
  @param check - the check whose patterns are read
 
@@ -134,7 +134,7 @@ export function patternsOfCheck({
   return [
     ...check.reads,
     ...fromGraph,
-    ...SHARED_INPUT_PATTERNS,
+    ...(check.sharedInputs ?? SHARED_INPUT_PATTERNS),
   ];
 }
 

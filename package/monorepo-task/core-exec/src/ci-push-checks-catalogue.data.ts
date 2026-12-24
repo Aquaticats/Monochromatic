@@ -765,6 +765,70 @@ const ENV_LOCAL_JSON_CHECKS: readonly PushCheck[] = [
 
 //endregion The heavy checks on Linux
 
+//region The Android app
+
+/**
+ What builds or runs the Android app's host checks, in place of the shared inputs: the job's definition and setup actions,
+ the programs its steps run, and the toolchain.
+
+ The job takes many runner minutes, and it starts when the app, a shared crate or its toolchain changed
+ (`doc/planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md`), not on every change to another
+ workflow or to another check's program. A change this list misses is checked by the daily run, which starts every Linux
+ check over the whole tree. `ci-push-checks-android-app-selection.unit.test.ts` holds the list against the imports of the
+ job's programs.
+ */
+const ANDROID_APP_SHARED_INPUTS: readonly string[] = [
+  '.github/workflows/push-checks.yml',
+  '.github/actions/pants-setup/',
+  '.github/actions/repo-tools-setup/',
+  'package/monorepo-task/core-exec/src/ci-push-checks-android-app*',
+  'package/monorepo-task/core-exec/src/chromapm-*',
+  'package/monorepo-task/core-exec/src/cache-folder-paths.ts',
+  'package/monorepo-task/core-exec/src/github-actions-step-support*',
+  'package/monorepo-task/core-exec/src/repo-tools-setup*',
+  'package/monorepo-task/core-exec/src/pants-task-invocation.ts',
+  'package/monorepo-task/core-exec/src/processor-allowance.ts',
+  'package/monorepo-task/core-exec/src/root-unit-test-discovery.ts',
+  'package/monorepo-task/core-exec/src/rust-closure-preparation-repository.ts',
+  'package/monorepo-task/core-exec/src/ci-push-checks-types.ts',
+  'chromapm.plan.jsonc',
+  'chromapm.lock.json',
+  'pants.toml',
+  // Cargo and Clippy read these from the folders above the native crate.
+  '.cargo/config.toml',
+  'clippy.toml',
+];
+
+/**
+ The Android music player's host checks, in a job of their own: an Android SDK, a JDK and a cross compiler are what no
+ other check needs.
+
+ The dependency graph adds the crates the app's native library is built from. Beside them it reads the desktop player's
+ manifest, whose version the app's Gradle build takes; detekt's rules; and the captured device pass one of its TypeScript
+ tests reads.
+ */
+const ANDROID_APP_CHECKS: readonly PushCheck[] = [
+  {
+    id: 'music-player-android-app',
+    title: 'run the Android music player host checks',
+    tier: 'heavy',
+    platform: 'linux',
+    job: 'music-player-android-app',
+    marker: `${MARKER_MASTHEAD}-music-player-android-app-v1`,
+    reads: [
+      'package/music-player/android-app/',
+      'package/music-player/desktop-app/Cargo.toml',
+      'package/linter/kotlin/',
+      'doc/audit/depot-complete-android-2026-10-16.evidence.json',
+    ],
+    wholeTree: false,
+    alwaysRun: false,
+    sharedInputs: ANDROID_APP_SHARED_INPUTS,
+  },
+];
+
+//endregion The Android app
+
 //region The catalogue
 
 /**
@@ -781,6 +845,7 @@ export const CHECK_CATALOGUE: readonly PushCheck[] = [
   ...HEAVY_LINUX_CHECKS,
   ...HOST_EVIDENCE_CHECKS,
   ...ENV_LOCAL_JSON_CHECKS,
+  ...ANDROID_APP_CHECKS,
 ].toSorted(function byId(
   left: PushCheck,
   right: PushCheck,
