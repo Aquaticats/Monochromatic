@@ -524,7 +524,7 @@ fn assert_a_quiet_skip(
         "{what}: the step did not skip, it answered {outcome:?}"
     );
     assert_eq!(
-        preflight_of(outcome.clone()),
+        preflight_of(outcome.clone(), true),
         None,
         "{what}: the skip changed or stopped the user's command"
     );

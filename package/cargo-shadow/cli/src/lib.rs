@@ -418,6 +418,12 @@ pub mod toolchain;
 /// Finds the catalog repository and the Cargo workspace of a directory.
 pub mod workspace;
 
+/// What the install step tells the shim about the typed command.
+mod shadow_step_preflight;
+
+/// The note that keeps a lockfile written without a policy check from being built.
+mod lockfile_written_without_a_check;
+
 /// The fingerprint stamp that lets a cargo call skip the install check.
 pub mod stamp;
 
@@ -709,18 +715,6 @@ pub mod lean_remembered_workspaces;
 
 /// What each workspace pinned when a pass last read it whole.
 pub mod lean_remembered_pins;
-
-/// The words of the repository's sources that can name an image or a volume.
-pub mod lean_container_references;
-
-/// The removal of unused container images and volumes.
-pub mod lean_podman_cleanup;
-
-/// The end of rootless Podman pause processes shown to be dead.
-pub mod lean_pause_processes;
-
-/// Real Podman behind the cleanup's interface.
-pub mod lean_podman_real;
 
 /// The numbers of the lean-folder tools and what each rests on.
 pub mod lean_policy;

@@ -129,7 +129,7 @@ Most commands enter through the C shortcut that joins an existing pause process 
 `image mount`,
 `container scp` and `image scp`
 ([pkg/rootless/rootless_linux.c:594-643][rootless_shortcut_list]).
-A command that skips the shortcut or whose shortcut fails reaches the Go setup above.
+A command that skips the shortcut or whose shortcut fails reaches the Go setup.
 The observed 114 live processes with 73 namespaces also show pause processes created inside
 an already joined namespace,
 which matches the `create_pause_process` call in the join path
@@ -748,7 +748,7 @@ while the setting only prevents future ones and depends on kernel support.
 
 Nothing is filed,
 commented on or opened upstream by this record.
-The draft below is kept as an audit record marked "do not file as-is".
+This section's draft is kept as an audit record marked "do not file as-is".
 
 - `.out-of-scope/` was read.
   No file in it exempts Podman,

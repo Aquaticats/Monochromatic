@@ -135,11 +135,6 @@ Outside a repository with a `rust-catalog.toml`,
 and in a workspace without a `Cargo.lock`,
 it does nothing.
 
-**Known issue**:
-the added `--locked` also reaches `cargo fetch`,
-so the fetch its own advice names fails on an uncached crate
-([issue 7213](https://github.com/Aquaticats/Monochromatic/issues/7213)).
-
 A stale lockfile is repaired offline before cargo builds and runs the program:
 
 <a href="https://aquaticats.github.io/Monochromatic/?recording=package/cargo-shadow/cli/asset/readme/shadow-fixes-lockfile-before-cargo.cast">
@@ -358,6 +353,11 @@ The install step:
 - A stale lockfile is updated offline,
   keeping every locked release the manifests still allow (`cargo update --workspace --offline`,
   then `cargo metadata --locked --offline` confirms).
+  The step in front of `cargo fetch` is the exception:
+  it may use the network,
+  unless your command asked cargo to stay offline,
+  so a stale lockfile that names a crate your cache does not hold is resolved,
+  checked against the policy and downloaded before the fetch runs.
 - Every registry version the update newly locked is checked against the release-age and trust policy,
   and so is every version already in the lockfile that the policy covers:
   all of them when `trustLockfile = false` (pnpm's default),
@@ -439,6 +439,7 @@ The install step:
   it prints a warning naming what failed and why,
   and then runs your cargo command with `--locked` added (before any `--`) unless you already passed `--locked` or `--frozen`;
   the warning says so.
+  [Two commands run as typed instead](#commands-that-run-as-typed-after-a-failed-step).
   This is pnpm's behavior:
   for `verifyDepsBeforeRun: install` pnpm says "If that install fails,
   for example because the store is read-only or there is no network,
@@ -451,6 +452,34 @@ The install step:
   `--locked` keeps cargo from rewriting the lock;
   it does not check publisher trust,
   which is why a local policy refusal stops the command instead.
+
+### Commands that run as typed after a failed step
+
+`cargo fetch` and `cargo metadata --offline` get no added `--locked`.
+The first downloads what the lockfile names,
+and Cargo documents that it [generates a missing lockfile first][cargo-fetch];
+the second is the command that brings a lockfile no longer matching its manifest in line.
+`cargo update` and `cargo generate-lockfile` write the lockfile too and are
+[answered as pnpm commands](#mapping-cargo-update-to-pnpm-update) before this rule applies.
+Every other command,
+`cargo metadata` without `--offline` included,
+keeps the added `--locked`.
+A `--locked`,
+`--offline` or `--frozen` you typed is passed on as typed.
+
+Neither command compiles or runs a dependency,
+but either may write a release into `Cargo.lock` that the policy has not checked.
+The next command that resolves dependencies checks it.
+While that check still cannot be made
+(`--offline`,
+or crates.io not answering),
+the command is stopped instead of being run with `--locked`,
+because `--locked` would build the unchecked release.
+For this the shadow keeps the earlier lockfile's bytes under `.cache/cargo-shadow/stamps/`,
+in a file ending `.written-without-a-check`,
+and removes it once a check passes.
+Putting the earlier `Cargo.lock` back also ends the stop,
+and the rule for a failed step applies to it as to any other lockfile.
 
 ### The fast path
 
@@ -3159,7 +3188,7 @@ The mechanisms
   and renames the whole folder into `<base>/.cargo-shadow-trash` on the same file system
   (`claim_into_trash` in `src/lean_removal/`).
   The locks are released after the rename.
-  The slow deletion runs in a background job while Podman and the other steps of the run go on;
+  The slow deletion runs in a background job while the other steps of the run go on;
   the step returns an early line saying what was set aside,
   and the final counts are printed when the run joins that job at the end.
   The job finishes claims an earlier run left in the trash first,
@@ -3354,11 +3383,8 @@ The mechanisms
   where systemd's default 100 ms restart delay would put it at work about a third of the time.
   On this machine an idle pass costs at least 27 minutes
   (398 s for the run records on 2026-11-08,
-  334 s for Podman and 880 s to list 68,755 profile directories on 2026-11-10),
+  334 s for the Podman step it then had and 880 s to list 68,755 profile directories on 2026-11-10),
   so the pause is a twenty-seventh of the shortest one.
-- G,
-  the end of Podman pause processes that nobody needs
-  (see "Podman pause processes that nobody needs").
 
 Beyond the build folders,
 `lean run` also retires dated nightly toolchains that nothing pins
@@ -3366,12 +3392,13 @@ Beyond the build folders,
 `.cache/chromapm.env.json`,
 `rust-toolchain` and `rust-toolchain.toml` files,
 rustup's default and overrides),
-and removes Podman images and volumes that no container uses and no current source names,
-as the user and never as root.
-A nightly,
-a named image and a volume go after `GRACE_SECONDS` (seven days);
-a container image with no name and a Buildah working container go after `FOLDER_AGE_BAR_SECONDS`,
-the day of the build folders.
+as the user and never as root,
+after `GRACE_SECONDS` (seven days).
+What Podman leaves behind (containers,
+images,
+volumes and pause processes) is removed by `podman-lean`
+(`package/podman/lean`),
+not by this program.
 A `rust-toolchain` file pins what rustup reads from it,
 in both file names and in both of its forms:
 a one-line file is that line as the channel,
@@ -3517,12 +3544,12 @@ for as long as the record cannot be read,
 and a folder the pass may not search is the same freeze through the pin files inside it
 (Medium 4 of the same read).
 The pin reading runs only when a run reaches the first of the trees and toolchains passes it selects,
-after Podman and the run records when those are selected.
+after the run records when those are selected.
 Its walk stops at the run's deadline and reads no pin file after it,
 and the incomplete pins keep every dated nightly and remove no tree for a retired toolchain,
 with the line naming the deadline.
-A run that selects only the records,
-Podman or units mechanisms reads no pin file,
+A run that selects only the records
+or units mechanisms reads no pin file,
 and lists no blocked folder.
 The line that counts the nightlies says how many files froze them,
 `toolchains: 4 dated nightlies judged; would retire 0 (0.00 GiB); retirement frozen by 1232 pin file(s) or ledger(s) this pass could not read`,
@@ -3627,283 +3654,6 @@ so a pin file left behind above a gone workspace is found without searching four
 (Low 2 of the same read).
 A channel that is commented out pins nothing,
 and this is checked rather than assumed.
-A container in any state uses its image,
-so an image a container holds is kept,
-and that includes a Buildah working container,
-which only `podman ps --external` lists.
-A Buildah working container from a build that ended is the exception:
-one older than the day of the build folders is removed when no running build of this account holds it,
-and it then stops counting as a user of its image.
-`podman ps --all --external --format json` lists the image id,
-creation time,
-state and command of every container:
-a working container is the row whose state is `storage` and whose command is `buildah`,
-and a container Podman itself made is never touched whatever its state.
-A working container stays when it is within that day,
-when a build of this account is running,
-or when that cannot be told,
-and it is removed with `podman rm --force` because a leftover can stay mounted after its build ended
-while Podman's plain `rm` refuses a mounted container.
-An image is asked for by every tag it carries,
-because Podman refuses an image with more than one tag when it is named by its id,
-and a refusal that says the image is not known counts it as gone,
-because removing one image also removes an ancestor that only it referenced.
-An image's age is its own creation time,
-and `podman images --format json` reports that time in an image's `Created` field
-(`src/lean_podman_real.rs`).
-For an image built here that is when it was built,
-and for an image pulled from a registry it is when that image was built upstream,
-not when it arrived here:
-a named image pulled today that was built a month ago is past the grace period the moment it is pulled,
-and is removed if no container holds it,
-no current source names a tag of it,
-and a newer image of its repository exists.
-An image with no name is judged apart from the named ones,
-because nothing but a rebuild brings it back and it costs nobody else's bandwidth
-(until 2026-12-24 it waited the seven days too,
-and on that day 821 images of 137 GB stood here,
-71 of them with no name and no child,
-and a pass removed none).
-It goes once it is older than `FOLDER_AGE_BAR_SECONDS` and no container uses it,
-and while free room on the drive of Podman's storage,
-which `podman info --format {{.Store.GraphRoot}}` names,
-is below the bound of the build-folder step,
-it goes within the day too,
-the oldest first,
-until there is room again;
-a dry run frees nothing and so names every such image.
-The room a removal gives back is counted as the image's listed size less its parent's,
-and the drive is read again before each further one.
-An image with no name that an image that stays is built on is not asked for:
-Podman refuses to remove such a parent,
-so the pass reads who is built on whom from the listing's `ParentId`,
-says nothing about it,
-counts it,
-and asks for a chain from its newest end.
-No image,
-named or not,
-is removed while a build of this account is running or that cannot be told,
-and the question is asked again before each removal.
-A build takes a layer of its cache by the image's id and holds no container on it meanwhile,
-and `podman rmi` takes the unnamed parents of an image with it,
-so the absence of a build is what shows that a layer is free.
-A build is seen as a `buildah` process or a `podman` process with a build subcommand
-(`src/lean_podman_cleanup/running_builds.rs`):
-one a `podman system service` runs for a client of its socket is not seen,
-and one that starts between the question and the `rmi` it precedes is not protected from that one removal.
-An image with no name is also asked for its names again just before it goes,
-so one a build has tagged since the listing stays.
-
-The summary says how many images,
-working containers and volumes stay for each kind of reason,
-and how many images within the day went for room.
-
-A volume's age is when it was created and never when anything last used it:
-the account keeps no access times,
-so a data volume an occasional `--rm` container mounts looks dangling between two runs,
-and the line that removes one names its creation time and says that creation and not last use is what was read
-(Medium 4 of the alpha.20 read,
-amended 2026-11-28).
-A removed volume takes its contents with it,
-and nothing makes those again:
-a volume is Podman's own record of a folder that holds whatever a container wrote into it,
-so what it holds is the one thing of this pair whose loss a rebuild does not undo,
-where an image is a build or a pull that a command makes again.
-`podman volume rm` is given no `--force` (`src/lean_podman_real.rs`),
-so only a volume no container mounts goes,
-and what it goes for is its creation time and nothing else
-(Low 2 of the second-pass read of `0.1.5-alpha.32`,
-issue 6891).
-The names that protect a volume or an image are read from the main checkout and from no other folder:
-every file below it whose extension is `toml`,
-`ts`,
-`rs`,
-`sh`,
-`yml` or `yaml`,
-and every file whose name begins `Containerfile` or `Dockerfile`,
-none larger than 512 KiB,
-and none inside a folder named `node_modules`,
-`target`,
-`.git`,
-`dist`,
-`.claude`,
-`.cache`,
-`doc`,
-`.pnpm-store` or `LICENSES`
-(`src/lean_container_references.rs`,
-`collect_references`,
-`READ_EXTENSIONS`,
-`LARGEST_FILE_BYTES` and `SKIPPED_DIRECTORIES`;
-`src/lean_run_steps.rs`,
-`run_podman`).
-A file a symbolic link names is not read at all,
-because the scan asks each entry what kind of entry it is and follows no link,
-so a name a Markdown page,
-a JSON file or a script under `doc` spells out protects nothing,
-and a volume nothing else names goes once its creation time is past the grace period
-(Low 2 of the second-pass read of `0.1.5-alpha.33`,
-issue 6895).
-Every reference of an image is asked again with `podman image inspect` just before a line about it is printed,
-and only the references that still name the judged id are asked for:
-the listing a judgement is made from may be up to `LIST_LIMIT` old,
-and a build that moved a tag in between would have made `rmi repo:tag` remove the fresh image
-(Low 9 of the alpha.20 read).
-The question reads and changes nothing,
-so a dry run asks it too:
-its image lines are the ones the real pass prints for the same listing,
-and an image whose tag moved is named as kept rather than as one the pass would remove
-(Low 7 of the alpha.21 read).
-`podman rmi` also removes the untagged parents of an image,
-so the pass first asks `podman image exists` for each judged image.
-One that is gone by then gets no line and is only counted:
-the summary's removed (or would-be removed),
-kept and gone images add up to the images Podman listed.
-A question that fails for another reason,
-and a removal Podman refuses while the image is still there,
-keep the image and say why.
-A pass whose list Podman could not be asked for says so in its summary and removes nothing of that kind,
-rather than counting nought as though it had looked.
-The removal loop stops at the run's deadline before it starts another removal,
-and the summary says so:
-a removal already begun is allowed to finish,
-because Podman is asked plainly and a call cut in the middle leaves its own storage part done,
-and the next run judges the rest again from Podman's own lists.
-Measured 2026-11-12 with a stand-in Podman that sleeps 20 s per `rmi` over five unused old images under `--deadline-minutes 1`:
-without the bound the removals started at 1.9,
-21.9,
-41.9,
-61.9 and 81.9 s,
-two of them after the 60 s deadline,
-and the run lasted 101.9 s;
-with it they started at 0.1,
-20.1 and 40.1 s,
-the run ended at 60.1 s and the cut line was printed.
-
-### Podman pause processes that nobody needs
-
-Rootless Podman keeps a pause process for every runtime folder it was given,
-and nothing ends one whose folder is gone or whose number was written over
-(`doc/troubleshooting/rootless-podman-leaves-a-pause-process-for-each-runtime-folder.md` of the repository).
-Each holds a user namespace and a mount namespace with a copy of the mounts.
-The mechanism `pause-processes` of `lean run` ends the ones shown to be dead
-(`src/lean_pause_processes.rs`).
-
-A process counts as a pause process only by what the kernel says of it:
-its four user ids are this account's,
-and it is either `catatonit` with exactly the arguments `catatonit -P`,
-running the system's `catatonit`,
-or a process named `podman pause` with the one argument `podman`,
-running the system's `podman`,
-which is what Podman leaves when no `catatonit` is installed.
-A program that an upgrade removed still counts by the path it was removed from.
-The infra container of a pod runs `/catatonit -P`,
-so it does not count.
-Anything not read keeps the process.
-
-Processes that share a user namespace or a mount namespace are judged together,
-directly or through others,
-and a user namespace below one of theirs ties its processes to them.
-All of a group's pause processes go,
-or none.
-A group is dead when all of this holds in one look:
-
-- No `pause.pid` that was found names one of its processes.
-- Nothing but pause processes stands in its namespaces,
-  so no `conmon`,
-  container,
-  build,
-  `fuse-overlayfs` helper or `podman` command.
-- No `podman` or `buildah` command of this account stands in the run's own user namespace,
-  where it may be about to join any group.
-  While one does,
-  every group stays.
-- No process of it stands in the run's own user or mount namespace.
-- Every process of it is at least an hour old.
-
-No process's environment is read.
-The `pause.pid` files asked are those of `/run/user/&lt;uid&gt;`,
-`/tmp/storage-run-&lt;uid&gt;`,
-the run's own `XDG_RUNTIME_DIR`,
-and of every folder at or above a path that a process of this account refers to:
-its working directory,
-its open files,
-the paths among its arguments
-(a `conmon` names its runtime folder there),
-and the bound sockets of `/proc/net/unix`.
-What this cannot find is a runtime folder that no running process refers to,
-known only to a variable of some environment,
-a shell between two commands for one,
-or a folder seen only inside another mount namespace.
-Its pause process is ended once it is an hour old and alone;
-the next Podman command there finds the number of a process that is gone,
-removes the file and makes a new pause process and namespace.
-A mount that `podman unshare` or `podman mount` left in the old namespace is then gone.
-Where `/proc` hides the processes of other user ids (`hidepid`),
-the processes of a container are not seen;
-its `conmon` runs as this account and still keeps the group.
-
-The hour (`PAUSE_PROCESS_MINIMUM_AGE_SECONDS` in `src/lean_policy.rs`) is there
-for the moment between two Podman commands of one program,
-when its pause process stands alone and looks dead.
-It counts from the start of the pause process and not from its last use,
-so it covers that moment only in the first hour:
-an older one in a folder the pass cannot find is ended between two commands all the same.
-No sign better than age was found for that moment.
-The age is the process's start time against `/proc/uptime`,
-so setting the clock does not change it.
-
-Just before the signal the pass takes a pidfd on every process of the group,
-looks at the whole computer again,
-and signals through the pidfds only when the same processes,
-with the same start times,
-are still dead.
-A number given to another process in between is never hit.
-What remains possible is a command that joins between that second look and the signal.
-It keeps running in the old namespace,
-which lives as long as it does,
-and the next command finds no pause process and makes another namespace,
-so the two do not see each other's later mounts.
-
-A running container does not end with its pause process:
-in a guest the container stayed up,
-and `podman exec`,
-`podman stop` and `podman rm` still worked,
-because Podman joins the namespace of the container's `conmon`
-(the troubleshooting page,
-"What goes wrong when a live one is ended").
-The next command makes a new pause process and may not see the old mounts.
-
-A mount left in such a namespace,
-the overlay of a finished build for one,
-goes with the namespace once nothing stands in it,
-except that a file a process outside holds open on it keeps its file system until that process closes it.
-Shown in a container with Podman 6.2.1:
-a `tmpfs` of 200 MiB and an overlay on it,
-mounted with `podman unshare` and referred to by nothing else,
-were still charged to the container while the pause process lived,
-and were freed (200 MiB of the container's shared memory) when `lean end-pause-process` ended it.
-
-The summary counts the processes ended and those kept for each reason,
-and with `--dry-run` prints one line for each that would be ended.
-Once the run's deadline has passed,
-no further signal is sent.
-
-`cargo-shadow lean end-pause-process --runtime-folder &lt;folder&gt;` is for a program that made a runtime folder
-and is about to delete it.
-It judges only the group of the process that folder's `pause.pid` names,
-by the same conditions,
-except that this one file does not count as naming it and its age is not asked.
-`bin/test-suite.ts` calls it before it deletes the runtime folder it made.
-
-Podman can also be told to make no pause process:
-`PODMAN_NO_PAUSE_PROCESS` set to other than `0` makes it keep handles of the namespaces in files instead.
-That needs a kernel that can open a namespace from such a handle
-(Linux 6.18 by the upstream commit);
-on a kernel without it Podman makes a pause process all the same,
-measured on 6.8 in the troubleshooting page.
-In a container on Linux 7.3 with Podman 6.2.1 it made `ns_handles` and no `pause.pid` or pause process.
-This package does not set it.
-
 ### What a dry run says, and what it cannot
 
 `lean run --dry-run` removes nothing,
@@ -4143,27 +3893,24 @@ so the run takes the whole-folder step first,
 then the other short mechanisms,
 and the units pass last:
 build folders,
-Podman,
-Podman pause processes,
 run records,
 toolchains,
 then the older-compiler sweep and the size caps.
 The whole-folder step comes first because the owner's rule of 2026-12-23 makes it the fastest way to free a full drive.
 Its fast phase sets folders aside in the trash and returns,
 starting the background deletion job,
-so Podman follows immediately and does not wait until the last folder is removed;
-the other short mechanisms run while that job continues,
+so the other short mechanisms follow immediately and run while that job continues,
 and the run joins the job and prints its final counts before the closing space lines.
 A folder deletion already started finishes past the deadline,
 and claims not started stay in the trash for the next run without being counted removed.
 The pin read the toolchain pass uses happens only when it is reached,
-so no long pass or pin preparation keeps Podman from running.
+so no long pass or pin preparation keeps the run records from running.
 Measured in the first run (2026-11-07T23:52:28-05:00 to 2026-11-08T01:24:39-05:00):
 2.5 minutes for records and toolchains together,
-20.5 minutes for Podman,
+20.5 minutes for the Podman step it then had,
 and hours for the units pass,
 which reached about 700 of several thousand profile directories in 40 minutes.
-In the plan's order the units pass came second and starved the Podman pass of the deadline.
+In the plan's order the units pass came second and starved the Podman step of the deadline.
 What a deadline cuts off waits for the next run,
 and the units pass continues where it stopped:
 
@@ -4424,7 +4171,7 @@ measured 2026-11-10 on this machine:
   so a pass over every profile directory costs about 9.9 h,
   and listing them costs 880 s before the first one is judged.
 - Run records,
-  toolchains and Podman took 24 s,
+  toolchains and the Podman step it then had took 24 s,
   under a second and 334 s in the journaled run above,
   and 193 s,
   6 s and 1,944 s in the one before it.
@@ -4607,11 +4354,7 @@ recorded in the log line of every removal:
   issue 6895).
   The other walks of `lean run` that enter a build tree ask that question of nothing and lose nothing by it,
   because each of them only keeps more or reads a tree's own files:
-  the scan for the names that protect a Podman volume or an image reads what a mount shows as well,
-  which keeps more of them and costs a slower pass
-  (`src/lean_container_references.rs`,
-  `collect_references`);
-  the walk that finds a tree's profile directories enters a mount below the tree,
+the walk that finds a tree's profile directories enters a mount below the tree,
   so a tree whose profile directory is reached through one is judged on that directory's own locks and files
   (`src/lean_build_trees/profile_directories.rs`,
   `profile_dirs_read`);
@@ -4642,8 +4385,8 @@ recorded in the log line of every removal:
   `implicit_member_directories`).
 
 Nothing waits without end:
-every walk obeys the run's deadline and every `podman`,
-`rustup` and `systemctl` call has its own.
+every walk obeys the run's deadline and every
+  `rustup` and `systemctl` call has its own.
 `lean` never starts `cargo`,
 never starts itself,
 and takes no lock of its own (the claim is the rename).
@@ -4667,8 +4410,7 @@ What that means for a pass:
 - The program the refusal stopped never ran,
 so nothing of that mechanism was listed,
 judged or removed by that call.
-A mechanism whose list could not be asked says so in its summary instead of counting nought
-(a Podman line that names its list failure follows it).
+A mechanism whose list could not be asked says so in its summary instead of counting nought.
 
 - The mechanisms that make no bounded call run as usual:
 the build folders,
@@ -4834,7 +4576,7 @@ they judge every file the walk answers.
 The comparison is what closed the blindness the release read of 0.1.5-alpha.11 found (Medium 4,
 2026-11-27):
 the splits moved lean code into `lean_build_folders`,
-`lean_podman_cleanup`,
+`lean_podman_cleanup` (since moved to `package/podman/lean`),
 `lean_removal` and `lean_run`,
 and a guard that listed `src` itself kept reading 30 files while 18 more,
 2,174 lines,
@@ -5623,6 +5365,7 @@ See the [path diagnosis][test-archive-paths] for missing source files or a refer
   and `test:push-check` reports status 0 after printing every left-out test and its reason,
   while a test that ran and failed still ends 100 and the task's own error still ends 1.
 
+[cargo-fetch]: https://doc.rust-lang.org/cargo/commands/cargo-fetch.html#:~:text=generate%20the%20lock%20file%20before%20fetching
 [pnpm-build]: https://pnpm.io/settings/build
 [pnpm-store]: https://pnpm.io/settings/store
 [pnpm-resolution]: https://pnpm.io/settings/dependency-resolution

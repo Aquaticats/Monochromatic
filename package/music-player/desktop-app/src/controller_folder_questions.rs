@@ -264,6 +264,7 @@ impl Controller {
         let (answers_in, answers) = mpsc::channel::<Answer>();
         let abandoned: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
         let reply: Reply = Reply {
+            known: self.known_folders.clone(),
             answers: answers_in,
             wake: std::thread::current(),
             abandoned: Arc::clone(&abandoned),

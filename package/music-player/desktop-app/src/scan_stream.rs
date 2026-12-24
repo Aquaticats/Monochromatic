@@ -109,6 +109,13 @@ pub(crate) use crate::folder_listing::FolderEntry;
 /// interface BatchListener { onBatch(batch: string[]): void }
 /// ```
 pub(crate) trait BatchListener {
+    /// Who the walk asks for its folders.
+    /// The default is the real drive;
+    /// a test hands in a drive in memory.
+    fn how_folders_are_asked(&self) -> crate::folders_read_ahead::HowFoldersAreAsked {
+        return crate::folders_read_ahead::HowFoldersAreAsked::default();
+    }
+
     /// What:
     /// `on_batch` takes one batch of newly found tracks.
     /// Why:
@@ -257,6 +264,8 @@ pub(crate) fn scan_streaming_below(
     let mut reported: usize = 0;
     let mut stack: Vec<WalkFrame> = Vec::new();
     let mut pending: Option<PathBuf> = Some(root.to_path_buf());
+    // `let mut` makes the source changeable: it keeps what it has read and not yet handed out.
+    let mut folders = crate::folders_read_ahead::FoldersReadAhead::new(on_batch.how_folders_are_asked(), opened);
     // What:     Walk folders depth first until no folder is waiting to be read or finished.
     // Why:      Each folder is read once in walk order while its completion waits on the explicit frame stack.
     //
@@ -266,7 +275,11 @@ pub(crate) fn scan_streaming_below(
     // ```
     while pending.is_some() || !stack.is_empty() {
         if let Some(dir) = pending.take() {
-            let read = crate::folder_listing::read_folder_listing(&dir, opened);
+            // A folder that was closed is asked nothing more, and the walk ends where it is.
+            let Some(read) = folders.get(&dir) else {
+                tracing::info!(tracks = out.len(), "the folder was closed; the walk ends");
+                break;
+            };
             for silent in &read.unanswered {
                 on_batch.on_unanswered(silent);
             }
