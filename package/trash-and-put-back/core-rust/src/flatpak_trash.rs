@@ -364,6 +364,8 @@ fn move_without_the_portal(
         tracing::warn!(trash = %trash.display(), "the person's trash is not given to this sandbox");
         return Err(MoveFailure::Other(refusal));
     }
+    // `%` and `?` write a value into the log as text and as its debug form.
+    tracing::info!(path = %path.display(), %refusal, "putting the file into the person's trash without the portal");
     // `?` passes the failure up.
     let entry = flatpak_home_trash::move_into(trash, path, &host)?;
     return Ok(Trashed::with_an_entry(path.to_path_buf(), entry));
