@@ -37,39 +37,17 @@ use std::path::Path;
 #[cfg(target_os = "linux")]
 use std::sync::Arc;
 /// What:
-/// `Mutex` guards the thread handle inside the shared part.
+/// `NotifierThread` is the queue and thread that every such notifier shares.
 /// Why:
-/// shutdown takes the handle exactly once,
-/// and `Drop` cannot block on the bus.
+/// the app side never waits for bus work,
+/// and the shutdown waits for a stated time at most.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // TS has no locks; events run on one thread.
+/// import { NotifierThread } from "./notification_server_line";
 /// ```
 #[cfg(target_os = "linux")]
-use std::sync::Mutex;
-/// What:
-/// `mpsc` is the multi-producer channel that carries reports to the notifier thread.
-/// Why:
-/// the app side never waits for bus work.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // an async queue or MessageChannel is the closest TS equivalent
-/// ```
-#[cfg(target_os = "linux")]
-use std::sync::mpsc;
-/// What:
-/// `JoinHandle` is the handle through which shutdown joins the worker thread.
-/// Why:
-/// a report posted just before the app closes should still reach the desktop.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // TS has no thread handle; the caller keeps a Promise instead.
-/// ```
-#[cfg(target_os = "linux")]
-use std::thread::JoinHandle;
+use crate::notification_server_line::NotifierThread;
 
 /// What:
 /// `Connection` is the D-Bus session connection the notification travels over.
@@ -196,20 +174,6 @@ fn open_help_page(url: &str) {
 }
 
 /// What:
-/// `Shared` is the part of the handle every clone points at.
-/// Why:
-/// the last clone to drop its sender ends the worker thread after queued reports,
-/// and `Drop` cannot block on the bus.
-#[cfg(target_os = "linux")]
-struct Shared {
-    /// Queue through which the app sends the thread its reports.
-    sender: mpsc::Sender<worker::Input>,
-    /// Handle of the notifier thread,
-    /// kept so that shutdown can join it.
-    thread: Mutex<Option<JoinHandle<()>>>,
-}
-
-/// What:
 /// `FolderWriteNotifier` is the cloneable handle to the folder write notification.
 /// Why:
 /// the later write-failure caller keeps one,
@@ -217,8 +181,9 @@ struct Shared {
 #[cfg(target_os = "linux")]
 #[derive(Clone)]
 pub struct FolderWriteNotifier {
-    /// The part of the handle that every clone points at.
-    shared: Arc<Shared>,
+    /// The notifier thread and its queue,
+    /// which every clone points at.
+    thread: Arc<NotifierThread<worker::Input>>,
 }
 
 /// Methods of `FolderWriteNotifier`.
@@ -229,14 +194,6 @@ impl FolderWriteNotifier {
     /// Why:
     /// nothing touches the bus until the first report that needs a notification.
     pub fn spawn(config: FolderWriteNotificationConfig) -> FolderWriteNotifier {
-        // What:     `mpsc::channel` makes the report queue with its two ends.
-        // Why:      the handle sends and the worker receives.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const [sender, receiver] = channel();
-        // ```
-        let (sender, receiver) = mpsc::channel::<worker::Input>();
         // What:     `Worker::new` builds the thread's state from the configuration.
         // Why:      the handle owns no bus state.
         //
@@ -245,57 +202,26 @@ impl FolderWriteNotifier {
         // const state = new Worker(config);
         // ```
         let state = worker::Worker::new(config);
-        // What:     `Builder::spawn` starts the worker thread with the receiver.
+        // What:     `NotifierThread::spawn` starts the thread with the receiving end; `move` hands `state` to it.
         // Why:      every bus call stays off the app's threads.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const handle = spawnThread(() => state.run(receiver));
+        // const thread = spawnNotifier("folder-write-notification", (receiver) => state.run(receiver));
         // ```
-        let spawned = std::thread::Builder::new()
-            .name("folder-write-notification".to_string())
-            .spawn(move || state.run(&receiver));
-        // What:     `match spawned` keeps the handle or logs a thread-start failure.
-        // Why:      a failed thread must not crash the app; the Settings line still stands.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // let thread = handle;
-        // ```
-        let thread = match spawned {
-            // What:     `Ok(handle)` keeps the thread handle for shutdown.
-            // Why:      shutdown joins this exact thread.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // // keep handle
-            // ```
-            Ok(handle) => Some(handle),
-            // What:     `Err(error)` logs that the notifier thread could not start.
-            // Why:      no message appears in the window and the log names the reason.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // console.warn(error); thread = undefined;
-            // ```
-            Err(error) => {
-                tracing::warn!(error = %error, "folder write notifier thread could not start; the line in Settings stands");
-                None
-            }
-        };
+        let thread = NotifierThread::spawn("folder-write-notification", move |receiver| {
+            state.run(receiver);
+        });
         tracing::debug!("folder write notifier started");
-        // What:     This struct wraps the shared queue and thread handle. Tail expression.
+        // What:     `Arc::new` lets every clone share the thread. Tail expression.
         // Why:      every clone reaches the same worker.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return { shared: { sender, thread } };
+        // return { thread };
         // ```
         return FolderWriteNotifier {
-            shared: Arc::new(Shared {
-                sender,
-                thread: Mutex::new(thread),
-            }),
+            thread: Arc::new(thread),
         };
     }
 
@@ -318,24 +244,17 @@ impl FolderWriteNotifier {
         // const copy = folder;
         // ```
         let copied = folder.to_path_buf();
-        // What:     `sender.send(Input::Report { ... })` queues the folder and cloned notice.
+        // What:     `thread.send(Input::Report { ... })` queues the folder and cloned notice.
         // Why:      `notice.clone()` copies the decided text into the worker's message.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // sender.send({ kind: "report", folder: copy, notice });
+        // thread.send({ kind: "report", folder: copy, notice });
         // ```
-        if self
-            .shared
-            .sender
-            .send(worker::Input::Report {
-                folder: copied,
-                notice: notice.clone(),
-            })
-            .is_err()
-        {
-            tracing::debug!("folder write report dropped: the notifier thread has stopped");
-        }
+        self.thread.send(worker::Input::Report {
+            folder: copied,
+            notice: notice.clone(),
+        });
     }
 
     /// What:
@@ -353,16 +272,9 @@ impl FolderWriteNotifier {
         // ```ts
         // sender.send({ kind: "forget", folder });
         // ```
-        if self
-            .shared
-            .sender
-            .send(worker::Input::Forget {
-                folder: folder.to_path_buf(),
-            })
-            .is_err()
-        {
-            tracing::debug!("folder write forget dropped: the notifier thread has stopped");
-        }
+        self.thread.send(worker::Input::Forget {
+            folder: folder.to_path_buf(),
+        });
     }
 
     /// What:
@@ -372,63 +284,7 @@ impl FolderWriteNotifier {
     /// and the wait ends after a stated time,
     /// because that thread also asks the music folder's drive.
     pub fn shutdown(&self) {
-        // What:     `sender.send(Input::Stop)` asks the worker loop to end.
-        // Why:      queued reports ahead of Stop are still handled.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // sender.send({ kind: "stop" });
-        // ```
-        if self.shared.sender.send(worker::Input::Stop).is_err() {
-            tracing::debug!("folder write notifier thread already stopped at shutdown");
-        }
-        // What:     `match self.shared.thread.lock()` takes the stored thread handle once.
-        // Why:      shutdown may be called twice harmlessly.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const taken = self.shared.thread;
-        // ```
-        let taken = match self.shared.thread.lock() {
-            // What:     `Ok(mut guard)` lets the handle be taken out of the mutex.
-            // Why:      joining happens once.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // // guard.take()
-            // ```
-            Ok(mut guard) => guard.take(),
-            // What:     `Err(error)` logs that the handle lock was poisoned.
-            // Why:      shutdown still returns instead of panicking.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // console.warn(error); undefined;
-            // ```
-            Err(error) => {
-                tracing::warn!(error = %error, "folder write notifier thread handle lock was poisoned");
-                None
-            }
-        };
-        // What:     `if let Some(handle) = taken && matches!(join_within(..), Some(Err(_)))` waits a bounded time for the thread.
-        // Why:      a panicked worker is logged and shutdown ends.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (handle) await joinWithin(handle, notifierEndWait).catch((e) => console.warn(e));
-        // ```
-        if let Some(handle) = taken
-            // A thread that has not ended in time is left: the process ends without it.
-            && matches!(
-                crate::joining_no_longer_than::join_within(
-                    handle,
-                    crate::joining_no_longer_than::NOTIFIER_END_WAIT
-                ),
-                Some(Err(_))
-            )
-        {
-            tracing::warn!("folder write notifier thread panicked");
-        }
+        self.thread.shutdown(worker::Input::Stop);
     }
 }
 

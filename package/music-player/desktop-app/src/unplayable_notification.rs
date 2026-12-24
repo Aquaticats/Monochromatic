@@ -24,23 +24,18 @@
 /// Imports the path type that names an unplayable file.
 #[cfg(target_os = "linux")]
 use std::path::PathBuf;
-/// Imports the channel ends and the module through which the worker takes its inputs.
+/// Imports the receiving end of the channel through which the worker takes its inputs.
 #[cfg(target_os = "linux")]
-use std::sync::mpsc::{
-    self,
-    Receiver,
-    Sender,
+use std::sync::mpsc::Receiver;
+/// Imports the shared ownership type that lets every clone of the notifier reach one worker.
+#[cfg(target_os = "linux")]
+use std::sync::Arc;
+/// Imports the thread and the server line that every such notifier shares.
+#[cfg(target_os = "linux")]
+use crate::notification_server_line::{
+    NotifierThread,
+    ServerLine,
 };
-/// Imports the shared ownership and lock types that let every clone of the notifier reach one worker.
-#[cfg(target_os = "linux")]
-use std::sync::{
-    Arc,
-    Mutex,
-};
-/// Imports the handle through which the last notifier clone joins the worker thread.
-#[cfg(target_os = "linux")]
-use std::thread::JoinHandle;
-
 /// Imports the D-Bus session connection that the notification travels over.
 #[cfg(target_os = "linux")]
 use zbus::Connection;
@@ -107,22 +102,6 @@ enum Input {
 }
 
 /// What:
-/// `Shared` is the part of the handle every clone points at.
-/// Why:
-/// the last clone to go away drops the only sender,
-/// which ends the thread after it has handled the reports already posted;
-/// `Drop` cannot run per clone,
-/// and a destructor must not block on the bus.
-#[cfg(target_os = "linux")]
-struct Shared {
-    /// Queue through which the app sends the thread its inputs.
-    sender: Sender<Input>,
-    /// Handle of the notifier thread,
-    /// kept so that shutdown can join it.
-    thread: Mutex<Option<JoinHandle<()>>>,
-}
-
-/// What:
 /// `UnplayableNotifier` is the cloneable handle to the notification.
 /// Why:
 /// the engine's update callback needs one,
@@ -130,31 +109,25 @@ struct Shared {
 #[cfg(target_os = "linux")]
 #[derive(Clone)]
 pub struct UnplayableNotifier {
-    /// The part of the handle that every clone points at.
-    shared: Arc<Shared>,
+    /// The notifier thread and its queue,
+    /// which every clone points at.
+    thread: Arc<NotifierThread<Input>>,
 }
 
 /// What:
 /// `Worker` is the notifier thread's state.
 /// Why:
-/// the connection,
-/// the told-before ledger and the one-warning flag live together on that thread.
+/// the server line and the told-before ledger live together on that thread.
 #[cfg(target_os = "linux")]
 struct Worker {
     /// The names with which the player introduces itself to the notification service.
     identity: Identity,
-    /// Opens the session bus connection,
-    /// called again after a failure so that a later report can still succeed.
-    connect: Box<dyn Fn() -> zbus::Result<Connection> + Send + 'static>,
-    /// The open session bus connection,
-    /// once a connect succeeded.
-    connection: Option<Connection>,
+    /// The session bus connection,
+    /// made on first use and dropped after a failure.
+    line: ServerLine,
     /// The files the user was already told about,
     /// so that no file is announced twice.
     ledger: Ledger,
-    /// Whether the first failure was logged as a warning already,
-    /// so that later ones log at debug level.
-    warned: bool,
 }
 
 /// Methods of `UnplayableNotifier`.
@@ -165,30 +138,17 @@ impl UnplayableNotifier {
     /// Why:
     /// nothing touches the bus until a report has a file not told before.
     pub fn spawn(config: UnplayableConfig) -> UnplayableNotifier {
-        let (sender, receiver) = mpsc::channel::<Input>();
         let worker = Worker {
             identity: config.identity,
-            connect: config.connect,
-            connection: None,
+            line: ServerLine::new(config.connect),
             ledger: Ledger::new(),
-            warned: false,
         };
-        let spawned = std::thread::Builder::new()
-            .name("unplayable-notification".to_string())
-            .spawn(move || worker.run(&receiver));
-        let thread = match spawned {
-            Ok(handle) => Some(handle),
-            Err(error) => {
-                tracing::warn!(error = %error, "unplayable notifier thread could not start; broken files are marked on their rows only");
-                None
-            }
-        };
+        let thread = NotifierThread::spawn("unplayable-notification", move |receiver| {
+            worker.run(receiver);
+        });
         tracing::debug!("unplayable notifier started");
         return UnplayableNotifier {
-            shared: Arc::new(Shared {
-                sender,
-                thread: Mutex::new(thread),
-            }),
+            thread: Arc::new(thread),
         };
     }
 
@@ -202,17 +162,7 @@ impl UnplayableNotifier {
         &self,
         paths: &[PathBuf],
     ) {
-        if self
-            .shared
-            .sender
-            .send(Input::Report(paths.to_vec()))
-            .is_err()
-        {
-            tracing::debug!(
-                files = paths.len(),
-                "unplayable report dropped: the notifier thread has stopped"
-            );
-        }
+        self.thread.send(Input::Report(paths.to_vec()));
     }
 
     /// A real peak proves that a track decoded.
@@ -224,8 +174,8 @@ impl UnplayableNotifier {
                 recovered.push(path.clone());
             }
         }
-        if !recovered.is_empty() && self.shared.sender.send(Input::Recovered(recovered)).is_err() {
-            tracing::debug!("unplayable notifier stopped before the recovery report");
+        if !recovered.is_empty() {
+            self.thread.send(Input::Recovered(recovered));
         }
     }
 
@@ -236,28 +186,7 @@ impl UnplayableNotifier {
     /// a report posted just before the app closes should still reach the desktop;
     /// the wait is bounded by the method timeout of the one call that may be in flight.
     pub fn shutdown(&self) {
-        if self.shared.sender.send(Input::Stop).is_err() {
-            tracing::debug!("unplayable notifier thread already stopped at shutdown");
-        }
-        let taken = match self.shared.thread.lock() {
-            Ok(mut guard) => guard.take(),
-            Err(error) => {
-                tracing::warn!(error = %error, "unplayable notifier thread handle lock was poisoned");
-                None
-            }
-        };
-        if let Some(handle) = taken
-            // A thread that has not ended in time is left: the process ends without it.
-            && matches!(
-                crate::joining_no_longer_than::join_within(
-                    handle,
-                    crate::joining_no_longer_than::NOTIFIER_END_WAIT
-                ),
-                Some(Err(_))
-            )
-        {
-            tracing::warn!("unplayable notifier thread panicked");
-        }
+        self.thread.shutdown(Input::Stop);
     }
 }
 
@@ -303,7 +232,10 @@ impl Worker {
         };
         match self.deliver(&batch.notice) {
             Ok(()) => self.ledger.delivered(batch),
-            Err(error) => self.warn_once(&error),
+            Err(error) => self.line.failed(
+                "unplayable-file notification could not be posted; broken files are marked on their rows only",
+                &error,
+            ),
         }
     }
 
@@ -316,42 +248,14 @@ impl Worker {
         &mut self,
         notice: &Notice,
     ) -> zbus::Result<()> {
-        let connection = match self.connection.as_ref() {
-            Some(existing) => existing.clone(),
-            None => {
-                let made = (self.connect)()?;
-                tracing::info!("unplayable notifier connected to the session bus");
-                self.connection = Some(made.clone());
-                made
-            }
-        };
+        let connection = self.line.connection()?;
         if let Err(error) =
             crate::unplayable_notification_wire::post(&connection, &self.identity, notice)
         {
-            self.connection = None;
+            self.line.disconnect();
             return Err(error);
         }
         return Ok(());
-    }
-
-    /// What:
-    /// `warn_once` logs the first failure as a warning and later ones as debug lines.
-    /// Why:
-    /// a desktop with no notification service would otherwise repeat the same warning for every report.
-    fn warn_once(
-        &mut self,
-        error: &zbus::Error,
-    ) {
-        if self.warned {
-            tracing::debug!(error = %error, "unplayable-file notification could not be posted again");
-            return;
-        }
-        self.warned = true;
-        tracing::warn!(
-            error = %error,
-            "unplayable-file notification could not be posted (no notification service answered, or the call failed); \
-             broken files are marked on their rows only"
-        );
     }
 }
 
@@ -385,6 +289,12 @@ impl UnplayableNotifier {
         _paths: &[std::path::PathBuf],
     ) {
     }
+
+    /// What:
+    /// `measured` does nothing.
+    /// Why:
+    /// no saved report exists to clear off Linux.
+    pub fn measured(&self, _measures: &[(std::path::PathBuf, crate::track_measure::TrackMeasure)]) {}
 
     /// What:
     /// `shutdown` does nothing.

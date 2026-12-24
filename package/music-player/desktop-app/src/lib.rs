@@ -1261,6 +1261,25 @@ pub mod unplayable_notification_wire;
 pub mod unplayable_notification;
 
 /// What:
+/// `pub(crate) mod notification_server_line;` the thread and server line shared by the one-call notifiers.
+/// Why:
+/// each notifier starts,
+/// connects,
+/// warns and ends the same way;
+/// Linux only,
+/// as the notification service is.
+#[cfg(target_os = "linux")]
+pub(crate) mod notification_server_line;
+
+/// What:
+/// `pub mod state_and_event_notification;` the notifications for what came about by itself (D148).
+/// Why:
+/// the window says what holds and what happened,
+/// and this module alone decides what is shown;
+/// off Linux the handle does nothing.
+pub mod state_and_event_notification;
+
+/// What:
 /// `unplayable_notification_bus_support`,
 /// a private session bus and a recording notification service (test builds).
 /// Why:
