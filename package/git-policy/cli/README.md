@@ -11445,7 +11445,9 @@ with the package's two checks on a second rented machine at the same time,
 and answers with one status for both:
 `native.rented.gate`
 (`package/git-policy/cli.container-tests/src/bin/run_remote_gate.rs`).
-On the machine it builds and runs `run_remote_verification_program` of the same crate.
+On the machine it runs `run_remote_verification_program` of the same crate,
+which the computer that starts the gate builds
+(see "The gate's program is built where the gate is started").
 It is the four everyday rented actions' route made wider
 (`native.rented.check` and the three beside it):
 the same recipe makes and takes the machine away,
@@ -11597,6 +11599,38 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
 - At the end of a call,
   lines beginning `git-policy rented gate:` say how long following the gate script,
   copying the logs off and each destroy took.
+- The gate's program is built where the gate is started,
+  beside the making of the machine,
+  and copied over,
+  so the first stage waits for no compiler
+  (`package/git-policy/cli.container-tests/src/remote_ready_program_build.rs`).
+  Before this the machine compiled it,
+  9 min 21 s beside the checks' compiling in gate `rg-r19` of 2026-12-24.
+  - The build runs under Podman in an Ubuntu 24.04 image with `gcc` and `libc6-dev`,
+    with the repository's locked Rust toolchain and Cargo's `registry` mounted read-only
+    and the tree mounted at `/home/ubuntu/git-policy-cli-rented/repository`,
+    the machine's own path:
+    the program carries its sources' folder inside it,
+    so a program built at this computer's path would look for files the machine lacks.
+    Building the image the first time needs the network.
+    What it writes lies under `cli.container-tests/target/ready-built-for-the-rented-machine`.
+  - It is built only from the commit under check:
+    another commit at `HEAD`,
+    or a change `git status` shows in a local package the program is built from or in `.cargo`,
+    before the build or after it,
+    leaves the build to the machine.
+    So does a failed build or copy,
+    and each prints one line
+    `git-policy rented gate: the machine builds the gate program itself, because …`.
+  - On the machine the script runs the copy only if it starts (`--help`),
+    and otherwise builds the program there and writes the same line into the gate's log.
+    None of these turns a gate red by itself.
+  - The report's `gate program:` lines say how long the build here took,
+    how long the copy took
+    and how long the first stage waited:
+    for the build to end once the machine was ready,
+    for the copy,
+    and on the machine between the marks `program-start` and `gate-start` of its timeline.
 - On OVHcloud the machine is made from the catalogue image `Ubuntu 26.04`
   (`package/git-policy/cli.container-tests/src/rented_options_machine_image.rs`),
   because a gate's containers run on the machine's own kernel
