@@ -19,7 +19,6 @@ import {
 import { readExternal, } from './daily-update-check-before-update.ts';
 import { oneIssuePerMarker, } from './daily-update-check-pending-issues.ts';
 import { runChecks, } from './daily-update-check-run.ts';
-import { fetchChangedCargoLocks, } from './daily-update-fetch-changed-cargo-locks.ts';
 import {
   landedCommitsLogLines,
   historyForReport,
@@ -87,11 +86,13 @@ export const NO_CHECK_REPORT: CheckReport = {
 
  @param startHead - commit the run started at, where commits that landed during the run are counted from
 
+ @param prepareRust - settles once the crates of the changed Cargo locks are fetched; Rust checks wait for it
+
  @returns what the checks found
 
  @example
  ```ts
- const report = await checkAfterUpdate({ effects, checkEffects, before, reports, problems: [], },);
+ const report = await checkAfterUpdate({ effects, checkEffects, before, reports, problems: [], prepareRust, },);
  ```
  */
 export async function checkAfterUpdate({
@@ -101,6 +102,7 @@ export async function checkAfterUpdate({
   reports,
   problems,
   startHead = before.headBefore,
+  prepareRust,
 }: {
   readonly effects: DailyUpdateEffects;
   readonly checkEffects: CheckEffects;
@@ -108,6 +110,7 @@ export async function checkAfterUpdate({
   readonly reports: readonly GroupReport[];
   readonly problems: string[];
   readonly startHead?: string;
+  readonly prepareRust: () => Promise<void>;
 },): Promise<CheckReport> {
   /**
    Commits the update made.
@@ -184,14 +187,7 @@ export async function checkAfterUpdate({
   const results = selectedChecks.length === 0 ? [] : await runChecks({
     effects: checkEffects,
     checks: selectedChecks,
-    prepareRust: function prepareRust() {
-      return fetchChangedCargoLocks({
-        checks: selection.selectedChecks,
-        reports,
-        effects,
-        problems,
-      },);
-    },
+    prepareRust,
     deadlineAt: checkEffects.now() + CHECK_PASS_DEADLINE_MS,
     log: effects.log,
   },);

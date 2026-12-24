@@ -92,6 +92,10 @@ use super::route_checks_the_clones::{
     clone_reports,
 };
 use super::sanoid_report::SanoidReport;
+use super::settling_clone_checks::{
+    SettlingClonesFacts,
+    check_settling_clones,
+};
 use super::snapshot_directory_checks::snapdir_report;
 use super::staging_claim_checks::{
     StagingClaimFacts,
@@ -264,6 +268,8 @@ pub struct RouteFacts {
     /// Sanoid's coverage comparison as the coverage folder answered it,
     /// with the corrections below its line.
     pub sanoid: SanoidReport,
+    /// The clones whose records say they are settling.
+    pub settling: SettlingClonesFacts,
 }
 
 /// What:
@@ -413,6 +419,7 @@ pub(crate) fn route_checks_with_inventory(
         });
     }
     reports.extend(clone_reports(&clone_lines));
+    reports.extend(check_settling_clones(&facts.settling));
     reports.extend(later_checks_reports(&LaterCheckFacts {
         boot_protection: &facts.boot_protection,
         boot_setup: &facts.boot_setup,

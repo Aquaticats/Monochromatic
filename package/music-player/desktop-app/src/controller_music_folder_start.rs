@@ -220,12 +220,18 @@ impl Controller {
                 place,
             } => {
                 self.restore_run = None;
-                let (chosen_selected, chosen_position): (Option<PathBuf>, f64) =
-                    self.choose_restored_place(&pending.root, &answer, selected, position, &place);
-                self.install_cached_restore(&pending.root, list, chosen_selected.clone(), chosen_position, volume, playback_mode);
-                // A sealed name that counts was written while the folder could not be.
-                if chosen_selected.is_none() && place.holds_sealed_track {
-                    self.restore_a_sealed_place(&pending.root, chosen_position);
+                // A place the session knows only by hash, newer than the folder's, is chosen from the list.
+                if let Some(last_position) = self.await_the_last_place(&pending.root, &answer, &place, false) {
+                    self.install_cached_restore(&pending.root, list, None, last_position, volume, playback_mode);
+                    self.choose_the_place_that_awaited_the_walk(&pending.root, false);
+                } else {
+                    let (chosen_selected, chosen_position): (Option<PathBuf>, f64) =
+                        self.choose_restored_place(&pending.root, &answer, selected, position, &place);
+                    self.install_cached_restore(&pending.root, list, chosen_selected.clone(), chosen_position, volume, playback_mode);
+                    // A sealed name that counts was written while the folder could not be.
+                    if chosen_selected.is_none() && place.holds_sealed_track {
+                        self.restore_a_sealed_place(&pending.root, chosen_position);
+                    }
                 }
             }
             PendingOpenKind::OpenRoot {

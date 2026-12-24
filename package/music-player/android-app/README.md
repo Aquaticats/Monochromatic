@@ -138,6 +138,15 @@ draws what stands where the tracks would be:
   nothing for half a second,
   then `Loading your library…`.
 
+A chosen folder whose access was taken away in Android's settings stays chosen:
+the player says it may no longer read the folder,
+with words that are still proposed,
+and concludes nothing about its files.
+The library closes without telling of a removed track,
+the session is not saved over,
+and opening the folder again brings the list,
+the levels and the place back.
+
 While no folder is open and there is no track,
 the narrow bar holds neither a word nor a caret,
 only their room,

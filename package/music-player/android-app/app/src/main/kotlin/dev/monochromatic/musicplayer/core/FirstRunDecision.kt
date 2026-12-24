@@ -63,7 +63,7 @@ data class FirstRunInputs(
     // ```ts
     // heldFolderName: string | null;
     // ```
-    /** Display name of the folder whose grant is held, or null when no folder grant is held. */
+    /** Display name of the chosen folder, also when its access was taken away, or null when none is chosen. */
     val heldFolderName: String?,
     // What:     `val loading: Boolean` says whether the library read is still running.
     // Why:      A track count of zero is a finished result only after the read completes.
@@ -113,6 +113,8 @@ data class FirstRunInputs(
     // ```
     /** False while the held folder is still being read, so no message is decided yet. */
     val heldFolderKnown: Boolean = true,
+    /** True when the chosen folder is remembered and Android no longer lets the app read it. */
+    val folderAccessTaken: Boolean = false,
 )
 
 // What:     `data class FirstRunDecision(...)` is the first-run screen to draw and the Allow access action.
@@ -189,6 +191,10 @@ private fun firstRunStateFor(inputs: FirstRunInputs): FirstRunState? {
     if (inputs.heldFolderName != null) {
         if (!completeAndEmpty) {
             return null
+        }
+        // Without its grant nothing about the folder's files is known, so this comes before "no audio".
+        if (inputs.folderAccessTaken) {
+            return FirstRunState.FOLDER_ACCESS_TAKEN
         }
         // A failed read of the folder says nothing about what it holds.
         return if (inputs.libraryUnavailable) FirstRunState.FOLDER_UNAVAILABLE else FirstRunState.FOLDER_NO_AUDIO

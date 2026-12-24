@@ -126,6 +126,58 @@ pub(crate) fn record_leftover_removed(
     common_dir: &Path,
     item: &WorkItem,
 ) -> Result<(), String> {
+    return write_notice(
+        common_dir,
+        item.parent.as_str(),
+        removed_words(item.parent.as_str()).as_str(),
+    );
+}
+
+/// What:
+///     keep one sentence about a folder a removal could not delete for the next command,
+///     which prints it once.
+///     `&Path` and not `&str`:
+///     the caller holds a path.
+/// Why:
+///     A removal the service made has no person watching it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function recordLeftoverStays(commonDir: string, target: string, words: string): void // throws the words of a failure
+/// ```
+///
+/// # Errors
+///
+/// The words for a notice directory or record that could not be written.
+pub(crate) fn record_leftover_stays(
+    common_dir: &Path,
+    target: &Path,
+    words: &str,
+) -> Result<(), String> {
+    // A notice is read as one line of words, so a reason that spans lines is joined.
+    let one_line: String = words.replace('\n', " ");
+    return write_notice(
+        common_dir,
+        target.display().to_string().as_str(),
+        one_line.as_str(),
+    );
+}
+
+/// What:
+///     publish one notice about `target`,
+///     replacing an earlier notice of the same path.
+/// Why:
+///     Both sentences about a leftover folder are kept and shown the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeNotice(commonDir: string, target: string, words: string): void
+/// ```
+fn write_notice(
+    common_dir: &Path,
+    target: &str,
+    words: &str,
+) -> Result<(), String> {
     // What: the directory the notice is kept in.
     // Why: it is made before the record's exclusive publish.
     // In TS you'd write (pseudocode):
@@ -142,20 +194,16 @@ pub(crate) fn record_leftover_removed(
     // Why: one path has one notice.
     // In TS you'd write (pseudocode):
     // ```ts
-    // const record = join(directory, removedRecordName(item.parent));
+    // const record = join(directory, removedRecordName(target));
     // ```
-    let record: PathBuf = directory.join(removed_record_name(item.parent.as_str()));
+    let record: PathBuf = directory.join(removed_record_name(target));
     // What: the record's text: magic, target, blank line, words.
     // Why: the reader checks the magic and prints the words.
     // In TS you'd write (pseudocode):
     // ```ts
-    // const text = `${NOTICE_MAGIC}\nworktree: ${item.parent}\n\n${removedWords(item.parent)}\n`;
+    // const text = `${NOTICE_MAGIC}\nworktree: ${target}\n\n${words}\n`;
     // ```
-    let text: String = format!(
-        "{NOTICE_MAGIC}\nworktree: {}\n\n{}\n",
-        item.parent,
-        removed_words(item.parent.as_str())
-    );
+    let text: String = format!("{NOTICE_MAGIC}\nworktree: {target}\n\n{words}\n");
     // What: remove an earlier notice at this path before publishing the new one.
     // Why: a repeated removal of the same path is one statement, and the write is exclusive.
     // In TS you'd write (pseudocode):

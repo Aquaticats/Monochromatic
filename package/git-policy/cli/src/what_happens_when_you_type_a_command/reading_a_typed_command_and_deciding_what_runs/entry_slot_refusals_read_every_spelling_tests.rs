@@ -1372,10 +1372,13 @@ fn a_removal_that_names_no_bound_slot_is_git_s_own() {
     ]);
     assert_eq!(
         plan_invocation(words.as_slice(), &[], &inputs(unrecorded.root.as_path())),
-        Action::Forward {
+        // A removal no copy run carries is run as a child, so that what Git leaves of the folder can be deleted.
+        Action::ForwardRemoval {
             real_git: PathBuf::from(REAL_GIT),
             arguments: words.clone(),
             overlay: invocation_overlay(&[], Path::new(REAL_GIT)),
+            common_dir: unrecorded.common.clone(),
+            target: unrecorded.root.join("one"),
             stderr: String::new(),
         },
         "a repository with no record settles nothing"

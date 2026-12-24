@@ -35,6 +35,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.pressKey
@@ -117,6 +120,9 @@ private val FIXED_CONTROLS: List<String> = listOf(
 private val PLAYBACK_CONTROLS: List<String> = FIXED_CONTROLS - listOf("Settings", "Search music")
 
 /** Renders the real player host over a controller and passes it from state to state. */
+/** Pixels read inward from the window's left edge, wide enough to cross both bands of a focus ring. */
+private const val EDGE_PIXELS: Int = 24
+
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = COVER)
@@ -383,6 +389,37 @@ class PlayerWithoutTracksWiringTest {
             assert(reached) { "Tab never reached $label" }
             composeTestRule.onNodeWithText(label).assertIsFocused()
         }
+    }
+
+    /** Every stop of the Tab key at a first start is a control that shows its focus, never the unmarked host. */
+    @OptIn(ExperimentalTestApi::class)
+    @Test(timeout = CASE_LIMIT_MS)
+    fun noTabStopAtAFirstStartIsWithoutAFocus() {
+        show()
+        composeTestRule.runOnIdle {
+            controller.openLibrary(emptyList())
+            message = messageOf(FirstRunState.NOT_ASKED)
+        }
+        composeTestRule.runOnUiThread { inputModes.requestInputMode(InputMode.Keyboard) }
+        composeTestRule.waitForIdle()
+        /** For each stop of two rounds and more, what it says it is and the pixels at the window's left edge. */
+        val stops: List<Pair<List<String>, List<Int>>> = (1..16).map {
+            composeTestRule.onRoot().performKeyInput { pressKey(Key.Tab) }
+            composeTestRule.waitForIdle()
+            /** The node that holds focus after this press. */
+            val focused: SemanticsNode = composeTestRule.onAllNodes(isFocused()).fetchSemanticsNodes().single()
+            /** The drawn window. */
+            val drawnWindow = composeTestRule.onRoot().captureToImage().toPixelMap()
+            val says: List<String> =
+                textsOf(focused) + focused.config.getOrElse(SemanticsProperties.ContentDescription) { emptyList() }
+            says to (0 until EDGE_PIXELS).map { x -> drawnWindow[x, drawnWindow.height / 2].toArgb() }
+        }
+        /** The edge pixels while a button holds focus, so no ring of the host is drawn. */
+        val bare: Set<List<Int>> = stops.filter { stop -> stop.first.isNotEmpty() }.map { stop -> stop.second }.toSet()
+        /** The stops that say nothing: the playback area itself. */
+        val unnamed = stops.filter { stop -> stop.first.isEmpty() }
+        assert(unnamed.isNotEmpty()) { "the walk never reached the playback area: $stops" }
+        assert(unnamed.none { stop -> stop.second in bare }) { "a stop without a focus: $stops" }
     }
 
     /** At the largest text size the buttons stay inside the list area, in view. */

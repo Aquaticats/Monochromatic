@@ -149,6 +149,11 @@ pub(crate) fn stopped(action: Action) -> String {
         Action::ForwardPush {
             ..
         } => panic!("a stacked push is not expected in this control"),
+        Action::ForwardRemoval {
+            ..
+        } => {
+            panic!("a removal is not expected in this control")
+        }
         Action::ForwardAnnounced {
             ..
         } => panic!("an announced query is not expected in this control"),
@@ -352,6 +357,11 @@ fn inspection_commands_are_forwarded_without_wrapper_controls() {
             Action::ForwardPush {
                 ..
             } => panic!("a stacked push is not expected in this control"),
+            Action::ForwardRemoval {
+                ..
+            } => {
+                panic!("a removal is not expected in this control")
+            }
             Action::ForwardAnnounced {
                 ..
             } => panic!("an announced query is not expected in this control"),
@@ -443,6 +453,11 @@ fn management_namespace_is_answered_by_the_wrapper() {
         Action::ForwardPush {
             ..
         } => panic!("a stacked push is not expected in this control"),
+        Action::ForwardRemoval {
+            ..
+        } => {
+            panic!("a removal is not expected in this control")
+        }
         Action::ForwardAnnounced {
             ..
         } => panic!("an announced query is not expected in this control"),
@@ -485,6 +500,11 @@ fn management_namespace_is_answered_by_the_wrapper() {
         Action::ForwardPush {
             ..
         } => panic!("a stacked push is not expected in this control"),
+        Action::ForwardRemoval {
+            ..
+        } => {
+            panic!("a removal is not expected in this control")
+        }
         Action::ForwardAnnounced {
             ..
         } => panic!("an announced query is not expected in this control"),

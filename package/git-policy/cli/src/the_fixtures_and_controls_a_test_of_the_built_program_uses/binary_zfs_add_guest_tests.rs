@@ -2143,7 +2143,7 @@ fn the_service_settles_a_proof_refused_gone_clone_and_keeps_a_changed_one() {
         "the binding is removed"
     );
     assert!(
-        git_policy_cli::the_background_commit_helper::settling_a_proof_refused_clone_whose_worktree_is_gone::settling_clone_notices::settling_clone_notices(fixture.common().as_path()).is_empty(),
+        git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::settling_clone_notices::settling_clone_notices(fixture.common().as_path()).is_empty(),
         "a settled clone writes no notice"
     );
     let second: &str = "service-keeps-changed";
@@ -2171,7 +2171,7 @@ fn the_service_settles_a_proof_refused_gone_clone_and_keeps_a_changed_one() {
     );
     assert_eq!(kept_after, kept_before, "a failed proof leaves every object standing");
     assert!(fixture.binding(second).is_some(), "the binding stands");
-    let notices = git_policy_cli::the_background_commit_helper::settling_a_proof_refused_clone_whose_worktree_is_gone::settling_clone_notices::settling_clone_notices(fixture.common().as_path());
+    let notices = git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::settling_clone_notices::settling_clone_notices(fixture.common().as_path());
     assert_eq!(notices.len(), 1, "one notice stands");
     let mut shown: Vec<u8> = Vec::new();
     for notice in notices {
@@ -2180,7 +2180,8 @@ fn the_service_settles_a_proof_refused_gone_clone_and_keeps_a_changed_one() {
     let said: String = String::from_utf8(shown).expect("the notice is text");
     assert!(said.contains("could not prove"), "{said}");
     assert!(said.contains("Ways forward"), "{said}");
-    assert!(said.contains("settle-worktree-clone-record"), "{said}");
+    assert!(said.contains("zfs destroy -r -- "), "{said}");
+    assert!(!said.contains("add again"), "{said}");
     let again: Vec<String> = run_one_service_pass(&fixture);
     assert!(
         again
@@ -2189,7 +2190,7 @@ fn the_service_settles_a_proof_refused_gone_clone_and_keeps_a_changed_one() {
         "the changed clone is still left in settling: {again:?}"
     );
     assert!(
-        git_policy_cli::the_background_commit_helper::settling_a_proof_refused_clone_whose_worktree_is_gone::settling_clone_notices::settling_clone_notices(fixture.common().as_path()).is_empty(),
+        git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::settling_clone_notices::settling_clone_notices(fixture.common().as_path()).is_empty(),
         "the sentence is said once"
     );
     let _ = (&kept.record, &kept.clone, &kept.snapshots);
@@ -2197,6 +2198,110 @@ fn the_service_settles_a_proof_refused_gone_clone_and_keeps_a_changed_one() {
         fixture.zfs_ok(&["destroy", snapshot.as_str()]);
     }
     fixture.clear_the_slot(second);
+}
+
+/// The one line of the report that speaks of settling clones.
+fn the_settling_clones_line(report: &str) -> String {
+    let lines: Vec<&str> = report
+        .lines()
+        .filter(|line| return line.starts_with("zfs: settling-clones: "))
+        .collect();
+    assert_eq!(lines.len(), 1, "one settling-clones line: {report}");
+    return String::from(lines[0]);
+}
+
+/// ZFS's own `used` of one object of the guest's pool.
+fn the_used_bytes_of(
+    fixture: &Fixture,
+    object: &str,
+) -> String {
+    let output: Output = fixture.zfs(&["list", "-H", "-p", "-o", "used", "-t", "all", object]);
+    assert!(
+        output.status.success(),
+        "zfs list of {object} failed: {}",
+        String::from_utf8_lossy(output.stderr.as_slice())
+    );
+    return String::from(String::from_utf8_lossy(output.stdout.as_slice()).trim());
+}
+
+/// `doctor` lists a clone the service left in settling once a pass had time to finish it,
+/// with the notice's own words and the room ZFS counts,
+/// and changes nothing.
+#[test]
+fn doctor_lists_a_clone_left_in_settling_longer_than_a_pass_takes() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    fixture.prepare_the_real_handler();
+    let name: &str = "doctor-lists-settling";
+    fixture.clear_the_slot(name);
+    let kept: ProofRefusedGoneClone = prepare_a_proof_refused_gone_clone(&fixture, name, true);
+    let lines: Vec<String> = run_one_service_pass(&fixture);
+    assert!(
+        lines.iter().any(|line| return line.contains("left the proof-refused clone")),
+        "the changed clone stays in settling: {lines:?}"
+    );
+    let just_begun: String = the_settling_clones_line(&fixture.doctor_report());
+    println!("doctor, just after the pass: {just_begun}");
+    assert!(just_begun.starts_with("zfs: settling-clones: pass: "), "{just_begun}");
+    // The record's last write is moved two days back: the age is what doctor reads, and no control waits it out.
+    let binding_path: PathBuf = fixture.home().join(format!("{name}.binding"));
+    let two_days: Duration = Duration::from_secs(2 * 24 * 60 * 60);
+    std::fs::File::options()
+        .write(true)
+        .open(binding_path.as_path())
+        .expect("the binding opens")
+        .set_modified(std::time::SystemTime::now() - two_days)
+        .expect("the binding's write time is set back");
+    let objects_before: Vec<String> = the_guest_pools_objects(&fixture);
+    let binding_before: Vec<u8> = std::fs::read(binding_path.as_path()).expect("the binding reads");
+    let origin_used: String = the_used_bytes_of(&fixture, kept.record.origin_snapshot.as_str());
+    let line: String = the_settling_clones_line(&fixture.doctor_report());
+    println!("doctor, two days later: {line}");
+    assert!(line.starts_with("zfs: settling-clones: finding: overdue: "), "{line}");
+    assert!(line.contains(format!("the clone `{}` of the slot `{name}`", kept.clone).as_str()), "{line}");
+    assert!(line.contains("has been settling for 2 d 0 h"), "{line}");
+    assert!(line.contains("could not prove that the clone"), "{line}");
+    assert!(line.contains("Ways forward"), "{line}");
+    assert!(line.contains("then commit in this repository"), "{line}");
+    assert!(
+        line.contains(format!("the origin snapshot `{}` holds ", kept.record.origin_snapshot).as_str()),
+        "{line}"
+    );
+    assert!(
+        line.contains(format!("MiB ({origin_used} bytes)").as_str()),
+        "{origin_used}: {line}"
+    );
+    assert!(line.contains("so settling it frees about "), "{line}");
+    assert_eq!(the_guest_pools_objects(&fixture), objects_before, "doctor destroys nothing");
+    assert_eq!(
+        std::fs::read(binding_path.as_path()).expect("the binding reads"),
+        binding_before,
+        "doctor writes no record"
+    );
+    let mut shown: Vec<u8> = Vec::new();
+    for notice in git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::settling_clone_notices::settling_clone_notices(fixture.common().as_path()) {
+        notice.show(&mut shown).expect("the notice is shown");
+    }
+    let after_shown: String = the_settling_clones_line(&fixture.doctor_report());
+    println!("doctor, after the notice was said: {after_shown}");
+    assert!(after_shown.contains("could not prove that the clone"), "{after_shown}");
+    // The line names the destroy, and the service's next pass does the rest.
+    assert!(!after_shown.contains("add again"), "{after_shown}");
+    let destroy: String = format!("`zfs destroy -r -- {}`", kept.clone);
+    assert!(after_shown.contains(destroy.as_str()), "{after_shown}");
+    fixture.zfs_ok(&["destroy", "-r", "--", kept.clone.as_str()]);
+    let next_pass: Vec<String> = run_one_service_pass(&fixture);
+    println!("the pass after the destroy: {next_pass:?}");
+    assert!(fixture.binding(name).is_none(), "the records are gone: {next_pass:?}");
+    assert!(
+        !the_guest_pools_objects(&fixture).contains(&kept.record.origin_snapshot),
+        "the origin snapshot is destroyed: {next_pass:?}"
+    );
+    let ended: String = the_settling_clones_line(&fixture.doctor_report());
+    assert!(ended.starts_with("zfs: settling-clones: pass: "), "{ended}");
+    fixture.clear_the_slot(name);
 }
 
 /// An add killed once it moved the folders a worktree does not take into the trash,

@@ -60,6 +60,20 @@ use std::path::{
     Path,
     PathBuf,
 };
+/// Import what the decision answers and the recording of a removal.
+/// What:
+///     `Action` is what a planned command ends as;
+/// `record_the_removal_git_will_perform` notes the entries a removal takes.
+/// Why:
+///     A removal no copy run carries is refused or recorded before Git alone removes it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Action } from './theDecisionOneCommandEndsIn';
+/// import { recordTheRemovalGitWillPerform } from './worktreeCopyForward';
+/// ```
+use super::the_decision_one_command_ends_in::Action;
+use super::worktree_copy_forward::record_the_removal_git_will_perform;
 
 /// What:
 ///  The plan of a `git worktree add` in a form the cheap-worktree ladder serves,
@@ -324,6 +338,52 @@ pub(super) fn is_removal(read: &ResolvedCommand) -> bool {
             Some(word) => word.as_encoded_bytes() == b"remove",
             None => false,
         };
+}
+
+/// What:
+///     what happens before Git alone removes a worktree:
+///     an unforced removal that would destroy Git work ends here,
+///     and otherwise the entries the removal takes are recorded.
+///     `Option<Action>` is that ending,
+///     or nothing.
+///     `(&Path, &Path)` pairs the common Git directory with the worktree.
+/// Why:
+///     No copy run asks these two questions for such a removal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function beforeGitAloneRemoves(realGit, settings, overlay, force, [commonDir, target], stderr): Action | undefined
+/// ```
+pub(super) fn before_git_alone_removes(
+    real_git: &Path,
+    settings: &[OsString],
+    overlay: &[(OsString, OsString)],
+    removal_force: usize,
+    removal: (&Path, &Path),
+    stderr: &str,
+) -> Option<Action> {
+    let (common, target) = removal;
+    // What:     `&& let Some(refusal) = ..` asks the question only for an unforced removal.
+    // Why:      A forced removal is the person's own word.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (force === 0) { const refusal = gitWorkRefused(...); if (refusal) return exit(refusal); }
+    // ```
+    if removal_force == 0
+        && let Some(refusal) =
+            crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_git_work_it_would_destroy::a_typed_removal_of_git_work_refused(
+                real_git, overlay, common, target,
+            )
+    {
+        return Some(Action::Exit {
+            code: crate::converting_the_main_checkout::subvolume_command::REFUSED_EXIT_CODE,
+            stdout: String::new(),
+            stderr: format!("{stderr}{refusal}\n"),
+        });
+    }
+    record_the_removal_git_will_perform(real_git, settings, overlay, common, target);
+    return None;
 }
 
 /// What:

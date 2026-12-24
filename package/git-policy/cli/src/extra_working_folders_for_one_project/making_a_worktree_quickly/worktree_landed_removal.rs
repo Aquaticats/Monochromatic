@@ -146,6 +146,7 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::LandedPlace;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::LandedSweep;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_tips_merged_into_a_destination::RememberedKept;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_which_was_made_from_which::Lineage;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::remembered_kept;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_examined_outcome::{
     OutcomeOfOne,
@@ -243,7 +244,23 @@ pub(crate) fn sweep_landed_worktrees_for_record(
         landed_branch: record.landed_branch.clone(),
         ..LandedSweep::default()
     };
-    return sweep_selected(place, &record.candidates, sweep);
+    // What: keep only the candidates whose work the recorded branch received.
+    // Why:  a record an earlier release wrote can list a base that was only brought into a branch made from it
+    //       (issue 7271).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const candidates = record.candidates.filter((one) => lineage.landed(one.reference, receiving));
+    // ```
+    let lineage: Lineage<'_> = Lineage::read(place.context, place.common_dir);
+    let receiving: String = format!("refs/heads/{}", record.landed_branch);
+    let mut candidates: Vec<LandedCandidate> = Vec::new();
+    for one in &record.candidates {
+        if lineage.landed(one.reference.as_str(), receiving.as_str()) {
+            candidates.push(one.clone());
+        }
+    }
+    return sweep_selected(place, &candidates, sweep);
 }
 
 /// What:
