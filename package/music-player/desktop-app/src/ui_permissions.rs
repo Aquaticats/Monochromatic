@@ -11,8 +11,9 @@
 //! it sits in the right pane beside the list and the row is selected;
 //! narrow,
 //! it is a full page with Back.
-//! It holds its title alone,
-//! so there is nothing to project into it.
+//! On Linux it holds its title alone.
+//! On macOS and Windows `wire_notification_permission` gives it the row for notifications,
+//! whose words come from a watch on a thread of its own.
 
 /// Imports the component handle,
 /// the trait that gives the window `as_weak`.
@@ -31,6 +32,16 @@ use slint::ComponentHandle;
 /// import { AppWindow } from "./app_window";
 /// ```
 use crate::AppWindow;
+/// Imports the watch on the notification permission,
+/// what it needs of a system and what it tells.
+use music_player::notification_permission::{
+    Listener,
+    PermissionSystem,
+    PermissionWatch,
+    SystemSettings,
+};
+/// Imports what the system says about the permission.
+use monochromatic_desktop_notification::notice::Permission;
 /// Imports `project`,
 /// which writes the screen state into the window,
 /// and the two accessors that read and change that state.
@@ -51,6 +62,61 @@ use crate::ui_screen::{
 /// import { Route } from "./ui_screen_view";
 /// ```
 use crate::ui_screen_view::Route;
+
+/// What:
+/// `status_words` is what the row says of the permission.
+/// Why:
+/// Android's page says "Allowed" or "Not allowed";
+/// a system that cannot say yet (Windows before the first toast) gets words of its own,
+/// proposed.
+pub(crate) fn status_words(permission: Permission) -> &'static str {
+    return match permission {
+        Permission::Allowed => "Allowed",
+        Permission::NotAsked | Permission::Refused => "Not allowed",
+        Permission::NothingToAsk => "Not known yet",
+    };
+}
+
+/// What:
+/// `wire_notification_permission` shows the row where the system has the permission,
+/// and starts the watch behind it.
+///     `impl FnOnce() -> Settings` builds the system's side on the watch's thread;
+///     `Option<PermissionWatch>` is "a watch or nothing".
+/// Why:
+/// Linux keeps the page as it was,
+/// and a test plays the other systems.
+/// `changed` runs after the permission differs from what it was.
+pub(crate) fn wire_notification_permission<Settings: SystemSettings>(
+    app: &AppWindow,
+    system: Option<PermissionSystem>,
+    settings: impl FnOnce() -> Settings + Send + 'static,
+    changed: impl Fn() + Send + 'static,
+) -> Option<PermissionWatch> {
+    // `?` returns `None` at once when this system has no row.
+    let system = system?;
+    app.set_notifications_row(true);
+    let shown = app.as_weak();
+    let watch = PermissionWatch::spawn(
+        system,
+        settings,
+        Listener {
+            read: Box::new(move |permission| {
+                // The window is changed on its own thread only; `let _` ignores a closed event loop.
+                let _ = shown.upgrade_in_event_loop(move |window| {
+                    window.set_notifications_status(status_words(permission).into());
+                });
+            }),
+            changed: Box::new(changed),
+        },
+    );
+    // `.clone()` gives each callback its own handle to the same watch.
+    let pressed = watch.clone();
+    app.on_notifications_pressed(move || pressed.press());
+    let appeared = watch.clone();
+    app.on_permissions_page_shown(move || appeared.read_again());
+    // `Some` marks the watch as present.
+    return Some(watch);
+}
 
 /// What:
 /// `open_permissions_page` opens the Permissions route and clears the focus of the removed editor field.

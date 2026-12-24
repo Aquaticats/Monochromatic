@@ -16,8 +16,13 @@ use std::sync::Arc;
 
 /// Imports the thread and queue a notifier runs on.
 use monochromatic_desktop_notification::notifier_thread::NotifierThread;
-/// Imports what the system says about the permission.
-use monochromatic_desktop_notification::notice::Permission;
+/// Imports what the system says about the permission and how the app names itself.
+use monochromatic_desktop_notification::notice::{
+    AppIdentity,
+    Permission,
+};
+/// Imports the crate's way to read and ask.
+use monochromatic_desktop_notification::Poster;
 
 /// What:
 /// `PermissionSystem` is a system whose Permissions page has a notification row;
@@ -68,6 +73,60 @@ pub trait SystemSettings {
     fn ask_permission(&mut self) -> Permission;
     /// Open the place in the system's settings where the answer is changed.
     fn open_settings(&mut self);
+}
+
+/// The program and the address that open the notification settings of a system.
+/// macOS is given the pane without an app named in it,
+/// because the link that names one fails for an app
+/// that has not asked yet;
+/// Windows has no documented link to one app's page from outside a package.
+pub fn settings_opener(system: PermissionSystem) -> (&'static str, &'static str) {
+    return match system {
+        PermissionSystem::MacOs => ("open", "x-apple.systempreferences:com.apple.Notifications-Settings.extension"),
+        // `explorer.exe` hands the address to Windows without opening a console window.
+        PermissionSystem::Windows => ("explorer.exe", "ms-settings:notifications"),
+    };
+}
+
+/// The system this program runs on.
+pub struct DesktopSettings {
+    /// The notification crate's way to read and ask.
+    poster: Poster,
+}
+
+/// Methods of `DesktopSettings`.
+impl DesktopSettings {
+    /// Build it for the app named by `identity`;
+    /// nothing is asked of the system.
+    pub fn new(identity: AppIdentity) -> DesktopSettings {
+        return DesktopSettings {
+            poster: Poster::session(identity),
+        };
+    }
+}
+
+/// The real answers.
+impl SystemSettings for DesktopSettings {
+    fn permission(&mut self) -> Permission {
+        return self.poster.permission();
+    }
+
+    fn ask_permission(&mut self) -> Permission {
+        return self.poster.ask_permission();
+    }
+
+    fn open_settings(&mut self) {
+        // `let ... else` returns early on a system without a row.
+        let Some(system) = PermissionSystem::of_this_build() else {
+            return;
+        };
+        let (program, address) = settings_opener(system);
+        // `status` runs the program and waits for it to end; the watch has its own thread, so nobody waits on it.
+        // Its exit code says nothing here: Explorer ends with 1 also when it opened the page.
+        if let Err(error) = std::process::Command::new(program).arg(address).status() {
+            tracing::warn!(%error, program, "the notification settings could not be opened");
+        }
+    }
 }
 
 /// What the watch's thread is told.
