@@ -29,7 +29,8 @@
 //          [--name <guest>] [--log-dir <dir>] [--crate <dir>] [--keep-guest]
 //          [--add-tests-build-dir <dir>]
 //          --backend <beam|gcloud|libvirt|local-beam-gcloud|ovh> [--guest-image <name>] [--image <template>]
-//          [--vcpus <count>] [--memory <gib>] [--delete-after <duration>] [--kernel-release <release>]
+//          [--vcpus <count>] [--memory <gib>] [--needs-vm <need>]... [--delete-after <duration>]
+//          [--kernel-release <release>]
 // `--add-tests-build-dir` names the directory `zfs-add-build` writes the wrapper and its `native_binary` test program
 // into, built once in an Ubuntu 24.04 container; every `zfs-add-*` and `zfs-sweep-*` arm step reads that directory and
 // runs the nextest archive without a compiler in the guest. A run that names no build keeps building inside the guest
@@ -42,7 +43,8 @@
 // `--guest-image` names an image in a cloud backend's own catalogue, which `prepare`
 // still installs and builds against; `--image` names an `mvm` template, which
 // `prepare` only asserts. `--vcpus` and `--memory` are the two floors `mvm create`
-// takes, forwarded for a backend that has no named catalogue size. `--delete-after` is forwarded to `mvm create`, which
+// takes, forwarded for a backend that has no named catalogue size. `--needs-vm` names a need only a virtual machine
+// meets, as `mvm create` takes it; the ones this recipe always asks for are asked for once. `--delete-after` is forwarded to `mvm create`, which
 // has Google Cloud delete the machine after that time and refuses it on other providers. `--kernel-release` defaults to the release `libvirt`'s baked
 // image boots, and to the release a cloud guest answers with, printed before the build.
 // `create` refuses a name `mvm list` already reports, and `all` destroys only a
@@ -276,6 +278,10 @@ interface Options {
    */
   readonly memoryGiB: string | undefined;
   /**
+   What the caller needs that only a virtual machine gives, as `mvm create --needs-vm` takes it, one entry for each.
+   */
+  readonly vmNeeds: readonly string[];
+  /**
    How long after its start the provider deletes the machine whatever happens here, as `mvm create --delete-after`
    takes it, or `undefined` when this run names none. Only Google Cloud's create takes the option.
    */
@@ -313,6 +319,7 @@ function parseFixtureOptions(): Options {
       'log-dir': { type: 'string', },
       memory: { type: 'string', },
       name: { type: 'string', },
+      'needs-vm': { type: 'string', multiple: true, },
       vcpus: { type: 'string', },
       'wrapper-repository': { type: 'string', },
     },
@@ -332,6 +339,7 @@ function parseFixtureOptions(): Options {
     guestImage: values['guest-image'],
     vcpus: values.vcpus,
     memoryGiB: values.memory,
+    vmNeeds: values['needs-vm'] ?? [],
     deleteAfter: values['delete-after'],
     kernelRelease: values['kernel-release'],
     // The one place this run takes its machine from: the run's own word, then `MVM_BACKEND`; a run that names
@@ -467,7 +475,8 @@ function create(options: Options, bounds: CreateBounds = createBoundsOf({ backen
   const imageWord = options.guestImage ?? options.image ?? options.backend.defaultGuestImage;
   /**
    The size words `mvm create` is given after its image word: the floors a backend without named sizes takes, which a
-   gate names so its machine is made at the size its work needs. The time after which the provider deletes the machine
+   gate names so its machine is made at the size its work needs. The caller's needs beside the recipe's own come next,
+   and the time after which the provider deletes the machine
    follows them when the caller named one.
    */
   const sizeWords: readonly string[] = [
@@ -479,6 +488,13 @@ function create(options: Options, bounds: CreateBounds = createBoundsOf({ backen
       '--memory',
       options.memoryGiB,
     ]),
+    ...options.vmNeeds
+      .filter(function isNotAskedForAlready(need: string): boolean {
+        return !options.backend.createMachineKindWords.includes(need);
+      })
+      .flatMap(function wordsOf(need: string): readonly string[] {
+        return ['--needs-vm', need];
+      }),
     ...((options.deleteAfter === undefined) ? [] : [
       '--delete-after',
       options.deleteAfter,

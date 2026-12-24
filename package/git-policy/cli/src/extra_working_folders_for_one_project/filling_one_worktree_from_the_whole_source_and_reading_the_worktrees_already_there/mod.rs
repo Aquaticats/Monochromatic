@@ -36,6 +36,9 @@
 //!   and the words a person reads about the process that keeps a worktree.
 //! - `worktree_process_inside_deleted_suffix.rs`:
 //!   the suffix the kernel appends to a descriptor's target after the file is unlinked.
+//! - `worktree_process_inside_parents_and_children_of_this_command.rs`:
+//!   the programs that led to this command and those it started,
+//!   whose command lines keep no worktree.
 //! - `worktree_process_inside.rs`:
 //!   whether any process is working inside a folder,
 //!   which keeps a landed worktree.
@@ -179,3 +182,5 @@ pub mod worktree_process_inside_answers;
 pub mod worktree_process_inside_deleted_suffix;
 
 pub mod worktree_process_inside;
+/// The programs that led to this command and those it started.
+pub(crate) mod worktree_process_inside_parents_and_children_of_this_command;

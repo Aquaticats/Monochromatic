@@ -11,7 +11,6 @@
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
-import { CACHYOS_IMAGE_NAME, } from '../../cachyos-image-name.ts';
 import { PLAIN_CACHYOS_IMAGE_NAME, } from '../../plain-cachyos-image-name.ts';
 import { floorsInEffect, } from '../size-request.ts';
 import { BeamCreateFailureError, } from '../beam/failure.ts';
@@ -40,6 +39,7 @@ import {
   beamContainerName,
   validateBeamContainerName,
 } from './config.ts';
+import { beamContainerImageRefusal, } from './image-refusal.ts';
 
 //region Constants
 
@@ -147,19 +147,14 @@ export async function beamContainerCreate({
   readonly vcpus?: number;
 },): Promise<CreatedMachine> {
   validateBeamContainerName(name,);
-  if (image === CACHYOS_IMAGE_NAME) {
+  /**
+   Why a sandbox cannot be made from this image, or empty text.
+   */
+  const imageRefusal = beamContainerImageRefusal({ image: image ?? '', },);
+  if (imageRefusal !== '') {
     throw new ContainerRouteFailureError({
       kind: 'request',
-      message: `the ${image} image with the dev tools is not made at Beam: use --image ${PLAIN_CACHYOS_IMAGE_NAME} here, or --backend podman --image ${image}`,
-    },);
-  }
-  if ((image !== undefined)
-    && (image !== '')
-    && (image !== 'default')
-    && (image !== PLAIN_CACHYOS_IMAGE_NAME)) {
-    throw new ContainerRouteFailureError({
-      kind: 'request',
-      message: `Beam's container CLI takes no image reference, so the ${image} image cannot be chosen there; use --image ${PLAIN_CACHYOS_IMAGE_NAME}, omit the image, or run the job on Podman or Cloud Run`,
+      message: imageRefusal,
     },);
   }
   if ((location !== undefined) && (location !== '')) {

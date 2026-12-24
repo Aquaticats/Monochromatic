@@ -20,6 +20,7 @@ import {
 } from './chain.ts';
 import { offerPriceLine, } from './create-offer-lines.ts';
 import { planCloudOffers, } from './create-offers.ts';
+import { imageExclusions, } from './image-exclusions.ts';
 import {
   machineKindForNeeds,
   validateVirtualMachineNeeds,
@@ -102,6 +103,10 @@ export async function sizesOverChain({
       },
       beamPrices,
       cloudRunPrices,
+      exclusions: imageExclusions({
+        image: args.image ?? '',
+        providers: ctx.providers,
+      },),
       gcloudOffers: [],
       gcloudPrices: {
         reason: 'a container job uses no Compute Engine offer',
@@ -146,9 +151,16 @@ export async function sizesOverChain({
    */
   const gcloudPrices = await ctx.readGcloudPriceList();
   /**
+   Places that cannot make the image asked about.
+   */
+  const exclusions = imageExclusions({
+    image: args.image ?? '',
+    providers: ctx.providers,
+  },);
+  /**
    Google Cloud offers built from its catalogue and price list.
    */
-  const gcloudOffers = await ctx.listGcloudOffers({
+  const gcloudOffers = exclusions.has('gcloud',) ? [] : await ctx.listGcloudOffers({
     args: {
       name: 'sizes',
       needs,
@@ -180,6 +192,7 @@ export async function sizesOverChain({
       reason: 'a virtual machine job uses no Cloud Run offer',
       status: 'unavailable',
     },
+    exclusions,
     gcloudOffers,
     gcloudPrices,
   },);

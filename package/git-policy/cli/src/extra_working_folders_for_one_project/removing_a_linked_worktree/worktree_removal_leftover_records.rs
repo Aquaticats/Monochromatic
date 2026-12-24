@@ -49,21 +49,12 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
     state_directory,
 };
 /// Import the timestamp and parser that give the folder its age.
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::{
-    instant_of_iso,
-    now_iso,
-};
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
 /// Import owned and borrowed paths.
 use std::path::{
     Path,
     PathBuf,
 };
-/// Import the second-based clock for an age.
-use std::time::{
-    Duration,
-    SystemTime,
-};
-
 /// What:
 ///  The work item that carries provenance of one leftover folder and asks the service to look at it.
 ///  `Option<WorkItem>` is the item or nothing when the path is not an absolute folder this program can name.
@@ -483,23 +474,6 @@ pub(crate) fn standing_of_leftover(
         return LeftoverStanding::NotThisFolder;
     }
     return LeftoverStanding::StillLeftover;
-}
-
-/// What:
-///  The age of a leftover folder from the moment its provenance record was written.
-///  `Option<Duration>` is the age or nothing when the timestamp cannot be read.
-/// Why:
-///  The process walk judges a hidden process by how long ago the folder was made,
-///  and the record is the folder's own durable timestamp,
-///  outside any snapshot.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function ageFromRecord(item: WorkItem): Duration | undefined
-/// ```
-pub(crate) fn age_from_record(item: &WorkItem) -> Option<Duration> {
-    let created: SystemTime = instant_of_iso(item.created.as_str())?;
-    return SystemTime::now().duration_since(created).ok();
 }
 
 /// Controls of the command's provenance and requeue steps.
