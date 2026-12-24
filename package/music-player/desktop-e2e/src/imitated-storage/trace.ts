@@ -34,6 +34,21 @@ export type Call = {
 };
 
 /**
+ Milliseconds in a second.
+ */
+const MS_PER_SECOND = 1_000;
+
+/**
+ Seconds in a minute.
+ */
+const SECONDS_PER_MINUTE = 60;
+
+/**
+ Seconds in an hour.
+ */
+const SECONDS_PER_HOUR = 3_600;
+
+/**
  Calls whose return value is a byte count.
  */
 const BYTE_CALLS: ReadonlySet<string> = new Set([
@@ -193,12 +208,13 @@ export function storageCalls(
     /**
      Duration in milliseconds.
      */
-    const tookMs = Number(end.duration,) * 1_000;
+    const tookMs = Number(end.duration,) * MS_PER_SECOND;
     /**
      Time of day of this line, which is the call's end when it was interrupted.
      */
-    const stamp = ((Number(hours,) * 3_600) + (Number(minutes,) * 60)
-      + Number(seconds,)) * 1_000;
+    const stamp = ((Number(hours,) * SECONDS_PER_HOUR) + (Number(minutes,) * SECONDS_PER_MINUTE)
+      + Number(seconds,))
+      * MS_PER_SECOND;
     calls.push({
       id,
       thread: id === main ? 'main' : thread.startsWith('ld-linux',) ? 'unnamed-thread' : thread,
@@ -246,12 +262,13 @@ export function totalsByThread(calls: readonly Call[],): Record<string, CallTota
     /**
      Total this call belongs to.
      */
-    const total = totals[`${call.thread} ${call.name}`] ??= {
+    const total = totals[`${call.thread} ${call.name}`] ?? {
       count: 0,
       totalMs: 0,
       maxMs: 0,
       bytes: 0,
     };
+    totals[`${call.thread} ${call.name}`] = total;
     total.count += 1;
     total.totalMs += call.tookMs;
     total.maxMs = Math.max(

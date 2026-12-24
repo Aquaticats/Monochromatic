@@ -54,9 +54,19 @@ export type DiskModel = {
 const MIB = 1_048_576;
 
 /**
+ Milliseconds in a second.
+ */
+const MS_PER_SECOND = 1_000;
+
+/**
+ Toshiba MG09's maximum sustained transfer, in mebibytes a second.
+ */
+const HDD_MIB_PER_SECOND = 268;
+
+/**
  Toshiba MG09 product manual: maximum sustained transfer 268 MiB/s, average latency 4.17 ms at 7200 rpm.
  */
-const HDD_BYTES_PER_MS = (268 * MIB) / 1_000;
+const HDD_BYTES_PER_MS = (HDD_MIB_PER_SECOND * MIB) / MS_PER_SECOND;
 
 /**
  Half a turn at 7200 rpm.
@@ -94,14 +104,24 @@ export const SLEEP_AFTER_MS = 20_000;
 export const SPIN_UP_MS = 8_000;
 
 /**
- SD Association class A1: 1500 random reads a second.
+ SD Association class A1: random reads a second.
  */
-const CARD_READ_MS = 1_000 / 1_500;
+const CARD_READS_PER_SECOND = 1_500;
+
+/**
+ SD Association class A1: random writes a second.
+ */
+const CARD_WRITES_PER_SECOND = 500;
+
+/**
+ SD Association class A1: time of one random read.
+ */
+const CARD_READ_MS = MS_PER_SECOND / CARD_READS_PER_SECOND;
 
 /**
  SD Association class A1: 500 random writes a second.
  */
-const CARD_WRITE_MS = 1_000 / 500;
+const CARD_WRITE_MS = MS_PER_SECOND / CARD_WRITES_PER_SECOND;
 
 /**
  SD Association class A1: 10 MB/s sustained.

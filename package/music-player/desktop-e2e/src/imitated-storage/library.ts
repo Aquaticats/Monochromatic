@@ -21,10 +21,68 @@ const RATE = 44_100;
 const HEADER_BYTES = 44;
 
 /**
+ Channels of a track.
+ */
+const CHANNELS = 2;
+
+/**
+ Bytes of one channel's sample.
+ */
+const BYTES_PER_SAMPLE = 2;
+
+/**
+ Bits in a byte.
+ */
+const BITS_PER_BYTE = 8;
+
+/**
+ Bytes of one frame.
+ */
+const FRAME_BYTES = CHANNELS * BYTES_PER_SAMPLE;
+
+/**
+ Bytes of the format chunk's content for plain PCM.
+ */
+const FORMAT_CHUNK_BYTES = 16;
+
+/**
+ Format code of plain PCM.
+ */
+const PCM = 1;
+
+/**
+ Pitch of the tone.
+ */
+const TONE_HZ = 440;
+
+/**
+ Loudest sample of the tone.
+ */
+const TONE_PEAK = 8_000;
+
+/**
+ Where each field of the header stands.
+ */
+const AT = {
+  riff: 0,
+  riffBytes: 4,
+  wave: 8,
+  formatBytes: 16,
+  format: 20,
+  channels: 22,
+  rate: 24,
+  byteRate: 28,
+  frameBytes: 32,
+  bits: 34,
+  data: 36,
+  dataBytes: 40,
+} as const;
+
+/**
  Builds a two-channel 16-bit WAV of one tone.
 
  @param seconds - length
- 
+
  @returns the file's bytes
 
  @example
@@ -36,61 +94,62 @@ export function toneWav(seconds: number,): Buffer {
   /**
    Bytes of sound.
    */
-  const size = Math.round(seconds * RATE,) * 4;
+  const size = Math.round(seconds * RATE,) * FRAME_BYTES;
   /**
    The whole file.
    */
   const file = Buffer.alloc(HEADER_BYTES + size,);
   file.write(
     'RIFF',
-    0,
+    AT.riff,
   );
+  // The bytes after this field: the rest of the header and the sound.
   file.writeUInt32LE(
-    36 + size,
-    4,
+    (HEADER_BYTES - AT.wave) + size,
+    AT.riffBytes,
   );
   file.write(
     'WAVEfmt ',
-    8,
+    AT.wave,
   );
   file.writeUInt32LE(
-    16,
-    16,
+    FORMAT_CHUNK_BYTES,
+    AT.formatBytes,
   );
   file.writeUInt16LE(
-    1,
-    20,
+    PCM,
+    AT.format,
   );
   file.writeUInt16LE(
-    2,
-    22,
+    CHANNELS,
+    AT.channels,
   );
   file.writeUInt32LE(
     RATE,
-    24,
+    AT.rate,
   );
   file.writeUInt32LE(
-    RATE * 4,
-    28,
+    RATE * FRAME_BYTES,
+    AT.byteRate,
   );
   file.writeUInt16LE(
-    4,
-    32,
+    FRAME_BYTES,
+    AT.frameBytes,
   );
   file.writeUInt16LE(
-    16,
-    34,
+    BYTES_PER_SAMPLE * BITS_PER_BYTE,
+    AT.bits,
   );
   file.write(
     'data',
-    36,
+    AT.data,
   );
   file.writeUInt32LE(
     size,
-    40,
+    AT.dataBytes,
   );
   for (const frame of Array.from(
-    { length: size / 4, },
+    { length: size / FRAME_BYTES, },
     function index(
       _unused,
       at,
@@ -99,25 +158,38 @@ export function toneWav(seconds: number,): Buffer {
     },
   )) {
     /**
-     One sample of a 440 Hz tone.
+     One sample of the tone.
      */
-    const sample = Math.round(8_000 * Math.sin((2 * Math.PI
-      * 440
+    const sample = Math.round(TONE_PEAK * Math.sin((2 * Math.PI
+      * TONE_HZ
       * frame) / RATE,),);
     file.writeInt16LE(
       sample,
-      HEADER_BYTES + (frame
-        * 4),
+      HEADER_BYTES + (frame * FRAME_BYTES),
     );
     file.writeInt16LE(
       sample,
-      HEADER_BYTES + (frame
-        * 4)
-        + 2,
+      HEADER_BYTES + (frame * FRAME_BYTES)
+        + BYTES_PER_SAMPLE,
     );
   }
   return file;
 }
+
+/**
+ Length of a track that is played.
+ */
+const LONG_TRACK_SECONDS = 60;
+
+/**
+ How many long tracks the first folder holds.
+ */
+const LONG_TRACKS = 4;
+
+/**
+ Digits of a folder's and a track's number.
+ */
+const NAME_DIGITS = 3;
 
 /**
  Writes the library: a first folder of long tracks to play, and many folders of short ones to measure.
@@ -147,7 +219,7 @@ export async function writeLibrary(
   /**
    The long track, written once and copied.
    */
-  const long = toneWav(60,);
+  const long = toneWav(LONG_TRACK_SECONDS,);
   /**
    The short one.
    */
@@ -157,12 +229,15 @@ export async function writeLibrary(
     { recursive: true, },
   );
   // One file after another throughout: the order in which the entries are made stays the same from run to run.
-  for (const track of [
-    1,
-    2,
-    3,
-    4,
-  ]) {
+  for (const track of Array.from(
+    { length: LONG_TRACKS, },
+    function number(
+      _unused,
+      at,
+    ): number {
+      return at + 1;
+    },
+  )) {
     // oxlint-disable-next-line eslint/no-await-in-loop -- entries are made in order
     await writeFile(
       `${root}/00 first/0${String(track,)} long.wav`,
@@ -183,7 +258,7 @@ export async function writeLibrary(
      */
     const path = `${root}/set ${String(folder,)
       .padStart(
-        3,
+        NAME_DIGITS,
         '0',
       )}`;
     // oxlint-disable-next-line eslint/no-await-in-loop -- entries are made in order
@@ -207,7 +282,7 @@ export async function writeLibrary(
         `${path}/000.wav`,
         `${path}/${String(track,)
           .padStart(
-            3,
+            NAME_DIGITS,
             '0',
           )}.wav`,
       );

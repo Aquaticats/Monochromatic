@@ -20,7 +20,7 @@ import {
 
 import { showsListWithRows, } from './app-log-lines.ts';
 import { startApp, } from './app-session.ts';
-import { pause, } from './storages.ts';
+import { setTimeout as pause, } from 'node:timers/promises';
 import {
   storageCalls,
   totalsByThread,
@@ -46,7 +46,21 @@ const ROOT = '/var/tmp/million';
 const BOUND_MS = 240_000;
 
 /**
+ Digits of a folder's number.
+ */
+const NAME_DIGITS = 6;
+
+/**
+ How long the walk and the writes are given after the list stands.
+ */
+const SETTLE_MS = 30_000;
+
+/**
  The numbers below a count.
+
+ @param count - how many
+
+ @returns zero up to one less than the count
  */
 function below(count: number,): number[] {
   return Array.from(
@@ -68,8 +82,7 @@ if (!(await pathExists(ROOT,))) {
      This folder.
      */
     const path = `${ROOT}/set ${String(folder,)
-      .padStart(
-        6,
+      .padStart(NAME_DIGITS,
         '0',
       )}`;
     // oxlint-disable-next-line eslint/no-await-in-loop -- entries are made in order
@@ -128,7 +141,7 @@ for (const name of [
    */
   const listMs = waited === (-1) ? -1 : Date.now() - app.startedAt;
   // oxlint-disable-next-line eslint/no-await-in-loop -- let the walk and the writes go on
-  await pause(30_000,);
+  await pause(SETTLE_MS,);
   /**
    How the quit went.
    */

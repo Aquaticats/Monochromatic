@@ -6,35 +6,25 @@
  */
 
 import { spawn, } from 'node:child_process';
+import { once, } from 'node:events';
 import { readFileSync, } from 'node:fs';
 import {
   open,
   rm,
 } from 'node:fs/promises';
-import { connect, } from 'node:net';
+import { setTimeout as pause, } from 'node:timers/promises';
 
-import { pause, } from './storages.ts';
+import {
+  msUntilNoWindow,
+  QUIT_BOUND_MS,
+  sendLine,
+  SOCKET,
+} from './compositor-socket.ts';
+import {
+  type Recording,
+  startRecording,
+} from './recording.ts';
 import { pathExists, } from './whether-path-exists.ts';
-
-/**
- Samples the recording takes in one second, and bytes of one two-channel 16-bit frame.
- */
-const FRAMES_PER_SECOND = 48_000;
-
-/**
- Bytes of one frame.
- */
-const FRAME_BYTES = 4;
-
-/**
- Stretch of sound judged as one: sounding or silent.
- */
-export const BLOCK_MS = 10;
-
-/**
- Loudest sample that still counts as silence.
- */
-const SILENCE_PEAK = 50;
 
 /**
  How often the log is read while waiting.
@@ -42,19 +32,10 @@ const SILENCE_PEAK = 50;
 const LOG_POLL_MS = 3;
 
 /**
- How long a quit may take before the run gives up on it.
+ The color codes of the app's logger.
  */
-const QUIT_BOUND_MS = 120_000;
-
-/**
- How often the compositor is asked whether a window is left.
- */
-const WINDOW_POLL_MS = 20;
-
-/**
- Control socket of the compositor.
- */
-const SOCKET = '/run/mp/c.sock';
+// oxlint-disable-next-line no-restricted-syntax/no-regex, eslint/no-control-regex -- a fixed grammar with one repeated class, so one linear pass over the app's log
+const COLOR_CODES = /\u001B\[[0-9;]*m/gv;
 
 /**
  How a quit went: when the window was gone, which is what a person sees, and when the process had left. Each is -1 when
@@ -81,92 +62,10 @@ export type App = {
   ) => Promise<number>;
   readonly send: (command: string,) => Promise<void>;
   /**
-   When sound was first recorded after a moment, or 0.
-   */
-  readonly soundSince: (moment: number,) => number;
-  /**
-   Silences between sounding blocks after a moment, as [start, length] in milliseconds of the wall clock.
-   */
-  readonly gaps: (
-    from: number,
-    to: number,
-  ) => (readonly [
-    start: number,
-    length: number
-  ])[];
-  /**
    Presses Ctrl+Q and gives how long the window and the process took to go.
    */
   readonly quit: () => Promise<Quit>;
-  /**
-   How many blocks were recorded between two moments, and how many of them sounded: tells a silent output from a
-   recording that received nothing.
-   */
-  readonly recorded: (
-    from: number,
-    to: number,
-  ) => {
-    blocks: number;
-    sounding: number
-  };
-};
-
-/**
- Sends one line to the compositor and gives its answer.
- */
-async function askCompositor(command: string,): Promise<string> {
-  return await new Promise<string>(function exchange(
-    resolve,
-    reject,
-  ): void {
-    /**
-     One connection for one command.
-     */
-    const socket = connect(SOCKET,);
-    socket.once(
-      'error',
-      reject,
-    );
-    socket.once(
-      'data',
-      function answered(answer: Buffer,): void {
-        socket.end();
-        resolve(answer.toString('utf8',),);
-      },
-    );
-    socket.write(`${command}\n`,);
-  },);
-}
-
-/**
- Sends one line to the compositor.
- */
-async function sendLine(command: string,): Promise<void> {
-  await askCompositor(command,);
-}
-
-/**
- Waits until no window is on the screen any more, and gives the time since a moment in milliseconds, or -1 when one
- stayed. A process that a silent drive holds can outlive its window.
- */
-async function msUntilNoWindow(from: number,): Promise<number> {
-  while ((Date.now() - from) < QUIT_BOUND_MS) {
-    try {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- polling the compositor
-      if (!(await askCompositor('windows',)).includes('index=',))
-        return Date.now() - from;
-    }
-    catch (error: unknown) {
-      // The compositor leaves with the app; the guest has no logger package.
-      process.stderr
-        .write(`the compositor left with its last window: ${String(error,)}\n`,);
-      return Date.now() - from;
-    }
-    // oxlint-disable-next-line eslint/no-await-in-loop -- polling the compositor
-    await pause(WINDOW_POLL_MS,);
-  }
-  return -1;
-}
+} & Pick<Recording, 'gaps' | 'recorded' | 'soundSince'>;
 
 /**
  Starts the app.
@@ -185,6 +84,8 @@ async function msUntilNoWindow(from: number,): Promise<number> {
  ```ts
  const app = await startApp({ music: '/mnt/d/music', home: '/mnt/d/home', tracePath: '/var/tmp/trace', },);
  ```
+
+
  */
 export async function startApp(
   {
@@ -213,86 +114,9 @@ export async function startApp(
     'w',
   );
   /**
-   Each recorded block: when it was recorded and whether it sounded.
+   What the sound output received.
    */
-  const blocks: {
-    readonly at: number;
-    readonly sounds: boolean
-  }[] = [];
-  /**
-   Bytes not yet judged.
-   */
-  const recording = { held: Buffer.alloc(0,), };
-  /**
-   Recorder of the null sink's monitor.
-   */
-  const recorder = spawn(
-    'parec',
-    [
-      '-d',
-      'mpsink.monitor',
-      '--raw',
-      '--format=s16le',
-      '--rate=48000',
-      '--channels=2',
-      '--latency-msec=20',
-    ],
-    { stdio: [
-      'ignore',
-      'pipe',
-      'inherit',
-    ], },
-  );
-  /**
-   Bytes of one judged block.
-   */
-  const blockBytes = (FRAMES_PER_SECOND * FRAME_BYTES
-    * BLOCK_MS) / 1_000;
-  recorder.stdout
-    .on(
-    'data',
-    function judge(chunk: Buffer,): void {
-    /**
-     When this chunk arrived, from which each of its blocks is dated backwards.
-     */
-      const arrived = Date.now();
-      recording.held = Buffer.concat([
-        recording.held,
-        chunk,
-      ],);
-      while (recording.held
-        .length
-        >= blockBytes) {
-      /**
-       The block's samples.
-       */
-        const block = recording.held
-          .subarray(
-          0,
-          blockBytes,
-          );
-      /**
-       Whether any sample of the block is loud.
-       */
-        const sounds = block.some(function loud(
-          _byte,
-          at,
-        ): boolean {
-          return ((at % 2) === 0) && (Math.abs(block.readInt16LE(at,),) > SILENCE_PEAK);
-        },);
-        recording.held = recording.held
-          .subarray(blockBytes,);
-        blocks.push({
-          at: arrived - ((recording.held
-            .length
-            / blockBytes)
-            * BLOCK_MS),
-          sounds,
-        },);
-      }
-    },
-    );
-
+  const recording = startRecording();
   /**
    When the app was started.
    */
@@ -351,30 +175,28 @@ export async function startApp(
   /**
    Settles when the compositor left.
    */
-  const left = new Promise<void>(function watch(resolve,): void {
-    compositor.once(
-      'exit',
-      function exited(): void {
-        resolve();
-      },
-    );
-  },);
+  const left = once(
+    compositor,
+    'exit',
+  );
   // The compositor holds its own copy of the file from here on.
   await out.close();
 
   /**
    The log so far, without color codes.
+
+   @returns its lines, oldest first
    */
   function log(): string[] {
     // Read while holding the event loop: a wait for a line ends with the read that found it, and reading in pieces
     // between other events would end it later. See doc/synchronous-calls-in-the-imitated-storage-bench.md.
-    // oxlint-disable-next-line no-restricted-syntax/no-regex, no-restricted-syntax/no-sync -- the color codes of the app's logger; the read is part of the wait that is measured
+    // oxlint-disable-next-line no-restricted-syntax/no-sync -- the read is part of the wait that is measured
     return readFileSync(
       logPath,
       'utf8',
     )
       .replaceAll(
-      /\u001B\[[0-9;]*m/g,
+      COLOR_CODES,
       '',
       )
       .split('\n',);
@@ -413,81 +235,9 @@ export async function startApp(
       return -1;
     },
     send: sendLine,
-    recorded: function recorded(
-      from,
-      to,
-    ): {
-      blocks: number;
-      sounding: number
-    } {
-      /**
-       Blocks of the stretch.
-       */
-      const within = blocks.filter(function inside(block,): boolean {
-        return (block.at >= from) && (block.at <= to);
-      },);
-      return {
-        blocks: within.length,
-        sounding: within.filter(function loud(block,): boolean {
-          return block.sounds;
-        },)
-          .length,
-      };
-    },
-    soundSince: function soundSince(moment,): number {
-      return blocks.find(function sounding(block,): boolean {
-        return block.sounds && (block.at >= moment);
-      },)
-        ?.at
-        ?? 0;
-    },
-    gaps: function gaps(
-      from,
-      to,
-    ): (readonly [
-      start: number,
-      length: number
-    ])[] {
-      /**
-       Silences found.
-       */
-      const found: (readonly [
-        start: number,
-        length: number
-      ])[] = [];
-      /**
-       Blocks of the running silence, and whether sound was heard yet.
-       */
-      const silence = {
-        silent: 0,
-        start: 0,
-        heard: false,
-      };
-      for (const block of blocks) {
-        if ((block.at < from) || (block.at > to))
-          continue;
-        if (block.sounds) {
-          if (silence.silent > 0)
-            found.push([
-              silence.start,
-              silence.silent * BLOCK_MS,
-            ],);
-          silence.silent = 0;
-          silence.heard = true;
-        }
-        else if (silence.heard) {
-          if (silence.silent === 0)
-            silence.start = block.at;
-          silence.silent += 1;
-        }
-      }
-      if (silence.silent > 0)
-        found.push([
-          silence.start,
-          silence.silent * BLOCK_MS,
-        ],);
-      return found;
-    },
+    recorded: recording.recorded,
+    soundSince: recording.soundSince,
+    gaps: recording.gaps,
     quit: async function quit(): Promise<Quit> {
       /**
        When the keys were given.
@@ -507,22 +257,22 @@ export async function startApp(
        */
       const gone = msUntilNoWindow(from,);
       /**
-       Which came first.
+       Which came first. The bound's timer stays when the process leaves first, as the guest ends by itself.
        */
       const ended = await Promise.race([
         left.then(function clean(): boolean {
           return true;
         },),
-        pause(QUIT_BOUND_MS,)
-          .then(function late(): boolean {
-            return false;
-          },),
+        pause(
+          QUIT_BOUND_MS,
+          false,
+        ),
       ],);
       /**
        When the process had left, or that it did not.
        */
       const leftMs = ended ? Date.now() - from : -1;
-      recorder.kill('SIGKILL',);
+      recording.stop();
       if (!ended)
         compositor.kill('SIGKILL',);
       return {

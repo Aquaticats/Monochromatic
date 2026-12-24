@@ -11,9 +11,7 @@
  @packageDocumentation
  */
 
-import { execFile, } from 'node:child_process';
 import {
-  copyFile,
   mkdir,
   mkdtemp,
   rm,
@@ -21,12 +19,10 @@ import {
 } from 'node:fs/promises';
 import { homedir, } from 'node:os';
 import {
-  basename,
   join,
   resolve,
 } from 'node:path';
 import { fileURLToPath, } from 'node:url';
-import { promisify, } from 'node:util';
 
 import {
   logger,
@@ -34,9 +30,10 @@ import {
 } from '@monochromatic-dev/logger-core/ts';
 
 import { GUEST_SETUP, } from './guest-setup.ts';
-import { libraryPaths, } from './ldd-output.ts';
+import { mvm, } from './host-command.ts';
 import { describeResult, } from './report.ts';
-import { STORAGES, } from './storages.ts';
+import { STORAGES, } from './storage-list.ts';
+import { stageGuestFiles, } from './stage-guest-files.ts';
 import { pathExists, } from './whether-path-exists.ts';
 
 /**
@@ -56,71 +53,6 @@ const PACKAGES = resolve(
 );
 
 /**
- Longest one command in the guest may take.
- */
-const GUEST_COMMAND_BOUND_MS = 1_200_000;
-
-/**
- The C library's own files, which go into the guest beside the app.
- */
-const C_LIBRARIES: readonly string[] = [
-  'ld-linux-x86-64',
-  'libc',
-  'libm',
-  'libgcc_s',
-];
-
-/**
- Runs a host command and returns what it printed. What it wrote to standard error is passed on.
- */
-async function host(
-  {
-    command,
-    args,
-  }: {
-    readonly command: string;
-    readonly args: readonly string[]
-  },
-): Promise<string> {
-  /**
-   The command under way.
-   */
-  const running = promisify(execFile,)(
-    command,
-    [...args,],
-    {
-      encoding: 'utf8',
-      maxBuffer: 1 << 28,
-      timeout: GUEST_COMMAND_BOUND_MS,
-    },
-  );
-  // Nothing is typed into it: a program that reads finds the end at once.
-  running.child
-    .stdin
-    ?.end();
-  /**
-   What it printed.
-   */
-  const {
-    stdout,
-    stderr,
-  } = await running;
-  process.stderr
-    .write(stderr,);
-  return stdout;
-}
-
-/**
- Every shared library a program loads, the C library's loader included.
- */
-async function librariesOf(program: string,): Promise<string[]> {
-  return libraryPaths(await host({
-    command: 'ldd',
-    args: [program,],
-  },),);
-}
-
-/**
  Fails with one sentence when something the run needs is missing.
  */
 function need({
@@ -132,6 +64,37 @@ function need({
 },): void {
   if (!present)
     throw new Error(sentence,);
+}
+
+/**
+ Tells whether a parsed value is an object with named fields.
+
+ @param value - what the guest's line held
+
+ @returns whether it is one
+ */
+function isFieldsObject(value: unknown,): value is Readonly<Record<string, unknown>> {
+  return ((typeof value) === 'object') && (value !== null)
+    && (!Array.isArray(value,));
+}
+
+/**
+ Reads the guest's result line.
+
+ @param line - the line, holding one JSON object
+
+ @returns its fields
+
+ @throws Error when the line holds something else than a JSON object
+ */
+function resultFrom(line: string,): Readonly<Record<string, unknown>> {
+  /**
+   What the line holds.
+   */
+  const value: unknown = JSON.parse(line,);
+  if (!isFieldsObject(value,))
+    throw new Error(`the guest's result is not an object: ${line}`,);
+  return value;
 }
 
 /**
@@ -226,136 +189,17 @@ async function main(): Promise<void> {
     { recursive: true, },
   );
 
-  // The C library goes beside the app; node's other libraries in a folder of their own.
-  await mkdir(
-    join(
-      stage,
-      'libraries/lib',
-    ),
-    { recursive: true, },
-  );
-  await mkdir(
-    join(
-      stage,
-      'libraries/nodelib',
-    ),
-    { recursive: true, },
-  );
-  for (const library of (await librariesOf(app,)).filter(function ofC(path,): boolean {
-    return C_LIBRARIES.some(function named(name,): boolean {
-      return path.includes(`/${name}.so`,);
-    },);
-  },)) {
-    // oxlint-disable-next-line eslint/no-await-in-loop -- one file after another
-    await copyFile(
-      library,
-      join(
-        stage,
-        'libraries/lib',
-        basename(library,),
-      ),
-    );
-  }
-  for (const library of await librariesOf(process.execPath,)) {
-    // oxlint-disable-next-line eslint/no-await-in-loop -- one file after another
-    await copyFile(
-      library,
-      join(
-        stage,
-        'libraries/nodelib',
-        basename(library,),
-      ),
-    );
-  }
-  await host({
-    command: 'tar',
-    args: [
-      '--create',
-      '--file',
-      join(
-        stage,
-        'libraries.tar',
-      ),
-      '--directory',
-      join(
-        stage,
-        'libraries',
-      ),
-      'lib',
-      'nodelib',
-    ],
-  },);
-  await writeFile(
-    join(
-      stage,
-      'package.json',
-    ),
-    '{"type":"module"}',
-  );
-  await host({
-    command: 'tar',
-    args: [
-      '--create',
-      '--file',
-      join(
-        stage,
-        'sources.tar',
-      ),
-      '--directory',
-      SOURCES,
-      '.',
-      '--directory',
-      stage,
-      'package.json',
-    ],
-  },);
-  await copyFile(
-    process.execPath,
-    join(
-      stage,
-      'node',
-    ),
-  );
-  await copyFile(
+  await stageGuestFiles({
+    stage,
     app,
-    join(
-      stage,
-      'music-player',
-    ),
-  );
-  await copyFile(
-    '/usr/bin/rclone',
-    join(
-      stage,
-      'rclone',
-    ),
-  );
-  await copyFile(
     compositor,
-    join(
-      stage,
-      'monochromatic-nested-wayland-session',
-    ),
-  );
+    sources: SOURCES,
+  },);
 
   /**
    Name of this run's guest.
    */
   const guest = `mp-imitated-storage-${String(process.pid,)}`;
-
-  /**
-   Runs `mvm` against the local backend.
-   */
-  async function mvm(args: readonly string[],): Promise<string> {
-    return await host({
-      command: 'mvm',
-      args: [
-        '--backend',
-        'libvirt',
-        ...args,
-      ],
-    },);
-  }
 
   {
     /**
@@ -440,7 +284,7 @@ async function main(): Promise<void> {
           line,
         );
         process.stdout
-          .write(describeResult(JSON.parse(line,) as Record<string, unknown>,),);
+          .write(describeResult(resultFrom(line,),),);
       }
       catch (error: unknown) {
         rl.error(`${name} could not be tried: ${String(error,)}`,);

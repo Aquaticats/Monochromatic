@@ -8,6 +8,16 @@ import { withoutDeviceId, } from './path-without-device-id.ts';
 import type { Call, } from './trace.ts';
 
 /**
+ Milliseconds in a day.
+ */
+const MS_PER_DAY = 86_400_000;
+
+/**
+ How many of the longest calls are kept.
+ */
+const LONGEST_KEPT = 5;
+
+/**
  What a wait overlapped: the main thread's storage calls added up, and the longest calls of every thread.
 
  @param calls - calls of one app start
@@ -42,8 +52,8 @@ export function waitedOn(
    Start and end as times of day, which the trace uses.
    */
   const [start, end,] = [
-    from % 86_400_000,
-    to % 86_400_000,
+    from % MS_PER_DAY,
+    to % MS_PER_DAY,
   ];
   /**
    Calls that ran during the wait.
@@ -76,7 +86,7 @@ export function waitedOn(
     },)
       .slice(
       0,
-      5,
+      LONGEST_KEPT,
       )
       .map(function describe(call,): string {
         return `${call.thread} ${call.name} ${call.path} ${call.tookMs

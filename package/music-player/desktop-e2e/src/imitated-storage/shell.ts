@@ -13,7 +13,14 @@ import { promisify, } from 'node:util';
 /**
  Most a command may print.
  */
-const OUTPUT_BOUND_BYTES = 1 << 28;
+const OUTPUT_BOUND_BYTES = 268_435_456;
+
+/* oxlint-disable typescript/strict-void-return -- node:util.promisify accepts execFile although execFile also returns a ChildProcess; only the promise and the child's input are used */
+/**
+ {@link execFile} giving a promise.
+ */
+const execFileAsync = promisify(execFile,);
+/* oxlint-enable typescript/strict-void-return */
 
 /**
  Runs a command and returns what it printed; a failing command throws with its own words. What it wrote to standard
@@ -42,7 +49,7 @@ export async function run(
   /**
    The command under way.
    */
-  const running = promisify(execFile,)(
+  const running = execFileAsync(
     command,
     [...args,],
     {

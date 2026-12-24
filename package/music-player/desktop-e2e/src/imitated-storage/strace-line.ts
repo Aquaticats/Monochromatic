@@ -9,7 +9,7 @@
 /**
  Stands for a line that does not have the asked form.
  */
-export const NOT_THAT_FORM: unique symbol = Symbol('the trace line does not have the asked form',);
+export const NOT_THAT_FORM: unique symbol = Symbol('strace log text that lacks the parts a reader looks for',);
 
 /**
  The parts every line of the log begins with, and what follows them.
@@ -55,6 +55,17 @@ const CLOCK_DIGITS = 2;
  */
 function isDigit(character: string,): boolean {
   return (character !== '') && '0123456789'.includes(character,);
+}
+
+/**
+ Tells whether a character is a space.
+
+ @param character - one character, or the empty string past a text's end
+
+ @returns whether it is a space
+ */
+function isSpace(character: string,): boolean {
+  return character === ' ';
 }
 
 /**
@@ -156,9 +167,7 @@ export function traceLine(line: string,): TraceLine | typeof NOT_THAT_FORM {
   const hoursAt = runEnd({
     text: line,
     from: nameEnd + 1,
-    belongs: function isSpace(character,): boolean {
-      return character === ' ';
-    },
+    belongs: isSpace,
   },);
   /**
    Where the minutes begin.
