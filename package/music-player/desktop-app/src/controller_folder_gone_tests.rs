@@ -429,7 +429,7 @@ fn an_unmounted_drive_keeps_the_list_and_comes_back_when_it_is_mounted_again() {
             .env(IN_A_NAMESPACE, "1")
             .status();
         match status {
-            Ok(status) if status.success() => return,
+            Ok(finished) if finished.success() => return,
             // A system that forbids the namespace cannot show this; CI containers often do.
             answer => {
                 let allowed = std::process::Command::new("unshare")
