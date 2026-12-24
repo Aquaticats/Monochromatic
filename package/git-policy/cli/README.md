@@ -1078,12 +1078,21 @@ run the real Git unchanged.
   ZFS raises the value on its own as well:
   mounting a clone frees the files that were removed while a program held them open at the snapshot
   ([why a fresh copy counts as written to](doc/why-a-fresh-copy-counts-as-written-to.md)).
-  So a higher value asks a second question,
-  in one walk of the mounted clone on several threads:
-  whether the change time of any entry is as new as the clone.
-  The walk puts a write watch on each folder before it reads that folder,
-  and the clone is destroyed with no second clone when no entry is that new
-  and the watch holds nothing after the unmount.
+  So a higher value asks a second question:
+  whether the change time of anything in the clone is as new as the clone.
+  Where the account may,
+  the pool is asked for the objects it rewrote since the origin snapshot,
+  and only those are read,
+  once while the clone is mounted and once after its unmount.
+  That needs root,
+  or the `diff` permission on the checkout's descendants,
+  which no step of the add requires and `doctor` does not ask for:
+  `zfs allow -d -u <account> diff <checkout dataset>`.
+  Without it the add walks the mounted clone on several threads,
+  which takes tens of seconds for a checkout of two million entries.
+  The walk puts a write watch on each folder before it reads that folder.
+  The clone is destroyed with no second clone when nothing is that new,
+  by the pool's second answer or by the walk's watch holding nothing after the unmount.
   Anything else goes to the proof that follows,
   and the add's timing record names the reason as `zfsCompareReason`:
   a changed entry with its path,
@@ -1107,7 +1116,7 @@ run the real Git unchanged.
   On a pool that records access times (`atime=on`),
   the frozen proof's own reads write into the clone,
   which moves no change time,
-  so a retry after such a proof walks the change times.
+  so a retry after such a proof asks about the change times.
   An unmounted clone that reaches the proof is mounted at its slot first,
   always;
   a slot folder holding anything other than an empty folder or the one expected `.git` pointer is refused by both the add and the root handler's sweep,

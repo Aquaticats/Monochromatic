@@ -373,19 +373,19 @@ fn ask_and_unmount(
             }
         }
         Proof::Pool(since) => {
-            let reason: Option<String> = match ask_the_pool(record, since, "zfsProofObjectsAskedUnmounted")
-            {
-                Ok(WhatTheObjectsSay {
-                    changed: None,
-                    asked: _,
-                }) => None,
-                Ok(WhatTheObjectsSay {
-                    changed: Some(path),
-                    asked: _,
-                }) => Some(changed_since_it_was_made(path.as_slice())),
-                Err(reason) => Some(reason),
-            };
-            if let Some(reason) = reason {
+            let found: Option<String> =
+                match ask_the_pool(record, since, "zfsProofObjectsAskedUnmounted") {
+                    Ok(WhatTheObjectsSay {
+                        changed: None,
+                        asked: _,
+                    }) => None,
+                    Ok(WhatTheObjectsSay {
+                        changed: Some(path),
+                        asked: _,
+                    }) => Some(changed_since_it_was_made(path.as_slice())),
+                    Err(reason) => Some(reason),
+                };
+            if let Some(reason) = found {
                 return Ok((compare_after_all(place.slot, reason.as_str()), lines));
             }
         }

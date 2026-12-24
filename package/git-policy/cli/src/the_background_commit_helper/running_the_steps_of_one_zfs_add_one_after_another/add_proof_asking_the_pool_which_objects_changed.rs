@@ -282,12 +282,7 @@ pub(super) fn facts_from_answer(
 ) -> Result<Option<ObjectFacts>, String> {
     if changed_at == [0, 0] {
         return match answered {
-            Err(error)
-                if matches!(
-                    error.raw_os_error(),
-                    Some(libc::ENOENT | libc::EOPNOTSUPP)
-                ) =>
-            {
+            Err(error) if matches!(error.raw_os_error(), Some(libc::ENOENT | libc::EOPNOTSUPP)) => {
                 Ok(None)
             }
             Err(error) => Err(format!(
@@ -324,12 +319,10 @@ pub(super) fn ranges_in_use(bytes: &[u8]) -> Result<Vec<(u64, u64)>, String> {
         ));
     }
     let mut ranges: Vec<(u64, u64)> = Vec::new();
-    for record in bytes.chunks_exact(RECORD_BYTES) {
+    for record in bytes.as_chunks::<RECORD_BYTES>().0 {
         let mut fields: [u64; 3] = [0; 3];
-        for (field, eight) in fields.iter_mut().zip(record.chunks_exact(8)) {
-            let mut held: [u8; 8] = [0; 8];
-            held.copy_from_slice(eight);
-            *field = u64::from_ne_bytes(held);
+        for (field, eight) in fields.iter_mut().zip(record.as_chunks::<8>().0) {
+            *field = u64::from_ne_bytes(*eight);
         }
         if fields[0] == DDR_INUSE {
             ranges.push((fields[1], fields[2]));

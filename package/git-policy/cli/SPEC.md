@@ -6618,14 +6618,33 @@ and the space written since the origin snapshot equals the recorded value.
 A higher value does not say that somebody wrote,
 because a mount frees the files that were removed while a program held them open at the snapshot.
 The settle then asks the change times of the mounted clone,
-syncing the clone's file system first:
-one walk on several threads puts a write watch on each folder,
-reads that folder's facts and every entry's,
+syncing the clone's file system first,
 and looks for a change time at or after the time recorded beside the written space.
 That time is the kernel's coarse real-time clock,
 read with the boot identity and the clock that counts since boot,
 so another boot or a clock set back by more than 50 ms sends the clone to the proof.
-The clone is thrown away without a proof when no entry is that new
+It first asks the pool:
+it takes a temporary snapshot of the clone (`ZFS_IOC_TMP_SNAPSHOT`),
+lists the objects of the meta dnode blocks rewritten since the origin snapshot (`ZFS_IOC_DIFF`),
+and reads the change time of each of those in use (`ZFS_IOC_OBJ_TO_STATS`).
+An object in no rewritten block keeps the change time it had at the origin snapshot,
+which is older than the clone,
+so this answers what reading every entry's change time answers.
+The account needs to be root or to hold `diff` on the clone.
+No step of the add requires that permission.
+After the unmount the pool is asked the same again with a second temporary snapshot,
+and the clone is thrown away without a proof when neither answer names an object that new.
+A changed object or a failed question after the unmount goes to the proof.
+The add's timing record counts the objects asked about
+(`zfsProofObjectsAskedMounted` and `zfsProofObjectsAskedUnmounted`).
+When the pool cannot answer while the clone is mounted
+(no permission,
+a kernel that refuses the request,
+an error),
+the record says why as `zfsProofObjectsUnavailable`,
+and one walk on several threads puts a write watch on each folder,
+reads that folder's facts and every entry's.
+The clone is then thrown away without a proof when no entry is that new
 and the watch holds no event after the unmount.
 A write through a memory mapping made while the walk runs is such an event,
 raised when the mapping is released.
