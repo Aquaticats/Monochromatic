@@ -230,6 +230,8 @@ pub(crate) fn open_settings(window: &AppWindow) {
     // window.setSettingsStartOnMemory(false);
     // ```
     window.set_settings_start_on_memory(false);
+    // Only returning from the narrow Permissions page asks for its row to hold the keyboard.
+    window.set_settings_start_on_permissions(false);
     {
         let mut state = write_screen();
         state.editor = Some(build_editor(&state));
@@ -298,6 +300,16 @@ pub(crate) fn leave_page_for_route_switch(window: &AppWindow) {
         window.set_settings_start_on_memory(false);
         return;
     }
+    if route == Route::Permissions {
+        // What:     Clear the row start flag of the Permissions page.
+        // Why:      The next visit starts as from Settings.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // window.setSettingsStartOnPermissions(false);
+        // ```
+        window.set_settings_start_on_permissions(false);
+    }
 }
 
 /// What:
@@ -346,7 +358,7 @@ pub(super) fn select_template(
     };
     let leaving_page = matches!(
         read_screen().route,
-        Route::Licenses | Route::TextSize | Route::Memory
+        Route::Licenses | Route::TextSize | Route::Memory | Route::Permissions
     );
     if leaving_page {
         leave_page_for_route_switch(window);
@@ -392,6 +404,8 @@ pub(crate) fn close_settings(window: &AppWindow) {
     // window.setSettingsStartOnMemory(false);
     // ```
     window.set_settings_start_on_memory(false);
+    // A later opening starts on the first row, as for the other rows.
+    window.set_settings_start_on_permissions(false);
     commit_templates();
     {
         let mut state = write_screen();

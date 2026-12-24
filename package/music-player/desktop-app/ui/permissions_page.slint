@@ -1,0 +1,103 @@
+// The Permissions page opened by the Permissions row of Settings (D152). It is there on every desktop system and holds its
+// title alone: no desktop system has a permission the player lists today. On a wide window it fills Settings' right pane
+// beside the list; on a narrow window it fills the window and has a Back target in its header, in the same geometry as the
+// Licenses page.
+import { Theme } from "theme.slint";
+import { StateLayer } from "state_layer.slint";
+import { Focus, FocusStop, FocusRing, Keys } from "focus.slint";
+
+// The header: the Back target when not embedded and the page title. Nothing is below it.
+export component PermissionsPage inherits Rectangle {
+    background: Theme.canvas;
+    clip: true;
+
+    // True when the page sits in Settings' right pane: no Back target, just the pane title.
+    in property <bool> embedded: false;
+    // Fires when the Back target in the header is tapped or pressed from the keyboard.
+    callback back();
+
+    // Back arrow path on a 24 by 24 grid, the same as the Settings header.
+    property <string> back-path: "M20 11 H7.83 l5.59 -5.59 L12 4 l-8 8 8 8 l1.41 -1.41 L7.83 13 H20 v-2 Z";
+    // Header height and pane title inset, in the Settings page's measures.
+    property <length> header-height: 64px;
+    property <length> text-inset: 24px;
+
+    // Header drawn on the canvas with no band and no divider.
+    Rectangle {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.header-height;
+
+        if !root.embedded : Rectangle {
+            // Circular hover and pressed layer over the 56 px Back target, 16 px from the edge.
+            StateLayer {
+                x: 16px;
+                y: 4px;
+                width: 56px;
+                height: 56px;
+                radius: 28px;
+                tint: Theme.on-surface;
+                hovered: back-touch.has-hover;
+                pressed: back-touch.pressed;
+            }
+            Path {
+                x: 32px;
+                y: 20px;
+                width: 24px;
+                height: 24px;
+                viewbox-width: 24;
+                viewbox-height: 24;
+                commands: root.back-path;
+                fill: Theme.on-surface;
+            }
+            back-touch := TouchArea {
+                x: 16px;
+                y: 4px;
+                width: 56px;
+                height: 56px;
+                mouse-cursor: pointer;
+                accessible-role: button;
+                accessible-label: "Back";
+                accessible-action-default => { root.back(); }
+                clicked => {
+                    Focus.ring-visible = false;
+                    root.back();
+                }
+                Tooltip {
+                    text: @markdown("Back (\{Keys.texts.back})");
+                }
+            }
+            // The page's only control, so it takes the keyboard when the narrow page appears: Enter and Space go back, and
+            // without a focused element the window would deliver no Escape.
+            back-stop := FocusStop {
+                label: "permissions-back";
+                x: 16px;
+                y: 4px;
+                width: 56px;
+                height: 56px;
+                activated => { root.back(); }
+                init => { self.focus(); }
+            }
+            FocusRing {
+                x: 16px;
+                y: 4px;
+                width: 56px;
+                height: 56px;
+                round: true;
+                active: back-stop.ring;
+            }
+        }
+        Text {
+            x: root.embedded ? root.text-inset : 98px;
+            y: 0px;
+            width: parent.width - self.x - 16px;
+            height: root.header-height;
+            text: "Permissions";
+            font-size: Theme.title-large;
+            color: Theme.on-surface;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+}

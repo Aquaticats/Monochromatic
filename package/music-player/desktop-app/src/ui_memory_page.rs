@@ -46,7 +46,11 @@ pub(crate) fn open_memory_page(window: &AppWindow) {
     }
     if !matches!(
         route,
-        Route::Settings | Route::TemplateEditor | Route::Licenses | Route::TextSize
+        Route::Settings
+            | Route::TemplateEditor
+            | Route::Licenses
+            | Route::TextSize
+            | Route::Permissions
     ) {
         tracing::warn!("the Memory row was activated while Settings was not open; nothing opens");
         return;

@@ -49,7 +49,11 @@ pub(crate) fn open_text_size_page(window: &AppWindow) {
     }
     if !matches!(
         route,
-        Route::Settings | Route::TemplateEditor | Route::Licenses | Route::Memory
+        Route::Settings
+            | Route::TemplateEditor
+            | Route::Licenses
+            | Route::Memory
+            | Route::Permissions
     ) {
         tracing::warn!("the Text size row was activated while Settings was not open; nothing opens");
         return;

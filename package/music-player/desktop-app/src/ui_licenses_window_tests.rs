@@ -579,6 +579,13 @@ fn every_page_row_opens_from_another_page_or_a_template_by_click_enter_and_space
             "memory-number",
         ),
         (
+            "SettingsPage::permissions-touch",
+            "Permissions",
+            Route::Permissions,
+            "PermissionsPage",
+            "settings-list",
+        ),
+        (
             "SettingsPage::licenses-touch",
             "Licenses",
             Route::Licenses,
@@ -586,10 +593,11 @@ fn every_page_row_opens_from_another_page_or_a_template_by_click_enter_and_space
             "licenses-text",
         ),
     ];
-    let sources: [Option<&str>; 4] = [
+    let sources: [Option<&str>; 5] = [
         None,
         Some("SettingsPage::size-touch"),
         Some("SettingsPage::memory-touch"),
+        Some("SettingsPage::permissions-touch"),
         Some("SettingsPage::licenses-touch"),
     ];
     for source in sources {
@@ -618,6 +626,9 @@ fn every_page_row_opens_from_another_page_or_a_template_by_click_enter_and_space
                         tap(&app, "Up");
                     }
                     if target_route == Route::TextSize {
+                        tap(&app, "Up");
+                    }
+                    if target_route == Route::TextSize || target_route == Route::Memory {
                         tap(&app, "Up");
                     }
                     tap(&app, method);
@@ -685,6 +696,13 @@ fn leaving_a_number_page_for_another_page_applies_the_open_field() {
             Route::Memory,
             "Text size",
             "memory-field",
+        ),
+        (
+            "SettingsPage::memory-touch",
+            "SettingsPage::permissions-touch",
+            Route::Permissions,
+            "Memory for track levels",
+            "settings-list",
         ),
         (
             "SettingsPage::memory-touch",

@@ -20,6 +20,7 @@ import { TrackMenu, TrackMenuItem } from "menu.slint";
 import { SettingsPage, SettingsTemplateRow } from "settings.slint";
 import { TextSizePage } from "text_size_page.slint";
 import { MemoryPage } from "memory_page.slint";
+import { PermissionsPage } from "permissions_page.slint";
 import { LicensesPage } from "licenses.slint";
 import { TemplateEditor, EditorFieldRow, EditorPreviewRow } from "template_editor.slint";
 
@@ -190,6 +191,8 @@ export component AppWindow inherits Window {
     in-out property <bool> settings-start-on-text-size: false;
     // True while the Settings page should open with the keyboard on its Memory for track levels row.
     in-out property <bool> settings-start-on-memory: false;
+    // True while the Settings page should open with the keyboard on its Permissions row.
+    in-out property <bool> settings-start-on-permissions: false;
     // The line under the Text size row's title, stating the four sizes now in force.
     in property <string> text-size-summary: "";
     // The four sizes spoken with their text names, for the Settings row's accessible description.
@@ -218,7 +221,7 @@ export component AppWindow inherits Window {
     // Changes when the Settings Back arrow is pressed beside a number page, so the page applies its draft and leaves.
     in-out property <int> number-page-leave-tick: 0;
     // What opens once a number page has applied its draft and leaves: 0 is the page's own way back, 1 Text size, 2 Memory,
-    // 3 Licenses, and 4 and up a template row.
+    // 3 Licenses, -1 Permissions, and 4 and up a template row.
     property <int> after-number-page: 0;
     // Whether a number is being typed on the page beside the Settings list. A press on a row does not take the keyboard
     // from the field, so the page must be told to apply what was typed, as leaving the field does (D144).
@@ -240,6 +243,8 @@ export component AppWindow inherits Window {
             root.settings-open-memory();
         } else if (next == 3) {
             root.settings-open-licenses();
+        } else if (next == -1) {
+            root.settings-open-permissions();
         } else if (next >= 4) {
             root.settings-select-template(next - 4);
         } else if (page == 5) {
@@ -378,6 +383,10 @@ export component AppWindow inherits Window {
     callback settings-open-memory();
     // Back on the Memory page, by its arrow or Escape; the Rust side returns to Settings or closes it.
     callback memory-back();
+    // The Permissions row was activated by a click, Space or Enter; the Rust side opens its page.
+    callback settings-open-permissions();
+    // Back on the Permissions page, by its arrow or Escape; the Rust side returns to Settings or closes it.
+    callback permissions-back();
     // A Memory stepper moved by one power of two: the step, -1 or 1. The Rust side applies and saves the new size.
     callback settings-step-memory(int);
     // A memory size was typed and applied: the whole new size in MB. The Rust side clamps, saves and shows it.
@@ -708,7 +717,7 @@ export component AppWindow inherits Window {
     // Settings route: the Templates rows. Narrow, a tap opens that template's editor page. Wide, the page is the left pane
     // and a row selects the template that the right pane edits in place. Text size and Licenses keep the list mounted
     // in the wide form and mark their row selected.
-    if root.route == 2 || ((root.route == 4 || root.route == 5 || root.route == 6) && root.unfolded) : SettingsPage {
+    if root.route == 2 || ((root.route == 4 || root.route == 5 || root.route == 6 || root.route == 7) && root.unfolded) : SettingsPage {
         opacity: root.unfolded ? 1 : root.page-enter;
         x: 0px;
         y: 0px;
@@ -722,11 +731,13 @@ export component AppWindow inherits Window {
         licenses-selected: root.route == 4;
         text-size-selected: root.route == 5;
         memory-selected: root.route == 6;
+        permissions-selected: root.route == 7;
         auto-play-enabled: root.auto-play-on-select;
         auto-play-text: root.auto-play-on-select-text;
         start-on-licenses <=> root.settings-start-on-licenses;
         start-on-text-size <=> root.settings-start-on-text-size;
         start-on-memory <=> root.settings-start-on-memory;
+        start-on-permissions <=> root.settings-start-on-permissions;
         text-size-summary: root.text-size-summary;
         text-size-spoken: root.text-size-spoken;
         memory-summary: root.memory-summary;
@@ -748,6 +759,13 @@ export component AppWindow inherits Window {
                 root.leave-number-page-for(2);
             } else {
                 root.settings-open-memory();
+            }
+        }
+        open-permissions => {
+            if (root.number-field-open()) {
+                root.leave-number-page-for(-1);
+            } else {
+                root.settings-open-permissions();
             }
         }
         open-licenses => {
@@ -830,6 +848,18 @@ export component AppWindow inherits Window {
         set-memory(value) => { root.settings-set-memory(value); }
         reset-memory => { root.settings-reset-memory(); }
         back => { root.left-number-page(6); }
+    }
+
+    // The Permissions page: its title alone (D152). On a wide window it fills the right pane beside the list; on a narrow
+    // window it fills the window and its header has Back.
+    if root.route == 7 : PermissionsPage {
+        opacity: root.page-enter;
+        x: root.unfolded ? root.settings-list-width : 0px;
+        y: 0px;
+        width: root.width - self.x;
+        height: root.height;
+        embedded: root.unfolded;
+        back => { root.permissions-back(); }
     }
 
     // Right pane of the wide Settings: the editor of the selected row, shown in place. It has no header band or Back of

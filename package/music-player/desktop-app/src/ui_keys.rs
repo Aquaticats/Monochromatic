@@ -169,6 +169,7 @@ pub fn key_route(route: Route) -> KeyRoute {
         Route::Licenses => KeyRoute::Licenses,
         Route::TextSize => KeyRoute::TextSize,
         Route::Memory => KeyRoute::Memory,
+        Route::Permissions => KeyRoute::Permissions,
     };
 }
 
