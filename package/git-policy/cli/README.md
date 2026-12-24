@@ -7302,6 +7302,8 @@ While a live mark stands no saved merge is settled,
 so a command arriving beside the installing merge leaves it alone,
 never calls the merge at work interrupted,
 and the next command after the install ends lands what was saved.
+A command that settles the records of merges whose process is gone holds the same mark,
+so of two commands started at once one finishes the merge and the other goes on without it.
 
 A merge that finds the mark waits for it.
 The line names the process that holds it and where the mark is,
@@ -7452,10 +7454,21 @@ or a lock the proof does not cover holds it at once,
 the merge saves its commit on `refs/cli-git/kept/<n>`,
 records that the checkout is still to be finished,
 says so and exits 0.
+One merge leaves one record,
+the one that names the side ref.
 Nothing of that merge is in the checkout,
 so no later command waits for the lock:
 a command that meets the record says where the merge is saved and goes on at once,
 and the first command run once the lock is free finishes the merge.
+That command says that it finished the merge saved on the side ref,
+which commit the branch now names,
+that the merge's changes are in the index and the files,
+and whether edits of yours are on top of them.
+If the branch moved after the save,
+it says instead that the merge does not apply,
+that nothing of it is in the index or the files,
+that your edits are kept,
+and that the merge commit stays on the side ref.
 A merge that had already begun its checkout update is the other case:
 a command that meets one waits for the lock,
 bounded,
