@@ -28516,9 +28516,25 @@ a `pushed` line for every push the service ran
 `oid`,
 `items`,
 `outcome` `done`,
-`failed` or `skipped`,
-`push_ms`;
+`retrying`,
+`failed`,
+`skipped` or `no-remote-at-the-address`,
+`push_ms`,
+then one field per step of the push,
+`plan_ms`,
+`verified_ms`,
+`lfs_query_ms`,
+`pointer_scan_ms`,
+`lfs_upload_ms`,
+`git_push_ms` and `after_push_ms`,
+which add up to `push_ms` but for each being cut to whole milliseconds,
+a step that did not run being `0`,
+and `git_lfs`,
+one word of a closed list saying whether `git-lfs` was started and why the wrapper's own scan declined
+(`README.md` names the words);
+the clock reads only the monotonic time and starts no program and opens no file;
 a failure is a `warning` and carries Git's words),
+the same fields on the line of a try of the retry plan that landed,
 a line when automatic maintenance ran or a review finished,
 a `warning` for each batch a restart settled that an earlier service left open,
 a line for a retire request,

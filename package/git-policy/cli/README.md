@@ -14223,12 +14223,54 @@ each prefixed `monochromatic-git-policy-cli-service:` on standard error and iden
   it carries the same `lock_*` fields as the `answered` line,
   and stays when the landing fails afterwards.
   A slow commit with a long `lock_stage_ms` and no `lock_looks` lost its time to the disk and not to another program.
-- `pushed branch="<ref>" oid=<oid> items=<n> outcome=done|failed|skipped push_ms=<n>` comes once for each push
-  the service ran for a branch after commits
+- `pushed branch="<ref>" oid=<oid> items=<n> outcome=done|retrying|failed|skipped|no-remote-at-the-address push_ms=<n>
+  plan_ms=.. verified_ms=.. lfs_query_ms=.. pointer_scan_ms=.. lfs_upload_ms=.. git_push_ms=.. after_push_ms=..
+  git_lfs=<word>` comes once for each push the service ran for a branch after commits
   (a failed push is a `warning` and carries Git's words,
   URL secrets masked,
-  after a colon),
-  `automatic maintenance ran maintenance_ms=<n>` and `the review of <oid> is done review_ms=<n>`
+  after a colon).
+  A try made again by the retry plan that lands writes
+  `the push of "<ref>" in the repository at <worktree root> landed on try <n>` with the same fields.
+  The step fields add up to `push_ms`,
+  short of it by less than a millisecond each because each is cut to whole milliseconds on its own,
+  and a step that did not run is `0`:
+  - `plan_ms`:
+    reading the settings and deciding what to send;
+  - `verified_ms`:
+    reading the worktree's layout and asking whether the push can run from a directory that stays;
+  - `lfs_query_ms`:
+    looking for `git-lfs`,
+    reading its settings and asking the destination for its branches;
+  - `pointer_scan_ms`:
+    the wrapper's own search for large-file pointers;
+  - `lfs_upload_ms`:
+    `git-lfs`,
+    with the questions that fix its settings;
+  - `git_push_ms`:
+    `git push`;
+  - `after_push_ms`:
+    everything after a `git push` returned:
+    the tracking reference,
+    the fetch and merge of a reconcile,
+    the pause before a repeat and the questions about a failure.
+
+  A push that sends again (a reconcile,
+  a held reference lock) adds its time to the same fields.
+  `git_lfs` says whether `git-lfs` was started and why:
+  `not_started`,
+  `found_objects` (the wrapper's scan named objects to upload),
+  or the reason the scan declined:
+  `no_layout` (the worktree's layout was not read),
+  `no_object_store`,
+  `unreadable_refs`,
+  `unreadable_tip` (a ref being pushed was not resolved from the files),
+  `scan_out_of_time`,
+  `scan_gave_up` (an object it could not read or decide,
+  or more commits than it visits),
+  `object_not_stored` (an object is not in the local LFS storage).
+  When one push starts `git-lfs` more than once,
+  the first declined scan's reason is kept.
+- `automatic maintenance ran maintenance_ms=<n>` and `the review of <oid> is done review_ms=<n>`
   say the other work ran,
   and `settled the batch an earlier service left open in the repository at <worktree root> batch=<n> decision=finish|hold|drop` (a `warning`)
   comes for each batch a restart found open.
