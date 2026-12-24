@@ -739,6 +739,8 @@ await describe({
         expect(check,).toBeGreaterThan(lines.indexOf('set -eu',),);
         expect(removal,).toBeGreaterThan(check,);
         expect(lines.indexOf('systemctl halt',),).toBeGreaterThan(removal,);
+        // The one trace removal of a system with pacman, not lines of this bake's own.
+        expect(CACHYOS_MACHINE_CLEARING_SCRIPT,).toContain('mvm-pacman-keyring.conf',);
         // The recipe's trace removal covers every account's keys, the cachyos one with it.
         expect(lines,).toContain('rm --recursive --force /root/.ssh /home/*/.ssh',);
         expect(MACHINE_CLEARING_SCRIPT,).not.toContain('pacman',);

@@ -46,9 +46,9 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_drain_landed_sweeps::no_wake;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault;
-use crate::the_background_commit_helper::after_commit_work_of_the_service::which_user_namespace_the_service_stands_in::{
-    UserNamespaceStanding,
-    user_namespace_standing,
+use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::whether_this_service_sees_every_program::{
+    SightOfEveryProgram,
+    sight_of_every_program,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::{
     log,
@@ -65,9 +65,20 @@ use std::path::{
 /// Why:
 ///   A service killed while it held a landed sweep leaves the item claimed,
 ///  and the next service begins it rather than waiting a whole lease.
+///  A service that cannot see every program,
+///  by the process table `proc_root`,
+///  takes none back.
 ///  Only the landed-sweep kind is taken back here,
 ///  so another instance's claim of other work is untouched.
-pub(crate) fn requeue_landed_sweeps_at_start(watched: &[PathBuf]) {
+pub(crate) fn requeue_landed_sweeps_at_start(
+    watched: &[PathBuf],
+    proc_root: &Path,
+) {
+    // A service that cannot see every program runs no sweep, and taking a claim back would spend one of its tries
+    // while the service that holds it may still be at work.
+    if sight_of_every_program(proc_root).is_err() {
+        return;
+    }
     let prefix: String = format!(
         "{}-",
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind::LandedSweep.name()
@@ -102,6 +113,7 @@ pub const LANDED_SWEEP_BEFORE_EXAMINE: &str = "landed-sweep-before-examine";
 fn record_notices(
     common_dir: &Path,
     sweep: &LandedSweep,
+    kept_are_judged: bool,
 ) {
     for line in landed_sweep_lines(sweep) {
         log(line.as_str());
@@ -126,6 +138,10 @@ fn record_notices(
         ) {
             warn(reason.as_str());
         }
+    }
+    // Nothing past here holds for a sweep that lost sight of the programs.
+    if !kept_are_judged {
+        return;
     }
     let kept_tail: String = match sweep.kept_commits.is_empty() {
         true => String::new(),
@@ -218,99 +234,52 @@ fn record_kept_for_a_failed_sweep(
     }
 }
 
-/// The one line a service in another user namespace than the machine's first one gives when a landed sweep is asked of it.
-/// Why:
-///  A service in another user namespace cannot place processes outside it in a worktree,
-///  so it does not judge whether the worktree is in use:
-///  the sweep stays queued for a service in the machine's first namespace that can see,
-///  and the service journal tells the person why no worktree was examined.
-const ANOTHER_USER_NAMESPACE_REASON: &str = "this commit service stands in another user namespace than the machine's first one, so it does not judge whether a landed worktree is in use and leaves that to a service that can see";
-
-/// The one line the service gives when it cannot read which user namespace it stands in.
-/// Why:
-///  A hidden process keeps nothing on its own,
-///  so judging with a process table whose own namespace cannot be read could remove a worktree somebody works in;
-///  the worktree stays queued for a service that can read its namespace.
-const UNREADABLE_USER_NAMESPACE_REASON: &str = "this commit service could not read which user namespace it stands in, so it does not judge whether a landed worktree is in use and leaves that to a service that can see";
-
 /// What:
 ///  Run one merge's landed sweep:
 ///  read the record the merge wrote,
 ///  examine every candidate at the moment it goes,
 ///  record what was removed and what was left,
-///  and answer whether the sweep finished,
-///  in the user namespace this process's own process table names.
+///  and answer whether the sweep finished.
 /// Why:
 ///   The merge returned as soon as the merge was complete,
 ///  so this is where the proof is made.
 ///  A service killed while it holds the item leaves the item claimed;
 ///  a later service runs the item again and every worktree it already removed is no longer registered.
-///  A service in another user namespace than the machine's first one does not judge the worktree,
-///  and hands it to a service that can see by answering a retry,
-///  in one line of the service's log.
+///  A service that cannot see every program reads nothing and leaves the record for one that can.
 pub(crate) fn handle_landed_sweep(
     given: Option<&GitContext>,
     item: &WorkItem,
     proc_root: &Path,
 ) -> Verdict {
-    // What: which user namespace this process stands in, read from the process table this service reads.
-    // Why:  a service in another user namespace than the machine's first one must not judge the worktree.
+    // What: the sight of every program, or the verdict that leaves the record for a service that has it.
+    // Why:  the sweep removes worktrees by this service's own judgement.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const standing = userNamespaceStanding(procRoot);
+    // let sight: SightOfEveryProgram;
+    // try { sight = sightOfEveryProgram(procRoot); } catch (why) { return leftForAServiceThatSees(why); }
     // ```
-    let standing: UserNamespaceStanding = user_namespace_standing(proc_root);
-    // What: the sweep decision with that answer handed in,
-    //       so a control can inject the answer without a real user namespace.
-    // Why:  the first namespace judges, and another or unreadable answer leaves the worktree alone.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return handleLandedSweepInUserNamespace(given, item, procRoot, standing);
-    // ```
-    return handle_landed_sweep_in_user_namespace(given, item, proc_root, standing);
+    let sight: SightOfEveryProgram = match sight_of_every_program(proc_root) {
+        Ok(found) => found,
+        Err(why) => return Verdict::LeftForAServiceThatSees(why),
+    };
+    return handle_landed_sweep_by_sight(given, item, &sight);
 }
 
 /// What:
-///  The same sweep,
-///  with the answer about this process's user namespace given in.
+///  The sweep of a service that has the sight of every program.
 /// Why:
-///  A control injects each answer here to show what another namespace,
-///  the first one and an unreadable answer do;
-///  a service in another namespace or with an unreadable answer returns a retry before reading the record,
-///  so it never looks for holders and leaves the worktree in place.
+///  A control hands in a sight whose table it then takes away.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function handleLandedSweepInUserNamespace(given, item, procRoot, standing) {
-///   if (standing === 'another') return retry(ANOTHER_USER_NAMESPACE_REASON);
-///   return handleLandedSweep(given, item, procRoot);
-/// }
+/// function handleLandedSweepBySight(given, item, sight): Verdict
 /// ```
-pub(crate) fn handle_landed_sweep_in_user_namespace(
+pub(crate) fn handle_landed_sweep_by_sight(
     given: Option<&GitContext>,
     item: &WorkItem,
-    proc_root: &Path,
-    standing: UserNamespaceStanding,
+    sight: &SightOfEveryProgram,
 ) -> Verdict {
-    // What: the states that leave the sweep to a service that can read the process table's own namespace.
-    // Why:  the sweep record stays queued for a service that can see the worktree's processes,
-    //       and no process table is read for this one.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (standing !== 'first') return { kind: 'retry', text: standing === 'another' ? ANOTHER_USER_NAMESPACE_REASON : UNREADABLE_USER_NAMESPACE_REASON };
-    // ```
-    match standing {
-        UserNamespaceStanding::First => {}
-        UserNamespaceStanding::Another => {
-            return Verdict::Retry(String::from(ANOTHER_USER_NAMESPACE_REASON));
-        }
-        UserNamespaceStanding::Unreadable => {
-            return Verdict::Retry(String::from(UNREADABLE_USER_NAMESPACE_REASON));
-        }
-    }
     let common_dir: &Path = item.git_dir.as_path();
     let record: crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::LandedSweepRecord =
         match read_sweep_record(common_dir, item.id().as_str()) {
@@ -336,13 +305,15 @@ pub(crate) fn handle_landed_sweep_in_user_namespace(
         cwd,
         common_dir,
         current_root: record.source_root.as_deref(),
-        proc_root,
+        sight,
         registered_before: &registered_before,
         git_dir: common_dir,
         told: &no_wake,
     };
     let sweep: LandedSweep = sweep_landed_worktrees_for_record(&place, &record);
-    record_notices(common_dir, &sweep);
+    // A table lost in the middle of the sweep makes "kept" no answer: only what was removed is told.
+    let lost: Option<String> = sight.lost();
+    record_notices(common_dir, &sweep, lost.is_none());
     for handed in &sweep.handed_over {
         if let Err(reason) = record_removal_extra(
             common_dir,
@@ -351,6 +322,16 @@ pub(crate) fn handle_landed_sweep_in_user_namespace(
         ) {
             warn(reason.as_str());
         }
+    }
+    // What: `if let Some(lost)` runs when a walk of this sweep could not read the process table.
+    // Why:  a candidate was not judged, so the record stays for a service that can see.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (lost !== undefined) return leftForAServiceThatSees(lost);
+    // ```
+    if let Some(reason) = lost {
+        return Verdict::LeftForAServiceThatSees(reason);
     }
     record_kept_for_a_failed_sweep(common_dir, &sweep, &record);
     if let Some(reason) = sweep.failed.as_ref() {

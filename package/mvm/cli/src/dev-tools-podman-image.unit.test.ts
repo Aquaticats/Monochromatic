@@ -595,6 +595,48 @@ await describe({
       timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     it({
+      name: 'makes a keyring without its private half in the CachyOS image it builds, and in no Ubuntu one',
+      fn: async () => {
+        await writeFakeState({},);
+        await ensurePodmanDevToolsImage({ root: LOCK_ROOT, },);
+        await ensurePodmanDevToolsImage({
+          arch: 'x64',
+          readLoader: readLoaderV4,
+          root: LOCK_ROOT,
+          system: 'cachyos',
+        },);
+        /**
+         Removal scripts of the two builds, as the builds were given them.
+         */
+        const [ubuntuTraces, cachyosTraces,] = (JSON.parse(
+          await readFile(join(PODMAN_STATE, 'state.json',), 'utf8',),
+        ) as { builtTraces: string[] }).builtTraces;
+        expect(ubuntuTraces,).not.toContain('gnupg',);
+        /**
+         Lines of the CachyOS build's removal.
+         */
+        const lines = (cachyosTraces ?? '').split('\n',);
+        /**
+         Where each step stands, in the order they must run.
+         */
+        const steps = [
+          'rm --recursive --force /etc/pacman.d/gnupg',
+          'pacman-key --init',
+          'pacman-key --populate archlinux cachyos',
+          'gpgconf --homedir /etc/pacman.d/gnupg --kill all',
+          'rm --recursive --force /etc/pacman.d/gnupg/private-keys-v1.d /etc/pacman.d/gnupg/openpgp-revocs.d',
+        ].map(function placeOf(step,) {
+          return lines.indexOf(step,);
+        },);
+        expect(steps,).not.toContain(-1,);
+        expect(steps,).toEqual(steps.toSorted(function ascending(one, other,) {
+          return one - other;
+        },),);
+        expect(cachyosTraces,).not.toContain('systemctl',);
+      },
+      timeout: WAIT_CASE_TIMEOUT_MS,
+    },),
+    it({
       name: 'removing an older image of one system leaves the other system\'s images alone',
       fn: async () => {
         process.env.MVM_DEV_TOOLS_LOCK_ROOT = LOCK_ROOT;

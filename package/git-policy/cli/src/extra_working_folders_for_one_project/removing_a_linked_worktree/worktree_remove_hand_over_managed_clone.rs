@@ -14,6 +14,17 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::{
     worktree_remove_registry::registered_worktree,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+/// Import the sight a removal the service makes by itself carries.
+/// What:
+///  `SightOfEveryProgram` is proof that the service asked whether it sees every program.
+/// Why:
+///  The check that runs later owns a copy of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { SightOfEveryProgram } from './whether_this_service_sees_every_program';
+/// ```
+use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::whether_this_service_sees_every_program::SightOfEveryProgram;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
 use std::path::Path;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::{
@@ -32,12 +43,12 @@ use crate::extra_working_folders_for_one_project::reading_attribute_files_and_pr
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ManagedCloneCheck = { context; commonDir; procRoot; source; target; admin; creation; slot; item };
+/// type ManagedCloneCheck = { context; commonDir; sight; source; target; admin; creation; slot; item };
 /// ```
 struct ManagedCloneCheck {
     context: GitContext,
     common_dir: std::path::PathBuf,
-    proc_root: std::path::PathBuf,
+    sight: SightOfEveryProgram,
     source: Option<std::path::PathBuf>,
     target: std::path::PathBuf,
     admin: std::path::PathBuf,
@@ -78,7 +89,7 @@ fn check_the_managed_clone_before_removal(state: &ManagedCloneCheck) -> Result<(
     let look = SecondLook {
         context: &state.context,
         common_dir: state.common_dir.as_path(),
-        proc_root: state.proc_root.as_path(),
+        sight: &state.sight,
         source: state.source.as_deref(),
     };
     let item = &state.item;
@@ -187,7 +198,8 @@ pub(super) fn remove_the_queued_clone(
     let state = ManagedCloneCheck {
         context: look.context.clone(),
         common_dir: look.common_dir.to_path_buf(),
-        proc_root: look.proc_root.to_path_buf(),
+        // The copy shares what it notes with the handler's own sight.
+        sight: look.sight.clone(),
         source: look.source.map(Path::to_path_buf),
         target: target.to_path_buf(),
         admin: admin.to_path_buf(),

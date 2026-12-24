@@ -17,6 +17,7 @@
 //! await leaveForALaterRound(held, gitDir, workDir, leftBehind, slice);
 //! ```
 
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_removals_that_wait::hand_back_the_unjudged;
 use crate::the_background_commit_helper::landing_commits::housekeeping_of_one_round::HousekeepingOfOneRound;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_claim_renewal::HeldClaims;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_handlers_and_verdicts::WorkHandlers;
@@ -120,7 +121,11 @@ pub(super) async fn upkeep_the_held_items_awaiting<H: WorkHandlers + Sync + ?Siz
             upkept.push(item.item.repository.clone());
             let upkeep_began: Instant = Instant::now();
             match handlers.maintenance_awaiting(&item.item).await {
-                Verdict::Failed(reason) | Verdict::Retry(reason) => {
+                // The upkeep removes no worktree, so no upkeep answers `LeftForAServiceThatSees`; were one to, its words are
+                // said as those of an upkeep that did not run.
+                Verdict::Failed(reason)
+                | Verdict::Retry(reason)
+                | Verdict::LeftForAServiceThatSees(reason) => {
                     warn(format!("automatic maintenance did not run: {reason}").as_str())
                 }
                 // Only a push answers this, and the upkeep of this kind keeps no record; the address it names is said in the
@@ -183,9 +188,13 @@ pub(super) async fn leave_housekeeping_for_a_later_round(
         slice.bound().as_millis(),
         names.join(", ")
     ).as_str());
+    // What this round set aside as not this service's goes back too, before the claims are given up.
+    let Some(rest) = hand_back_the_unjudged(held, work_dir).await else {
+        return;
+    };
     // A set the system refused a thread for cannot be handed back, and the records it held keep their lease.
     let _settled: Option<HeldClaims> = settle_all_awaiting(
-        held,
+        rest,
         work_dir,
         std::mem::take(left_for_a_later_round),
         PENDING,

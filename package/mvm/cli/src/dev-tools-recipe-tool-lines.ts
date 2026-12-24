@@ -31,6 +31,10 @@ import {
   devToolsPackagesOf,
   type DevToolsSystem,
 } from './dev-tools-recipe-systems.ts';
+import {
+  pacmanKeyringRemovalLinesOf,
+  type PacmanKeyringMaker,
+} from './pacman-keyring.ts';
 
 //region Helpers
 
@@ -352,14 +356,21 @@ export function guestAccountLinesOf(): readonly string[] {
  shell histories and cloud-init's instance state. Image bakers run it right
  before shutdown; `run-commit` leaves it out because its machine keeps running.
 
+ @param pacmanKeyringMadeBy - who makes the next pacman keyring, on a system
+ with pacman, whose keyring is then one more trace; absent on a system without
+
  @returns shell lines, with a shebang and `set -eu`
 
  @example
  ```ts
- machineTracesRemovalLinesOf();
+ machineTracesRemovalLinesOf({ pacmanKeyringMadeBy: 'boot-service' });
  ```
  */
-export function machineTracesRemovalLinesOf(): readonly string[] {
+export function machineTracesRemovalLinesOf({
+  pacmanKeyringMadeBy,
+}: {
+  readonly pacmanKeyringMadeBy?: PacmanKeyringMaker;
+} = {},): readonly string[] {
   return [
     '#!/bin/sh',
     'set -eu',
@@ -372,6 +383,7 @@ export function machineTracesRemovalLinesOf(): readonly string[] {
     'rm --recursive --force /root/.ssh /home/*/.ssh',
     'rm --recursive --force /var/lib/cloud/instances /var/lib/cloud/data /var/lib/cloud/sem',
     'rm --force /var/log/cloud-init.log /var/log/cloud-init-output.log',
+    ...((pacmanKeyringMadeBy === undefined) ? [] : pacmanKeyringRemovalLinesOf(pacmanKeyringMadeBy,)),
     'sync',
     '',
   ];
