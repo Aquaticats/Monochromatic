@@ -408,13 +408,12 @@ fn the_list_changes(rig: &mut Rig, added: &str, removed: &str) {
 fn a_walk_is_used_although_the_list_changed_meanwhile() {
     let mut rig = Rig::new("walk-newer-list");
     let mut expected: Vec<String> = NAMES.iter().map(|name| return (*name).to_string()).collect();
-    for round in 0..3 {
+    for (round, gone) in NAMES.into_iter().enumerate() {
         let drive = HungDrive::hang(&rig.tree.root);
         rig.send(Command::Rescan);
         rig.wait_for_arrivals(&drive, 1);
         let seen_by_both = format!("b{round}.flac");
         let seen_by_the_walk = format!("c{round}.flac");
-        let gone = NAMES[round];
         put(&rig.tree.path(&seen_by_both));
         put(&rig.tree.path(&seen_by_the_walk));
         std::fs::remove_file(rig.tree.path(gone)).expect("removed");
@@ -441,8 +440,8 @@ fn many_unreadable_files_are_sorted_out_away_from_the_controller_and_told_once()
     let sink = Arc::clone(&reports);
     rig.controller.sweep_sink = Arc::new(move |report| sink.lock().expect("reports").push(report));
     let files: Vec<PathBuf> = (0..3000).map(|index| return rig.tree.path(&format!("x{index:04}.flac"))).collect();
-    let told = |rig: &Rig| {
-        let updates = rig.updates.lock().expect("the sink is not poisoned");
+    let told = |asked: &Rig| {
+        let updates = asked.updates.lock().expect("the sink is not poisoned");
         return updates
             .iter()
             .filter_map(|update| {

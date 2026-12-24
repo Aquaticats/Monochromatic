@@ -451,8 +451,8 @@ impl Controller {
             // The parts are put together again and given to the thread, which also frees what it does not send back.
             let older: Relisted = Relisted { base, list, removed };
             self.answer_from_a_thread(None, move |reply| {
-                let relisted: Relisted = crate::folder_question::over_a_newer_list(older, current, &root);
-                reply.send(crate::folder_question::Answer::Walked { relisted, observed: observed_files, chunks, drive });
+                let newer: Relisted = crate::folder_question::over_a_newer_list(older, current, &root);
+                reply.send(crate::folder_question::Answer::Walked { relisted: newer, observed: observed_files, chunks, drive });
             });
             return;
         }
