@@ -310,6 +310,20 @@ fn fresh_row(value: &bool) -> bool {
 }
 
 /// What:
+///     `fn path_of_row((path, _listed): (PathBuf, PrivacyCacheListed)) -> PathBuf` takes a catalog row apart
+///     and keeps its path.
+/// Why:
+///     A named function serves as the `map` step over every catalog row.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pathOfRow = ([path]: [string, PrivacyCacheListed]): string => path;
+/// ```
+fn path_of_row((path, _listed): (PathBuf, PrivacyCacheListed)) -> PathBuf {
+    return path;
+}
+
+/// What:
 ///     `fn copied_listing(row: &RelockRow) -> PrivacyCacheListed` clones one gathered row's listing for the final relock.
 /// Why:
 ///     a named function replaces the closure that cloned each listing before the core lock rebuild.
@@ -464,7 +478,7 @@ impl ActorState {
             .pages
             .all_rows()
             .into_iter()
-            .map(|(path, _listed)| return path)
+            .map(path_of_row)
             .collect();
         // Add the asked paths without a catalog row. `is_none` is "not found".
         for path in asked {

@@ -257,7 +257,7 @@ fn parse_units(plain: &[u8]) -> HashMap<[u8; 16], UnitEntry> {
         if rest.len() < end {
             break;
         }
-        let sketch: Vec<u64> = rest[48..end].chunks_exact(8).map(number_at).collect();
+        let sketch: Vec<u64> = rest[48..end].as_chunks::<8>().0.iter().copied().map(u64::from_le_bytes).collect();
         out.insert(uk, UnitEntry {
             dir_id,
             digest: Some(digest),

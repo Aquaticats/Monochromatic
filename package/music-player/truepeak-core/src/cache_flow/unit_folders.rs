@@ -206,8 +206,8 @@ impl Cache {
         }
         let mut found: usize = 0;
         let mut buf: Vec<Vec<u8>> = Vec::new();
-        // `chunks_exact` walks the bytes one record at a time.
-        for record in records.chunks_exact(cache_locks::REC_LEN) {
+        // `as_chunks` cuts the bytes into records of the fixed width; `.0` is the list of whole ones.
+        for record in records.as_chunks::<{ cache_locks::REC_LEN }>().0 {
             let mut id_bytes: [u8; 8] = [0_u8; 8];
             id_bytes.copy_from_slice(&record[..8]);
             // `&mut buf` lends the buffer for `get` to fill.
@@ -215,11 +215,78 @@ impl Cache {
                 tracing::warn!(%error, dir_id, "a lock record could not be read");
                 continue;
             }
-            if buf.iter().any(|held| return held.as_slice() == record) {
+            if buf.iter().any(|held| return held.as_slice() == record.as_slice()) {
                 found += 1;
             }
         }
         return Some(found);
+    }
+
+    /// The folders no entry with a sample names,
+    /// except `known`,
+    /// that may go:
+    /// those holding nothing,
+    /// and those holding some of `records`.
+    /// They are from before samples were kept,
+    /// or lost their entry.
+    /// The one holding most comes last.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// foldersFromBefore(known: bigint | undefined, records: Uint8Array): [bigint, number | undefined][]
+    /// ```
+    pub(super) fn folders_from_before(
+        &self,
+        known: Option<u64>,
+        records: &[u8],
+    ) -> Vec<(u64, Option<usize>)> {
+        let sampled: Vec<u64> = self
+            .units
+            .values()
+            .filter(|entry| return !entry.sketch.is_empty())
+            .map(|entry| return entry.dir_id)
+            .collect();
+        // Each folder left is paired with what it shares; `filter` keeps those holding nothing or something shared.
+        let mut out: Vec<(u64, Option<usize>)> = self
+            .lock_dirs()
+            .into_iter()
+            .filter(|dir| return !sampled.contains(dir) && Some(*dir) != known)
+            .map(|dir| return (dir, self.shared_records(dir, records)))
+            .filter(|(_dir, shared)| return shared.is_none_or(|count| return count > 0))
+            .collect();
+        out.sort_by_key(|(_dir, shared)| return *shared);
+        return out;
+    }
+
+    /// Remove the unit's folders beside `own`:
+    /// those from before and those under its `earlier` names.
+    /// Called only once `own` holds the whole unit.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// removeOtherFolders(own: bigint, fromBefore: [bigint, number?][], earlier: Key[]): void
+    /// ```
+    pub(super) fn remove_other_folders(
+        &mut self,
+        own: u64,
+        from_before: &[(u64, Option<usize>)],
+        earlier: &[[u8; 16]],
+    ) {
+        // `&(dir, _)` takes each pair apart and copies the number out.
+        for &(dir, _) in from_before {
+            if dir != own && self.remove_lock_dir(dir) {
+                self.units.retain(|_key, entry| return entry.dir_id != dir);
+            }
+        }
+        for key in earlier {
+            // `remove` hands the entry out, so a folder that would not go can be put back.
+            let Some(entry) = self.units.remove(key) else {
+                continue;
+            };
+            if entry.dir_id != own && !self.remove_lock_dir(entry.dir_id) {
+                self.units.insert(*key, entry);
+            }
+        }
     }
 
     /// Remove the folder `dir_id` and answer whether it is gone.

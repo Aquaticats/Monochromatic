@@ -130,6 +130,17 @@ fn change(
     return index;
 }
 
+/// Copy the files of one lock folder into another.
+fn copy_folder(
+    from: &Path,
+    to: &Path,
+) {
+    for found in fs::read_dir(from).expect("folder to copy") {
+        let file = found.expect("entry");
+        fs::copy(file.path(), to.join(file.file_name())).expect("copied");
+    }
+}
+
 /// Changes of single files rename the unit many times and leave one folder.
 #[test]
 fn a_unit_renamed_by_changes_keeps_one_folder() {
@@ -193,10 +204,7 @@ fn a_folder_left_from_before_goes() {
     let own = folders(&scratch.0).into_iter().next().expect("one folder");
     let left = scratch.0.join("locks").join("00000000000000aa");
     fs::create_dir_all(&left).expect("left folder");
-    for entry in fs::read_dir(scratch.0.join("locks").join(&own)).expect("own folder") {
-        let entry = entry.expect("entry");
-        fs::copy(entry.path(), left.join(entry.file_name())).expect("copied");
-    }
+    copy_folder(&scratch.0.join("locks").join(&own), &left);
     let mut changed_view = view.clone();
     let changed = change(&mut changed_view, 1);
     renew(&mut open(&scratch.0), &changed_view, &[changed]).expect("renewal");
@@ -257,10 +265,7 @@ fn a_renewal_stopped_between_steps_leaves_a_folder_that_opens() {
         let own = folders(&scratch.0).into_iter().next().expect("one folder");
         let left = scratch.0.join("locks").join("00000000000000aa");
         fs::create_dir_all(&left).expect("left folder");
-        for entry in fs::read_dir(scratch.0.join("locks").join(&own)).expect("own folder") {
-            let entry = entry.expect("entry");
-            fs::copy(entry.path(), left.join(entry.file_name())).expect("copied");
-        }
+        copy_folder(&scratch.0.join("locks").join(&own), &left);
         let changed = change(&mut view, 1);
         let mut stopped = open(&scratch.0);
         stopped.stop_after = Some(stop);

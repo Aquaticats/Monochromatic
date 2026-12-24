@@ -295,23 +295,8 @@ impl Cache {
             .get(&uk)
             .or_else(|| return earlier.first().and_then(|key| return self.units.get(key)))
             .map(|entry| return entry.dir_id);
-        // Folders no entry with a sample names are from before: an entry without one, or no entry.
-        let sampled: Vec<u64> = self
-            .units
-            .values()
-            .filter(|entry| return !entry.sketch.is_empty())
-            .map(|entry| return entry.dir_id)
-            .collect();
         let time_locks = build_records(false, false);
-        let mut from_before: Vec<(u64, Option<usize>)> = self
-            .lock_dirs()
-            .into_iter()
-            .filter(|dir| return !sampled.contains(dir) && Some(*dir) != known)
-            .map(|dir| return (dir, self.shared_records(dir, &time_locks)))
-            .filter(|(_dir, shared)| return shared.is_none_or(|count| return count > 0))
-            .collect();
-        // The folder holding most of the unit's records comes last, where `pop` takes it.
-        from_before.sort_by_key(|(_dir, shared)| return *shared);
+        let mut from_before = self.folders_from_before(known, &time_locks);
         let adopted: Option<u64> = if known.is_none() && from_before.last().is_some_and(|found| return found.1.is_some()) {
             from_before.pop().map(|found| return found.0)
         } else {
@@ -343,20 +328,7 @@ impl Cache {
             return Err(io::Error::other("stopped after the write"));
         }
         // Only now, with the whole unit written, do its other folders go.
-        for (dir, _shared) in from_before {
-            if dir != dir_id && self.remove_lock_dir(dir) {
-                self.units.retain(|_key, entry| return entry.dir_id != dir);
-            }
-        }
-        for key in earlier {
-            // `remove` hands the entry out, so a folder that would not go can be put back.
-            let Some(entry) = self.units.remove(&key) else {
-                continue;
-            };
-            if entry.dir_id != dir_id && !self.remove_lock_dir(entry.dir_id) {
-                self.units.insert(key, entry);
-            }
-        }
+        self.remove_other_folders(dir_id, &from_before, &earlier);
         #[cfg(test)]
         if self.stop_after == Some(StopAfter::Removed) {
             return Err(io::Error::other("stopped after the removal"));
