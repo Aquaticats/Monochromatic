@@ -281,6 +281,44 @@ export global DeckState {
     in property <bool> disabled: false;
 }
 
+// "No sound output" with a struck-out loudspeaker, after the track's place in the list, in the line under the title
+// (D150). Words and glyph tell the state, so it does not rest on colour.
+component NoSoundOutputLine inherits HorizontalLayout {
+    // The line's usual text, such as the track's place; empty when nothing plays.
+    in property <string> place;
+    in property <length> size;
+    in property <string> family;
+    spacing: 6px;
+    alignment: center;
+    if root.place != "": Text {
+        text: root.place + "  ·";
+        color: Theme.on-surface-variant;
+        font-size: root.size;
+        font-family: root.family;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    VerticalLayout {
+        alignment: center;
+        Path {
+            width: 16px;
+            height: 16px;
+            viewbox-width: 24;
+            viewbox-height: 24;
+            fill: Theme.on-surface;
+            commands: "M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z";
+        }
+    }
+    Text {
+        text: "No sound output";
+        color: Theme.on-surface;
+        font-size: root.size;
+        font-family: root.family;
+        font-weight: 500;
+        vertical-alignment: center;
+    }
+}
+
 // The transport deck. Every size is in logical pixels, and `text-scale` multiplies only the fonts,
 // so the 200 percent text capture grows its labels while the 48px targets keep their size.
 export component TransportDeck inherits Rectangle {
@@ -321,6 +359,14 @@ export component TransportDeck inherits Rectangle {
     callback reveal-folder();
     // False when there is no list to jump in (Search is open), so the heading is plain text with no click target.
     in property <bool> reveal-enabled: true;
+    // True while there is no sound output.
+    in property <bool> output-missing;
+    // True while the window draws other words in the title lines, so the line under the title stays empty.
+    in property <bool> title-lines-taken;
+    // Height from the deck's top edge to the seek row: the room of the title and the line under it.
+    out property <length> title-lines-height: root.seek-y;
+    // What the transport buttons say about the output to assistive technology.
+    property <string> output-description: root.output-missing ? "No sound output" : "";
 
     // Minimum touch target for every control, matching the Theme token.
     property <length> target: Theme.touch-target;
@@ -468,7 +514,17 @@ export component TransportDeck inherits Rectangle {
         overflow: elide;
     }
     // Subtitle text under the title.
+    if root.output-missing && !root.title-lines-taken: NoSoundOutputLine {
+        x: root.pad-x;
+        y: title-text.y + title-text.height;
+        width: root.avail;
+        height: subtitle-text.height;
+        place: root.subtitle;
+        size: root.font-sub;
+        family: root.font-family;
+    }
     subtitle-text := Text {
+        visible: !root.output-missing;
         x: root.pad-x;
         y: title-text.y + title-text.height;
         width: root.avail;
@@ -757,6 +813,7 @@ export component TransportDeck inherits Rectangle {
         mouse-cursor: pointer;
         accessible-role: button;
         accessible-label: "Previous track";
+        accessible-description: root.output-description;
         clicked => {
             Focus.ring-visible = false;
             root.previous();
@@ -831,6 +888,7 @@ export component TransportDeck inherits Rectangle {
         mouse-cursor: pointer;
         accessible-role: button;
         accessible-label: root.playing ? "Pause" : "Play";
+        accessible-description: root.output-description;
         clicked => {
             Focus.ring-visible = false;
             root.toggle-play();
@@ -913,6 +971,7 @@ export component TransportDeck inherits Rectangle {
         mouse-cursor: pointer;
         accessible-role: button;
         accessible-label: "Next track";
+        accessible-description: root.output-description;
         clicked => {
             Focus.ring-visible = false;
             root.next();

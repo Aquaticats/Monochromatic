@@ -1,36 +1,99 @@
-// First-run pane for the declined and no-audio states (D101, D10, D27). The caller supplies the copy
-// prepared by the Rust module `first_run`, so this component only lays out text and buttons.
+// The message of a player without tracks (D148, D149, D150): the headline and the sentence under it start at the left
+// edge and at the height of the first track title, so the list takes their place without a jump, with one button or
+// none. The words come from the Rust module `first_run`. When a narrow window leaves no room for them above the playback
+// controls they stand in the controls' empty title lines instead; app_window.slint alone decides which of the two it is.
 import { Theme } from "theme.slint";
+import { TextSize } from "text_size.slint";
 import { StateLayer } from "state_layer.slint";
 import { Focus, PlayerStop, FocusRing } from "focus.slint";
+import { DeckLabels } from "deck_labels.slint";
 
-// Pane that shows one first-run state as a scrollable column of copy and actions.
+// A headline as drawn: broken so that its lines are about equally long, or left as written in a preview without Rust.
+// The Rust side shapes the text once per change of text, room or size; nothing is measured per frame.
+export component EvenHeadline inherits Text {
+    // The headline as written.
+    in property <string> headline;
+    // Width the lines have, and the weight and family the text is drawn with.
+    in property <length> room;
+    in property <int> weight: 400;
+    property <string> broken: DeckLabels.even-headline(root.headline, root.room, root.font-size, root.weight, "Inter Variable");
+    text: root.broken == "" ? root.headline : root.broken;
+    font-family: "Inter Variable";
+    font-weight: root.weight;
+    wrap: word-wrap;
+    accessible-role: none;
+}
+
+// One node for assistive technology holding the whole message, read when it appears.
+export component FirstRunAnnouncement inherits Rectangle {
+    in property <string> title;
+    in property <string> body;
+    accessible-role: text;
+    accessible-label: root.title + "\n" + root.body;
+    accessible-live-region: AccessibleLiveness.polite;
+}
+
+// The headline and the sentence as the list's place shows them. The window also builds an unseen copy, to learn the
+// height the message needs before it decides where the message goes.
+export component FirstRunWords inherits VerticalLayout {
+    in property <string> title;
+    in property <string> body;
+    // Whether the button follows the words.
+    in property <bool> has-button;
+    // Width of the place the words stand in.
+    in property <length> place-width;
+    // The inset of a track title from its pane's left edge (tracks.slint).
+    out property <length> inset: 16px;
+    // Inter Variable's line height is 1.21 of its size.
+    property <length> headline-line: Theme.title-large * 1.21;
+    // The gap above the button, twice the gap between the headline and the sentence.
+    out property <length> button-gap: 24px;
+    // Height the whole message takes, button included.
+    out property <length> needed-height: self.preferred-height + (root.has-button ? root.button-gap + Theme.touch-target : 0px);
+
+    padding-left: root.inset;
+    padding-right: root.inset;
+    // Puts the middle of the headline's first line on the middle of the first track title, whose top gap is 12px.
+    padding-top: max(0px, 12px + TextSize.line-height(TextSize.track-title) / 2 - root.headline-line / 2);
+    spacing: 12px;
+    alignment: start;
+
+    EvenHeadline {
+        headline: root.title;
+        room: root.place-width - 2 * root.inset;
+        color: Theme.on-surface;
+        font-size: Theme.title-large;
+    }
+    Text {
+        text: root.body;
+        color: Theme.on-surface-variant;
+        font-size: Theme.body-large;
+        wrap: word-wrap;
+        accessible-role: none;
+    }
+}
+
+// The list's place while the player has no tracks.
 export component FirstRunPane inherits Rectangle {
     // First-run screen: 0 none, otherwise the pane is shown. The copy already differs per state, so the layout does not
     // branch on it.
     in property <int> state: 0;
-    // Name of the chosen folder, for the caller to build the headline; the pane draws only `title`.
-    in property <string> folder-name: "";
     // Headline that names the source the state is about.
     in property <string> title: "";
-    // Explanation of the open source and what the actions do.
+    // Explanation of the open source and what the button does.
     in property <string> body: "";
-    // Label of the filled action; an empty string draws no filled button.
+    // Label of the filled button; an empty string draws no button.
     in property <string> primary-label: "";
-    // Labels of the outlined actions, drawn in order; the index is passed to `secondary`.
-    in property <[string]> secondary-labels: [];
-    // True-peak explanation drawn below the actions with its heading; an empty string draws nothing.
-    in property <string> explanation: "";
+    // True while the words stand in the playback controls; the pane then draws nothing.
+    in property <bool> words-in-controls;
 
-    // Fired when the filled action is pressed.
+    // Fired when the button is pressed.
     callback primary();
-    // Fired with the index in `secondary-labels` when an outlined action is pressed.
-    callback secondary(int);
 
     background: Theme.canvas;
     clip: true;
 
-    Flickable {
+    if !root.words-in-controls : Flickable {
         width: parent.width;
         height: parent.height;
         content-width: parent.width;
@@ -38,144 +101,109 @@ export component FirstRunPane inherits Rectangle {
 
         content := VerticalLayout {
             width: root.width;
-            // The text starts at the 24px edge, like the Search prompt. D101's blank left half is the folder pane beside this
-            // one in the two-pane layout; indenting by half of this pane as well pushed the text to the far right (EM3).
-            padding-left: 24px;
-            padding-right: 24px;
-            padding-top: 24px;
             padding-bottom: 24px;
-            spacing: 24px;
             alignment: start;
 
-            Text {
-                text: root.title;
-                color: Theme.on-surface;
-                font-size: Theme.title-large;
-                wrap: word-wrap;
-            }
-
-            Text {
-                text: root.body;
-                color: Theme.on-surface-variant;
-                font-size: Theme.body-large;
-                wrap: word-wrap;
-            }
-
-            // Filled action, content width with a 48px minimum target (D101 order: filled first).
-            if root.primary-label != "" : primary-pill := Rectangle {
-                horizontal-stretch: 0;
-                width: primary-row.preferred-width;
-                height: max(48px, primary-row.preferred-height);
-                background: Theme.primary;
-                border-radius: 24px;
-
-                // Hover and pressed layer over the filled pill, in the content color of the primary fill.
-                StateLayer {
-                    radius: 24px;
-                    tint: Theme.on-primary;
-                    hovered: primary-touch.has-hover;
-                    pressed: primary-touch.pressed;
+            VerticalLayout {
+                alignment: start;
+                words := FirstRunWords {
+                    title: root.title;
+                    body: root.body;
+                    place-width: root.width;
                 }
-                primary-row := HorizontalLayout {
-                    padding-left: 24px;
-                    padding-right: 24px;
-                    alignment: center;
-                    Text {
-                        text: root.primary-label;
-                        color: Theme.on-primary;
-                        font-size: Theme.label-large;
-                        font-weight: 500;
-                        vertical-alignment: center;
+            }
+
+            // Filled button, content width with a 48px minimum target, on the words' left edge.
+            if root.primary-label != "" : HorizontalLayout {
+                padding-left: words.inset;
+                padding-top: words.button-gap;
+                alignment: start;
+                primary-pill := Rectangle {
+                    width: primary-row.preferred-width;
+                    height: max(48px, primary-row.preferred-height);
+                    background: Theme.primary;
+                    border-radius: 24px;
+
+                    // Hover and pressed layer over the filled pill, in the content color of the primary fill.
+                    StateLayer {
+                        radius: 24px;
+                        tint: Theme.on-primary;
+                        hovered: primary-touch.has-hover;
+                        pressed: primary-touch.pressed;
+                    }
+                    primary-row := HorizontalLayout {
+                        padding-left: 24px;
+                        padding-right: 24px;
+                        alignment: center;
+                        Text {
+                            text: root.primary-label;
+                            color: Theme.on-primary;
+                            font-size: Theme.label-large;
+                            font-weight: 500;
+                            vertical-alignment: center;
+                            accessible-role: none;
+                        }
+                    }
+                    primary-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        accessible-role: button;
+                        accessible-label: root.primary-label;
+                        clicked => {
+                            Focus.ring-visible = false;
+                            root.primary();
+                        }
+                    }
+                    primary-stop := PlayerStop {
+                        label: "first-run-primary";
+                        activated => { root.primary(); }
+                    }
+                    // The ring is outside the pill, flush with its edge. Its near ring is the same primary role as the
+                    // pill's fill, so the 1 px on-primary ring around it is what sets the ring apart from the canvas.
+                    FocusRing {
+                        radius: 24px;
+                        active: primary-stop.ring;
                     }
                 }
-                primary-touch := TouchArea {
-                    mouse-cursor: pointer;
-                    accessible-role: button;
-                    accessible-label: root.primary-label;
-                    clicked => {
-                        Focus.ring-visible = false;
-                        root.primary();
-                    }
-                }
-                primary-stop := PlayerStop {
-                    label: "first-run-primary";
-                    activated => { root.primary(); }
-                }
-                // The ring is outside the pill, flush with its edge. Its near ring is the same primary role as the pill's fill, so
-                // the 1 px on-primary ring around it is what sets the ring apart from the canvas. The content column keeps
-                // 24 px around the pill, more than the 3 px the ring reaches.
-                FocusRing {
-                    radius: 24px;
-                    active: primary-stop.ring;
-                }
             }
+        }
+    }
 
-            // Outlined actions, one per label in order, each a 48px minimum target.
-            for label[index] in root.secondary-labels : secondary-pill := Rectangle {
-                horizontal-stretch: 0;
-                width: secondary-row.preferred-width;
-                height: max(48px, secondary-row.preferred-height);
-                background: transparent;
-                border-radius: 24px;
-                border-width: 1px;
-                border-color: Theme.outline;
+    if !root.words-in-controls : FirstRunAnnouncement {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: 1px;
+        title: root.title;
+        body: root.body;
+    }
+}
 
-                // Hover and pressed layer over the outlined pill, in the content color of the canvas beneath it.
-                StateLayer {
-                    radius: 24px;
-                    tint: Theme.on-surface;
-                    hovered: secondary-touch.has-hover;
-                    pressed: secondary-touch.pressed;
-                }
-                secondary-row := HorizontalLayout {
-                    padding-left: 24px;
-                    padding-right: 24px;
-                    alignment: center;
-                    Text {
-                        text: label;
-                        color: Theme.on-surface-variant;
-                        font-size: Theme.label-large;
-                        font-weight: 500;
-                        vertical-alignment: center;
-                    }
-                }
-                secondary-touch := TouchArea {
-                    mouse-cursor: pointer;
-                    accessible-role: button;
-                    accessible-label: label;
-                    clicked => {
-                        Focus.ring-visible = false;
-                        root.secondary(index);
-                    }
-                }
-                secondary-stop := PlayerStop {
-                    label: "first-run-secondary-" + index;
-                    activated => { root.secondary(index); }
-                }
-                FocusRing {
-                    radius: 24px;
-                    active: secondary-stop.ring;
-                }
-            }
-
-            // True-peak explanation below the actions, with its fixed heading (D10, D101).
-            if root.explanation != "" : VerticalLayout {
-                spacing: 16px;
-
-                Text {
-                    text: "About true-peak analysis";
-                    color: Theme.on-surface;
-                    font-size: Theme.title-medium;
-                    wrap: word-wrap;
-                }
-
-                Text {
-                    text: root.explanation;
-                    color: Theme.on-surface-variant;
-                    font-size: Theme.body-large;
-                    wrap: word-wrap;
-                }
-            }
+// The headline and the sentence in the controls' title lines, which are empty without a track. Two lines each at most.
+export component FirstRunInControls inherits FirstRunAnnouncement {
+    clip: true;
+    VerticalLayout {
+        width: parent.width;
+        height: parent.height;
+        alignment: center;
+        headline-text := EvenHeadline {
+            headline: root.title;
+            room: root.width;
+            weight: 500;
+            color: Theme.on-surface;
+            font-size: Theme.body-medium;
+            horizontal-alignment: center;
+            max-height: 2.5 * Theme.body-medium;
+            overflow: elide;
+        }
+        Text {
+            text: root.body;
+            color: Theme.on-surface-variant;
+            font-size: Theme.body-small;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+            max-height: 2.5 * Theme.body-small;
+            overflow: elide;
+            accessible-role: none;
         }
     }
 }

@@ -1,0 +1,43 @@
+//! Tests for `even_break`,
+//! with every character one unit wide.
+
+use super::*;
+
+/// One unit per character.
+fn units(text: &str) -> f32 {
+    return text.chars().count() as f32;
+}
+
+#[test]
+fn a_headline_that_fits_one_line_is_left_alone() {
+    assert_eq!(even_break("No folder is open", 17.0, units), "No folder is open");
+}
+
+#[test]
+fn two_lines_are_about_equally_long_instead_of_greedy() {
+    // Greedy would leave "four" alone under "one two three".
+    assert_eq!(even_break("one two three four", 14.0, units), "one two\nthree four");
+}
+
+#[test]
+fn no_line_ends_in_a_word_of_one_or_two_letters() {
+    // Ending the first line with "is" would be the more even break.
+    assert_eq!(
+        even_break("The folder “Music” is not there right now.", 28.0, units),
+        "The folder “Music”\nis not there right now."
+    );
+}
+
+#[test]
+fn a_long_name_takes_as_few_lines_as_greedy_and_no_more() {
+    let broken = even_break("aaaa bbbb cccc dddd eeee ffff g", 11.0, units);
+    assert_eq!(broken.lines().count(), 3, "{broken}");
+    for line in broken.lines() {
+        assert!(units(line) <= 11.0, "{line}");
+    }
+}
+
+#[test]
+fn a_word_wider_than_the_room_leaves_the_text_to_slint() {
+    assert_eq!(even_break("in unbreakableunbreakable", 10.0, units), "in unbreakableunbreakable");
+}
