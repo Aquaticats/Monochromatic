@@ -10,8 +10,8 @@
 //region What the APK must say and hold
 
 /**
- Entries the APK's license notices must name, one of each kind of thing they cover: two Android libraries and three
- native crates.
+ Entries the APK's license notices must name, taken from each kind of thing they cover: Android libraries and native
+ crates.
  */
 export const REQUIRED_NOTICE_NAMES = [
   'androidx.media3:media3-session:',

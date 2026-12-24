@@ -67,7 +67,7 @@ const PASSWORD_REMOVED_CHARACTERS = [
 //endregion Names
 
 /**
- Hands the four signing values to the later steps of the job through `GITHUB_ENV`.
+ Hands the signing values to the later steps of the job through `GITHUB_ENV`.
 
  @param keystore - Path of the keystore
 

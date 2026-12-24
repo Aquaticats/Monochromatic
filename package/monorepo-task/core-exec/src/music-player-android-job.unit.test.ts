@@ -500,7 +500,7 @@ await describe({
       name: 'restore-release-key',
       children: [
         it({
-          name: 'decodes the keystore into a private file and hands the four values to the job, printing none',
+          name: 'decodes the keystore into a private file and hands the signing values to the job, printing none',
           fn: async function restores() {
             await using fixture = await createStepFixture();
             const keystore = Buffer.from([0, 1, 2, 255, 254, 10, 13, 0,],);
