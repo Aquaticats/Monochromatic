@@ -28,6 +28,23 @@ The research and the leanings on this page are **Written by Claude**.
 - DeepSeek searches for existing tools,
   and its findings are not rechecked.
   Meanwhile a design of our own is drafted.
+- If we write our own,
+  its language brings no unavoidable delay of 20 ms or more,
+  and it is not Go.
+- Moving to a new key is fine.
+- fnox's weak spots
+  (a swapped entry goes unnoticed,
+  its size,
+  settings merged from parent folders)
+  "kinda bother" the owner.
+- The tool can say which secrets are always or never put into the shell,
+  and in which folders,
+  and fills and clears them on `cd`,
+  "and more".
+  The reason is what Mise did from `~/.bashrc`:
+  it put every secret,
+  decrypted,
+  into every shell.
 
 The first round of questions,
 answered 2026-12-24,
@@ -94,10 +111,26 @@ The search's own page will be
   `set`,
   `list` and `remove` made no internet connection attempt,
   while `sops --version` made some in the same box.
+- `fnox get` took 5.1 ms in the middle of 40 starts,
+  where `true` took 1.1 ms in the same box.
 - With another entry damaged,
   it still read the healthy one.
 - With two entries' ciphertext swapped,
   it returned the wrong secret with no message.
+- Its shell hook was run in Bash and fish on 2026-12-24:
+  it set the secrets on entering a folder and cleared them on leaving.
+  By default it sets every secret,
+  which is what Mise did.
+  With `env = "exec"` at the top of `fnox.toml`,
+  only secrets marked `env = true` reached the shell,
+  and one marked `env = false` reached neither the shell nor `fnox exec`.
+- A subfolder cannot change only that setting:
+  a `fnox.toml` there holding just `env = true` for a secret replaced the whole entry,
+  and the secret was no longer found.
+  The encrypted value has to be copied into each folder.
+- `fnox exec --only NAME` limits what one command gets.
+- Its guide tells the reader to review the settings of an unfamiliar checkout before using the shell hook.
+  No approval step was found in its guides.
 - Its guide says `fnox set` stores plain text when no provider is configured;
   this version refused instead.
 - It merges the configuration of parent folders,
@@ -183,18 +216,90 @@ Inside is the secret's name and its value.
 - `edit` goes,
   because it exists to show everything at once.
 
+### Language
+
+Rust,
+with the `age` crate.
+Node.js is out by the owner's limit:
+an empty program already takes longer than that.
+Times are the middle and slowest of 38 starts,
+taken in turns with the other programs on 2026-12-24
+on this machine under load (load average about 73 on 30 threads),
+as two runs:
+
+- `true`,
+  which only starts and exits:
+  1.5 and 2.0 ms,
+  slowest 5.4 ms.
+- Rust,
+  reading one secret with a post-quantum key:
+  1.9 and 2.3 ms,
+  slowest 6.6 ms.
+- The `age` program,
+  reading one secret with the present kind of key:
+  4.0 and 5.0 ms.
+- Node.js,
+  empty program:
+  28.1 and 34.1 ms.
+- Node.js,
+  the throwaway version reading one secret:
+  125.0 and 148.6 ms.
+
+The Rust program made no connection attempt while reading.
+The finished program needs a test of its own that times a read against `true`,
+so the limit stays met.
+
+### Which programs and folders get a secret
+
+A secret goes nowhere by itself unless a rule names it.
+A rule names secrets,
+and either folders,
+where the shell gets them,
+or programs,
+which get them when started.
+
+- A folder's rule covers the folders inside it,
+  the rule for the nearest folder wins,
+  and "never" wins over everything.
+- A hook for Bash and fish runs the program when the folder changes.
+  It sets what the new folder allows,
+  clears what it does not,
+  and puts back any value a variable had before.
+- It prints the names it set and cleared,
+  never the values.
+- When a shell starts,
+  a stored secret inherited from the program that started it is cleared too,
+  unless a rule allows it there.
+
+What this cannot do:
+a program already running keeps the secrets it was started with,
+and a program that can read the key file can read any secret.
+
 ### Readers
 
 `readEnvLocalJson({ keys })` already asks for secrets by name,
 so the packages that call it keep their code.
 The Pi driver takes the names from the folder listing instead of the sops file.
-Encryption uses the `age-encryption` library inside the reader,
-so no program has to be installed or started.
-The key stays at `~/.config/monochromatic-dev/age.txt`.
+The reader starts the Rust program,
+because loading the `age-encryption` library into a running Node.js program took 39.7 to 195.9 ms over five tries,
+far more than starting the Rust program.
+So the program has to be installed wherever secrets are read,
+as sops is today.
+
+### Key
+
+A new post-quantum key replaces the present one,
+and only that kind is supported.
+The `age` crate already calls the present kind legacy
+and says its support will be off by default in a later release
+(`CHANGELOG.md` of version 0.13.0).
 
 ### What a throwaway version showed
 
-Run on 2026-12-24 with age-encryption 0.4.0 and Node.js:
+Run on 2026-12-24 with age-encryption 0.4.0 and Node.js,
+before the language limit was set.
+It checks the storage and the commands,
+not the program that would ship:
 
 - `list`,
   `get`,
@@ -217,10 +322,15 @@ where fnox would bring its commands ready made.
 
 ## Open
 
-- What the search finds.
+- What the search finds,
+  and which of those tools control what reaches the shell.
+- Where the rules are kept,
+  what happens to agents started from a shell holding secrets,
+  and which extra features to leave out.
 - Then the choice between a found tool and the design of our own.
 - After that:
-  whether to make a new post-quantum key while everything is encrypted again,
-  how the present store is moved,
+  the name of the program,
+  now that the store is no longer one JSON file,
+  how the present store is moved to the new key,
   and when sops is taken out of the installs,
   CI and the recorder image.

@@ -230,6 +230,20 @@ pub(crate) fn read_folder_listing(
     dir: &Path,
     opened: &Path,
 ) -> FolderRead {
+    // `None` is "no watcher to tell".
+    return read_folder_listing_telling(dir, opened, None);
+}
+
+/// `read_folder_listing` for a walk of a watched folder:
+/// `known` is told of `dir` after the folder answered and before its entries are read,
+/// so no change between the listing and the watch is missed and a silent folder holds up no watch.
+/// `Option<&KnownFolders>` is "a lent teller,
+/// or none".
+pub(crate) fn read_folder_listing_telling(
+    dir: &Path,
+    opened: &Path,
+    known: Option<&monochromatic_debounced_folder_watch::KnownFolders>,
+) -> FolderRead {
     #[cfg(test)]
     LISTED_FOLDERS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     // What:     `#[cfg(test)]` compiles the next line into test builds only.
@@ -257,6 +271,10 @@ pub(crate) fn read_folder_listing(
             };
         }
     };
+    // Opening a folder reads none of its entries yet: the watch stands before the first one is read.
+    if let Some(teller) = known {
+        teller.about_to_list(dir);
+    }
     return read_entries(entries, dir, opened);
 }
 

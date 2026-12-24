@@ -74,6 +74,12 @@ and a check that fails for a package without the checks its kind needs.
   and `cargo-fmt-of-the-locked-toolchain.ts` had one.
   Fixed in `63814517937`;
   waiting for a green run.
+- **The container start sites test is red on `main`.**
+  Seven files that start containers are missing from its list and one shows no limits,
+  all in `package/git-policy/cli.container-tests` and `package/podman/lean`.
+  It is a push check,
+  so `main` stays red until it passes.
+  Reported to the session that owns the files on 2026-12-24.
 - **Most red runs name no failing step.**
   Of the 34 red push runs between 2026-12-23T22:20Z and 2026-12-24T21:46Z,
   21 show only the last job red,
@@ -239,6 +245,33 @@ Found by a review on 2026-12-24 and confirmed at the source.
   In work.
 - **`async-prompt-speed.yml` starts a downloaded release** without checking its attestation.
   Open.
+
+## Tests that pass without testing
+
+Found by a review on 2026-12-24 and confirmed at the source or by the session that owns the package.
+
+- **The Android app's 298 Kotlin test files are run by no complete task.**
+  Its `test.unit` finds TypeScript files only.
+  In work.
+- **`test.hetzner`,
+  `test.gcloud` and `test.ovh` of `package/mvm/cli` pass when the credential is missing.**
+  In work by the session that owns them.
+- **Five test files of `package/pi-shared/subagent-driver` pass without a user manager or Podman.**
+  In work by the session that owns them.
+- **`package/ide/app:test.bin` leaves out one of 40 test files**,
+  because its list is kept by hand.
+  Open.
+- **`test.unit` ends with success when every test file of a package is an `.expensive.` one**
+  (`root-unit-test-discovery.ts`).
+  No package is in that state today.
+  Open.
+- **`package/config/tofu:test.external-caches` checks nothing when its files are gone.**
+  They are there today.
+  Open.
+
+Not a defect:
+`test.push-check` of `package/cargo-shadow/cli` leaves tests out and ends with success by the owner's decision of 2026-11-15,
+and names each one it left out.
 
 ## Tools that say yes without looking
 
