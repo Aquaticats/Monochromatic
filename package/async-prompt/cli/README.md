@@ -282,6 +282,16 @@ so a later shorter prompt follows without keeping blank rows.
 A file that cannot be read is treated as missing.
 A prompt's fresh results live in a private folder under `$XDG_RUNTIME_DIR`
 until its worker ends.
+In zsh,
+fish and PowerShell the worker stays,
+asleep,
+until the prompt ends,
+because those shells can draw the same prompt again,
+such as after a change of window size,
+and need the results then.
+In bash,
+which prints a prompt once,
+the worker ends as soon as every segment has its result.
 
 ### The account mask and how to change it
 
@@ -309,6 +319,9 @@ a one-character account becomes one star,
 and a two-character account keeps its first character and stars the second.
 A rewrite whose pattern matches nothing in the account shows that same earlier mask,
 not the address.
+A rewrite that leaves the whole account readable,
+unchanged or with text added around it,
+shows one `*` per character instead.
 
 Replace `segments.gcloud.rewrite` in your own file to change the mask,
 keeping `"value": "account"`.
@@ -591,6 +604,8 @@ When a fresh result is empty,
 such as a clean tree level with its upstream or a tool version with nothing to show,
 it replaces the kept value and removes it from the state file,
 so the segment and its dimmed mark disappear now and on later prompts.
+The same happens to a segment that no longer applies in the folder,
+such as the Node version after `package.json` is deleted.
 A segment that failed to run writes no fresh result,
 so its kept value stays dimmed.
 
@@ -612,6 +627,10 @@ so its kept value stays dimmed.
   slow segments keep their old values,
   dimmed,
   until the next prompt.
+- When Linux does not say what bash is waiting for (`/proc/<pid>/wchan` is empty,
+  `0` or an unknown name),
+  bash still shows every late result,
+  each up to half a second later.
 - When `git status` exits with a failure or is ended early,
   it writes no fresh result for that prompt.
   The segment shows nothing when the folder has no old value,
@@ -688,6 +707,31 @@ fish and PowerShell on pseudo-terminals in disposable folders.
 The PowerShell tests need `pwsh` on `PATH` or in this checkout's `.cache/chromapm-bin` folder;
 `pants --no-pantsd run //:chromapm.install` installs locked tools there.
 The README itself is checked with `monochromatic-lint package/async-prompt/cli/README.md`.
+
+## Speed
+
+[`async-prompt-speed.yml`](../../../.github/workflows/async-prompt-speed.yml) times every change on a GitHub runner,
+and a release is made only after it passed.
+In bash,
+zsh,
+fish and PowerShell it lets this build and the last release take turns,
+and measures from Enter until the next prompt waits for typing,
+and until its late parts are all on the screen.
+It fails when this build is slower than [the test allows](tests/how_fast_a_prompt_is.rs).
+In bash it also gives the program every name a kernel has for waiting for a key,
+and one it does not know,
+which must show as slow.
+
+To compare by hand,
+name another build's program:
+
+```text
+# package/async-prompt/cli/README.md
+ASYNC_PROMPT_SPEED_BASELINE=<path of the other async-prompt> pants --no-pantsd export-codegen //package/async-prompt/cli:test.speed
+```
+
+The ratio between the two is what counts:
+the milliseconds change with whatever else the machine does.
 
 ## Status
 

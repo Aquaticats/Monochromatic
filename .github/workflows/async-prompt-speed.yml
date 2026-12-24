@@ -1,0 +1,76 @@
+# Times async-prompt in bash, zsh, fish and PowerShell against its last release, taking turns on one runner,
+# and fails when this build is slower. cargo-publish.yml calls it before it creates a release.
+# GitHub's runners and not a developer's machine: the owner asked for them on 2026-12-23 for consistent times
+# (rule TRW in AGENTS.md; the reasons are in doc/philosophy/agents.md).
+# What is timed and how much slower is allowed: package/async-prompt/cli/tests/how_fast_a_prompt_is.rs.
+name: async-prompt-speed
+
+on:
+  workflow_call:
+  workflow_dispatch:
+  push:
+    branches: ['main', 'fix/async-prompt-cli-late-painting-and-stale-tools']
+    # Cargo.toml and Cargo.lock are left out: a version bump changes both, and the release it starts calls this workflow.
+    paths:
+      - 'package/async-prompt/cli/src/**'
+      - 'package/async-prompt/cli/tests/how_fast_a_prompt_is.rs'
+      - 'package/async-prompt/cli/tests/screen_reading_fixtures/**'
+      - '.github/workflows/async-prompt-speed.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  speed:
+    # The release archive is built on Ubuntu 24.04 and needs its glibc or a newer one.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out this commit
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      # The runner image carries bash and PowerShell.
+      - name: Install zsh and fish
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends zsh fish
+
+      - name: Install the Rust toolchain chromapm.lock.json names
+        uses: ./.github/actions/rust-toolchain-setup
+
+      - name: Install cargo-nextest
+        uses: ./.github/actions/repo-tools-setup
+        with:
+          tools: nextest
+
+      - name: Find the last release
+        id: last
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NEWEST: 'map(select(.tagName|startswith("monochromatic-async-prompt-v")))[0].tagName|"tag="+.'
+        run: gh release list --limit 200 --json tagName --jq "$NEWEST" >> "$GITHUB_OUTPUT"
+
+      - name: Download the last release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.last.outputs.tag }}
+        run: |
+          gh release download "$TAG" --pattern '*-x86_64-unknown-linux-gnu.tar.gz' --output last-release.tar.gz
+          tar --extract --one-top-level=last-release --strip-components=1 --file last-release.tar.gz
+
+      - name: Show the machine and the last release
+        run: |
+          last-release/async-prompt --version
+          lscpu
+
+      # `--no-capture` runs one test at a time and leaves the times in this log.
+      - name: Time every shell
+        working-directory: package/async-prompt/cli
+        env:
+          ASYNC_PROMPT_SPEED_BASELINE: ${{ github.workspace }}/last-release/async-prompt
+        run: cargo nextest run --release --locked --run-ignored only --no-fail-fast --no-capture --test how_fast_a_prompt_is
