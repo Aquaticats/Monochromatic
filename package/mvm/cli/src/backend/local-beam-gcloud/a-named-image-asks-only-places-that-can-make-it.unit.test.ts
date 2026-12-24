@@ -407,7 +407,7 @@ await describe({
       name: 'has each registered backend say which named images it cannot make',
       fn: async () => {
         expect(await refusingPlaces('cachyos-plain',),).toEqual(['beam', 'gcloud-run',],);
-        expect(await refusingPlaces('cachyos',),).toEqual(['beam', 'beam-container', 'gcloud', 'gcloud-run',],);
+        expect(await refusingPlaces('cachyos',),).toEqual(['beam', 'beam-container', 'gcloud-run',],);
         expect(await refusingPlaces('ubuntu',),).toEqual(['beam-container',],);
         expect(await refusingPlaces('',),).toEqual([],);
         expect(await refusingPlaces('default',),).toEqual([],);
@@ -498,23 +498,20 @@ await describe({
       },
     },),
     it({
-      name: 'asks no cloud for a cachyos virtual machine, lists no Google Cloud offer and names every place',
+      name: 'asks Google Cloud and never Beam for a cachyos virtual machine',
       fn: async () => {
         await using world = await buildWorld({},);
         /**
-         What the create refused with.
+         What the create answered.
          */
-        const said = await thrownBy(() => world.backend.create({
+        const made = await world.backend.create({
           image: 'cachyos',
           name: 'dev-01',
           needs: ['own-kernel',],
-        },),);
-        expect(said,).toContain('/dev/kvm',);
-        expect(said,).toContain('Beam (beam) was left out',);
-        expect(said,).toContain('Google Cloud (gcloud) was left out',);
-        expect(said,).toContain('is not available on Google Cloud yet',);
-        expect(world.asked,).toEqual([],);
-        expect(world.read,).not.toContain('Google Cloud offers',);
+        },);
+        expect(made.provider,).toBe('gcloud',);
+        expect(world.asked,).toEqual(['gcloud cachyos',],);
+        expect((made.notes ?? []).join(' ',),).toContain('Beam (beam) was left out',);
       },
     },),
     it({
@@ -526,7 +523,7 @@ await describe({
       },
     },),
     it({
-      name: 'lists no Beam machine and no Google Cloud offer in the sizes of a cachyos virtual machine',
+      name: 'lists Google Cloud offers and no Beam machine in the sizes of a cachyos virtual machine',
       fn: async () => {
         await using world = await buildWorld({},);
         /**
@@ -535,7 +532,8 @@ await describe({
         const listed = (await world.backend.sizes({ image: 'cachyos', needs: ['own-kernel',], },)).lines.join('\n',);
         expect(listed,).not.toContain('Beam spot tier',);
         expect(listed,).toContain('Beam (beam) was left out',);
-        expect(world.read,).not.toContain('Google Cloud offers',);
+        expect(listed,).not.toContain('Google Cloud (gcloud) was left out',);
+        expect(world.read,).toContain('Google Cloud offers',);
       },
     },),
 

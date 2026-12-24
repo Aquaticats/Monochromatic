@@ -16,7 +16,10 @@ import {
   NO_NUMBER,
   numberOf,
 } from './record-fields.ts';
-import { CACHYOS_IMAGE_LABEL_VALUE, } from './cachyos-image-labels.ts';
+import {
+  CACHYOS_DEV_TOOLS_IMAGE_LABEL_VALUE,
+  CACHYOS_IMAGE_LABEL_VALUE,
+} from './cachyos-image-labels.ts';
 import {
   MVM_IMAGE_LABEL_KEY,
   STORED_IMAGE_DIGEST_LABEL,
@@ -58,6 +61,34 @@ function storedImageMadeAtMsOf(labels: Readonly<Record<string, string>>,): numbe
     return Number.NaN;
   }
   return Math.trunc(Number(raw,),);
+}
+
+/**
+ What an image's `mvm` label says it holds.
+
+ @param value - the label, or empty text
+
+ @returns whether mvm made the image, and the system when it is not the Ubuntu dev-tools one
+
+ @example
+ ```ts
+ mvmImageKindOf('cachyos-plain'); // { guestSystem: 'cachyos-plain', madeByMvm: true }
+ ```
+ */
+function mvmImageKindOf(value: string,): Pick<StoredCloudImage, 'guestSystem' | 'madeByMvm'> {
+  if (value === CACHYOS_IMAGE_LABEL_VALUE) {
+    return {
+      guestSystem: 'cachyos-plain',
+      madeByMvm: true,
+    };
+  }
+  if (value === CACHYOS_DEV_TOOLS_IMAGE_LABEL_VALUE) {
+    return {
+      guestSystem: 'cachyos-devtools',
+      madeByMvm: true,
+    };
+  }
+  return { madeByMvm: value === 'true', };
 }
 
 /**
@@ -117,8 +148,7 @@ export function storedImageOfRecord({
     madeAtMs: ready
       ? storedImageMadeAtMsOf(labels,)
       : Number.NaN,
-    ...((labels[MVM_IMAGE_LABEL_KEY] === CACHYOS_IMAGE_LABEL_VALUE) ? { guestSystem: 'cachyos-plain' as const, } : {}),
-    madeByMvm: (labels[MVM_IMAGE_LABEL_KEY] === 'true') || (labels[MVM_IMAGE_LABEL_KEY] === CACHYOS_IMAGE_LABEL_VALUE),
+    ...mvmImageKindOf(labels[MVM_IMAGE_LABEL_KEY] ?? '',),
     name,
   };
 }

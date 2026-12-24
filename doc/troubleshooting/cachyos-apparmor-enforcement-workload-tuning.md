@@ -7060,3 +7060,96 @@ The refusal,
 controls,
 tradeoff,
 and undo steps are in [the FFmpeg fonts record](apparmor-ffmpeg-cannot-read-fonts.md).
+
+## `ffprobe` reads agent scratch media, loaded 2026-12-23T20:05:42-05:00
+
+`ffprobe` failed with `Permission denied` when inspecting generated media segments under `~/temp/agent/`
+(`/var/log/audit/audit.log`:
+`profile="ffprobe"`,
+`operation="open"`,
+`requested_mask="r"`,
+`denied_mask="r"`),
+even though `/etc/apparmor.d/local/ffmpeg` already allowed `owner @{HOME}/temp/agent/{,**} rw,`.
+Under the owner's "Widen my apparmor as you go.",
+read access was appended to `/etc/apparmor.d/local/ffprobe` and the profile was reloaded:
+
+```text
+# /etc/apparmor.d/local/ffprobe
+owner @{HOME}/temp/agent/{,**} r,
+```
+
+After reloading `/etc/apparmor.d/ffprobe`,
+`ffprobe` probed five MKV segments under `~/temp/agent/` with exit 0 and zero new denials.
+The refusal,
+controls,
+tradeoff,
+and undo steps are in [the `ffprobe` scratch record](apparmor-ffprobe-cannot-read-agent-scratch.md).
+
+## `pacman-key` makes a keyring inside a container, loaded 2026-12-23T20:48:16-05:00
+
+The profiles `pacman-key` and `gpg-agent` attach by path,
+so they also hold the programs of a rootless Podman container.
+There `pacman-key --init` ended with status 1.
+`/var/log/audit/audit.log` showed the refusals one after another,
+each only once the one before it was gone:
+`mkdir` ("line 225: /usr/sbin/mkdir:
+Permission denied"),
+then `gpg-agent`,
+`/etc/passwd`,
+`/etc/nsswitch.conf` and `/proc/<pid>/fd/` under the profile `pacman-key`,
+because `gpg` keeps that profile in the container instead of its own part,
+and last `mknod` of `private-keys-v1.d/<name>.key.tmp` under the profile `gpg-agent`.
+Under the owner's "And widen apparmor."
+of 2026-12-23 these lines were appended and both profiles reloaded:
+
+```text
+# /etc/apparmor.d/local/pacman-key
+@{bin}/mkdir rix,
+include <abstractions/nameservice-strict>
+network unix stream,
+@{bin}/{gpg-agent,gpgconf,gpgsm,dirmngr,rm} rix,
+@{lib}/gnupg/** rix,
+owner @{PROC}/@{pid}/fd/ r,
+owner @{PROC}/@{pid}/task/@{tid}/{comm,stat} rw,
+
+# /etc/apparmor.d/local/gpg-agent
+owner /etc/pacman.d/gnupg/ rw,
+owner /etc/pacman.d/gnupg/** rwlk,
+```
+
+Afterwards `pacman-key --init` and `pacman-key --populate archlinux cachyos` ended with status 0 in a container three times,
+with no refusal in the audit log,
+and `pacman` installed a package with the new keyring.
+
+- **What it opens:**
+  `gpg-agent` run by the owner of `/etc/pacman.d/gnupg` may write everything in that folder,
+  on the host too,
+  where root owns it.
+- **To undo it:**
+  put back `pacman-key.before-containers-2026-12-23` and `gpg-agent.before-containers-2026-12-23`,
+  both in `/etc/apparmor.d/local/`,
+  and reload both profiles.
+
+## `ssh-keygen` makes a test's key in agent scratch on the second drive, loaded 2026-12-23T21:20:42-05:00
+
+A test of the Git wrapper that signs a commit failed with "Saving key … failed:
+Permission denied"
+(`/var/log/audit/audit.log`:
+`profile="ssh-keygen"`,
+`operation="mknod"`,
+a `signing-key` in a build folder under `/mnt/encrypted/temp/agent/`).
+The same folder tree under `~/temp/agent/` and `~/.cargo/build/` was allowed already.
+Under the owner's "And widen apparmor."
+of 2026-12-23 one line was appended and the profile reloaded:
+
+```text
+# /etc/apparmor.d/local/ssh-keygen
+owner /mnt/encrypted/temp/agent/** rwl,
+```
+
+Afterwards `ssh-keygen` made a key there with status 0.
+
+- **What it opens:**
+  `ssh-keygen` run by this account may write everything of this account in the agents' scratch folder on that drive.
+- **To undo it:**
+  put back `/etc/apparmor.d/local/ssh-keygen.before-the-second-drives-scratch-2026-12-23` and reload the profile.

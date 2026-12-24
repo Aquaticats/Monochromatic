@@ -45,6 +45,15 @@ show built screenshots of every option,
 committed as local repository files,
 never only in a network-hosted page.
 
+VCK:
+Before showing variants,
+check every picture,
+enlarged,
+against the accepted design's standing rules,
+such as text kept off a fold's crease,
+and against today's state:
+none may be worse.
+
 RVC:
 After a decision,
 review shows only the active design;
@@ -52,6 +61,17 @@ rejected candidates stay in docs,
 compared only on explicit request.
 
 ## Building and matching
+
+JMP:
+Huge unnecessary layout changes are banned.
+Judge a state by the overall feel of passing into the next one,
+as when content comes,
+goes or is missing,
+not by its picture alone.
+
+RDR:
+Draw pictures of a design with the renderer the app ships with:
+a viewer's default renderer can space letters differently.
 
 PFG:
 Minimum padding/spacing is a hard floor:
@@ -92,10 +112,12 @@ never text inside a tab.
 ## Messages
 
 UXM:
-What a person just did is answered in the app:
-by a snackbar,
-or nearly full-window when nothing else is usable.
-Most other messages are system notifications,
+A person's action is answered in the app:
+by snackbar,
+or nearly full-window,
+which is no snackbar,
+if nothing else is usable.
+Most others are system notifications,
 persistent while their cause lasts.
 
 UXL:
@@ -105,6 +127,13 @@ the app shows it where it matters,
 posts it once,
 not again after a dismissal,
 and withdraws it at its end.
+
+UXN:
+A system that can show no notification,
+or a person who denied them,
+is a user error:
+nothing in the app takes the notification's place.
+An app that lacks the code for a system is our gap.
 
 ## Target size
 

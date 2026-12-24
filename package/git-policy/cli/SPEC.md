@@ -4284,18 +4284,8 @@ that each individually listed ignored file matches the one in the worktree the m
 and that the records of its own Git directory are copied,
 and then it records the removal or destroys the subvolume,
 recording a notice for the person's next command.
-A service that stands in another user namespace than the machine's first one does not judge whether a landed worktree is in use:
-it logs one line saying so and leaves the worktree and its sweep queued for a service in the first namespace that can see the processes.
-The check reads `/proc/self/ns/user`:
-the link spells the namespace inode,
-and the kernel's `include/uapi/linux/nsfs.h` gives the first namespace's inode as `USER_NS_INIT_INO` (`user:[4026531837]`),
-while `namespaces(7)` says the link's text names a namespace's inode
-and `user_namespaces(7)` gives `/proc/self/uid_map`'s initial-only mapping `0 0 4294967295`.
-An answer that cannot be read also leaves the worktree and its sweep queued for a service that can read its namespace,
-because a hidden process keeps nothing by itself and judging with an unreadable table could remove a worktree someone works in.
-A container with a user namespace of its own is another such place:
-a service inside it leaves landed worktrees to a service in the machine's first user namespace,
-even though its own PID namespace shows it every process of the container.
+A service that cannot see every program of the computer runs no such sweep
+(see "A commit service that cannot see every program removes nothing").
 Two merges that bring in the same branches at the same tips write one item with the same id,
 and a service killed while holding the item leaves it claimed for the next service to begin again.
 
@@ -4742,6 +4732,54 @@ the delete of that place was recorded before the rename,
 so the registration is finished exactly as a marked record's is,
 and nothing is left for the person.
 What still fails is reported with its path and with `git worktree prune` as the way forward.
+
+#### A commit service that cannot see every program removes nothing
+
+Before the commit service removes a worktree or a leftover folder by its own judgement,
+it asks whether it sees every program of this computer
+(`src/extra_working_folders_for_one_project/filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there/whether_this_service_sees_every_program.rs`).
+It does not when it stands in another user namespace than the machine's first one,
+a container's included,
+when it cannot read which namespace it stands in,
+or when it cannot list its process table,
+at the start of a look or in the middle of one.
+The namespace is read from `/proc/self/ns/user`:
+the link spells the namespace inode,
+and the kernel's `include/uapi/linux/nsfs.h` gives the first namespace's inode as `USER_NS_INIT_INO` (`user:[4026531837]`).
+The question covers a landed sweep,
+a handed-over worktree removal,
+a ZFS clone's included,
+and the look at a leftover folder.
+
+Where the answer is no,
+the service removes nothing and settles nothing:
+
+- the record goes back to `pending` with its tries untouched,
+  and the service asks for no later look on its account;
+- every other record of the queue runs as usual;
+- a starting service takes no claimed landed sweep back;
+- the person is told once for each such record,
+  on the next command of any worktree of the repository,
+  what waits,
+  why,
+  and what to do;
+- the next round of a service that sees every program takes the record,
+  and a commit in the repository starts such a round.
+
+If no such service ever comes,
+the record stays queued and the worktree or folder stands.
+
+A removal a person types does not ask this question:
+`git worktree remove` typed in a container goes on as today,
+because that person asked for it and the command looks at the programs of the session it was typed in.
+The delete of a subvolume and the emptying of a trash folder that finish a removal already made do not ask it either.
+A service in the first user namespace with a PID namespace of its own is not recognised,
+and sees only the programs of that PID namespace.
+A build with the `test-only-switches` feature,
+and no release,
+reads `CLI_GIT_TEST_ONLY_FIXTURE_SERVICE_SEES_ITS_FIXTURE`,
+with which the tests of the built program start their fixtures' services,
+so they run in a container as they run outside one.
 
 #### A volume the removal did not make: removing around it
 

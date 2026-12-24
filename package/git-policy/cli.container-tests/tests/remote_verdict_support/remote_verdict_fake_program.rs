@@ -9,6 +9,7 @@ use std::path::{
 use std::rc::Rc;
 
 use git_policy_cli_container_tests::remote_verdict_error::RemoteVerdictError;
+use git_policy_cli_container_tests::remote_verification_program_command::ProgramCommandOutcome;
 use git_policy_cli_container_tests::remote_verdict_program_operations::{
     BuiltImage,
     ClippyToolchain,
@@ -43,11 +44,23 @@ pub struct FakeProgram {
     pub toolchain: ClippyToolchain,
     pub command_statuses: RefCell<VecDeque<i32>>,
     pub bounds: ProgramContainerBounds,
+    /// What the test image's `git --version` answers.
+    pub git_answer: ProgramCommandOutcome,
+    /// The Git questions asked.
+    pub git_questions: RefCell<Vec<ProgramCommandRequest>>,
 }
 
 impl Default for FakeProgram {
     fn default() -> Self {
         return Self {
+            // The output line was captured from `git --version` in a gate test image on 2026-12-23.
+            git_answer: ProgramCommandOutcome {
+                status: Some(0),
+                signal: None,
+                stdout: String::from("git version 2.56.1\n"),
+                stderr: String::new(),
+            },
+            git_questions: RefCell::new(Vec::new()),
             calls: Rc::new(RefCell::new(ProgramCalls::default())),
             pid_status: 0,
             disk_weights: vec![
@@ -174,5 +187,14 @@ impl RemoteGateProgramOperations for FakeProgram {
         calls.commands.push(request.clone());
         let status: i32 = self.command_statuses.borrow_mut().pop_front().unwrap_or(0);
         return Ok(status);
+    }
+
+    fn run_command_for_answer(
+        &self,
+        request: &ProgramCommandRequest,
+    ) -> Result<ProgramCommandOutcome, RemoteVerdictError> {
+        self.calls.borrow_mut().order.push(String::from("git-question"));
+        self.git_questions.borrow_mut().push(request.clone());
+        return Ok(self.git_answer.clone());
     }
 }

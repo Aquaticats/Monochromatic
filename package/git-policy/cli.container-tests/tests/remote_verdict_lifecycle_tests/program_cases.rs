@@ -3,6 +3,7 @@
 use std::path::PathBuf;
 
 use git_policy_cli_container_tests::guest_script_host_paths::basename_posix;
+use git_policy_cli_container_tests::remote_verification_program_command::ProgramCommandOutcome;
 use git_policy_cli_container_tests::remote_verdict_program::{
     GateProgramEnvironment,
     run_the_gate_program,
@@ -58,11 +59,12 @@ fn program_success_runs_every_stage_and_prints_stage_lines() {
     assert_eq!(
         calls.order,
         vec![
-            String::from("pid-controls"),
             String::from("pull-base"),
             String::from("syscall-profile"),
             String::from("ensure-base"),
             String::from("build-image"),
+            String::from("git-question"),
+            String::from("pid-controls"),
             String::from("disk-weight-arguments"),
             String::from("run-command"),
             String::from("container-bounds"),
@@ -135,6 +137,26 @@ fn program_success_runs_every_stage_and_prints_stage_lines() {
     assert!(console.stdout.contains(&String::from(
         "The Clippy step runs the repository's locked Rust toolchain nightly-2026-11-16"
     )));
+    let questions = program.git_questions.borrow();
+    assert_eq!(questions.len(), 1);
+    assert_eq!(
+        questions[0].args,
+        ["run", "--rm", "--network=none", "sha256:image-id", "git", "--version"]
+    );
+    assert!(questions[0].capture);
+    assert!(questions[0].allow_failure);
+    // The second release is the wrapper's MINIMUM_GIT_VERSION.
+    let git_line_at = console
+        .stdout
+        .iter()
+        .position(|line| return line == "GATE-GIT=2.56.1 MINIMUM_GIT_VERSION=2.56.0")
+        .expect("the gate names the image's Git");
+    let first_test_at = console
+        .stdout
+        .iter()
+        .position(|line| return line.starts_with("stage pid-namespace controls:"))
+        .expect("the controls' stage line");
+    assert!(git_line_at < first_test_at);
     assert!(console.stdout.contains(&String::from(
         "stage pid-namespace controls: 1 s, status 0"
     )));
@@ -143,7 +165,7 @@ fn program_success_runs_every_stage_and_prints_stage_lines() {
 }
 
 #[test]
-fn program_stops_before_pull_when_a_pid_namespace_control_fails() {
+fn program_stops_before_its_suite_when_a_pid_namespace_control_fails() {
     let scratch = scratch_dir("program-pid-fail");
     let program = FakeProgram {
         pid_status: 1,
@@ -151,7 +173,9 @@ fn program_stops_before_pull_when_a_pid_namespace_control_fails() {
     };
     let (status, console) = run_program(&program, scratch.path());
     assert_eq!(status, 1);
-    assert_eq!(program.calls.borrow().order, vec![String::from("pid-controls")]);
+    let calls = program.calls.borrow();
+    assert_eq!(calls.order.last().map(String::as_str), Some("pid-controls"));
+    assert!(calls.commands.is_empty());
     assert!(console.stdout.contains(&String::from(
         "the four PID-namespace controls did not all pass, so the gate fails before its suite container starts"
     )));
@@ -195,4 +219,40 @@ fn program_ends_one_when_clippy_fails() {
     let (status, console) = run_program(&program, scratch.path());
     assert_eq!(status, 1);
     assert!(console.stdout.contains(&String::from("stage clippy: 1 s, status 1")));
+}
+
+#[test]
+fn program_starts_no_test_when_the_image_does_not_say_its_git() {
+    let scratch = scratch_dir("program-git-unknown");
+    let program = FakeProgram {
+        // A stand-in: no engine's words are claimed.
+        git_answer: ProgramCommandOutcome {
+            status: Some(127),
+            signal: None,
+            stdout: String::new(),
+            stderr: String::from("stand-in: no git here\n"),
+        },
+        ..Default::default()
+    };
+    let environment = GateProgramEnvironment {
+        image_tag: None,
+    };
+    let mut console = RecordingConsole::new(step_clock(), 0);
+    let refusal = run_the_gate_program(
+        &program,
+        &environment,
+        scratch_dir("program-git-unknown-crate").path(),
+        scratch.path(),
+        &mut console,
+    )
+    .expect_err("the gate refuses");
+    let sentence: String = refusal.to_string();
+    assert!(
+        sentence.contains("The test image sha256:image-id did not say which Git release it holds, so no test is started"),
+        "{sentence}"
+    );
+    assert!(sentence.contains("status 127"), "{sentence}");
+    let calls = program.calls.borrow();
+    assert_eq!(calls.order.last().map(String::as_str), Some("git-question"));
+    assert!(calls.commands.is_empty());
 }

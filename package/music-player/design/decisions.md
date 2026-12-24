@@ -5162,6 +5162,11 @@ where they are looking:
   with Undo when the action can be undone;
 - over nearly the whole window when nothing else in it can be used,
   as after opening the player without any tracks.
+  This is not a snackbar and shares nothing with one:
+  it does not go by itself,
+  cannot be dismissed,
+  does not wait behind another message,
+  and stays until there are tracks.
 
 **It came about by itself.**
 The person may be looking elsewhere,
@@ -5198,6 +5203,9 @@ we can and should display pseudo-fullscreen message."
 
 "And record the rule while smoothing out the language and logic."
 
+About the message over nearly the whole window:
+"say explicitly in this case it doesn't count as a 'snackbar'."
+
 #### Today's messages, sorted
 
 The sorting is the session's and open to the owner's veto.
@@ -5213,9 +5221,7 @@ Snackbar:
 - a track just tapped that cannot be played or finds no sound output.
 
 Nearly the whole window,
-in the place of the list,
-the folders and the playback controls,
-with opening a folder and the settings still in reach:
+looking as D150 says:
 
 - no folder chosen yet,
   and no music where the player looked;
@@ -5261,8 +5267,7 @@ A Linux notification server keeps one only if it reports
 [the capability `persistence`](https://specifications.freedesktop.org/notification-spec/latest/protocol.html),
 and one that a desktop portal is asked to keep
 [is shown as that desktop decides](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.Notification.html).
-Some systems take none at all.
-So nothing depends on it:
+So a lasting state does not depend on it:
 
 - The app shows a lasting state where it matters for as long as it lasts:
   a missing sound output at the playback controls,
@@ -5278,4 +5283,89 @@ So nothing depends on it:
 - When a state stands in the way of what the person does,
   such as Play without a sound output,
   that is a message of the first kind and is answered on the spot.
-- For something that happened once there is no substitute when the system takes no notifications.
+- Nothing takes the place of a notification that cannot appear at all.
+  The owner on 2026-12-24:
+  "consider running on a system that can't show a notification at all or notification denied user error
+  and let what's going to happen happen."
+  On macOS and Windows the system can and the player cannot yet:
+  that is a gap of the player,
+  to be closed by notifications there and not by a message in the app.
+
+### D149. No huge layout change without need (2026-12-23)
+
+The owner,
+on pictures of a player without tracks that had lost its header or its playback controls:
+"I'm adding a new rule:
+Huge unnecessary layout changes are banned.
+'Today' doesn't violate this rule.
+Consider overall feel/transition(term used loosely)."
+
+And:
+"I wasn't telling you to drop the redo.
+I was only saying you have to not make the state worse and follow the new rule."
+
+A state is judged by the overall feel of passing into the next one,
+as when tracks,
+a folder or a sound output come or go,
+not by its picture alone.
+A change of layout between them that is huge and not needed is out;
+nothing may get worse than it was.
+"Today" is the layout of 2026-12-23,
+in which the header and the playback controls stand in the same place with and without tracks.
+The owner said that it does not break the rule,
+which does not make it the best one.
+The look without tracks was chosen afterwards (D150).
+
+The pictures were turned down for two more reasons.
+
+- Words and a button ran across the middle of the wide window.
+  E2 holds for this message on desktop too,
+  although D110 says that desktop windows have no crease.
+- The letters were unevenly spaced.
+  `slint-viewer` draws with another renderer than the app unless it is told
+  `--backend winit-femtovg`;
+  the app itself spaces them evenly.
+
+### D150. The player without tracks, no sound output, and no new text sizes (2026-12-24)
+
+Chosen by the owner among built variants
+(`questions/message-of-a-player-without-tracks-and-no-sound-output.html`).
+
+**Without tracks**:
+the first layout of the page,
+"lined up,
+with the words in the controls when there is no other room".
+
+- The header and the playback controls stand as they do with tracks;
+  the controls are switched off.
+- The headline and the sentence under it start at the left edge and at the height of the first track title,
+  so the list takes their place without a jump.
+- One button,
+  "Open a folder",
+  and none in the two states in which the folder opens by itself.
+  The settings are in the header.
+- A headline that needs two lines is broken so that both are about equally long.
+- When the window leaves no room for the message above the controls,
+  the headline and the sentence stand in the controls' title lines,
+  which are empty without a track.
+
+**No sound output**:
+"No sound output" with a struck-out loudspeaker in the line under the track title,
+after the track's place in the list,
+for as long as it lasts.
+Nothing moves when the output goes or comes back.
+The system notification of D148 does the telling.
+
+**No new text sizes.**
+The owner on the variant with a larger headline:
+"why am I not approving a larger headline?
+Because we have not gotten enough control/confidence of the UI/UX yet
+and introducing more font sizes now is a surefire move to dig ourselves into a hole later."
+So a new piece of the player takes a text size the player already has.
+
+Turned down:
+the larger headline;
+a player without playback controls until there are tracks;
+only the new starting point,
+which leaves the smallest window without a word;
+a strip above the controls and a mark beside the play buttons for the sound output.

@@ -88,6 +88,7 @@ const {
   ensureDefaultPodmanImage,
   ensurePodmanDevToolsImage,
   listPodmanDevToolsImages,
+  machineTracesRemovalScript,
   PODMAN_BASE_IMAGE,
   PODMAN_DEV_TOOLS_BAKE_UNIT,
   PODMAN_DEV_TOOLS_CACHYOS_BAKE_UNIT,
@@ -364,6 +365,50 @@ await describe({
       },
     },),
     it({
+      name: 'sets pacman to run hooks in the CachyOS container image, before the recipe installs, and in no other image',
+      fn: async () => {
+        /**
+         CachyOS recipe, which virtual machine bakes run as well.
+         */
+        const recipe = await devToolsRecipeOf({
+          root: LOCK_ROOT,
+          system: 'cachyos',
+        },);
+        const lines = containerfileOf({
+          baseImage: 'docker.io/cachyos/cachyos-v4:latest',
+          recipe,
+          system: 'cachyos',
+        },).split('\n',);
+        /**
+         Position of the step that writes the option.
+         */
+        const setting = lines.findIndex(function writesTheOption(line,) {
+          return line.startsWith('RUN ',) && line.includes('DisableSandboxNetwork',);
+        },);
+        /**
+         Position of the step that runs the recipe.
+         */
+        const installing = lines.findIndex(function runsTheRecipe(line,) {
+          return line.includes('/bin/sh /root/mvm-dev-tools-recipe.sh',);
+        },);
+        expect(setting,).toBeGreaterThan(-1,);
+        expect(setting,).toBeLessThan(installing,);
+        // Only the network part of pacman's sandbox, never the whole of it.
+        expect(lines[setting]?.split('DisableSandbox',).length,)
+          .toBe(lines[setting]?.split('DisableSandboxNetwork',).length,);
+        // A virtual machine runs the recipe and the trace removal, and keeps pacman's sandbox.
+        expect(recipe.script,).not.toContain('DisableSandboxNetwork',);
+        expect(machineTracesRemovalScript({ pacmanKeyringMadeBy: 'boot-service', },),)
+          .not.toContain('DisableSandboxNetwork',);
+        expect(
+          containerfileOf({
+            baseImage: PODMAN_BASE_IMAGE,
+            recipe: await devToolsRecipeOf({ root: LOCK_ROOT, },),
+          },),
+        ).not.toContain('pacman',);
+      },
+    },),
+    it({
       name: 'uses the plain image and starts a unit when none stands, reuses the newest image for another lock, falls back without a lock, and prunes only unused old images in update',
       fn: async () => {
         await writeFakeState({},);
@@ -591,6 +636,48 @@ await describe({
           readCalls: systemdRunCalls,
           unitName: PODMAN_DEV_TOOLS_BAKE_UNIT,
         },);
+      },
+      timeout: WAIT_CASE_TIMEOUT_MS,
+    },),
+    it({
+      name: 'makes a keyring without its private half in the CachyOS image it builds, and in no Ubuntu one',
+      fn: async () => {
+        await writeFakeState({},);
+        await ensurePodmanDevToolsImage({ root: LOCK_ROOT, },);
+        await ensurePodmanDevToolsImage({
+          arch: 'x64',
+          readLoader: readLoaderV4,
+          root: LOCK_ROOT,
+          system: 'cachyos',
+        },);
+        /**
+         Removal scripts of the two builds, as the builds were given them.
+         */
+        const [ubuntuTraces, cachyosTraces,] = (JSON.parse(
+          await readFile(join(PODMAN_STATE, 'state.json',), 'utf8',),
+        ) as { builtTraces: string[] }).builtTraces;
+        expect(ubuntuTraces,).not.toContain('gnupg',);
+        /**
+         Lines of the CachyOS build's removal.
+         */
+        const lines = (cachyosTraces ?? '').split('\n',);
+        /**
+         Where each step stands, in the order they must run.
+         */
+        const steps = [
+          'rm --recursive --force /etc/pacman.d/gnupg',
+          'pacman-key --init',
+          'pacman-key --populate archlinux cachyos',
+          'gpgconf --homedir /etc/pacman.d/gnupg --kill all',
+          'rm --recursive --force /etc/pacman.d/gnupg/private-keys-v1.d /etc/pacman.d/gnupg/openpgp-revocs.d',
+        ].map(function placeOf(step,) {
+          return lines.indexOf(step,);
+        },);
+        expect(steps,).not.toContain(-1,);
+        expect(steps,).toEqual(steps.toSorted(function ascending(one, other,) {
+          return one - other;
+        },),);
+        expect(cachyosTraces,).not.toContain('systemctl',);
       },
       timeout: WAIT_CASE_TIMEOUT_MS,
     },),

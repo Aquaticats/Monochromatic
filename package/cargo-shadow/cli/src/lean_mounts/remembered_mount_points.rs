@@ -118,6 +118,14 @@ pub const MOUNT_RECORD_FILE_NAME: &str = "lean-mount-points";
 /// so everything after this prefix is the path as the file system spells it.
 const MOUNT_LINE_PREFIX: &str = "mount ";
 
+/// The opening of the comment that names the ZFS pool of the mount line above it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const POOL_LINE_PREFIX = '# zfs-pool '
+/// ```
+const POOL_LINE_PREFIX: &str = "# zfs-pool ";
+
 /// The number of digits a second has when a line carries one in front of its folder.
 /// A second of the Unix epoch has ten digits from 2001 to 2286,
 /// which is the range of a line a build writes that bounds the record,
@@ -135,7 +143,7 @@ const HEADER: &str =
 /// A person adds it to a record an older release wrote,
 /// and no older release wrote it,
 /// which is the one thing a reader can rest on when the text itself has nothing to tell the two apart.
-const RECORD_END: &str = "# end of the record: every line above it was written by one pass";
+pub(super) const RECORD_END: &str = "# end of the record: every line above it was written by one pass";
 
 /// What:
 /// `pub(super) enum Wholeness` is the two ways a text can be a record this version does not read as whole.
@@ -180,6 +188,9 @@ pub(super) struct Record {
     pub(super) points: BTreeSet<PathBuf>,
     /// Optional comments attached to the normal mount lines for new managed clones.
     observations: BTreeMap<PathBuf, String>,
+    /// The ZFS pool each mount point was last seen mounted from,
+    /// for the ones that were.
+    pools: BTreeMap<PathBuf, String>,
     /// Whether a line carried a second in front of its folder,
     /// which no release with this record's shape writes.
     pub(super) stamped: bool,
@@ -351,207 +362,6 @@ pub(super) fn not_whole(text: &str) -> Option<Wholeness> {
 }
 
 /// What:
-/// `fn why_not_whole(file: &Path, found: Wholeness) -> String` is the reason the record could not be called whole,
-/// with the repair its own state takes.
-/// Why:
-/// A person is the only one who can say whether a line a write stopped at was a line the record should hold,
-/// so the reason names the file,
-/// the state,
-/// and the line to add at the end of it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const whyNotWhole = (file: string, found: Wholeness): string => found === 'cut-short' ? `${file} does not end with a line feed ... add this line at the end of the file: ${RECORD_END}` : `${file} carries no mark of being whole ... add this line at the end of the file: ${RECORD_END}`;
-/// ```
-fn why_not_whole(
-    file: &Path,
-    found: Wholeness,
-) -> String {
-    return match found {
-        Wholeness::CutShort => format!(
-            "{} does not end with a line feed, so the last line a write left holds the characters it had written when it stopped (to repair it: remove that line if this record should not hold it, then add this line at the end of the file: {RECORD_END})",
-            file.display()
-        ),
-        Wholeness::Unmarked => format!(
-            "{} ends with a line feed and carries no mark of being whole, which is what a record a build before this one wrote looks like, so whether a write stopped exactly between two of its lines cannot be told (to repair it: look at its last line, remove it if the write cut it short, then add this line at the end of the file: {RECORD_END})",
-            file.display()
-        ),
-    };
-}
-
-/// What:
-/// `fn why_the_record_could_not_be_read(file: &Path, error: &std::io::Error) -> String` is the reason the read of the record
-/// answered with,
-/// and what a person can do about that reason.
-/// Why:
-/// The record is read as a regular file and never through a link,
-/// so the read is refused for what is at the name and not only for what reading it would have given:
-/// a link,
-/// a folder,
-/// a pipe,
-/// a device and a socket are refused as they stand,
-/// and no later pass reads them differently,
-/// so a sentence that sends a person to read the file again sends them nowhere (issue 6866).
-/// What is at the name is what those kinds differ in,
-/// and the kernel answers that without following it,
-/// so one question is asked before the sentence is chosen.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const whyTheRecordCouldNotBeRead = (file: string, error: Error): string => { const at = lstatSync(file, { throwIfNoEntry: false })?.fileType(); if (at?.isSymbolicLink()) return `${file} is a symbolic link, ...`; if (at?.isDirectory()) return `${file} is a folder, ...`; if (at?.isFile()) return whyARegularFileCouldNotBeRead(file, error); if (at !== undefined) return `${file} is not a regular file but a pipe, a device or a socket, ...`; return `${file} could not be read (${error}), ...`; };
-/// ```
-fn why_the_record_could_not_be_read(
-    file: &Path,
-    error: &std::io::Error,
-) -> String {
-    // What: `at_the_name` is the kernel's own answer about the entry at the record's name, read without following a link, or
-    // `None` when even that could not be answered.
-    // Why: the entry's kind is the one fact the read's error does not carry for a folder, a pipe, a device and a socket, which
-    // all answer one refusal the reader writes itself.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const atTheName = lstatSync(file, { throwIfNoEntry: false })?.fileType()
-    // ```
-    let at_the_name: Option<std::fs::FileType> =
-        std::fs::symlink_metadata(file).ok().map(|entry| {
-            return entry.file_type();
-        });
-    return match at_the_name {
-        // What: a symbolic link at the name is refused by the open that may not follow it, and the file it leads to may be one a
-        // person can read.
-        // Why: this is the kind the issue reports: the file can be read, and the pass refuses it for what it is, so the sentence
-        // says what to do with the text the link leads to rather than sending a person to read it again.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // at?.isSymbolicLink() => `${file} is a symbolic link, ... copy its text into a file at the name and take the link away ...`
-        // ```
-        Some(the_kind_of_the_entry) if the_kind_of_the_entry.is_symlink() => format!(
-            "{} is a symbolic link, and this tool reads its record from a regular file at that name and never through a link (the file the link leads to may be one you can read: if it holds a record this tool wrote, copy its text into a file at the name and take the link away; if it holds no record this tool wrote, take the link away, and a pass with no record there writes a new one from the mount table it reads)",
-            file.display()
-        ),
-        // What: a folder at the name holds no record, and the reader refuses it before reading anything.
-        // Why: a folder is a state a person made by hand or a stray write left, so the sentence says to move it away rather than to
-        // read it.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // at?.isDirectory() => `${file} is a folder, ... move it away or remove it ...`
-        // ```
-        Some(the_kind_of_the_entry) if the_kind_of_the_entry.is_dir() => format!(
-            "{} is a folder, and this tool reads its record from a regular file at that name (if the folder is not the record this tool wrote, move it away or remove it, and a pass with no record there writes a new one from the mount table it reads)",
-            file.display()
-        ),
-        // What: a regular file is the one entry kind that can hold a record, so the reason is the read's own.
-        // Why: a mode that refuses the read, bytes that are not text and a read that failed for a moment are three repairs, and
-        // only the last of them is a pass that comes again.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // at?.isFile() => whyARegularFileCouldNotBeRead(file, error)
-        // ```
-        Some(the_kind_of_the_entry) if the_kind_of_the_entry.is_file() => {
-            why_a_regular_file_could_not_be_read(file, error)
-        }
-        // What: a pipe, a device or a socket is not a regular file, and the reader refuses it by the kind of the entry it opened.
-        // Why: the three are refused for what they are as well, so the sentence names all three and says what a person does about
-        // them.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // at !== undefined => `${file} is not a regular file but a pipe, a device or a socket, ... move it away or remove it ...`
-        // ```
-        Some(_) => format!(
-            "{} is not a regular file but a pipe, a device or a socket, and this tool reads its record from a regular file at that name (if what is at the name is not the record this tool wrote, move it away or remove it, and a pass with no record there writes a new one from the mount table it reads)",
-            file.display()
-        ),
-        // What: the entry itself could not be looked at, so the answer is the read's error and the two things a person can look at.
-        // Why: a folder on the way that is not a folder and a name too long are refused by every pass, and neither a removal nor a
-        // mode is the repair, so the sentence names the file and the folders that lead to it.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // undefined => `${file} could not be read (${error}), ... a record is a regular file of text at that name ...`
-        // ```
-        None => format!(
-            "{} could not be read ({error}), and what is at that name could not be looked at either (look at the file and at the folders that lead to it: a record is a regular file of text at that name, and a pass with nothing there writes a new one from the mount table it reads)",
-            file.display()
-        ),
-    };
-}
-
-/// What:
-/// `fn why_a_regular_file_could_not_be_read(file: &Path, error: &std::io::Error) -> String` is the reason a regular file at the
-/// record's name answered with,
-/// and what a person can do about that reason.
-/// Why:
-/// Three states are left once the entry is a regular file,
-/// and they are the three the read's own error tells apart:
-/// a mode that refuses this user the read,
-/// bytes that are not text,
-/// and every other failure of the read,
-/// which is the state of the moment a process out of descriptors is in
-/// and the state a file system's input error or a stale network file handle is in,
-/// which no pass is known to recover from
-/// (L-2 of the second-pass read of `0.1.5-alpha.31`).
-/// The first two are the file's own state,
-/// which a person changes once,
-/// and the third asks nothing of a person while it lasts,
-/// so its sentence says what this pass left and what a repeat of the same line means,
-/// and promises no read.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const whyARegularFileCouldNotBeRead = (file: string, error: Error): string => { if (error.kind === 'permission-denied') return `${file} is a regular file this user may not read, ...`; if (error.kind === 'invalid-data') return `${file} holds bytes that are not text, ...`; return `${file} could not be read (${error}), ... the next pass reads that file again ...`; };
-/// ```
-fn why_a_regular_file_could_not_be_read(
-    file: &Path,
-    error: &std::io::Error,
-) -> String {
-    return match error.kind() {
-        // What: a mode that refuses this user the read is a property of the file, and the trace of the read is what says so.
-        // Why: the record is this account's own inside this account's state directory, so a pass elsewhere reads nothing, and the
-        // repair is a mode or a removal.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // 'permission-denied' => `${file} is a regular file this user may not read (make it readable by you ...)`
-        // ```
-        std::io::ErrorKind::PermissionDenied => format!(
-            "{} is a regular file this user may not read (make it readable by you if it is the record this tool wrote, or move it away, and a pass with no record there writes a new one from the mount table it reads)",
-            file.display()
-        ),
-        // What: bytes that are not UTF-8 are the one `InvalidData` this reader answers, because it is the one reader of a record
-        // that takes no bound on the length it reads.
-        // Why: a record of this tool is text, so a file of bytes no pass wrote is a file to take away and not to read again.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // 'invalid-data' => `${file} holds bytes that are not text (move it away or remove it ...)`
-        // ```
-        std::io::ErrorKind::InvalidData => format!(
-            "{} holds bytes that are not text, and every record this tool writes is text (move it away or remove it, and a pass with no record there writes a new one from the mount table it reads)",
-            file.display()
-        ),
-        // What: every other failure of a read of a regular file: a process out of descriptors, a file system's input error, a stale
-        // network file handle and every number like them.
-        // Why: the next pass opens the same file again, so nothing is asked of a person while the failure lasts, and the sentence
-        // may not promise that the next pass reads a file that stays unreadable, so it says what a repeat of the same line means
-        // (L-2 of the second-pass read of `0.1.5-alpha.31`).
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // _ => `${file} could not be read (${error}), which is a failure of the read rather than of the entry at that name (this pass leaves it exactly as it was, and the next pass opens that file again: a later pass that prints this same line is the sign to look at that file)`
-        // ```
-        _ => format!(
-            "{} could not be read ({error}), which is a failure of the read rather than of the entry at that name (this pass leaves it exactly as it was, and the next pass opens that file again: a later pass that prints this same line is the sign to look at that file)",
-            file.display()
-        ),
-    };
-}
-
-/// What:
 /// `pub(super) fn a_record_that_carries_no_mark_is_read_as_whole() -> bool` is this version's answer about a text
 /// that ends with a line feed and whose last line is not the mark of a whole record.
 /// Why:
@@ -649,13 +459,46 @@ pub(super) fn read_apart(state: Option<&Path>) -> Record {
     } else {
         confirmed::recorded(&text)
     };
+    // Reads the pool lines beside the mount lines.
+    let pools: BTreeMap<PathBuf, String> = recorded_pools(&text);
     return Record {
         points,
         observations,
+        pools,
         stamped,
         unmarked,
         unread: None,
     };
+}
+
+/// What:
+///     `fn recorded_pools` reads the `# zfs-pool NAME` comment below a mount line.
+///     `&str` borrows the record's text and `BTreeMap` is a sorted `Map` from mount point to pool.
+/// Why:
+///     A pool that is not imported is listed nowhere,
+///     so only an earlier pass can say that a mount point was on it.
+///     An older release reads the mount lines alone and drops the comments when it writes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function recordedPools(text: string): Map<string, string>
+/// ```
+fn recorded_pools(text: &str) -> BTreeMap<PathBuf, String> {
+    let mut pools: BTreeMap<PathBuf, String> = BTreeMap::new();
+    // `Option<&str>` is the mount line the comments belong to, or nothing before the first.
+    let mut point: Option<&str> = None;
+    for line in text.lines() {
+        // `strip_prefix` answers the rest of the line when it starts so; `Some(..)` remembers it.
+        if let Some(named) = line.strip_prefix(MOUNT_LINE_PREFIX) {
+            point = Some(named);
+        } else if let Some(pool) = line.strip_prefix(POOL_LINE_PREFIX)
+            && let Some(named) = point
+        {
+            // `PathBuf::from` and `to_owned` copy the two texts into the map.
+            pools.insert(PathBuf::from(named), pool.to_owned());
+        }
+    }
+    return pools;
 }
 
 /// Exercise the ordinary mount record without any Git evidence.
@@ -664,8 +507,16 @@ pub(super) fn remember(
     state: Option<&Path>,
     mounted: &[PathBuf],
 ) -> Vec<String> {
-    return remember_in(state, mounted, None);
+    return remember_in(state, mounted, None, None);
 }
+
+/// The rule that takes a mount point out of the record.
+use super::forgetting_a_mount_point as forgetting;
+/// The words for a record that is not read.
+use super::why_the_record_is_not_read::{
+    why_not_whole,
+    why_the_record_could_not_be_read,
+};
 
 /// Collect live observations while preserving the mount writer's single entry point.
 pub(super) use confirmed::remember_for_run;
@@ -685,6 +536,7 @@ fn remember_in(
     state: Option<&Path>,
     mounted: &[PathBuf],
     facts: Option<&confirmed::Observations<'_>>,
+    computer: Option<&forgetting::Computer<'_>>,
 ) -> Vec<String> {
     let Some(directory) = state else {
         return vec![String::from(
@@ -725,6 +577,14 @@ fn remember_in(
     let mut points: BTreeSet<PathBuf> = record.points;
     let mut observations = record.observations;
     let previous = observations.len();
+    let mut pools = record.pools;
+    // `clone` copies both, to compare after the pass has worked on them.
+    let before: (BTreeSet<PathBuf>, BTreeMap<PathBuf, String>) = (points.clone(), pools.clone());
+    // `match` takes the mount table's rows, or none when this call was given no observation.
+    let lines = match facts {
+        Some(found) => found.lines,
+        None => &[],
+    };
     // What: keep proposed retirements and skipped mounts in the same report.
     // Why: a dry run can have something to tell the user even when no file needs rewriting.
     //
@@ -739,8 +599,21 @@ fn remember_in(
     changed |= observations.len() != previous;
     let mut added: usize = 0;
     for point in mounted {
-        if !point.is_dir() {
+        if !point.is_dir() || forgetting::is_a_snapshot_folder(point, lines) {
             continue;
+        }
+        // What: `match` on what the mount table says the pool is.
+        // Why: the line keeps the pool it was last seen on, and loses it when something else is mounted there.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // pool ? pools.set(point, pool) : pools.delete(point)
+        // ```
+        if forgetting::the_table_names(point, lines) {
+            match forgetting::pool_mounted_at(point, lines) {
+                Some(pool) => pools.insert(point.clone(), pool),
+                None => pools.remove(point),
+            };
         }
         // What: `why_not_one_line(point)` is the reason this folder cannot be one line of the record, and nothing when it can.
         // Why: such a folder is not added at all, so it neither makes this pass write the record nor names a folder the reader
@@ -789,6 +662,19 @@ fn remember_in(
     // changed = changed || added > 0
     // ```
     changed = changed || added > 0;
+    // Forgets what nothing can mount again, when this pass was given the questions to ask.
+    if let (Some(found), Some(asked)) = (facts, computer) {
+        forgetting::forget_what_nothing_can_mount(
+            &mut points,
+            &pools,
+            found.lines,
+            asked,
+            found.dry_run,
+            &mut notes,
+        );
+    }
+    // `!=` compares the sets and maps by what they hold.
+    changed = changed || points != before.0 || pools != before.1;
     if !changed {
         // What: `notes` is the tail expression here, so a pass that writes nothing still says which folders the record cannot
         // hold.
@@ -803,7 +689,7 @@ fn remember_in(
     return match crate::lean_progress::save_staged(
         directory,
         MOUNT_RECORD_FILE_NAME,
-        &record_text(&points, &observations),
+        &record_text(&points, &observations, &pools),
     ) {
         // What: `Ok(())` is the success variant of `Result`, holding the unit value.
         // Why: the record was written, so a person needs no line about it.
@@ -915,6 +801,7 @@ fn why_not_one_line(point: &Path) -> Option<&'static str> {
 fn record_text(
     points: &BTreeSet<PathBuf>,
     observations: &BTreeMap<PathBuf, String>,
+    pools: &BTreeMap<PathBuf, String>,
 ) -> String {
     // What: `text` is the file's text, opened with the header line.
     // Why: a person who opens the file reads what it is before the mount points.
@@ -939,6 +826,10 @@ fn record_text(
             text.push_str(&format!("{MOUNT_LINE_PREFIX}{named}\n"));
             if let Some(observation) = observations.get(point) {
                 text.push_str(&format!("# {observation}\n"));
+            }
+            // The pool comment comes after the observation, which its reader looks for directly below the mount line.
+            if let Some(pool) = pools.get(point) {
+                text.push_str(&format!("{POOL_LINE_PREFIX}{pool}\n"));
             }
         }
     }

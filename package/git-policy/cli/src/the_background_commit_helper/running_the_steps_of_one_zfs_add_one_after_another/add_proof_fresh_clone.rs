@@ -49,6 +49,10 @@ use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_mount::wait_for_the_mount;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::{
+    begin_step,
+    end_step,
+};
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file;
 use std::path::{
     Path,
@@ -287,8 +291,11 @@ pub(crate) fn the_clone_holds_only_the_adds_changes_with_cleanup<C: CleansUpTheC
         worktrees_parent.as_path(),
         device,
     )?;
-    let writes: WritesAfterTheComparison =
-        WritesAfterTheComparison::watch_every_folder(clone_root)?;
+    let entered: bool = begin_step("zfsProofWatch");
+    let watched: Result<WritesAfterTheComparison, String> =
+        WritesAfterTheComparison::watch_every_folder(clone_root);
+    end_step(entered);
+    let writes: WritesAfterTheComparison = watched?;
     if !compare_always {
         let synced_folder: bool = sync_the_folder(clone_root).is_ok();
         let synced_pool: bool = synced_folder && device.sync_pool(record.pool.as_str()).is_ok();
@@ -339,6 +346,7 @@ pub(crate) fn the_clone_holds_only_the_adds_changes_with_cleanup<C: CleansUpTheC
         );
         return Err(the_failure_and_its_cleanup(error, cleaned));
     }
+    let comparing: bool = begin_step("zfsProofCompare");
     let mounted_and_compared: Result<(), String> = mount_and_compare(
         device,
         temp_clone.as_str(),
@@ -349,6 +357,7 @@ pub(crate) fn the_clone_holds_only_the_adds_changes_with_cleanup<C: CleansUpTheC
         slot,
         record,
     );
+    end_step(comparing);
     let cleaned: Result<(), String> = cleanup.clear_the_compare_clone(
         common_dir,
         home,

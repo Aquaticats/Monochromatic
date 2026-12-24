@@ -15,13 +15,13 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const result = lookAtLeftoverFolder({ context, commonDir, procRoot }, target);
+//! const result = lookAtLeftoverFolder({ context, commonDir, sight }, target);
 //! ```
 
 /// Import the Git setup and its request/answer types.
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// Import the bounded process walk that says whether anything works in the folder.
-use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_process_inside::process_working_inside;
+use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::whether_this_service_sees_every_program::SightOfEveryProgram;
 /// Import the read-only boundary look that refuses mounts and subvolumes.
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_around_look::{
     BoundaryLook,
@@ -78,15 +78,16 @@ use std::path::Path;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type LeftoverLook<'a> = { context: &'a GitContext; commonDir: &'a Path; procRoot: &'a Path };
+/// type LeftoverLook<'a> = { context: &'a GitContext; commonDir: &'a Path; sight: &'a SightOfEveryProgram };
 /// ```
 pub(crate) struct LeftoverLook<'a> {
     /// The Git setup every query runs in.
     pub(crate) context: &'a GitContext,
     /// The repository's common Git directory.
     pub(crate) common_dir: &'a Path,
-    /// The process table to read.
-    pub(crate) proc_root: &'a Path,
+    /// The service's sight of every program,
+    /// which carries the process table to read.
+    pub(crate) sight: &'a SightOfEveryProgram,
 }
 
 /// What:
@@ -213,12 +214,15 @@ pub(crate) fn look_at_leftover_folder(
     };
     // What: whether any process works inside the folder.
     // Why: a process's working folder or open file in the tree must keep it,
-    // and a process table that cannot be read keeps it until a later pass can read the whole table.
+    // and a process table that cannot be read keeps it: the sight notes that, and the handler leaves the record queued.
     // In TS you'd write (pseudocode):
     // ```ts
-    // const working = processWorkingInside(target, join(target, '.git'), procRoot);
+    // const working = sight.whoWorksIn(target, join(target, '.git'));
     // ```
-    match process_working_inside(target, target.join(".git").as_path(), look.proc_root) {
+    match look
+        .sight
+        .who_works_in(target, target.join(".git").as_path())
+    {
         Ok(Some(working)) => {
             return LeftoverLookResult {
                 main: main_text,

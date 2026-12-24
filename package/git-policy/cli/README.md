@@ -1038,9 +1038,35 @@ run the real Git unchanged.
   At mount it writes `<slot>.fill-tree` naming the origin snapshot.
   After leave-outs it writes `<slot>.left-out-changes` naming the trash and its manifest hash.
   After restore it writes `<slot>.restore-changes` naming removed paths and written paths with the stat data Git recorded.
-  An unmounted clone is mounted at its slot first,
-  always,
-  before the proof;
+  Right after a clone is made,
+  before anybody can mount it,
+  the add syncs the pool and writes what the clone counts as written since the origin snapshot to `<slot>.clone-written`
+  (it need not be zero:
+  [why a fresh copy counts as written to](doc/why-a-fresh-copy-counts-as-written-to.md)).
+  A retry,
+  a fallback,
+  the rollback of a killed add and the settle of a clone whose worktree is gone first unmount the clone,
+  sync and read that value again.
+  The same value means nobody wrote:
+  the clone is destroyed at once,
+  with no watch on its folders and no second clone.
+  Any other value,
+  a read that fails,
+  and a clone with no such record (made by an older release,
+  or killed before the record was written) go to the proof that follows.
+  A mounted clone that already counts another value is not unmounted for this question.
+  A clone another mount namespace holds is handled as before.
+  A clone whose mount a killed add asked for is mounted first,
+  so the root handler cannot mount it behind the destroy.
+  Snapshots taken of an untouched clone since it was made (by a timer,
+  as sanoid does every hour) are destroyed with it,
+  because the pool answers busy to the destroy of a clone that has one.
+  A snapshot of any other clone still stops the destroy.
+  On a pool that records access times (`atime=on`),
+  the frozen proof's own reads write into the clone,
+  so a retry after such a proof finds another value and compares.
+  An unmounted clone that reaches the proof is mounted at its slot first,
+  always;
   a slot folder holding anything other than an empty folder or the one expected `.git` pointer is refused by both the add and the root handler's sweep,
   naming the folder,
   a bounded escaped list of its entries and the ways forward,
@@ -2102,18 +2128,10 @@ wakes the commit service of the repository's common Git directory,
 and returns.
 The service runs the sweep by itself,
 examining each candidate worktree and handing its removal either to the fast destroy or to a worktree-removal record.
-A service in a user namespace other than the machine's first one does not judge whether a landed worktree is in use:
-it logs one line saying so and leaves the worktree and its sweep queued for a service in the first namespace that can see the processes.
-The check reads `/proc/self/ns/user`:
-the link spells the namespace inode,
-and the kernel's `include/uapi/linux/nsfs.h` gives the first namespace's inode as `USER_NS_INIT_INO` (`user:[4026531837]`),
-while `namespaces(7)` says the link's text names a namespace's inode
-and `user_namespaces(7)` gives `/proc/self/uid_map`'s initial-only mapping `0 0 4294967295`.
-An answer that cannot be read leaves the worktree and its sweep queued for a service that can read its namespace,
-because a hidden process keeps nothing by itself and judging with an unreadable table could remove a worktree someone works in.
-A container with a user namespace of its own is another such place:
-a service inside it leaves landed worktrees to a service in the machine's first user namespace,
-even though its own PID namespace shows it every process of the container.
+A service that cannot see every program of the computer,
+such as one in a container,
+runs no such sweep
+(see [A commit service that cannot see every program removes nothing][cannot-see]).
 When no service can be reached the merge prints one line saying the sweep is recorded and not woken,
 and the worktrees stay until a later command wakes a service.
 On your next command the repository names once,
@@ -2606,6 +2624,32 @@ what stands in the pool,
 or in a name a clear of it wrote,
 is treated as the wrapper's own,
 and nothing else in that Git directory is.
+
+## A commit service that cannot see every program removes nothing
+
+The commit service removes a worktree or a leftover folder by itself
+only where it can tell whether any program of this computer works in it.
+It cannot when it runs in a user namespace of its own,
+which a sandbox or a rootless container gives it,
+or when it cannot read the list of running programs.
+It then removes nothing and keeps the work queued,
+without using up its tries,
+and your next `git` command says once what waits and why.
+
+To let the work go on,
+make a commit in the repository from a terminal outside the sandbox or container,
+so the service there takes it.
+Or remove the worktree yourself with `git worktree remove`,
+or delete the leftover folder,
+when nothing there is yours.
+
+A `git worktree remove` you type inside a container works as it does anywhere else:
+you asked for it.
+A container that runs in the machine's first user namespace with a process list of its own,
+as a rootful container may,
+is not recognised.
+
+[cannot-see]: #a-commit-service-that-cannot-see-every-program-removes-nothing
 
 ## Other processes changing files
 
@@ -6518,19 +6562,11 @@ the worktree the merge ran in,
 and the registrations that stood when it began,
 and wakes the commit service;
 the merge returns as soon as the merge is complete.
-The service runs that sweep by itself:
+The service runs that sweep by itself
+(one that cannot see every program of the computer runs none:
+see [A commit service that cannot see every program removes nothing][cannot-see]):
 every linked worktree whose checked-out branch that merge brought in is examined when
 it is recorded as one this program made,
-and a service in a user namespace other than the machine's first one does not judge whether a landed worktree is in use:
-it logs one line saying so and leaves the worktree and its sweep queued for a service in the first namespace that can see the processes.
-The check reads `/proc/self/ns/user`,
-whose link spells the namespace inode,
-and the kernel's `include/uapi/linux/nsfs.h` gives the first namespace's inode as `USER_NS_INIT_INO` (`user:[4026531837]`),
-while `user_namespaces(7)` gives `/proc/self/uid_map`'s initial-only mapping `0 0 4294967295`.
-An answer that cannot be read leaves the worktree and its sweep queued for a service that can read its namespace,
-and a container with a user namespace of its own is another such place:
-a service inside it leaves landed worktrees to a service in the machine's first user namespace,
-even though its own PID namespace shows it every process of the container.
 its branch holds a commit of its own,
 the merge ran in a different worktree,
 no personal lock is present,
@@ -11353,6 +11389,15 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   `package/git-policy/cli.container-tests/src/remote_prepare_gate_images_bounds.rs`);
   what a rented run does not carry is this workstation's systemd unit caps,
   which exist because that machine is shared.
+- Both gates,
+  this one and `native.test.container`,
+  ask a container of the built test image for its Git before the first test starts
+  and write one line to the gate's log:
+  `GATE-GIT=<release> MINIMUM_GIT_VERSION=<release>`,
+  the Git the tests call and the wrapper's tested minimum beside it.
+  An image that does not answer ends the gate with a sentence that says so,
+  and no test starts
+  (`package/git-policy/cli.container-tests/src/gate_git_release_line.rs`).
 - `checks <machine>` runs only the two checks,
   which is what a round runs while it mends one.
   It lays the tree down itself by checking out the full commit from the anonymous remote (or unpacking the pushed
@@ -11442,7 +11487,8 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   on that path.
 - The four controls that mount a procfs of a PID namespace of their own run on the machine itself,
   outside the containers,
-  as the gate's first step
+  after the test image is built and has named its Git,
+  and before the suite's container starts
   (`package/git-policy/cli.container-tests/src/remote_prepare_pid_controls.rs`):
   four `cargo nextest` calls,
   each with one control's own name as its only filter,

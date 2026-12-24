@@ -6,6 +6,19 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 Generated from `AGENTS.md` by file-enforcer.
 Links are relative to the repository root.
 
+### Match action scope to the request verb
+
+VRB:
+Decision verbs ("decide",
+"review",
+"audit",
+"investigate",
+"propose") want an answer and required docs,
+no fixes;
+action verbs ("fix",
+"implement",
+"update") authorize action.
+
 DRR:
 Give brief evidence,
 ranking and risks,
@@ -638,6 +651,16 @@ and run.
 Then restore only the guard,
 keeping other uncommitted edits in that file.
 
+HFM:
+Everything we build has automatic tests of how fast it is,
+beside the tests that it works.
+
+FBW:
+When code sometimes waits on purpose,
+such as before trying again,
+write a test that makes it wait and times it.
+Normal runs may never show that wait.
+
 CXL:
 Plugin and process cleanup never emits a bare shutdown error (e.g.
 `context canceled`):
@@ -986,25 +1009,3 @@ AD4:
 Prefer nested calls (`b(a())`) to method chaining;
 split more than two nested calls across lines,
 never stacking `)))`.
-
-OCG:
-Never infer how often a CLI option may occur from output count.
-Sketch exact arguments before asserting it repeats,
-takes a delimited list,
-or takes several values after one flag.
-
-OWK:
-When designing,
-briefing or merging,
-keep shared behavior in the component the user named or approved (none:
-ask).
-No other component detects,
-decides,
-or adapts it.
-
-## Agent skills
-
-SK1:
-"Resolve issue N" authorizes a fix and commit.
-Use `Refs #N` in commits and pull requests.
-See [issue tracker](doc/agent/issue-tracker.md).

@@ -1,0 +1,153 @@
+//! Controls for the record of what a new copy counted as written,
+//!  and for the one question a settle puts to the pool.
+//!  The pool is a stand-in that answers a number a control states;
+//!  the live pool's answers are the guest controls' of `binary_zfs_add_guest_tests.rs`.
+
+use super::{
+    ReadsWrittenSpace,
+    record_the_written_space_of_a_new_clone,
+    the_copy_holds_what_it_was_made_with,
+    written_space_when_made,
+};
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::{
+    clear_other_adds_records,
+    clone_written_name,
+    remove_capture,
+};
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::{
+    DatasetGuid,
+    RequestNonce,
+};
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::fixture_zfs_binding_record::record_naming;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
+    fixture,
+    remove,
+};
+use std::path::{
+    Path,
+    PathBuf,
+};
+
+/// A pool that answers what a control states.
+struct APool(Result<u64, String>);
+
+impl ReadsWrittenSpace for APool {
+    fn written_after_a_sync(
+        &self,
+        _pool: &str,
+        _clone: &str,
+        _snapshot: &str,
+    ) -> Result<u64, String> {
+        return self.0.clone();
+    }
+}
+
+/// The record of one add whose copy stands.
+fn a_record() -> BindingRecord {
+    return record_naming(
+        Phase::Cloned,
+        Path::new("/fixture/worktrees/one"),
+        Path::new("/fixture/.git/worktrees/one"),
+        Some(b"gitdir: /fixture/.git/worktrees/one\n".to_vec()),
+    );
+}
+
+/// The value reads back for the same add and copy,
+/// and for nothing else:
+/// another add,
+/// another copy of the same name,
+/// a damaged record and no record all answer nothing,
+/// so the frozen proof decides.
+#[test]
+fn the_written_space_of_a_new_copy_reads_back_only_for_that_copy() {
+    let home: PathBuf = fixture("untouched-clone-record");
+    let record: BindingRecord = a_record();
+    assert_eq!(written_space_when_made(home.as_path(), "one", &record), None);
+    record_the_written_space_of_a_new_clone(&APool(Ok(8192)), home.as_path(), "one", &record)
+        .expect("the record is written");
+    assert_eq!(
+        written_space_when_made(home.as_path(), "one", &record),
+        Some(8192)
+    );
+    let mut another_add: BindingRecord = record.clone();
+    another_add.nonce = RequestNonce::fresh().expect("a nonce");
+    assert_eq!(
+        written_space_when_made(home.as_path(), "one", &another_add),
+        None
+    );
+    let mut another_copy: BindingRecord = record.clone();
+    another_copy.clone_guid = Some(DatasetGuid::parse("777").expect("a canonical GUID"));
+    assert_eq!(
+        written_space_when_made(home.as_path(), "one", &another_copy),
+        None
+    );
+    let mut made_later: BindingRecord = record.clone();
+    made_later.clone_createtxg = Some(121_295);
+    assert_eq!(
+        written_space_when_made(home.as_path(), "one", &made_later),
+        None
+    );
+    let path: PathBuf = home.join(clone_written_name("one"));
+    let text: String = std::fs::read_to_string(path.as_path()).expect("the record reads");
+    // A record cut short must not read as a smaller number.
+    for cut in [&text[..text.len() - 2], &text[..text.len() / 2], ""] {
+        std::fs::write(path.as_path(), cut).expect("the damaged record");
+        assert_eq!(written_space_when_made(home.as_path(), "one", &record), None);
+    }
+    remove(home.as_path());
+}
+
+/// A pool that cannot answer leaves no record behind.
+#[test]
+fn a_pool_that_cannot_answer_records_nothing() {
+    let home: PathBuf = fixture("untouched-clone-no-answer");
+    let refused: Result<(), String> = record_the_written_space_of_a_new_clone(
+        &APool(Err(String::from("the pool is gone"))),
+        home.as_path(),
+        "one",
+        &a_record(),
+    );
+    assert_eq!(refused, Err(String::from("the pool is gone")));
+    assert!(!home.join(clone_written_name("one")).exists());
+    remove(home.as_path());
+}
+
+/// Only the very same value answers that nobody wrote.
+#[test]
+fn only_the_same_written_space_proves_a_copy_untouched() {
+    let record: BindingRecord = a_record();
+    let holds = |answer: Result<u64, String>| -> bool {
+        return the_copy_holds_what_it_was_made_with(&APool(answer), "one", &record, 8192);
+    };
+    assert!(holds(Ok(8192)));
+    assert!(!holds(Ok(151_552)));
+    assert!(!holds(Ok(0)));
+    assert!(!holds(Err(String::from("the pool is gone"))));
+}
+
+/// The record goes with the capture when an add ends,
+/// and an add that takes the slot clears another add's and keeps its own.
+#[test]
+fn the_record_goes_with_the_adds_other_records() {
+    let home: PathBuf = fixture("untouched-clone-removal");
+    let record: BindingRecord = a_record();
+    let path: PathBuf = home.join(clone_written_name("one"));
+    record_the_written_space_of_a_new_clone(&APool(Ok(8192)), home.as_path(), "one", &record)
+        .expect("the record is written");
+    clear_other_adds_records(home.as_path(), "one", &record.nonce).expect("its own stays");
+    assert!(path.exists());
+    clear_other_adds_records(
+        home.as_path(),
+        "one",
+        &RequestNonce::fresh().expect("a nonce"),
+    )
+    .expect("another add's goes");
+    assert!(!path.exists());
+    record_the_written_space_of_a_new_clone(&APool(Ok(8192)), home.as_path(), "one", &record)
+        .expect("the record is written");
+    remove_capture(home.as_path(), "one");
+    assert!(!path.exists());
+    remove(home.as_path());
+}

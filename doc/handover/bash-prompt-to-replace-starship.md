@@ -214,22 +214,39 @@ Keep system services running.
 - `0.1.0-alpha.11` is installed (2026-12-23),
   with every accepted finding of the `0.1.0-alpha.8` review fixed
   ([record](../planning/resolving-the-review-of-async-prompt-0.1.0-alpha.8.md)).
-  It draws correctly in OdyTTY in a headless nested session;
-  the owner's check by hand is still open.
-- How async-prompt reaches `PATH` on Windows waits off the priority path in
-  [questions for the owner](questions-for-the-owner.md).
-- The owner checks the prompt by hand in OdyTTY (piece 6).
-- No routine check runs the package's tests on Windows;
-  only its lint compiles them there.
-  The owner used it in OdyTTY on 2026-12-23 and answered "Looks right".
-- Releases are to carry Windows archives that a person places by hand
-  ([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
-  section "How async-prompt reaches Windows,
-  and the check by hand"):
-  in progress on branch `feat/async-prompt-cli-windows-downloads`.
-- No routine check runs the package's tests on Windows;
-  only its lint compiles them there.
   The owner used `0.1.0-alpha.10` in OdyTTY on 2026-12-23 and answered "Looks right".
+- A second outside review,
+  of `0.1.0-alpha.11` at commit `071f3567769`,
+  was read on 2026-12-23;
+  its file is outside this repository,
+  and nothing it proposes is accepted or built yet.
+  Checked here on the released program:
+  - In bash each late segment waits half a second when the kernel does not name bash's wait `do_select`.
+    This machine answers `do_select` (kernel 7.3.9,
+    bash 5.3.20),
+    and the last segment landed 58 to 120 ms after Enter over six prompts.
+    With `ASYNC_PROMPT_TEST_WCHAN_READING=poll_schedule_timeout.constprop.0`,
+    the name the reviewer's kernel gave,
+    it landed after 1541 to 1575 ms.
+    The test for that fallback asserts that the segment arrives,
+    not when.
+  - A tool version stays,
+    dimmed,
+    at later prompts after its file is deleted:
+    seen here in bash with `package.json`.
+
+  Read in the code and not run here:
+  - bash looks at the terminal,
+    then renders,
+    then writes,
+    so an empty Enter in between can still cost a prompt row
+    (the fault of [issue 7186](https://github.com/Aquaticats/Monochromatic/issues/7186),
+    which is closed).
+  - The PowerShell hook on Linux replaces a profile's own `PSConsoleHostReadLine`.
+  - fish writes to the worker's named pipe,
+    which blocks when the worker was killed.
+  - The worker removes its results once all have arrived,
+    so a later redraw in zsh or fish shows them dimmed.
 - From `0.1.0-alpha.11` releases carry Windows `.zip` archives that a person places by hand
   ([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
   section "How async-prompt reaches Windows,

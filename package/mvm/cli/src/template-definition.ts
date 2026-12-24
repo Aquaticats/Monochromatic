@@ -214,7 +214,7 @@ const REACTOS_INSTALL_VCPUS = 1;
 /**
  Minutes in {@link REACTOS_INSTALL_DEADLINE_MS}.
  */
-const REACTOS_INSTALL_DEADLINE_MINUTES = 15;
+const REACTOS_INSTALL_DEADLINE_MINUTES = 60;
 
 /**
  Minutes in {@link REACTOS_VERIFY_AGENT_TIMEOUT_MS}.
@@ -222,9 +222,12 @@ const REACTOS_INSTALL_DEADLINE_MINUTES = 15;
 const REACTOS_VERIFY_AGENT_TIMEOUT_MINUTES = 5;
 
 /**
- Longest a ReactOS install may take before its build counts as one that does not
- install: an install of build 0.4.17-dev-1443-ga9f9b6b took 176.2 seconds on
- 2026-12-18 while other work ran, and fifteen minutes is five times that.
+ Longest a ReactOS install and its shutdown may take while the guest goes on
+ writing. A guest that stops writing is given up much sooner
+ (`guest-disk-writes.ts`), so this only ends an install that writes without end,
+ such as one that restarts over and over. An install of build
+ 0.4.17-dev-1443-ga9f9b6b took 176.2 seconds on 2026-12-18 while other work ran,
+ and an hour is twenty times that.
  */
 export const REACTOS_INSTALL_DEADLINE_MS: number = REACTOS_INSTALL_DEADLINE_MINUTES * MS_PER_MINUTE;
 

@@ -24,6 +24,17 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_walk_boundary_and_refusal::Boundary;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_landed_registrations::RegisteredBefore;
+/// Import the sight a sweep carries.
+/// What:
+///  `SightOfEveryProgram` is proof that the service asked whether it sees every program.
+/// Why:
+///  A sweep cannot be started without it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { SightOfEveryProgram } from './whether_this_service_sees_every_program';
+/// ```
+use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::whether_this_service_sees_every_program::SightOfEveryProgram;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake_hand_over::TheServiceTold;
 use std::path::{
     Path,
@@ -47,9 +58,10 @@ pub struct LandedPlace<'a> {
     /// The root of the worktree the merge ran in,
     /// which is never removed.
     pub current_root: Option<&'a Path>,
-    /// The process table to read,
-    /// which a control replaces with a fixture listing.
-    pub proc_root: &'a Path,
+    /// The service's sight of every program,
+    /// which carries the process table to read:
+    /// a control asks it of a fixture listing.
+    pub(crate) sight: &'a SightOfEveryProgram,
     /// The registrations the repository had before the merge ran.
     ///
     /// A worktree a command added while the merge ran,

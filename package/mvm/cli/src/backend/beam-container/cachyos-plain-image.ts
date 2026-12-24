@@ -50,6 +50,7 @@ import {
 import { join, } from 'node:path';
 
 import { CACHE_DIR, } from '../../config.ts';
+import { PACMAN_HOOKS_IN_A_CONTAINER_COMMAND, } from '../../pacman-hooks-in-a-container.ts';
 import { BeamCreateFailureError, } from '../beam/failure.ts';
 import { isRecord as isBeamRecord, } from '../beam/records.ts';
 import {
@@ -93,9 +94,11 @@ const GUEST_PACKAGES: readonly string[] = [
 ];
 
 /**
- Containerfile Beam builds for one ask. `--disable-sandbox` because pacman's hook
- sandbox needs a network namespace a container build may not give
- (`doc/troubleshooting/pacman-hook-sandbox-rootless-podman-build.md`); the full
+ Containerfile Beam builds for one ask. pacman is first set to run hooks without a
+ network namespace of their own, which a Beam container cannot make either, so an
+ install in the container runs them
+ (`doc/troubleshooting/pacman-hook-sandbox-rootless-podman-build.md`);
+ `--disable-sandbox` covers the rest of its sandbox for this one install; the full
  upgrade is what pacman needs before it installs. The last command does nothing:
  `:` ignores its word, which only makes this `RUN` differ from every other ask's.
 
@@ -111,7 +114,7 @@ const GUEST_PACKAGES: readonly string[] = [
 function containerfileAskedAt(askedAtMs: number,): string {
   return [
     `FROM ${BASE_IMAGE}`,
-    `RUN pacman --disable-sandbox --sync --refresh --sysupgrade --noconfirm --needed ${
+    `RUN ${PACMAN_HOOKS_IN_A_CONTAINER_COMMAND} && pacman --disable-sandbox --sync --refresh --sysupgrade --noconfirm --needed ${
       GUEST_PACKAGES.join(' ',)
     } && rm --recursive --force /var/cache/pacman/pkg/* /var/lib/pacman/sync/* && : asked-at-${String(askedAtMs,)}`,
     '',

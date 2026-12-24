@@ -126,17 +126,35 @@ Still open:
 - **A second commit service for one checkout** (issue 7253).
   Its first point is on `main`.
   The other two went into issue 7256.
-- **A landed worktree is kept by evidence alone** (issue 7256,
-  [the owner's rule](../decision/owner-answers-of-2026-12-23-on-the-full-home-drive.md)):
-  branch `fix/git-policy-cli-a-landed-worktree-is-kept-by-evidence-alone`.
-  It is on `main`.
-  The eleven tests its gate of 2026-12-23T17:22:14-05:00 found red are repaired;
-  the gate `rg-r13` runs on it since 2026-12-23T19:16:57-05:00,
-  the first with Git 2.98.0.
-  The issue's two extra points on typed removals come later.
-- **A settling clone holds its snapshot for days** (issue 7259):
-  branch `fix/git-policy-cli-a-settling-clone-comes-to-its-end`.
-  `doctor` listing them is a later task.
+- **What waits on `main` for release `0.6.1-alpha.139` of the wrapper**
+  (close the issues when the release is installed and used):
+  a landed worktree is kept by evidence alone (issue 7256;
+  its two points on typed removals stay open),
+  a settling clone comes to its end (issue 7259,
+  points one and two),
+  an add starts again in under a second (issue 7264),
+  the gate names its Git.
+- **What the wrapper still needs before that release**:
+  - a commit service that cannot see every program leaves removals queued:
+    branch `fix/git-policy-cli-a-service-that-cannot-see-every-program-leaves-the-worktree-queued`,
+    finished,
+    being merged on 2026-12-23T21:22-05:00;
+  - a conflicting merge runs beside unrelated edits (issue 7266):
+    branch `fix/git-policy-cli-a-conflicting-merge-runs-beside-unrelated-edits`,
+    in its second round because a kill could leave an `index.lock`;
+  - what the release review found in settling a clone:
+    branch `fix/git-policy-cli-what-the-release-review-found-in-settling-a-clone`;
+  - the release review itself,
+    read in four parts at once since 2026-12-23T21:05-05:00
+    (run folders `release-review-*`,
+    results in the session's scratch under `keep/release-review-139/`);
+  - one gate on the result,
+    whose log names the Git it tested.
+- **`doctor` lists clones that are still settling** (issue 7259,
+  point three):
+  branch `feat/git-policy-cli-doctor-lists-the-clones-that-are-still-settling`.
+- **A read-only folder in a worktree leaves the whole folder behind** (issue 7269):
+  nobody works on it yet.
 - **The home drive filled up** at 2026-12-23T12:47-05:00.
   [What the owner decided](../decision/owner-answers-of-2026-12-23-on-the-full-home-drive.md)
   names the causes.
@@ -149,55 +167,23 @@ Still open:
   Left,
   each done only when it was seen to work by itself on this computer:
   - `cargo-shadow lean run` (issue 7254):
-    branch `feat/cargo-shadow-cli-a-build-folder-goes-whole-after-a-day-and-sooner-when-room-is-short`
-    removes a build folder after a day and sooner when room is short.
-    Its release review of 2026-12-23 found three things to repair,
-    each on a branch that goes back into it:
-    `fix/cargo-shadow-cli-a-nightly-a-workspace-pins-outlives-its-build-folder`,
-    `fix/cargo-shadow-cli-no-step-takes-an-unread-process-table-for-an-empty-one`
-    and `fix/cargo-shadow-cli-room-is-made-by-many-hands`,
-    which also deletes faster when room is short.
-    Then the whole suite with the container tests,
-    `main`,
-    release `0.1.5-alpha.62`,
-    the install,
-    and one pass of `cargo-shadow-lean.service` watched to its end.
+    release `0.1.5-alpha.62` runs here since 2026-12-23T20:24:58-05:00.
+    Two passes forgot 480 mount points and retired no nightly:
+    a worktree removed while a pass runs froze every nightly.
+    Release `0.1.5-alpha.63` waits for three changes,
+    brought together on branch `fix/cargo-shadow-cli-a-missing-folder-keeps-only-what-it-pinned`:
+    one pass forgets and judges (issue 7267),
+    a missing folder keeps only the nightly it pinned (issue 7268),
+    and an image that is gone is not reported as kept.
+    Then watch one pass retire nightlies,
+    and look on 2026-12-24 whether build folders of a day go by themselves.
   - The clean of `~/temp` works since 2026-12-23T15:27:12-05:00
     ([why it did not](../troubleshooting/systemd-tmpfiles-cannot-empty-a-folder-its-owner-may-not-write-to.md)).
-- **Mount points that are gone for good keep every old nightly** (issue 7265):
-  branch `fix/cargo-shadow-cli-a-mount-that-is-gone-for-good-is-forgotten`,
-  which follows the release of `cargo-shadow` when it is ready.
-- **An add that has to start again takes minutes** (issue 7264):
-  a commit that lands on `main` during `git worktree add` makes the wrapper throw its first copy away,
-  and proving that nobody wrote into it took between 210 and 2,560 seconds in the last 14 cases.
-  [ZFS itself writes 8 KiB into a new copy](../../package/git-policy/cli/doc/why-a-fresh-copy-counts-as-written-to.md)
-  when the original has an open write log.
-  Branch `fix/git-policy-cli-an-add-starts-again-in-seconds` remembers that size and compares only what was added to it;
-  it builds on the branch of issue 7259,
-  which has to pass its test on a real pool first.
-- **CachyOS guests in `mvm`** (issue 7257),
-  asked for by the owner on 2026-12-23,
-  plain and with the dev tools baked in.
-  On `main`,
-  each tried for real:
-  `cachyos-plain` and `cachyos` on Podman and libvirt,
-  their daily update (shown with stand-ins only until the timer ran it),
-  and `cachyos-plain` on Google Cloud,
-  where the first create takes about four minutes and the next ones 42 seconds.
-  Open:
-  - `cachyos-plain` in a Beam container
-    (branch `feat/mvm-cli-cachyos-plain-in-a-beam-container`):
-    Beam's builder adds Python with `apt-get`,
-    which CachyOS does not have,
-    so the build has to go through a handler that leaves it out.
-    Beam's virtual machines need Debian or Ubuntu
-    ([why](../../package/mvm/cli/doc/can-beam-boot-an-image-of-our-own.md)).
-  - Every libvirt bake used one machine name and one folder
-    (branch `fix/mvm-cli-two-bakes-at-once-each-have-a-machine-of-their-own`).
-  - The helper machine of the Ubuntu dev-tools bake at Google has no end of its own
-    (branch `fix/mvm-cli-the-dev-tools-helper-at-google-has-an-end-too`).
-  - `cachyos` with the dev tools at Google Cloud,
-    then Hetzner and OVH.
+- **What is left of `mvm` after CachyOS** (issue 7257 is closed):
+  `pacman` skips a package's hooks in a rootless container
+  (branch `fix/mvm-cli-pacman-runs-its-hooks-in-a-cachyos-container`).
+  When Beam bills storage and still has no way to delete an image,
+  it goes out of `mvm` ([the owner's words](../decision/owner-answers-of-2026-12-23-on-cachyos-at-rented-providers.md)).
 - **A release waits for a machine GitHub does not have** (issue 7263):
   repaired on `main`;
   the issue closes when a real release was started again by it.

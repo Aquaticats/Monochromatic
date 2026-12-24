@@ -17,6 +17,7 @@ import {
   GCLOUD_CREATE_TIMEOUT_MS,
 } from './create-limits.ts';
 import type { GcloudIapNatGate, } from './iap-nat-gate.ts';
+import type { DevToolsSystem, } from '../../dev-tools-recipe-systems.ts';
 import { passesIapNatGate, } from './iap-nat-gate-pass.ts';
 import type { GcloudLog, } from './machine-presence.ts';
 import { regionOfZone, } from './record-fields.ts';
@@ -127,8 +128,8 @@ export async function chooseBakeZone({
 //region Machine calls
 
 /**
- Starts the small spot bake machine from the plain Ubuntu family and checks the
- create's answer.
+ Starts the small spot bake machine, from the plain Ubuntu family or from the
+ stored plain CachyOS image, and checks the create's answer.
 
  @param fullName - full bake machine name under mvm's prefix
 
@@ -142,6 +143,8 @@ export async function chooseBakeZone({
 
  @param zone - zone the bake machine stands in
 
+ @param cachyosImage - plain CachyOS image the machine starts from, absent for the plain Ubuntu family
+
  @throws Error when the create fails or the bake is interrupted
 
  @example
@@ -150,6 +153,7 @@ export async function chooseBakeZone({
  ```
  */
 export async function createBakeMachine({
+  cachyosImage,
   fullName,
   project,
   publicKey,
@@ -157,6 +161,7 @@ export async function createBakeMachine({
   signal,
   zone,
 }: {
+  readonly cachyosImage?: string;
   readonly fullName: string;
   readonly project: GcloudProject;
   readonly publicKey: string;
@@ -170,6 +175,7 @@ export async function createBakeMachine({
   const answer = await runGcloud({
     args: [
       ...bakeInstanceCreateArgs({
+        ...((cachyosImage === undefined) ? {} : { cachyosImage, }),
         fullName,
         project,
         publicKey,
@@ -255,6 +261,8 @@ export async function waitForBakeMachine({
 
  @param zone - zone the source disk stands in
 
+ @param system - system on the disk, Ubuntu when omitted
+
  @throws Error when the image create fails or the bake is interrupted
 
  @example
@@ -269,8 +277,10 @@ export async function createBakeImage({
   project,
   rl,
   signal,
+  system = 'ubuntu',
   zone,
 }: {
+  readonly system?: DevToolsSystem;
   readonly fullName: string;
   readonly imageName: string;
   readonly labels: string;
@@ -289,6 +299,7 @@ export async function createBakeImage({
       labels,
       project,
       sourceDiskName: fullName,
+      system,
       zone,
     },),
     deadlineMs: GCLOUD_CREATE_TIMEOUT_MS,

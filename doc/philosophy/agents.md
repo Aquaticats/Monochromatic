@@ -1408,6 +1408,44 @@ which is no load on the machine.
 On this drive both arms are fast,
 so the ratio hides the same thing.
 
+#### Measure-vs-ask: why speed has automatic tests, and where they run (HFM, TRW, FBW)
+
+async-prompt `0.1.0-alpha.9` to `0.1.0-alpha.11` painted each late segment half a second late in bash
+whenever Linux named bash's wait for a key anything but `do_select`.
+The delay was a fallback written on purpose.
+Its test asserted that the segment arrives,
+and passed.
+This computer's kernel gives the known name,
+so no ordinary run here reached the wait;
+an outside review on a different kernel found it on 2026-12-23.
+
+The owner wrote that day:
+"This is part of why automatic performance testing is so important."
+Then on where it runs:
+"You'd have to do gh CI or rented machine for consistent perf."
+Then,
+on a draft of `TRW`:
+""alternating" is fine-ish on this machine,
+gh ci or rented machine is when you want consistent perf."
+Asked to confirm,
+the owner accepted that taking turns here shows which version is slower,
+and that automatic tests,
+which need the same numbers from run to run,
+run on GitHub CI or a rented machine.
+
+Two drafts were sent back.
+`HFM` first covered "whatever a person waits for",
+which the owner called too narrow;
+it now covers everything we build.
+Offered processor,
+memory and disk use as well,
+the owner chose speed only.
+`FBW` first listed "fallback,
+grace period,
+retry,
+poll",
+which the owner called "Too jargon-ish."
+
 #### Before editing code: why an fsync needs a reason (FSY)
 
 On 2026-12-23 the owner read about an `fsync` in the music player's session file and answered:
@@ -1462,11 +1500,42 @@ and [Apple advises against several notifications for the same thing](https://dev
 So the notification only knocks:
 what is still true is read in the app.
 
+The session then had a substitute built:
+a message in the app whenever no notification could be posted.
+The owner:
+"consider running on a system that can't show a notification at all or notification denied user error
+and let what's going to happen happen" (UXN).
+The substitute was a second way for every message,
+with a decision and tests of its own,
+for people who had switched the first way off.
+
 "Most" is meant:
 a state that a row,
 a page or a settings line shows already needs no message at all.
 The sorted list of one app's messages is D148 in
 `package/music-player/design/decisions.md`.
+
+#### Visual design review: why a picture alone does not show whether a layout is good (JMP, VCK, RDR)
+
+On 2026-12-23 the owner got pictures of four ways for the music player to say that it has no tracks.
+Each looked tidy by itself.
+Three had lost the header or the playback controls,
+so half of the window would have rebuilt itself the moment the tracks came,
+and the comparison with the state before and after was not on the page.
+The owner:
+"Huge unnecessary layout changes are banned.
+'Today' doesn't violate this rule.
+Consider overall feel/transition(term used loosely)."
+
+The same pictures had words across the middle of the wide window,
+which the player's design has kept free of text for the fold's crease since September,
+and unevenly spaced letters,
+because the preview program drew with its own default renderer.
+The brief had named neither,
+and the session that wrote it had looked at the pictures before showing them without holding them against either.
+So the check names what to look for:
+the standing rules of the design,
+and today's state as the one to beat.
 
 #### Before editing code: why concurrency locks are kept as few as possible (NLK)
 
@@ -1495,6 +1564,24 @@ a path can be a step,
 so the rewording widened the rule to every small guess.
 The owner then asked for a rule
 "to assume every word choice of mine could be meaningful - but that's not a ban on paraphrasing."
+
+#### Communication style: why a denial is no praise (NEG)
+
+On 2026-12-23 the owner turned down pictures of a new layout and gave a rule against huge unnecessary layout changes,
+adding:
+"'Today' doesn't violate this rule."
+The session read that as "keep today's layout",
+stopped the work on new variants and began to record the choice as made.
+The owner:
+"I wasn't telling you to drop the redo."
+The session then read that as "every variant starts from today's layout".
+Both sentences only took one wrong conclusion away.
+The owner that day:
+"when user tells you 'not asking you to drop A',
+they're not necessarily saying A is the best either.
+The subtleties of English language!"
+What a denial leaves open is still to be compared,
+and is asked about when it is the owner's to choose.
 
 #### Measure-vs-ask: why a question blocks the work (ASK)
 

@@ -174,6 +174,10 @@ pub(super) async fn push_the_branches_awaiting<H: WorkHandlers + Sync + ?Sized>(
                     ),
                     Verdict::Retry(text) => (Priority::Warning, "retrying", text.as_str()),
                     Verdict::Skipped(text) => (Priority::Info, "skipped", text.as_str()),
+                    // No push answers this: it is a removal's answer.
+                    Verdict::LeftForAServiceThatSees(why) => {
+                        (Priority::Warning, "left", why.as_str())
+                    }
                 };
                 let fields: [(&str, String); 3] = [
                     ("CLI_GIT_BRANCH", newest.item.branch_ref.clone()),

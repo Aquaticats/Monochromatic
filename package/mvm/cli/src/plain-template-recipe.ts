@@ -22,6 +22,7 @@ import { DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH, } from './dev-tools-recipe-
 import { machineTracesRemovalScript, } from './dev-tools-recipe.ts';
 import {
   type FixedImageSpec,
+  type LinuxImageSpec,
   VIRTIO_WIN_DIGEST,
 } from './registry.ts';
 import { TEMPLATE_GUEST_HOSTNAME, } from './template-bake-machine.ts';
@@ -39,11 +40,11 @@ import { TEMPLATE_GUEST_HOSTNAME, } from './template-bake-machine.ts';
  const digest = plainTemplateBakeRecipeDigest(IMAGES.fedora);
  ```
  */
-function linuxPlainRecipeDigest(spec: FixedImageSpec,): string {
+function linuxPlainRecipeDigest(spec: LinuxImageSpec,): string {
   /**
    Script every Linux bake runs before shutdown to remove machine traces.
    */
-  const machineTraces = machineTracesRemovalScript();
+  const machineTraces = machineTracesRemovalScript(spec,);
   /**
    Cloud-init user-data describing the guest and its packages.
    */

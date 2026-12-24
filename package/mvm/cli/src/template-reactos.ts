@@ -52,10 +52,7 @@ import {
   reactosVerifyTemplateDefinition,
 } from './template-definition.ts';
 import { templateBakeMachine, } from './template-bake-machine.ts';
-import {
-  waitForGuestAgent,
-  waitForShutdown,
-} from './virsh-wait.ts';
+import { waitForGuestAgent, } from './virsh-wait.ts';
 import {
   defineVm,
   destroyVm,
@@ -63,6 +60,10 @@ import {
   undefineVm,
   virsh,
 } from './virsh.ts';
+import {
+  DEFAULT_SHUTDOWN_WAIT_LIMITS,
+  waitForShutdown,
+} from './wait-for-a-guest-to-shut-down.ts';
 import { writeCacheFileIntoPlace, } from './write-cache-file-into-place.ts';
 
 /**
@@ -236,8 +237,13 @@ async function install({
   await startVm({ name, },);
   try {
     await waitForShutdown({
+      deadlineMs: REACTOS_INSTALL_DEADLINE_MS,
+      // No least wait: that is systemd's forced power-off, and ReactOS has none.
+      limits: {
+        ...DEFAULT_SHUTDOWN_WAIT_LIMITS,
+        leastMs: 0,
+      },
       name,
-      timeoutMs: REACTOS_INSTALL_DEADLINE_MS,
     },);
   }
   catch (error) {
@@ -248,7 +254,7 @@ async function install({
         build,
         name,
       },),
-      stage: 'its install did not shut itself down in time',
+      stage: 'its install did not shut itself down',
     },);
   }
   await undefineVm({ name, },);

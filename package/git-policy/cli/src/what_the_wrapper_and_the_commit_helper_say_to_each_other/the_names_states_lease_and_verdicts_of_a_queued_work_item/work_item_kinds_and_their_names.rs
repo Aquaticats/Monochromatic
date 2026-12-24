@@ -159,4 +159,14 @@ pub enum Verdict {
     /// with growing pauses,
     /// for a fixed number of tries when the cause is the server's protected-branch refusal.
     Retry(String),
+    /// What:
+    ///  This service cannot see every program of the computer,
+    ///  so it did not do the work,
+    ///  and the text says why,
+    ///  to follow the words "this one".
+    /// Why:
+    ///   The work is neither tried nor failed:
+    /// its record goes back to the queue with its tries untouched,
+    /// for a service that can see.
+    LeftForAServiceThatSees(String),
 }

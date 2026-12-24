@@ -37,7 +37,7 @@ use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_
     RegisteredWorktree,
     registrations_a_removal_takes,
 };
-use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_process_inside::process_working_inside;
+use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::whether_this_service_sees_every_program::SightOfEveryProgram;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_a_worktree_inside_keeps_the_outer_one::nested_worktree_reason_of_every_registration;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_rescue::snapshot_one;
@@ -82,7 +82,7 @@ const BISECT_MARK_PREFIX: &str = "BISECT_";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type SecondLook = { context: GitContext; commonDir: string; procRoot: string; source?: string };
+/// type SecondLook = { context: GitContext; commonDir: string; sight: SightOfEveryProgram; source?: string };
 /// ```
 pub(crate) struct SecondLook<'a> {
     /// How to start real Git.
@@ -90,8 +90,10 @@ pub(crate) struct SecondLook<'a> {
     /// The canonical common Git directory,
     /// which owns every registration.
     pub(crate) common_dir: &'a Path,
-    /// The process table to read.
-    pub(crate) proc_root: &'a Path,
+    /// The service's sight of every program,
+    /// which is what carries the process table to read:
+    /// no look is made without having asked.
+    pub(crate) sight: &'a SightOfEveryProgram,
     /// The worktree the ignored files are compared with,
     /// which is the one the proof was first made from.
     pub(crate) source: Option<&'a Path>,
@@ -218,7 +220,7 @@ pub(crate) fn why_the_worktree_stays(
         return Some(why);
     }
     // What the readable entries of every process show: a folder, root, program, open file or command line path in it.
-    match process_working_inside(worktree, admin, look.proc_root) {
+    match look.sight.who_works_in(worktree, admin) {
         Ok(Some(working)) => {
             // What: the complete list of every process that keeps the worktree, for the service's log.
             // Why:  the person's message names only a few, and the journal still holds every process once.
