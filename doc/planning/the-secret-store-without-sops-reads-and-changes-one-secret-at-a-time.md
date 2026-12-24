@@ -2,15 +2,125 @@
 
 ## Status
 
-Under discussion since 2026-12-24.
-The owner chose that day to write our own tool in Rust,
-with one file per secret.
-The rest is still being worked out,
-and no code,
+Under discussion since 2026-12-24,
+and not settled:
+"We're not confident enough to settle on the design now."
+The answers on this page are what the owner has said so far,
+not a decision to build.
+No code,
 dependency or store has changed.
 The accepted design is still
 [`doc/decision/env-local-json-store-loading.md`](../decision/env-local-json-store-loading.md).
 The research and the leanings on this page are **Written by Claude**.
+
+## The foundation the owner drew
+
+Drawn on 2026-12-24,
+after the page of four designs,
+and the base for everything explored next.
+
+- A key file at the user profile location,
+  which only `secret` can read.
+- A folder of secrets at the user profile location,
+  holding every secret,
+  each in its own file that the key file decrypts.
+- A rules file at the user profile location that controls everything,
+  for example which app passwords apply to which apps,
+  and which app passwords have which privileges.
+- A folder of encrypted app passwords at the user profile location,
+  which the key file decrypts.
+- Working without a system keystore is paramount.
+- Working without a person having to act,
+  in normal use,
+  is paramount too.
+- "Not allowlisted = blocked."
+- "And we support regex matching in a lot of places."
+- App passwords are the top level of the rules file,
+  and each one declares the apps that may use it.
+  Claude had first put apps at the top,
+  against the drawing.
+- "My impression:
+  apps should always be full paths."
+  "Paths can also begin with ~/".
+
+```jsonc
+// ~/.config/secret/rules.jsonc
+{
+  "appPasswords": {
+    "search": {
+      "apps": ["/usr/local/bin/web-search"],
+      "read": ["EXA_API_KEY", "LINKUP_API_KEY"]
+    },
+    "models": {
+      "apps": ["regex:/usr/bin/(pi|claude)"],
+      "read": ["regex:OPENAI_.*"]
+    }
+  }
+}
+```
+
+The `regex:` prefix is Claude's suggestion,
+since slashes around a pattern are easy to confuse with a path.
+
+It has no secrets or rules kept inside a project,
+which replaces the earlier split between a personal store and projects.
+
+Tried the same day in a container,
+with no terminal,
+keystore or session bus:
+
+- An app listed in the rules worked,
+  because `secret` started it and gave it its app password,
+  so the app stored nothing.
+  This corrects Claude's earlier claim that app passwords protect no better than keeping the secret in the app.
+- An app that is not listed,
+  a missing or made-up app password,
+  and an app password used for a secret outside its privileges were refused.
+- Another program that started the listed app was not given the password or the secret.
+- Reading the key file and editing the protected rules file were refused.
+- A settings folder swapped in by another program was refused
+  only because `secret` checked who wrote the rules.
+- A listed app that sits in a folder the owner's programs can write to was rewritten,
+  and the rewritten app got the secret.
+- A program of the same short name placed first on the search path was refused,
+  because the rules are compared with the full path after links are followed.
+- An app listed by two app passwords was given both.
+- `~/` worked in a plain path and in a pattern.
+  It has to mean the home folder recorded for the account:
+  a program that changed `HOME` to point at a folder of its own was refused.
+- A Node.js tool has to be listed by its own file:
+  listing `/usr/bin/node` would allow every Node.js program.
+
+### What the layout leaves open
+
+Shown with recorded trials and a rules editor in
+[a page of choices](the-secret-store-without-sops-choices-the-drawn-layout-leaves-open.html);
+the trials are in
+[the evidence folder](the-secret-store-without-sops-evidence/README.md).
+None is decided.
+
+- How an app gets its app password:
+  `secret` starts it and hands it over,
+  recognises it,
+  or the app keeps a copy.
+- How the rules change:
+  edited freely and approved with `sudo`,
+  edited only with `sudo`,
+  or edited freely.
+- What a pattern must match:
+  the whole name,
+  or any part of it.
+- Apps that only look for a variable:
+  the real value in their environment,
+  a stand-in,
+  or not supported.
+- Listed apps in folders the owner's programs can write to:
+  allowed,
+  checked by fingerprint,
+  or run from a protected copy.
+- What a blocked app is told.
+- How the owner reads one secret by hand,
+  which no trial covers yet.
 
 ## What the owner asked for
 
@@ -522,14 +632,11 @@ where fnox would bring its commands ready made.
 
 ## Open
 
-- Which of four designs decides how programs get secrets,
-  shown side by side in
-  [a page of recorded trials](the-secret-store-without-sops-four-ways-secret-could-work.html).
-  Asked to choose between careful handing out and keeping secrets from programs,
-  the owner answered "We can do much better" and asked for alternatives.
-- With stand-ins,
-  whether a real value can ever be shown.
-- Which present secret goes to which store.
+- The choices under "What the layout leaves open".
+  They replace the question of
+  [four designs](the-secret-store-without-sops-four-ways-secret-could-work.html),
+  which the owner did not answer,
+  drawing the layout instead.
 - A review of this page by another vendor's model,
   before the owner is asked to confirm the whole.
 - After that:

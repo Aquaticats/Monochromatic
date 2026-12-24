@@ -1749,6 +1749,29 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The kept list of Android never later than today, 2026-12-24
+
+- **Asked:**
+  the first rows as early as on main,
+  the whole list as soon as it is read,
+  measured in turns.
+- **Time:**
+  about 79 minutes.
+- **Done:**
+  the walk shows its rows at once and the kept list takes their place.
+  At 20,000 songs the whole list stands after 2.9 s and not 11.8,
+  the last place after 3.0 and not 12.1,
+  medians of five.
+- **Report against diff:**
+  it says that two of five starts were later with their first row,
+  that 100,000 songs were not measured,
+  and that folders in the media index never use this way.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  three,
+  two of them by handover.
+
 ### The last round on the Windows laptop, 2026-12-24
 
 - **Asked:**
@@ -5263,3 +5286,38 @@ which did the same for the container tests.
   the tests beside them with a fixed limit stayed as they were and failed in the landing.
 - **Rounds:**
   One.
+
+### A test fails when what it needs is absent (two packages), 2026-12-24
+
+- **Asked:**
+  Tests that returned early without a manager,
+  Podman or a key counted as passed.
+  Make them fail,
+  and let a run say that it knows of the absence.
+- **Time:**
+  25 minutes,
+  378 tool calls.
+- **Done:**
+  Four commits,
+  a small helper with its own test in each of two packages,
+  every case shown in three states:
+  missing,
+  missing and said,
+  present.
+- **Report against diff:**
+  They agree,
+  down to the table of what was seen.
+- **Found by the session:**
+  Two things beside the task that it had named and rightly left alone:
+  the live Hetzner test ended by deleting every server of the account,
+  and three tasks could not start,
+  because Pants asked `scp` for a version it cannot tell.
+  The session repaired both on the same branch.
+  The helper stands twice,
+  which the rules forbid;
+  the brief had not said where it belongs.
+- **What to watch:**
+  Its list "found and not done" was worth as much as the change.
+  Without a place named for shared code it writes it twice.
+- **Rounds:**
+  None.
