@@ -151,10 +151,10 @@ pub use self::parse_lists::{
     parse_images,
     parse_volumes,
 };
-/// The calls about one stopped container.
-mod stopped_containers;
 /// Reads Podman's container JSON rows.
 mod parse_containers;
+/// The calls about one stopped container.
+mod stopped_containers;
 /// Re-exports the container-list parser.
 pub use self::parse_containers::parse_containers;
 

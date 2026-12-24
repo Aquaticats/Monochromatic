@@ -231,8 +231,14 @@ fn a_dry_run_names_the_container_and_removes_nothing() {
 #[test]
 fn a_refused_removal_keeps_the_container_and_its_image() {
     let refusals: [(&str, usize); 3] = [
-        ("cannot remove container old as it is running - running or paused containers cannot be removed without force: container state improper", 0),
-        ("container old has dependent containers which must be removed before it: abc: container already exists", 0),
+        (
+            "cannot remove container old as it is running - running or paused containers cannot be removed without force: container state improper",
+            0,
+        ),
+        (
+            "container old has dependent containers which must be removed before it: abc: container already exists",
+            0,
+        ),
         ("something else", 1),
     ];
     for (refusal, failures) in refusals {
@@ -351,7 +357,11 @@ fn the_real_reader_asks_again_and_removes_without_force() {
         &spare_time(),
         &mut log,
     );
-    assert_eq!(outcome.stopped, vec![String::from("old")], "{outcome:?} {log:?}");
+    assert_eq!(
+        outcome.stopped,
+        vec![String::from("old")],
+        "{outcome:?} {log:?}"
+    );
     assert!(outcome.failures.is_empty(), "{outcome:?}");
     assert_eq!(cause_of(&outcome, "unrecorded"), KeepCause::EndUnread);
     assert_eq!(cause_of(&outcome, "infra"), KeepCause::PodInfra);

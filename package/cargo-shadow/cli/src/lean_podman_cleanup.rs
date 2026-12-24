@@ -105,10 +105,10 @@ mod removal_of_one_image;
 mod report;
 /// Whether a build of this account is running.
 mod running_builds;
-/// Which working containers to remove and which to keep.
-mod working_containers;
 /// Which stopped containers to remove and which to keep.
 mod stopped_containers;
+/// Which working containers to remove and which to keep.
+mod working_containers;
 
 /// Imports the removal of the judged images.
 use self::image_pass::ImagePass;
@@ -141,10 +141,10 @@ pub use self::running_builds::{
     builds_running,
     process_ended,
 };
-/// Re-exports the working-container removal.
-pub use self::working_containers::remove_working_containers;
 /// Re-exports the stopped-container removal.
 pub use self::stopped_containers::remove_stopped_containers;
+/// Re-exports the working-container removal.
+pub use self::working_containers::remove_working_containers;
 
 /// What:
 /// `pub fn image_references(rows: &[&Image], id: &str) -> Vec<String>` is what Podman is asked to remove for one image:

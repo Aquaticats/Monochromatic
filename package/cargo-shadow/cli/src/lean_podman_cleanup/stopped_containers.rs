@@ -62,20 +62,6 @@ use super::kept::{
     KeepCause,
     Kept,
 };
-/// Import the two refusals of a removal that are expected.
-/// What:
-///     Two fixed texts Podman puts in the sentence it refuses with.
-/// Why:
-///     Either one keeps the container without a failure.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { DEPENDENTS_REFUSAL, RUNNING_REFUSAL } from './refusals';
-/// ```
-use super::refusals::{
-    DEPENDENTS_REFUSAL,
-    RUNNING_REFUSAL,
-};
 /// Import the listed container row and what this module asks of Podman.
 /// What:
 ///     `Container` is one row of the listing,
@@ -93,6 +79,20 @@ use super::podman_api::{
     Container,
     ContainerNow,
     PodmanApi,
+};
+/// Import the two refusals of a removal that are expected.
+/// What:
+///     Two fixed texts Podman puts in the sentence it refuses with.
+/// Why:
+///     Either one keeps the container without a failure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DEPENDENTS_REFUSAL, RUNNING_REFUSAL } from './refusals';
+/// ```
+use super::refusals::{
+    DEPENDENTS_REFUSAL,
+    RUNNING_REFUSAL,
 };
 /// Import the run's deadline.
 /// What:
@@ -228,12 +228,14 @@ fn kept_for_its_state(state: &str) -> Option<(KeepCause, String)> {
     // switch (state.toLowerCase()) { case 'running': /* ... */ }
     // ```
     let (cause, why): (KeepCause, &str) = match state.to_ascii_lowercase().as_str() {
-        "running" | "paused" | "stopping" | "removing" => {
-            (KeepCause::InUse, "it is running, paused, stopping or being removed")
-        }
-        "created" | "configured" | "initialized" => {
-            (KeepCause::NeverStarted, "it was made and has not been started")
-        }
+        "running" | "paused" | "stopping" | "removing" => (
+            KeepCause::InUse,
+            "it is running, paused, stopping or being removed",
+        ),
+        "created" | "configured" | "initialized" => (
+            KeepCause::NeverStarted,
+            "it was made and has not been started",
+        ),
         _ => (
             KeepCause::UnknownState,
             "its state is one this release does not know",
@@ -493,8 +495,7 @@ pub fn remove_stopped_containers(
     // ```ts
     // const old = sortOut(containers, graceSeconds, now, outcome, log);
     // ```
-    let old: Vec<(&Container, i64)> =
-        sort_out(containers, grace_seconds, now, &mut outcome, log);
+    let old: Vec<(&Container, i64)> = sort_out(containers, grace_seconds, now, &mut outcome, log);
     for (container, end) in old {
         if deadline.passed() {
             outcome.cut = true;
