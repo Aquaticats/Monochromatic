@@ -478,7 +478,8 @@ because `--locked` would build the unchecked release.
 For this the shadow keeps the earlier lockfile's bytes under `.cache/cargo-shadow/stamps/`,
 in a file ending `.written-without-a-check`,
 and removes it once a check passes.
-Putting the earlier `Cargo.lock` back also ends the stop.
+Putting the earlier `Cargo.lock` back also ends the stop,
+and the rule for a failed step applies to it as to any other lockfile.
 
 ### The fast path
 

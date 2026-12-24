@@ -607,6 +607,11 @@ fn an_offline_build_does_not_take_a_lock_written_without_a_check() {
         assert!(text.contains("written by `cargo fetch`"), "{word}: {text}");
         assert!(!build_script_ran(&world), "{word}: {text}");
     }
+
+    // What the refusal names: the command again, with the network and a policy that can answer.
+    write_history(&world, PASSING_HISTORY);
+    let built: Output = run(&world, &["check"]);
+    assert!(built.status.success(), "{}", said(&built));
 }
 
 /// A typed `--locked`,
