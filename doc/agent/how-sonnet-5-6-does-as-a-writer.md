@@ -1030,3 +1030,40 @@ What a review at a gate finds later is added to the run it belongs to.
   the session joined the two.
 - **Rounds:**
   one.
+
+### Android's answers carry only what changed, 2026-12-23
+
+- **Asked:**
+  an answer of the native side about the music folder must not grow with the library
+  (`package/music-player/android-app`).
+- **Time:**
+  36 minutes,
+  ended by itself.
+- **Done:**
+  all of it.
+  A look without a change carried twice the library and carries nothing;
+  a batch of 32 new levels carries 32.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### A test click that reaches no window is refused, 2026-12-23
+
+- **Asked:**
+  the nested compositor answered "ok" to a click before the window had drawn
+  (`package/nested-wayland-session/cli`).
+- **Time:**
+  46 minutes,
+  ended by itself.
+- **Done:**
+  all of it,
+  and the end-to-end suite that had relied on such clicks and on pictures of nothing now waits for the window.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
