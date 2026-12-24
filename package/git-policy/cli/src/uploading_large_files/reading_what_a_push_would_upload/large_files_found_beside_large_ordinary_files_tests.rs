@@ -5,10 +5,12 @@
 use super::*;
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::object_shapes_and_zlib::{
     INFLATE_INPUT_LIMIT,
+    ObjectKind,
+    bytes_read,
     from_hex,
 };
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::reading_no_further_than_a_short_object::ShortObject;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
-use crate::uploading_large_files::reading_what_a_push_would_upload::is_a_blob_a_large_file_pointer::BLOB_SIZE_CUTOFF;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::{
     git,
@@ -141,9 +143,18 @@ fn wrapper_answer(repo: &Path) -> Option<Vec<String>> {
     return new_pointer_objects(&database, format, &[tip], &[], AMPLE);
 }
 
-/// The objects `git-lfs` itself would upload for `main`,
+/// The object name of no bytes at all,
+/// which an empty file decodes to.
+const EMPTY_OBJECT: &str = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+
+/// The objects `git-lfs` itself would upload,
 /// read from `git lfs push --dry-run`.
 /// `None` where this run has no `git-lfs` and need not.
+/// The dry run also lists the object of an empty file,
+/// which a real push leaves out (git-lfs 3.8.1 `commands/uploader.go`,
+/// `prepareUpload` skips `p.Size == 0`,
+/// and `UploadPointers` prints every pointer before it under `DryRun`),
+/// so that one name is dropped here.
 pub(crate) fn git_lfs_would_upload(
     repo: &Path,
     arguments: &[&str],
@@ -177,6 +188,7 @@ pub(crate) fn git_lfs_would_upload(
             objects.insert(words.next().expect("an object name").to_owned());
         }
     }
+    objects.remove(EMPTY_OBJECT);
     return Some(objects);
 }
 
@@ -185,7 +197,15 @@ fn stored_as_a_delta(
     repo: &Path,
     path: &str,
 ) -> bool {
-    let name: String = name_of(repo, &format!("HEAD:{path}"));
+    return stored_as_a_delta_at(repo, &format!("HEAD:{path}"));
+}
+
+/// Whether the pack of `repo` stores what `revision` names as a delta.
+fn stored_as_a_delta_at(
+    repo: &Path,
+    revision: &str,
+) -> bool {
+    let name: String = name_of(repo, revision);
     let mut indexes: Vec<String> = Vec::new();
     for entry in std::fs::read_dir(repo.join(".git/objects/pack")).expect("packs") {
         let file: PathBuf = entry.expect("an entry").path();
@@ -295,6 +315,74 @@ fn a_large_ordinary_file_does_not_decline_the_scan() {
     remove(root.as_path());
 }
 
+/// The most bytes one bounded read of a large blob may take from disk:
+/// one index bucket,
+/// an entry header or two and one chunk of the compressed stream,
+/// against a blob of more than half a mebibyte.
+const MOST_BYTES_FOR_ONE_LARGE_BLOB: u64 = 2048;
+
+/// What the bounded read and then the whole read of the blob `revision` take from disk,
+/// each from a database opened before the count begins.
+fn bytes_bounded_and_whole(
+    repo: &Path,
+    revision: &str,
+) -> (u64, u64) {
+    let name: Vec<u8> =
+        from_hex(name_of(repo, revision).as_bytes(), ObjectFormat::Sha1).expect("name");
+    let open = || -> ObjectDatabase {
+        return ObjectDatabase::open(repo.join(".git").as_path(), None, ObjectFormat::Sha1)
+            .expect("database");
+    };
+    let database: ObjectDatabase = open();
+    let before: u64 = bytes_read();
+    assert_eq!(
+        database.read_no_longer_than(name.as_slice(), BLOB_SIZE_CUTOFF - 1),
+        Some(ShortObject::Longer(ObjectKind::Blob)),
+        "{revision}"
+    );
+    let bounded: u64 = bytes_read() - before;
+    let other: ObjectDatabase = open();
+    let start: u64 = bytes_read();
+    // The answer does not matter here: a stream over the inflater's input limit is read and then refused.
+    let _whole = other.read(name.as_slice());
+    return (bounded, bytes_read() - start);
+}
+
+/// The bytes read for a large blob do not grow with it,
+/// loose,
+/// packed whole or packed as a delta;
+/// reading the same blob whole,
+/// the control of the count,
+/// reads all of it.
+#[test]
+fn a_large_blob_costs_a_bounded_number_of_bytes() {
+    let root = fixture("lfs-scan-bytes");
+    let plain: Vec<u8> = noise(5, LARGE_BYTES);
+    let mut edited: Vec<u8> = plain.clone();
+    edited.extend_from_slice(b"one more line\n");
+    let repo: PathBuf = repository_of(root.as_path(), &[(String::from("SPEC.md"), plain)]);
+    let (bounded, whole) = bytes_bounded_and_whole(repo.as_path(), "HEAD:SPEC.md");
+    assert!(bounded <= MOST_BYTES_FOR_ONE_LARGE_BLOB, "loose: {bounded}");
+    assert!(whole >= LARGE_BYTES as u64, "loose control: {whole}");
+    git(repo.as_path(), &["repack", "-a", "-d", "-f", "--quiet"]);
+    let (bounded, whole) = bytes_bounded_and_whole(repo.as_path(), "HEAD:SPEC.md");
+    assert!(bounded <= MOST_BYTES_FOR_ONE_LARGE_BLOB, "packed: {bounded}");
+    assert!(whole >= LARGE_BYTES as u64, "packed control: {whole}");
+    std::fs::write(repo.join("SPEC.md"), edited).expect("file");
+    git(repo.as_path(), &["add", "--all"]);
+    git(repo.as_path(), &["commit", "--quiet", "--message=edited"]);
+    git(repo.as_path(), &["repack", "-a", "-d", "-f", "--quiet"]);
+    let delta: &str = match stored_as_a_delta(repo.as_path(), "SPEC.md") {
+        true => "HEAD:SPEC.md",
+        false => "HEAD~1:SPEC.md",
+    };
+    assert!(stored_as_a_delta_at(repo.as_path(), delta), "a delta");
+    let (bounded, whole) = bytes_bounded_and_whole(repo.as_path(), delta);
+    assert!(bounded <= MOST_BYTES_FOR_ONE_LARGE_BLOB, "delta: {bounded}");
+    assert!(whole >= LARGE_BYTES as u64, "delta control: {whole}");
+    remove(root.as_path());
+}
+
 /// Where the loose file of `name` is.
 fn loose_file(
     repo: &Path,
@@ -386,6 +474,8 @@ fn a_long_object_that_is_no_blob_still_declines() {
     assert_eq!(wrapper_answer(repo.as_path()), None, "loose");
     // Git refuses to pack the damaged tree, so the pack is made while the branch names the commit before it.
     git(repo.as_path(), &["update-ref", "HEAD", &sound]);
+    // No reflog entry keeps the damaged commit reachable while the pack is made.
+    git(repo.as_path(), &["reflog", "expire", "--expire=now", "--all"]);
     git(repo.as_path(), &["repack", "-a", "-d", "-f", "--quiet"]);
     git(repo.as_path(), &["update-ref", "HEAD", &top]);
     assert_eq!(wrapper_answer(repo.as_path()), None, "packed");

@@ -135,6 +135,141 @@ pub const INFLATE_INPUT_LIMIT: usize = 512 << 10;
 /// so an empty input still grows.
 const FIRST_OUTPUT_BYTES: usize = 64;
 
+/// How many compressed bytes [`inflate_start`] asks its source for at a time:
+/// room for the zlib header,
+/// the code tables of a first block and the few bytes wanted of it.
+const START_CHUNK_BYTES: usize = 512;
+
+#[cfg(test)]
+thread_local! {
+    /// What:
+    ///  The bytes of object data the readers of this folder took from disk on this thread.
+    ///  `thread_local!` gives each thread a variable of its own,
+    ///  and `Cell` lets a plain number be changed through a shared reference.
+    /// Why:
+    ///   A control proves by this number that a large file is not read whole,
+    ///  which a time could not prove.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// let bytesRead = 0;
+    /// ```
+    static BYTES_READ: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
+/// Add `count` bytes to what the controls see as read;
+/// nothing outside a test build.
+#[cfg(test)]
+pub(crate) fn note_bytes_read(count: usize) {
+    BYTES_READ.set(BYTES_READ.get() + count as u64);
+}
+
+/// The release form:
+/// nothing is counted.
+#[cfg(not(test))]
+pub(crate) fn note_bytes_read(_count: usize) {}
+
+/// The bytes read on this thread so far,
+/// for the controls of this crate.
+#[cfg(test)]
+pub(crate) fn bytes_read() -> u64 {
+    return BYTES_READ.get();
+}
+
+/// What:
+///  Inflate only the beginning of the zlib stream that `source` gives:
+///  fill `output`,
+///  or stop where the stream ends first,
+///  and answer how many bytes of `output` were filled.
+///  `&mut dyn std::io::Read` is anything bytes can be read from (a file,
+///  or a place in a pack),
+///  lent for the call;
+///  `&mut [u8]` is a fixed buffer lent to be filled,
+///  where `Vec<u8>` would be a growing one.
+/// Why:
+///   An object's header,
+///  and the two sizes a delta begins with,
+///  answer how long the object is without its content being read or inflated.
+///  The buffer is fixed so that nothing grows with the object.
+///  A source that ends before the stream does,
+///  or bytes that are no zlib stream,
+///  answer `None`.
+///  Damage behind the filled part is not looked for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function inflateStart(source: Readable, output: Uint8Array): number | undefined;
+/// ```
+pub fn inflate_start(
+    source: &mut dyn std::io::Read,
+    output: &mut [u8],
+) -> Option<usize> {
+    // What:     `TINFL_FLAG_HAS_MORE_INPUT` tells the decoder that running out of input is a pause, not an error.
+    // Why:      The input arrives a chunk at a time.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stream = createInflate();
+    // ```
+    let flags: u32 = inflate_flags::TINFL_FLAG_PARSE_ZLIB_HEADER
+        | inflate_flags::TINFL_FLAG_HAS_MORE_INPUT
+        | inflate_flags::TINFL_FLAG_USING_NON_WRAPPING_OUTPUT_BUF;
+    let mut state: Box<DecompressorOxide> = Box::<DecompressorOxide>::default();
+    // A fixed array of bytes on the stack: `[0; N]` is N zeros.
+    let mut chunk: [u8; START_CHUNK_BYTES] = [0; START_CHUNK_BYTES];
+    let mut produced: usize = 0;
+    let mut taken: usize = 0;
+    // The same ceiling on compressed input as a whole inflate has.
+    while taken < INFLATE_INPUT_LIMIT {
+        // `.ok()?` turns a failed read into an early `None`.
+        let read: usize = source.read(&mut chunk).ok()?;
+        // The source is used up and the stream is not: it was cut off.
+        if read == 0 {
+            return None;
+        }
+        taken += read;
+        note_bytes_read(read);
+        // The decoder writes on at `produced` and says why it stopped.
+        let (status, _consumed, written) =
+            decompress(&mut state, &chunk[..read], output, produced, flags);
+        produced += written;
+        match status {
+            // The stream ended, or the buffer is full: either way the beginning is in `output`.
+            TINFLStatus::Done | TINFLStatus::HasMoreOutput => return Some(produced),
+            // The chunk is used up; take the next one.
+            TINFLStatus::NeedsMoreInput => {}
+            _ => return None,
+        }
+    }
+    return None;
+}
+
+/// What:
+///  The kind and the length a loose object's header `<kind> <size>` states,
+///  without the NUL that ends it.
+/// Why:
+///   The whole read and the read that stops at the header must accept the same headers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function looseHeader(header: Uint8Array): [ObjectKind, number] | undefined;
+/// ```
+pub fn loose_header(header: &[u8]) -> Option<(ObjectKind, usize)> {
+    let space: usize = first_index_of_byte(header, b' ')?;
+    let kind: ObjectKind = ObjectKind::from_word(&header[..space])?;
+    let size_text: &str = std::str::from_utf8(&header[space + 1..]).ok()?;
+    if size_text.is_empty()
+        || (size_text.len() > 1 && size_text.starts_with('0'))
+        || !size_text.bytes().all(is_digit_byte)
+    {
+        return None;
+    }
+    // `parse::<usize>()` reads the digits as a whole number; too many for one is `None`.
+    let size: usize = size_text.parse::<usize>().ok()?;
+    // Both values together, as a pair.
+    return Some((kind, size));
+}
+
 /// What:
 ///  Inflate the zlib stream at the start of `input` into at most `limit` bytes,
 /// and report how many input bytes the stream used,
@@ -205,17 +340,8 @@ pub fn parse_loose(file_bytes: &[u8]) -> Option<RawObject> {
         return None;
     }
     let nul: usize = first_index_of_byte(&whole, 0)?;
-    let header: &[u8] = &whole[..nul];
-    let space: usize = first_index_of_byte(header, b' ')?;
-    let kind: ObjectKind = ObjectKind::from_word(&header[..space])?;
-    let size_text: &str = std::str::from_utf8(&header[space + 1..]).ok()?;
-    if size_text.is_empty()
-        || (size_text.len() > 1 && size_text.starts_with('0'))
-        || !size_text.bytes().all(is_digit_byte)
-    {
-        return None;
-    }
-    let size: usize = size_text.parse::<usize>().ok()?;
+    // The pair comes apart into its two names.
+    let (kind, size): (ObjectKind, usize) = loose_header(&whole[..nul])?;
     let content: &[u8] = &whole[nul + 1..];
     if content.len() != size {
         return None;
