@@ -73,6 +73,10 @@ fun buildLibrary(tracks: List<Track>, locate: String? = null): BuiltLibrary {
         if (packed == null) relativeDisplayPaths(rawPaths, root) else relativeDisplayPathsWhenAsked(rawPaths, root)
     /** Pages built from the relative paths. */
     val pages: List<Page> = paginate(displayPaths)
+    // Laid out here, on the worker that builds the library, so that opening a page finds its rows' places made.
+    for (page in pages) {
+        (page.entries as? PageEntries)?.layout
+    }
     return BuiltLibrary(
         tracks = tracks,
         uris = uris,

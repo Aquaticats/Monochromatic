@@ -75,6 +75,9 @@ internal class WalkDocumentsProvider : ContentProvider() {
     /** Answer of each folder document id; an unknown folder answers no children. */
     var answers: Map<String, FolderAnswer> = emptyMap()
 
+    /** Told the folder of each query before it is answered, for a test that looks at the walk while it runs. */
+    var onQuery: (String) -> Unit = {}
+
     /** Document id of every query, in order. */
     val askedFolders: MutableList<String> = mutableListOf()
 
@@ -92,6 +95,7 @@ internal class WalkDocumentsProvider : ContentProvider() {
         /** Document id of the folder whose children were asked. */
         val folderId: String = DocumentsContract.getDocumentId(uri)
         askedFolders += folderId
+        onQuery(folderId)
         /** Columns of this query, in the order the provider must place them. */
         val columns: List<String> = projection?.toList().orEmpty()
         return when (val answer = answers[folderId] ?: FolderAnswer.Rows(emptyList())) {

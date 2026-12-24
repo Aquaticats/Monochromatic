@@ -30,7 +30,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListLayoutInfo
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 
 // What:     Imports from `androidx.compose.material3` and `runtime` bring in the theme roles, text, and effects.
@@ -117,11 +116,14 @@ import dev.monochromatic.musicplayer.core.ringAfter
 import dev.monochromatic.musicplayer.core.tabletopRowHopFor
 import dev.monochromatic.musicplayer.core.startFocus
 import dev.monochromatic.musicplayer.core.TrackRowLineSource
+import dev.monochromatic.musicplayer.core.PageFollower
+import dev.monochromatic.musicplayer.core.headingAtOrBefore
+import dev.monochromatic.musicplayer.core.selectableRowsOf
 import dev.monochromatic.musicplayer.core.TrackRowColumns
 import dev.monochromatic.musicplayer.core.TrackRowModel
 import dev.monochromatic.musicplayer.core.currentPositionOf
-import dev.monochromatic.musicplayer.core.entryKeyOf
-import dev.monochromatic.musicplayer.core.isSamePageUpdate
+import dev.monochromatic.musicplayer.core.entryKeyAt
+import dev.monochromatic.musicplayer.core.rowIndexAt
 import dev.monochromatic.musicplayer.core.pageEntryScrollTarget
 import dev.monochromatic.musicplayer.core.pageIdentityOf
 import dev.monochromatic.musicplayer.core.reportVisibleTrackWindow
@@ -329,16 +331,15 @@ fun trackListPane(
     val visibleCountSink: MutableIntState? = LocalVisibleTrackCount.current
     /** Cell the host reads the visible track rows' library indices from, or null when no host asks for it. */
     val visibleIndicesSink: MutableState<List<Int>>? = LocalVisibleTrackIndices.current
-    /** Page identity the page effect last handled, or null before its first run. */
-    var shownPage: List<String>? by remember { mutableStateOf<List<String>?>(null) }
-    /** Identity of the shown page, which follows the folder's tracks and not the playing row, measures, or indexes. */
-    val pageIdentity: List<String> = remember(entries) { pageIdentityOf(entries) }
+    /** Numbers the pages this list shows and remembers the one the page effect last handled. */
+    val pages: PageFollower = remember { PageFollower() }
+    /** Number of the shown page, which follows the folder's tracks and not the playing row, measures, or indexes. */
+    val pageIdentity: Int = remember(entries) { pages.numberOf(pageIdentityOf(entries)) }
     // Declared before the reveal effects, so when a reveal and a page change launch in the same composition,
     // the reveal's scroll is the one launched last. Keyed on the identity, so a play or measure change never runs it.
     LaunchedEffect(pageIdentity) {
         /** Whether this identity is the page already handled, so the list keeps its position. */
-        val sameAsHandled: Boolean = isSamePageUpdate(previous = shownPage, next = pageIdentity)
-        shownPage = pageIdentity
+        val sameAsHandled: Boolean = pages.staysOnThePage()
         if (!sameAsHandled) {
             listState.scrollToItem(pageEntryScrollTarget(entries, playingIndex))
         }
@@ -348,7 +349,7 @@ fun trackListPane(
     /** Position among the entries that the focus ring is on, or null when the ring has not started. */
     var ringPosition: Int? by remember(pageIdentity) { mutableStateOf<Int?>(null) }
     /** One flag per entry, true for the track rows, which are the entries that can hold the ring. */
-    val selectable: List<Boolean> = remember(entries) { entries.map { entry -> entry is TrackListEntry.RowEntry } }
+    val selectable: List<Boolean> = remember(entries) { selectableRowsOf(entries) }
     /** Window-space bounds of the list, from which the menu anchor of the ringed row is computed. */
     var listBounds: Rect? by remember { mutableStateOf<Rect?>(null) }
     /** Hinge band of tabletop posture in window pixels, or null when the window is not half-opened (E3). */
@@ -418,7 +419,7 @@ fun trackListPane(
                  */
                 val visibleItems = listState.layoutInfo.visibleItemsInfo
                 visibleItems.mapNotNull { item ->
-                    (entries.getOrNull(item.index) as? TrackListEntry.RowEntry)?.row?.indexInLibrary
+                    rowIndexAt(entries, item.index)
                 }
             }.collect { indices ->
                 visibleIndicesSink.value = indices
@@ -433,7 +434,7 @@ fun trackListPane(
                     val layout: LazyListLayoutInfo = listState.layoutInfo
                     /** Count of visible entries that are track rows, not subfolder headers. */
                     val visibleRows: Int = layout.visibleItemsInfo.count { item ->
-                        entries.getOrNull(item.index) is TrackListEntry.RowEntry
+                        rowIndexAt(entries, item.index) != null
                     }
                     listState.firstVisibleItemIndex to visibleRows
                 },
@@ -526,7 +527,10 @@ fun trackListPane(
                 )
             },
     ) {
-        itemsIndexed(items = entries, key = { _, entry -> entryKeyOf(entry) }) { position, entry ->
+        // Keys are asked for around the rows on screen, and are read without making those rows.
+        items(count = entries.size, key = { position -> entryKeyAt(entries, position) }) { position ->
+            /** The heading or row drawn here, made once. */
+            val entry: TrackListEntry = entries[position]
             // What:     The crossing entry and every entry after it are placed the strip's height lower (E3).
             // Why:      The entry moves whole, its box, fill, ring and tap target with its text, which keeps the
             //           drawn title and the tap target at one place; the list's own layout keeps its offsets, so the
@@ -647,10 +651,12 @@ private fun listTextBlocks(
     rowInsetPx: Int,
     headerTopInsetPx: Int,
 ): List<TabletopTextBlock> = layoutInfo.visibleItemsInfo.mapNotNull { item ->
-    /** The entry this item draws, or null when the list has outlived the entries it was built for. */
-    val entry: TrackListEntry = entries.getOrNull(item.index) ?: return@mapNotNull null
+    // The list can have outlived the entries it was built for.
+    if (item.index >= entries.size) {
+        return@mapNotNull null
+    }
     /** Whether this item is a subfolder header, whose text starts lower in its box than a row's does. */
-    val header: Boolean = entry is TrackListEntry.HeaderEntry
+    val header: Boolean = rowIndexAt(entries, item.index) == null
     /** Inset of this entry's text from the top of its box. */
     val topInsetPx: Int = if (header) headerTopInsetPx else rowInsetPx
     /** Inset of this entry's text from the bottom of its box: a header has no padding under its count. */
@@ -684,11 +690,7 @@ internal fun folderScrollIndexFor(entries: List<TrackListEntry>, playingIndex: I
     if (current == null) {
         return 0
     }
-    /** Index of the nearest header at or before the playing row, or null when no header comes before it. */
-    val headerIndex: Int? = (current downTo 0).firstOrNull { index ->
-        entries[index] is TrackListEntry.HeaderEntry
-    }
-    return headerIndex ?: 0
+    return headingAtOrBefore(entries, current).coerceAtLeast(0)
 }
 
 // What:     `private fun menuAnchorOfRect(bounds: Rect): MenuAnchorRect` converts window bounds to whole pixels.
@@ -726,7 +728,7 @@ private fun rowWithLine(row: TrackRowModel, lines: TrackRowLineSource?): TrackRo
     }
     /** Line of this row, recomputed when its measure changes and published only when the text differs. */
     val line: String? by remember(lines, row.indexInLibrary) {
-        derivedStateOf { lines.lineOf(row.indexInLibrary) }
+        derivedStateOf { lines.lineOf(row.indexInLibrary, row.displayPath) }
     }
     return row.copy(supportingLine = line)
 }

@@ -198,11 +198,13 @@ import dev.monochromatic.musicplayer.core.NO_VISIBLE_TRACK
 import dev.monochromatic.musicplayer.core.pageMeasurePasses
 import dev.monochromatic.musicplayer.core.pageScrollPasses
 import dev.monochromatic.musicplayer.core.mergeMeasureUpdates
-import dev.monochromatic.musicplayer.core.startPositionFor
 import dev.monochromatic.musicplayer.core.seekTargetSec
 import dev.monochromatic.musicplayer.core.MenuAnchorRect
 import dev.monochromatic.musicplayer.core.PlayingPlace
 import dev.monochromatic.musicplayer.core.playingPlaceIn
+import dev.monochromatic.musicplayer.core.PageTracks
+import dev.monochromatic.musicplayer.core.SameList
+import dev.monochromatic.musicplayer.core.measuresOfPage
 import dev.monochromatic.musicplayer.core.playingRowOrderOf
 import androidx.compose.ui.platform.LocalConfiguration
 import dev.monochromatic.musicplayer.core.HostKeyRoute
@@ -656,17 +658,20 @@ fun playerHost(
     /** Latest broken-keystore notice decision read from the process-wide state. */
     val keystoreDecision: KeystoreNoticeDecision = KeystoreNotices.decision
     /** State of the player rows on the current screen for the notice decider. */
-    val keystoreRows: KeystoreScreenRows? = remember(route, state.pageItems, state.measures, controller) {
+    /** Whether the page's rows are measured, or null before that is known and on another page. */
+    var keystoreRows: KeystoreScreenRows? by remember { mutableStateOf<KeystoreScreenRows?>(null) }
+    LaunchedEffect(route, SameList(state.pageItems), state.measures, controller) {
         // Another page shows no rows, which says nothing about them: a measuring notice stays until they are
         // measured.
         if (route != PlayerRoute.Player) {
-            null
-        } else {
-            screenRowsOf(
-                measures = state.pageItems.map { entry ->
-                    controller.uriAt(entry.index)?.let { uri -> state.measures[uri] }
-                },
-            )
+            keystoreRows = null
+            return@LaunchedEffect
+        }
+        /** Addresses of the library the page was taken from, read here on the main thread. */
+        val addresses: List<String> = controller.urisSnapshot()
+        // A page measured whole takes a look at every track of it, which is done off the main thread.
+        keystoreRows = withContext(Dispatchers.Default) {
+            screenRowsOf(measuresOfPage(items = state.pageItems, uris = addresses, measures = state.measures))
         }
     }
     LaunchedEffect(keystoreRows) {
@@ -698,7 +703,7 @@ fun playerHost(
     // ```
     /** Rows of the selected page without supporting lines or a playing flag, rebuilt only when the page changes. */
     val rowEntries: List<TrackListEntry> = remember(
-        state.pageItems,
+        SameList(state.pageItems),
         pageFolderTitle,
     ) {
         PlayerHostModel.rowEntriesFor(
@@ -718,7 +723,7 @@ fun playerHost(
     /** Indices of Search result rows laid out on screen, collected from the Search list. */
     var visibleSearchIndices: List<Int> by remember { mutableStateOf(emptyList()) }
     /** Source of each visible row's supporting line, which reads that row's own measure when the row is drawn. */
-    val rowLines: TrackRowLineSource = remember(state.pageItems, trackRowsTemplate, controller) {
+    val rowLines: TrackRowLineSource = remember(SameList(state.pageItems), trackRowsTemplate, controller) {
         TrackRowLineSource.forPage(
             pageItems = state.pageItems,
             template = trackRowsTemplate,
@@ -728,7 +733,7 @@ fun playerHost(
     /** Rail built from the page names, rebuilt only when a page appears, disappears or is renamed. */
     val railSections: List<RailSection> = remember(state.pageLabels) { railFor(state.pageLabels) }
     /** Track rows of the playing folder in list order, built once per folder and not again for each track change. */
-    val playingRowOrder: List<Int> = remember(state.playingPageIndex, state.pageLabels, state.playingItems) {
+    val playingRowOrder: List<Int> = remember(state.playingPageIndex, state.pageLabels, SameList(state.playingItems)) {
         playingRowOrderOf(
             folderTitle = state.playingPageIndex?.let { index -> state.pageLabels.getOrNull(index) }.orEmpty(),
             playingItems = state.playingItems,
@@ -762,10 +767,8 @@ fun playerHost(
         playingPlace = playingPlace,
     )
     /** Library tracks of the selected page, each keyed by the URI that its measure is stored under. */
-    val pageTracks: List<Track> = remember(state.pageItems, controller.urisSnapshot()) {
-        state.pageItems.mapNotNull { entry ->
-            controller.uriAt(entry.index)?.let { uri -> Track(uri = uri, displayPath = entry.name) }
-        }
+    val pageTracks: PageTracks = remember(SameList(state.pageItems), SameList(controller.urisSnapshot())) {
+        PageTracks(items = state.pageItems, uris = controller.urisSnapshot())
     }
     /** Compact startable message: saved track, named pages, and only the visible rows. */
     val startableRequest: StartableTracks = remember(
@@ -876,7 +879,7 @@ fun playerHost(
         pageScrollPasses(
             windows = snapshotFlow {
                 /** Position in the page of the first visible track, or a negative value before the list reports one. */
-                val start: Int = startPositionFor(pageTracks, controller.uriAt(firstVisibleTrack.intValue))
+                val start: Int = pageTracks.positionOfTrack(firstVisibleTrack.intValue)
                 /** Visible track row count, or zero when no track row is on screen. */
                 val count: Int = visibleTrackCount.intValue
                 if (start < 0 || count <= 0) null else start to count
@@ -1306,10 +1309,13 @@ fun playerHost(
     // ```
     /** Reloads the library off the main thread, then reconciles the controller on the main thread. */
     suspend fun reconcile() {
+        /** The list the app has now, which a folder's walk is compared with. */
+        val listed: List<Track>? = controller.listedRows()
         /** Result of the walk or listing read from the current library after the change. */
-        val loaded = withContext(Dispatchers.IO) { LibrarySource.load(context) }
+        val loaded = withContext(Dispatchers.IO) { LibrarySource.load(context, listed = listed) }
         /** Tracks read from the current library, keeping unlisted folders when the walk is incomplete. */
-        val tracks: List<Track> = loaded.tracksKeepingMissing(controller.libraryTracks())
+        val tracks: List<Track> =
+            loaded.tracksKeepingMissing(controller.listedRows() ?: controller.libraryTracks())
         if (!loaded.complete && tracks.isEmpty()) {
             controller.libraryLoadFailed()
         } else {

@@ -295,7 +295,7 @@ class PeakSweepService : Service() {
         /** Signature of each planned file as the scan just read it, kept for the ledger record. */
         val signatures: Map<String, Long> = plan.todo.associateWith { uri -> TrackSignatures.of(uri) }
         /** Library tracks by URI, to name a failed file. */
-        val byUri: Map<String, Track> = library.associateBy { track -> track.uri }
+        val byUri: Map<String, Track> = tracksByAddress(library, plan.todo)
         /** The planned tracks in plan order. */
         val tracks: List<Track> = plan.todo.mapNotNull { uri -> byUri[uri] }
         if (tracks.isEmpty()) {

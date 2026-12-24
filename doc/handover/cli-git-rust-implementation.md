@@ -152,13 +152,33 @@ Still open:
     and `test.unit` keeps them so;
   - the rented gate's own program is built here while its machine is made.
     The next real gate shows whether the copy works there and what it wins.
+- **Read and joined for it** on `feat/git-policy-cli-waiting-pushes-landed-worktrees-quick-adds-and-service-state`,
+  not on `main` yet;
+  the whole suite of the wrapper has not run on it:
+  - a queued push says what it waits for,
+    and names the running push of a service only when that service runs;
+  - a landed worktree is compared where its work went on to.
+    Eight tests of this need a ZFS guest and have not run;
+  - the container tests,
+    the end-to-end tests,
+    the mutation and fuzz packages,
+    the ZFS device crate and `cargo-shadow` are formatted,
+    and one script checks them all.
+    The fuzz package had not compiled on `main`;
+    the landing script builds it from now on;
+  - the gate machine fetches its commit while its tools are set up,
+    and each step says its time.
+    No rented machine has run this yet;
+  - `container_process_fixture_cases_match` failed now and then
+    because the kernel shows the starter's command line for a moment after a start
+    (12 of 4,000 starts in a probe);
+    it waits for the helper's own line now;
+  - `dependency_stubs_alone_let_cargo_check_the_crate` failed once after 60 s:
+    its nested `cargo check` waited for the build folder another build had locked.
+    It builds in its own scratch now;
+  - the service removes the state folders of worktrees that are proven gone:
+    14,276 of 19,311 on a copy.
 - **Being written for it**:
-  - while the service pushes a branch,
-    plain `git` says of the next queued push that no service has looked at the repository.
-    The words are to tell a push that waits for a running one from one nobody looks at
-    (`fix/git-policy-cli-a-push-that-waits-for-a-running-one-says-so`);
-  - a landed worktree whose branch landed on one that has itself landed since stays for good,
-    because no checkout is left to compare it with (`fix/git-policy-cli-a-landed-worktree-is-compared-where-its-work-went-on-to`);
   - an add that starts again still takes six to seven minutes (issue 7264):
     the repair of 0.6.1-alpha.139 did not take effect in the three real cases since,
     which compared both trees in full (`fix/git-policy-cli-an-add-that-starts-again-compares-nothing-it-need-not`).
@@ -169,10 +189,9 @@ Still open:
     its clone and `cli-git-recovery-5971d18fc3d6ed46` stand for that writer to read;
     this session removes them afterwards;
   - the service keeps its state of worktrees that are gone:
-    19,313 folders and 1.1 GB on 2026-12-24 (`fix/git-policy-cli-the-service-state-of-a-gone-worktree-goes`);
-  - the other Rust packages of the wrapper and `cargo-shadow` are formatted and stay so
-    (`style/git-policy-cli-the-other-rust-packages-stay-formatted`);
-    the container tests follow when the gate's branches are on `main`.
+    the second round is to let about 3,800 more go,
+    which owe nothing and whose Git directory is missing without a proof
+    (`fix/git-policy-cli-the-service-state-of-a-gone-worktree-goes`).
 - **What the rented gate does before its first stage** took 11 min 26 s in `rg-r22`:
   the build of the call here 66 s,
   listing machines 74 s,
@@ -187,10 +206,8 @@ Still open:
   what the 155 s are spent on is not known,
   because the lines of that log arrive in batches.
   A bake reads the versions `main` names since 10:46.
-  Being written:
-  - steps on the machine beside each other,
-    each with its own time (`feat/git-policy-cli-the-gate-machine-is-prepared-while-it-fetches-the-commit`).
-
+  The steps that run beside each other are to shorten this;
+  the next gate shows by how much.
   A listing takes 3 to 7 s since 11:39,
   and a create reads the machine types from an answer kept for a day.
 - [The defect of Git behind the refused push option](../troubleshooting/git-push-dry-run-with-push-options-ends-without-a-word.md)

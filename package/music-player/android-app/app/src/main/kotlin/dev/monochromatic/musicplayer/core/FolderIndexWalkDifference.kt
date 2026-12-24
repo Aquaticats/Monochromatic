@@ -45,9 +45,8 @@ class FolderIndexDifference(
     // ```ts
     // applyTo(indexed: Track[]): Track[] {
     //   if (this.walkOnlyTracks.length === 0 && this.indexOnlyUris.size === 0) return indexed;
-    //   const indexedUris = new Set(indexed.map((track) => track.uri));
     //   const kept = indexed.filter((track) => !this.indexOnlyUris.has(track.uri));
-    //   const added = this.walkOnlyTracks.filter((track) => !indexedUris.has(track.uri));
+    //   const added = this.walkOnlyTracks.filter((track) => !listedByIndex(track));
     //   return [...kept, ...added].sort((a, b) => compareByCodePoint(a.displayPath, b.displayPath));
     // }
     // ```
@@ -68,17 +67,6 @@ class FolderIndexDifference(
         if (walkOnlyTracks.isEmpty() && indexOnlyUris.isEmpty()) {
             return indexed
         }
-        // What:     `val indexedUris: MutableSet<String> = indexed.mapTo(HashSet()) { track -> track.uri }` builds a
-        //           hash set of the listing's URIs in one pass, so a walk-only track the index later added is not
-        //           duplicated.
-        // Why:      a list search per track would make a large library cost quadratic time.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const indexedUris = new Set(indexed.map((track) => track.uri));
-        // ```
-        /** URIs the later index listing already holds. */
-        val indexedUris: MutableSet<String> = indexed.mapTo(HashSet()) { track -> track.uri }
         // What:     `val kept: List<Track> = indexed.filter { track -> track.uri !in indexOnlyUris }` drops every row
         //           the last walk proved absent from the folder.
         // Why:      what only the index had stays out until a newer walk lists it.
@@ -89,16 +77,21 @@ class FolderIndexDifference(
         // ```
         /** Index rows that survived the removal of the index-only URIs. */
         val kept: List<Track> = indexed.filter { track -> track.uri !in indexOnlyUris }
-        // What:     `val added: List<Track> = walkOnlyTracks.filter { track -> track.uri !in indexedUris }` takes the
-        //           walk-only rows the index listing still lacks.
-        // Why:      what only the walk had stays in, and a track the index later lists uses its own current row.
+        // What:     `associateByTo(LinkedHashMap())` makes a map of the walk-only tracks by URI, in their order; each
+        //           URI the listing holds is then removed from it.
+        // Why:      a track the index later lists uses its own current row. The map is as large as the difference,
+        //           not as the listing, so no set of a whole library's URIs is made.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const added = this.walkOnlyTracks.filter((track) => !indexedUris.has(track.uri));
+        // const missing = new Map(this.walkOnlyTracks.map((track) => [track.uri, track]));
+        // for (const track of indexed) missing.delete(track.uri);
         // ```
         /** Walk-only tracks that the later index listing still lacks. */
-        val added: List<Track> = walkOnlyTracks.filter { track -> track.uri !in indexedUris }
+        val missing: MutableMap<String, Track> = walkOnlyTracks.associateByTo(LinkedHashMap()) { track -> track.uri }
+        for (track in indexed) {
+            missing.remove(track.uri)
+        }
         // What:     `kept + added` joins the two lists into one new list, the index rows first and the added rows
         //           after them.
         // Why:      the combined rows are then sorted by the same display-path rule both sources already use.
@@ -108,7 +101,7 @@ class FolderIndexDifference(
         // const merged = [...kept, ...added];
         // ```
         /** All rows of the overlaid listing before sorting. */
-        val merged: List<Track> = kept + added
+        val merged: List<Track> = kept + missing.values
         // What:     `merged.sortedWith { left, right -> compareByCodePoint(left.displayPath, right.displayPath) }`
         //           returns a new list in code-point display-path order.
         // Why:      the index listing and the folder walk both sort this way, so no row moves when they agree.
@@ -314,6 +307,53 @@ object FolderIndexWalkOverlay {
             return
         }
         differences[folderKey] = difference
+    }
+
+    /**
+     * Records what a walk says differs. A walk that compared the folder with its list says it itself; one that did
+     * not is compared with [indexed], the listing it began beside.
+     */
+    fun record(folderKey: String, indexed: List<Track>?, walk: FolderWalkResult) {
+        /** What the walk says differs from the list it compared with. */
+        val difference: ListedDifference? = walk.difference
+        if (difference != null) {
+            recordChanges(folderKey, added = difference.added, gone = difference.gone)
+        } else if (indexed != null) {
+            record(folderKey = folderKey, indexed = indexed, walked = walk.tracks, complete = walk.complete)
+        }
+    }
+
+    /**
+     * Folds what a walk found different from the applied listing into what is remembered: [added] were not in it,
+     * [gone] left it. A walk that took nothing away passes no [gone].
+     */
+    private fun recordChanges(folderKey: String, added: List<Track>, gone: Set<String>) {
+        if (added.isEmpty() && gone.isEmpty()) {
+            return
+        }
+        /** What was remembered before. */
+        val previous: FolderIndexDifference? = differences[folderKey]
+        /** Remembered songs the index lacks. */
+        val walkOnlyBefore: List<Track> = previous?.walkOnlyTracks.orEmpty()
+        /** Remembered addresses the walk did not find. */
+        val indexOnlyBefore: Set<String> = previous?.indexOnlyUris.orEmpty()
+        /** Addresses of [added]. */
+        val addedUris: Set<String> = added.mapTo(HashSet()) { track -> track.uri }
+        /** Addresses the index lacks, so their going is no news about the index. */
+        val walkOnlyUris: Set<String> = walkOnlyBefore.mapTo(HashSet()) { track -> track.uri }
+        /** The songs the index lacks now. A song the index lists and a walk had missed is not one of them. */
+        val walkOnly: List<Track> =
+            walkOnlyBefore.filter { track -> track.uri !in gone && track.uri !in addedUris } +
+                added.filter { track -> track.uri !in indexOnlyBefore }
+        /** The addresses the index lists and the folder does not hold. */
+        val indexOnly = LinkedHashSet<String>()
+        indexOnlyBefore.filterTo(indexOnly) { uri -> uri !in addedUris }
+        gone.filterTo(indexOnly) { uri -> uri !in walkOnlyUris }
+        if (walkOnly.isEmpty() && indexOnly.isEmpty()) {
+            differences.remove(folderKey)
+            return
+        }
+        differences[folderKey] = FolderIndexDifference(walkOnlyTracks = walkOnly, indexOnlyUris = indexOnly)
     }
 
     /** Forgets every remembered difference; the tests call this between cases. */

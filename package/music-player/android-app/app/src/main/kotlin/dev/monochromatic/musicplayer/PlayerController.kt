@@ -86,6 +86,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import dev.monochromatic.musicplayer.core.BuiltLibrary
 import dev.monochromatic.musicplayer.core.Page
+import dev.monochromatic.musicplayer.core.PageEntries
+import dev.monochromatic.musicplayer.core.PageEntry
 
 // What:     `import dev.monochromatic.musicplayer.core.Queue` imports the ported `Queue`
 //           type (the play queue: ordered tracks plus a cursor, with shuffle/repeat).
@@ -1203,9 +1205,16 @@ class PlayerController(private val engine: AudioEngine) {
     // function pageIndices(page: number): readonly number[] { /* map entries */ }
     // ```
     /** Returns load-order indices for one displayed page, or an empty list. */
-    private fun pageIndices(page: Int): List<Int> =
-        pages.getOrNull(page)?.entries?.let { entries -> List(entries.size) { place -> entries.trackIndexAt(place) } }
-            ?: emptyList()
+    private fun pageIndices(page: Int): List<Int> {
+        /** The entries of the chosen page. */
+        val entries: List<PageEntry> = pages.getOrNull(page)?.entries ?: return emptyList()
+        // A page's own array is handed on, so that choosing a page copies and boxes no number for each track.
+        return if (entries is PageEntries) {
+            entries.loadOrderIndices()
+        } else {
+            List(entries.size) { place -> entries.trackIndexAt(place) }
+        }
+    }
 
     // What:     `fun currentSession(): Session { ... }` declares a public method returning a
     //           snapshot of the persistable state as a `core.Session`, expression body.
@@ -1527,6 +1536,12 @@ class PlayerController(private val engine: AudioEngine) {
         val currentPaths: List<String> = queue.tracks()
         /** URI of the loaded track, which the build locates in the scan. */
         val playingUri: String? = loadedUri
+        // A walk that found nothing changed answers the very list the library reads: nothing is compared or built.
+        /** The packed list the library reads now, or null when it is not packed. */
+        val packed: PackedTracks? = (currentUris as? PackedUris)?.packed
+        if (packed != null && (tracks as? PackedBacked)?.packed === packed) {
+            return
+        }
         /** The scan built as a library, or null when it equals the library now. */
         val built: BuiltLibrary? = withContext(Dispatchers.Default) {
             if (sameLibrary(tracks, currentUris, currentPaths)) null else buildLibrary(tracks, playingUri)
@@ -2601,6 +2616,9 @@ class PlayerController(private val engine: AudioEngine) {
 
     /** Returns the URI of every track in load order, which the library holds until it is replaced. */
     fun urisSnapshot(): List<String> = uris
+
+    /** The library as the one packed list it is, for a walk to compare a folder with; null when it is not packed. */
+    fun listedRows(): List<Track>? = (uris as? PackedUris)?.packed?.let { packed -> LibraryRows(packed) }
 
     /** Returns the raw display path of every track in load order, which the queue holds until it is replaced. */
     fun pathsSnapshot(): List<String> = queue.tracks()
