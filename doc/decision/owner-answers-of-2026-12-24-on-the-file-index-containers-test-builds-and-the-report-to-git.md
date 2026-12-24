@@ -78,4 +78,13 @@ for volumes and,
 since that day,
 for stopped containers.
 
-The owner left open what the tool is called and how it is started.
+Asked the same day what the tool is called and how often it runs,
+the owner chose "podman-lean"
+(over `podman-leftover-cleanup`,
+which the session had recommended,
+and `container-cleanup`)
+and "Once an hour (Recommended)".
+The question had said that `podman-lean` is short and close to `cargo-shadow lean`,
+and that the word alone does not say that something is deleted.
+It had said of the hour that a user timer of its own starts one pass,
+and that unused images can stay up to an hour longer than today when the drive fills up fast.

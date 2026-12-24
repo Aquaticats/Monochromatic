@@ -200,8 +200,9 @@ Still open:
     (issue 7277,
     `feat/podman-leftover-cleanup-a-tool-of-its-own-cleans-up-after-podman`;
     the finished rule for stopped containers is in it).
+    The owner named it `podman-lean` and wants one pass an hour.
     After it:
-    its user service,
+    its user timer,
     its release and install,
     and only then a release of `cargo-shadow` without the Podman part,
     so that no day is without a cleaner.
