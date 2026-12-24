@@ -20,6 +20,7 @@ const OUTPUT_BOUND_BYTES = 1 << 28;
  error is passed on.
 
  @param command - program
+ 
  @param args - its arguments
 
  @returns standard output
@@ -30,19 +31,38 @@ const OUTPUT_BOUND_BYTES = 1 << 28;
  ```
  */
 export async function run(
-  { command, args, }: { readonly command: string; readonly args: readonly string[]; },
+  {
+    command,
+    args,
+  }: {
+    readonly command: string;
+    readonly args: readonly string[]
+  },
 ): Promise<string> {
   /**
    The command under way.
    */
-  const running = promisify(execFile,)(command, [...args,], { encoding: 'utf8', maxBuffer: OUTPUT_BOUND_BYTES, },);
+  const running = promisify(execFile,)(
+    command,
+    [...args,],
+    {
+      encoding: 'utf8',
+      maxBuffer: OUTPUT_BOUND_BYTES,
+    },
+  );
   // Nothing is typed into it: a program that reads finds the end at once.
-  running.child.stdin?.end();
+  running.child
+    .stdin
+    ?.end();
   /**
    What it printed.
    */
-  const { stdout, stderr, } = await running;
-  process.stderr.write(stderr,);
+  const {
+    stdout,
+    stderr,
+  } = await running;
+  process.stderr
+    .write(stderr,);
   return stdout;
 }
 
@@ -52,6 +72,7 @@ export async function run(
  date them differently. See `doc/synchronous-calls-in-the-imitated-storage-bench.md` of this package.
 
  @param command - program
+ 
  @param args - its arguments
 
  @returns standard output
@@ -62,8 +83,21 @@ export async function run(
  ```
  */
 export function runHoldingEventLoop(
-  { command, args, }: { readonly command: string; readonly args: readonly string[]; },
+  {
+    command,
+    args,
+  }: {
+    readonly command: string;
+    readonly args: readonly string[]
+  },
 ): string {
   // oxlint-disable-next-line no-restricted-syntax/no-sync -- the recording's blocks are dated when the event loop reads them; see doc/synchronous-calls-in-the-imitated-storage-bench.md
-  return execFileSync(command, [...args,], { encoding: 'utf8', maxBuffer: OUTPUT_BOUND_BYTES, },);
+  return execFileSync(
+    command,
+    [...args,],
+    {
+      encoding: 'utf8',
+      maxBuffer: OUTPUT_BOUND_BYTES,
+    },
+  );
 }

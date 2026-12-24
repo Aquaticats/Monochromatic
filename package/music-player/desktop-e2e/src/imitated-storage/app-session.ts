@@ -74,7 +74,11 @@ export type App = {
   /**
    Waits for a log line that matches, after the given count of lines; gives the wait in milliseconds, or -1.
    */
-  readonly waitFor: (matches: (line: string,) => boolean, after: number, boundMs: number,) => Promise<number>;
+  readonly waitFor: (
+    matches: (line: string,) => boolean,
+    after: number,
+    boundMs: number,
+  ) => Promise<number>;
   readonly send: (command: string,) => Promise<void>;
   /**
    When sound was first recorded after a moment, or 0.
@@ -83,7 +87,13 @@ export type App = {
   /**
    Silences between sounding blocks after a moment, as [start, length] in milliseconds of the wall clock.
    */
-  readonly gaps: (from: number, to: number,) => (readonly [start: number, length: number])[];
+  readonly gaps: (
+    from: number,
+    to: number,
+  ) => (readonly [
+    start: number,
+    length: number
+  ])[];
   /**
    Presses Ctrl+Q and gives how long the window and the process took to go.
    */
@@ -92,23 +102,38 @@ export type App = {
    How many blocks were recorded between two moments, and how many of them sounded: tells a silent output from a
    recording that received nothing.
    */
-  readonly recorded: (from: number, to: number,) => { blocks: number; sounding: number; };
+  readonly recorded: (
+    from: number,
+    to: number,
+  ) => {
+    blocks: number;
+    sounding: number
+  };
 };
 
 /**
  Sends one line to the compositor and gives its answer.
  */
 async function askCompositor(command: string,): Promise<string> {
-  return await new Promise<string>(function exchange(resolve, reject,): void {
+  return await new Promise<string>(function exchange(
+    resolve,
+    reject,
+  ): void {
     /**
      One connection for one command.
      */
     const socket = connect(SOCKET,);
-    socket.once('error', reject,);
-    socket.once('data', function answered(answer: Buffer,): void {
-      socket.end();
-      resolve(answer.toString('utf8',),);
-    },);
+    socket.once(
+      'error',
+      reject,
+    );
+    socket.once(
+      'data',
+      function answered(answer: Buffer,): void {
+        socket.end();
+        resolve(answer.toString('utf8',),);
+      },
+    );
     socket.write(`${command}\n`,);
   },);
 }
@@ -125,7 +150,7 @@ async function sendLine(command: string,): Promise<void> {
  stayed. A process that a silent drive holds can outlive its window.
  */
 async function msUntilNoWindow(from: number,): Promise<number> {
-  while (Date.now() - from < QUIT_BOUND_MS) {
+  while ((Date.now() - from) < QUIT_BOUND_MS) {
     try {
       // oxlint-disable-next-line eslint/no-await-in-loop -- polling the compositor
       if (!(await askCompositor('windows',)).includes('index=',))
@@ -133,7 +158,8 @@ async function msUntilNoWindow(from: number,): Promise<number> {
     }
     catch (error: unknown) {
       // The compositor leaves with the app; the guest has no logger package.
-      process.stderr.write(`the compositor left with its last window: ${String(error,)}\n`,);
+      process.stderr
+        .write(`the compositor left with its last window: ${String(error,)}\n`,);
       return Date.now() - from;
     }
     // oxlint-disable-next-line eslint/no-await-in-loop -- polling the compositor
@@ -146,9 +172,13 @@ async function msUntilNoWindow(from: number,): Promise<number> {
  Starts the app.
 
  @param music - folder the app opens
+ 
  @param home - folder holding the app's own configuration, cache and state
+ 
  @param tracePath - where `strace` writes
+ 
  @returns the running app
+ 
  @throws Error when the compositor's socket never appears
 
  @example
@@ -157,9 +187,20 @@ async function msUntilNoWindow(from: number,): Promise<number> {
  ```
  */
 export async function startApp(
-  { music, home, tracePath, }: { readonly music: string; readonly home: string; readonly tracePath: string; },
+  {
+    music,
+    home,
+    tracePath,
+  }: {
+    readonly music: string;
+    readonly home: string;
+    readonly tracePath: string
+  },
 ): Promise<App> {
-  await rm(SOCKET, { force: true, },);
+  await rm(
+    SOCKET,
+    { force: true, },
+  );
   /**
    File the compositor and the app write to.
    */
@@ -167,11 +208,17 @@ export async function startApp(
   /**
    The same file, opened.
    */
-  const out = await open(logPath, 'w',);
+  const out = await open(
+    logPath,
+    'w',
+  );
   /**
    Each recorded block: when it was recorded and whether it sounded.
    */
-  const blocks: { readonly at: number; readonly sounds: boolean; }[] = [];
+  const blocks: {
+    readonly at: number;
+    readonly sounds: boolean
+  }[] = [];
   /**
    Bytes not yet judged.
    */
@@ -179,33 +226,72 @@ export async function startApp(
   /**
    Recorder of the null sink's monitor.
    */
-  const recorder = spawn('parec', ['-d', 'mpsink.monitor', '--raw', '--format=s16le', '--rate=48000', '--channels=2',
-    '--latency-msec=20',], { stdio: ['ignore', 'pipe', 'inherit',], },);
+  const recorder = spawn(
+    'parec',
+    [
+      '-d',
+      'mpsink.monitor',
+      '--raw',
+      '--format=s16le',
+      '--rate=48000',
+      '--channels=2',
+      '--latency-msec=20',
+    ],
+    { stdio: [
+      'ignore',
+      'pipe',
+      'inherit',
+    ], },
+  );
   /**
    Bytes of one judged block.
    */
-  const blockBytes = (FRAMES_PER_SECOND * FRAME_BYTES * BLOCK_MS) / 1000;
-  recorder.stdout.on('data', function judge(chunk: Buffer,): void {
+  const blockBytes = (FRAMES_PER_SECOND * FRAME_BYTES
+    * BLOCK_MS) / 1_000;
+  recorder.stdout
+    .on(
+    'data',
+    function judge(chunk: Buffer,): void {
     /**
      When this chunk arrived, from which each of its blocks is dated backwards.
      */
-    const arrived = Date.now();
-    recording.held = Buffer.concat([recording.held, chunk,],);
-    while (recording.held.length >= blockBytes) {
+      const arrived = Date.now();
+      recording.held = Buffer.concat([
+        recording.held,
+        chunk,
+      ],);
+      while (recording.held
+        .length
+        >= blockBytes) {
       /**
        The block's samples.
        */
-      const block = recording.held.subarray(0, blockBytes,);
+        const block = recording.held
+          .subarray(
+          0,
+          blockBytes,
+          );
       /**
        Whether any sample of the block is loud.
        */
-      const sounds = block.some(function loud(_byte, at,): boolean {
-        return at % 2 === 0 && Math.abs(block.readInt16LE(at,),) > SILENCE_PEAK;
-      },);
-      recording.held = recording.held.subarray(blockBytes,);
-      blocks.push({ at: arrived - (recording.held.length / blockBytes) * BLOCK_MS, sounds, },);
-    }
-  },);
+        const sounds = block.some(function loud(
+          _byte,
+          at,
+        ): boolean {
+          return ((at % 2) === 0) && (Math.abs(block.readInt16LE(at,),) > SILENCE_PEAK);
+        },);
+        recording.held = recording.held
+          .subarray(blockBytes,);
+        blocks.push({
+          at: arrived - ((recording.held
+            .length
+            / blockBytes)
+            * BLOCK_MS),
+          sounds,
+        },);
+      }
+    },
+    );
 
   /**
    When the app was started.
@@ -214,31 +300,64 @@ export async function startApp(
   /**
    The compositor, which ends when the app does.
    */
-  const compositor = spawn('/opt/mp/compositor', [
-    '--headless', '--gpu', 'software', '--socket', SOCKET, '--size', '1200x800', '--color-scheme', 'dark',
-    '--accent-color', '3584e4', '--',
-    'strace', '-f', '--seccomp-bpf', '-tt', '-T', '-y', '-Y', '-s', '0', '-o', tracePath,
-    '-e', 'trace=openat,statx,newfstatat,getdents64,read,write,pread64,fsync,fdatasync,rename,renameat2,unlink',
-    '/opt/mp/app', music,
-  ], {
-    stdio: ['ignore', out.fd, out.fd,],
-    env: {
-      ...process.env,
-      XDG_CONFIG_HOME: `${home}/config`,
-      XDG_CACHE_HOME: `${home}/cache`,
-      XDG_DATA_HOME: `${home}/data`,
-      XDG_STATE_HOME: `${home}/state`,
-      PIPEWIRE_NODE: 'mpsink',
-      RUST_LOG: 'info,music_player=debug',
+  const compositor = spawn(
+    '/opt/mp/compositor',
+    [
+      '--headless',
+      '--gpu',
+      'software',
+      '--socket',
+      SOCKET,
+      '--size',
+      '1200x800',
+      '--color-scheme',
+      'dark',
+      '--accent-color',
+      '3584e4',
+      '--',
+      'strace',
+      '-f',
+      '--seccomp-bpf',
+      '-tt',
+      '-T',
+      '-y',
+      '-Y',
+      '-s',
+      '0',
+      '-o',
+      tracePath,
+      '-e',
+      'trace=openat,statx,newfstatat,getdents64,read,write,pread64,fsync,fdatasync,rename,renameat2,unlink',
+      '/opt/mp/app',
+      music,
+    ],
+    {
+      stdio: [
+        'ignore',
+        out.fd,
+        out.fd,
+      ],
+      env: {
+        ...process.env,
+        XDG_CONFIG_HOME: `${home}/config`,
+        XDG_CACHE_HOME: `${home}/cache`,
+        XDG_DATA_HOME: `${home}/data`,
+        XDG_STATE_HOME: `${home}/state`,
+        PIPEWIRE_NODE: 'mpsink',
+        RUST_LOG: 'info,music_player=debug',
+      },
     },
-  },);
+  );
   /**
    Settles when the compositor left.
    */
   const left = new Promise<void>(function watch(resolve,): void {
-    compositor.once('exit', function exited(): void {
-      resolve();
-    },);
+    compositor.once(
+      'exit',
+      function exited(): void {
+        resolve();
+      },
+    );
   },);
   // The compositor holds its own copy of the file from here on.
   await out.close();
@@ -249,13 +368,21 @@ export async function startApp(
   function log(): string[] {
     // Read while holding the event loop: a wait for a line ends with the read that found it, and reading in pieces
     // between other events would end it later. See doc/synchronous-calls-in-the-imitated-storage-bench.md.
-    // oxlint-disable-next-line no-control-regex, no-restricted-syntax/no-regex, no-restricted-syntax/no-sync -- the color codes of the app's logger; the read is part of the wait that is measured
-    return readFileSync(logPath, 'utf8',).replaceAll(/\u001B\[[0-9;]*m/g, '',).split('\n',);
+    // oxlint-disable-next-line no-restricted-syntax/no-regex, no-restricted-syntax/no-sync -- the color codes of the app's logger; the read is part of the wait that is measured
+    return readFileSync(
+      logPath,
+      'utf8',
+    )
+      .replaceAll(
+      /\u001B\[[0-9;]*m/g,
+      '',
+      )
+      .split('\n',);
   }
 
   // oxlint-disable-next-line eslint/no-await-in-loop -- polling for the socket
   while (!(await pathExists(SOCKET,))) {
-    if (Date.now() - startedAt > QUIT_BOUND_MS)
+    if ((Date.now() - startedAt) > QUIT_BOUND_MS)
       throw new Error(`the compositor's socket never appeared; see ${logPath}`,);
     // oxlint-disable-next-line eslint/no-await-in-loop -- polling for the socket
     await pause(LOG_POLL_MS,);
@@ -264,15 +391,21 @@ export async function startApp(
   return {
     startedAt,
     log,
-    waitFor: async function waitFor(matches, after, boundMs,): Promise<number> {
+    waitFor: async function waitFor(
+      matches,
+      after,
+      boundMs,
+    ): Promise<number> {
       /**
        Start of the wait.
        */
       const from = Date.now();
-      while (Date.now() - from < boundMs) {
-        if (log().slice(after,).some(function found(line,): boolean {
-          return matches(line,);
-        },))
+      while ((Date.now() - from) < boundMs) {
+        if (log()
+          .slice(after,)
+          .some(function found(line,): boolean {
+            return matches(line,);
+          },))
           return Date.now() - from;
         // oxlint-disable-next-line eslint/no-await-in-loop -- polling the log
         await pause(LOG_POLL_MS,);
@@ -280,40 +413,65 @@ export async function startApp(
       return -1;
     },
     send: sendLine,
-    recorded: function recorded(from, to,): { blocks: number; sounding: number; } {
+    recorded: function recorded(
+      from,
+      to,
+    ): {
+      blocks: number;
+      sounding: number
+    } {
       /**
        Blocks of the stretch.
        */
       const within = blocks.filter(function inside(block,): boolean {
-        return block.at >= from && block.at <= to;
+        return (block.at >= from) && (block.at <= to);
       },);
       return {
         blocks: within.length,
         sounding: within.filter(function loud(block,): boolean {
           return block.sounds;
-        },).length,
+        },)
+          .length,
       };
     },
     soundSince: function soundSince(moment,): number {
       return blocks.find(function sounding(block,): boolean {
-        return block.sounds && block.at >= moment;
-      },)?.at ?? 0;
+        return block.sounds && (block.at >= moment);
+      },)
+        ?.at
+        ?? 0;
     },
-    gaps: function gaps(from, to,): (readonly [start: number, length: number])[] {
+    gaps: function gaps(
+      from,
+      to,
+    ): (readonly [
+      start: number,
+      length: number
+    ])[] {
       /**
        Silences found.
        */
-      const found: (readonly [start: number, length: number])[] = [];
+      const found: (readonly [
+        start: number,
+        length: number
+      ])[] = [];
       /**
        Blocks of the running silence, and whether sound was heard yet.
        */
-      const silence = { silent: 0, start: 0, heard: false, };
+      const silence = {
+        silent: 0,
+        start: 0,
+        heard: false,
+      };
       for (const block of blocks) {
-        if (block.at < from || block.at > to)
+        if ((block.at < from) || (block.at > to))
           continue;
         if (block.sounds) {
           if (silence.silent > 0)
-            found.push([silence.start, silence.silent * BLOCK_MS,],);
+            found.push([
+              silence.start,
+              silence.silent * BLOCK_MS,
+            ],);
           silence.silent = 0;
           silence.heard = true;
         }
@@ -324,7 +482,10 @@ export async function startApp(
         }
       }
       if (silence.silent > 0)
-        found.push([silence.start, silence.silent * BLOCK_MS,],);
+        found.push([
+          silence.start,
+          silence.silent * BLOCK_MS,
+        ],);
       return found;
     },
     quit: async function quit(): Promise<Quit> {
@@ -332,8 +493,11 @@ export async function startApp(
        When the keys were given.
        */
       const from = Date.now();
-      for (const command of ['key ctrl press', 'key q tap', 'key ctrl release',]) {
-        // oxlint-disable-next-line eslint/no-await-in-loop -- keys in order
+      for (const command of [
+        'key ctrl press',
+        'key q tap',
+        'key ctrl release',
+      ]) {
         // The app may be gone before the last key is given; that the key was refused changes nothing.
         // oxlint-disable-next-line eslint/no-await-in-loop -- keys in order
         await Promise.allSettled([sendLine(command,),],);
@@ -349,9 +513,10 @@ export async function startApp(
         left.then(function clean(): boolean {
           return true;
         },),
-        pause(QUIT_BOUND_MS,).then(function late(): boolean {
-          return false;
-        },),
+        pause(QUIT_BOUND_MS,)
+          .then(function late(): boolean {
+            return false;
+          },),
       ],);
       /**
        When the process had left, or that it did not.
@@ -360,7 +525,10 @@ export async function startApp(
       recorder.kill('SIGKILL',);
       if (!ended)
         compositor.kill('SIGKILL',);
-      return { windowGoneMs: await gone, leftMs, };
+      return {
+        windowGoneMs: await gone,
+        leftMs,
+      };
     },
   };
 }

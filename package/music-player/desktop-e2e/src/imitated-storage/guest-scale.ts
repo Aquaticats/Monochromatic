@@ -30,7 +30,10 @@ import { pathExists, } from './whether-path-exists.ts';
 /**
  Folders and empty tracks in each.
  */
-const SHAPE = { folders: 100_000, tracksPerFolder: 10, } as const;
+const SHAPE = {
+  folders: 100_000,
+  tracksPerFolder: 10,
+} as const;
 
 /**
  Where the files are.
@@ -46,9 +49,15 @@ const BOUND_MS = 240_000;
  The numbers below a count.
  */
 function below(count: number,): number[] {
-  return Array.from({ length: count, }, function index(_unused, at,): number {
-    return at;
-  },);
+  return Array.from(
+    { length: count, },
+    function index(
+      _unused,
+      at,
+    ): number {
+      return at;
+    },
+  );
 }
 
 // Every folder and file is made one after another: the order in which the entries are made stays the same.
@@ -58,7 +67,11 @@ if (!(await pathExists(ROOT,))) {
     /**
      This folder.
      */
-    const path = `${ROOT}/set ${String(folder,).padStart(6, '0',)}`;
+    const path = `${ROOT}/set ${String(folder,)
+      .padStart(
+        6,
+        '0',
+      )}`;
     // oxlint-disable-next-line eslint/no-await-in-loop -- entries are made in order
     await mkdir(path,);
     for (const track of below(SHAPE.tracksPerFolder,)) {
@@ -66,16 +79,28 @@ if (!(await pathExists(ROOT,))) {
        An empty track, closed as soon as it stands.
        */
       // oxlint-disable-next-line eslint/no-await-in-loop -- entries are made in order
-      const file = await open(`${path}/${String(track,)}.wav`, 'w',);
+      const file = await open(
+        `${path}/${String(track,)}.wav`,
+        'w',
+      );
       // oxlint-disable-next-line eslint/no-await-in-loop -- entries are made in order
       await file.close();
     }
   }
 }
-await mkdir('/var/tmp/million-home', { recursive: true, },);
-for (const name of ['first', 'second',]) {
+await mkdir(
+  '/var/tmp/million-home',
+  { recursive: true, },
+);
+for (const name of [
+  'first',
+  'second',
+]) {
   // oxlint-disable-next-line eslint/no-await-in-loop -- emptied before each start
-  await writeFile('/proc/sys/vm/drop_caches', '3',);
+  await writeFile(
+    '/proc/sys/vm/drop_caches',
+    '3',
+  );
   /**
    Where this start's trace goes.
    */
@@ -84,16 +109,24 @@ for (const name of ['first', 'second',]) {
    The running app.
    */
   // oxlint-disable-next-line eslint/no-await-in-loop -- the second start follows the first
-  const app = await startApp({ music: ROOT, home: '/var/tmp/million-home', tracePath: trace, },);
+  const app = await startApp({
+    music: ROOT,
+    home: '/var/tmp/million-home',
+    tracePath: trace,
+  },);
   /**
    Wait until rows stood in the window, or -1.
    */
   // oxlint-disable-next-line eslint/no-await-in-loop -- one wait per start
-  const waited = await app.waitFor(showsListWithRows, 0, BOUND_MS,);
+  const waited = await app.waitFor(
+    showsListWithRows,
+    0,
+    BOUND_MS,
+  );
   /**
    Time until the list stood, or -1.
    */
-  const listMs = waited === -1 ? -1 : Date.now() - app.startedAt;
+  const listMs = waited === (-1) ? -1 : Date.now() - app.startedAt;
   // oxlint-disable-next-line eslint/no-await-in-loop -- let the walk and the writes go on
   await pause(30_000,);
   /**
@@ -106,7 +139,10 @@ for (const name of ['first', 'second',]) {
    */
   const calls = storageCalls({
     // oxlint-disable-next-line eslint/no-await-in-loop -- read after this start ended
-    trace: await readFile(trace, 'utf8',),
+    trace: await readFile(
+      trace,
+      'utf8',
+    ),
     roots: [ROOT,],
   },);
   /**
@@ -123,7 +159,8 @@ for (const name of ['first', 'second',]) {
       return `${entry} ${String((await stat(`${hidden}/${entry}`,)).size,)} bytes`;
     },),)
     : [];
-  process.stdout.write(`${JSON.stringify({
+  process.stdout
+    .write(`${JSON.stringify({
     start: name,
     listMs,
     quit,

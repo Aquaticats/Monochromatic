@@ -54,7 +54,7 @@ const CLOCK_DIGITS = 2;
  @returns whether it is a digit
  */
 function isDigit(character: string,): boolean {
-  return character !== '' && '0123456789'.includes(character,);
+  return (character !== '') && '0123456789'.includes(character,);
 }
 
 /**
@@ -65,7 +65,7 @@ function isDigit(character: string,): boolean {
  @returns whether it is a letter, a digit or an underscore
  */
 function isNameCharacter(character: string,): boolean {
-  return isDigit(character,) || (character !== '' && NAME_LETTERS.includes(character,));
+  return isDigit(character,) || ((character !== '') && NAME_LETTERS.includes(character,));
 }
 
 /**
@@ -80,7 +80,11 @@ function isNameCharacter(character: string,): boolean {
  @returns index of the first character after the run
  */
 function runEnd(
-  { text, from, belongs, }: {
+  {
+    text,
+    from,
+    belongs,
+  }: {
     readonly text: string;
     readonly from: number;
     readonly belongs: (character: string,) => boolean;
@@ -101,8 +105,18 @@ function runEnd(
 
  @returns index of the first character after the digits
  */
-function digitsEnd({ text, from, }: { readonly text: string; readonly from: number; },): number {
-  return runEnd({ text, from, belongs: isDigit, },);
+function digitsEnd({
+  text,
+  from,
+}: {
+  readonly text: string;
+  readonly from: number
+},): number {
+  return runEnd({
+    text,
+    from,
+    belongs: isDigit,
+  },);
 }
 
 /**
@@ -122,12 +136,19 @@ export function traceLine(line: string,): TraceLine | typeof NOT_THAT_FORM {
   /**
    Where the thread id ends.
    */
-  const idEnd = digitsEnd({ text: line, from: 0, },);
+  const idEnd = digitsEnd({
+    text: line,
+    from: 0,
+  },);
   /**
    Where the thread's name ends.
    */
-  const nameEnd = line.indexOf('>', idEnd,);
-  if (idEnd === 0 || line.charAt(idEnd,) !== '<' || nameEnd === -1)
+  const nameEnd = line.indexOf(
+    '>',
+    idEnd,
+  );
+  if ((idEnd === 0) || (line.charAt(idEnd,) !== '<')
+    || (nameEnd === (-1)))
     return NOT_THAT_FORM;
   /**
    Where the hours begin.
@@ -142,35 +163,69 @@ export function traceLine(line: string,): TraceLine | typeof NOT_THAT_FORM {
   /**
    Where the minutes begin.
    */
-  const minutesAt = hoursAt + CLOCK_DIGITS + 1;
+  const minutesAt = hoursAt + CLOCK_DIGITS
+    + 1;
   /**
    Where the seconds begin.
    */
-  const secondsAt = minutesAt + CLOCK_DIGITS + 1;
+  const secondsAt = minutesAt + CLOCK_DIGITS
+    + 1;
   /**
    Where the fraction of a second begins.
    */
-  const fractionAt = secondsAt + CLOCK_DIGITS + 1;
+  const fractionAt = secondsAt + CLOCK_DIGITS
+    + 1;
   /**
    Where the time of day ends.
    */
-  const timeEnd = digitsEnd({ text: line, from: fractionAt, },);
-  if (hoursAt === nameEnd + 1
-    || digitsEnd({ text: line, from: hoursAt, },) !== hoursAt + CLOCK_DIGITS
-    || line.charAt(minutesAt - 1,) !== ':'
-    || digitsEnd({ text: line, from: minutesAt, },) !== minutesAt + CLOCK_DIGITS
-    || line.charAt(secondsAt - 1,) !== ':'
-    || digitsEnd({ text: line, from: secondsAt, },) !== secondsAt + CLOCK_DIGITS
-    || line.charAt(fractionAt - 1,) !== '.'
-    || timeEnd === fractionAt
-    || line.charAt(timeEnd,) !== ' ')
+  const timeEnd = digitsEnd({
+    text: line,
+    from: fractionAt,
+  },);
+  if ((hoursAt === (nameEnd
+    + 1))
+    || (digitsEnd({
+      text: line,
+      from: hoursAt,
+    },) !== (hoursAt
+      + CLOCK_DIGITS))
+    || (line.charAt(minutesAt - 1,) !== ':')
+    || (digitsEnd({
+      text: line,
+      from: minutesAt,
+    },) !== (minutesAt
+      + CLOCK_DIGITS))
+    || (line.charAt(secondsAt - 1,) !== ':')
+    || (digitsEnd({
+      text: line,
+      from: secondsAt,
+    },) !== (secondsAt
+      + CLOCK_DIGITS))
+    || (line.charAt(fractionAt - 1,) !== '.')
+    || (timeEnd === fractionAt)
+    || (line.charAt(timeEnd,) !== ' '))
     return NOT_THAT_FORM;
   return {
-    id: line.slice(0, idEnd,),
-    thread: line.slice(idEnd + 1, nameEnd,),
-    hours: line.slice(hoursAt, minutesAt - 1,),
-    minutes: line.slice(minutesAt, secondsAt - 1,),
-    seconds: line.slice(secondsAt, timeEnd,),
+    id: line.slice(
+      0,
+      idEnd,
+    ),
+    thread: line.slice(
+      idEnd + 1,
+      nameEnd,
+    ),
+    hours: line.slice(
+      hoursAt,
+      minutesAt - 1,
+    ),
+    minutes: line.slice(
+      minutesAt,
+      secondsAt - 1,
+    ),
+    seconds: line.slice(
+      secondsAt,
+      timeEnd,
+    ),
     rest: line.slice(timeEnd + 1,),
   };
 }
@@ -192,7 +247,14 @@ export function callName(whole: string,): string {
    Where the name begins.
    */
   const from = whole.startsWith(RESUMED,) ? RESUMED.length : 0;
-  return whole.slice(from, runEnd({ text: whole, from, belongs: isNameCharacter, },),);
+  return whole.slice(
+    from,
+    runEnd({
+      text: whole,
+      from,
+      belongs: isNameCharacter,
+    },),
+  );
 }
 
 /**
@@ -216,19 +278,31 @@ export function callEnd(whole: string,): CallEnd | typeof NOT_THAT_FORM {
   /**
    What stands in the last brackets.
    */
-  const duration = whole.slice(open + 1, -1,);
+  const duration = whole.slice(
+    open + 1,
+    -1,
+  );
   /**
    Where the whole seconds of the duration end.
    */
-  const point = digitsEnd({ text: duration, from: 0, },);
-  if (!whole.endsWith('>',)
-    || open === -1
-    || point === 0
-    || duration.charAt(point,) !== '.'
-    || point + 1 === duration.length
-    || digitsEnd({ text: duration, from: point + 1, },) !== duration.length)
+  const point = digitsEnd({
+    text: duration,
+    from: 0,
+  },);
+  if ((!whole.endsWith('>',))
+    || (open === (-1))
+    || (point === 0)
+    || (duration.charAt(point,) !== '.')
+    || ((point + 1) === duration.length)
+    || (digitsEnd({
+      text: duration,
+      from: point + 1,
+    },) !== duration.length))
     return NOT_THAT_FORM;
-  for (let equals = whole.indexOf('= ',); equals !== -1; equals = whole.indexOf('= ', equals + 1,)) {
+  for (let equals = whole.indexOf('= ',); equals !== (-1); equals = whole.indexOf(
+    '= ',
+    equals + 1,
+  )) {
     /**
      Where the returned number begins.
      */
@@ -240,9 +314,18 @@ export function callEnd(whole: string,): CallEnd | typeof NOT_THAT_FORM {
     /**
      Where they end.
      */
-    const end = digitsEnd({ text: whole, from: digits, },);
-    if (end > digits && end <= open)
-      return { result: whole.slice(from, end,), duration, };
+    const end = digitsEnd({
+      text: whole,
+      from: digits,
+    },);
+    if ((end > digits) && (end <= open))
+      return {
+        result: whole.slice(
+          from,
+          end,
+        ),
+        duration,
+      };
   }
   return NOT_THAT_FORM;
 }

@@ -41,7 +41,7 @@ const REQUEST_BYTES = 28;
 const PROTOCOL = {
   greeting: 0x4E_42_44_4D_41_47_49_43n,
   option: 0x49_48_41_56_45_4F_50_54n,
-  optionReply: 0x0003_E889_0455_65A9n,
+  optionReply: 0x00_03_E8_89_04_55_65_A9n,
   requestMagic: 0x25_60_95_13,
   replyMagic: 0x67_44_66_98,
   handshakeFlags: 3,
@@ -82,7 +82,9 @@ function byteReader(socket: Socket,): (count: number,) => Promise<Buffer> {
    */
   const chunks = socket[Symbol.asyncIterator]();
   return async function read(count: number,): Promise<Buffer> {
-    while (held.bytes.length < count) {
+    while (held.bytes
+      .length
+      < count) {
       /**
        The stream's next chunk.
        */
@@ -90,13 +92,21 @@ function byteReader(socket: Socket,): (count: number,) => Promise<Buffer> {
       const next = await chunks.next();
       if (next.done === true)
         throw new Error('the block client closed the connection',);
-      held.bytes = Buffer.concat([held.bytes, next.value as Buffer,],);
+      held.bytes = Buffer.concat([
+        held.bytes,
+        next.value as Buffer,
+      ],);
     }
     /**
      The wanted bytes.
      */
-    const taken = held.bytes.subarray(0, count,);
-    held.bytes = held.bytes.subarray(count,);
+    const taken = held.bytes
+      .subarray(
+      0,
+      count,
+      );
+    held.bytes = held.bytes
+      .subarray(count,);
     return taken;
   };
 }
@@ -104,7 +114,10 @@ function byteReader(socket: Socket,): (count: number,) => Promise<Buffer> {
 /**
  Builds a buffer of big-endian fields.
  */
-function fields(parts: readonly (readonly [bytes: 2 | 4 | 8, value: bigint | number,])[],): Buffer {
+function fields(parts: readonly (readonly [
+  bytes: 2 | 4 | 8,
+  value: bigint | number,
+])[],): Buffer {
   return Buffer.concat(parts.map(function field([bytes, value,],): Buffer {
     /**
      The field alone.
@@ -113,7 +126,11 @@ function fields(parts: readonly (readonly [bytes: 2 | 4 | 8, value: bigint | num
     if (bytes === 8)
       buffer.writeBigUInt64BE(BigInt(value,),);
     else
-      buffer.writeUIntBE(Number(value,), 0, bytes,);
+      buffer.writeUIntBE(
+        Number(value,),
+        0,
+        bytes,
+      );
     return buffer;
   },),);
 }
@@ -122,13 +139,30 @@ function fields(parts: readonly (readonly [bytes: 2 | 4 | 8, value: bigint | num
  Agrees on the export with the client.
  */
 async function handshake(
-  { socket, read, size, }: {
+  {
+    socket,
+    read,
+    size,
+  }: {
     readonly socket: Socket;
     readonly read: (count: number,) => Promise<Buffer>;
     readonly size: number;
   },
 ): Promise<void> {
-  socket.write(fields([[8, PROTOCOL.greeting,], [8, PROTOCOL.option,], [2, PROTOCOL.handshakeFlags,],],),);
+  socket.write(fields([
+    [
+      8,
+      PROTOCOL.greeting,
+    ],
+    [
+      8,
+      PROTOCOL.option,
+    ],
+    [
+      2,
+      PROTOCOL.handshakeFlags,
+    ],
+  ],),);
   await read(4,);
   for (;;) {
     /**
@@ -143,18 +177,87 @@ async function handshake(
     // oxlint-disable-next-line eslint/no-await-in-loop -- the data follows its header
     await read(header.readUInt32BE(12,),);
     if (option === PROTOCOL.exportName) {
-      socket.write(fields([[8, size,], [2, PROTOCOL.transmissionFlags,],],),);
+      socket.write(fields([
+        [
+          8,
+          size,
+        ],
+        [
+          2,
+          PROTOCOL.transmissionFlags,
+        ],
+      ],),);
       return;
     }
     if (option === PROTOCOL.go) {
       socket.write(fields([
-        [8, PROTOCOL.optionReply,], [4, option,], [4, PROTOCOL.info,], [4, 12,], [2, 0,], [8, size,],
-        [2, PROTOCOL.transmissionFlags,],
+        [
+          8,
+          PROTOCOL.optionReply,
+        ],
+        [
+          4,
+          option,
+        ],
+        [
+          4,
+          PROTOCOL.info,
+        ],
+        [
+          4,
+          12,
+        ],
+        [
+          2,
+          0,
+        ],
+        [
+          8,
+          size,
+        ],
+        [
+          2,
+          PROTOCOL.transmissionFlags,
+        ],
       ],),);
-      socket.write(fields([[8, PROTOCOL.optionReply,], [4, option,], [4, PROTOCOL.acknowledge,], [4, 0,],],),);
+      socket.write(fields([
+        [
+          8,
+          PROTOCOL.optionReply,
+        ],
+        [
+          4,
+          option,
+        ],
+        [
+          4,
+          PROTOCOL.acknowledge,
+        ],
+        [
+          4,
+          0,
+        ],
+      ],),);
       return;
     }
-    socket.write(fields([[8, PROTOCOL.optionReply,], [4, option,], [4, PROTOCOL.unsupported,], [4, 0,],],),);
+    socket.write(fields([
+      [
+        8,
+        PROTOCOL.optionReply,
+      ],
+      [
+        4,
+        option,
+      ],
+      [
+        4,
+        PROTOCOL.unsupported,
+      ],
+      [
+        4,
+        0,
+      ],
+    ],),);
   }
 }
 
@@ -162,7 +265,12 @@ async function handshake(
  Serves one client until it disconnects.
  */
 async function serve(
-  { socket, file, size, current, }: {
+  {
+    socket,
+    file,
+    size,
+    current,
+  }: {
     readonly socket: Socket;
     readonly file: FileHandle;
     readonly size: number;
@@ -173,15 +281,26 @@ async function serve(
    Exact reads of the connection.
    */
   const read = byteReader(socket,);
-  await handshake({ socket, read, size, },);
+  await handshake({
+    socket,
+    read,
+    size,
+  },);
   /**
    Head position and idle time.
    */
-  const state: DiskState = { head: 0, lastEndMs: Date.now(), writes: 0, };
+  const state: DiskState = {
+    head: 0,
+    lastEndMs: Date.now(),
+    writes: 0,
+  };
   /**
    Requests being served, and the end of the chain a one-at-a-time disk serves them in.
    */
-  const queue = { inFlight: 0, tail: Promise.resolve(), };
+  const queue = {
+    inFlight: 0,
+    tail: Promise.resolve(),
+  };
   for (;;) {
     // oxlint-disable-next-line eslint/no-await-in-loop -- requests arrive in order
     const header = await read(REQUEST_BYTES,);
@@ -194,7 +313,10 @@ async function serve(
     /**
      The client's name for the request.
      */
-    const handle = Buffer.from(header.subarray(8, 16,),);
+    const handle = Buffer.from(header.subarray(
+      8,
+      16,
+    ),);
     /**
      First byte.
      */
@@ -220,11 +342,23 @@ async function serve(
       /**
        What the disk takes.
        */
-      const cost = current.model.cost({ kind, offset, length, }, state, Date.now(),);
+      const cost = current.model
+        .cost(
+        {
+          kind,
+          offset,
+          length,
+        },
+        state,
+        Date.now(),
+        );
       stats.busyMs += cost;
       if (cost > 0)
         await new Promise(function later(resolve,): void {
-          setTimeout(resolve, cost,);
+          setTimeout(
+            resolve,
+            cost,
+          );
         },);
       /**
        Bytes of a read.
@@ -233,23 +367,49 @@ async function serve(
       if (kind === 'read') {
         stats.reads += 1;
         stats.readBytes += length;
-        await file.read(out, 0, length, offset,);
+        await file.read(
+          out,
+          0,
+          length,
+          offset,
+        );
       }
       else if (kind === 'write') {
         stats.writes += 1;
         stats.writtenBytes += length;
-        await file.write(data, 0, length, offset,);
+        await file.write(
+          data,
+          0,
+          length,
+          offset,
+        );
       }
       else
         stats.flushes += 1;
       if (kind !== 'flush')
         state.head = offset + length;
       state.lastEndMs = Date.now();
-      socket.write(Buffer.concat([fields([[4, PROTOCOL.replyMagic,], [4, 0,],],), handle, out,],),);
+      socket.write(Buffer.concat([
+        fields([
+          [
+            4,
+            PROTOCOL.replyMagic,
+          ],
+          [
+            4,
+            0,
+          ],
+        ],),
+        handle,
+        out,
+      ],),);
     }
 
-    if (current.model.queueDepth === 1)
-      queue.tail = queue.tail.then(answer,);
+    if (current.model
+      .queueDepth
+      === 1)
+      queue.tail = queue.tail
+        .then(answer,);
     else
       void answer();
   }
@@ -262,11 +422,15 @@ async function main(): Promise<void> {
   /**
    Socket, backing file, size, model file and stats file.
    */
-  const [socketPath = '', filePath = '', size = '0', modelPath = '', statsPath = '',] = process.argv.slice(2,);
+  const [socketPath = '', filePath = '', size = '0', modelPath = '', statsPath = '',] = process.argv
+    .slice(2,);
   /**
    The backing file.
    */
-  const file = await open(filePath, 'r+',);
+  const file = await open(
+    filePath,
+    'r+',
+  );
 
   /**
    Reads which disk to imitate.
@@ -274,24 +438,45 @@ async function main(): Promise<void> {
   function model(): DiskModel {
     // Read while holding the event loop, so that no request is served between the signal and the switch.
     // oxlint-disable-next-line no-restricted-syntax/no-sync -- the moment the disk model switches; see doc/synchronous-calls-in-the-imitated-storage-bench.md
-    return DISK_MODELS[readFileSync(modelPath, 'utf8',).trim() as keyof typeof DISK_MODELS];
+    return DISK_MODELS[readFileSync(
+      modelPath,
+      'utf8',
+    )
+      .trim() as keyof typeof DISK_MODELS];
   }
 
   /**
    The disk imitated now.
    */
   const current = { model: model(), };
-  process.on('SIGHUP', function reload(): void {
-    current.model = model();
-  },);
-  setInterval(function report(): void {
+  process.on(
+    'SIGHUP',
+    function reload(): void {
+      current.model = model();
+    },
+  );
+  setInterval(
+    function report(): void {
     // oxlint-disable-next-line no-restricted-syntax/no-sync -- another process reads the counts at any moment; see doc/synchronous-calls-in-the-imitated-storage-bench.md
-    writeFileSync(statsPath, JSON.stringify(stats,),);
-  }, 200,);
+      writeFileSync(
+        statsPath,
+        JSON.stringify(stats,),
+      );
+    },
+    200,
+  );
   createServer(function accept(socket,): void {
-    void serve({ socket, file, size: Number(size,), current, },);
-  },).listen(socketPath,);
+    void serve({
+      socket,
+      file,
+      size: Number(size,),
+      current,
+    },);
+  },)
+    .listen(socketPath,);
 }
 
-if (process.argv[1]?.endsWith('block-server.ts',) === true)
+if (process.argv[1]
+  ?.endsWith('block-server.ts',)
+  === true)
   await main();

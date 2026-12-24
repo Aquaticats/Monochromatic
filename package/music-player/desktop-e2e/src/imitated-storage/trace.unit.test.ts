@@ -45,7 +45,9 @@ await describe({
     it({
       name: 'counts the bytes two threads both read',
       fn: async ({ expect, }) => {
-        expect(bytesReadTwice(storageCalls({ trace: TRACE, roots: ['/mnt/d',], },),),).toBe(60,);
+        expect(
+          bytesReadTwice(storageCalls({ trace: TRACE, roots: ['/mnt/d',], },),),
+        ).toBe(60,);
       },
     },),
   ],

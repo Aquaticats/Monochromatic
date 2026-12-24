@@ -36,7 +36,11 @@ export type Call = {
 /**
  Calls whose return value is a byte count.
  */
-const BYTE_CALLS: ReadonlySet<string> = new Set(['pread64', 'read', 'write',],);
+const BYTE_CALLS: ReadonlySet<string> = new Set([
+  'pread64',
+  'read',
+  'write',
+],);
 
 /**
  Gives the path that begins with a storage's folder where a call first names it, up to the mark that closes it.
@@ -47,15 +51,27 @@ const BYTE_CALLS: ReadonlySet<string> = new Set(['pread64', 'read', 'write',],);
 
  @returns the path
  */
-function pathFrom({ whole, root, }: { readonly whole: string; readonly root: string; },): string {
+function pathFrom({
+  whole,
+  root,
+}: {
+  readonly whole: string;
+  readonly root: string
+},): string {
   /**
    What begins at each mark's first mention of the folder, the earliest first.
    */
-  const [at = 0,] = [whole.indexOf(`<${root}`,), whole.indexOf(`"${root}`,),]
+  const [at = 0,] = [
+    whole.indexOf(`<${root}`,),
+    whole.indexOf(`"${root}`,),
+  ]
     .filter(function found(index,): boolean {
-      return index !== -1;
+      return index !== (-1);
     },)
-    .toSorted(function earliest(a, b,): number {
+    .toSorted(function earliest(
+      a,
+      b,
+    ): number {
       return a - b;
     },);
   /**
@@ -65,14 +81,23 @@ function pathFrom({ whole, root, }: { readonly whole: string; readonly root: str
   /**
    Where the first closing mark of either kind stands.
    */
-  const [end = rest.length,] = [rest.indexOf('>',), rest.indexOf('"',),]
+  const [end = rest.length,] = [
+    rest.indexOf('>',),
+    rest.indexOf('"',),
+  ]
     .filter(function found(index,): boolean {
-      return index !== -1;
+      return index !== (-1);
     },)
-    .toSorted(function earliest(a, b,): number {
+    .toSorted(function earliest(
+      a,
+      b,
+    ): number {
       return a - b;
     },);
-  return rest.slice(0, end,);
+  return rest.slice(
+    0,
+    end,
+  );
 }
 
 /**
@@ -81,6 +106,7 @@ function pathFrom({ whole, root, }: { readonly whole: string; readonly root: str
  @param trace - the trace's text
 
  @param roots - folders of the storage
+ 
  @returns the calls in the order they ended
 
  @example
@@ -89,7 +115,13 @@ function pathFrom({ whole, root, }: { readonly whole: string; readonly root: str
  ```
  */
 export function storageCalls(
-  { trace, roots, }: { readonly trace: string; readonly roots: readonly string[]; },
+  {
+    trace,
+    roots,
+  }: {
+    readonly trace: string;
+    readonly roots: readonly string[]
+  },
 ): Call[] {
   /**
    First halves of calls another thread interrupted, by thread id.
@@ -102,7 +134,10 @@ export function storageCalls(
   /**
    Thread id of the app's main thread: the first one the trace names.
    */
-  const main = trace.slice(0, trace.indexOf('<',),);
+  const main = trace.slice(
+    0,
+    trace.indexOf('<',),
+  );
   for (const line of trace.split('\n',)) {
     /**
      Parts of the line.
@@ -113,9 +148,19 @@ export function storageCalls(
     /**
      Each of them by name.
      */
-    const { id, thread, hours, minutes, seconds, rest, } = parts;
+    const {
+      id,
+      thread,
+      hours,
+      minutes,
+      seconds,
+      rest,
+    } = parts;
     if (rest.endsWith('<unfinished ...>',)) {
-      open.set(id, rest,);
+      open.set(
+        id,
+        rest,
+      );
       continue;
     }
     /**
@@ -132,7 +177,7 @@ export function storageCalls(
     const root = roots.find(function inside(candidate,): boolean {
       return whole.includes(`<${candidate}`,) || whole.includes(`"${candidate}`,);
     },);
-    if (end === NOT_THAT_FORM || root === undefined)
+    if ((end === NOT_THAT_FORM) || (root === undefined))
       continue;
     /**
      Name of the call.
@@ -141,15 +186,19 @@ export function storageCalls(
     /**
      The path up to its closing mark.
      */
-    const path = pathFrom({ whole, root, },);
+    const path = pathFrom({
+      whole,
+      root,
+    },);
     /**
      Duration in milliseconds.
      */
-    const tookMs = Number(end.duration,) * 1000;
+    const tookMs = Number(end.duration,) * 1_000;
     /**
      Time of day of this line, which is the call's end when it was interrupted.
      */
-    const stamp = (Number(hours,) * 3600 + Number(minutes,) * 60 + Number(seconds,)) * 1000;
+    const stamp = ((Number(hours,) * 3_600) + (Number(minutes,) * 60)
+      + Number(seconds,)) * 1_000;
     calls.push({
       id,
       thread: id === main ? 'main' : thread.startsWith('ld-linux',) ? 'unnamed-thread' : thread,
@@ -157,7 +206,10 @@ export function storageCalls(
       path,
       atMs: rest.startsWith('<... ',) ? stamp - tookMs : stamp,
       tookMs,
-      bytes: BYTE_CALLS.has(name,) ? Math.max(0, Number(end.result,),) : 0,
+      bytes: BYTE_CALLS.has(name,) ? Math.max(
+        0,
+        Number(end.result,),
+      ) : 0,
     },);
   }
   return calls;
@@ -177,6 +229,7 @@ export type CallTotal = {
  Adds calls up by thread and call name.
 
  @param calls - calls to add up
+ 
  @returns totals keyed `thread call`
 
  @example
@@ -193,10 +246,18 @@ export function totalsByThread(calls: readonly Call[],): Record<string, CallTota
     /**
      Total this call belongs to.
      */
-    const total = totals[`${call.thread} ${call.name}`] ??= { count: 0, totalMs: 0, maxMs: 0, bytes: 0, };
+    const total = totals[`${call.thread} ${call.name}`] ??= {
+      count: 0,
+      totalMs: 0,
+      maxMs: 0,
+      bytes: 0,
+    };
     total.count += 1;
     total.totalMs += call.tookMs;
-    total.maxMs = Math.max(total.maxMs, call.tookMs,);
+    total.maxMs = Math.max(
+      total.maxMs,
+      call.tookMs,
+    );
     total.bytes += call.bytes;
   }
   return totals;
@@ -206,6 +267,7 @@ export function totalsByThread(calls: readonly Call[],): Record<string, CallTota
  Bytes of files that more than one thread read, beyond once each: what playing and measuring both fetched.
 
  @param calls - calls of one app start
+ 
  @returns bytes read a second time
 
  @example
@@ -219,22 +281,40 @@ export function bytesReadTwice(calls: readonly Call[],): number {
    */
   const files = new Map<string, Map<string, number>>();
   for (const call of calls) {
-    if (call.bytes === 0 || call.name === 'write')
+    if ((call.bytes === 0) || (call.name === 'write'))
       continue;
     /**
      This file's readers.
      */
     const readers = files.get(call.path,) ?? new Map<string, number>();
-    readers.set(call.id, (readers.get(call.id,) ?? 0) + call.bytes,);
-    files.set(call.path, readers,);
+    readers.set(
+      call.id,
+      (readers.get(call.id,) ?? 0) + call.bytes,
+    );
+    files.set(
+      call.path,
+      readers,
+    );
   }
-  return [...files.values(),].reduce(function add(sum, readers,): number {
+  return [...files.values(),].reduce(
+    function add(
+      sum,
+      readers,
+    ): number {
     /**
      Each reader's bytes.
      */
-    const counts = [...readers.values(),];
-    return sum + counts.reduce(function plus(a, b,): number {
-      return a + b;
-    }, 0,) - Math.max(...counts,);
-  }, 0,);
+      const counts = [...readers.values(),];
+      return (sum + counts.reduce(
+        function plus(
+          a,
+          b,
+        ): number {
+          return a + b;
+        },
+        0,
+      )) - Math.max(...counts,);
+    },
+    0,
+  );
 }

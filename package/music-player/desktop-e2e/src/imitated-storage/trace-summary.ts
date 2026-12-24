@@ -24,17 +24,32 @@ import type { Call, } from './trace.ts';
  ```
  */
 export function waitedOn(
-  { calls, from, to, }: { readonly calls: readonly Call[]; readonly from: number; readonly to: number; },
-): { mainThreadMs: number; mainThreadCalls: number; longest: string[]; } {
+  {
+    calls,
+    from,
+    to,
+  }: {
+    readonly calls: readonly Call[];
+    readonly from: number;
+    readonly to: number
+  },
+): {
+  mainThreadMs: number;
+  mainThreadCalls: number;
+  longest: string[]
+} {
   /**
    Start and end as times of day, which the trace uses.
    */
-  const [start, end,] = [from % 86_400_000, to % 86_400_000,];
+  const [start, end,] = [
+    from % 86_400_000,
+    to % 86_400_000,
+  ];
   /**
    Calls that ran during the wait.
    */
   const during = calls.filter(function overlaps(call,): boolean {
-    return call.atMs < end && call.atMs + call.tookMs > start;
+    return (call.atMs < end) && ((call.atMs + call.tookMs) > start);
   },);
   /**
    Those of the thread that draws the window and takes the keys.
@@ -43,16 +58,29 @@ export function waitedOn(
     return call.thread === 'main';
   },);
   return {
-    mainThreadMs: Math.round(onMain.reduce(function add(sum, call,): number {
-      return sum + call.tookMs;
-    }, 0,),),
+    mainThreadMs: Math.round(onMain.reduce(
+      function add(
+        sum,
+        call,
+      ): number {
+        return sum + call.tookMs;
+      },
+      0,
+    ),),
     mainThreadCalls: onMain.length,
-    longest: during.toSorted(function longestFirst(a, b,): number {
+    longest: during.toSorted(function longestFirst(
+      a,
+      b,
+    ): number {
       return b.tookMs - a.tookMs;
     },)
-      .slice(0, 5,)
+      .slice(
+      0,
+      5,
+      )
       .map(function describe(call,): string {
-        return `${call.thread} ${call.name} ${call.path} ${call.tookMs.toFixed(0,)} ms`;
+        return `${call.thread} ${call.name} ${call.path} ${call.tookMs
+          .toFixed(0,)} ms`;
       },),
   };
 }
@@ -75,7 +103,7 @@ export function forcedFiles(calls: readonly Call[],): Record<string, number> {
    */
   const counts: Record<string, number> = {};
   for (const call of calls) {
-    if (call.name !== 'fsync' && call.name !== 'fdatasync')
+    if ((call.name !== 'fsync') && (call.name !== 'fdatasync'))
       continue;
     /**
      Thread and file.
@@ -100,6 +128,9 @@ export function forcedFiles(calls: readonly Call[],): Record<string, number> {
  */
 export function musicOpens(calls: readonly Call[],): number {
   return calls.filter(function opensMusic(call,): boolean {
-    return call.name === 'openat' && call.path.endsWith('.wav',);
-  },).length;
+    return (call.name === 'openat')
+      && call.path
+        .endsWith('.wav',);
+  },)
+    .length;
 }

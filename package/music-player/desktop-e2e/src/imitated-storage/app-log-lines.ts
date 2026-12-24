@@ -28,11 +28,22 @@ const PROJECTED = 'the library screen was projected';
  @returns whether the field counts something
  */
 function countsSomething(
-  { line, field, from, }: { readonly line: string; readonly field: string; readonly from: number; },
+  {
+    line,
+    field,
+    from,
+  }: {
+    readonly line: string;
+    readonly field: string;
+    readonly from: number
+  },
 ): boolean {
   return Array.from(NONZERO_FIRST_DIGITS,)
     .some(function follows(digit,): boolean {
-      return line.includes(`${field}${digit}`, from,);
+      return line.includes(
+        `${field}${digit}`,
+        from,
+      );
     },);
 }
 
@@ -53,7 +64,11 @@ export function showsListWithRows(line: string,): boolean {
    Where the line names the projection.
    */
   const at = line.indexOf(PROJECTED,);
-  return at !== -1 && countsSomething({ line, field: 'rows=', from: at + PROJECTED.length, },);
+  return (at !== (-1)) && countsSomething({
+    line,
+    field: 'rows=',
+    from: at + PROJECTED.length,
+  },);
 }
 
 /**
@@ -105,5 +120,9 @@ export function countsUnderrun(line: string,): boolean {
    The line in one letter case.
    */
   const lower = line.toLowerCase();
-  return lower.includes('underrun',) || countsSomething({ line: lower, field: 'short_callbacks=', from: 0, },);
+  return lower.includes('underrun',) || countsSomething({
+    line: lower,
+    field: 'short_callbacks=',
+    from: 0,
+  },);
 }

@@ -26,18 +26,30 @@ const PLACEHOLDER = '-<device>';
 
  @returns index after the identifier, or `at` itself when none begins there
  */
-function identifierEnd({ path, at, }: { readonly path: string; readonly at: number; },): number {
+function identifierEnd({
+  path,
+  at,
+}: {
+  readonly path: string;
+  readonly at: number
+},): number {
   /**
    Where the second dash has to stand.
    */
-  const dash = at + 1 + HEX_DIGITS;
+  const dash = at + 1
+    + HEX_DIGITS;
   /**
    What should be the hexadecimal digits.
    */
-  const hex = path.slice(at + 1, dash,);
-  if (hex.length !== HEX_DIGITS || !Array.from(hex,).every(function isHex(character,): boolean {
-    return '0123456789abcdef'.includes(character,);
-  },) || path.charAt(dash,) !== '-')
+  const hex = path.slice(
+    at + 1,
+    dash,
+  );
+  if ((hex.length !== HEX_DIGITS) || (!Array.from(hex,)
+    .every(function isHex(character,): boolean {
+      return '0123456789abcdef'.includes(character,);
+    },))
+    || (path.charAt(dash,) !== '-'))
     return at;
   for (let end = dash + 1;; end += 1) {
     /**
@@ -47,10 +59,12 @@ function identifierEnd({ path, at, }: { readonly path: string; readonly at: numb
     /**
      Whether it does: the first has to be a digit, the later ones may be points.
      */
-    const belongs = character !== ''
-      && (end === dash + 1 ? '0123456789' : '0123456789.').includes(character,);
+    const belongs = (character !== '')
+      && (end === (dash
+        + 1) ? '0123456789' : '0123456789.').includes(character,);
     if (!belongs)
-      return end === dash + 1 ? at : end;
+      return end === (dash
+        + 1) ? at : end;
   }
 }
 
@@ -67,13 +81,22 @@ function identifierEnd({ path, at, }: { readonly path: string; readonly at: numb
  ```
  */
 export function withoutDeviceId(path: string,): string {
-  for (let at = path.indexOf('-',); at !== -1; at = path.indexOf('-', at + 1,)) {
+  for (let at = path.indexOf('-',); at !== (-1); at = path.indexOf(
+    '-',
+    at + 1,
+  )) {
     /**
      Where an identifier beginning here ends; the dash itself when none does.
      */
-    const end = identifierEnd({ path, at, },);
+    const end = identifierEnd({
+      path,
+      at,
+    },);
     if (end !== at)
-      return `${path.slice(0, at,)}${PLACEHOLDER}${path.slice(end,)}`;
+      return `${path.slice(
+        0,
+        at,
+      )}${PLACEHOLDER}${path.slice(end,)}`;
   }
   return path;
 }

@@ -29,19 +29,27 @@ export function libraryPaths(printed: string,): string[] {
        Where the address begins.
        */
       const address = line.indexOf(BEFORE_ADDRESS,);
-      if (address === -1)
+      if (address === (-1))
         return [];
       /**
        The word before the address.
        */
-      const word = line.slice(0, address,)
-        .replaceAll('\t', ' ',)
+      const word = line.slice(
+        0,
+        address,
+      )
+        .replaceAll(
+        '\t',
+        ' ',
+        )
         .split(' ',)
-        .at(-1,) ?? '';
+        .at(-1,)
+        ?? '';
       /**
        Where its path begins.
        */
       const slash = word.indexOf('/',);
-      return slash === -1 || slash === word.length - 1 ? [] : [word.slice(slash,),];
+      return (slash === (-1)) || (slash === (word.length
+        - 1)) ? [] : [word.slice(slash,),];
     },);
 }
