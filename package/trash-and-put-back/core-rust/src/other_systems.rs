@@ -71,6 +71,7 @@ use crate::comparable_path::same_original_path;
 /// ```ts
 /// const isInATrashFolder = (path: string): boolean => path.split(sep).some((name) => name.startsWith('.Trash'));
 /// ```
+#[cfg(all(unix, not(target_os = "ios"), not(target_os = "android")))]
 fn is_in_a_trash_folder(path: &Path) -> bool {
     // `components()` hands out the names one by one; `any` stops at the first that answers true.
     return path.components().any(|name| {
