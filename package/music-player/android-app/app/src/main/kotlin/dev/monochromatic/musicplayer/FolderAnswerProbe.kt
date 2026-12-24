@@ -110,6 +110,12 @@ private const val FOLDER_ANSWER_LOG_TAG: String = "FolderAnswer"
 /** The ids Android's provider gives the volumes that are part of the phone and cannot be taken out. */
 private val BUILT_IN_VOLUME_IDS: Set<String> = setOf("primary", "home")
 
+/** Place of the mount point among the space-separated fields of a line of the table of mounts. */
+private const val MOUNT_POINT_FIELD: Int = 1
+
+/** Place of the comma-separated mount options among those fields. */
+private const val MOUNT_OPTIONS_FIELD: Int = 3
+
 /**
  * What: `data class` is a record. `Boolean?` is true, false or nothing.
  * Why: one question to the provider yields both whether the folder is there and whether it offers creating files.
@@ -382,10 +388,11 @@ internal fun mountsReadOnly(mounts: String, volume: String): Boolean =
     mounts.lineSequence().any { line ->
         /** Fields of one mount. */
         val fields: List<String> = line.split(' ')
-        fields.size > 3 &&
-            fields[1].substringAfterLast('/').equals(volume, ignoreCase = true) &&
-            (fields[1].startsWith("/mnt/media_rw/") || fields[1].startsWith("/storage/")) &&
-            "ro" in fields[3].split(',')
+        fields.size > MOUNT_OPTIONS_FIELD &&
+            fields[MOUNT_POINT_FIELD].substringAfterLast('/').equals(volume, ignoreCase = true) &&
+            (fields[MOUNT_POINT_FIELD].startsWith("/mnt/media_rw/") ||
+                fields[MOUNT_POINT_FIELD].startsWith("/storage/")) &&
+            "ro" in fields[MOUNT_OPTIONS_FIELD].split(',')
     }
 
 /**
