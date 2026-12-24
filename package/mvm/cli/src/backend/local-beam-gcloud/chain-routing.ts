@@ -11,8 +11,11 @@ import {
   type ProviderRecord,
 } from '../provider-records.ts';
 import {
+  asSeen,
+  blockingFailuresSentence,
   listAllProviders,
   listProvider,
+  listsName,
   listingFailuresSentence,
   matchesOfName,
 } from './chain-listings.ts';
@@ -85,18 +88,18 @@ export async function routeFollowUp({
       backend: ctx.providers[creating.provider],
       provider: creating.provider,
     },);
-    if (recordedListing.failure !== '') {
+    /**
+     Whether a row of the recorded provider shows the machine.
+     */
+    const found = listsName({
+      listing: recordedListing,
+      name,
+    },);
+    if ((!found) && (recordedListing.failure !== '')) {
       throw new Error(
         `the create of ${VM_PREFIX}${name} was interrupted, and ${providerLabel(creating.provider,)}'s listing could not be read to say whether it left a machine: ${recordedListing.failure}`,
       );
     }
-    /**
-     Whether the recorded provider still holds the machine.
-     */
-    const found = recordedListing.machines
-      .some(function same(vm,) {
-        return vm.name === name;
-      },);
     if (found) {
       state.record = await markReady({
         ctx,
@@ -131,7 +134,7 @@ export async function routeFollowUp({
   /**
    Failure sentences of any provider listing.
    */
-  const failures = listingFailuresSentence(listings,);
+  const failures = blockingFailuresSentence(listings,);
   if (failures !== '') {
     throw new Error(
       `no provider record routes ${VM_PREFIX}${name} for ${operation}, and a listing failed, so which provider holds it is unknown: ${failures}`,
@@ -141,9 +144,15 @@ export async function routeFollowUp({
    Every match of the name across the three providers.
    */
   const matches = matchesOfName({
-    listings,
+    listings: asSeen(listings,),
     name,
   },);
+  // A name no row shows may stand in a place that did not answer.
+  if ((matches.length === 0) && (listingFailuresSentence(listings,) !== '')) {
+    throw new Error(
+      `no provider record routes ${VM_PREFIX}${name} for ${operation}, and a listing failed, so which provider holds it is unknown: ${listingFailuresSentence(listings,)}`,
+    );
+  }
   if (matches.length === 0) {
     throw new Error(
       `no mvm-managed machine named ${name} stands on local, Beam or Google Cloud, and no provider record routes it`,

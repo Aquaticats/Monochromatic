@@ -183,8 +183,10 @@ Still open:
   A bake reads the versions `main` names since 10:46.
   Being written:
   - steps on the machine beside each other,
-    each with its own time (`feat/git-policy-cli-the-gate-machine-is-prepared-while-it-fetches-the-commit`);
-  - a listing that takes as long as Google's answer (`perf/mvm-cli-listing-the-machines-at-google-takes-half-a-minute`).
+    each with its own time (`feat/git-policy-cli-the-gate-machine-is-prepared-while-it-fetches-the-commit`).
+
+  A listing takes 3 to 7 s since 11:39,
+  and a create reads the machine types from an answer kept for a day.
 - [The defect of Git behind the refused push option](../troubleshooting/git-push-dry-run-with-push-options-ends-without-a-word.md)
   has its page,
   with a tested patch.

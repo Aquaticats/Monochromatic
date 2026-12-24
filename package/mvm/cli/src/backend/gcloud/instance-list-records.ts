@@ -14,6 +14,7 @@ import {
 } from './records.ts';
 import type { GcloudAnswer, } from './runner.ts';
 import type { GcloudMachine, } from './types.ts';
+import { gcloudZoneFailuresOf, } from './zone-failures.ts';
 
 //region Machine listing
 
@@ -27,10 +28,15 @@ export type GcloudMachineListRead = {
    */
   readonly machines: readonly GcloudMachine[];
   /**
-   Failures of owned or unidentifiable records; a foreign record without a name
+   Zones that did not answer, and failures of owned or unidentifiable records; a foreign record without a name
    prefix is excluded before its other fields are read.
    */
   readonly problems: readonly Error[];
+  /**
+   Whether something went unread and all of it is zones that did not answer, so
+   every machine shown is as readable as ever.
+   */
+  readonly onlyZonesUnread: boolean;
 };
 
 /**
@@ -74,9 +80,18 @@ export function readMachinesFromListAnswer({
    */
   const machines: GcloudMachine[] = [];
   /**
-   Failures of owned or unidentifiable records.
+   Zones that did not answer, then failures of owned or unidentifiable records.
    */
   const problems: Error[] = [];
+  /**
+   Zones that did not answer.
+   */
+  const zoneFailures = gcloudZoneFailuresOf({
+    answer,
+    ...(project === undefined ? {} : { project, }),
+    what: 'instances list',
+  },);
+  problems.push(...zoneFailures,);
   for (const value of parsed) {
     if (isRecord(value,)) {
       /**
@@ -102,6 +117,7 @@ export function readMachinesFromListAnswer({
   }
   return {
     machines,
+    onlyZonesUnread: (problems.length > 0) && (problems.length === zoneFailures.length),
     problems,
   };
 }
