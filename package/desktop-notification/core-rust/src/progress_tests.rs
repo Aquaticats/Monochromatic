@@ -192,7 +192,7 @@ use crate::recording_server::PrivateBus;
 // the id the recording service returns for the first call is kept and sent back with the replacement.
 #[test]
 fn a_notification_opens_and_is_replaced_over_a_private_bus() {
-    let bus = PrivateBus::start("wire_open");
+    let bus = PrivateBus::start();
     let (service, calls) = bus.serve_notifications(Duration::ZERO);
     let client = bus.connect(METHOD_TIMEOUT).expect("the client connects");
     let mut open = FdoNotification::open(&client, &look(), &view(10, "1 of 10", false))
@@ -217,7 +217,7 @@ fn a_notification_opens_and_is_replaced_over_a_private_bus() {
 // `spawn_listener` returns, so a signal sent right after it is never missed.
 #[test]
 fn a_listener_forwards_an_action_signal_from_a_private_bus() {
-    let bus = PrivateBus::start("wire_listen");
+    let bus = PrivateBus::start();
     let (service, _calls) = bus.serve_notifications(Duration::ZERO);
     let client = bus.connect(METHOD_TIMEOUT).expect("the client connects");
     let (sender, receiver) = mpsc::channel();
@@ -272,7 +272,7 @@ fn a_listener_forwards_an_action_signal_from_a_private_bus() {
 
 #[test]
 fn the_indicator_falls_back_to_a_notification_reads_its_own_button_and_closes() {
-    let bus = PrivateBus::start("progress_show");
+    let bus = PrivateBus::start();
     let (service, calls, closed) = bus.serve_recording_closes(Default::default(), &["actions"]);
     let address = bus.address.clone();
     let (sender, receiver) = mpsc::channel();
@@ -307,7 +307,7 @@ fn the_indicator_falls_back_to_a_notification_reads_its_own_button_and_closes() 
 
 #[test]
 fn a_bus_with_no_notification_service_fails_the_open_and_is_not_tried_again() {
-    let bus = PrivateBus::start("progress_none");
+    let bus = PrivateBus::start();
     let address = bus.address.clone();
     let mut shown = ProgressNotification::new(
         look(),

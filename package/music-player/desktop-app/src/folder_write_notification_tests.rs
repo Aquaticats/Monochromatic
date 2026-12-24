@@ -100,7 +100,7 @@ fn wait_for_calls(
 
 #[test]
 fn the_same_folder_and_situation_posts_once_and_a_changed_situation_posts_again() {
-    let bus = PrivateBus::start("folder_once");
+    let bus = PrivateBus::start();
     let (_service, calls) = bus.serve_notifications_with_capabilities(
         Behavior::default(),
         &["actions"],
@@ -124,7 +124,7 @@ fn the_same_folder_and_situation_posts_once_and_a_changed_situation_posts_again(
 
 #[test]
 fn a_different_folder_with_the_same_situation_posts_its_own_notification() {
-    let bus = PrivateBus::start("folder_two");
+    let bus = PrivateBus::start();
     let (_service, calls) = bus.serve_notifications_with_capabilities(
         Behavior::default(),
         &["actions"],
@@ -139,7 +139,7 @@ fn a_different_folder_with_the_same_situation_posts_its_own_notification() {
 
 #[test]
 fn a_delivered_notification_stays_quiet_after_restart_and_a_changed_situation_posts() {
-    let bus = PrivateBus::start("folder_restart");
+    let bus = PrivateBus::start();
     let (_service, calls) = bus.serve_notifications_with_capabilities(
         Behavior::default(),
         &["actions"],
@@ -163,7 +163,7 @@ fn a_delivered_notification_stays_quiet_after_restart_and_a_changed_situation_po
 
 #[test]
 fn the_history_file_holds_no_readable_folder_name() {
-    let bus = PrivateBus::start("folder_history");
+    let bus = PrivateBus::start();
     let (_service, calls) = bus.serve_notifications_with_capabilities(
         Behavior::default(),
         &["actions"],
@@ -214,7 +214,7 @@ fn a_failed_post_logs_one_line_without_the_folder_name_and_shows_nothing() {
 
 #[test]
 fn a_failed_post_is_not_remembered_after_restart() {
-    let bus = PrivateBus::start("folder_refused_restart");
+    let bus = PrivateBus::start();
     let (_service, calls) = bus.serve_notifications_with_capabilities(
         Behavior {
             delay: Duration::ZERO,
@@ -239,7 +239,7 @@ fn a_failed_post_is_not_remembered_after_restart() {
 
 #[test]
 fn a_failed_post_is_not_retried_for_the_same_folder_and_situation_in_the_same_process() {
-    let bus = PrivateBus::start("folder_refused_same_process");
+    let bus = PrivateBus::start();
     let (_service, calls) = bus.serve_notifications_with_capabilities(
         Behavior {
             delay: Duration::ZERO,
@@ -261,7 +261,7 @@ fn a_failed_post_is_not_retried_for_the_same_folder_and_situation_in_the_same_pr
 
 #[test]
 fn posting_returns_before_a_wedged_service_answers_and_shutdown_is_bounded() {
-    let bus = PrivateBus::start("folder_wedged");
+    let bus = PrivateBus::start();
     let (_service, _calls) = bus.serve_notifications_with_capabilities(
         Behavior {
             delay: Duration::from_secs(5),
@@ -288,7 +288,7 @@ fn posting_returns_before_a_wedged_service_answers_and_shutdown_is_bounded() {
 
 #[test]
 fn the_learn_more_action_opens_the_release_help_page() {
-    let bus = PrivateBus::start("folder_action");
+    let bus = PrivateBus::start();
     let (service, calls) = bus.serve_notifications_with_capabilities(
         Behavior::default(),
         &["actions"],
@@ -335,7 +335,7 @@ fn the_learn_more_action_opens_the_release_help_page() {
 
 #[test]
 fn a_server_without_the_actions_capability_gets_the_text_without_an_action() {
-    let bus = PrivateBus::start("folder_no_actions");
+    let bus = PrivateBus::start();
     let (_service, calls) = bus.serve_notifications_with_capabilities(
         Behavior::default(),
         &["body"],
@@ -353,7 +353,7 @@ fn a_server_without_the_actions_capability_gets_the_text_without_an_action() {
 
 #[test]
 fn the_change_messages_carry_normal_urgency_and_ordinary_ones_low() {
-    let bus = PrivateBus::start("folder_urgency");
+    let bus = PrivateBus::start();
     let (_service, calls) = bus.serve_notifications_with_capabilities(
         Behavior::default(),
         &["actions"],

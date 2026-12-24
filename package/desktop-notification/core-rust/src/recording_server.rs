@@ -15,13 +15,21 @@ use std::io::{
     BufRead,
     BufReader,
 };
-/// Imports the path type of the daemon's socket folder.
-use std::path::PathBuf;
+/// Imports the path types of the daemon's socket folder.
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// Imports the process types that start the daemon.
 use std::process::{
     Child,
     Command,
     Stdio,
+};
+/// Imports the counter that tells the folders of one test process apart.
+use std::sync::atomic::{
+    AtomicU32,
+    Ordering,
 };
 /// Imports the shared ownership and lock types that share the recorded calls.
 use std::sync::{
@@ -245,25 +253,42 @@ pub struct PrivateBus {
     pub address: String,
 }
 
+/// How many buses this process has started.
+static STARTED: AtomicU32 = AtomicU32::new(0);
+
+/// The folder of one bus under `runtime`.
+/// Its name is short on purpose:
+/// the daemon creates its socket inside it,
+/// and a Unix socket's path holds at most 107 bytes.
+fn socket_folder(
+    runtime: &Path,
+    process: u32,
+    number: u32,
+) -> PathBuf {
+    return runtime.join(format!("bus-{process}-{number}"));
+}
+
 /// Methods of `PrivateBus` that start the daemon,
 /// connect to it and serve the notification service on it.
 impl PrivateBus {
     /// Starts the daemon and reads its address.
     ///
     /// # Panics
-    /// When `dbus-daemon` is not installed or does not print an address;
+    /// When `dbus-daemon` is not installed or does not print an address,
+    /// with what the daemon said;
     /// the tests need it and say so.
-    pub fn start(label: &str) -> PrivateBus {
-        let nanos = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .expect("clock after 1970")
-            .as_nanos();
-        // The daemon creates its socket inside this folder, and a Unix socket path holds at most 107 bytes, which the
-        // build directory's path already exceeds, so the folder lives in the per-user runtime directory.
+    pub fn start() -> PrivateBus {
+        // The folder lives in the per-user runtime directory, because the build directory's path is already longer than
+        // a socket's path may be.
         let runtime = std::env::var_os("XDG_RUNTIME_DIR")
             .expect("XDG_RUNTIME_DIR holds the short socket directory");
-        let folder = std::path::PathBuf::from(runtime)
-            .join(format!("mp_bus_{label}_{}_{nanos}", std::process::id()));
+        return PrivateBus::start_in(Path::new(&runtime));
+    }
+
+    /// Starts the daemon with its socket folder under `runtime`.
+    fn start_in(runtime: &Path) -> PrivateBus {
+        let number = STARTED.fetch_add(1, Ordering::SeqCst);
+        let folder = socket_folder(runtime, std::process::id(), number);
         std::fs::create_dir_all(&folder).expect("the scratch folder is made");
         let config = folder.join("bus.conf");
         let text = format!(
@@ -275,11 +300,13 @@ impl PrivateBus {
             folder.display()
         );
         std::fs::write(&config, text).expect("the bus config is written");
+        let complaints = folder.join("stderr");
         let mut child = Command::new("dbus-daemon")
             .arg("--nofork")
             .arg("--print-address=1")
             .arg(format!("--config-file={}", config.display()))
             .stdout(Stdio::piped())
+            .stderr(std::fs::File::create(&complaints).expect("the daemon's stderr file is made"))
             .spawn()
             .expect("dbus-daemon must be installed to run the notification bus tests");
         let stdout = child.stdout.take().expect("the daemon's stdout is piped");
@@ -288,10 +315,17 @@ impl PrivateBus {
             .read_line(&mut printed)
             .expect("the daemon prints its address");
         let address = printed.trim().to_string();
-        assert!(
-            address.starts_with("unix:"),
-            "the private bus address is {address:?}"
-        );
+        if !address.starts_with("unix:") {
+            let said = std::fs::read_to_string(&complaints).unwrap_or_default();
+            // The daemon has ended or is of no use; a failure to stop it changes nothing about what is reported.
+            let _ = child.kill();
+            let _ = child.wait();
+            let _ = std::fs::remove_dir_all(&folder);
+            panic!(
+                "dbus-daemon gave no address (it printed {address:?}) and said: {}",
+                said.trim()
+            );
+        }
         return PrivateBus {
             child,
             folder,
@@ -397,3 +431,8 @@ impl Drop for PrivateBus {
         }
     }
 }
+
+/// Tests of the daemon's start.
+#[cfg(test)]
+#[path = "recording_server_tests.rs"]
+mod tests;

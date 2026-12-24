@@ -116,7 +116,7 @@ fn ended(shown: &Shown) -> bool {
 
 #[test]
 fn a_plain_notification_carries_the_identity_and_the_two_hints_and_asks_nothing_first() {
-    let bus = PrivateBus::start("post_plain");
+    let bus = PrivateBus::start();
     let (_service, calls) = bus.serve_notifications(Duration::ZERO);
     let shown = poster(&bus, METHOD_TIMEOUT).post(&plain(), None).expect("posted");
     assert_eq!(shown.id(), 1);
@@ -140,7 +140,7 @@ fn a_plain_notification_carries_the_identity_and_the_two_hints_and_asks_nothing_
 
 #[test]
 fn a_lasting_silent_notification_is_low_resident_and_is_replaced_and_withdrawn() {
-    let bus = PrivateBus::start("post_lasting");
+    let bus = PrivateBus::start();
     let (_service, calls, closed) = bus.serve_recording_closes(Behavior::default(), &["actions"]);
     let mut line = poster(&bus, METHOD_TIMEOUT);
     let notice = Notice {
@@ -167,7 +167,7 @@ fn a_lasting_silent_notification_is_low_resident_and_is_replaced_and_withdrawn()
 
 #[test]
 fn a_button_that_goes_calls_back_once_for_our_notification_only() {
-    let bus = PrivateBus::start("post_goes");
+    let bus = PrivateBus::start();
     let (service, calls) = bus.serve_notifications(Duration::ZERO);
     let (on_press, pressed) = recorder();
     let shown = poster(&bus, METHOD_TIMEOUT)
@@ -183,7 +183,7 @@ fn a_button_that_goes_calls_back_once_for_our_notification_only() {
 
 #[test]
 fn a_button_that_stays_is_heard_again_until_the_notification_closes() {
-    let bus = PrivateBus::start("post_stays");
+    let bus = PrivateBus::start();
     let (service, _calls) = bus.serve_notifications(Duration::ZERO);
     let (on_press, pressed) = recorder();
     let shown = poster(&bus, METHOD_TIMEOUT)
@@ -198,7 +198,7 @@ fn a_button_that_stays_is_heard_again_until_the_notification_closes() {
 
 #[test]
 fn a_replacement_keeps_its_button_and_one_listener() {
-    let bus = PrivateBus::start("post_replaced_button");
+    let bus = PrivateBus::start();
     let (service, calls) = bus.serve_notifications(Duration::ZERO);
     let (on_press, pressed) = recorder();
     let mut line = poster(&bus, METHOD_TIMEOUT);
@@ -217,7 +217,7 @@ fn a_replacement_keeps_its_button_and_one_listener() {
 
 #[test]
 fn a_server_without_buttons_gets_the_text_alone() {
-    let bus = PrivateBus::start("post_no_actions");
+    let bus = PrivateBus::start();
     let (_service, calls) = bus.serve_notifications_with_capabilities(Behavior::default(), &["body"]);
     let (on_press, _pressed) = recorder();
     let shown = poster(&bus, METHOD_TIMEOUT)
@@ -231,7 +231,7 @@ fn a_server_without_buttons_gets_the_text_alone() {
 
 #[test]
 fn the_capabilities_are_the_servers_own_list() {
-    let bus = PrivateBus::start("post_caps");
+    let bus = PrivateBus::start();
     let (_service, _calls) =
         bus.serve_notifications_with_capabilities(Behavior::default(), &["actions", "body"]);
     let client = bus.connect(METHOD_TIMEOUT).expect("connects");
@@ -240,13 +240,13 @@ fn the_capabilities_are_the_servers_own_list() {
 
 #[test]
 fn a_missing_a_refusing_and_a_silent_server_are_errors_within_the_bound() {
-    let missing = PrivateBus::start("post_missing");
-    let refusing = PrivateBus::start("post_refusing");
+    let missing = PrivateBus::start();
+    let refusing = PrivateBus::start();
     let (_refuser, _refused_calls) = refusing.serve_notifications_with(Behavior {
         delay: Duration::ZERO,
         refuse_first: 1,
     });
-    let silent = PrivateBus::start("post_silent");
+    let silent = PrivateBus::start();
     let (_slow, _slow_calls) = silent.serve_notifications(SHORT_BOUND * 10);
     for bus in [&missing, &refusing, &silent] {
         let mut line = poster(bus, SHORT_BOUND);
