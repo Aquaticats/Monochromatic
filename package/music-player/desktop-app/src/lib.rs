@@ -1033,6 +1033,17 @@ pub mod first_run;
 pub mod even_line_break;
 
 /// What:
+///      `pub mod system_trash_name;` what each system calls the trash (`src/system_trash_name.rs`).
+/// Why:
+///      The menu and the messages take the word from one place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as systemTrashName from "./system_trash_name";
+/// ```
+pub mod system_trash_name;
+
+/// What:
 ///      `pub mod track_menu;` the per-track action menu model (`src/track_menu.rs`).
 /// Why:
 ///       The menu's actions and their enabled states are decided here,

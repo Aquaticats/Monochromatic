@@ -10,6 +10,12 @@
 //! the window only draws them.
 
 /// Imports the cut in the middle of a long file name that a message shows.
+/// Imports each system's word for the trash.
+use music_player::system_trash_name::{
+    System,
+    THIS_SYSTEM,
+    trash_name,
+};
 use music_player::shortened_in_the_middle::{
     SHOWN_NAME_MOST_CLUSTERS,
     shortened_in_the_middle,
@@ -182,8 +188,19 @@ pub fn shown_in_file_manager_text(file_name: &str) -> String {
 /// the row is gone from the list,
 /// so the message says which file left.
 pub fn moved_to_trash_text(file_name: &str) -> String {
+    return moved_to_trash_text_on(THIS_SYSTEM, file_name);
+}
+
+/// What:
+/// `moved_to_trash_text_on` is the same message in the words of `system`.
+/// Why:
+/// a test asks for each system's sentence.
+pub(crate) fn moved_to_trash_text_on(
+    system: System,
+    file_name: &str,
+) -> String {
     let name = shortened_in_the_middle(file_name, SHOWN_NAME_MOST_CLUSTERS);
-    return format!("Moved {name} to the trash");
+    return format!("Moved {name} to the {}", trash_name(system));
 }
 
 /// What:

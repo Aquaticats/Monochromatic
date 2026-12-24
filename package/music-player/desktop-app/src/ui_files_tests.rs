@@ -69,30 +69,44 @@ fn long_paths_and_system_details_are_cut_in_the_middle() {
     }
 }
 
+/// Every sentence with the system's word left open as `{}`.
+const MOVE_SENTENCES: [(MoveFailure, &str); 3] = [
+    (MoveFailure::NotAllowed, "a.flac could not be moved to the {}: its folder or drive may not be changed."),
+    (MoveFailure::NoTrash, "a.flac was not deleted: its drive has no {} the player can use."),
+    (MoveFailure::Gone, "a.flac is not there any more, so nothing was moved."),
+];
+
+/// The three systems and the word each must use.
+const WORDS: [(System, &str); 3] = [
+    (System::Linux, "trash"),
+    (System::Mac, "Trash"),
+    (System::Windows, "Recycle Bin"),
+];
+
 #[test]
-fn each_refusal_to_trash_has_a_sentence_without_the_systems_words() {
-    let told = [
-        (MoveFailure::Gone, "a.flac is not there any more, so nothing was moved."),
-        (MoveFailure::NotAllowed, "a.flac could not be moved to the trash: its folder or drive may not be changed."),
-        (MoveFailure::NoTrash, "a.flac was not deleted: its drive has no trash the player can use."),
-        (MoveFailure::Other("NSCocoaErrorDomain 1: raw".to_string()), "a.flac could not be moved to the trash."),
-    ];
-    for (failure, sentence) in told {
-        assert_eq!(move_sentence("a.flac", &failure), sentence);
+fn each_refusal_to_move_has_a_sentence_in_the_systems_words_and_none_of_its_raw_ones() {
+    for (system, word) in WORDS {
+        for (failure, sentence) in &MOVE_SENTENCES {
+            assert_eq!(move_sentence(system, "a.flac", failure), sentence.replace("{}", word));
+        }
+        let other = MoveFailure::Other("NSCocoaErrorDomain 1: raw".to_string());
+        assert_eq!(move_sentence(system, "a.flac", &other), format!("a.flac could not be moved to the {word}."));
     }
 }
 
 #[test]
-fn each_failed_undo_has_a_sentence_without_the_systems_words() {
+fn each_failed_undo_has_a_sentence_in_the_systems_words_and_none_of_its_raw_ones() {
     let told = [
-        (PutBackFailure::NameTaken, "a.flac stays in the trash: another file now has its name."),
-        (PutBackFailure::NotInTrash, "a.flac is not in the trash any more, so it could not be put back."),
-        (PutBackFailure::TrashUnreadable, "a.flac could not be put back: the trash could not be read."),
-        (PutBackFailure::NotAllowed, "a.flac stays in the trash: its folder or drive may not be changed."),
-        (PutBackFailure::Other("os error 5".to_string()), "a.flac could not be put back from the trash."),
+        (PutBackFailure::NameTaken, "a.flac stays in the {}: another file now has its name."),
+        (PutBackFailure::NotInTrash, "a.flac is not in the {} any more, so it could not be put back."),
+        (PutBackFailure::TrashUnreadable, "a.flac could not be put back: the {} could not be read."),
+        (PutBackFailure::NotAllowed, "a.flac stays in the {}: its folder or drive may not be changed."),
+        (PutBackFailure::Other("os error 5".to_string()), "a.flac could not be put back from the {}."),
     ];
-    for (failure, sentence) in told {
-        assert_eq!(put_back_sentence("a.flac", &failure), sentence);
+    for (system, word) in WORDS {
+        for (failure, sentence) in &told {
+            assert_eq!(put_back_sentence(system, "a.flac", failure), sentence.replace("{}", word));
+        }
     }
 }
 
@@ -105,8 +119,9 @@ fn a_file_that_is_gone_meanwhile_says_so_and_offers_no_raw_error() {
 }
 
 #[test]
-fn undo_of_a_file_this_player_did_not_trash_says_it_is_not_in_the_trash() {
+fn undo_of_a_file_this_player_did_not_trash_says_it_is_not_there() {
     let never = Path::new("/nonexistent-music-player-folder/never.flac");
     let told = restore_from_trash(never).map_err(|error| return error.to_string());
-    assert_eq!(told, Err("never.flac is not in the trash any more, so it could not be put back.".to_string()));
+    let word = trash_name(THIS_SYSTEM);
+    assert_eq!(told, Err(format!("never.flac is not in the {word} any more, so it could not be put back.")));
 }

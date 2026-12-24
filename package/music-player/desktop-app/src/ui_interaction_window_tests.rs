@@ -601,7 +601,7 @@ fn every_menu_row_is_a_named_button_with_its_shortcut_as_description() {
     let last = rows.last().expect("the last row");
     assert_eq!(
         last.accessible_label().unwrap_or_default().as_str(),
-        "Move to trash"
+        music_player::track_menu::label(music_player::track_menu::TrackMenuAction::MoveToTrash)
     );
     assert_eq!(
         last.accessible_description().unwrap_or_default().as_str(),

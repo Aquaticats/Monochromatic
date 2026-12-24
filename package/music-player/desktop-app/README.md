@@ -1889,7 +1889,11 @@ In a focused list:
 - On a track row:
   Menu or Alt+Enter opens the row menu (Shift+F10 is not used,
   it is Run in JetBrains),
-  Delete moves the file to the trash,
+  Delete moves the file to the trash
+  (on macOS through the system's own call,
+  with no question about the Finder,
+  and Undo puts it back;
+  `package/trash-and-put-back/core-rust` does both),
   Ctrl+Shift+C copies the file name,
   Ctrl+Shift+E shows the file in the file manager.
   File details has no key of its own;
@@ -2296,6 +2300,14 @@ playback stops,
 the elapsed time resets,
 a desktop notification "Track removed" names the file,
 and the view moves to the neighboring folder if the folder on screen is gone.
+The menu,
+the messages and Undo call the trash what the system calls it:
+"trash" on Linux,
+"Trash" on macOS,
+"Recycle Bin" on Windows (`src/system_trash_name.rs`);
+this README says "trash" for all of them.
+Undo never replaces a file that has taken the old name.
+On Linux and Windows,
 Undo of Move to trash finds the file even when the library was opened through a symbolic link
 (the folder is resolved before the comparison),
 and says plainly when the file is no longer in the trash.

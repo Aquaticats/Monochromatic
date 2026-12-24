@@ -19,6 +19,12 @@ use music_player::shortened_in_the_middle::{
     SHOWN_NAME_MOST_CLUSTERS,
     shortened_in_the_middle,
 };
+/// Imports each system's word for the trash.
+use music_player::system_trash_name::{
+    System,
+    THIS_SYSTEM,
+    trash_name,
+};
 /// Imports the package that moves a file to the system's trash and back:
 /// its record of a trashed file and why a move or a way back failed.
 use monochromatic_trash_and_put_back::{
@@ -227,18 +233,20 @@ fn name_shown(path: &Path) -> String {
 /// function moveSentence(name: string, failure: MoveFailure): string;
 /// ```
 fn move_sentence(
+    system: System,
     name: &str,
     failure: &MoveFailure,
 ) -> String {
+    let trash = trash_name(system);
     return match failure {
         MoveFailure::Gone => format!("{name} is not there any more, so nothing was moved."),
         MoveFailure::NotAllowed => format!(
-            "{name} could not be moved to the trash: its folder or drive may not be changed."
+            "{name} could not be moved to the {trash}: its folder or drive may not be changed."
         ),
         MoveFailure::NoTrash => format!(
-            "{name} was not deleted: its drive has no trash the player can use."
+            "{name} was not deleted: its drive has no {trash} the player can use."
         ),
-        MoveFailure::Other(_) => format!("{name} could not be moved to the trash."),
+        MoveFailure::Other(_) => format!("{name} could not be moved to the {trash}."),
     };
 }
 
@@ -253,23 +261,25 @@ fn move_sentence(
 /// function putBackSentence(name: string, failure: PutBackFailure): string;
 /// ```
 fn put_back_sentence(
+    system: System,
     name: &str,
     failure: &PutBackFailure,
 ) -> String {
+    let trash = trash_name(system);
     return match failure {
         PutBackFailure::NameTaken => {
-            format!("{name} stays in the trash: another file now has its name.")
+            format!("{name} stays in the {trash}: another file now has its name.")
         }
         PutBackFailure::NotInTrash => {
-            format!("{name} is not in the trash any more, so it could not be put back.")
+            format!("{name} is not in the {trash} any more, so it could not be put back.")
         }
         PutBackFailure::TrashUnreadable => {
-            format!("{name} could not be put back: the trash could not be read.")
+            format!("{name} could not be put back: the {trash} could not be read.")
         }
         PutBackFailure::NotAllowed => {
-            format!("{name} stays in the trash: its folder or drive may not be changed.")
+            format!("{name} stays in the {trash}: its folder or drive may not be changed.")
         }
-        PutBackFailure::Other(_) => format!("{name} could not be put back from the trash."),
+        PutBackFailure::Other(_) => format!("{name} could not be put back from the {trash}."),
     };
 }
 
@@ -288,7 +298,7 @@ pub fn move_to_trash(path: &Path) -> Result<(), FileActionError> {
         Ok(trashed) => trashed,
         Err(failure) => {
             tracing::warn!(path = %path.display(), %failure, "the file was not moved to the trash");
-            return Err(FileActionError::Trash(move_sentence(&name_shown(path), &failure)));
+            return Err(FileActionError::Trash(move_sentence(THIS_SYSTEM, &name_shown(path), &failure)));
         }
     };
     remember_trashed(path, Some(trashed));
@@ -371,7 +381,7 @@ pub fn restore_from_trash(path: &Path) -> Result<(), FileActionError> {
         Ok(()) => Ok(()),
         Err(failure) => {
             tracing::warn!(path = %path.display(), %failure, "the file was not put back from the trash");
-            Err(FileActionError::Restore(put_back_sentence(&name_shown(path), &failure)))
+            Err(FileActionError::Restore(put_back_sentence(THIS_SYSTEM, &name_shown(path), &failure)))
         }
     };
 }
