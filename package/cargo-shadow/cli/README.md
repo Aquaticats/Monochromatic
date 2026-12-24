@@ -2925,8 +2925,11 @@ Six mechanisms
   "The build folders of a worktree that is gone go at the next pass").
   A pass takes them first,
   before the day rule and the room rule,
-  and does so for every workspace confirmed gone,
-  a package removed from a standing checkout included.
+  and takes a folder before its day only when the checkout its workspace was found in is gone.
+  A package that is missing from a checkout that stands,
+  after a branch switch,
+  during a merge or after a rename,
+  costs no build folder.
   The day rule holds for the folder of a workspace that exists and for one whose workspace nothing names:
   a folder older than a day (`FOLDER_AGE_BAR_SECONDS`) goes,
   whatever toolchain it was built by.
@@ -2936,12 +2939,38 @@ Six mechanisms
 
   ### Whose a folder is
 
-  A workspace is gone when its `Cargo.toml` is confirmed gone by the test of absence every removal here rests on
+  What has to be gone is the checkout the workspace was found in,
+  and for a workspace in no known checkout the workspace's own root folder,
+  never its `Cargo.toml` alone.
+  Gone is confirmed by the test of absence every removal here rests on
   (`doc/how-a-pass-tells-a-file-system-that-is-not-mounted.md`),
   asked at the survey and again under the folder's locks:
-  a workspace on a drive that may not be mounted is not gone.
+  a checkout on a drive that may not be mounted is not gone.
   That test keeps what is below a folder that holds nothing,
   so the folders of the last worktree removed from an otherwise empty worktrees folder wait their day.
+
+  The checkout is known from:
+
+  - the second line of a ledger or of a record,
+    which the shadow and the pass write:
+    the shadow takes the nearest folder at or above the workspace that holds a `.git` entry,
+    so a checkout of any repository counts;
+  - otherwise the checkouts of the repository the run started in,
+    where a folder below `.claude/worktrees/<name>` belongs to that checkout,
+    registered or not,
+    and never to the main checkout around it.
+
+  A ledger that names no checkout,
+  one written before this or for a workspace in no repository,
+  and lies in no listed checkout is judged by its root folder.
+  That includes a ledger written inside a container:
+  its path is the container's,
+  the host has nothing there,
+  so the next pass takes the folder although the container's next run would have used it.
+  A second line with a container path reads the same way.
+  The containers of this repository's tasks do not carry the shadow,
+  so they write no ledger
+  (section "Containers and the tasks that run cargo outside the shadow").
 
   A folder under `toolchain/` is named by its ledger,
   believed only when the folder's name is the one the shadow gives that workspace.
@@ -2967,14 +2996,14 @@ Six mechanisms
   on 2026-12-24 `cargo` on an agent's `PATH` was rustup's `/usr/bin/cargo` and not the shadow.
   What a pass finds it writes into `lean-cargo-folder-workspaces` in the state directory,
   one file for each folder name,
-  holding the manifest's path,
-  so the name is known after the worktree and its registration are gone.
+  holding the manifest's path and the checkout,
+  so both are known after the worktree and its registration are gone.
   The shadow writes the same record before a build for which it names no folder itself
   (no toolchain named),
   which covers workspaces outside this repository.
   A record is believed only when the hash of the path it holds is its own name.
   Nothing is written into Cargo's folder and no folder is made.
-  A record goes when its folder is not there and its workspace is gone.
+  A record goes when its folder is not there and its checkout or root folder is gone.
 
   What stays unnamed waits its day:
   a build the shadow did not start in a worktree made and removed between two passes,

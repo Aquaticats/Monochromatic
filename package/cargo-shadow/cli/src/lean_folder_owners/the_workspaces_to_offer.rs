@@ -73,6 +73,9 @@ use super::{
     Search,
 };
 
+/// Where a repository of this project keeps its worktrees and copy-on-write clones.
+const WORKTREES_FOLDER: &str = ".claude/worktrees";
+
 /// The folders of a checkout that are never walked for manifests,
 /// beside those whose names start with a dot:
 /// they hold other people's packages and build output.
@@ -99,7 +102,7 @@ pub(super) fn offer_the_workspaces(
 ) {
     let request: &LearnRequest<'_> = search.request;
     for root in ledger_roots {
-        search.offer(&root.join(MANIFEST));
+        offer_root(search, root);
     }
     // What: `read_remembered` is the list of workspaces written down before their folders went.
     // Why: it holds workspaces of other repositories.
@@ -109,16 +112,17 @@ pub(super) fn offer_the_workspaces(
     // for (const entry of readRemembered(state).entries) offer(join(entry.workspace, 'Cargo.toml'))
     // ```
     for entry in crate::lean_remembered_workspaces::read_remembered(request.state).entries {
-        search.offer(&entry.workspace.join(MANIFEST));
+        offer_root(search, &entry.workspace);
     }
-    // What: `main_checkout` answers the main checkout of the repository holding `start`, or nothing.
+    // What: `let Some(..) = .. else` takes the main checkout out, or returns. `.clone()` copies it, so the search
+    // can be changed while it is in use.
     // Why: outside a repository there is nothing more to walk.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const main = mainCheckout(start); if (main === undefined) return
+    // const main = search.checkouts.main; if (main === undefined) return
     // ```
-    let Some(main) = crate::lean_checkouts::main_checkout(request.start) else {
+    let Some(main) = search.checkouts.main.clone() else {
         return;
     };
     let places: BTreeSet<PathBuf> = manifest_folders(&main, request.deadline);
@@ -135,25 +139,13 @@ pub(super) fn offer_the_workspaces(
             parents.insert(parent);
         }
     }
-    for checkout in checkouts_of(&main, request.start) {
+    let checkouts: BTreeSet<PathBuf> = search.checkouts.all.clone();
+    for checkout in &checkouts {
         if request.deadline.passed() {
             return;
         }
-        // What: `fs::canonicalize` follows the links of the checkout's own path; a checkout that is gone keeps the
-        // path it was registered under.
-        // Why: Cargo names a folder by the path with its links followed, and following them once for each checkout
-        // costs nothing for each manifest: the places below were found without following any link.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // let real: string; try { real = realpathSync(checkout) } catch { real = checkout }
-        // ```
-        let real: PathBuf = match fs::canonicalize(&checkout) {
-            Ok(found) => found,
-            Err(_) => checkout.clone(),
-        };
         for place in &places {
-            search.offer(&real.join(place).join(MANIFEST));
+            search.offer(&checkout.join(place).join(MANIFEST), Some(checkout));
         }
         for parent in &parents {
             // What: `let .. else { continue }` goes to the next parent when this checkout has no such folder.
@@ -170,7 +162,7 @@ pub(super) fn offer_the_workspaces(
             for entry in listing.flatten() {
                 let place: PathBuf = parent.join(entry.file_name());
                 if !places.contains(&place) {
-                    search.offer(&real.join(place).join(MANIFEST));
+                    search.offer(&checkout.join(place).join(MANIFEST), Some(checkout));
                 }
             }
         }
@@ -178,8 +170,27 @@ pub(super) fn offer_the_workspaces(
 }
 
 /// What:
-/// `fn checkouts_of(main: &Path, start: &Path) -> BTreeSet<PathBuf>` is every checkout whose folders may carry
-/// a workspace's name:
+/// `fn offer_root(search, root)` offers a workspace known by its root,
+/// with the checkout that holds that root.
+/// Why:
+/// Ledgers and the remembered list name a root and no manifest.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function offerRoot(search: Search, root: string): void
+/// ```
+fn offer_root(
+    search: &mut Search<'_>,
+    root: &Path,
+) {
+    let checkout: Option<PathBuf> = search.checkouts.holding(root);
+    // `as_deref()` lends the path inside the `Option`.
+    search.offer(&root.join(MANIFEST), checkout.as_deref());
+}
+
+/// What:
+/// `pub(super) struct Checkouts` is every checkout of the repository the run started in,
+/// each path with its links followed when it is there:
 /// the main one,
 /// every registered worktree,
 /// gone or not,
@@ -191,21 +202,138 @@ pub(super) fn offer_the_workspaces(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function checkoutsOf(main: string, start: string): Set<string>
+/// type Checkouts = { main?: string; all: Set<string> }
 /// ```
-fn checkouts_of(
-    main: &Path,
-    start: &Path,
-) -> BTreeSet<PathBuf> {
-    let mut checkouts: BTreeSet<PathBuf> =
-        crate::lean_checkouts::registered_checkouts(start).into_iter().collect();
-    checkouts.insert(main.to_path_buf());
-    if let Ok(listing) = fs::read_dir(main.join(".claude/worktrees")) {
-        for entry in listing.flatten() {
-            checkouts.insert(entry.path());
+#[derive(Default)]
+pub(super) struct Checkouts {
+    /// The main checkout,
+    /// when the run started inside one.
+    pub(super) main: Option<PathBuf>,
+    /// Every checkout,
+    /// the main one included.
+    pub(super) all: BTreeSet<PathBuf>,
+}
+
+/// The two things asked of the checkouts.
+impl Checkouts {
+    /// What:
+    /// `pub(super) fn of_repository(start: &Path) -> Checkouts` lists the checkouts of the repository holding
+    /// `start`.
+    /// `Checkouts::default()` is the value with nothing in it.
+    /// Why:
+    /// The list is read once in a pass.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static ofRepository(start: string): Checkouts
+    /// ```
+    pub(super) fn of_repository(start: &Path) -> Checkouts {
+        let Some(main) = crate::lean_checkouts::main_checkout(start) else {
+            return Checkouts::default();
+        };
+        let mut listed: Vec<PathBuf> = crate::lean_checkouts::registered_checkouts(start);
+        listed.push(main.clone());
+        if let Ok(listing) = fs::read_dir(main.join(WORKTREES_FOLDER)) {
+            for entry in listing.flatten() {
+                listed.push(entry.path());
+            }
         }
+        let mut all: BTreeSet<PathBuf> = BTreeSet::new();
+        for checkout in listed {
+            // What: `fs::canonicalize` follows the links of the checkout's own path; a checkout that is gone keeps
+            // the path it was registered under.
+            // Why: Cargo names a folder by the path with its links followed, and following them once for each
+            // checkout costs nothing for each manifest.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // let real: string; try { real = realpathSync(checkout) } catch { real = checkout }
+            // ```
+            let real: PathBuf = match fs::canonicalize(&checkout) {
+                Ok(found) => found,
+                Err(_) => checkout,
+            };
+            all.insert(real);
+        }
+        return Checkouts {
+            main: Some(main),
+            all,
+        };
     }
-    return checkouts;
+
+    /// What:
+    /// `pub(super) fn of_record(&self, folder, named) -> Option<PathBuf>` is the checkout a ledger or a record names
+    /// for a folder,
+    /// and when it names none,
+    /// the listed one that holds it.
+    /// Why:
+    /// What was written when the workspace was built or seen outlives the listing.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// ofRecord(folder: string, named?: string): string | undefined
+    /// ```
+    pub(super) fn of_record(
+        &self,
+        folder: &Path,
+        named: Option<&Path>,
+    ) -> Option<PathBuf> {
+        // `if let Some(..)` runs when something is named.
+        if let Some(checkout) = named {
+            return Some(checkout.to_path_buf());
+        }
+        return self.holding(folder);
+    }
+
+    /// What:
+    /// `pub(super) fn holding(&self, folder: &Path) -> Option<PathBuf>` is the checkout a folder lies in,
+    /// whether or not either is there.
+    /// A folder below `.claude/worktrees/<name>` lies in that checkout,
+    /// registered or not;
+    /// any other lies in the deepest listed checkout above it.
+    /// Why:
+    /// A removed worktree stands inside the main checkout,
+    /// and taken for a part of it its folders would never be those of a gone checkout.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// holding(folder: string): string | undefined
+    /// ```
+    pub(super) fn holding(
+        &self,
+        folder: &Path,
+    ) -> Option<PathBuf> {
+        // `as_ref()?` lends the main checkout, or leaves with nothing.
+        let worktrees: PathBuf = self.main.as_ref()?.join(WORKTREES_FOLDER);
+        // What: `strip_prefix` answers the path below the folder, when it is below; `components().next()` is its
+        // first part.
+        // Why: that part names the worktree.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (folder.startsWith(worktrees + '/')) return join(worktrees, relative(worktrees, folder).split('/')[0])
+        // ```
+        if let Ok(below) = folder.strip_prefix(&worktrees)
+            && let Some(name) = below.components().next()
+        {
+            return Some(worktrees.join(name));
+        }
+        // What: the set is walked in order, and a path sorts after every path above it, so the last match is the
+        // deepest.
+        // Why: a worktree inside another checkout is its own checkout.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let held; for (const checkout of sorted(this.all)) if (folder.startsWith(checkout)) held = checkout
+        // ```
+        let mut held: Option<PathBuf> = None;
+        for checkout in &self.all {
+            if folder.starts_with(checkout) {
+                held = Some(checkout.clone());
+            }
+        }
+        return held;
+    }
 }
 
 /// What:

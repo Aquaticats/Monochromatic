@@ -111,6 +111,7 @@ use crate::lean_identity::Deadline;
 use crate::lean_keyed_folder::{
     KEYED_DIRECTORY,
     Ledger,
+    ledger_checkout,
     read_ledger_answer,
     workspace_key,
 };
@@ -121,17 +122,23 @@ const MANIFEST: &str = "Cargo.toml";
 /// The workspaces offered to the folders:
 /// what is walked and what is read to think of them.
 mod the_workspaces_to_offer;
-/// The offering of every such workspace.
-use the_workspaces_to_offer::offer_the_workspaces;
+/// The offering of every such workspace,
+/// and the list of checkouts.
+use the_workspaces_to_offer::{
+    Checkouts,
+    offer_the_workspaces,
+};
 
 /// The marker that says the line about names that match nothing was printed.
 const UNMATCHED_SAID: &str = "no-folder-matched-said";
 
-/// The workspaces of the folders whose workspace is known.
+/// The folders whose workspace is known,
+/// each with what has to be gone before it goes early.
 #[derive(Default)]
 pub struct FolderOwners {
-    /// The workspace manifest of each such folder.
-    manifests: BTreeMap<PathBuf, PathBuf>,
+    /// For each such folder the checkout its workspace was found in,
+    /// or the workspace's own root when it was found in none.
+    stands_with: BTreeMap<PathBuf, PathBuf>,
 }
 
 /// No folder has a known workspace.
@@ -139,7 +146,7 @@ pub struct FolderOwners {
 /// for a control that hands a request back and so cannot lend a value of its own.
 #[cfg(test)]
 pub static NO_OWNERS: FolderOwners = FolderOwners {
-    manifests: BTreeMap::new(),
+    stands_with: BTreeMap::new(),
 };
 
 /// What:
@@ -149,12 +156,14 @@ pub static NO_OWNERS: FolderOwners = FolderOwners {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class FolderOwners { manifestOf(tree: string): string | undefined }
+/// class FolderOwners { standsWith(tree: string): string | undefined }
 /// ```
 impl FolderOwners {
-    /// The manifest of the workspace a folder belongs to,
-    /// or nothing when nothing says.
-    pub fn manifest_of(
+    /// The folder whose absence makes a build folder one of a gone workspace:
+    /// its checkout,
+    /// or its workspace's root when it lies in no known checkout.
+    /// Nothing when nothing says whose the build folder is.
+    pub fn stands_with(
         &self,
         tree: &Path,
     ) -> Option<&Path> {
@@ -164,9 +173,9 @@ impl FolderOwners {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return this.manifests.get(tree)
+        // return this.standsWith.get(tree)
         // ```
-        return self.manifests.get(tree).map(PathBuf::as_path);
+        return self.stands_with.get(tree).map(PathBuf::as_path);
     }
 }
 
@@ -201,6 +210,8 @@ struct Search<'a> {
     named_by_cargo: BTreeMap<String, PathBuf>,
     /// What was found so far.
     owners: FolderOwners,
+    /// The checkouts of the repository.
+    checkouts: Checkouts,
     /// One line for the first record that could not be written.
     not_written: Option<String>,
 }
@@ -208,7 +219,7 @@ struct Search<'a> {
 /// The learning's steps.
 impl Search<'_> {
     /// What:
-    /// `fn offer(&mut self, manifest: &Path)` computes the folder name of a manifest,
+    /// `fn offer(&mut self, manifest, checkout)` computes the folder name of a manifest,
     /// whose links the caller has already followed,
     /// and gives the folder of that name its owner,
     /// when there is such a folder without one.
@@ -218,28 +229,72 @@ impl Search<'_> {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// offer(manifest: string): void
+    /// offer(manifest: string, checkout?: string): void
     /// ```
     fn offer(
         &mut self,
         manifest: &Path,
+        checkout: Option<&Path>,
     ) {
         // What: `let .. else` takes the folder out of the lookup, or returns. `&` lends the key.
-        // Why: most manifests have no folder.
+        // Why: most manifests have no folder. `.clone()` copies the path, so the search can be changed below.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // const tree = this.namedByCargo.get(keyOfResolved(manifest)); if (tree === undefined) return
         // ```
         let key: String = key_of_resolved(manifest);
-        let Some(tree) = self.named_by_cargo.get(&key) else {
+        let Some(tree) = self.named_by_cargo.get(&key).cloned() else {
             return;
         };
-        if self.owners.manifests.contains_key(tree) {
+        if self.owners.stands_with.contains_key(&tree) {
             return;
         }
-        // `.clone()` copies a path for the map to own.
-        self.owners.manifests.insert(tree.clone(), manifest.to_path_buf());
+        self.own(&tree, manifest, checkout);
+        self.write_down(&key, manifest, checkout);
+    }
+
+    /// What:
+    /// `fn own(&mut self, tree, manifest, checkout)` notes what a folder stands with.
+    /// `unwrap_or` takes the checkout when there is one and otherwise the workspace's root,
+    /// the folder of its manifest.
+    /// Why:
+    /// A package missing from a checkout that stands must not cost a build folder.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// own(tree: string, manifest: string, checkout?: string): void { this.standsWith.set(tree, checkout ?? dirname(manifest)) }
+    /// ```
+    fn own(
+        &mut self,
+        tree: &Path,
+        manifest: &Path,
+        checkout: Option<&Path>,
+    ) {
+        let Some(root) = manifest.parent() else {
+            return;
+        };
+        self.owners
+            .stands_with
+            .insert(tree.to_path_buf(), checkout.unwrap_or(root).to_path_buf());
+    }
+
+    /// What:
+    /// `fn write_down(&mut self, key, manifest, checkout)` writes the record,
+    /// except in a dry run.
+    /// Why:
+    /// The record names the folder after its checkout and registration are gone.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// writeDown(key: string, manifest: string, checkout?: string): void
+    /// ```
+    fn write_down(
+        &mut self,
+        key: &str,
+        manifest: &Path,
+        checkout: Option<&Path>,
+    ) {
         if self.request.dry_run {
             return;
         }
@@ -248,10 +303,10 @@ impl Search<'_> {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (state !== undefined) try { recordWorkspace(state, key, manifest) } catch (why) { this.notWritten ??= why }
+        // if (state !== undefined) try { recordWorkspace(state, key, manifest, checkout) } catch (why) { this.notWritten ??= why }
         // ```
         if let Some(state) = self.request.state
-            && let Err(why) = record_workspace(state, &key, manifest)
+            && let Err(why) = record_workspace(state, key, manifest, checkout)
             && self.not_written.is_none()
         {
             self.not_written = Some(why);
@@ -276,7 +331,7 @@ impl Search<'_> {
         // for (const tree of this.namedByCargo.values()) if (!this.owners.has(tree)) return false
         // ```
         for tree in self.named_by_cargo.values() {
-            if !self.owners.manifests.contains_key(tree) {
+            if !self.owners.stands_with.contains_key(tree) {
                 return false;
             }
         }
@@ -294,7 +349,7 @@ impl Search<'_> {
     /// ```
     fn some_owned(&self) -> bool {
         for tree in self.named_by_cargo.values() {
-            if self.owners.manifests.contains_key(tree) {
+            if self.owners.stands_with.contains_key(tree) {
                 return true;
             }
         }
@@ -320,6 +375,7 @@ pub fn learn_folder_owners(request: LearnRequest<'_>) -> (FolderOwners, Vec<Stri
         request: &request,
         named_by_cargo: BTreeMap::new(),
         owners: FolderOwners::default(),
+        checkouts: Checkouts::of_repository(request.start),
         not_written: None,
     };
     // What: `Vec::new()` is an empty growable list.
@@ -342,7 +398,7 @@ pub fn learn_folder_owners(request: LearnRequest<'_>) -> (FolderOwners, Vec<Stri
         && let Some(state) = request.state
         && !request.deadline.passed()
     {
-        forget_names_of_nothing(&request, &search.named_by_cargo, state);
+        forget_names_of_nothing(&search, state);
         notes.extend(say_once_that_no_name_matched(&search, state));
     }
     // `if let Some(why)` runs only when a record could not be written.
@@ -404,9 +460,22 @@ fn read_tree(
                 return;
             }
             if let Some(state) = search.request.state
-                && let Some(manifest) = read_record(state, &key)
+                && let Some(recorded) = read_record(state, &key)
             {
-                search.owners.manifests.insert(tree.to_path_buf(), manifest);
+                // What: `match` takes the record's checkout when it names one and otherwise asks the list.
+                // Why: a record the shadow or an earlier pass wrote without one gains it while the checkout is
+                // listed.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const checkout = recorded.checkout ?? search.checkouts.holding(recorded.manifest)
+                // ```
+                let checkout: Option<PathBuf> =
+                    search.checkouts.of_record(&recorded.manifest, recorded.checkout.as_deref());
+                search.own(tree, &recorded.manifest, checkout.as_deref());
+                if recorded.checkout.is_none() && checkout.is_some() {
+                    search.write_down(&key, &recorded.manifest, checkout.as_deref());
+                }
             }
             search.named_by_cargo.insert(key, tree.to_path_buf());
         }
@@ -427,7 +496,10 @@ fn read_tree(
             if its_shard != *shard || its_rest != *rest {
                 return;
             }
-            search.owners.manifests.insert(tree.to_path_buf(), root.join(MANIFEST));
+            // The ledger's own line first, then the checkout the root lies in.
+            let checkout: Option<PathBuf> =
+                search.checkouts.of_record(&root, ledger_checkout(tree, &root).as_deref());
+            search.own(tree, &root.join(MANIFEST), checkout.as_deref());
             ledger_roots.push(root);
         }
         _ => {}
@@ -435,43 +507,59 @@ fn read_tree(
 }
 
 /// What:
-/// `fn forget_names_of_nothing(request, named_by_cargo, state)` removes each record whose folder is not there
-/// and whose workspace is gone or cannot be believed,
+/// `fn forget_names_of_nothing(search, state)` removes each record whose folder is not there
+/// and whose checkout or workspace root is gone,
+/// or cannot be believed,
 /// and what a killed write left.
 /// Why:
 /// Without it the records grow for ever.
-/// A record of a standing workspace with no folder stays:
+/// A record of a standing checkout with no folder stays:
 /// its first build may be about to make it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function forgetNamesOfNothing(request: LearnRequest, namedByCargo: Map<string, string>, state: string): void
+/// function forgetNamesOfNothing(search: Search, state: string): void
 /// ```
 fn forget_names_of_nothing(
-    request: &LearnRequest<'_>,
-    named_by_cargo: &BTreeMap<String, PathBuf>,
+    search: &Search<'_>,
     state: &Path,
 ) {
     let Ok(listing) = fs::read_dir(state.join(RECORDS_FOLDER)) else {
         return;
     };
     for entry in listing.flatten() {
-        if request.deadline.passed() {
+        if search.request.deadline.passed() {
             return;
         }
         let name: String = entry.file_name().to_string_lossy().to_string();
-        if name == UNMATCHED_SAID || named_by_cargo.contains_key(&name) {
+        if name == UNMATCHED_SAID || search.named_by_cargo.contains_key(&name) {
             continue;
         }
-        // What: `match` on the record: nothing believable, or a workspace that the one test of absence calls gone.
-        // Why: a workspace on a file system that is not mounted keeps its record.
+        // What: `match` on the record: nothing believable, or what the folder would stand with, which the one test of
+        // absence calls gone or not.
+        // Why: a checkout that stands, or lies on a file system that is not mounted, keeps its record.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const manifest = readRecord(state, name); const forget = manifest === undefined || confirmedGone(manifest)
+        // const recorded = readRecord(state, name); const forget = !recorded || confirmedGone(standsWith(recorded))
         // ```
         let forget: bool = match read_record(state, &name) {
-            Some(manifest) => crate::lean_mounts::confirmed_gone(&manifest),
+            Some(recorded) => {
+                let checkout: Option<PathBuf> =
+                    search.checkouts.of_record(&recorded.manifest, recorded.checkout.as_deref());
+                // What: `or(..)` takes the manifest's folder when there is no checkout; `match` asks the test of
+                // absence about whichever it is.
+                // Why: it is what the folder would stand with.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const stands = checkout ?? dirname(manifest); return confirmedGone(stands)
+                // ```
+                match checkout.as_deref().or(recorded.manifest.parent()) {
+                    Some(stands) => crate::lean_mounts::confirmed_gone(stands),
+                    None => false,
+                }
+            }
             None => true,
         };
         if forget {

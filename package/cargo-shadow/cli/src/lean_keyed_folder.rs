@@ -267,8 +267,56 @@ pub fn leave_ledger(
         return;
     }
     if fs::create_dir_all(folder).is_ok() {
-        let _ = fs::write(&ledger, format!("{}\n", root.display()));
+        // What: the first line is the workspace; a second names the checkout it lies in, when there is one.
+        // `if let Some(..)` runs only then, and `push_str` appends.
+        // Why: a folder goes before its day only when that checkout is gone, and a package missing from a checkout
+        // that stands costs no build folder.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let text = `${root}\n`; const checkout = checkoutAbove(root); if (checkout) text += `${checkout}\n`
+        // ```
+        let mut text: String = format!("{}\n", root.display());
+        if let Some(checkout) = crate::lean_checkouts::checkout_above(root) {
+            text.push_str(&format!("{}\n", checkout.display()));
+        }
+        let _ = fs::write(&ledger, text);
     }
+}
+
+/// What:
+/// `pub fn ledger_checkout(folder: &Path, root: &Path) -> Option<PathBuf>` is the checkout the second line of a
+/// ledger names,
+/// when the workspace `root` lies in it.
+/// A ledger with no second line,
+/// one written before the shadow wrote it or for a workspace in no checkout,
+/// answers nothing.
+/// Why:
+/// The cleanup asks whether that checkout is gone before it takes the folder early.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function ledgerCheckout(folder: string, root: string): string | undefined
+/// ```
+pub fn ledger_checkout(
+    folder: &Path,
+    root: &Path,
+) -> Option<PathBuf> {
+    // `.ok()?` takes the text out of a successful read, and otherwise answers nothing.
+    let text: String = read_small_text(&folder.join(LEDGER_FILE), LEDGER_BYTES).ok()?;
+    // What: `lines().nth(1)?` is the second line, counted from 0, or nothing.
+    // Why: the first line is the workspace.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const line = text.split('\n')[1]; if (!line) return undefined
+    // ```
+    let checkout: PathBuf = PathBuf::from(text.lines().nth(1)?);
+    // A line that does not hold the workspace is not believed.
+    if !checkout.is_absolute() || !root.starts_with(&checkout) {
+        return None;
+    }
+    return Some(checkout);
 }
 
 /// What one read of a keyed folder's ledger found.

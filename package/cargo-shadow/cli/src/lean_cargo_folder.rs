@@ -19,7 +19,10 @@
 //! no folder is made and none is removed for it.
 //!
 //! The record is one file for each folder name in the state directory,
-//! holding the manifest's path.
+//! holding the manifest's path and,
+//! on a second line,
+//! the checkout the workspace was found in,
+//! when it was found in one.
 //! It is not written into Cargo's folder:
 //! a file made there moves the folder's own time,
 //! which the age rule reads,
@@ -31,8 +34,8 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! export function cargoFolderKey(manifest: string): string
-//! export function recordWorkspace(state: string, key: string, manifest: string): boolean
-//! export function readRecord(state: string, key: string): string | undefined
+//! export function recordWorkspace(state: string, key: string, manifest: string, checkout?: string): boolean
+//! export function readRecord(state: string, key: string): Recorded | undefined
 //! ```
 
 /// Import the hasher Cargo names its folders with.
@@ -203,7 +206,55 @@ pub fn cargo_folder(
 }
 
 /// What:
-/// `pub fn read_record(state: &Path, key: &str) -> Option<PathBuf>` is the manifest recorded for a folder name.
+/// `pub struct Recorded` is what one record holds.
+/// `Option<PathBuf>` is a path or nothing.
+/// Why:
+/// The manifest proves the record,
+/// and the checkout is what has to be gone before the folder goes early.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Recorded = { manifest: string; checkout?: string }
+/// ```
+pub struct Recorded {
+    /// The workspace's manifest.
+    pub manifest: PathBuf,
+    /// The checkout it was found in,
+    /// when it was found in one.
+    pub checkout: Option<PathBuf>,
+}
+
+/// What:
+/// `fn record_text(state: &Path, key: &str) -> Option<String>` is the whole text of a record,
+/// when there is one to read.
+/// Why:
+/// The shadow and the pass read it the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function recordText(state: string, key: string): string | undefined
+/// ```
+fn record_text(
+    state: &Path,
+    key: &str,
+) -> Option<String> {
+    // What: `read_small_text` reads at most the given number of bytes of a regular file and waits on nothing.
+    // `.ok()` turns success into `Some` and a failure into `None`.
+    // Why: a pipe at the name must not hold the pass.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return tryRead(join(state, RECORDS_FOLDER, key))
+    // ```
+    return crate::lean_text::read_small_text(
+        &state.join(RECORDS_FOLDER).join(key),
+        crate::lean_keyed_folder::LEDGER_BYTES,
+    )
+    .ok();
+}
+
+/// What:
+/// `pub fn read_record(state: &Path, key: &str) -> Option<Recorded>` is what is recorded for a folder name.
 /// `Option<T>` is a `T` or nothing,
 /// TS `T | undefined`.
 /// Nothing is answered for no record,
@@ -215,25 +266,14 @@ pub fn cargo_folder(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function readRecord(state: string, key: string): string | undefined
+/// function readRecord(state: string, key: string): Recorded | undefined
 /// ```
 pub fn read_record(
     state: &Path,
     key: &str,
-) -> Option<PathBuf> {
-    // What: `read_small_text` reads at most the given number of bytes of a regular file and waits on nothing.
-    // `.ok()?` turns success into a value and, on failure, leaves this function answering nothing.
-    // Why: a pipe at the name must not hold the pass.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const text = tryRead(join(state, RECORDS_FOLDER, key)); if (text === undefined) return undefined
-    // ```
-    let text: String = crate::lean_text::read_small_text(
-        &state.join(RECORDS_FOLDER).join(key),
-        crate::lean_keyed_folder::LEDGER_BYTES,
-    )
-    .ok()?;
+) -> Option<Recorded> {
+    // `?` leaves with nothing when there is no record.
+    let text: String = record_text(state, key)?;
     // What: `strip_suffix('\n')?` takes off the newline the writer ends with, or answers nothing when there is none.
     // Why: a record cut short by a power loss has no newline.
     //
@@ -241,18 +281,40 @@ pub fn read_record(
     // ```ts
     // if (!text.endsWith('\n')) return undefined
     // ```
-    let manifest: PathBuf = PathBuf::from(text.strip_suffix('\n')?);
+    // What: `split('\n')` cuts at each newline; `next()` takes one part after another.
+    // Why: the first is the manifest and the second, when not empty, the checkout.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [first, second] = text.slice(0, -1).split('\n')
+    // ```
+    let mut lines = text.strip_suffix('\n')?.split('\n');
+    let manifest: PathBuf = PathBuf::from(lines.next()?);
     // `!=` compares the two texts; `None` is the empty case of `Option`.
     if cargo_folder_key(&manifest) != key {
         return None;
     }
+    // What: `match` on the second line; the guard after `if` takes it only when the manifest lies in it.
+    // Why: a line that does not hold the manifest is not believed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const checkout = second && manifest.startsWith(second + '/') ? second : undefined
+    // ```
+    let checkout: Option<PathBuf> = match lines.next() {
+        Some(line) if manifest.starts_with(line) => Some(PathBuf::from(line)),
+        _ => None,
+    };
     // `Some(..)` is the filled case of `Option`.
-    return Some(manifest);
+    return Some(Recorded {
+        manifest,
+        checkout,
+    });
 }
 
 /// What:
-/// `pub fn record_workspace(state: &Path, key: &str, manifest: &Path) -> Result<bool, String>` writes the record of
-/// a manifest under its folder name `key`,
+/// `pub fn record_workspace(state, key, manifest, checkout) -> Result<bool, String>` writes the record of
+/// a manifest and its checkout under the folder name `key`,
 /// unless it is already there.
 /// `Result<bool, String>` is success saying whether a file was written,
 /// or a failure saying why.
@@ -264,12 +326,13 @@ pub fn read_record(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function recordWorkspace(state: string, key: string, manifest: string): boolean // throws
+/// function recordWorkspace(state: string, key: string, manifest: string, checkout?: string): boolean // throws
 /// ```
 pub fn record_workspace(
     state: &Path,
     key: &str,
     manifest: &Path,
+    checkout: Option<&Path>,
 ) -> Result<bool, String> {
     // What: `to_str()` is the path as text, or nothing when its bytes are not valid text; `let .. else` takes it
     // out or returns the failure `Err(..)`.
@@ -287,17 +350,30 @@ pub fn record_workspace(
         return Err(format!("{} holds a newline", manifest.display()));
     }
     let folder: PathBuf = state.join(RECORDS_FOLDER);
-    // What: `read_small_text` reads the record when there is one; `matches!` is true when the read succeeded and the
-    // text held is this line. `format!` builds the line.
+    // What: `let mut` declares a text that grows; a second line is added when there is a checkout whose path is
+    // text of one line.
+    // Why: this is the whole record.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let line = text; if (checkout) line += `\n${checkout}`
+    // ```
+    let mut lines: String = text.to_string();
+    if let Some(found) = checkout.and_then(Path::to_str)
+        && !found.contains('\n')
+    {
+        lines.push('\n');
+        lines.push_str(found);
+    }
+    // What: `record_text` answers the record when there is one, and `==` compares it with the text to write and
+    // its closing newline.
     // Why: a record that already says this is left as it is.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (tryRead(join(folder, key)) === `${text}\n`) return false
+    // if (recordText(state, key) === `${line}\n`) return false
     // ```
-    let held: std::io::Result<String> =
-        crate::lean_text::read_small_text(&folder.join(key), crate::lean_keyed_folder::LEDGER_BYTES);
-    if matches!(&held, Ok(line) if *line == format!("{text}\n")) {
+    if record_text(state, key) == Some(format!("{lines}\n")) {
         // `Ok(..)` is the success case of `Result`.
         return Ok(false);
     }
@@ -309,7 +385,7 @@ pub fn record_workspace(
     // ```ts
     // try { writeRecord(folder, key, text) } catch (e) { throw new Error(`${folder}: ${e}`) }
     // ```
-    if let Err(error) = write_record(&folder, key, text) {
+    if let Err(error) = write_record(&folder, key, &lines) {
         return Err(format!("{}: {error}", folder.display()));
     }
     return Ok(true);
@@ -408,5 +484,22 @@ pub fn note_cargo_folder(
     // ```ts
     // try { recordWorkspace(state, manifest) } catch {}
     // ```
-    let _ = record_workspace(&state, &key_of_resolved(&manifest), &manifest);
+    let key: String = key_of_resolved(&manifest);
+    // What: `if let Some(held)` runs when there is a record; `lines().next()` is its first line, and `Some(..)`
+    // on both sides compares the two as paths.
+    // Why: a record that names this workspace ends here, with one read: the checkout is looked for only when a
+    // record is written.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (recordText(state, key)?.split('\n')[0] === manifest) return
+    // ```
+    if let Some(held) = record_text(&state, &key)
+        && let Some(first) = held.lines().next()
+        && Path::new(first) == manifest.as_path()
+    {
+        return;
+    }
+    let checkout: Option<PathBuf> = crate::lean_checkouts::checkout_above(&manifest);
+    let _ = record_workspace(&state, &key, &manifest, checkout.as_deref());
 }

@@ -343,7 +343,11 @@ fn a_removed_worktree_no_pass_saw_standing_is_not_taken_for_the_main_checkout() 
     let fixture: Fixture = fixture();
     let never: PathBuf = fixture.repository.join(".claude/worktrees/never-seen");
     let manifest: PathBuf = never.join("package/group/kept/Cargo.toml");
-    let under_toolchain: PathBuf = toolchain_tree(&fixture, manifest.parent().expect("package"));
+    // A ledger with no line about a checkout, as one written before the shadow wrote that line.
+    let root: PathBuf = manifest.parent().expect("package").to_path_buf();
+    let under_toolchain: PathBuf = keyed_build_dir(&fixture.base, "nightly-x", &root);
+    let relative: PathBuf = under_toolchain.strip_prefix(&fixture.base).expect("below").to_path_buf();
+    make_tree(&fixture.base, relative.to_str().expect("text"), Some(&root));
     pass(&fixture, false);
     assert!(
         !under_toolchain.exists(),
@@ -504,8 +508,8 @@ fn what_the_shadow_notes_makes_no_folder_and_is_written_once() {
     assert!(!record.exists(), "a command that compiles nothing records nothing");
     note_cargo_folder(&fixture.base, &words, &package);
     assert_eq!(
-        fs::read_to_string(&record).expect("record"),
-        format!("{}\n", manifest.display())
+        fs::read_to_string(&record).expect("record").lines().next(),
+        manifest.to_str()
     );
     assert!(!cargo_folder(&fixture.base, &manifest).exists(), "only Cargo makes its folders");
     let first: u64 = std::os::unix::fs::MetadataExt::ino(&fs::metadata(&record).expect("record"));

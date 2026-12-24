@@ -37,22 +37,25 @@ pub(super) struct Surveyed {
     /// Its newest fixed timestamp and profile directories,
     /// or why it could not be read.
     pub(super) reading: Result<FolderReading, AgeUnknown>,
-    /// The manifest of its workspace when that workspace is confirmed gone,
+    /// What the folder stands with,
+    /// its checkout or its workspace's root,
+    /// when that is confirmed gone,
     /// and nothing for every other folder.
-    pub(super) gone_workspace: Option<PathBuf>,
+    pub(super) gone_folder: Option<PathBuf>,
 }
 
 /// What:
-/// `fn gone_workspace_of(owners, tree) -> Option<PathBuf>` is the manifest of the folder's workspace
-/// when that manifest is confirmed gone.
+/// `fn gone_folder_of(owners, tree) -> Option<PathBuf>` is what a build folder stands with
+/// (its checkout or its workspace's root)
+/// when that is confirmed gone.
 /// Why:
-/// A workspace on a file system that may not be mounted is not gone.
+/// A checkout on a file system that may not be mounted is not gone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const goneWorkspaceOf = (owners: FolderOwners, tree: string) => { const m = owners.manifestOf(tree); return m && confirmedGone(m) ? m : undefined }
+/// const goneFolderOf = (owners: FolderOwners, tree: string) => { const f = owners.standsWith(tree); return f && confirmedGone(f) ? f : undefined }
 /// ```
-fn gone_workspace_of(
+fn gone_folder_of(
     owners: &FolderOwners,
     tree: &Path,
 ) -> Option<PathBuf> {
@@ -62,11 +65,11 @@ fn gone_workspace_of(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return confirmedGone(manifest) ? manifest : undefined
+    // return confirmedGone(folder) ? folder : undefined
     // ```
-    let manifest: &Path = owners.manifest_of(tree)?;
-    if confirmed_gone(manifest) {
-        return Some(manifest.to_path_buf());
+    let folder: &Path = owners.stands_with(tree)?;
+    if confirmed_gone(folder) {
+        return Some(folder.to_path_buf());
     }
     return None;
 }
@@ -98,7 +101,7 @@ pub(super) fn survey(
         surveyed.push(Surveyed {
             folder: tree.path.clone(),
             reading,
-            gone_workspace: gone_workspace_of(owners, &tree.path),
+            gone_folder: gone_folder_of(owners, &tree.path),
         });
     }
     return Some(surveyed);
@@ -131,12 +134,12 @@ pub(super) fn sort_by_age(surveyed: &mut [Surveyed]) {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return Number(!left.goneWorkspace) - Number(!right.goneWorkspace) || leftKey - rightKey
+        // return Number(!left.goneFolder) - Number(!right.goneFolder) || leftKey - rightKey
         // ```
         return left
-            .gone_workspace
+            .gone_folder
             .is_none()
-            .cmp(&right.gone_workspace.is_none())
+            .cmp(&right.gone_folder.is_none())
             .then(left_key.cmp(&right_key))
             .then_with(|| return left.folder.cmp(&right.folder));
     });

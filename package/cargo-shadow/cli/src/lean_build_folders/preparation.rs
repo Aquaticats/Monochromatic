@@ -203,7 +203,7 @@ pub(super) fn prepare(request: FolderCollectionRequest<'_>) -> StartedFolders {
         };
         let age: i64 = now.saturating_sub(reading.newest_seconds);
         // A young folder waits for the room rule, unless its workspace is gone.
-        if age <= age_bar_seconds && entry.gone_workspace.is_none() {
+        if age <= age_bar_seconds && entry.gone_folder.is_none() {
             young.push(YoungCandidate {
                 slot,
                 folder: entry.folder.clone(),
@@ -224,7 +224,7 @@ pub(super) fn prepare(request: FolderCollectionRequest<'_>) -> StartedFolders {
             environment,
             scan: &scan,
             room_below: false,
-            gone_workspace: entry.gone_workspace.as_deref(),
+            gone_folder: entry.gone_folder.as_deref(),
             dry_run: false,
             trash: &trash,
             serial,

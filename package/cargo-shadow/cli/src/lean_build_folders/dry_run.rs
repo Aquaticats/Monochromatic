@@ -104,7 +104,7 @@ pub(super) fn prepare_dry_run(
         };
         let age: i64 = now.saturating_sub(reading.newest_seconds);
         // A folder of a gone workspace goes as an old one does, without asking about room.
-        let older: bool = age > age_bar_seconds || entry.gone_workspace.is_some();
+        let older: bool = age > age_bar_seconds || entry.gone_folder.is_some();
         let below: Option<bool> = if older {
             Some(false)
         } else {
@@ -136,7 +136,7 @@ pub(super) fn prepare_dry_run(
             environment,
             scan,
             room_below: !older,
-            gone_workspace: entry.gone_workspace.as_deref(),
+            gone_folder: entry.gone_folder.as_deref(),
             dry_run: true,
             trash,
             serial,

@@ -83,8 +83,7 @@ fn a_folder_cargo_named_is_known_after_a_real_build() {
     let record: PathBuf = state_home
         .join("cargo-shadow/lean-cargo-folder-workspaces")
         .join(format!("{}{}", shards[0], keys[0]));
-    assert_eq!(
-        std::fs::read_to_string(&record).expect("the record of the folder Cargo made"),
-        format!("{}\n", workspace.join("Cargo.toml").display())
-    );
+    // A second line names a checkout when the scratch folder lies inside one.
+    let text: String = std::fs::read_to_string(&record).expect("the record of the folder Cargo made");
+    assert_eq!(text.lines().next(), workspace.join("Cargo.toml").to_str());
 }
