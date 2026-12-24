@@ -403,6 +403,42 @@ It checks playback,
 both peak paths and seeks when FFmpeg is installed and the unsupported result otherwise.
 ADPCM and AIFF have no committed fixture or decode test.
 
+## What plays is read ahead into memory
+
+The file that plays is read from its start in pieces of 128 KiB and kept in memory
+(`truepeak-core`'s `read_ahead`,
+arranged by `src/read_ahead.rs`).
+The decoder,
+the estimate of the level and a whole measurement of that track read those bytes,
+each with a place of its own,
+so the drive gives each piece once.
+
+- A reader waits for the piece it needs and no other.
+  A seek to a place that is not there yet reads that place first and the rest afterwards.
+- When the playing file is in memory whole,
+  the track that can come next is fetched in the same way.
+- The room is the larger of a quarter of the memory limit and a quarter of the memory that is free
+  when the track starts.
+  A file that does not fit keeps one piece behind the place heard and what lies ahead of it.
+  The next track gets what the playing one leaves.
+- While bytes are still coming,
+  the player asks the decoder for nothing and its thread does not sleep in a read.
+  A failed read is tried again after 0.1 s,
+  then twice as long,
+  up to every second.
+  The track ends only when what was decoded has been heard.
+- A file whose size or time changed while it was read gets no further bytes;
+  opening it again reads it anew.
+- The file is closed once it is in memory whole.
+
+What still waits for the drive:
+
+- Opening a track waits for the pieces its start needs,
+  on the player's thread,
+  as before.
+- A seek to a place that is not in memory yet waits for that place.
+- An HE-AAC file that FFmpeg decodes is read by FFmpeg itself and is not held for it.
+
 ## Cold-scan Ogg opens
 
 Each uncached Ogg/Opus track on a cold sweep is opened twice:
@@ -1395,8 +1431,10 @@ with the shared `NumberStepper` component:
 minus,
 a number with the `MB` unit in a fixed 96 px cell,
 and plus.
-It limits only the memory that keeps saved track levels,
+It limits the memory that keeps saved track levels,
 the peak cache's records and the table of gains.
+The room for the files held in memory is taken from the same number,
+see [What plays is read ahead into memory](#what-plays-is-read-ahead-into-memory).
 Search and the rest of the app are not counted.
 The number shows the automatic size while Automatic holds,
 and the chosen size after that.

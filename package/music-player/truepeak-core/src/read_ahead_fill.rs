@@ -169,7 +169,7 @@ fn fill(
                     break;
                 }
                 // Nothing to read: the sign goes down and the thread sleeps.
-                drop(filling.take());
+                filling = None;
                 held = shared.wait(held);
             }
         }
@@ -211,7 +211,7 @@ fn fill(
         shared.moved.notify_all();
         drop(held);
         if let Some(wait) = pause {
-            drop(filling.take());
+            filling = None;
             std::thread::sleep(wait);
         }
     }

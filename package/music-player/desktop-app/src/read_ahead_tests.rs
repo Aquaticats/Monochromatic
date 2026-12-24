@@ -128,6 +128,18 @@ fn the_next_track_is_whole_before_it_is_asked_for_and_needs_no_drive_then() {
 }
 
 #[test]
+fn nothing_is_fetched_while_the_playing_file_is_not_whole() {
+    let second = copy("tone.mp3", "not-whole");
+    let mut player = ReadAhead::default();
+    // A file that does not open is never whole.
+    let playing = player.play(&second.with_extension("gone"));
+    until(&mut || return playing.is_spent());
+    player.fetch_next(&second);
+    let [_, next] = player.held();
+    assert!(next.is_none());
+}
+
+#[test]
 fn a_replaced_file_is_read_anew() {
     let path = copy("tone.wav", "replaced");
     let mut player = ReadAhead::default();
@@ -217,8 +229,8 @@ fn the_player_holds_the_playing_track_and_fetches_the_next_and_lets_both_go() {
     let [_, next] = controller.read_ahead.held();
     assert_eq!(next.expect("the next track is fetched").0, second);
     controller.unload_track();
-    let [playing, next] = controller.read_ahead.held();
-    assert!(playing.is_none() && next.is_none());
+    let [heard_after, next_after] = controller.read_ahead.held();
+    assert!(heard_after.is_none() && next_after.is_none());
 }
 
 #[test]
