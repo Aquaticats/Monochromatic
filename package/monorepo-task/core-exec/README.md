@@ -1629,7 +1629,8 @@ no reviewer from another vendor has read it.
   conditional age,
   sops and podman setup,
   and one step and one record step per check.
-  The other jobs are the macOS and Windows jobs of the two host-evidence checks.
+  The other jobs are the macOS and Windows jobs of the two host-evidence checks,
+  the Android app check's job and the Windows firewall tests job.
 - `pkg-config`,
   the Rust toolchain with `rust-src` and `clippy`
   (the linter's semantic rule reads the standard library source,
@@ -2395,6 +2396,85 @@ The narrowing is the decision of the round that wrote it,
 not the owner's.
 `src/ci-push-checks-android-app-selection.unit.test.ts` holds these.
 
+### The Windows firewall tests check
+
+Status:
+unapproved and non-final,
+written by Claude on 2026-12-24,
+no review by another vendor has read it.
+
+`windows-firewall-tests` is one check in a job of its own,
+on `windows-latest`,
+which needs only `quick`.
+It runs `cargo nextest run` in each crate of `package/windows-firewall` the plan selected,
+one crate after another,
+because tests of two crates change the same audit setting of Windows.
+The Windows code of these crates compiles and runs in no other job.
+
+#### What a push selects
+
+- A crate whose own files changed.
+  Documents,
+  pictures,
+  videos,
+  licence texts,
+  `BUILD`,
+  `package.json` and `tsconfig.json` are no inputs of a test.
+- Every crate that depends on a changed one through the `path` entries of the `Cargo.toml` files.
+  A dependency's `tests/`,
+  `benches/`,
+  `examples/` and `.config/` select only itself,
+  and `package.json` dependencies select nothing,
+  because they name what the README videos are recorded with.
+- Every crate when the job itself changed:
+  Cargo's configuration,
+  a composite action the job uses,
+  a program one of its steps runs or a module that program imports,
+  the job's own lines of `push-checks.yml` (comments aside),
+  or the Rust toolchain or cargo-nextest version of `chromapm.lock.json`.
+  A change to the rest of the workflow or of the lock selects nothing.
+  `src/ci-push-checks-windows-firewall-job-inputs.ts` holds the list.
+- Every crate the record names red.
+
+The job runs on Windows and still starts on a push,
+unlike the macOS and Windows host-evidence jobs,
+because these crates are built for Windows and a change to them is what makes Windows relevant.
+The daily run does not start it:
+every change that reaches a crate started it on its own push.
+A manual dispatch tests every crate,
+and `checks: windows-firewall-tests` starts it alone.
+
+The record step's name carries `state=0` or `state=<count>:<folder>,...`,
+as the package tests check's does.
+
+#### What the job needs
+
+The crates share one build folder under the runner's temporary folder and are built without incremental caches and
+debugging data.
+Nothing is cached between runs.
+The repository's tool setup publishes programs for Linux alone,
+so `src/windows-nextest-setup.ts` installs cargo-nextest at the version `chromapm.lock.json` records
+and checks the archive against the SHA-256 its release publishes,
+which the lock does not record.
+`src/windows-nextest-install.ts` holds the download,
+which the player's Windows tests action shares.
+
+#### What it runs and reads
+
+Some tests add,
+change and remove rules of the runner's firewall,
+switch its audit setting and write to its registry.
+A hosted runner is thrown away after the job,
+so none is left out,
+and the tests marked `ignore`,
+which are helper processes and long measurements,
+are not run.
+Before the tests the step prints the state of the runner's firewall,
+which the tests that expect a refused connection need switched on.
+The tests of `firewall_windows::fast_removal_tests` print how long Windows needed also when they pass.
+A crate is green only when nextest ended with status 0 and its summary line says that tests ran.
+A red crate is named in an error annotation with the tests that did not pass.
+
 ### The workflow permission check the lint step runs
 
 Status:
@@ -3067,6 +3147,10 @@ and the id in the step's name is what tells their records apart:
   the two `env-local-json` jobs.
 - `ci-push-checks-music-player-android-app-v1`:
   `music-player-android-app`.
+- `ci-push-checks-windows-firewall-tests-v1`:
+  `windows-firewall-tests`,
+  the crates the plan selected,
+  and the state token the record step carries.
 
 ### What selects a check
 
@@ -3097,8 +3181,8 @@ What it reads is the union of three things:
   The list is `ROOT_CONFIGURATION_FILES` in `src/ci-push-checks-catalogue.data.ts`.
   A check whose job costs too much to start on every one of those names its own patterns in their place
   (`sharedInputs`),
-  which `music-player-android-app` alone does
-  (see "The Android app check").
+  which `music-player-android-app` and `windows-firewall-tests` do
+  (see "The Android app check" and "The Windows firewall tests check").
 
 `src/ci-push-checks-catalogue-coverage.unit.test.ts` holds the catalogue to the repository:
 a pattern written without a wildcard names a tracked file,
@@ -3133,6 +3217,9 @@ because the ledger it tests reads every tracked file.
 - The daily schedule starts the whole Linux profile over the whole tree and the full `catalog-specifiers` check,
   and starts a macOS or Windows job only when something it reads changed since the daily run before it
   (see "The daily run's comparison").
+  The Windows firewall tests job is the exception:
+  pushes start it and the daily run does not
+  (see "The Windows firewall tests check").
 - A manual dispatch starts every check over the whole tree,
   which is what makes it the qualification run the plan's step zero asks for.
   Its `checks` input may name the ids of the checks to start,

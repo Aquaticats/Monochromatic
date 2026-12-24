@@ -219,6 +219,8 @@ export {
   type ProgramRequest,
   type ReleaseArchive,
 } from './forbidden-strings-cli-install-logic.ts';
+export type { CommitTextReader, } from './ci-push-checks-package-tests-check.ts';
+export type { PackageDecision, } from './ci-push-checks-per-package-decision.ts';
 export {
   fetchLockedPackage,
   type CargoProgramAnswer,

@@ -210,14 +210,14 @@ await describe({
           },
         },),
         it({
-          name: 'leaves every other check on the shared inputs',
+          name: 'leaves every check but the two whose jobs cost the most on the shared inputs',
           fn: async () => {
             expect(CHECK_CATALOGUE.filter(function replacesShared(check: PushCheck,): boolean {
               return check.sharedInputs !== undefined;
             },)
               .map(function idOf(check: PushCheck,): string {
                 return check.id;
-              },),).toStrictEqual(['music-player-android-app',],);
+              },),).toStrictEqual(['music-player-android-app', 'windows-firewall-tests',],);
           },
         },),
         it({

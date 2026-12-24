@@ -304,6 +304,13 @@ jobs:
       check-music-player-android-app-carry: ${{ steps.plan.outputs.check-music-player-android-app-carry }}
       check-music-player-android-app-fail: ${{ steps.plan.outputs.check-music-player-android-app-fail }}
       check-music-player-android-app-reason: ${{ steps.plan.outputs.check-music-player-android-app-reason }}
+      check-windows-firewall-tests-runs: ${{ steps.plan.outputs.check-windows-firewall-tests-runs }}
+      check-windows-firewall-tests-since: ${{ steps.plan.outputs.check-windows-firewall-tests-since }}
+      check-windows-firewall-tests-packages: ${{ steps.plan.outputs.check-windows-firewall-tests-packages }}
+      check-windows-firewall-tests-record: ${{ steps.plan.outputs.check-windows-firewall-tests-record }}
+      check-windows-firewall-tests-carry: ${{ steps.plan.outputs.check-windows-firewall-tests-carry }}
+      check-windows-firewall-tests-fail: ${{ steps.plan.outputs.check-windows-firewall-tests-fail }}
+      check-windows-firewall-tests-reason: ${{ steps.plan.outputs.check-windows-firewall-tests-reason }}
       catalog-specifiers-outcome: ${{ steps.catalog-specifiers.outcome }}
       committed-file-drift-outcome: ${{ steps.committed-file-drift.outcome }}
       forbidden-strings-outcome: ${{ steps.forbidden-strings.outcome }}
@@ -393,6 +400,9 @@ jobs:
       - name: record music-player-android-app ci-push-checks-music-player-android-app-v1 ${{ steps.plan.outputs.check-music-player-android-app-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-music-player-android-app-carry != '' }}
         run: echo music-player-android-app carried forward its last pass at this commit
+      - name: record windows-firewall-tests ci-push-checks-windows-firewall-tests-v1 ${{ steps.plan.outputs.check-windows-firewall-tests-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-windows-firewall-tests-carry != '' }}
+        run: echo windows-firewall-tests carried forward its last pass at this commit
       - name: record oxlint-packages ci-push-checks-oxlint-packages-v5 ${{ steps.plan.outputs.check-oxlint-packages-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-oxlint-packages-carry != '' }}
         run: echo oxlint-packages carried forward its last pass at this commit
@@ -1312,6 +1322,58 @@ jobs:
       - name: record music-player-android-app ci-push-checks-music-player-android-app-v1
         if: ${{ !cancelled() && needs.quick.outputs.check-music-player-android-app-record == 'on-success' && needs.quick.outputs.check-music-player-android-app-runs == 'true' && steps.music-player-android-app.outcome == 'success' }}
         run: echo The Android music player checks passed at this commit
+  windows-firewall-tests:
+    name: Windows firewall tests
+    needs: quick
+# The tests of the crates of package/windows-firewall, whose Windows code compiles and runs nowhere else. The plan selects
+# the crates a push can have changed and the red ones, so this Windows job starts on the push and never on the daily run.
+# Some tests add and remove rules of the runner's firewall and time them, which a runner thrown away after the job allows.
+    if: ${{ !cancelled() && needs.quick.outputs.check-windows-firewall-tests-runs == 'true' }}
+    runs-on: windows-latest
+    timeout-minutes: 60
+    outputs:
+      windows-firewall-tests-outcome: ${{ steps.windows-firewall-tests.outcome }}
+    steps:
+      # Tracked paths are longer than Windows takes by default (doc/troubleshooting/depot-windows-long-path-checkout.md).
+      - name: Let Git write long paths
+        run: git config --global core.longpaths true
+      - name: Check out what this job reads
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+# The crates, the programs of the steps, the actions and Cargo's configuration. A crate that comes to depend on a folder
+# outside this list makes the test of the sparse list in ci-push-checks-windows-firewall.unit.test.ts fail.
+          sparse-checkout: |
+            .cargo/
+            .github/actions/
+            chromapm.lock.json
+            package/monorepo-task/core-exec/src/
+            package/windows-firewall/
+          sparse-checkout-cone-mode: false
+      - name: Set up node
+        uses: ./.github/actions/pants-setup
+        with:
+          install-dependencies: 'false'
+      - name: Install the pinned Rust toolchain
+        uses: ./.github/actions/rust-toolchain-setup
+      - name: Install cargo-nextest at the version the lock records
+# `bash` puts Git's curl, sha256sum, tar and cygpath on PATH for the program.
+        shell: bash
+        run: node package/monorepo-task/core-exec/src/windows-nextest-setup.ts
+# No `if`: it runs only when every setup step passed, so a failed setup records nothing and the next push tries again.
+      - name: Test the selected Windows firewall crates
+        id: windows-firewall-tests
+        continue-on-error: true
+        env:
+          PACKAGES: ${{ needs.quick.outputs.check-windows-firewall-tests-packages }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-windows-firewall-changed.ts
+      - name: record windows-firewall-tests ci-push-checks-windows-firewall-tests-v1 ${{ steps.windows-firewall-tests.outputs.record-state }}
+        if: ${{ !cancelled() && needs.quick.outputs.check-windows-firewall-tests-record != 'never' && needs.quick.outputs.check-windows-firewall-tests-runs == 'true' && steps.windows-firewall-tests.outputs.record-state != '' }}
+        run: echo The Windows firewall tests check recorded its state at this commit
+      - name: End this job red when a crate is red
+        if: ${{ !cancelled() && steps.windows-firewall-tests.outcome == 'failure' }}
+        run: exit 1
   status:
     name: one status for this commit
     needs:
@@ -1326,6 +1388,7 @@ jobs:
       - music-player-android-app
       - semantic-bridge-macos
       - semantic-bridge-windows
+      - windows-firewall-tests
 # It runs whatever the others concluded, because that is the whole point of it: every job hands its results here, and
 # none of them fails on a check result.
     if: always()
@@ -1366,4 +1429,6 @@ jobs:
           SEMANTIC_BRIDGE_MACOS_OUTPUTS: ${{ toJSON(needs.semantic-bridge-macos.outputs) }}
           SEMANTIC_BRIDGE_WINDOWS_RESULT: ${{ needs.semantic-bridge-windows.result }}
           SEMANTIC_BRIDGE_WINDOWS_OUTPUTS: ${{ toJSON(needs.semantic-bridge-windows.outputs) }}
+          WINDOWS_FIREWALL_TESTS_RESULT: ${{ needs.windows-firewall-tests.result }}
+          WINDOWS_FIREWALL_TESTS_OUTPUTS: ${{ toJSON(needs.windows-firewall-tests.outputs) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-status.ts

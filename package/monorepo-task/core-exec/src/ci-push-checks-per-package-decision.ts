@@ -193,7 +193,7 @@ async function requestDecision({
     return {
       ...shared,
       run: false,
-      reason: `nothing the TypeScript packages' ${check.words
+      reason: `nothing the packages' ${check.words
         .reads} changed in the request`,
       packages: '',
     };

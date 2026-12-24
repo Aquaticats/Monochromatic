@@ -18,6 +18,10 @@ import {
 } from './ci-push-checks-package-tests-check.ts';
 import { packageTestsShardMatrixOf, } from './ci-push-checks-package-tests-shards.ts';
 import type { TestablePackages, } from './ci-push-checks-package-tests-targets.ts';
+import {
+  decideWindowsFirewallCheck,
+  WINDOWS_FIREWALL_CHECK_ID,
+} from './ci-push-checks-windows-firewall-selection.ts';
 import type { RunKind, } from './ci-push-checks-decision.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
 import type { PackageDecision, } from './ci-push-checks-per-package-decision.ts';
@@ -210,6 +214,22 @@ export function packagePlannerOf({
         },);
       },
       matrixOf: packageTestsShardMatrixOf,
+    },);
+  }
+  if (id === WINDOWS_FIREWALL_CHECK_ID) {
+    return present({
+      decision: async function decideWindows(): Promise<PackageDecision> {
+        return await decideWindowsFirewallCheck({
+          ...run,
+          cargoFolders,
+          headCommit,
+          textAt,
+        },);
+      },
+      // The job runs its crates one after another, so it is always one shard.
+      matrixOf: function oneShard(): string {
+        return shardMatrixOf({ shards: 1, },);
+      },
     },);
   }
   return NOTHING_FOUND;

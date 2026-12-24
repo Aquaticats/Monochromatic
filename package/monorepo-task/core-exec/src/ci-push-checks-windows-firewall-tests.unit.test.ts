@@ -313,8 +313,20 @@ await describe({
                 ran: 2,
               },
             },);
-            expect(nextestSummaryOf('     Summary [1s] 2/5 tests run: 1 passed, 1 failed',),).toMatchObject({ value: { ran: 2, }, },);
-            expect(nextestSummaryOf('     Summary [1s] 1 test run: 1 passed',),).toMatchObject({ value: { ran: 1, }, },);
+            expect(nextestSummaryOf('     Summary [1s] 2/5 tests run: 1 passed, 1 failed',),).toStrictEqual({
+              present: true,
+              value: {
+                line: 'Summary [1s] 2/5 tests run: 1 passed, 1 failed',
+                ran: 2,
+              },
+            },);
+            expect(nextestSummaryOf('     Summary [1s] 1 test run: 1 passed',),).toStrictEqual({
+              present: true,
+              value: {
+                line: 'Summary [1s] 1 test run: 1 passed',
+                ran: 1,
+              },
+            },);
             expect(nextestSummaryOf('error: could not compile `x`',),).toStrictEqual({ present: false, },);
           },
         },),

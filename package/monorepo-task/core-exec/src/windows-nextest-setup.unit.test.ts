@@ -151,7 +151,7 @@ await describe({
             return `${digest} *${ARCHIVE}\n${'0'.repeat(digest.length,)} *cargo-nextest-${VERSION}-x86_64-pc-windows-msvc.zip\n`;
           },
         },);
-        expect(run.status,).toBe(0,);
+        expect([run.status, run.stderr,],).toStrictEqual([0, '',],);
         expect(run.githubPath,).toBe('C:\\runner\\nextest\n',);
         expect(unpacked,).toBe(true,);
       },

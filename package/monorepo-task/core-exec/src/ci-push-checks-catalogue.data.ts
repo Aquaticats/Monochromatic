@@ -17,6 +17,7 @@
  @module
  */
 
+import { WINDOWS_FIREWALL_JOB_INPUT_PATTERNS, } from './ci-push-checks-windows-firewall-job-inputs.ts';
 import type { PushCheck, } from './ci-push-checks-types.ts';
 
 //region The shared inputs every check reads
@@ -855,6 +856,35 @@ const ANDROID_APP_CHECKS: readonly PushCheck[] = [
 
 //endregion The Android app
 
+//region The Windows firewall crates
+
+/**
+ The tests of the crates of `package/windows-firewall` on Windows, in a job of their own, because their Windows code
+ compiles and runs nowhere else.
+
+ The plan selects the crates one by one (`ci-push-checks-windows-firewall-selection.ts`), so a push starts the job
+ although it runs on Windows, and the daily run does not. The job takes many minutes of a Windows runner, so the job's own
+ parts stand in place of the shared inputs, and of the workflow and the tool lock only what the job reads counts.
+ */
+const WINDOWS_FIREWALL_CHECKS: readonly PushCheck[] = [
+  {
+    id: 'windows-firewall-tests',
+    title: 'run the tests of the changed Windows firewall crates on Windows',
+    tier: 'heavy',
+    platform: 'windows',
+    job: 'windows-firewall-tests',
+    marker: `${MARKER_MASTHEAD}-windows-firewall-tests-v1`,
+    reads: [
+      'package/windows-firewall/',
+    ],
+    wholeTree: false,
+    alwaysRun: false,
+    sharedInputs: WINDOWS_FIREWALL_JOB_INPUT_PATTERNS,
+  },
+];
+
+//endregion The Windows firewall crates
+
 //region The catalogue
 
 /**
@@ -873,6 +903,7 @@ export const CHECK_CATALOGUE: readonly PushCheck[] = [
   ...HOST_EVIDENCE_CHECKS,
   ...ENV_LOCAL_JSON_CHECKS,
   ...ANDROID_APP_CHECKS,
+  ...WINDOWS_FIREWALL_CHECKS,
 ].toSorted(function byId(
   left: PushCheck,
   right: PushCheck,

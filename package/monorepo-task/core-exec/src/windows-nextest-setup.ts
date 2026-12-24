@@ -20,15 +20,17 @@
  @module
  */
 
+import { readFile, } from 'node:fs/promises';
+import { join, } from 'node:path';
+
 import {
   failWith,
   jsonAt,
   readJsonFile,
   requiredEnvironment,
-  runProgram,
+  runProgramOrEnd,
   runStep,
   say,
-  StepExitError,
 } from './github-actions-step-support.ts';
 import {
   DOWNLOAD_ARGUMENTS,
@@ -160,29 +162,40 @@ async function installLockedNextest(): Promise<void> {
     target,
   },);
   /**
-   The release's checksum file.
+   The runner's temporary folder, which holds the downloads.
    */
-  const checksums = await runProgram({
+  const runnerTemp = requiredEnvironment('RUNNER_TEMP',);
+  /**
+   Where the release's checksum file is downloaded to.
+   */
+  const checksumFile = join(
+    runnerTemp,
+    `${releaseName}.sha256`,
+  );
+  await runProgramOrEnd({
     file: 'curl',
     args: [
       ...DOWNLOAD_ARGUMENTS,
+      '--output',
+      checksumFile,
       releaseAddressOf({
         version,
         file: `${releaseName}.sha256`,
       },),
     ],
-    captureStdout: true,
     cwd: process.cwd(),
   },);
-  if (checksums.status !== 0) throw new StepExitError(checksums.status,);
   await installNextestOnWindows({
     version,
     target,
     sha256: publishedDigestOf({
-      text: checksums.stdout,
+      text: await readFile(
+        checksumFile,
+        'utf8',
+      ),
       archive: `${releaseName}.tar.gz`,
     },),
-    runnerTemp: requiredEnvironment('RUNNER_TEMP',),
+    runnerTemp,
   },);
   say(`windows-nextest-setup: installed cargo-nextest ${version} for ${target}`,);
 }

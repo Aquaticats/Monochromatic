@@ -132,7 +132,10 @@ function readerWith(atBase: Readonly<Record<string, string>> = {},): CommitTextR
   return async function read({
     commit,
     path,
-  },) {
+  }: {
+    readonly commit: string;
+    readonly path: string;
+  },): Promise<string> {
     return commit === BASE ? atBase[path] ?? textOf(path,) : textOf(path,);
   };
 }
