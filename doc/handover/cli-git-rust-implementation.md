@@ -162,7 +162,11 @@ Still open:
   to be joined on `fix/git-policy-cli-the-review-repairs-for-alpha-140-together`:
   the advice about a settling copy never names one whose GUID is another
   (`fix/git-policy-cli-what-the-release-review-found-in-doctor`),
-  and the repairs of the pointer and of the index update named after this.
+  and the repairs named after this.
+  All of them are joined there since 2026-12-24T05:20-05:00.
+  The gate `rg-r16` and the local checks run on it,
+  and the release and its install follow by themselves only when both are green
+  (units `release-140-6360` and `install-140-6360`).
   It has to be in the release,
   because the wrong advice is on `main`.
   Also being written for it,
