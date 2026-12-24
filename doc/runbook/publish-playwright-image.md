@@ -23,7 +23,9 @@ on the image the step **Build the image** left.
 It downloads the `playwright-core` release that `pnpm-lock.yaml` resolves,
 checks it against the digest the lock records,
 and starts the image with the bound and security option the browser suites use.
-Inside the container:
+The container has no network,
+and the image is never pulled.
+Inside it:
 
 - `bun --version` answers the version `playwright.Dockerfile` pins.
 - `npx --version` runs.
@@ -59,9 +61,11 @@ attests and asks the registry nothing.
 No check-only run has been dispatched yet.
 
 The same program runs on a developer machine against any local image,
-from the repository root
-(`CONTAINER_LIMIT_DISK_WEIGHT` is left unset there,
-so the container gets the lowest disk weight):
+from the repository root.
+It downloads `playwright-core` from the npm registry with `curl`;
+the container it starts has no network.
+`CONTAINER_LIMIT_DISK_WEIGHT` is left unset there,
+so the container gets the lowest disk weight:
 
 ```sh
 # doc/runbook/publish-playwright-image.md, start check of a local image

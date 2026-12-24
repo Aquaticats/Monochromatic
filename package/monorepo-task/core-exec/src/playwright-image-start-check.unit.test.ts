@@ -257,7 +257,7 @@ await describe({
   name: 'the step that starts the Playwright image',
   children: [
     it({
-      name: 'unpacks the locked library and starts the built image with it, the bound of the suites and nothing writable',
+      name: 'starts the built image, never a pulled one, with the locked library, the suites\' bound, no network and nothing writable',
       fn: async function startsImage() {
         await using fixture = await createStepFixture();
         await prepare({ fixture, },);
@@ -306,6 +306,8 @@ await describe({
           [
             'run',
             '--rm',
+            '--pull=never',
+            '--network=none',
             // The bound the browser suites run under, `playwrightBound` in the root `BUILD`.
             ...containerLimitArguments({
               memory: '5g',

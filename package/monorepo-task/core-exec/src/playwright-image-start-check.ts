@@ -10,6 +10,10 @@
  `playwright-image-start-check-inside-the-image.ts` asks for the pinned bun and for `npx`, and opens and reads a page in
  Chromium, Firefox and WebKit.
 
+ Two options are not the suites'. The container has no network, because the page is served inside it: nothing in a
+ freshly built image, a browser included, can then reach another machine, and no check can pass or fail because of one.
+ And the image is never pulled, so the one started is the one that was built here, never a published one of its name.
+
  The image holds browsers but no Playwright library (the suites take theirs from the workspace), so this step downloads
  the `playwright-core` release `pnpm-lock.yaml` resolves for the workspace and checks it against the digest the lock
  records, before anything reads it. A library and an image that disagree about a browser build fail here the way they
@@ -416,6 +420,8 @@ async function startImage(): Promise<void> {
     args: [
       'run',
       '--rm',
+      '--pull=never',
+      '--network=none',
       ...containerLimit.containerLimitArguments(START_BOUND,),
       '--security-opt',
       'label=disable',
