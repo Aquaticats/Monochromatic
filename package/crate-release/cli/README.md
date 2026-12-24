@@ -872,7 +872,7 @@ The await command names each such job,
 starts the failed part of the run again with `gh run rerun <run> --failed` and goes on waiting:
 
 ```text
-cargo-publish.yml run 51442259610: GitHub had no machine for job chromapm-build-binary (aarch64-apple-darwin, macos-latest); starting the failed jobs again: gh run rerun 51442259610 --failed
+cargo-publish.yml run <run>: GitHub had no machine for job build-binary (monochromatic-chromapm, aarch64-apple-darwin); starting the failed jobs again: gh run rerun <run> --failed
 ```
 
 It does so for the release run and for the publish run,
@@ -1041,11 +1041,13 @@ on the run and crates.io alone.
 A run that has not ended is reported as such and looked at again:
 
 ```text
-cargo-publish.yml run 40991272842 is still going: gpc-build-binary (in_progress); waiting up to 40 minutes
+cargo-publish.yml run <run> is still going: build-binary (monochromatic-git-policy-cli, x86_64-unknown-linux-musl) (in_progress); waiting up to 40 minutes
 ```
 
 A run that failed names the job and the step that did not pass,
-for example `job gpc-publish-crate concluded failure at step "Publish the crate to crates.io"`.
+for example `job publish-crate (monochromatic-git-policy-cli) concluded failure at step "Publish the crate"`.
+The steps of the publish action are one step of its job to GitHub,
+so the run's log says which of them failed.
 Otherwise the report ends with `PUBLISH CHECK FAILED: ...` naming each reason,
 and exits 1.
 A failed or unfinished run does not skip the checks,
