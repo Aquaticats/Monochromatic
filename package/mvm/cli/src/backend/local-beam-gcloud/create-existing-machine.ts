@@ -11,9 +11,15 @@ import {
   NO_PROVIDER_RECORD,
 } from '../provider-records.ts';
 import {
+  asSeen,
+  blockingFailuresSentence,
   listAllProviders,
+  listingFailuresSentence,
   listProvider,
-  matchesOfName
+  listsName,
+  matchesOfName,
+  provesAbsence,
+  mayStandUnread,
 } from './chain-listings.ts';
 import { markReady, } from './chain-records.ts';
 import {
@@ -81,18 +87,22 @@ export async function adoptOrClearCreatingRecord({
     backend: ctx.providers[record.provider],
     provider: record.provider,
   },);
-  if (recordedListing.failure !== '') {
+  /**
+   Whether the provider still holds the machine the crashed create made.
+   */
+  const exists = listsName({
+    listing: recordedListing,
+    name,
+  },);
+  // A machine no row shows is gone only when the place it may stand in was read.
+  if ((!exists) && (!provesAbsence({
+    listing: recordedListing,
+    ...(record.zone === undefined ? {} : { place: record.zone, }),
+  },))) {
     throw new Error(
       `the earlier create of ${VM_PREFIX}${name} was interrupted, and ${providerLabel(record.provider,)}'s listing could not be read to say whether it left a machine: ${recordedListing.failure}`,
     );
   }
-  /**
-   Whether the provider still holds the machine the crashed create made.
-   */
-  const exists = recordedListing.machines
-    .some(function same(vm,) {
-      return vm.name === name;
-    },);
   if (!exists) {
     await ctx.records
       .remove(name,);
@@ -157,16 +167,10 @@ export async function ensureNameIsFree({
    */
   const listings = await listAllProviders(ctx.providers,);
   /**
-   Joined failure sentences of any listing that could not be read.
+   Joined failure sentences of any listing nothing can be decided from; a place
+   that did not answer is said by its provider and does not stop the create.
    */
-  const failures = listings
-    .filter(function failed(listing,) {
-      return listing.failure !== '';
-    },)
-    .map(function one(listing,) {
-      return `${providerLabel(listing.provider,)} listing failed: ${listing.failure}`;
-    },)
-    .join('; ',);
+  const failures = blockingFailuresSentence(listings,);
   if (failures !== '') {
     throw new Error(
       `could not check whether ${name} is free on local, Beam and Google Cloud: ${failures}`,
@@ -181,7 +185,7 @@ export async function ensureNameIsFree({
    Matches of the name across the providers.
    */
   const matches = matchesOfName({
-    listings,
+    listings: asSeen(listings,),
     name,
   },);
   if (matches.length > 0) {
@@ -200,9 +204,19 @@ export async function ensureNameIsFree({
    */
   const record = await ctx.records
     .read(name,);
-  if ((record !== NO_PROVIDER_RECORD) && (record.state !== 'creating'))
-    await ctx.records
-      .remove(name,);
+  if ((record === NO_PROVIDER_RECORD) || (record.state === 'creating'))
+    return;
+  if ((record.state !== 'refused') && mayStandUnread({
+    listings,
+    provider: record.provider,
+    ...(record.zone === undefined ? {} : { place: record.zone, }),
+  },)) {
+    throw new Error(
+      `this computer records ${VM_PREFIX}${name} on ${providerLabel(record.provider,)}, where the place it may stand in did not answer, so the name may be held; nothing was created. ${listingFailuresSentence(listings,)}`,
+    );
+  }
+  await ctx.records
+    .remove(name,);
 }
 
 //endregion Name check

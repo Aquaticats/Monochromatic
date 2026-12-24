@@ -27,6 +27,8 @@ import {
   gcloudUnreadableCreateMessage,
 } from './create-failure-messages.ts';
 import { GCLOUD_CREATE_TIMEOUT_MS, } from './create-limits.ts';
+import { handleGcloudUnknownRefusal, } from './create-attempt-unknown.ts';
+import type { GcloudCreateOptionAnswer, } from './create-attempt-result-types.ts';
 import { describeGcloudCreate, } from './create-size-line.ts';
 import type {
   GcloudCreateOption,
@@ -37,11 +39,11 @@ import {
   GcloudCreateFailureError,
   gcloudFailureText,
   isNameTakenRefusal,
+  isUnknownPlaceOrTypeRefusal,
   isQuotaExceededRefusal,
   isZoneCapacityRefusal,
   NO_OPTION_QUOTA_REFUSAL,
   optionQuotaRefusalOf,
-  type GcloudRegionQuotaRefusal,
 } from './failure.ts';
 import type { GcloudLog, } from './machine-presence.ts';
 import {
@@ -58,39 +60,8 @@ import {
   fallBackFromRefusedStoredImage,
   type GcloudBootImageState,
 } from './stored-image-fallback.ts';
-import type { GcloudMachine, } from './types.ts';
 
 //region Types
-
-/**
- Outcome of trying one priced create option.
- */
-export type GcloudCreateOptionAnswer =
-  | {
-    readonly kind: 'interrupted';
-  }
-    | {
-      readonly kind: 'made';
-      readonly line: string;
-      readonly machine: GcloudMachine;
-    }
-    | {
-      readonly kind: 'next-option';
-      readonly quota?: {
-        /**
-         Answer that refused the option.
-         */
-        readonly answer: GcloudAnswer;
-        /**
-         Provisioning model that was refused.
-         */
-        readonly model: GcloudProvisioningModel;
-        /**
-         Metric and region the refusal named.
-         */
-        readonly refusal: GcloudRegionQuotaRefusal;
-      };
-    };
 
 //endregion Types
 
@@ -334,6 +305,21 @@ export async function tryGcloudCreateOption({
           model,
           refusal: regionQuota,
         },
+      };
+    }
+    if ((!answer.timedOut) && isUnknownPlaceOrTypeRefusal(answer,)) {
+      // oxlint-disable-next-line no-await-in-loop -- one removal before trying the next priced option
+      await handleGcloudUnknownRefusal({
+        answer,
+        attempt,
+        model,
+        project,
+        refusals,
+        rl,
+      },);
+      return {
+        kind: 'next-option',
+        unknown: true,
       };
     }
     if ((!answer.timedOut) && isZoneCapacityRefusal(answer,)) {

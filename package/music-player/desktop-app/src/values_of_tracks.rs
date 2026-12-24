@@ -46,6 +46,19 @@ use std::path::Component;
 /// // Built in: string.
 /// ```
 use std::path::Path;
+/// Import the kinds of a Windows path prefix.
+/// What:
+///     `Prefix` says whether a path starts with a drive,
+///     a share or a device,
+///     and gives its parts.
+/// Why:
+///     A key spells each prefix one way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Prefix = { kind: "disk" | "share" | "device" };
+/// ```
+use std::path::Prefix;
 /// Import the map that keeps each path once.
 /// What:
 ///     `ValuesByPath` maps a path's bytes to a value.
@@ -156,6 +169,66 @@ fn key_of(path: &Path) -> Cow<'_, [u8]> {
     return Cow::Owned(spelled_anew(path));
 }
 
+/// Adds a Windows drive or share prefix to a key,
+/// in one spelling for each prefix that `PathBuf` equality tells apart:
+/// the drive letter as the standard library reads it,
+/// in capitals,
+/// and `\` in front of and inside a share,
+/// whichever slash the path was written with.
+/// What:
+///     `Prefix` is the parsed prefix,
+///     one variant for each kind:
+///     a drive,
+///     a share,
+///     a device,
+///     or the long-path form of each.
+/// Why:
+///     The prefix's own bytes keep the letter's case and the slashes as written.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function pushPrefix(key: number[], prefix: Prefix): void {}
+/// ```
+fn push_prefix(
+    key: &mut Vec<u8>,
+    prefix: Prefix<'_>,
+) {
+    // What:     `match` takes the variant apart; `br"..."` is a byte string in which `\` stands for itself.
+    // Why:      Each kind keeps a start of its own, so two kinds never give one key.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // switch (prefix.kind) { case "disk": key.push(prefix.letter, ":"); break; }
+    // ```
+    match prefix {
+        Prefix::Disk(letter) => key.extend_from_slice(&[letter, b':']),
+        Prefix::VerbatimDisk(letter) => {
+            key.extend_from_slice(br"\\?\");
+            key.extend_from_slice(&[letter, b':']);
+        }
+        Prefix::UNC(server, share) => {
+            key.extend_from_slice(br"\\");
+            key.extend_from_slice(server.as_encoded_bytes());
+            key.push(b'\\');
+            key.extend_from_slice(share.as_encoded_bytes());
+        }
+        Prefix::VerbatimUNC(server, share) => {
+            key.extend_from_slice(br"\\?\UNC\");
+            key.extend_from_slice(server.as_encoded_bytes());
+            key.push(b'\\');
+            key.extend_from_slice(share.as_encoded_bytes());
+        }
+        Prefix::DeviceNS(device) => {
+            key.extend_from_slice(br"\\.\");
+            key.extend_from_slice(device.as_encoded_bytes());
+        }
+        Prefix::Verbatim(name) => {
+            key.extend_from_slice(br"\\?\");
+            key.extend_from_slice(name.as_encoded_bytes());
+        }
+    }
+}
+
 /// The bytes of a path that is spelled in another way:
 /// its steps joined with `/`.
 /// Two paths that are equal as `PathBuf`s,
@@ -179,13 +252,17 @@ fn spelled_anew(path: &Path) -> Vec<u8> {
             after_name = false;
             continue;
         }
+        // `if let` runs the block for a drive or share prefix only, which stands first.
+        if let Component::Prefix(prefix) = step {
+            push_prefix(&mut key, prefix.kind());
+            continue;
+        }
         if after_name {
             key.push(b'/');
         }
         // `as_encoded_bytes()` lends the step's bytes as the system wrote them.
         key.extend_from_slice(step.as_os_str().as_encoded_bytes());
-        // A drive prefix is followed by the root or a name without a separator of its own.
-        after_name = !matches!(step, Component::Prefix(_));
+        after_name = true;
     }
     return key;
 }

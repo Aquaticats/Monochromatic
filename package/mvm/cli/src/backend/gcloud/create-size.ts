@@ -352,6 +352,7 @@ export async function chooseGcloudCreatePlan({
    Machine types offered in the selected zones, or the caller's stand-in list.
    */
   const offered = types ?? (await listGcloudMachineTypes({
+    ...((named === '') ? {} : { names: [named,], }),
     project,
     zones,
   },));

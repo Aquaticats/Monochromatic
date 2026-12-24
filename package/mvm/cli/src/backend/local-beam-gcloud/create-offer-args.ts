@@ -112,6 +112,7 @@ export function gcloudOfferArgs({
     location: offer.zone,
     name: args.name,
     provisioningModel: offer.model,
+    ...((offer.zoneTypes === undefined) ? {} : { gcloudZoneTypes: offer.zoneTypes, }),
     ...((offer.custom) ? {
       ...((args.memoryGiB === undefined) ? {} : { memoryGiB: args.memoryGiB, }),
       ...((args.vcpus === undefined) ? {} : { vcpus: args.vcpus, }),
