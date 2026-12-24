@@ -5220,8 +5220,8 @@ Snackbar:
 - a folder just chosen that cannot be opened or kept;
 - a track just tapped that cannot be played or finds no sound output.
 
-Nearly the whole window.
-Its look is open until the owner has chosen among built variants (D149):
+Nearly the whole window,
+looking as D150 says:
 
 - no folder chosen yet,
   and no music where the player looked;
@@ -5308,8 +5308,8 @@ nothing may get worse than it was.
 "Today" is the layout of 2026-12-23,
 in which the header and the playback controls stand in the same place with and without tracks.
 The owner said that it does not break the rule,
-which does not make it the best one:
-the look without tracks is still to be chosen.
+which does not make it the best one.
+The look without tracks was chosen afterwards (D150).
 
 The pictures were turned down for two more reasons.
 
@@ -5320,3 +5320,47 @@ The pictures were turned down for two more reasons.
   `slint-viewer` draws with another renderer than the app unless it is told
   `--backend winit-femtovg`;
   the app itself spaces them evenly.
+
+### D150. The player without tracks, no sound output, and no new text sizes (2026-12-24)
+
+Chosen by the owner among built variants
+(`questions/message-of-a-player-without-tracks-and-no-sound-output.html`).
+
+**Without tracks**:
+the first layout of the page,
+"lined up,
+with the words in the controls when there is no other room".
+
+- The header and the playback controls stand as they do with tracks;
+  the controls are switched off.
+- The headline and the sentence under it start at the left edge and at the height of the first track title,
+  so the list takes their place without a jump.
+- One button,
+  "Open a folder",
+  and none in the two states in which the folder opens by itself.
+  The settings are in the header.
+- A headline that needs two lines is broken so that both are about equally long.
+- When the window leaves no room for the message above the controls,
+  the headline and the sentence stand in the controls' title lines,
+  which are empty without a track.
+
+**No sound output**:
+"No sound output" with a struck-out loudspeaker in the line under the track title,
+after the track's place in the list,
+for as long as it lasts.
+Nothing moves when the output goes or comes back.
+The system notification of D148 does the telling.
+
+**No new text sizes.**
+The owner on the variant with a larger headline:
+"why am I not approving a larger headline?
+Because we have not gotten enough control/confidence of the UI/UX yet
+and introducing more font sizes now is a surefire move to dig ourselves into a hole later."
+So a new piece of the player takes a text size the player already has.
+
+Turned down:
+the larger headline;
+a player without playback controls until there are tracks;
+only the new starting point,
+which leaves the smallest window without a word;
+a strip above the controls and a mark beside the play buttons for the sound output.
