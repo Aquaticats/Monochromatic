@@ -299,15 +299,28 @@ impl Controller {
         {
             forget.push(path_from_below_root(&root, path));
         }
-        self.peaks.forget_gains(&forget);
-        self.remember_launch_facts(&root, &integration.launch_list);
-        self.remember_levels(&root, &integration.levels);
+        // What:     Ask whether the look or the take-over changed anything.
+        // Why:      A sweep over the whole library is started again only then.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const changed = forget.length + report.newFiles.length + changes.facts.length + changes.ended.length > 0;
+        // ```
+        let changed: bool = !forget.is_empty()
+            || !integration.look.new_files.is_empty()
+            || !integration.changes.facts.is_empty()
+            || !integration.changes.ended.is_empty();
+        self.peaks.forget_gains(forget);
+        self.apply_fact_changes(integration.changes);
         if let Some(flush) = integration.flush.as_ref() {
             self.note_flush_outcome(flush);
         }
         // What:     Start the sweep once the look and its take-over are known.
         // Why:      a level measured on another device or saved in the folder keeps its track from being measured again.
-        self.start_queue_measurement();
+        // A look that changed nothing leaves the sweep that already runs or ran as it is.
+        if changed || !self.music_folder_start.sweep_started {
+            self.start_queue_measurement();
+        }
         self.music_folder_start.integrated_looks = self.music_folder_start.integrated_looks.wrapping_add(1);
     }
 

@@ -138,8 +138,6 @@ pub(crate) enum Read {
         /// Absolute path,
         /// linear gain and decision kind triples to store.
         entries: Vec<(PathBuf, f32, truepeak_core::DecisionKind)>,
-        /// One-shot channel answered after every gain is published.
-        reply: SyncSender<()>,
     },
     /// Drop gain-table entries for changed or removed tracks.
     /// Why:
@@ -147,8 +145,10 @@ pub(crate) enum Read {
     ForgetGains {
         /// Absolute paths whose gains leave the table.
         paths: Vec<PathBuf>,
-        /// One-shot channel answered after every entry is removed.
-        reply: SyncSender<()>,
+        /// The number the sender gave this message.
+        ticket: u64,
+        /// Where the cache's thread stores that number once the paths are dropped.
+        done: std::sync::Arc<std::sync::atomic::AtomicU64>,
     },
     /// Report cumulative record-store reads and per-track lookups for tests and diagnostics.
     #[cfg(test)]

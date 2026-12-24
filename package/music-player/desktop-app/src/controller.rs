@@ -743,7 +743,7 @@ impl Controller {
         // ```ts
         // const savedGain = this.peaks.gainOfPath(path);
         // ```
-        let saved_gain: Option<f32> = self.peaks.gain_of_path(path);
+        let saved_gain: Option<f32> = self.known_gain(path);
         match saved_gain {
             Some(gain) => {
                 // What:     Start the track at the saved gain with no later change.

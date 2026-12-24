@@ -63,8 +63,6 @@ const MAX_LOOK_RETRIES: u32 = 3;
 /// imports `` so controller music folder can reach the shared types and helpers it names.
 use truepeak_core::facts_of_a_library::{
     FolderLook,
-    LaunchEntry,
-    Level,
     ObservedFile,
 };
 /// What:
@@ -96,10 +94,7 @@ use crate::music_folder_library_service::{
 };
 /// What:
 /// imports `` so controller music folder can reach the shared types and helpers it names.
-use crate::walk_order::{
-    locate,
-    sort_in_walk_order,
-};
+use crate::walk_order::locate;
 
 /// Seconds in one day for the gone-day rule.
 const SECONDS_PER_DAY: u64 = 86_400;
@@ -229,9 +224,11 @@ pub(crate) struct MusicFolderStart {
     pub(crate) integrated_looks: u64,
     /// The last failed flush's notice kept for the next task.
     pub(crate) last_flush_failure: Option<FolderWriteFailureNotice>,
-    /// Paths that already carry a usable level from the music folder,
-    /// so a sweep does not measure them again.
-    pub(crate) known_level_paths: HashSet<PathBuf>,
+    /// Count of rows of answers the controller has gone through,
+    /// so a test can keep it from following the size of the library.
+    pub(crate) entries_visited: u64,
+    /// Whether a sweep over the queue was started for the opened library.
+    pub(crate) sweep_started: bool,
     /// Known facts from the library file,
     /// by absolute path.
     pub(crate) known_facts: Arc<Mutex<std::collections::HashMap<PathBuf, crate::sweep_report::KnownFact>>>,
@@ -314,7 +311,8 @@ impl MusicFolderStart {
             rescan_generation: 0,
             integrated_looks: 0,
             last_flush_failure: None,
-            known_level_paths: HashSet::new(),
+            entries_visited: 0,
+            sweep_started: false,
             known_facts: Arc::new(Mutex::new(std::collections::HashMap::new())),
             measured,
             measure_notify: Some(notify),
@@ -368,30 +366,6 @@ fn current_day() -> u32 {
         Err(_) => 0,
     };
     return (seconds / SECONDS_PER_DAY) as u32;
-}
-
-/// Convert relative cache path bytes to an absolute path below `root`.
-fn absolute_paths(
-    root: &Path,
-    entries: &[LaunchEntry],
-) -> Vec<PathBuf> {
-    let mut paths: Vec<PathBuf> = Vec::with_capacity(entries.len());
-    for entry in entries {
-        paths.push(path_from_below_root(root, &entry.path));
-    }
-    return paths;
-}
-
-/// Convert relative cache level paths to absolute paths with gains.
-fn absolute_gains(
-    root: &Path,
-    levels: &[(Vec<u8>, Level)],
-) -> Vec<(PathBuf, f32, truepeak_core::DecisionKind)> {
-    let mut gains: Vec<(PathBuf, f32, truepeak_core::DecisionKind)> = Vec::with_capacity(levels.len());
-    for (path, level) in levels {
-        gains.push((path_from_below_root(root, path), level.gain, level.kind));
-    }
-    return gains;
 }
 
 /// The facts writes and carry-over methods.

@@ -262,6 +262,29 @@ impl LibraryFacts {
     }
 
     /// What:
+    ///     `pub fn launch_entry(&self, path: &[u8]) -> Option<LaunchEntry>` gives the row of one track.
+    ///     `&[u8]` is a borrowed view of bytes (its sibling `Vec<u8>` would give the bytes away),
+    ///     and `Option` holds the row or nothing.
+    /// Why:
+    ///     A caller that knows which paths changed reads those rows alone,
+    ///     never the whole list.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function launchEntry(path: Uint8Array): LaunchEntry | undefined
+    /// ```
+    pub fn launch_entry(&self, path: &[u8]) -> Option<LaunchEntry> {
+        // What:     `self.facts.get(path)?` returns early with nothing for an unknown path.
+        // Why:      A dropped file has no row.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const fact = facts.get(path); if (!fact) return undefined; return entryOf(fact);
+        // ```
+        return entry_of(self.facts.get(path)?);
+    }
+
+    /// What:
     ///     `pub fn launch_list(&self) -> Vec<LaunchEntry>` gives the tracks a launch shows.
     /// Why:
     ///     Each live fact carries the path and,
@@ -281,37 +304,24 @@ impl LibraryFacts {
         // const out: LaunchEntry[] = [];
         // ```
         let mut out: Vec<LaunchEntry> = Vec::new();
-        // What:     Visit every current fact.
+        // What:     Visit every current fact and keep the row of each live one.
         // Why:      Gone files are skipped because they are not in the library now.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // for (const fact of facts.values()) { ... }
+        // for (const fact of facts.values()) { const row = entryOf(fact); if (row) out.push(row); }
         // ```
         for fact in self.facts.values() {
-            if fact.gone_since_day.is_some() {
-                continue;
-            }
-            // What:     Build the level only when all three level fields are present.
-            // Why:      A launch row has a level exactly when the fact holds one.
+            // What:     `if let Some(entry) = ...` runs the block only when a row came back.
+            // Why:      A gone file has none.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const level = fact.gain !== undefined && fact.measuredPeak !== undefined && fact.decisionKind !== undefined ? { ... } : undefined;
+            // if (row !== undefined) out.push(row);
             // ```
-            let level: Option<Level> = match (fact.gain, fact.measured_peak, fact.decision_kind) {
-                (Some(gain), Some(measured_peak), Some(kind)) => Some(Level {
-                    gain,
-                    measured_peak,
-                    kind,
-                }),
-                _ => None,
-            };
-            out.push(LaunchEntry {
-                path: fact.path.clone(),
-                duration_secs: fact.duration_secs,
-                level,
-            });
+            if let Some(entry) = entry_of(fact) {
+                out.push(entry);
+            }
         }
         // What:     Sort entries by path.
         // Why:      A deterministic list is easier for a launch to show and for tests to compare.
@@ -717,6 +727,57 @@ impl LibraryFacts {
         // ```
         return true;
     }
+}
+
+/// What:
+///     `fn entry_of(fact: &TrackFact) -> Option<LaunchEntry>` turns one stored fact into a launch row.
+///     `&TrackFact` borrows the fact,
+///     and `Option` is nothing for a file that is gone.
+/// Why:
+///     The whole list and one row are made by the same rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function entryOf(fact: TrackFact): LaunchEntry | undefined
+/// ```
+fn entry_of(fact: &TrackFact) -> Option<LaunchEntry> {
+    // What:     `is_some()` asks whether the optional day is set, and `None` is "no row".
+    // Why:      Gone files are not in the library now.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (fact.goneSinceDay !== undefined) return undefined;
+    // ```
+    if fact.gone_since_day.is_some() {
+        return None;
+    }
+    // What:     `match` on a group of three optional fields builds the level when all are present.
+    // Why:      A launch row has a level exactly when the fact holds one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const level = gain !== undefined && peak !== undefined && kind !== undefined ? { gain, peak, kind } : undefined;
+    // ```
+    let level: Option<Level> = match (fact.gain, fact.measured_peak, fact.decision_kind) {
+        (Some(gain), Some(measured_peak), Some(kind)) => Some(Level {
+            gain,
+            measured_peak,
+            kind,
+        }),
+        _ => None,
+    };
+    // What:     `Some(...)` wraps the row; `.clone()` copies the path bytes so the row owns them.
+    // Why:      The row outlives the borrowed fact.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { path: fact.path.slice(), durationSecs: fact.durationSecs, level };
+    // ```
+    return Some(LaunchEntry {
+        path: fact.path.clone(),
+        duration_secs: fact.duration_secs,
+        level,
+    });
 }
 
 /// What:

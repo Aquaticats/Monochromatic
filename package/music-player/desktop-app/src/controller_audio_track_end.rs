@@ -473,7 +473,7 @@ impl Controller {
         let Some(path) = self.queue.current_path().cloned() else {
             return;
         };
-        match self.peaks.gain_of_path(&path) {
+        match self.known_gain(&path) {
             Some(gain) => {
                 // What:     Compare the exact bits of both gains before handing over the saved one.
                 // Why:      The same target given again would forget where the change began, and the next seek

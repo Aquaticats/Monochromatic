@@ -269,7 +269,8 @@ fn run_sweep(job: SweepJob) {
     // const known = new Set<string>();
     // ```
     let use_private: bool = job.private_levels.load(Ordering::Acquire);
-    let mut known: HashSet<PathBuf> = job.known_level_paths.clone();
+    let mut known: HashSet<PathBuf> = HashSet::new();
+    page_peek::note_known_levels(&job, &mut known);
     // A refresh sweep (D113) leaves the rows as they are; only what it newly measures or fails is reported.
     if !job.quiet {
         // What:     Peek every page in display order and collect the exact rows from the same decisions.
@@ -282,16 +283,14 @@ fn run_sweep(job: SweepJob) {
         if use_private {
             page_peek::report_peeked_pages(&job, &mut known);
         } else {
-            let facts = job.known_facts.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone();
-            page_peek::report_known_facts(&job, &job.tracks, &facts, &mut known);
+            page_peek::report_known_facts(&job, &job.tracks, &mut known);
         }
     } else if !job.announce.is_empty() {
         if use_private {
             // A refresh announces the files that are new to the list by peek, so their rows have a length at once (D113).
             page_peek::report_peeked_measures(&job.announce, &job);
         } else {
-            let facts = job.known_facts.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone();
-            page_peek::report_known_facts(&job, &job.announce, &facts, &mut known);
+            page_peek::report_known_facts(&job, &job.announce, &mut known);
         }
     }
     // What:     `let measure_tracks = job.tracks minus the current track`. The tracks the fan-out visits.

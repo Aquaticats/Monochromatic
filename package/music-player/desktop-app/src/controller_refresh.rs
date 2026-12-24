@@ -1014,7 +1014,6 @@ impl Controller {
                 announce,
                 pages: Vec::new(),
                 refresh_id: Some(current.id),
-                known_level_paths: self.music_folder_start.known_level_paths.clone(),
                 on_measured: self.music_folder_start.measure_notify.clone(),
                 private_levels: Arc::clone(&self.music_folder_start.private_levels),
                 known_facts: Arc::clone(&self.music_folder_start.known_facts),

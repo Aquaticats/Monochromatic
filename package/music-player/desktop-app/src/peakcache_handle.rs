@@ -21,6 +21,12 @@ use std::sync::mpsc;
 /// the music-folder facts ask them before carrying levels over.
 #[path = "peakcache_handle_folder_queries.rs"]
 mod folder_queries;
+
+/// Levels forgotten without waiting for the cache's thread.
+#[path = "peakcache_handle_forgotten_levels.rs"]
+mod forgotten_levels;
+/// The record of those levels.
+use forgotten_levels::ForgottenLevels;
 /// Import the shared `Decision` value type.
 use truepeak_core::Decision;
 /// Import the lock-free gain-table reader this handle carries.
@@ -51,6 +57,10 @@ pub(crate) struct CacheHandle {
     write_tx: WriteSender,
     /// Lock-free reader of the actor's in-memory gain table.
     gains: GainsOfTracksReader,
+
+    /// Levels forgotten whose dropping the cache's thread has not reported yet.
+
+    forgotten: ForgottenLevels,
     /// Clock a retry test moves from another thread.
     #[cfg(test)]
     retry_clock: RetryClock,
@@ -80,6 +90,7 @@ impl CacheHandle {
             read_tx,
             write_tx,
             gains,
+            forgotten: ForgottenLevels::default(),
             #[cfg(test)]
             retry_clock: RetryClock::production(),
         };
@@ -113,6 +124,7 @@ impl CacheHandle {
             read_tx,
             write_tx,
             gains,
+            forgotten: ForgottenLevels::default(),
             #[cfg(test)]
             retry_clock: clock,
         };
@@ -153,6 +165,7 @@ impl CacheHandle {
             read_tx,
             write_tx,
             gains,
+            forgotten: ForgottenLevels::default(),
             #[cfg(test)]
             retry_clock: clock,
         };
@@ -167,6 +180,7 @@ impl CacheHandle {
             read_tx,
             write_tx,
             gains,
+            forgotten: ForgottenLevels::default(),
             #[cfg(test)]
             retry_clock: clock,
         };
@@ -250,6 +264,10 @@ impl CacheHandle {
         // ```ts
         // return this.gains.gain(trackGainKeyFromBytes(path.asOsStr().asEncodedBytes()));
         // ```
+        // A level on its way out of the table is not one to start a track with.
+        if self.forgotten.is_pending(path) {
+            return None;
+        }
         return self.gains.gain(track_gain_key_from_bytes(path.as_os_str().as_encoded_bytes()));
     }
 

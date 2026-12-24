@@ -39,9 +39,9 @@ impl Controller {
         self.queue.set_playback_mode(playback_mode);
         self.rewatch_source_root();
         let _ = id;
-        self.release_worker();
+        let previous = self.release_worker();
         self.reset_music_folder_start(&root);
-        let library = self.start_worker(request, thread::current());
+        let library = self.start_worker(request, thread::current(), previous);
         self.music_folder_start.library = Some(library);
         self.music_folder_start.pending_open = Some(PendingOpen {
             root,
@@ -83,9 +83,9 @@ impl Controller {
         self.queue.set_display_root(Some(root.to_path_buf()));
         self.rewatch_source_root();
         self.flush_before_switch();
-        self.release_worker();
+        let previous = self.release_worker();
         self.reset_music_folder_start(root);
-        let library = self.start_worker(request, thread::current());
+        let library = self.start_worker(request, thread::current(), previous);
         self.music_folder_start.library = Some(library);
         self.music_folder_start.pending_open = Some(PendingOpen {
             root: root.to_path_buf(),
@@ -106,10 +106,7 @@ impl Controller {
         select: Option<PathBuf>,
         play: bool,
     ) {
-        self.music_folder_start.known_level_paths.clear();
-        if let Ok(mut facts) = self.music_folder_start.known_facts.lock() {
-            facts.clear();
-        }
+        self.replace_known_facts(std::collections::HashMap::new());
         self.begin_opening_without_the_cache(&root);
         // The walk runs on a thread of its own; `install_plain_open` takes its answer.
         self.ask_plain_open(root, Some((select, play)));
@@ -203,7 +200,7 @@ impl Controller {
     }
 
     /// Route one worker message.
-    fn handle_music_folder_event(
+    pub(crate) fn handle_music_folder_event(
         &mut self,
         event: MusicFolderEvent,
     ) {
@@ -223,7 +220,7 @@ impl Controller {
                 self.finish_pending_open_fallback();
             }
             MusicFolderEvent::Looked(Ok(integration)) => self.on_look_integrated(integration),
-            MusicFolderEvent::LookApplied(report, levels) => self.apply_look_facts(report, &levels),
+            MusicFolderEvent::LookApplied(_report, changes) => self.apply_fact_changes(changes),
             MusicFolderEvent::Looked(Err(error)) => {
                 tracing::warn!(?error, "the music-folder look could not be integrated");
             }
@@ -238,13 +235,11 @@ impl Controller {
             }
             MusicFolderEvent::Flushed {
                 result,
-                levels,
+                changes,
             } => {
+                // The rows go in first, so that a sweep the outcome starts already sees them.
+                self.apply_fact_changes(changes);
                 self.note_flush_outcome(&result);
-                let root: Option<PathBuf> = self.source_root.clone();
-                if let Some(flush_root) = root {
-                    self.remember_levels(&flush_root, &levels);
-                }
             }
             MusicFolderEvent::ListeningWritten(result) => self.on_listening_written(result),
             MusicFolderEvent::LaunchList(_) => {}
@@ -257,18 +252,19 @@ impl Controller {
     /// Install the saved list or fall back to the old open path.
     fn on_music_folder_opened(
         &mut self,
-        answer: OpenAnswer,
+        mut answer: OpenAnswer,
     ) {
         self.music_folder_start.cache_folder = Some(answer.cache_folder.clone());
         let Some(pending) = self.music_folder_start.pending_open.take() else {
             return;
         };
-        if answer.launch_list.is_empty() {
+        if answer.library.paths.is_empty() {
             self.music_folder_start.pending_open = Some(pending);
             self.finish_pending_open_fallback();
             return;
         }
-        self.remember_launch_facts(&pending.root, &answer.launch_list);
+        // `std::mem::take` moves the prepared library out and leaves an empty one in the answer.
+        let paths: Vec<PathBuf> = self.install_library(std::mem::take(&mut answer.library));
         let music_state = answer.last_listening_state.clone();
         if let Some(state) = music_state.as_ref() {
             self.listening_last_sent = Some((state.path.clone(), state.position_secs.floor().to_bits()));
@@ -285,7 +281,7 @@ impl Controller {
                 self.restore_run = None;
                 let (chosen_selected, chosen_position): (Option<PathBuf>, f64) =
                     self.choose_restored_place(&pending.root, &answer, selected, position, &place);
-                self.install_cached_restore(&pending.root, &answer, chosen_selected.clone(), chosen_position, volume, playback_mode);
+                self.install_cached_restore(&pending.root, paths, chosen_selected.clone(), chosen_position, volume, playback_mode);
                 if chosen_selected.is_none() {
                     self.start_cached_restore_wait(&pending.root, None, chosen_position);
                 }
@@ -295,7 +291,7 @@ impl Controller {
                 play,
                 place,
             } => {
-                self.install_cached_open(&pending.root, &answer, select, play, &place);
+                self.install_cached_open(&pending.root, &answer, paths, select, play, &place);
             }
         }
         self.begin_look(&pending.root);

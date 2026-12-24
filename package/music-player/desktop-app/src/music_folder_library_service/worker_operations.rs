@@ -59,6 +59,10 @@ pub(crate) struct Worker {
     pub(crate) opened_prefix: Vec<u8>,
     /// Channel back to the handle.
     pub(crate) events: mpsc::Sender<MusicFolderEvent>,
+    /// Paths below the cache root whose rows the next answer carries.
+    pub(crate) touched: std::collections::BTreeSet<Vec<u8>>,
+    /// How many of the records still waiting for a write the controller was already told.
+    pub(crate) kept_told: usize,
 }
 
 /// What:
@@ -92,13 +96,24 @@ impl Worker {
 
     /// Convert one shared facts flush result into the desktop result.
     pub(crate) fn facts_result(
-        &self,
+        &mut self,
         result: shared::FlushResult,
     ) -> FlushResult {
+        // A failed write hands back every record that still waits.
+        // Only the ones the controller was not told yet go on,
+        // or the answers of an unwritable folder would grow with each batch.
+        let mut kept = result.kept;
+        if result.failure.is_some() {
+            let new_ones = kept.split_off(self.kept_told.min(kept.len()));
+            self.kept_told += new_ones.len();
+            kept = new_ones;
+        } else {
+            self.kept_told = 0;
+        }
         return FlushResult {
             written: result.written,
             failure: self.notice_option(result.failure),
-            kept: result.kept,
+            kept,
         };
     }
 
@@ -114,6 +129,7 @@ impl Worker {
             ended_without_error: look.ended_without_error,
         };
         let report: LookReport = self.library.apply_look(&cache_look, day);
+        self.note_report(&report);
         return self.opened_report(report);
     }
 
@@ -131,6 +147,7 @@ impl Worker {
             ended_without_error: look.ended_without_error,
         };
         let report: LookReport = self.library.apply_look(&cache_look, day);
+        self.note_report(&report);
         let present: Vec<ObservedFile> = cache_look.files.clone();
         let takeover: TakeOverReport = match self.library.take_over(&present) {
             Ok(found) => found,
@@ -148,6 +165,7 @@ impl Worker {
                 TakeOverReport::default()
             }
         };
+        self.note_takeover(&takeover);
         let shared_flush: shared::FlushResult = self.library.flush_facts();
         let flush: FlushResult = self.facts_result(shared_flush);
         let took_over: Option<TakeOverReport> = if takeover.records_to_add.is_empty() && flush.written.is_empty() && flush.failure.is_none() {
@@ -159,9 +177,15 @@ impl Worker {
             look: self.opened_report(report),
             takeover: took_over,
             flush: Some(flush),
-            launch_list: self.opened_entries(self.library.launch_list()),
-            levels: self.current_levels(),
+            changes: self.drain_changes(),
         });
+    }
+
+    /// Remember which tracks a takeover changed.
+    fn note_takeover(&mut self, report: &TakeOverReport) {
+        for record in &report.records_to_add {
+            self.touched.insert(record.path.clone());
+        }
     }
 
     /// Serve one message on the worker thread.
@@ -182,9 +206,10 @@ impl Worker {
                 day,
             } => {
                 let report = self.apply_look_only(look, day);
+                let changes = self.drain_changes();
                 let _ = self.events.send(MusicFolderEvent::LookApplied(
                     Ok(report),
-                    self.current_levels(),
+                    changes,
                 ));
             }
             Request::Changes {
@@ -202,6 +227,7 @@ impl Worker {
             } => {
                 let observed = self.observe_for_cache(&file);
                 let record = self.library.record_measurement(&observed, decision, content_id);
+                self.touched.insert(observed.path);
                 let _ = self.events.send(MusicFolderEvent::Measured(Ok(record)));
             }
             Request::TakeOver {
@@ -210,17 +236,20 @@ impl Worker {
                 let files: Vec<ObservedFile> = self.observed_for_cache(&present);
                 match self.library.take_over(&files) {
                     Ok(report) => {
+                        self.note_takeover(&report);
+                        let changes = self.drain_changes();
                         let _ = self.events.send(MusicFolderEvent::TookOver {
                             error: None,
                             report: Some(self.opened_takeover(report)),
-                            levels: self.current_levels(),
+                            changes,
                         });
                     }
                     Err(error) => {
+                        let changes = self.drain_changes();
                         let _ = self.events.send(MusicFolderEvent::TookOver {
                             error: Some(error),
                             report: None,
-                            levels: self.current_levels(),
+                            changes,
                         });
                     }
                 }
@@ -228,9 +257,10 @@ impl Worker {
             Request::FlushFacts => {
                 let shared_result = self.library.flush_facts();
                 let result = self.facts_result(shared_result);
+                let changes = self.drain_changes();
                 let _ = self.events.send(MusicFolderEvent::Flushed {
                     result,
-                    levels: self.current_levels(),
+                    changes,
                 });
             }
             Request::WriteListening {

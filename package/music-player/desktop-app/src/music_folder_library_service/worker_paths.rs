@@ -177,7 +177,9 @@ impl Worker {
         report: LookReport,
     ) -> LookReport {
         return LookReport {
-            known: self.opened_paths(&report.known),
+            // Nothing on the controller reads the unchanged tracks,
+            // and a list of them grows with the library.
+            known: Vec::new(),
             new_files: self.opened_paths(&report.new_files),
             changed: self.opened_paths(&report.changed),
             gone: self.opened_paths(&report.gone),
