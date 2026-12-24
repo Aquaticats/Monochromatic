@@ -170,6 +170,28 @@ What a review at a gate finds later is added to the run it belongs to.
   two,
   the second one 25 minutes.
 
+### No image at Beam older than a day is used, 2026-12-23
+
+- **Asked:**
+  `mvm --backend beam-container create --image cachyos-plain` starts from an image built less than 24 hours ago.
+- **Time:**
+  19 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  with no lock.
+  When one removed guard left every test green,
+  it found the second check that covered it and wrote the missing case.
+- **Report against diff:**
+  every claim that was checked held.
+  It passed on three remarks about the session's own work,
+  one of which corrected this page.
+- **Found by the session:**
+  nothing to send back.
+  Three creates at the real Beam did what the tests said.
+- **Rounds:**
+  one.
+
 ### A command that removes a worktree is no evidence of work in it, 2026-12-23
 
 - **Asked:**
