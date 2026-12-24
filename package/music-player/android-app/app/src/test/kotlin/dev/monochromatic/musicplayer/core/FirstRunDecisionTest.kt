@@ -70,6 +70,24 @@ class FirstRunDecisionTest {
         assertEquals(AllowAccessAction.RequestPermission, decision.allowAccess)
     }
 
+    // What:     `anUnreadableHeldFolderIsNotCalledEmpty` checks a folder whose read failed with nothing to show.
+    // Why:      The player's controller marks such a read unavailable (`libraryLoadFailed`), and the screen must
+    //           not say the folder was checked and holds no audio.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("unreadable folder", () => expect(decide({ ...withFolder, libraryUnavailable: true }).state)
+    //   .toBe("FOLDER_UNAVAILABLE"));
+    // ```
+    /** Confirms that a failed read of the held folder gives the unreadable screen, and tracks still show. */
+    @Test
+    fun anUnreadableHeldFolderIsNotCalledEmpty() {
+        /** The held folder after a read that failed and listed nothing. */
+        val failed: FirstRunInputs = withFolder.copy(libraryUnavailable = true)
+        assertEquals(FirstRunState.FOLDER_UNAVAILABLE, firstRunDecisionFor(failed).state)
+        assertNull(firstRunDecisionFor(failed.copy(trackCount = 1)).state)
+    }
+
     // What:     `aGrantOrAFolderNeedsNoQuestion` checks that the not-asked screen needs both facts to be missing.
     // Why:      With access or a folder there is something to read, whether or not the prompt was ever shown.
     //

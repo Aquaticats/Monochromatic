@@ -299,20 +299,20 @@ class FirstRunStateTest {
         }
     }
 
-    // What:     `onlyTheStatesWithoutAccessExplainAnalysis` checks which states draw the explanation.
-    // Why:      D101 places it under the declined buttons, and the not-asked screen stands where that one stood.
+    // What:     `onlyDeclinedExplainsAnalysis` checks that the analysis explanation appears only once.
+    // Why:      D101 places the explanation under the declined buttons, and no other state draws it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // test("analysis flag", () => expect(states.filter(s => s.explainsAnalysis)).toEqual(["NOT_ASKED", "DECLINED"]));
+    // test("analysis flag", () => expect(states.filter(s => s.explainsAnalysis)).toEqual(["DECLINED"]));
     // ```
-    /** Confirms the true-peak explanation is shown only by the two states without access. */
+    /** Confirms the true-peak explanation is shown only by the declined state. */
     @Test
-    fun onlyTheStatesWithoutAccessExplainAnalysis() {
+    fun onlyDeclinedExplainsAnalysis() {
         val explaining: List<FirstRunState> = FirstRunState.entries.filter { state ->
             firstRunCopy(state = state, folderName = "Albums").explainsAnalysis
         }
-        assertEquals(listOf(FirstRunState.NOT_ASKED, FirstRunState.DECLINED), explaining)
+        assertEquals(listOf(FirstRunState.DECLINED), explaining)
     }
 
     // What:     `everyStateOffersSettings` checks that each state keeps a path to in-app Settings.

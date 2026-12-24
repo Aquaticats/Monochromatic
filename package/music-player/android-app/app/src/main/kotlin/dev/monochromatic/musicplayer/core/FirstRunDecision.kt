@@ -101,7 +101,7 @@ data class FirstRunInputs(
     // ```
     /** True once the permission prompt for music access has been answered. */
     val askedBefore: Boolean,
-    /** True when the last device-library read failed, so an empty result does not mean the device holds no audio. */
+    /** True when the last library read failed, so an empty result does not mean the source holds no audio. */
     val libraryUnavailable: Boolean = false,
 )
 
@@ -174,7 +174,11 @@ private fun firstRunStateFor(inputs: FirstRunInputs): FirstRunState? {
     /** True when the open library finished reading and holds no track. */
     val completeAndEmpty: Boolean = !inputs.loading && inputs.trackCount == 0
     if (inputs.heldFolderName != null) {
-        return if (completeAndEmpty) FirstRunState.FOLDER_NO_AUDIO else null
+        if (!completeAndEmpty) {
+            return null
+        }
+        // A failed read of the folder says nothing about what it holds.
+        return if (inputs.libraryUnavailable) FirstRunState.FOLDER_UNAVAILABLE else FirstRunState.FOLDER_NO_AUDIO
     }
     if (!inputs.permissionGranted) {
         return if (inputs.askedBefore) FirstRunState.DECLINED else FirstRunState.NOT_ASKED

@@ -39,7 +39,7 @@ const val OPEN_FOLDER_LABEL: String = "Open a folder"
 const val SETTINGS_LABEL: String = "Settings"
 
 // What:     `const val ANALYSIS_EXPLANATION: String` holds the true-peak sentence shown under the
-//           actions of the two states without access (not asked, declined).
+//           declined state's actions.
 // Why:      D84 makes analysis automatic, so the explanation states that it runs without offering a choice.
 //
 // In TS you'd write (pseudocode):
@@ -56,7 +56,8 @@ const val ANALYSIS_EXPLANATION: String =
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// type FirstRunState = "NOT_ASKED" | "DECLINED" | "SYSTEM_NO_AUDIO" | "LIBRARY_UNAVAILABLE" | "FOLDER_NO_AUDIO";
+// type FirstRunState = "NOT_ASKED" | "DECLINED" | "SYSTEM_NO_AUDIO" | "LIBRARY_UNAVAILABLE" | "FOLDER_NO_AUDIO" |
+//   "FOLDER_UNAVAILABLE";
 // ```
 /** Names the first-run screens shown when the open library cannot be read or holds no audio. */
 enum class FirstRunState {
@@ -110,6 +111,17 @@ enum class FirstRunState {
     // ```
     /** The chosen folder was read completely and holds no supported audio file. */
     FOLDER_NO_AUDIO,
+
+    // What:     `FOLDER_UNAVAILABLE` is the entry for a chosen folder whose read failed.
+    // Why:      A drive that is gone, a folder that does not answer and access taken away leave no track, and none
+    //           of them says the folder holds no audio.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // FOLDER_UNAVAILABLE = "FOLDER_UNAVAILABLE",
+    // ```
+    /** The chosen folder could not be read, so its contents are unknown rather than empty. */
+    FOLDER_UNAVAILABLE,
 }
 
 // What:     `data class FirstRunCopy(...)` is the immutable copy for one first-run state.
@@ -159,8 +171,7 @@ data class FirstRunCopy(
     /** Labels of the outlined actions, in the order they are drawn. */
     val secondaryActions: List<String>,
     // What:     `val explainsAnalysis: Boolean` says whether the true-peak explanation is drawn.
-    // Why:      The two screens without access carry the explanation, as D10 asks of the screen before anything is
-    //           open.
+    // Why:      Only the declined state carries the explanation, as D101 approves.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -220,10 +231,10 @@ fun firstRunCopy(state: FirstRunState, folderName: String?): FirstRunCopy = when
     // ```
     FirstRunState.NOT_ASKED -> FirstRunCopy(
         title = "Choose your music",
-        body = "The music library on this device needs your permission. A folder needs none.",
+        body = "This device's music library needs your permission; a folder needs none.",
         primaryAction = ALLOW_ACCESS_LABEL,
         secondaryActions = listOf(OPEN_FOLDER_LABEL, SETTINGS_LABEL),
-        explainsAnalysis = true,
+        explainsAnalysis = false,
     )
     // What:     The declined branch returns the approved copy with Allow access as the filled action.
     // Why:      D101 approves this order, and D100 keeps the library open even when unreadable.
@@ -270,6 +281,23 @@ fun firstRunCopy(state: FirstRunState, folderName: String?): FirstRunCopy = when
     // ```ts
     // case "FOLDER_NO_AUDIO": return { title: `No audio found in ${folderName}`, ... };
     // ```
+    // What:     The unreadable-folder branch names the folder and claims nothing about what it holds.
+    // Why:      The folder walk reports only that it was not whole, not why, so the app cannot tell a drive that is
+    //           gone from one that does not answer or a grant that was taken away; the approved sentences for those
+    //           ("is not there right now", "is not answering yet") would each claim one. The words are PROPOSED.
+    //           The last clause is what the player does: coming back to the front rescans the folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // case "FOLDER_UNAVAILABLE": return { title: `The folder “${name}” couldn't be read`, ... };
+    // ```
+    FirstRunState.FOLDER_UNAVAILABLE -> FirstRunCopy(
+        title = "The folder “${nonBlankFolderName(folderName = folderName)}” couldn't be read",
+        body = "The app tries again when it comes back to the front, or you can open a folder.",
+        primaryAction = OPEN_FOLDER_LABEL,
+        secondaryActions = listOf(SETTINGS_LABEL),
+        explainsAnalysis = false,
+    )
     FirstRunState.FOLDER_NO_AUDIO -> {
         /** Non-blank folder name inserted into the headline. */
         val name: String = nonBlankFolderName(folderName = folderName)

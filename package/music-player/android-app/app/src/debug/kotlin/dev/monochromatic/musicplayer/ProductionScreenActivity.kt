@@ -686,7 +686,7 @@ private fun productionScreenHost(startWithPicker: Boolean, scene: String) {
                 ),
             )
             // What:     `SCENE_FIRST_RUN_NOT_ASKED` draws the not-asked first-run pane with its actions unwired.
-            // Why:      The capture shows the proposed words and the three buttons.
+            // Why:      The capture shows the proposed words and buttons.
             //
             // In TS you'd write (pseudocode):
             // ```ts
