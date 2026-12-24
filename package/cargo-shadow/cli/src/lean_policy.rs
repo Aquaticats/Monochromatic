@@ -100,8 +100,10 @@ pub const FOLDER_AGE_BAR_SECONDS: i64 = DAY_SECONDS;
 /// A program between two Podman commands has a pause process that nothing stands beside,
 /// and where its `pause.pid` lies in a folder no running process refers to,
 /// nothing shows that the next command will come.
-/// Age is the sign left for that moment,
-/// and an hour is far above the gap between two commands of one task.
+/// Age is the sign left for that moment.
+/// It counts from the start of the process and not from its last use,
+/// so it covers that moment only in the first hour,
+/// which is far above the gap between two commands of one task.
 /// What an early end would cost is a new pause process and a new namespace at that next command
 /// (`doc/troubleshooting/rootless-podman-leaves-a-pause-process-for-each-runtime-folder.md`,
 /// "What goes wrong when a live one is ended").

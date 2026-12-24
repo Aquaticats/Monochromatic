@@ -3838,10 +3838,16 @@ Its pause process is ended once it is an hour old and alone;
 the next Podman command there finds the number of a process that is gone,
 removes the file and makes a new pause process and namespace.
 A mount that `podman unshare` or `podman mount` left in the old namespace is then gone.
+Where `/proc` hides the processes of other user ids (`hidepid`),
+the processes of a container are not seen;
+its `conmon` runs as this account and still keeps the group.
 
 The hour (`PAUSE_PROCESS_MINIMUM_AGE_SECONDS` in `src/lean_policy.rs`) is there
 for the moment between two Podman commands of one program,
 when its pause process stands alone and looks dead.
+It counts from the start of the pause process and not from its last use,
+so it covers that moment only in the first hour:
+an older one in a folder the pass cannot find is ended between two commands all the same.
 No sign better than age was found for that moment.
 The age is the process's start time against `/proc/uptime`,
 so setting the clock does not change it.
@@ -3869,7 +3875,8 @@ The next command makes a new pause process and may not see the old mounts.
 
 A mount left in such a namespace,
 the overlay of a finished build for one,
-goes with the namespace once nothing stands in it.
+goes with the namespace once nothing stands in it,
+except that a file a process outside holds open on it keeps its file system until that process closes it.
 Shown in a container with Podman 6.2.1:
 a `tmpfs` of 200 MiB and an overlay on it,
 mounted with `podman unshare` and referred to by nothing else,
