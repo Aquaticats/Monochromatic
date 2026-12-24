@@ -53,8 +53,7 @@ use crate::remote_prepare_gate_prepare_script::gate_preparation_script_of;
 use crate::remote_prepare_gate_scripts::{
     checks_script_beside_a_gate_of,
     checks_script_of,
-    gate_script_of,
-    gate_script_without_checks_of,
+    gate_script_with,
 };
 /// Import the gate snapshot push step,
 /// kept under a local name beside the trait method.
@@ -125,10 +124,11 @@ impl RemoteGateMachineOperations for SystemMachineOperations {
         request: &GateScriptRequest<'_>,
     ) -> Result<String, RemoteVerdictError> {
         let deadline: u64 = whole_seconds_of(request.checks_deadline_seconds)?;
-        return Ok(gate_script_of(
+        return Ok(gate_script_with(
             request.archive_path,
-            deadline,
+            Some(deadline),
             request.fetched_commit,
+            request.ready_program,
         ));
     }
 
@@ -167,9 +167,11 @@ impl RemoteGateMachineOperations for SystemMachineOperations {
         request: &GateScriptRequest<'_>,
     ) -> Result<String, RemoteVerdictError> {
         // `Ok(...)` is the success value.
-        return Ok(gate_script_without_checks_of(
+        return Ok(gate_script_with(
             request.archive_path,
+            None,
             request.fetched_commit,
+            request.ready_program,
         ));
     }
 
