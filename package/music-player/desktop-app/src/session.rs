@@ -502,6 +502,11 @@ pub(crate) fn disposable_session_path() -> PathBuf {
     return path;
 }
 
+/// Tests that no writer undoes what another wrote.
+#[cfg(all(test, unix))]
+#[path = "session_lost_update_tests.rs"]
+mod lost_update_tests;
+
 /// Session persistence tests.
 #[cfg(test)]
 #[path = "session_tests.rs"]
