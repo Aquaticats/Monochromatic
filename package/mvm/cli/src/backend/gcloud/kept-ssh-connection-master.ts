@@ -192,6 +192,9 @@ export async function endKeptConnection({
     ],
     deadlineMs: PROBE_TIMEOUT_MS,
     forwardStdin: false,
+    // A run that removes its machine after an interrupt keeps its `gcloud`
+    // out of the reach of the next one; ending the connection stays out too.
+    outOfSignalReach: true,
     program: 'ssh',
   },);
   tagged({

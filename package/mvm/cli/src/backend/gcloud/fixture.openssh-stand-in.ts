@@ -33,6 +33,7 @@ import {
 import { join, } from 'node:path';
 import { createInterface, } from 'node:readline';
 
+import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import {
@@ -884,6 +885,11 @@ async function client({
    */
   const operation = flags.get('-O',);
   if (operation !== undefined) {
+    /**
+     How long the world holds `-O` back.
+     */
+    const { controlDelayMs, } = await standInWorld(state,);
+    await wait(Number(controlDelayMs ?? 0,),);
     /**
      Whether a process took it.
      */

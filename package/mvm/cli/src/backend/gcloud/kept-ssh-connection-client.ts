@@ -64,6 +64,9 @@ export function sshEnvironment(): NodeJS.ProcessEnv {
 
  @param forwardStdin - whether it reads this process's own standard input
 
+ @param outOfSignalReach - whether it runs in a session of its own, where the
+ interrupt a terminal sends to every process of this group does not end it
+
  @returns the status and both streams
 
  @throws {@link ExecutableNotFoundError} when the program cannot be started
@@ -78,11 +81,13 @@ export async function runClient({
   args,
   deadlineMs,
   forwardStdin,
+  outOfSignalReach = false,
 }: {
   readonly program: 'scp' | 'ssh';
   readonly args: readonly string[];
   readonly deadlineMs: number;
   readonly forwardStdin: boolean;
+  readonly outOfSignalReach?: boolean;
 },): Promise<GcloudAnswer> {
   /**
    Command mvm runs for this program.
@@ -106,6 +111,7 @@ export async function runClient({
         ...args,
       ],
       {
+        detached: outOfSignalReach,
         env: sshEnvironment(),
         killSignal: 'SIGKILL',
         stdin: forwardStdin ? 'inherit' : 'ignore',

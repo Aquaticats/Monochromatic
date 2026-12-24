@@ -16,7 +16,10 @@ import {
 } from 'node:fs/promises';
 // oxlint-disable-next-line no-restricted-syntax/no-system-tmpdir -- a socket path must be short, and a scratch folder's is not
 import { tmpdir, } from 'node:os';
-import { join, } from 'node:path';
+import {
+  dirname,
+  join,
+} from 'node:path';
 import { setTimeout as delay, } from 'node:timers/promises';
 import { randomUUID, } from 'node:crypto';
 
@@ -235,11 +238,14 @@ async function connectionCase({
             .write(`tunnel ${String(pid,)} had ended, as it should have: ${String(error,)}\n`,);
         }
       }
+      // A call left behind by an interrupt may still write into the folder.
       await rm(
         folder,
         {
           force: true,
+          maxRetries: 10,
           recursive: true,
+          retryDelay: 500,
         },
       );
       await sandbox[Symbol.asyncDispose]();
@@ -820,6 +826,76 @@ await describe({
           expect(await until(() => !runs(pid,),),).toBe(true,);
         },
       },);
+    },),
+    it({
+      name: 'a destroy whose ssh cannot be run to end the connection still ends the machine',
+      timeout: 180_000,
+      fn: async () => {
+        await using box = await connectionCase();
+        await box.exec('true',);
+        const run = await box.mvm(
+          [
+            'destroy',
+            NAME,
+          ],
+          { MVM_GCLOUD_SSH_COMMAND: JSON.stringify(['/nonexistent-ssh',],), },
+        );
+        expect(run.exitCode,).toBe(0,);
+      },
+    },),
+    it({
+      name: 'an interrupt of this process group does not keep a connection from being ended',
+      timeout: 180_000,
+      fn: async () => {
+        await using box = await connectionCase({
+          world: {
+            controlDelayMs: 4000,
+            tunnelOutlivesMachine: true,
+          },
+        },);
+        await box.exec('true',);
+        const [pid = 0,] = await box.tunnels();
+        // A removal that goes on after an interrupt, as a run's does.
+        const script = join(
+          box.folder,
+          'close.mjs',
+        );
+        const built = join(
+          dirname(CLI_PATH,),
+          'index.mjs',
+        );
+        await writeFile(
+          script,
+          [
+            `import { closeGcloudConnections, } from ${JSON.stringify(built,)};`,
+            "process.on('SIGINT', () => {});",
+            `await closeGcloudConnections({ name: ${JSON.stringify(NAME,)}, });`,
+          ].join('\n',),
+        );
+        const closing = spawn(
+          process.execPath,
+          [script,],
+          {
+            detached: true,
+            env: checkedSandboxEnvironment({
+              env: box.env,
+              home: box.sandbox
+                .home,
+            },),
+          },
+        );
+        const ended = thrown(closing,);
+        expect(await until(async () => (await box.lines('ssh-calls.jsonl',)).some(function ends(words,) {
+          return Array.isArray(words,) && words.includes('-O',);
+        },),),).toBe(true,);
+        const child = await closing.nodeChildProcess;
+        process.kill(
+          -(child.pid ?? 0),
+          'SIGINT',
+        );
+        expect(await ended,).toBe('',);
+        expect(await until(() => !runs(pid,),),).toBe(true,);
+      },
     },),
     it({
       name: 'a connection with no call on it ends by itself',
