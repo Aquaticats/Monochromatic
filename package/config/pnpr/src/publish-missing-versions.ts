@@ -4,7 +4,7 @@ import { join, } from 'node:path';
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
-import { isJsonRecord, } from './json-shape.ts';
+import { workspaceDependencyNames, } from './built-runtime-dependencies.ts';
 import {
   publishFailureMessage,
   publishInDependencyOrder,
@@ -63,61 +63,10 @@ function reportPreflightRetry(
 }
 
 /**
- Manifest fields whose workspace packages must publish first, because installers resolve them.
- `devDependencies` are left out:
- installers never fetch them,
- each build task resolves its own development inputs from the workspace,
- and the first CI run (34913557042) showed dev edges fold nearly every package into one cycle,
- so one failing config package blocked the whole workspace.
- */
-const DEPENDENCY_FIELDS = [
-  'dependencies',
-  'peerDependencies',
-  'optionalDependencies',
-] as const;
-
-/**
- Whether to stop after packing, for local checks without credentials.
+ Whether to stop after packing and testing, for local checks without credentials.
  */
 const DRY_RUN = process.argv
   .includes('--dry-run',);
-
-/**
- Lists workspace dependency names across the runtime dependency fields.
-
- @param entry - Workspace package.
-
- @param workspace - Workspace packages by name.
-
- @returns Names of workspace packages the entry depends on.
-
- @example
- ```ts
- workspaceDependencyNames({ entry, workspace });
- ```
- */
-function workspaceDependencyNames(
-  {
-    entry,
-    workspace,
-  }: {
-    readonly entry: WorkspaceEntry;
-    readonly workspace: ReadonlyMap<string, WorkspaceEntry>;
-  },
-): readonly string[] {
-  return DEPENDENCY_FIELDS.flatMap(function namesIn(field,) {
-    /**
-     One dependency map from the manifest.
-     */
-    const dependencies = entry.manifest[field];
-    return isJsonRecord(dependencies,)
-      ? Object.keys(dependencies,)
-        .filter(function inWorkspace(name,) {
-          return workspace.has(name,);
-        },)
-      : [];
-  },);
-}
 
 /**
  Narrows configured names to `PNPR_PUBLISH_ONLY` (comma-separated) for local checks and targeted retries.

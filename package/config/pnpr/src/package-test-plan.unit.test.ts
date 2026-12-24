@@ -45,7 +45,7 @@ const DIRECTORY = 'package/example/core';
  ```
  */
 async function planFor(buildText: string,): Promise<PackageTestPlan> {
-  await using repository = await fixtureRepository({ [DIRECTORY]: buildText, },);
+  await using repository = await fixtureRepository({ [`${DIRECTORY}/BUILD`]: buildText, },);
   return await planPackageTest({
     packageDirectory: join(
       repository.root,

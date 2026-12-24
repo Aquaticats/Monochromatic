@@ -94,7 +94,7 @@ async function observe(
     readonly result: TaskRunResult;
   },
 ): Promise<Observed> {
-  await using repository = await fixtureRepository({ [ENTRY.directory]: buildText, },);
+  await using repository = await fixtureRepository({ [`${ENTRY.directory}/BUILD`]: buildText, },);
   const warning = context.sinon.spy(
     console,
     'warn',

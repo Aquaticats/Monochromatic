@@ -3,11 +3,14 @@ import { join, } from 'node:path';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import spawn from 'nano-spawn';
 
+import { dependenciesLoadedByBuild, } from './built-runtime-dependencies.ts';
 import {
   planPackageTest,
   TEST_TARGET_NAMES,
 } from './package-test-plan.ts';
+import { buildIfDeclared, } from './publish-steps.ts';
 import {
+  readWorkspaceEntries,
   REPOSITORY_ROOT,
   type WorkspaceEntry,
 } from './registry-read.ts';
@@ -217,7 +220,54 @@ export async function runAndForward(
 }
 
 /**
- Runs a package's own tests through Pants, when its `BUILD` declares a test target.
+ Builds the runtime dependencies a package's built files load, so its tests can import it.
+
+ @param entry - Built workspace package.
+
+ @param repositoryRoot - Repository root holding the packages.
+
+ @param build - Builds one package.
+
+ @example
+ ```ts
+ await buildWhatItLoads({ entry, repositoryRoot: REPOSITORY_ROOT, build: buildIfDeclared });
+ ```
+ */
+async function buildWhatItLoads(
+  {
+    entry,
+    repositoryRoot,
+    build,
+  }: {
+    readonly entry: WorkspaceEntry;
+    readonly repositoryRoot: string;
+    readonly build: typeof buildIfDeclared;
+  },
+): Promise<void> {
+  /**
+   Workspace packages by name.
+   */
+  const workspace = new Map((await readWorkspaceEntries({ rootDir: repositoryRoot, },))
+    .map(function toPair(candidate,) {
+      return [
+        candidate.name,
+        candidate,
+      ] as const;
+    },),);
+  for (const dependency of await dependenciesLoadedByBuild({
+    entry,
+    repositoryRoot,
+    workspace,
+  },)) {
+    moduleLogger.info(`${entry.name}: its built files load ${dependency.name}, building that before the tests`,);
+    // oxlint-disable-next-line eslint/no-await-in-loop -- builds share the checkout and run one at a time.
+    await build({ entry: dependency, },);
+  }
+}
+
+/**
+ Runs a package's own tests through Pants, when its `BUILD` declares a test target,
+ after building the runtime dependencies its built files load.
 
  A package that declares none, or whose test task runs no test file,
  goes on without a test run and is named in a log line starting `untested:` after its name.
@@ -227,6 +277,8 @@ export async function runAndForward(
  @param repositoryRoot - Repository root holding the package.
 
  @param run - Runs a program and reports what it printed.
+
+ @param build - Builds a dependency the package's built files load.
 
  @throws {@link PackageTestsFailedError} when the test task fails.
 
@@ -244,10 +296,12 @@ export async function testIfDeclared(
     entry,
     repositoryRoot = REPOSITORY_ROOT,
     run = runAndForward,
+    build = buildIfDeclared,
   }: {
     readonly entry: WorkspaceEntry;
     readonly repositoryRoot?: string;
     readonly run?: typeof runAndForward;
+    readonly build?: typeof buildIfDeclared;
   },
 ): Promise<void> {
   /**
@@ -264,6 +318,11 @@ export async function testIfDeclared(
     moduleLogger.warn(`${entry.name}: untested: ${entry.directory}/BUILD declares no ${TEST_TARGET_NAMES.join(' or ',)} target, so it goes on without a test run`,);
     return;
   }
+  await buildWhatItLoads({
+    entry,
+    repositoryRoot,
+    build,
+  },);
   /**
    Arguments that run the test task.
    */

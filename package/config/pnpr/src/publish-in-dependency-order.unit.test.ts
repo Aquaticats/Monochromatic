@@ -163,7 +163,7 @@ async function runPublish(
    */
   const builds = packages.map(function toBuild(planned,) {
     return [
-      `package/example/${planned.id}`,
+      `package/example/${planned.id}/BUILD`,
       planned.untested === true ? BUILD_WITHOUT_TEST : BUILD_WITH_UNIT_TEST,
     ] as const;
   },);

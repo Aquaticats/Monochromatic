@@ -4,7 +4,10 @@ import {
   rm,
   writeFile,
 } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  dirname,
+  join,
+} from 'node:path';
 
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
@@ -61,7 +64,7 @@ export const BUILD_WITH_UNIT_TEST = 'adhoc_tool(\n    name="test.unit",\n    run
 export const BUILD_WITHOUT_TEST = 'adhoc_tool(\n    name="lint",\n    runnable="//:node",\n)\n';
 
 /**
- A disposable repository holding only package `BUILD` files.
+ A disposable repository holding the few files a case needs.
  */
 export type FixtureRepository = {
   /**
@@ -75,19 +78,19 @@ export type FixtureRepository = {
 };
 
 /**
- Creates a disposable repository holding one `BUILD` file for each package directory given.
+ Creates a disposable repository holding the given files.
 
- @param buildByDirectory - `BUILD` text by repository-relative package directory.
+ @param textByPath - File contents by repository-relative path.
 
  @returns Handle to use with `await using`.
 
  @example
  ```ts
- await using repository = await fixtureRepository({ 'package/example/core': BUILD_WITH_UNIT_TEST });
+ await using repository = await fixtureRepository({ 'package/example/core/BUILD': BUILD_WITH_UNIT_TEST });
  ```
  */
 export async function fixtureRepository(
-  buildByDirectory: Readonly<Record<string, string>>,
+  textByPath: Readonly<Record<string, string>>,
 ): Promise<FixtureRepository> {
   /**
    Disposable repository root.
@@ -96,9 +99,9 @@ export async function fixtureRepository(
     scratchRoot(),
     'pnpr-package-test-',
   ),);
-  await Promise.all(Object.entries(buildByDirectory,)
-    .map(async function writeBuild([
-      directory,
+  await Promise.all(Object.entries(textByPath,)
+    .map(async function writeOne([
+      path,
       text,
     ]: readonly [
       string,
@@ -107,15 +110,14 @@ export async function fixtureRepository(
       await mkdir(
         join(
           root,
-          directory,
+          dirname(path,),
         ),
         { recursive: true, },
       );
       await writeFile(
         join(
           root,
-          directory,
-          'BUILD',
+          path,
         ),
         text,
         'utf8',
