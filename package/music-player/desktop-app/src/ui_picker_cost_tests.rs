@@ -301,6 +301,36 @@ fn measure_what_the_folder_picker_costs() {
     }
 }
 
+/// Times the build another thread does for a large list in each layout,
+/// and the breaking of its lines again while the window is dragged over 100 widths.
+#[test]
+#[ignore = "a measurement, run by name"]
+fn measure_the_picker_build_and_its_line_breaking() {
+    let dragged: Vec<f32> = (0..100_u16).map(|step| return 250.0 + f32::from(step) * 4.0).collect();
+    for folders in [1_000, 10_000, 100_000] {
+        let (app, _host) = fresh_window_at(400.0, 800.0);
+        let (_tracks, list): (Vec<PathBuf>, [Update; 2]) = updates(folders);
+        apply_update(&app, &list[0]);
+        apply_update(&app, &list[1]);
+        settle();
+        // The lines of the folded layout at 400 px and of the two-pane layout at 1280 px.
+        for (form, line_width) in [("folded", 324.0), ("two panes", 564.0)] {
+            for round in 1..=3 {
+                let (build, mut passes) = crate::ui_picker::time_the_build(line_width, &dragged);
+                let all: std::time::Duration = passes.iter().sum();
+                passes.sort();
+                println!(
+                    "{folders:>6} folders, {form}, round {round}: build {:.1} ms; line pass median {:.3} ms, worst {:.3} ms, 100 widths {:.1} ms",
+                    build.as_secs_f64() * 1000.0,
+                    passes[passes.len() / 2].as_secs_f64() * 1000.0,
+                    passes[passes.len() - 1].as_secs_f64() * 1000.0,
+                    all.as_secs_f64() * 1000.0,
+                );
+            }
+        }
+    }
+}
+
 /// What a projection with the picker closed asks of the allocator,
 /// once the list of `folders` artists has been shown.
 fn closed_projections(

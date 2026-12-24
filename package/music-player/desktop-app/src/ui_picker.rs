@@ -288,6 +288,39 @@ pub(crate) fn show_built(
     }
 }
 
+/// What the other thread's whole build of the held list takes with lines `line_width` wide,
+/// and what one more breaking of the lines takes at each of `widths`,
+/// which is what the window's thread pays for a new width.
+#[cfg(test)]
+pub(crate) fn time_the_build(
+    line_width: f32,
+    widths_asked: &[f32],
+) -> (std::time::Duration, Vec<std::time::Duration>) {
+    let state = read_screen();
+    let order = Order {
+        pages: Some(Arc::clone(&state.page_index)),
+        names: Arc::clone(&state.names),
+        widths: widths::NameWidths::new(f32::from(state.text_sizes.get(TextElement::FolderName))),
+        lines_at: Some((line_width, 38.0)),
+    };
+    drop(state);
+    let started = std::time::Instant::now();
+    let (data, _lines) = make(order);
+    let build = started.elapsed();
+    let mut passes: Vec<std::time::Duration> = Vec::with_capacity(widths_asked.len());
+    for width in widths_asked {
+        let rows = flow::Rows {
+            widths: &data.widths,
+            rows: &data.rows,
+        };
+        let pass = std::time::Instant::now();
+        let lines = std::hint::black_box(flow::Flow::new(rows, *width, 38.0));
+        passes.push(pass.elapsed());
+        drop(lines);
+    }
+    return (build, passes);
+}
+
 /// Waits for the builds that are running and shows them.
 #[cfg(test)]
 pub(crate) fn finish_building(app: &AppWindow) {
