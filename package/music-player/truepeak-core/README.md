@@ -556,9 +556,16 @@ so one changed file can rename it.
 and rewrites the folder it already has,
 through `Store::replace_all`,
 so a kill or a power loss leaves its old or its new locks.
-Folders left beside it,
-also those of a table without samples that hold some of the unit's time locks,
-are removed only after that write.
+Then the table is written,
+and after that every folder no entry of it names is removed,
+so also the unit's folders under earlier names and one a stopped run left.
+A table that cannot be read or written removes nothing.
+A table in another form,
+or torn by a power loss,
+counts as empty:
+the folders it named go,
+and another unit's locks are missing until that unit is opened again,
+which matters only if the keystore cannot open the cache in that time.
 Nothing is forced to the disk,
 since locks are made again from the secret.
 The table also keeps a digest of the unit's lengths and times,
@@ -566,8 +573,7 @@ so a change is renewed even when no row is marked fresh.
 
 A unit is not recognized once about a third of its files changed length or time between two renewals
 (`src/cache_flow/unit_folders.rs`):
-its old folder then stays,
-as does a folder left from before in which no time lock of the current files remains.
+its old entry and folder then stay.
 Two units of which one holds more than half of the other's files share one folder.
 
 Opening an Opus lock ranks each folder's Opus files by size alone,
