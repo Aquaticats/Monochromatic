@@ -599,7 +599,7 @@ pub(crate) fn below_mount(
 /// ```ts
 /// const withoutTheLongForm = (path: string): string => path.replace(/^\\\\\?\\/, '');
 /// ```
-fn without_the_long_form(path: PathBuf) -> PathBuf {
+pub(crate) fn without_the_long_form(path: PathBuf) -> PathBuf {
     // What:     `cfg!(windows)` is true only in a Windows build.
     // Why:      Elsewhere those characters are part of a name.
     // In TS you'd write (pseudocode):

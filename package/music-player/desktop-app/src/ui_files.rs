@@ -52,6 +52,10 @@ use std::path::{
 #[derive(Debug)]
 pub enum FileActionError {
     /// The path has no parent folder to open.
+    #[cfg_attr(
+        not(target_os = "linux"),
+        expect(dead_code, reason = "only the file managers of Linux are given a folder to open")
+    )]
     NoParent(
         /// The path that has no parent.
         PathBuf,

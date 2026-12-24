@@ -43,6 +43,28 @@ impl Rig {
         for name in NAMES {
             put(&tree.path(name));
         }
+        let root: PathBuf = tree.root.clone();
+        return Rig::open(tree, root);
+    }
+
+    /// The same library for a test that takes the opened folder away while a track of it plays.
+    /// Windows renames no folder a file in it is open in,
+    /// so there the files lie in `drive` and the opened folder is a junction to them,
+    /// which can be renamed.
+    fn whose_folder_can_go_away(tag: &str) -> Rig {
+        if !cfg!(windows) {
+            return Rig::new(tag);
+        }
+        let tree = TempTree::new(tag);
+        for name in NAMES {
+            put(&tree.path(&format!("drive/{name}")));
+        }
+        let root: PathBuf = tree.root.join("library");
+        crate::folder_rights_and_links_for_tests::link_to(&tree.root.join("drive"), &root);
+        return Rig::open(tree, root);
+    }
+
+    fn open(tree: TempTree, root: PathBuf) -> Rig {
         let updates: Arc<Mutex<Vec<Update>>> = Arc::new(Mutex::new(Vec::new()));
         let sink = Arc::clone(&updates);
         let mut controller = Controller::new(
@@ -50,7 +72,7 @@ impl Rig {
             None,
             CacheHandle::open_degraded(),
         );
-        controller.handle_command(Command::OpenRoot { root: tree.root.clone(), select: None, play: true });
+        controller.handle_command(Command::OpenRoot { root, select: None, play: true });
         assert!(controller.playing, "the folder opened and plays");
         return Rig { tree, controller, updates };
     }
@@ -495,8 +517,8 @@ fn a_question_does_not_copy_the_failed_files_on_the_controller() {
 /// A walk compared with a newer list is left unapplied when the folder went away while it was compared.
 #[test]
 fn a_walk_compared_with_a_newer_list_is_not_applied_to_a_folder_that_is_gone() {
-    let mut rig = Rig::new("walk-newer-gone");
-    let root: PathBuf = rig.tree.root.clone();
+    let mut rig = Rig::whose_folder_can_go_away("walk-newer-gone");
+    let root: PathBuf = rig.controller.source_root.clone().expect("a folder is open");
     let older = crate::folder_question::relist(Arc::default(), &root, Vec::new(), &[]);
     let away: PathBuf = root.with_extension("away");
     std::fs::rename(&root, &away).expect("the folder goes away");
