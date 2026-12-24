@@ -1,0 +1,182 @@
+/**
+ The compile step of the build job of `.github/workflows/cargo-publish.yml`, and the two checks of a binary that the
+ smoke run cannot make: that a musl binary needs no loader and no shared library, and that a Windows binary needs no
+ Visual C++ runtime.
+
+ Imports only `node:` modules and sibling files that do, because a step runs on the runner's own Node.
+
+ @module
+ */
+
+import { readFile, } from 'node:fs/promises';
+
+import {
+  failWith,
+  pathFacts,
+  runProgram,
+  runProgramOrEnd,
+  say,
+  StepExitError,
+} from './github-actions-step-support.ts';
+import { builtProgram, } from './crate-release-archive.ts';
+import {
+  type Leg,
+  legFlag,
+  legText,
+} from './crate-release-leg.ts';
+
+/**
+ Variables that name the C compiler of the two musl targets to the crates that compile C (`cc-rs`, `cmake-rs`). A GNU
+ build never reads a musl-only variable.
+ */
+const MUSL_COMPILER_VARIABLES = {
+  CC_x86_64_unknown_linux_musl: 'musl-gcc',
+  CC_aarch64_unknown_linux_musl: 'musl-gcc',
+} as const;
+
+/**
+ The DLL names of the Visual C++ runtime, which a program's import table holds in plain ASCII.
+ */
+const VISUAL_CPP_RUNTIME = /vcruntime[0-9_]*\.dll/u;
+
+/**
+ Builds the release binary of one crate for one target, in the crate's folder.
+
+ @param leg - The matrix entry
+
+ @throws {@link StepExitError} With `cargo`'s own status
+
+ @example
+ ```ts
+ await buildBinary(leg,);
+ ```
+ */
+export async function buildBinary(leg: Leg,): Promise<void> {
+  await runProgramOrEnd({
+    file: 'cargo',
+    args: [
+      'build',
+      '--release',
+      // The dependency versions the published crate's Cargo.lock records.
+      ...(legFlag({
+        leg,
+        key: 'lockedBuild',
+      },) ? ['--locked',] : []),
+      '--target',
+      legText({
+        leg,
+        key: 'target',
+      },),
+      '--bin',
+      legText({
+        leg,
+        key: 'bin',
+      },),
+    ],
+    cwd: legText({
+      leg,
+      key: 'directory',
+    },),
+    ...(legFlag({
+      leg,
+      key: 'muslCompiler',
+    },) ? { env: MUSL_COMPILER_VARIABLES, } : {}),
+  },);
+}
+
+/**
+ Proves the built binary is statically linked: no program interpreter and no shared library. A dynamically linked one
+ would still pass the smoke run on the Ubuntu runner that built it, and fail on an Alpine host.
+
+ @param leg - The matrix entry, whose target is a musl one
+
+ @throws {@link StepExitError} With the status of `file` or `readelf`, and 1 when the binary is not static
+
+ @example
+ ```ts
+ await checkStaticallyLinked(leg,);
+ ```
+ */
+export async function checkStaticallyLinked(leg: Leg,): Promise<void> {
+  /**
+   The built binary.
+   */
+  const program = builtProgram(leg,);
+  await runProgramOrEnd({
+    file: 'file',
+    args: [program,],
+    cwd: process.cwd(),
+  },);
+  /**
+   What `readelf` printed for the program headers and for the dynamic section.
+   */
+  const [headers, dynamic,] = await Promise.all([
+    '--program-headers',
+    '--dynamic',
+  ].map(async function read(option,) {
+    /**
+     One `readelf` run; it exits 0 and says so in words when there is no dynamic section at all.
+     */
+    const run = await runProgram({
+      file: 'readelf',
+      args: [
+        option,
+        program,
+      ],
+      cwd: process.cwd(),
+      captureStdout: true,
+    },);
+    if (run.status !== 0)
+      throw new StepExitError(run.status,);
+    return run.stdout;
+  },),);
+  if (headers?.includes('program interpreter',) !== false)
+    failWith({
+      message: `::error::${program} names a program interpreter, so the archive is not static`,
+      status: 1,
+    },);
+  if (dynamic?.includes('NEEDED',) !== false)
+    failWith({
+      message: `::error::${program} needs a shared library, so the archive is not static`,
+      status: 1,
+    },);
+  say(`${program} names no interpreter and needs no shared library`,);
+}
+
+/**
+ Proves a Windows binary imports no Visual C++ runtime, which a Windows machine without Microsoft's redistributable
+ lacks. The build runners have it, so the smoke run cannot catch that.
+
+ @param leg - The matrix entry, whose target is a Windows one
+
+ @throws {@link StepExitError} With status 1 when the binary is missing or imports the runtime
+
+ @example
+ ```ts
+ await checkNoVisualCppRuntime(leg,);
+ ```
+ */
+export async function checkNoVisualCppRuntime(leg: Leg,): Promise<void> {
+  /**
+   The built binary.
+   */
+  const program = builtProgram(leg,);
+  if (!(await pathFacts(program,)).isFile)
+    failWith({
+      message: `::error::${program} is not there, so what it imports cannot be read. The build step makes it.`,
+      status: 1,
+    },);
+  /**
+   The file's bytes as one character each, in lower case, since the loader matches a DLL name whatever its case.
+   */
+  const bytes = (await readFile(
+    program,
+    'latin1',
+  )).toLowerCase();
+  if (VISUAL_CPP_RUNTIME.test(bytes,))
+    failWith({
+      message: `::error::${program} imports the Visual C++ runtime, so it needs the redistributable`,
+      status: 1,
+    },);
+  say(`${program} imports no Visual C++ runtime`,);
+}
