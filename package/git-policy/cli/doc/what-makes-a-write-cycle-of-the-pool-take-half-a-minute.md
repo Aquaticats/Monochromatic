@@ -1,6 +1,6 @@
 # What makes a write cycle of the pool take half a minute
 
-2026-12-24T17:50:00-05:00.
+2026-12-24T18:00:00-05:00.
 
 Status:
 unapproved and non-final.
@@ -10,7 +10,7 @@ rejection or edits.
 Done and checked:
 the 204 s worktree add record,
 the commit service journal of 2026-12-24T17:07 to 17:12,
-a live read-only watch of the pool's transaction groups from 17:24:52 to 17:54:52,
+a live read-only watch of the pool's transaction groups from 17:24:52 to 17:54:54,
 the block reference table counters,
 a guest of the `cachyos-7.3.5-1-zfs-2.4.4` template that was created and destroyed in this round,
 and OpenZFS tag `zfs-2.4.5`,
@@ -117,12 +117,15 @@ So the work in 17:08:45 to 17:11:26 was the prewarm items.
 What a prewarm item does is copy source build directories into the new worktree's
 build directories,
 file by file,
-through `copy_file_exclusive` (`worktree_copy_stage_file_copying.rs:129`),
+through `copy_file_exclusive`
+(`package/git-policy/cli/src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_stage_file_copying.rs:129`),
 which asks the filesystem for a clone with `FICLONE`
-(`worktree_copy_stage_file_copying.rs:83`) and falls back to `std::io::copy`
-(`worktree_copy_stage_file_copying.rs:301`) when the filesystem refuses.
+(`package/git-policy/cli/src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_stage_file_copying.rs:83`)
+and falls back to `std::io::copy`
+(`package/git-policy/cli/src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_stage_file_copying.rs:298` to `:299`)
+when the filesystem refuses.
 `cargo clean` cleans the worktree's own crates out of the copy afterward
-(`package_repair_prewarm_job_filling.rs:316`).
+(`package/fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/package_repair_prewarm_job_filling.rs:203` and `:388`).
 
 ## What counts as written and what costs sync time
 
@@ -138,6 +141,45 @@ and on Linux that calls `task_io_account_write`
 (`module/os/linux/zfs/zfs_racct.c:41`).
 So a process's `/proc/<pid>/io` `write_bytes` counts cloned logical bytes,
 not bytes the drive received.
+The host's source checkout and this worktree's clone dataset have the same properties
+and the same key,
+and the pool's clone counters at 18:00 were:
+
+```sh
+# host properties and clone counters, 2026-12-24T18:00-05:00
+zpool get -H -o property,value bcloneused,bclonesaved,bcloneratio zpcachyos
+zfs get -H -o name,property,value recordsize,compression,encryption,encryptionroot,keyguid,atime,xattr,dnodesize,special_small_blocks,checksum \
+  zpcachyos/ROOT/cos/home/monochromatic-git-checkout \
+  zpcachyos/ROOT/cos/home/monochromatic-git-worktree-clone-datasets/docs-git-policy-cli-why-a-worktree-add-waits-half-a-minute-for-the-pool
+```
+
+```text
+# output of the zpool and zfs get commands above
+bcloneused	29.3G
+bclonesaved	1.04T
+bcloneratio	37.47x
+zpcachyos/ROOT/cos/home/monochromatic-git-checkout	recordsize	32K
+zpcachyos/ROOT/cos/home/monochromatic-git-checkout	compression	zstd-3
+zpcachyos/ROOT/cos/home/monochromatic-git-checkout	encryption	aes-256-gcm
+zpcachyos/ROOT/cos/home/monochromatic-git-checkout	encryptionroot	zpcachyos
+zpcachyos/ROOT/cos/home/monochromatic-git-checkout	keyguid	8038883697157838946
+zpcachyos/ROOT/cos/home/monochromatic-git-checkout	atime	off
+zpcachyos/ROOT/cos/home/monochromatic-git-checkout	xattr	sa
+zpcachyos/ROOT/cos/home/monochromatic-git-checkout	dnodesize	legacy
+zpcachyos/ROOT/cos/home/monochromatic-git-checkout	special_small_blocks	0
+zpcachyos/ROOT/cos/home/monochromatic-git-checkout	checksum	on
+zpcachyos/ROOT/cos/home/monochromatic-git-worktree-clone-datasets/docs-git-policy-cli-why-a-worktree-add-waits-half-a-minute-for-the-pool	recordsize	32K
+zpcachyos/ROOT/cos/home/monochromatic-git-worktree-clone-datasets/docs-git-policy-cli-why-a-worktree-add-waits-half-a-minute-for-the-pool	compression	zstd-3
+zpcachyos/ROOT/cos/home/monochromatic-git-worktree-clone-datasets/docs-git-policy-cli-why-a-worktree-add-waits-half-a-minute-for-the-pool	encryption	aes-256-gcm
+zpcachyos/ROOT/cos/home/monochromatic-git-worktree-clone-datasets/docs-git-policy-cli-why-a-worktree-add-waits-half-a-minute-for-the-pool	encryptionroot	zpcachyos
+zpcachyos/ROOT/cos/home/monochromatic-git-worktree-clone-datasets/docs-git-policy-cli-why-a-worktree-add-waits-half-a-minute-for-the-pool	keyguid	8038883697157838946
+zpcachyos/ROOT/cos/home/monochromatic-git-worktree-clone-datasets/docs-git-policy-cli-why-a-worktree-add-waits-half-a-minute-for-the-pool	atime	off
+zpcachyos/ROOT/cos/home/monochromatic-git-worktree-clone-datasets/docs-git-policy-cli-why-a-worktree-add-waits-half-a-minute-for-the-pool	xattr	sa
+zpcachyos/ROOT/cos/home/monochromatic-git-worktree-clone-datasets/docs-git-policy-cli-why-a-worktree-add-waits-half-a-minute-for-the-pool	dnodesize	legacy
+zpcachyos/ROOT/cos/home/monochromatic-git-worktree-clone-datasets/docs-git-policy-cli-why-a-worktree-add-waits-half-a-minute-for-the-pool	special_small_blocks	0
+zpcachyos/ROOT/cos/home/monochromatic-git-worktree-clone-datasets/docs-git-policy-cli-why-a-worktree-add-waits-half-a-minute-for-the-pool	checksum	on
+```
+
 The service at 17:29:07 had:
 
 ```sh
@@ -182,16 +224,30 @@ recorded every committed cycle,
 and kept each cycle whose `stime` reached 3 s
 together with the process I/O counters that grew during it
 and the `/proc/spl/kstat/zfs/brtstats` deltas.
+The watch ran in a systemd-run user scope from 17:24:52 to 17:54:54:
+
+```sh
+# command run at 2026-12-24T17:24:52-05:00
+systemd-run --user --scope --slice=agent-work.slice --expand-environment=no \
+  --property=CPUQuota=50% --property=MemoryMax=512M --property=TasksMax=64 \
+  --property=IOWeight=1 --property=RuntimeMaxSec=1900 \
+  -- /usr/bin/python3 /home/user/temp/agent/resume-codex-session-01a295da-2026-12-22/match-old-tests-with-rust-tests/why-write-cycles-take-half-a-minute/scratch/watch_pool_txgs.py
+```
+
 Its script was:
 
 ```python
-# /proc/spl/kstat/zfs/zpcachyos/txgs, the watch script run at 2026-12-24T17:24:52-05:00
+#!/usr/bin/env python3
+# watch_pool_txgs.py, run at 2026-12-24T17:24:52-05:00
+"""Read /proc/spl/kstat/zfs/zpcachyos/txgs every 2 s for 30 min.
+Record every committed transaction group (state C), and for each cycle
+whose sync time is over 3 s, record the processes whose I/O counters and
+CPU time grew the most during that cycle."""
 import os
 import time
 
 TXGS = "/proc/spl/kstat/zfs/zpcachyos/txgs"
-BRT = "/proc/spl/kstat/zfs/brtstats"
-OUT = "live-pool-watch.txt"
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "live-pool-watch.txt")
 SLOW_NS = 3_000_000_000
 RUN_SECONDS = 1800
 TICK = 2.0
@@ -207,17 +263,38 @@ def read_txgs():
     with open(TXGS) as f:
         for line in f:
             p = line.split()
-            if len(p) == 12 and p[0].isdigit():
-                rows[int(p[0])] = p
+            if len(p) != 12 or not p[0].isdigit():
+                continue
+            rows[int(p[0])] = {
+                "birth": int(p[1]),
+                "state": p[2],
+                "ndirty": int(p[3]),
+                "nread": int(p[4]),
+                "nwritten": int(p[5]),
+                "reads": int(p[6]),
+                "writes": int(p[7]),
+                "otime": int(p[8]),
+                "qtime": int(p[9]),
+                "wtime": int(p[10]),
+                "stime": int(p[11]),
+            }
     return rows
+
+BRT = "/proc/spl/kstat/zfs/brtstats"
 
 def read_brt():
     out = {}
-    with open(BRT) as f:
-        for line in f:
-            p = line.split()
-            if len(p) == 3 and p[1] == "4":
-                out[p[0]] = int(p[2])
+    try:
+        with open(BRT) as f:
+            for line in f:
+                p = line.split()
+                if len(p) == 3 and p[1] == "4":
+                    try:
+                        out[p[0]] = int(p[2])
+                    except ValueError:
+                        pass
+    except OSError:
+        pass
     return out
 
 def sample_procs():
@@ -234,48 +311,60 @@ def sample_procs():
                     io[k] = int(v)
             with open(f"/proc/{pid}/comm") as f:
                 comm = f.read().strip()
+            with open(f"/proc/{pid}/stat") as f:
+                st = f.read().rsplit(")", 1)[1].split()
+            # after comm: state is index 0, utime field 14 => index 11, stime field 15 => index 12
+            cpu = int(st[11]) + int(st[12])
             out[pid] = (comm, io.get("rchar", 0), io.get("wchar", 0),
                         io.get("read_bytes", 0), io.get("write_bytes", 0),
-                        io.get("syscw", 0))
-        except OSError:
+                        io.get("syscw", 0), cpu)
+        except (OSError, IndexError, ValueError):
             continue
     return out
 
 def main():
     log = open(OUT, "a", buffering=1)
-    log.write("=== watch start %s ===\n" % time.strftime("%Y-%m-%dT%H:%M:%S%z"))
+    log.write(f"=== watch start {time.strftime('%Y-%m-%dT%H:%M:%S%z')} pid={os.getpid()} ===\n")
     start = time.monotonic()
     first = True
     logged = set()
-    history = []
+    history = []  # (monotonic, sample, brt)
     while time.monotonic() - start < RUN_SECONDS:
         tick_start = time.monotonic()
-        now_wall = time.strftime("%Y-%m-%dT%H:%M:%S%z")
-        rows = read_txgs()
+        now_wall = time.strftime('%Y-%m-%dT%H:%M:%S%z')
+        try:
+            rows = read_txgs()
+        except OSError as e:
+            log.write(f"ERROR reading txgs: {e}\n")
+            time.sleep(TICK)
+            continue
         be = boot_epoch()
         if first:
-            logged = {t for t, r in rows.items() if r[2] == "C"}
+            # Mark only the rows already committed as seen; a row still open
+            # will be logged when it commits.
+            logged = {t for t, r in rows.items() if r["state"] == "C"}
             first = False
         for txg in sorted(rows):
             r = rows[txg]
-            if r[2] != "C" or txg in logged:
+            if r["state"] != "C" or txg in logged:
                 continue
             logged.add(txg)
-            start_w = be + int(r[1]) / 1e9
-            end_w = start_w + sum(int(x) for x in (r[8], r[9], r[10], r[11])) / 1e9
+            start_w = be + r["birth"] / 1e9
+            end_w = start_w + (r["otime"] + r["qtime"] + r["wtime"] + r["stime"]) / 1e9
             log.write(
                 "CYCLE txg=%d start=%s end=%s otime_ms=%.1f qtime_ms=%.1f "
                 "wtime_ms=%.1f stime_ms=%.1f ndirty_mib=%.1f nread_mib=%.1f "
-                "nwritten_mib=%.1f reads=%s writes=%s\n" % (
+                "nwritten_mib=%.1f reads=%d writes=%d\n" % (
                     txg,
-                    time.strftime("%H:%M:%S", time.localtime(start_w)),
-                    time.strftime("%H:%M:%S", time.localtime(end_w)),
-                    int(r[8]) / 1e6, int(r[9]) / 1e6, int(r[10]) / 1e6,
-                    int(r[11]) / 1e6,
-                    int(r[3]) / 1048576.0, int(r[4]) / 1048576.0,
-                    int(r[5]) / 1048576.0, r[6], r[7]))
-            if int(r[11]) >= SLOW_NS:
-                lookback = sum(int(x) for x in (r[8], r[9], r[10], r[11])) / 1e9 + 8.0
+                    time.strftime('%H:%M:%S', time.localtime(start_w)),
+                    time.strftime('%H:%M:%S', time.localtime(end_w)),
+                    r["otime"] / 1e6, r["qtime"] / 1e6, r["wtime"] / 1e6,
+                    r["stime"] / 1e6,
+                    r["ndirty"] / 1048576.0, r["nread"] / 1048576.0,
+                    r["nwritten"] / 1048576.0,
+                    r["reads"], r["writes"]))
+            if r["stime"] >= SLOW_NS:
+                lookback = (r["otime"] + r["qtime"] + r["wtime"] + r["stime"]) / 1e9 + 8.0
                 cut = tick_start - lookback
                 old = None
                 old_brt = None
@@ -291,45 +380,213 @@ def main():
                     old_brt = history[0][2]
                 old = old or {}
                 old_brt = old_brt or {}
-                parts = []
-                for k in sorted(cur_brt):
-                    d = cur_brt[k] - old_brt.get(k, 0)
-                    if d:
-                        parts.append(f"{k}={d}")
-                log.write("  BRT_DELTA " + " ".join(parts) + "\n")
+                if old_brt and cur_brt:
+                    parts = []
+                    for k in sorted(cur_brt):
+                        d = cur_brt[k] - old_brt.get(k, 0)
+                        if d:
+                            parts.append(f"{k}={d}")
+                    log.write("  BRT_DELTA " + " ".join(parts) + "\n")
                 deltas = []
-                for pid, cur_row in cur.items():
+                for pid, (comm, rchar, wchar, rbytes, wbytes, syscw, cpu) in cur.items():
                     o = old.get(pid)
                     if o is None:
                         continue
-                    dwchar = cur_row[2] - o[2]
-                    drbytes = cur_row[3] - o[3]
-                    dwbytes = cur_row[4] - o[4]
-                    if dwchar or dwbytes or drbytes:
-                        deltas.append((dwbytes + dwchar + drbytes, dwbytes,
-                                       dwchar, drbytes, dwbytes, pid, cur_row[0]))
+                    drchar = rchar - o[1]
+                    dwchar = wchar - o[2]
+                    drbytes = rbytes - o[3]
+                    dwbytes = wbytes - o[4]
+                    dsys = syscw - o[5]
+                    dcpu = cpu - o[6]
+                    if dwchar or dwbytes or dcpu or drbytes:
+                        deltas.append((dwbytes + dwchar + drbytes, dwbytes, dwchar,
+                                       drbytes, drchar, dsys, dcpu, pid, comm))
                 deltas.sort(reverse=True)
                 log.write("SLOW txg=%d read_at=%s\n" % (txg, now_wall))
-                for _, dwb, dwc, drb, drc, pid, comm in deltas[:20]:
+                for _, dwb, dwc, drb, drc, dsys, dcpu, pid, comm in deltas[:20]:
                     log.write("  TOP pid=%d comm=%s d_write_bytes=%d d_wchar=%d "
-                              "d_read_bytes=%d\n" % (pid, comm, dwb, dwc, drb))
-        history.append((tick_start, sample_procs(), read_brt()))
+                              "d_read_bytes=%d d_rchar=%d d_syscw=%d d_cpu_ticks=%d\n"
+                              % (pid, comm, dwb, dwc, drb, drc, dsys, dcpu))
+        sample = sample_procs()
+        brt = read_brt()
+        history.append((tick_start, sample, brt))
         while history and history[0][0] < tick_start - 150.0:
             history.pop(0)
         elapsed = time.monotonic() - tick_start
         if elapsed < TICK:
             time.sleep(TICK - elapsed)
-    log.write("=== watch end %s ===\n" % time.strftime("%Y-%m-%dT%H:%M:%S%z"))
+    log.write(f"=== watch end {time.strftime('%Y-%m-%dT%H:%M:%S%z')} ===\n")
+    log.close()
 
 if __name__ == "__main__":
     main()
 ```
 
-The summary is below.
+The summary reads each cycle and its BRT delta and top processes:
+
+```python
+#!/usr/bin/env python3
+# summarize_slow_cycles.py, run at 2026-12-24T17:54:54-05:00
+"""Print one line per committed cycle with stime over 3 s, plus totals.
+Reads the file whose path is the first argument."""
+import re
+import sys
+
+path = sys.argv[1]
+cycles = []
+cur = None
+for line in open(path, errors="replace"):
+    m = re.match(r"CYCLE txg=(\d+) start=(\S+) end=(\S+) .*stime_ms=([0-9.]+) "
+                 r"ndirty_mib=([0-9.]+) nread_mib=([0-9.]+) "
+                 r"nwritten_mib=([0-9.]+) reads=(\d+) writes=(\d+)", line)
+    if m:
+        cur = {
+            "txg": int(m.group(1)), "start": m.group(2), "end": m.group(3),
+            "stime": float(m.group(4)), "nread": float(m.group(6)),
+            "nwritten": float(m.group(7)), "reads": int(m.group(8)),
+            "writes": int(m.group(9)), "addref": 0, "decref": 0,
+            "top": None, "svc": 0,
+        }
+        cycles.append(cur)
+        continue
+    if line.startswith("  BRT_DELTA") and cur is not None:
+        for token in line.split()[1:]:
+            k, _, v = token.partition("=")
+            try:
+                n = int(v)
+            except ValueError:
+                continue
+            if k in ("addref_entry_on_disk", "addref_entry_not_on_disk"):
+                cur["addref"] += n
+            if k == "decref_entry_loaded_from_disk":
+                cur["decref"] += n
+    if line.startswith("  TOP") and cur is not None:
+        mm = re.match(r"  TOP pid=(\d+) comm=(\S+) d_write_bytes=(\d+)", line)
+        if mm:
+            row = (int(mm.group(3)), mm.group(2), int(mm.group(1)))
+            if cur["top"] is None:
+                cur["top"] = row
+            if row[2] == 3381687:
+                cur["svc"] = row[0]
+
+slow = [c for c in cycles if c["stime"] >= 3000.0]
+print("C  txg     start    end      stime_ms nread_mib nwritten_mib reads   "
+      "addref   decref   svc_write_bytes top_comm top_pid")
+for c in slow:
+    top = c["top"]
+    print("C  %-7d %s %s %7.1f %8.1f %10.1f %7d %8d %8d %13d %s %s" % (
+        c["txg"], c["start"], c["end"], c["stime"], c["nread"],
+        c["nwritten"], c["reads"], c["addref"], c["decref"], c["svc"],
+        top[1] if top else "-", top[2] if top else "-"))
+print("TOTAL committed=%d slow_over_3s=%d over_10s=%d over_20s=%d over_30s=%d" % (
+    len(cycles), len(slow),
+    sum(1 for c in slow if c["stime"] >= 10000),
+    sum(1 for c in slow if c["stime"] >= 20000),
+    sum(1 for c in slow if c["stime"] >= 30000)))
+print("SLOW addref>=100000=%d decref>=100000=%d either>=100000=%d" % (
+    sum(1 for c in slow if c["addref"] >= 100000),
+    sum(1 for c in slow if c["decref"] >= 100000),
+    sum(1 for c in slow if c["addref"] >= 100000 or c["decref"] >= 100000)))
+print("SLOW top_is_service_3381687=%d top_is_other=%d" % (
+    sum(1 for c in slow if c["top"] and c["top"][2] == 3381687),
+    sum(1 for c in slow if c["top"] and c["top"][2] != 3381687)))
+```
+
+```sh
+# python3 summarize_slow_cycles.py live-pool-watch.txt
+/usr/bin/python3 /home/user/temp/agent/resume-codex-session-01a295da-2026-12-22/match-old-tests-with-rust-tests/why-write-cycles-take-half-a-minute/scratch/summarize_slow_cycles.py /home/user/temp/agent/resume-codex-session-01a295da-2026-12-22/match-old-tests-with-rust-tests/why-write-cycles-take-half-a-minute/scratch/live-pool-watch.txt
+```
 
 ```text
-# WATCH_SUMMARY_PLACEHOLDER
+# output of summarize_slow_cycles.py on live-pool-watch.txt
+C  txg     start    end      stime_ms nread_mib nwritten_mib reads   addref   decref   svc_write_bytes top_comm top_pid
+C  968076  17:24:19 17:25:11 49063.9   6718.3      893.5  865256     3939        0   11008003510 monochromatic-g 3563234
+C  968077  17:24:22 17:25:38 26760.0   2545.7     2089.0  342765   770807      678   35491654824 monochromatic-g 3563234
+C  968078  17:25:11 17:26:17 38720.3   4680.6     1544.7  474830   984756   125306   26707241839 monochromatic-g 3563234
+C  968079  17:25:38 17:26:29 12133.5    379.7     1422.1   88485   452633   398449    9567139645 monochromatic-g 3381687
+C  968147  17:28:27 17:28:35  3242.6    430.9     1162.1   63752    59389      443  200487002781 monochromatic-g 3381687
+C  968148  17:28:32 17:29:22 44375.2   4170.4     1155.5  656412   213669      441  234748260512 monochromatic-g 3381687
+C  968149  17:28:37 17:29:27  5184.9    677.1     1643.7   76701   280391    79508  217350019856 monochromatic-g 3381687
+C  968150  17:29:22 17:29:43 16597.7   2837.9      713.5  347849    91583   180719   18943296067 monochromatic-g 3381687
+C  968151  17:29:27 17:29:52  8465.3   1095.2      618.2  130355   104549   186896   18945236641 monochromatic-g 3381687
+C  968165  17:30:06 17:30:12  4835.2    647.4      784.1   94406        0   423299       2465753 monochromatic-l 3844040
+C  968168  17:30:13 17:30:25  9300.1   1350.6      239.9  194658    19267   147647       2596624 claude 1298572
+C  968187  17:30:57 17:31:28 25871.3   4850.4      862.2  826870    28539        0  235077017644 monochromatic-g 3381687
+C  968188  17:31:02 17:32:12 44727.2   4958.5     1539.9  744095   286622        0  252107164652 monochromatic-g 3381687
+C  968189  17:31:28 17:32:25 12320.8   1470.8     1373.4  219983   287338    28970   20196587036 claude 1099928
+C  968193  17:32:27 17:32:31  3015.8    411.8      447.6   57049     4280   141007    1350499889 monochromatic-g 3381687
+C  968195  17:32:31 17:32:36  3259.5    446.5      690.8   50244     4280   220817    1350499889 monochromatic-g 3381687
+C  968221  17:33:01 17:33:36 30218.4   3059.0     1085.3  480654   259351        0  237123320827 monochromatic-g 3381687
+C  968222  17:33:06 17:33:40  3460.3    582.1     1151.7   61541   261263   153501  153556221031 monochromatic-g 3381687
+C  968225  17:33:43 17:33:54  9085.6   1157.8      852.0  156590    31505   689954   11593898443 monochromatic-g 3381687
+C  968257  17:34:15 17:34:24  3623.3    202.2     1095.5   25142   333285   249049  155035411178 monochromatic-g 3381687
+C  968258  17:34:20 17:34:34 10217.5   1177.9      960.5  115328   420638   427464  135806548370 monochromatic-g 3381687
+C  968260  17:34:34 17:34:42  5295.5    533.2      830.9   61778    43944   565737   10148748156 monochromatic-g 3381687
+C  968319  17:35:47 17:36:22 29773.3   3348.8     1125.7  525275   297310      297  127095108715 monochromatic-g 3381687
+C  968320  17:35:52 17:36:25  3469.2    450.3     1217.9   56454   287603    23537   79904832332 monochromatic-g 3381687
+C  968324  17:36:28 17:36:33  4692.1    530.4      830.7   66162        0   331902             0 bash 3836068
+C  968339  17:36:38 17:36:45  4523.1    703.9      138.0   95040    11425    55723     763566518 monochromatic-g 3381687
+C  968349  17:36:48 17:37:02 12262.0   1813.6      651.6  281327    34061      982  104281917026 monochromatic-g 3381687
+C  968350  17:36:49 17:37:39 37476.5   5238.7     1464.8  693063   245607      982  126728840518 monochromatic-g 3381687
+C  968351  17:37:02 17:37:42  3262.3    181.0     1587.7   22928   257905   223336   61070904880 monochromatic-g 3381687
+C  968353  17:37:42 17:37:48  3517.7    415.3      177.5   47080    46453   348829             0 bash 3836068
+C  968365  17:37:58 17:38:06  5324.6    542.4      916.6   71433   120635    15093  113829621406 monochromatic-g 3381687
+C  968366  17:38:01 17:38:10  3309.5    222.5     1015.5   28583   272587        0  117257175560 monochromatic-g 3381687
+C  968415  17:40:10 17:40:49 33890.8   4539.8      944.7  471736    59971        0  116580979890 monochromatic-g 3381687
+C  968416  17:40:16 17:41:09 19486.3   2560.2     1942.4  290045   291751        0  117257175560 monochromatic-g 3381687
+C  968419  17:41:12 17:41:18  4385.7    376.7      854.4   45639    27976   318377    9636008708 monochromatic-g 3381687
+C  968425  17:41:24 17:41:34  9259.3   1312.3      261.1  168600    13430    37031   20129938278 monochromatic-g 3381687
+C  968426  17:41:25 17:41:38  3819.4    309.9      905.3   44445    88620    83294   87875162816 monochromatic-g 3381687
+C  968427  17:41:34 17:41:42  4061.4    376.1      893.4   46701   257064    77913  111866562964 monochromatic-g 3381687
+C  968430  17:41:47 17:41:57  7902.4    742.9      782.2  106742    88476   266994   11539209069 monochromatic-g 3381687
+C  968572  17:47:20 17:47:30  4198.9    305.1     1037.6   43168    56008    64232   95355584588 monochromatic-g 3381687
+C  968573  17:47:25 17:47:38  7673.1    516.8     1032.3   83464   213607    79769  117093051332 monochromatic-g 3381687
+C  968574  17:47:30 17:48:15 37248.2   4464.5      926.8  521037   296629    96359   97883965455 monochromatic-g 3381687
+C  968578  17:48:19 17:48:25  3038.1    526.8      613.3   57521    27538   165397       7851675 claude 1298572
+C  968580  17:48:25 17:48:31  4518.1    579.6      799.7   65761        0   366240       6830398 claude 1298572
+C  968581  17:48:27 17:48:36  4696.8    406.6      626.4   65099        0   398552       6830398 bash 340196
+C  968582  17:48:31 17:48:43  7624.6    767.7      678.9  104384        0   401354       6988333 claude 3956874
+C  968583  17:48:36 17:48:53  9185.4   1089.5      670.9  111549        0   235899       6987562 claude 3956874
+C  968585  17:48:53 17:48:58  3924.7    337.4      302.4   35092        0    82173             0 claude 1099928
+C  968593  17:49:09 17:49:13  3054.9    310.6      128.7   40540        0    88197         12525 cargo-shadow 407106
+C  968594  17:49:10 17:49:20  6920.3   1009.1      494.1  109687        0   103030          4826 claude 1099928
+C  968595  17:49:13 17:49:24  3854.2    327.3      720.8   39575        0   171839          4826 claude 1099928
+C  968627  17:50:24 17:50:34  6501.6    698.9      788.6  108557    50020       58  100995923598 monochromatic-g 3381687
+C  968628  17:50:27 17:50:48 14799.5   1540.6     1003.1  262618   220807       56  126943626893 monochromatic-g 3381687
+C  968629  17:50:34 17:50:52  3928.0    348.2     1117.9   37482   282340   152665   98763531441 monochromatic-g 3381687
+C  968630  17:50:48 17:51:01  9075.4   1295.2      785.4  149030    67262   382325    7310506695 monochromatic-g 3381687
+TOTAL committed=636 slow_over_3s=55 over_10s=18 over_20s=11 over_30s=8
+SLOW addref>=100000=24 decref>=100000=27 either>=100000=43
+SLOW top_is_service_3381687=38 top_is_other=17
 ```
+
+The watch saw 636 committed cycles in the half hour,
+55 of them over 3 s,
+18 over 10 s,
+11 over 20 s and 8 over 30 s.
+Of the 55 slow cycles,
+43 moved 100,000 or more BRT addref entries or loaded-from-disk decref entries.
+The commit service,
+pid 3381687,
+was the cycle's largest write_bytes grower in 38 of them;
+in 17 the largest was another process,
+including pid 3563234 (`monochromatic-g`) at 17:24 to 17:26
+and Claude and `cargo-shadow` at 17:48 to 17:49.
+The slow cycles came in runs:
+17:24 to 17:26,
+17:28 to 17:34,
+17:35 to 17:38,
+17:40 to 17:42 and 17:47 to 17:51,
+with cycles of a fraction of a second between them.
+The largest was txg 968076 at 17:24:19 to 17:25:11,
+49.1 s of `stime` with 6,718 MiB read
+and only 3,939 BRT addrefs,
+whose top process was pid 3563234 (`monochromatic-g`).
+The cycle cited beside the 17:25 work is txg 968078 at 17:25:11 to 17:26:17:
+38.7 s of `stime`,
+1,544.7 MiB written,
+984,756 BRT addrefs and 125,306 decrefs loaded from disk,
+with the service's `write_bytes` up 26,707,241,839 bytes in it.
 
 ## The guest measurement
 
@@ -380,11 +637,10 @@ KEYGUIDS zbrt/src 16419885319989432855 zbrt/wt 16419885319989432855
 
 ### What the guest did
 
-Two scripts were pushed to the guest and run with `mvm --backend libvirt exec`:
+Two scripts were put in the guest's shared folder and run with `mvm --backend libvirt exec`:
 
 ```sh
-# guest experiment commands
-mvm --backend libvirt push why-txg-guest-20261224-a guest_brt_experiment.py /root/guest_brt_experiment.py
+# guest experiment 1 command
 mvm --backend libvirt exec why-txg-guest-20261224-a -- python3 /mnt/shared/guest_brt_experiment.py
 ```
 
@@ -395,7 +651,7 @@ and used `copy_file_range` as `std::io::copy` does.
 The first experiment's output follows.
 
 ```text
-# output of guest_brt_experiment.py, 2026-12-24T17:36, lines of one run
+# output of guest_brt_experiment.py, 2026-12-24T17:36, systemd-run line omitted
 GUEST kernel=7.3.5-1-cachyos zfs=zfs-2.4.4-1
 zfs-kmod-2.4.4-1
 bclone_enabled=1
@@ -511,6 +767,7 @@ CYCLE txg=75 otime_ms=0.0 qtime_ms=0.0 wtime_ms=0.0 stime_ms=0.0 ndirty_mib=0.0 
 SUM cycles=3 stime_ms=0.1 nwritten_mib=0.0 nread_mib=0.0 reads=0 writes=0
 BRT_DELTA 
 PROPS bcloneused=0 bclonesaved=0 bcloneratio=1.00x
+FINAL_BRT addref_entry_not_on_disk=0 addref_entry_on_disk=1001 decref_entry_in_memory=18000 decref_entry_loaded_from_disk=2000 decref_entry_not_in_memory=2000 decref_entry_read_lost_race=0 decref_entry_still_referenced=18000 decref_free_data_later=2000 decref_free_data_now=0 decref_no_entry=0
 EXPERIMENT_DONE
 ```
 
@@ -519,7 +776,6 @@ and their free with the BRT seeded with entries in every 16 MiB region:
 
 ```sh
 # guest experiment 2
-mvm --backend libvirt push why-txg-guest-20261224-a guest_brt_experiment2.py /root/guest_brt_experiment2.py
 mvm --backend libvirt exec why-txg-guest-20261224-a -- python3 /mnt/shared/guest_brt_experiment2.py
 ```
 
@@ -554,6 +810,7 @@ CYCLE txg=43 otime_ms=0.0 qtime_ms=0.0 wtime_ms=0.0 stime_ms=0.0 ndirty_mib=0.0 
 SUM cycles=3 stime_ms=0.1 nwritten_mib=0.0 nread_mib=0.0 reads=0 writes=0
 BRT_DELTA 
 PROPS bcloneused=6.25M bclonesaved=6.25M bcloneratio=2.00x
+FINAL_BRT addref_entry_not_on_disk=8216 addref_entry_on_disk=1201 decref_entry_in_memory=18000 decref_entry_loaded_from_disk=12000 decref_entry_not_in_memory=12000 decref_entry_read_lost_race=0 decref_entry_still_referenced=18200 decref_free_data_later=11800 decref_free_data_now=0 decref_no_entry=0
 EXPERIMENT2_DONE
 ```
 
@@ -605,7 +862,7 @@ the sync times per 1,000 blocks are:
 Freeing 10,000 distinct clone blocks cost 223.2 ms of `stime`,
 about three times the 74.6 ms that freeing 10,000 plain blocks cost;
 freeing 10,000 shared clone references cost 89.1 ms,
-15 ms more than freeing 10,000 plain blocks (89.1 against 74.6 ms).
+14.5 ms more than freeing 10,000 plain blocks (89.1 against 74.6 ms).
 The cause was made to happen and not to happen in the same guest:
 the clone arms moved BRT counters and stretched their cycles,
 while the plain-copy and small-file arms moved no BRT counter,
@@ -623,7 +880,7 @@ and the guest's clone work wrote only 1.2 MiB of metadata per 1,000 blocks.
 ### What the guest does not cover
 
 The guest's BRT started empty and fitted in its ARC;
-its BRT cycles reported zero disk reads,
+its BRT cycles reported no disk reads except 1.9 MiB in one cycle of experiment 2,
 where the host cycles reported hundreds of thousands of reads because the host's
 BRT is large and other programs used the pool at the same time.
 The guest ran one vCPU and OpenZFS `2.4.4-1`,
@@ -632,6 +889,24 @@ The times per 1,000 blocks agree in order of magnitude with the host,
 not to a measured ratio.
 
 ## What the OpenZFS source explains
+
+The host runs kernel `7.3.9-2-cachyos` and OpenZFS `2.4.5-1`,
+and the source citations are from tag `zfs-2.4.5`:
+
+```sh
+# host versions and source checkout, 2026-12-24T17:57-05:00
+uname --release
+zfs version
+git -C /home/user/temp/agent/resume-codex-session-01a295da-2026-12-22/match-old-tests-with-rust-tests/why-write-cycles-take-half-a-minute/scratch/openzfs-2-4-5 describe --tags --always
+```
+
+```text
+# output of the three commands above
+7.3.9-2-cachyos
+zfs-2.4.5-1
+zfs-kmod-2.4.5-1
+zfs-2.4.5
+```
 
 The block reference table keeps one entry per cloned block and top-level vdev:
 a 64-bit offset and a 64-bit reference count (`module/zfs/brt.c:72` to `:85`).
@@ -699,14 +974,24 @@ which is the work the guest's 42 ms and 22 ms per 1,000 blocks measure.
 
 ## Other causes weighed
 
-- **The hourly sanoid snapshot job.**
-  The system journal shows sanoid starting at 17:00:00 and pruning at 17:00:55,
-  and the next hourly run is not until 18:00.
+- **The ZFS snapshot timer.**
+  The system journal shows the `Snapshot ZFS Pool` timer running every 15 minutes:
+  at 17:00 it took 56 s,
+  at 17:15 it took 3.2 s,
+  at 17:30 it took 0.35 s,
+  and at 17:45 it took 2.1 s.
+  None ran during 17:08 to 17:12.
+  The 17:30 run finished at 17:30:00.700,
+  six seconds before txg 968165 began at 17:30:06,
+  and the other slow cycles fall between runs.
+  A long snapshot run can stretch a cycle beside it,
+  but these 15-minute runs do not explain
+  the 17:08:48 add or the watch's slow cycles.
 
 ```sh
-# system journal, 2026-12-24T17:00:00 to 17:01:30
+# system journal, 2026-12-24T17:00:00 to 17:55:00
 journalctl --no-hostname --output=short-iso-precise \
-  --since '2026-12-24T17:00:00' --until '2026-12-24T17:01:30' --lines 20000 \
+  --since '2026-12-24T17:00:00' --until '2026-12-24T17:55:00' --lines 200000 \
   | rg 'Starting Snapshot ZFS Pool|sanoid\[[0-9]+\]: INFO: (taking|pruning) snapshots|sanoid-prune.service: Deactivated' \
   | cut --characters=1-200
 ```
@@ -717,16 +1002,19 @@ journalctl --no-hostname --output=short-iso-precise \
 2026-12-24T17:00:00.590271-05:00 sanoid[2075070]: INFO: taking snapshots...
 2026-12-24T17:00:55.231385-05:00 sanoid[2148083]: INFO: pruning snapshots...
 2026-12-24T17:00:56.768976-05:00 systemd[1]: sanoid-prune.service: Deactivated successfully.
+2026-12-24T17:15:00.023989-05:00 systemd[1]: Starting Snapshot ZFS Pool...
+2026-12-24T17:15:01.788819-05:00 sanoid[3082487]: INFO: taking snapshots...
+2026-12-24T17:15:03.228247-05:00 sanoid[3084527]: INFO: pruning snapshots...
+2026-12-24T17:15:03.230651-05:00 systemd[1]: sanoid-prune.service: Deactivated successfully.
+2026-12-24T17:30:00.345890-05:00 systemd[1]: Starting Snapshot ZFS Pool...
+2026-12-24T17:30:00.608109-05:00 sanoid[3858477]: INFO: taking snapshots...
+2026-12-24T17:30:00.697166-05:00 sanoid[3858735]: INFO: pruning snapshots...
+2026-12-24T17:30:00.700329-05:00 systemd[1]: sanoid-prune.service: Deactivated successfully.
+2026-12-24T17:45:04.015565-05:00 systemd[1]: Starting Snapshot ZFS Pool...
+2026-12-24T17:45:05.275681-05:00 sanoid[333196]: INFO: taking snapshots...
+2026-12-24T17:45:06.144184-05:00 sanoid[335706]: INFO: pruning snapshots...
+2026-12-24T17:45:06.146561-05:00 systemd[1]: sanoid-prune.service: Deactivated successfully.
 ```
-  The slow cycles from this watch recurred at 17:25,
-17:30,
-17:31,
-17:32 and 17:40
-  without an hourly snapshot running.
-  The 17:00 add record did contain a 21.8 s `zfsClone` and 10.6 s `zfsSnapshot`
-  during the sanoid window,
-  so the hourly job can stretch an add beside it,
-  but it does not explain the 17:08:48 add or the watch's slow cycles.
 - **A dataset or many files being destroyed.**
   The journal line at 17:08:45 named three prewarm items and one `subvolume-delete`;
   the round ending at 17:11:26 had only the `subvolume-delete` left,
@@ -816,7 +1104,8 @@ but in smaller pieces over more cycles.
 - Cons:
   prewarm finishes later,
   and a build that starts in the worktree first makes the destination exist and
-  causes the staged copy to be dropped (`package_repair_prewarm_job_filling.rs:328`),
+  causes the staged copy to be dropped
+  (`package/fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/package_repair_prewarm_job_filling.rs:377` to `:381`),
   so the cloning spent so far can be wasted;
   the snapshot and clone waits unchanged when a cycle is already busy.
 - Gives up:
@@ -856,7 +1145,7 @@ and `bcloneused` and `bclonesaved` do not grow during prewarm.
 How it works:
 an add would hand over only the workspaces a build will need,
 or only the ones whose dependency builds cost the most,
-instead of the 80 workspaces the 17:08 add recorded in `cargoRepairWorkspace`
+instead of the 80 calls the 17:08 add recorded in `cargoRepairWorkspace`
 and the 86 in `cargoMetadataWorktree`.
 The BRT entries per prewarm fall in proportion to the workspaces left out.
 The visible result is a warm build for the chosen workspaces and a cold first build
@@ -881,8 +1170,10 @@ OpenZFS exposes `snapshot` and `clone` in the `zfs.sync` library of a channel pr
 (`module/zfs/zcp_synctask.c:118` and `:603` to `:615`).
 One channel program could create the snapshot and the clone in one syncing context
 so the add waits for one cycle rather than two.
-After the clone the add calls `sync_pool` (`add_zfs.rs:287`,
-also at `add_proof_fresh_clone.rs:281`),
+After the clone the add calls `sync_pool`
+(`package/git-policy/cli/src/extra_working_folders_for_one_project/what_one_zfs_add_asks_the_pool_proves_and_writes_down/add_zfs.rs:287`),
+also at
+`package/git-policy/cli/src/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_fresh_clone.rs:281`,
 which sends `ZFS_IOC_POOL_SYNC`
 (`package/zfs/request-to-openzfs-kernel-device/src/kernel_device/read_requests.rs:126` to `:134`)
 and waits for a whole-pool sync;
@@ -899,7 +1190,7 @@ while the pool's 38.7 s cycle itself is unchanged.
   it does not make the write cycle shorter,
   so commits and other adds still wait for it;
   removing `sync_pool` weakens the written-since check the fresh-clone proof uses
-  (`add_proof_fresh_clone.rs:280` to `:289`),
+  (`package/git-policy/cli/src/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_fresh_clone.rs:280` to `:289`),
   unless another proof replaces it;
   whether a snapshot made in the same syncing context is visible to `zfs.sync.clone`
   needs a guest measurement.
@@ -922,7 +1213,7 @@ but the first build in a worktree takes the compile time of its dependencies.
 - Cons:
   gives up the reason prewarm exists:
   the previous page measured a workspace's build-directory clone as the heaviest repair step
-  (`package_repair_prewarm.rs` top doc),
+  (`package/git-policy/cli/src/the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_prewarm.rs` top doc),
   and the first build now pays that compile;
   worktree removal of existing cloned build folders would still free clone blocks.
 - Gives up:
@@ -932,7 +1223,8 @@ but the first build in a worktree takes the compile time of its dependencies.
 
 How it works:
 the wrapper's `copy_file_exclusive_with` already falls back to `std::io::copy` when the clone
-refuses (`worktree_copy_stage_file_copying.rs:300` to `:301`);
+refuses
+(`package/git-policy/cli/src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_stage_file_copying.rs:298` to `:299`);
 prewarm could pass a clone that always refuses.
 The visible result is normal data blocks instead of BRT entries,
 and `bclonesaved` stops growing.
@@ -943,7 +1235,7 @@ and `bclonesaved` stops growing.
   the guest's plain rate is 210 ms per 1,000 blocks against 42 ms for cloning,
   so a 985,000-block worktree would need about 207 s of sync work
   and write its whole build tree instead of 1.2 MiB of metadata per 1,000 blocks;
-  it gives up the space saving the pool reports as `bclonesaved` 1.09 TiB.
+  it gives up the space saving the pool reports as `bclonesaved` 1.04 TiB.
 - Gives up:
   the space and time saving of block cloning.
 
