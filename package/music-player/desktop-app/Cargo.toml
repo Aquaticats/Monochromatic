@@ -227,9 +227,6 @@ windows = { workspace = true, features = ["Win32_Foundation", "Win32_Security", 
 # Off by default so every other Linux build is unchanged. See ../../../doc/decision/music-player-alpine.md.
 [features]
 alsa-fallback = ["dep:cpal"]
-# Only the dev-dependency of this package on itself turns this on, so every test target reads and writes a new folder
-# below the build directory in place of the person's configuration folder. No build for use has it.
-disposable-profile = []
 
 # Headless UI regression tests (the ui_*_tests.rs files beside their modules, for example
 # src/ui_interaction_window_tests.rs and src/ui_layout_tests.rs). ElementHandle
@@ -240,9 +237,6 @@ disposable-profile = []
 # This crate is "preliminary" and does NOT follow semver, so it MUST be pinned with
 # `=` to the exact slint release family (1.19.1) it is versioned against.
 [dev-dependencies]
-# This package itself, for the feature alone: the tests of the binary link the library built without `cfg(test)`, and
-# without this they wrote the session file of whoever ran them.
-music-player = { path = ".", features = ["disposable-profile"] }
 i-slint-backend-testing = { workspace = true }
 # The parity oracle for the desktop scale tests (`src/search_scale_tests.rs`); the
 # `testing` feature exposes it without compiling it into the production library.
