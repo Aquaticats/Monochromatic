@@ -69,6 +69,15 @@ and try to lead smoothly into the app,
 e.g. by loading its chrome first.
 System dialogs don't count.
 
+Chrome is what stays while the content changes:
+header,
+navigation,
+controls.
+With it in place from the start,
+an answer only fills the content area and no screen replaces another.
+A welcome or an explanation blocks nothing,
+so it is no reason for a first screen.
+
 JMP:
 Huge unnecessary layout changes are banned.
 Judge a state by the overall feel of passing into the next one,
