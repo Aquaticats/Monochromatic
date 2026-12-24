@@ -313,16 +313,17 @@ suspend fun measureAndCache(
      */
     val meta: TrackFingerprint.CacheMeta = TrackFingerprint.metaOf(context, uri)
         ?: return SweepOutcome.UNFINGERPRINTABLE
-    // What:     There is no Kotlin-side cache check anymore. The native `nativeWarmTrack` checks the
-    //           shared decision cache itself and SKIPS a track that already carries an exact decision
-    //           (returning its gain without decoding), so a re-sweep of a warm library stays cheap
-    //           without Kotlin owning a cache.
-    // Why:      The cache moved into Rust; a `PeakCacheStore.get` skip-check would duplicate it.
+    // What:     A track whose exact peak is already cached is answered before its file is opened.
+    // Why:      `nativeWarmTrack` would skip it too, but only after Kotlin had opened the file for it, and behind
+    //           a cloud provider or over MTP an opening can fetch the whole file.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // // native side skips already-exact tracks; no Kotlin cache check
+    // if ((await peekPeak(meta))?.exact) return "CACHED";
     // ```
+    if (cachedPeakOf(context, meta)?.exact == true) {
+        return SweepOutcome.CACHED
+    }
     // What:     `val peak: Float = try {` begins assigning the measured peak.
     //           Two concepts:
     //           - `: Float` is the explicit type. `Float` is a 32-bit IEEE-754
@@ -426,17 +427,7 @@ suspend fun measureAndCache(
     // if (!(await peekPeak(fingerprint))?.exact) return SweepOutcome.FAILED;
     // ```
     /** The peak now cached for the track, or null when the decode left none. */
-    val cached: MeasurePeakReading? =
-        measurePeakFromReply(
-            NativeBridge.nativePeekPeak(
-                TruePeakGain.handle(context),
-                meta.unit,
-                meta.folder,
-                meta.name,
-                meta.size,
-                meta.mtimeNs,
-            ),
-        )
+    val cached: MeasurePeakReading? = cachedPeakOf(context, meta)
     if (cached?.exact != true) {
         Log.w(SWEEP_TAG, "true-peak measure left no exact peak for $uri; the file could not be decoded")
         return SweepOutcome.FAILED
@@ -454,3 +445,7 @@ suspend fun measureAndCache(
     // ```
     return SweepOutcome.MEASURED
 }
+
+/** The peak the private cache holds for one track, or null when it holds none; no file is opened. */
+private fun cachedPeakOf(context: Context, meta: TrackFingerprint.CacheMeta): MeasurePeakReading? =
+    measurePeakFromReply(PrivateCacheCalls.peekOne(context, meta))

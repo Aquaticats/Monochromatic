@@ -1,6 +1,6 @@
 //! JNI entry point that reads one page's cached true peaks for the screen.
 //!
-//! Kotlin hands over the page's metadata arrays once and receives two floats per row:
+//! Kotlin hands over the page's metadata arrays once and receives three floats per row:
 //! the peak in dBTP (NaN when none is cached) and the peak kind code.
 
 /// Import JNI helpers for borrowing an environment inside a panic-safe body.
@@ -40,7 +40,7 @@ use truepeak_core::{
 };
 
 /// Number of floats one row occupies in the page reply.
-const PAGE_REPLY_SLOTS: usize = 2;
+const PAGE_REPLY_SLOTS: usize = 3;
 /// Float code for an exact measured peak.
 const KIND_CODE_EXACT: f32 = 1.0;
 /// Float code for a sampled or estimated peak.
@@ -174,6 +174,8 @@ fn reply_slots(answer: &crate::service::PageReply) -> Vec<f32> {
             PeakKind::Exact => KIND_CODE_EXACT,
             PeakKind::Sampled => KIND_CODE_SAMPLED,
         };
+        // What:     the length the file had when it was read, so a row needs no read of the file.
+        slots[base + 2] = cached.duration_secs as f32;
     }
     let flag_index = answer.decisions.len() * PAGE_REPLY_SLOTS;
     slots[flag_index] = if answer.whole_page {
