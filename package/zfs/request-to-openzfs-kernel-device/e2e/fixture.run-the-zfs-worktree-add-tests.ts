@@ -37,6 +37,7 @@ const asRoot = [
   'the_service_settles_a_proof_refused_gone_clone_and_keeps_a_changed_one',
   'settle_death::the_next_pass_settles_a_clone_a_dead_service_left_at_its_private_slot',
   'settle_death::a_write_into_the_clone_a_dead_service_left_mounted_is_kept',
+  'settle_death::a_mount_that_never_came_leaves_no_request_behind',
   'settle_death::the_next_add_after_a_dead_service_keeps_the_clone_and_the_next_pass_settles_it',
   'an_add_ended_at_leave_outs_is_settled_by_the_next_wrapper_command',
   'an_add_ended_at_index_is_settled_by_the_next_wrapper_command',

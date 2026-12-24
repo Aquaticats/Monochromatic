@@ -18,6 +18,17 @@ use super::settling_proof_refused_clone_steps::{
 };
 use super::settling_proof_refused_clones::settle_proof_refused_clones_with_the_worktree_gone;
 use super::the_live_settling_clone_pool::TheLiveSettlingClonePool;
+/// Import the sweep of notices whose settling has ended.
+/// What:
+///     `end_the_notices_of_ended_settlings` removes them.
+/// Why:
+///     The service pass is one of the two places that reads the notices.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { endTheNoticesOfEndedSettlings } from './settling-clone-notices';
+/// ```
+use super::settling_clone_notices::end_the_notices_of_ended_settlings;
 use std::path::Path;
 
 /// What:
@@ -32,6 +43,8 @@ use std::path::Path;
 /// const lines = settleTheLiveProofRefusedClones(commonDir);
 /// ```
 pub fn settle_the_live_proof_refused_clones(common_dir: &Path) -> Vec<String> {
+    // A settling another route ended takes its notice with it, also when no clone is left to settle.
+    end_the_notices_of_ended_settlings(common_dir);
     let slots: Vec<String> = match proof_refused_slots_whose_worktree_is_gone(common_dir) {
         Ok(slots) => slots,
         Err(said) => {

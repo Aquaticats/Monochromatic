@@ -155,6 +155,18 @@ const CHILD_VARIABLE: &str = "CLI_GIT_ZFS_ADD_SETTLE_CHILD";
 const SLOT_PROPERTY: &str = "org.monochromatic:git-worktree-clone-slot";
 
 /// What:
+///     The ZFS property that holds what is asked of the root handler for a clone:
+///     mount or unmount.
+/// Why:
+///     It is where a request that nobody served stays.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const DESIRED_STATE_PROPERTY = 'org.monochromatic:git-worktree-clone-mount-desired-state';
+/// ```
+const DESIRED_STATE_PROPERTY: &str = "org.monochromatic:git-worktree-clone-mount-desired-state";
+
+/// What:
 ///     `std::env::var_os` reads one environment variable,
 ///     `Option<OsString>`:
 ///     `Some` when it is set.
@@ -394,4 +406,44 @@ fn the_next_add_after_a_dead_service_keeps_the_clone_and_the_next_pass_settles_i
         );
         assert!(fixture.binding(name).is_none(), "the binding is removed");
     }
+}
+
+/// What:
+///     A mount that did not come leaves no mount request on the clone.
+///     The handler is not run while the pass proves the changed clone,
+///     so the wait runs out.
+/// Why:
+///     A request left standing is served whenever the handler runs next,
+///     by then with the slot property naming a slot somebody uses again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a mount that did not come leaves no request behind', () => {});
+/// ```
+#[test]
+fn a_mount_that_never_came_leaves_no_request_behind() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    fixture.prepare_the_real_handler();
+    let name: &str = "mount-never-came";
+    fixture.clear_the_slot(name);
+    // `true`: something was written into the clone, so the pass has to mount it to compare.
+    let gone: ProofRefusedGoneClone = prepare_a_proof_refused_gone_clone(&fixture, name, true);
+    // The pass is run with nobody serving the handler; `&` lends the path to it.
+    let lines: Vec<String> = settle_the_live_proof_refused_clones(&fixture.common());
+    println!("with no handler serving, the pass said: {lines:?}");
+    assert!(
+        lines.iter().any(|line| return line.contains("did not mount the clone")),
+        "the mount did not come: {lines:?}"
+    );
+    let asked: String = fixture.zfs_value(DESIRED_STATE_PROPERTY, gone.clone.as_str());
+    println!("the clone's desired state afterwards: {asked}");
+    // `.ends_with(...)` reads the last word of the request.
+    assert!(asked.ends_with(":unmount"), "no mount request stands: {asked}");
+    for snapshot in &gone.snapshots {
+        fixture.zfs_ok(&["destroy", snapshot.as_str()]);
+    }
+    fixture.clear_the_slot(name);
 }
