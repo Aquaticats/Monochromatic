@@ -161,8 +161,8 @@ fn turn(controller: &mut Controller) {
 
 /// The rows the window was last given.
 fn rows(updates: &Arc<Mutex<Vec<Update>>>) -> usize {
-    let updates = updates.lock().expect("sink");
-    for update in updates.iter().rev() {
+    let given = updates.lock().expect("sink");
+    for update in given.iter().rev() {
         match update {
             Update::Queue(names) | Update::Reconciled { names, .. } | Update::WalkedList { names, .. } => {
                 return names.clone().shared().len();
@@ -369,8 +369,8 @@ fn a_kept_list_is_three_questions_one_after_another_from_the_window() {
     let played: PathBuf = rig.root().join(SONGS[1]);
     let Rig { tree, controller, .. } = rig;
     drop(controller);
-    let (controller, updates) = controller_of(&tree);
-    let mut again = Rig { tree, controller, updates };
+    let (reopened, told) = controller_of(&tree);
+    let mut again = Rig { tree, controller: reopened, updates: told };
     let (drive, asked) = timed();
     again.controller.music_folder_test_hooks = Some(drive);
     again.open(again.root());
