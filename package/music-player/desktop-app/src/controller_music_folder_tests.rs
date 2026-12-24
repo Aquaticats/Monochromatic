@@ -388,7 +388,7 @@ fn files_added_changed_and_removed_while_closed_edit_the_list_in_place_and_clear
         MusicFolderEvent::Opened(Ok(answer)) => answer,
         other => panic!("reopen failed: {other:?}"),
     };
-    let paths: Vec<Vec<u8>> = answer.library.paths
+    let paths: Vec<Vec<u8>> = answer.library.list.tracks
         .iter()
         .map(|path| return path.file_name().expect("a track has a name").as_encoded_bytes().to_vec())
         .collect();
@@ -864,6 +864,11 @@ fn an_incomplete_look_keeps_unlisted_tracks_and_their_levels() {
             controller.queue.tracks(),
             &[root.join("a.flac")],
             &[root.join("b.flac")],
+        ),
+        list: crate::prepared_track_list::PreparedList::edited(
+            controller.queue.tracks(),
+            &root,
+            &super::look::plan_of_a_look(controller.queue.tracks(), &[root.join("a.flac")], &[root.join("b.flac")]),
         ),
         observed: vec![observed_of(&root, "a.flac")],
         first_album_listed: false,

@@ -17,6 +17,109 @@
 //! class Queue { scopeIndices(anchor) {} pickNextShuffle(current) {} rebuildScopeOrder(anchor) {} }
 //! ```
 
+/// What:
+///     `Scope` is a set of list positions held as stretches.
+/// Why:
+///     the scope and the play order are held as scopes,
+///     not as one number for each track.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Scope } from './prepared_track_list';
+/// ```
+use crate::prepared_track_list::Scope;
+
+/// The order of play:
+/// either a scope in its own order,
+/// perhaps with one track from outside it first,
+/// or the history of a shuffle.
+#[derive(Debug, Default)]
+pub(super) struct PlayOrder {
+    /// The current track from outside the scope,
+    /// shown first.
+    /// `Option` is "a number or nothing".
+    prelude: Option<usize>,
+    /// The tracks in load order,
+    /// when not shuffled.
+    scope: Scope,
+    /// The tracks in the order they were drawn,
+    /// when shuffled;
+    /// then the other two are empty.
+    history: Vec<usize>,
+}
+
+impl PlayOrder {
+    /// A scope walked in order,
+    /// after `prelude` if there is one.
+    fn of_scope(prelude: Option<usize>, scope: Scope) -> PlayOrder {
+        // `Vec::new()` is an empty growable array.
+        return PlayOrder { prelude, scope, history: Vec::new() };
+    }
+
+    /// A shuffle history that starts with `first`.
+    fn of_history(first: usize) -> PlayOrder {
+        // `vec![first]` is the array of one element.
+        return PlayOrder { prelude: None, scope: Scope::default(), history: vec![first] };
+    }
+
+    /// How many slots the order has.
+    pub(super) fn len(&self) -> usize {
+        // `usize::from(bool)` is one for true and zero for false.
+        return self.history.len() + usize::from(self.prelude.is_some()) + self.scope.len();
+    }
+
+    /// Whether there is nothing to play.
+    pub(super) fn is_empty(&self) -> bool {
+        return self.len() == 0;
+    }
+
+    /// The track in slot `slot`,
+    /// which must be below `len`.
+    pub(super) fn at(&self, slot: usize) -> usize {
+        // `!self.history.is_empty()` says a shuffle is under way.
+        if !self.history.is_empty() {
+            return self.history[slot];
+        }
+        // What:     `match self.prelude` handles "there is a track before the scope" apart from "there is none".
+        // Why:      the prelude takes slot zero.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (prelude === null) return scope.at(slot); return slot === 0 ? prelude : scope.at(slot - 1);
+        // ```
+        return match self.prelude {
+            Some(first) if slot == 0 => first,
+            Some(_) => self.scope.at(slot - 1),
+            None => self.scope.at(slot),
+        };
+    }
+
+    /// Append a shuffle pick.
+    pub(super) fn push(&mut self, track: usize) {
+        self.history.push(track);
+    }
+
+    /// Take the track from outside the scope away.
+    pub(super) fn drop_prelude(&mut self) {
+        // `None` is "nothing".
+        self.prelude = None;
+    }
+
+    /// The first slot that holds `track`.
+    pub(super) fn place_of(&self, track: usize) -> Option<usize> {
+        if !self.history.is_empty() {
+            // `position` is the standard library's `indexOf`; `*held` reads the number behind the reference.
+            return self.history.iter().position(|held| return *held == track);
+        }
+        if self.prelude == Some(track) {
+            return Some(0);
+        }
+        // `?` leaves with nothing when the scope does not hold the track.
+        let at: usize = self.scope.place_of(track)?;
+        return Some(at + usize::from(self.prelude.is_some()));
+    }
+}
+
 /// Imports everything the queue module declares,
 /// whose `Queue` this module extends.
 use super::*;
@@ -59,42 +162,39 @@ impl Queue {
     pub(super) fn scope_indices(
         &self,
         anchor: usize,
-    ) -> Vec<usize> {
-        // What:     `if self.mode == PlaybackMode::ShuffleAll { ... }`. `==` compares the `Copy`
-        //           enum (it derives `PartialEq`).
-        // Why:      `All` ignores pages: the scope is every track.
+    ) -> Scope {
+        // What:     `Scope::whole(n)` is every position of the list as one stretch.
+        // Why:      shuffling everything walks the whole list, whatever page the anchor is on.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (this.shuffle === "all") return [...Array(this.tracks.length).keys()];
+        // if (this.shuffle === "all") return wholeScope(this.tracks.length);
         // ```
         if self.mode == PlaybackMode::ShuffleAll {
-            // What:     `(0..self.tracks.len()).collect()`. `(a..b)` is a half-open RANGE;
-            //           `.collect()` gathers it into a `Vec<usize>` (the return type fixes
-            //           the element type). `return` makes this the function's value.
-            // Why:      Every load-order index, ascending.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return [...Array(this.tracks.length).keys()];
-            // ```
-            return (0..self.tracks.len()).collect();
+            return Scope::whole(self.tracks.len());
         }
         if !self.page_scope.is_empty() {
+            // `clone()` copies two pointers and a number, however large the page.
             return self.page_scope.clone();
         }
-        // What:     the positions on the anchor's page come from `relpath::page_scope_for_anchor`, which compares page
-        //           keys track by track instead of grouping every display name into pages.
-        // Why:      the playback scope and the visible page still agree (same grouping rules, tested against
-        //           `paginate`), without the allocation per name that cost over a second at one million tracks.
-        match crate::relpath::page_scope_for_anchor_in(
-            &self.tracks,
-            anchor,
-            self.display_root.as_deref(),
-        ) {
-            Some(indices) => return indices,
-            None => return (0..self.tracks.len()).collect(),
-        }
+        return self.page_of_track(anchor);
+    }
+
+    /// The page of the track at `position`,
+    /// from the index made with the list;
+    /// the whole list when the index has no page for it.
+    pub(super) fn page_of_track(&self, position: usize) -> Scope {
+        // What:     `match` takes the page number when there is one.
+        // Why:      a position outside the list still gets a scope.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const page = this.index.pageOf(position); return page === null ? wholeScope(this.tracks.length) : this.index.scopeOf(page);
+        // ```
+        return match self.index.page_of(position) {
+            Some(page) => self.index.scope_of(page),
+            None => Scope::whole(self.tracks.len()),
+        };
     }
 
     /// What:
@@ -134,92 +234,61 @@ impl Queue {
         // ```ts
         // const scope = this.scopeIndices(current);
         // ```
-        let scope = self.scope_indices(current);
-        // What:     `let played: HashSet<usize> = self.order[self.cycle_start..].iter().copied().collect();`.
-        //           The tracks played since the current cycle began. `.copied()` turns
-        //           `&usize` into `usize`; `.collect()` builds an owned set (so it does not
-        //           keep borrowing `self.order`).
-        // Why:      Excluded from this cycle's remaining picks.
+        let scope: Scope = self.scope_indices(current);
+        // What:     `self.order.history[self.cycle_start..]` is the part of the history from this cycle on. Each played
+        //           track that the scope holds is turned into its place in the scope, then the places are sorted
+        //           and repeats removed (`sort_unstable`, `dedup`).
+        // Why:      the pick is made among the places not listed here, so its cost grows with what was played,
+        //           not with the library.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const played = new Set(this.order.slice(this.cycleStart));
+        // let played = [...new Set(history.slice(cycleStart).map((t) => scope.placeOf(t)).filter(isPlace))].sort();
         // ```
-        let played: HashSet<usize> = self.order[self.cycle_start..].iter().copied().collect();
-        // What:     The loop below keeps the scope's tracks that have not played this cycle:
-        //           `played.contains(&index)` is false for them.
-        // Why:      The candidates for the next pick.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // let remaining = scope.filter((i) => !played.has(i));
-        // ```
-        let mut remaining: Vec<usize> = Vec::new();
-        for index in scope.iter().copied() {
-            if !played.contains(&index) {
-                remaining.push(index);
-            }
-        }
-        // What:     `if remaining.is_empty() { ... }`. Cycle exhausted: begin a new one.
-        // Why:      Without replacement means a full cycle covers the whole scope; then reshuffle.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (!remaining.length) { ... }
-        // ```
-        if remaining.is_empty() {
-            // What:     `self.cycle_start = self.order.len();`. The new cycle starts after the
-            //           history written so far.
-            // Why:      Subsequent picks measure "played this cycle" from here.
+        let mut played: Vec<usize> = self.order.history[self.cycle_start..]
+            .iter()
+            .filter_map(|track| return scope.place_of(*track))
+            .collect();
+        played.sort_unstable();
+        played.dedup();
+        if played.len() == scope.len() {
+            // What:     `self.cycle_start = self.order.len();`. The new cycle starts after the history.
+            // Why:      every track of the scope has played once; only the current one is left out of the next draw.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // this.cycleStart = this.order.length;
+            // cycleStart = history.length; played = [scope.placeOf(current)];
             // ```
             self.cycle_start = self.order.len();
-            // What:     `remaining.clear();` and the loop below refill the candidates with every track of the scope
-            //           except the current one.
-            // Why:      A fresh cycle should not immediately replay the current track.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // remaining = scope.filter((i) => i !== current);
-            // ```
-            remaining.clear();
-            for index in scope.iter().copied() {
-                if index != current {
-                    remaining.push(index);
-                }
-            }
-            // What:     `if remaining.is_empty() { remaining = scope; }`. A single-track scope
-            //           has nothing else; replay it.
-            // Why:      Avoid an empty candidate list when the scope is one track.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // if (!remaining.length) remaining = scope;
-            // ```
-            if remaining.is_empty() {
-                remaining = scope;
+            // `into_iter().collect()` turns "a place or nothing" into a list of zero or one.
+            played = scope.place_of(current).into_iter().collect();
+            if played.len() == scope.len() {
+                // A scope of the current track alone plays it again.
+                played.clear();
             }
         }
-        // What:     `let j = (self.next_rand() % remaining.len() as u64) as usize;`. A uniform
-        //           index into `remaining`.
-        // Why:      Random choice among the candidates.
+        // What:     `next_rand() % count` is a number below the count of places not played.
+        // Why:      each of them is as likely as the others.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const j = Number(this.nextRand() % BigInt(remaining.length));
+        // let place = Number(this.nextRand() % BigInt(scope.length - played.length));
         // ```
-        let j = (self.next_rand() % remaining.len() as u64) as usize;
-        // What:     `remaining[j]`. The chosen load-order index. Tail -> return.
-        // Why:      Hand back the next track to play.
+        let mut place: usize = (self.next_rand() % (scope.len() - played.len()) as u64) as usize;
+        // What:     walk the played places in rising order and step over each one at or before the pick.
+        // Why:      this turns "the j-th place not played" into a place of the scope.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return remaining[j];
+        // for (const skip of played) if (skip <= place) place += 1; else break;
         // ```
-        return remaining[j];
+        for skip in played {
+            if skip > place {
+                break;
+            }
+            place += 1;
+        }
+        return scope.at(place);
     }
 
     /// What:
@@ -257,7 +326,7 @@ impl Queue {
         // if (!this.tracks.length) { this.order = []; this.pos = null; return; }
         // ```
         if self.tracks.is_empty() {
-            self.order = Vec::new();
+            self.order = PlayOrder::default();
             self.pos = None;
             self.sequential_start = 0;
             return;
@@ -296,7 +365,7 @@ impl Queue {
             // this.order = []; this.pos = null; return;
             // ```
             None => {
-                self.order = Vec::new();
+                self.order = PlayOrder::default();
                 self.pos = None;
                 self.sequential_start = 0;
                 return;
@@ -339,28 +408,14 @@ impl Queue {
             // ```ts
             // const p = scope.indexOf(anchor);
             // ```
-            let mut pos: Option<usize> = None;
-            for (at, member) in scope.iter().enumerate() {
-                if *member == clamped_anchor {
-                    pos = Some(at);
-                    break;
-                }
-            }
-            // What:     `self.order = scope; self.pos = pos.or(Some(0));`. Adopt the sequential
-            //           order and point the cursor at the anchor (or the start).
-            // Why:      Off's `order` is the full scope, walked sequentially with looping.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // this.order = scope; this.pos = p < 0 ? 0 : p;
-            // ```
+            // `scope.place_of` finds the anchor without listing the scope.
+            let pos: Option<usize> = scope.place_of(clamped_anchor);
             if let Some(position) = pos {
-                self.order = scope;
+                self.order = PlayOrder::of_scope(None, scope);
                 self.pos = Some(position);
                 self.sequential_start = 0;
             } else {
-                self.order = vec![clamped_anchor];
-                self.order.extend(scope);
+                self.order = PlayOrder::of_scope(Some(clamped_anchor), scope);
                 self.pos = Some(0);
                 self.sequential_start = 1;
             }
@@ -374,7 +429,7 @@ impl Queue {
             // ```ts
             // this.order = [anchor]; this.pos = 0; this.cycleStart = 0;
             // ```
-            self.order = vec![clamped_anchor];
+            self.order = PlayOrder::of_history(clamped_anchor);
             self.pos = Some(0);
             self.cycle_start = 0;
             self.sequential_start = 0;

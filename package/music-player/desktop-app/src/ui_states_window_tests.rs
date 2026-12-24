@@ -197,7 +197,7 @@ fn a_reconcile_that_clears_the_selection_resets_the_elapsed_label() {
     crate::ui_screen::apply_update(
         &app,
         &Update::Reconciled {
-            names: vec!["a.flac".to_string()],
+            names: vec!["a.flac".to_string()].into(),
             index: None,
             name: String::new(),
             duration: 0.0,
@@ -229,7 +229,7 @@ fn the_folder_on_screen_moves_to_its_neighbor_when_its_last_file_is_removed() {
     crate::ui_screen::apply_update(
         &app,
         &Update::Reconciled {
-            names: after,
+            names: after.into(),
             index: None,
             name: String::new(),
             duration: 0.0,

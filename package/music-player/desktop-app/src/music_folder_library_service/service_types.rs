@@ -131,8 +131,9 @@ pub struct OpenAnswer {
 #[derive(Clone, Debug, Default)]
 pub struct PreparedLibrary {
     /// Whole paths of the tracks,
-    /// in the order a walk of the folder meets them.
-    pub(crate) paths: Vec<PathBuf>,
+    /// in the order a walk of the folder meets them,
+    /// with their pages.
+    pub(crate) list: crate::prepared_track_list::PreparedList,
     /// Each track's length and level.
     pub(crate) facts: HashMap<PathBuf, KnownFact>,
     /// The level of each measured track,

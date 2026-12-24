@@ -355,15 +355,15 @@ impl Controller {
     /// }
     /// ```
     pub(crate) fn emit_reconciled(&self) {
-        // What:     `let names = self.queue.display_paths();`. The reconciled queue as display
-        //           paths, computed once and moved into the update below.
+        // What:     `let names = self.queue.names();`. The reconciled queue as display names that are
+        //           built when somebody first reads them, moved into the update below.
         // Why:      The list itself may have gained or lost rows.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const names = this.queue.displayPaths();
+        // const names = this.queue.names();
         // ```
-        let names = self.queue.display_paths();
+        let names = self.queue.names();
         // What:     `let index = self.queue.current_index();`. The current track's load-order
         //           position (`Option<usize>`), which may have shifted after the rescan.
         // Why:      Drives the row highlight.
@@ -373,7 +373,7 @@ impl Controller {
         // const index = this.queue.currentIndex();
         // ```
         let index = self.queue.current_index();
-        // What:     `let name = match index { Some(position) => names.get(position).cloned().unwrap_or_default(),
+        // What:     `let name = match index { Some(position) => self.queue.display_name_at(position).unwrap_or_default(),
         //           None => String::new() };` is the display path at that index (cloned from `names`), or an empty
         //           string when no track stays selected.
         // Why:      The window title and label use this same relative-path string.

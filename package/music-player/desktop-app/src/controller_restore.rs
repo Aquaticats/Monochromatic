@@ -249,8 +249,8 @@ impl Controller {
             } => self.on_restore_lock(id, selected),
             RestoreEvent::Page {
                 id,
-                tracks,
-            } => self.on_restore_page(id, tracks),
+                list,
+            } => self.on_restore_page(id, list),
             RestoreEvent::FirstAlbumListed {
                 id,
             } => self.on_restore_first_album_listed(id),
@@ -261,10 +261,10 @@ impl Controller {
             } => self.on_restore_batch(id, first_index, names),
             RestoreEvent::WalkDone {
                 id,
-                tracks,
+                list,
                 observed,
                 unanswered,
-            } => self.on_restore_walk_done(id, tracks, observed, unanswered),
+            } => self.on_restore_walk_done(id, list, observed, unanswered),
         }
     }
 

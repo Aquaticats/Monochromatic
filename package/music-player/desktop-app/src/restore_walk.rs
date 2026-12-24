@@ -52,7 +52,7 @@ pub(crate) enum RestoreEvent {
         /// Restore attempt this page belongs to.
         id: u64,
         /// Tracks of the selected page in walk order.
-        tracks: Vec<PathBuf>,
+        list: crate::prepared_track_list::PreparedList,
     },
     /// The first album folder of the rest walk has been listed.
     FirstAlbumListed {
@@ -73,7 +73,7 @@ pub(crate) enum RestoreEvent {
         /// Restore attempt this walk belongs to.
         id: u64,
         /// Every track in final walk order.
-        tracks: Vec<PathBuf>,
+        list: crate::prepared_track_list::PreparedList,
         /// Files observed during the walk for the music-folder look.
         observed: Vec<truepeak_core::facts_of_a_library::ObservedFile>,
         /// The paths that gave no answer,
@@ -149,7 +149,8 @@ fn run_restore_walk(
         };
         let event = RestoreEvent::WalkDone {
             id,
-            tracks,
+            // The pages are made on this thread.
+            list: crate::prepared_track_list::PreparedList::prepare(tracks, Some(&root)),
             observed: Vec::new(),
             unanswered,
         };
@@ -179,7 +180,7 @@ fn run_restore_walk(
         | PagePlan::Letter { tracks } => {
             let event = RestoreEvent::Page {
                 id,
-                tracks: tracks.clone(),
+                list: crate::prepared_track_list::PreparedList::prepare(tracks.clone(), Some(&root)),
             };
             if !sink.send(event) {
                 return;
@@ -208,7 +209,8 @@ fn run_restore_walk(
     let tracks: Vec<PathBuf> = std::mem::take(&mut sink.out);
     let event = RestoreEvent::WalkDone {
         id,
-        tracks,
+        // The pages are made on this thread.
+        list: crate::prepared_track_list::PreparedList::prepare(tracks, Some(&root)),
         observed: std::mem::take(&mut sink.observed),
         unanswered: std::mem::take(&mut sink.unanswered),
     };

@@ -250,6 +250,8 @@ impl Worker {
         // ```ts
         // return { paths, facts, gains };
         // ```
-        return PreparedLibrary { paths, facts, gains };
+        // The pages are made here, on the worker's thread, so the controller takes the list without a pass over it.
+        let list = crate::prepared_track_list::PreparedList::prepare(paths, Some(&self.opened_folder));
+        return PreparedLibrary { list, facts, gains };
     }
 }
