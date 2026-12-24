@@ -291,3 +291,18 @@ fn a_track_on_repeat_is_staged_over_the_held_bytes_and_is_ready_at_once() {
     playing.let_go();
     assert!(join(&path).is_none(), "the listed file is the one that plays");
 }
+
+/// An eject waits for the files that are counted open,
+/// and nothing may be opened once it has begun:
+/// the reading ahead goes through the same count and refusal as every other reader.
+/// The next track's reading can start at any moment,
+/// so a file it opened without them is open when the system is told that none is.
+#[test]
+fn the_reading_ahead_opens_nothing_while_its_drive_is_leaving() {
+    let path: PathBuf = copy("seek.flac", "leaving");
+    crate::sweep_gate::SweepGate::shared().set_drive_leaving(true);
+    let held: HeldFile = start(&path, 1 << 20);
+    let read: std::io::Result<usize> = std::io::Read::read(&mut held.reader(), &mut [0_u8; 16]);
+    crate::sweep_gate::SweepGate::shared().set_drive_leaving(false);
+    assert!(read.is_err(), "the file was opened and read: {read:?}");
+}

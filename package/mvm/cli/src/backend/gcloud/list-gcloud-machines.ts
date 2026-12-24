@@ -17,9 +17,9 @@ import type { VmInfo, } from '../../list.ts';
 import { sweepGcloudFoldersOfGoneMachines, } from './leftover-folders.ts';
 import {
   INCOMPLETE_GCLOUD_MACHINE_LISTING_UNAVAILABLE,
-  listGcloudMachineTypes,
   readGcloudMachines,
 } from './machine-presence.ts';
+import { gcloudMachineTypes, } from './kept-machine-types.ts';
 import type {
   GcloudMachine,
   GcloudMachineType,
@@ -124,17 +124,21 @@ export async function gcloudList(): Promise<readonly VmInfo[]> {
     },);
   }
   /**
-   Types of the listed machines, asked in their zones only and read best effort
-   to show each machine's size; no machine means no question.
+   Types of the listed machines, read best effort to show each machine's size,
+   from the kept answer or asked by name in their zones only; no machine means no
+   question.
    */
   const offered: readonly GcloudMachineType[] = await (async function readTypes(): Promise<readonly GcloudMachineType[]> {
     if (machines.length === 0)
       return [];
     try {
-      return await listGcloudMachineTypes({
-        names: [...new Set(machines.map(function typeOf(machine,) {
-          return machine.machineType;
-        },),),],
+      return await gcloudMachineTypes({
+        wanted: machines.map(function typeOf(machine,) {
+          return {
+            name: machine.machineType,
+            zone: machine.zone,
+          };
+        },),
         project,
         zones: [...new Set(machines.map(function zoneOf(machine,) {
           return machine.zone;
