@@ -219,8 +219,7 @@ which names the sources and the trials still owed.
 
 Neither was moved.
 
-- `package/wg/cli-quicker-exempt/src/desktop_notification.rs`
-  runs `busctl` from a worker thread and replaces by id.
+- `package/wg/cli-quicker-exempt/src/desktop_notification.rs` runs `busctl` from a worker thread and replaces by id.
   Its root watcher posts as the desktop user by dropping ids through `setpriv`
   (`user_client.rs`),
   which a bus connection inside the process cannot do,

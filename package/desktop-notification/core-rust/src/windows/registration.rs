@@ -9,6 +9,19 @@
 //! Nothing in this crate calls `register` by itself:
 //! whether an app may make this entry without asking is the app owner's decision.
 
+/// What:
+///     `OsStrExt` is the standard library's trait that gives the 16 bit units of a path or name,
+///     which exists on Windows only;
+///     `as _` brings its methods into scope without a name.
+/// Why:
+///     The registry takes text as those units.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `text.charCodeAt(index)`.
+/// ```
+use std::os::windows::ffi::OsStrExt as _;
+
 /// Imports the outside library's text type that Windows calls take.
 use ::windows::core::HSTRING;
 /// Imports the registry calls and their constants;
@@ -76,8 +89,6 @@ fn set_text(
     name: &str,
     value: &std::ffi::OsStr,
 ) -> Result<(), NotificationError> {
-    // `use` inside a function: the trait that gives a path's 16 bit units, which exists on Windows only.
-    use std::os::windows::ffi::OsStrExt as _;
     // `.chain([0])` adds the ending zero; `.flat_map` splits each unit into its two bytes.
     let bytes: Vec<u8> = value.encode_wide().chain([0]).flat_map(u16::to_le_bytes).collect();
     // `unsafe`: Rust cannot check a call into Windows; the arguments live until it returns.
@@ -92,10 +103,8 @@ fn set_text(
 ///     (`HKEY_CLASSES_ROOT` is Windows' joined view of both).
 /// Why:
 ///     Windows accepts a toast of an unknown app and drops it without a word,
-///     and `ToastNotifier.Setting` cannot tell an unknown app
-///     from a known one that never showed a toast:
-///     both answer "Element not found"
-///     (seen on Windows Server 2025,
+///     and `ToastNotifier.Setting` cannot tell an unknown app from a known one that never showed a toast:
+///     both answer "Element not found" (seen on Windows Server 2025,
 ///     build 26100).
 ///
 /// In TS you'd write (pseudocode):

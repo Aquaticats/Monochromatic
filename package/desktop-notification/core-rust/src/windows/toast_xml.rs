@@ -1,7 +1,6 @@
 //! The XML a toast is made of,
 //! and what its presses say.
-//! Everything that comes from outside the program (a file name in a title or a body)
-//! goes through `encode`,
+//! Everything that comes from outside the program (a file name in a title or a body) goes through `encode`,
 //! so no name can end a text early or add an element.
 
 /// What:
