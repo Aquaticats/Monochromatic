@@ -3881,7 +3881,7 @@ Shown in a container with Podman 6.2.1:
 a `tmpfs` of 200 MiB and an overlay on it,
 mounted with `podman unshare` and referred to by nothing else,
 were still charged to the container while the pause process lived,
-and were freed when the pass ended it.
+and were freed (200 MiB of the container's shared memory) when `lean end-pause-process` ended it.
 
 The summary counts the processes ended and those kept for each reason,
 and with `--dry-run` prints one line for each that would be ended.
