@@ -430,16 +430,17 @@ fn a_file_written_after_the_kill_stays() {
 fn a_program_in_the_folder_keeps_it_until_it_leaves() {
     let (fixture, repo, linked) =
         a_forced_removal_killed_while_it_finishes("read-only-program-inside", false);
-    let mut inside: std::process::Child = std::process::Command::new("sleep")
-        .arg("120")
-        .current_dir(linked.join("target"))
-        .spawn()
+    let mut inside: std::process::Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
+        std::process::Command::new("sleep")
+            .arg("120")
+            .current_dir(linked.join("target")),
+    )
         .expect("a program standing in the folder");
     let first: String = ask_and_settle(&fixture, &repo);
     let second: String = ask_and_settle(&fixture, &repo);
     let stood: bool = linked.join("draft").join(DRAFT).exists();
     inside.kill().expect("the program ends");
-    inside.wait().expect("and is collected");
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_ceiling_a_control_gives_a_child_or_a_command::wait_within(inside, std::time::Duration::from_secs(10)).expect("and is collected");
     assert!(stood, "nothing is deleted below a program: {first}{second}");
     assert_eq!(
         format!("{first}{second}")

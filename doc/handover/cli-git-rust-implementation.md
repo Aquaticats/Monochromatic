@@ -156,8 +156,7 @@ Still open:
 - **A read-only folder in a worktree leaves the whole folder behind** (issue 7269):
   nobody works on it yet.
 - **The home drive filled up** at 2026-12-23T12:47-05:00.
-  [What the owner decided](../decision/owner-answers-of-2026-12-23-on-the-full-home-drive.md)
-  names the causes.
+  [What the owner decided](../decision/owner-answers-of-2026-12-23-on-the-full-home-drive.md) names the causes.
   94,862 build folders were removed by hand that afternoon,
   and 2,453 GiB were free at its end.
   A `git worktree add` took 143 to 273 seconds while that ran and 33 afterwards,

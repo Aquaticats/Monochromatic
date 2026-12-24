@@ -32,6 +32,18 @@
 /// ```
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file_unsynced;
+/// Import the reader that opens only a plain file.
+/// What:
+///     `read_plain_file` reads at most a stated number of bytes,
+/// follows no link and never waits on a pipe.
+/// Why:
+///     A list is read with a bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readPlainFile } from './plainFile';
+/// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file;
 /// Import the two keyed collections.
 /// What:
 ///     `BTreeMap` is a `Map` and `BTreeSet` a `Set` that keep their keys in order.
@@ -75,6 +87,14 @@ use std::path::{
     Path,
     PathBuf,
 };
+
+/// The most a list is read of.
+/// A line is under 128 bytes,
+/// so this holds half a million folders and shared files;
+/// a longer list is not read,
+/// and the finish then judges by the record alone,
+/// which keeps more.
+const LIST_LIMIT: u64 = 64 << 20;
 
 /// The folder,
 /// beside the records' folder,
@@ -176,25 +196,25 @@ fn entries(folder: &Path) -> Result<Vec<(PathBuf, std::fs::Metadata)>, PathBuf> 
     // The next entry whose children are still to be read; the list itself serves as the work stack.
     let mut next: usize = 0;
     while next < found.len() {
-        let (path, facts) = &found[next];
+        let (holder, held) = &found[next];
         next += 1;
         // A folder of another device is a mount: nothing below it belongs to the removal, and the deletion refuses it.
-        if !facts.is_dir() || facts.dev() != device {
+        if !held.is_dir() || held.dev() != device {
             continue;
         }
-        let path: PathBuf = path.clone();
+        let path: PathBuf = holder.clone();
         let Ok(listing) = std::fs::read_dir(path.as_path()) else {
             return Err(path);
         };
         for entry in listing {
-            let Ok(entry) = entry else {
+            let Ok(child) = entry else {
                 return Err(path);
             };
             // `symlink_metadata` describes a link itself, so no link is followed out of the folder.
-            let Ok(facts) = std::fs::symlink_metadata(entry.path()) else {
-                return Err(entry.path());
+            let Ok(description) = std::fs::symlink_metadata(child.path()) else {
+                return Err(child.path());
             };
-            found.push((entry.path(), facts));
+            found.push((child.path(), description));
         }
     }
     return Ok(found);
@@ -282,7 +302,8 @@ fn read(list: &Path) -> Option<Stood> {
     // ```ts
     // const text = readOrUndefined(list);
     // ```
-    let text: String = std::fs::read_to_string(list).ok()?;
+    let held: Vec<u8> = read_plain_file(list, LIST_LIMIT).ok()?;
+    let text: std::borrow::Cow<'_, str> = String::from_utf8_lossy(held.as_slice());
     let mut stood: Stood = Stood {
         folders: BTreeSet::new(),
         shared: BTreeMap::new(),
@@ -298,19 +319,19 @@ fn read(list: &Path) -> Option<Stood> {
         let words: Vec<&str> = line.split(' ').collect();
         // `match` on the list of words: one shape for a folder, one for a shared file.
         match words.as_slice() {
-            ["d", device, inode] => {
-                if let (Ok(device), Ok(inode)) = (device.parse::<u64>(), inode.parse::<u64>()) {
+            ["d", device_word, inode_word] => {
+                if let (Ok(device), Ok(inode)) = (device_word.parse::<u64>(), inode_word.parse::<u64>()) {
                     stood.folders.insert((device, inode));
                 }
             }
-            ["s", device, inode, names, seconds, nanoseconds, bytes] => {
+            ["s", device_word, inode_word, names_word, seconds_word, nanoseconds_word, bytes_word] => {
                 if let (Ok(device), Ok(inode), Ok(names), Ok(seconds), Ok(nanoseconds), Ok(bytes)) = (
-                    device.parse::<u64>(),
-                    inode.parse::<u64>(),
-                    names.parse::<u64>(),
-                    seconds.parse::<i64>(),
-                    nanoseconds.parse::<i64>(),
-                    bytes.parse::<u64>(),
+                    device_word.parse::<u64>(),
+                    inode_word.parse::<u64>(),
+                    names_word.parse::<u64>(),
+                    seconds_word.parse::<i64>(),
+                    nanoseconds_word.parse::<i64>(),
+                    bytes_word.parse::<u64>(),
                 ) {
                     stood.shared.insert(
                         (device, inode),
@@ -352,13 +373,13 @@ fn only_a_name_left(
     // ```ts
     // if (!then) return false;
     // ```
-    let Some(then) = then else {
+    let Some(listed) = then else {
         return false;
     };
-    return facts.nlink() < then.names
-        && facts.mtime() == then.seconds
-        && facts.mtime_nsec() == then.nanoseconds
-        && facts.size() == then.bytes;
+    return facts.nlink() < listed.names
+        && facts.mtime() == listed.seconds
+        && facts.mtime_nsec() == listed.nanoseconds
+        && facts.size() == listed.bytes;
 }
 
 /// What:
@@ -389,7 +410,7 @@ pub(crate) fn what_is_newer(
     // ```ts
     // const marker = stood ? list : record;
     // ```
-    let marker: &Path = match stood {
+    let marker: &Path = match stood.as_ref() {
         Some(_) => list.as_path(),
         None => record,
     };
@@ -413,8 +434,8 @@ pub(crate) fn what_is_newer(
         // const stoodThen = facts.isDirectory() && stood ? stood.folders.has(key) : older || onlyANameLeft(key);
         // ```
         let stood_then: bool = match (facts.is_dir(), stood.as_ref()) {
-            (true, Some(stood)) => stood.folders.contains(&key),
-            (false, Some(stood)) => older || only_a_name_left(stood.shared.get(&key), &facts),
+            (true, Some(listed)) => listed.folders.contains(&key),
+            (false, Some(listed)) => older || only_a_name_left(listed.shared.get(&key), &facts),
             (_, None) => older,
         };
         if !stood_then {

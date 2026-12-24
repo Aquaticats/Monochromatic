@@ -147,17 +147,17 @@ pub(super) fn after_a_typed_removal(
     // ```ts
     // if (removal === undefined) return ran;
     // ```
-    let Some(removal) = removal else {
+    let Some(under_way) = removal else {
         return ran;
     };
     // `match` picks the words and the status for what was found.
-    return match after_git_removed(removal.common_dir.as_path(), &removal.handed) {
+    return match after_git_removed(under_way.common_dir.as_path(), &under_way.handed) {
         WhatGitLeft::Nothing => ran,
         WhatGitLeft::Finished => {
             let _written = writeln!(
                 std::io::stderr(),
                 "{}",
-                finished_line(removal.handed.target.as_path())
+                finished_line(under_way.handed.target.as_path())
             );
             ForwardedRun::Ran(0)
         }

@@ -199,10 +199,11 @@ fn what_the_deletion_itself_changed_does_not_stop_a_second_try() {
 #[test]
 fn a_program_in_the_folder_keeps_it_and_is_told_of_once() {
     let planted: Planted = planted("late-program-inside", true);
-    let mut child: std::process::Child = std::process::Command::new("sleep")
-        .arg("60")
-        .current_dir(planted.target.join("built"))
-        .spawn()
+    let mut child: std::process::Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
+        std::process::Command::new("sleep")
+            .arg("60")
+            .current_dir(planted.target.join("built")),
+    )
         .expect("a program standing in the folder");
     let common: &Path = planted.common.as_path();
     let sight = sight_of_a_fixture_table(Path::new("/proc"));
@@ -212,7 +213,7 @@ fn a_program_in_the_folder_keeps_it_and_is_told_of_once() {
     std::fs::remove_dir_all(notices.as_path()).expect("the notice is shown and gone");
     let second = finish_the_cut_short_removal(common, planted.target.as_path(), &sight);
     child.kill().expect("the program ends");
-    child.wait().expect("and is collected");
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_ceiling_a_control_gives_a_child_or_a_command::wait_within(child, std::time::Duration::from_secs(10)).expect("and is collected");
     assert!(matches!(first, Some(Verdict::Skipped(_))), "{first:?}");
     assert!(matches!(second, Some(Verdict::Skipped(_))), "{second:?}");
     assert!(planted.target.join("built/file").exists(), "nothing is deleted below a program");
