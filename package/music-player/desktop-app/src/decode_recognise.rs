@@ -1,4 +1,4 @@
-//! Recognising a file's format without looking for tags at its end.
+//! Recognising the heard song's format without looking for tags at its end.
 //!
 //! Before symphonia recognises a format it asks the source whether it can seek,
 //! and when it can,
@@ -10,72 +10,23 @@
 //! So the source answers "no" that one time and tells the truth afterwards,
 //! to the format's own reader,
 //! which seeks and finds the length as before.
+//!
+//! Only the heard song's held file is opened this way.
+//! A file read straight from the drive keeps symphonia's own way:
+//! with it changed too,
+//! the first sound on an imitated cloud mount came seconds later.
 
-/// Import symphonia's error type.
+/// Import symphonia's interface for a stream of bytes.
 /// What:
-///     `Result` is symphonia's success-or-failure answer.
+///     `MediaSource` is what symphonia decodes from.
 /// Why:
-///     Recognising a format can fail,
-///     and the caller treats it as before.
+///     This file wraps one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: a thrown Error
+/// import type { MediaSource } from "symphonia/io";
 /// ```
-use symphonia::core::errors::Result;
-/// Import the hint about a format.
-/// What:
-///     `Hint` carries the file's extension to symphonia's recogniser.
-/// Why:
-///     It is handed on unchanged.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { Hint } from "symphonia/probe";
-/// ```
-use symphonia::core::formats::probe::Hint;
-/// Import the reader of a format and its settings.
-/// What:
-///     `FormatReader` takes a file apart into packets of sound;
-///     `FormatOptions` are its settings.
-/// Why:
-///     Recognising a format answers with its reader.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { FormatReader, FormatOptions } from "symphonia/formats";
-/// ```
-use symphonia::core::formats::{
-    FormatOptions,
-    FormatReader,
-};
-/// Import symphonia's interface for a stream of bytes and its buffer.
-/// What:
-///     `MediaSource` is what symphonia decodes from;
-///     `MediaSourceStream` is the buffer in front of it.
-/// Why:
-///     This file wraps one and builds the other.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { MediaSource, MediaSourceStream } from "symphonia/io";
-/// ```
-use symphonia::core::io::{
-    MediaSource,
-    MediaSourceStream,
-};
-/// Import the settings of reading tags.
-/// What:
-///     `MetadataOptions` limits what tag readers take in.
-/// Why:
-///     The recogniser asks for them;
-/// tags at the start of a file are still read.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { MetadataOptions } from "symphonia/meta";
-/// ```
-use symphonia::core::meta::MetadataOptions;
+use symphonia::core::io::MediaSource;
 /// Import the standard library's reading and seeking interfaces.
 /// What:
 ///     `Read`,
@@ -174,28 +125,19 @@ impl MediaSource for NoLookAtTheEnd {
     }
 }
 
-/// The reader of the format of `media`,
-/// found without a look at the end of the file.
+/// `media` as a source whose format is recognised without a look at the end of the file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function recognise(hint: Hint, media: MediaSource): FormatReader
+/// function noLookAtTheEnd(media: MediaSource): MediaSource
 /// ```
-pub(crate) fn recognise(
-    hint: &Hint,
-    media: Box<dyn MediaSource>,
-) -> Result<Box<dyn FormatReader>> {
-    // What:     `Box::new(...)` puts the wrapper on the heap, where the stream owns it;
-    //           `AtomicBool::new(false)` is the flag not yet set.
-    // Why:      The stream takes its source by value.
+pub(crate) fn no_look_at_the_end(media: Box<dyn MediaSource>) -> Box<dyn MediaSource> {
+    // What:     `Box::new(...)` puts the wrapper on the heap; `AtomicBool::new(false)` is the flag not yet set.
+    // Why:      The stream that recognises the format takes its source by value.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const stream = new MediaSourceStream(new NoLookAtTheEnd(media));
+    // return new NoLookAtTheEnd(media);
     // ```
-    let stream = MediaSourceStream::new(
-        Box::new(NoLookAtTheEnd { media, asked: AtomicBool::new(false) }),
-        Default::default(),
-    );
-    return symphonia::default::get_probe().probe(hint, stream, FormatOptions::default(), MetadataOptions::default());
+    return Box::new(NoLookAtTheEnd { media, asked: AtomicBool::new(false) });
 }

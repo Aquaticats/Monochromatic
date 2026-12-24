@@ -16,18 +16,14 @@ use symphonia::core::codecs::audio::well_known::{
 /// Container format identifiers used to select MP4 tracks.
 use symphonia::core::formats::{
     FormatId,
-    FormatOptions,
     well_known::FORMAT_ID_ISOMP4,
 };
-/// Read-only input source wrapping FFmpeg's standard output,
-/// and the buffered stream in front of it.
-use symphonia::core::io::{MediaSourceStream, ReadOnlySource};
-/// Tag reader options that recognising the pipe's format asks for.
-use symphonia::core::meta::MetadataOptions;
+/// Read-only input source wrapping FFmpeg's standard output.
+use symphonia::core::io::ReadOnlySource;
 
 /// Decoder types shared with the parent module.
 use super::{
-    AudioSpec, Hint, PlayerError, Source,
+    AudioSpec, FormatOptions, Hint, MediaSourceStream, MetadataOptions, PlayerError, Source,
     SymphoniaSource, Track, TrackType, audio_params_of,
 };
 

@@ -114,6 +114,7 @@ use symphonia::core::formats::probe::Hint;
 
 /// What:
 ///      `use symphonia::core::formats::{...};` imports demuxer types:
+///  `FormatOptions`
 ///           (demux knobs,
 ///  defaults),
 ///  `FormatReader` (the trait a demuxed container implements:
@@ -136,10 +137,23 @@ use symphonia::core::formats::probe::Hint;
 /// import { FormatOptions, FormatReader, SeekMode, SeekTo, Track, TrackType } from "symphonia/formats";
 /// ```
 use symphonia::core::formats::{
+    FormatOptions,
     FormatReader,
     Track,
     TrackType,
 };
+
+/// What:
+///      `use symphonia::core::io::MediaSourceStream;` imports the buffered stream wrapper symphonia reads bytes from.
+/// Why:
+///       symphonia's probe takes a `MediaSourceStream`,
+///  not a raw `File`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { MediaSourceStream } from "symphonia/io";
+/// ```
+use symphonia::core::io::MediaSourceStream;
 
 /// What:
 ///     `MediaSource` is what symphonia demands of anything it decodes from.
@@ -165,15 +179,28 @@ use symphonia::core::io::MediaSource;
 /// ```
 use monochromatic_file_read_ahead::Readiness;
 
-/// The recogniser that does not look for tags at a file's end.
+/// A source that is not asked to look for tags at its end.
 #[path = "decode_recognise.rs"]
-pub(crate) mod recognise;
+mod recognise;
 
 /// The opening of the heard track over its held file.
 #[path = "decode_heard.rs"]
 mod heard;
 /// Hands the opening on under this module's name.
 pub(crate) use heard::open_heard;
+
+/// What:
+///      `use symphonia::core::meta::MetadataOptions;` imports the tag/meta reader knobs
+///           (we pass defaults;
+///  we ignore tags entirely).
+/// Why:
+///       The probe call requires a `MetadataOptions` argument.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { MetadataOptions } from "symphonia/meta";
+/// ```
+use symphonia::core::meta::MetadataOptions;
 
 /// What:
 ///      `use crate::error::PlayerError;` imports our one app-wide error type.
@@ -498,7 +525,8 @@ pub fn open(path: &Path) -> Result<Box<dyn Source>, PlayerError> {
     // const held = join(path); if (held) return openFrom(path, new HeldMedia(held.reader()));
     // ```
     if let Some(held) = crate::read_ahead::join(path) {
-        return open_from(path, Box::new(crate::read_ahead::HeldMedia(held.reader())));
+        // Without a look at the end of the file, which would ask the drive for a piece far from the music.
+        return open_from(path, recognise::no_look_at_the_end(Box::new(crate::read_ahead::HeldMedia(held.reader()))));
     }
     // What:     `File::open(path)?`. `File::open` returns `Result<File, io::Error>`; the `?`
     //           operator UNWRAPS the `Ok` value, or RETURNS the error early (converting it
@@ -520,6 +548,18 @@ fn open_from(
     path: &Path,
     media: Box<dyn MediaSource>,
 ) -> Result<Box<dyn Source>, PlayerError> {
+
+    // What:     `MediaSourceStream::new(Box::new(file), Default::default())`. `Box::new(file)`
+    //           heap-allocates the file and erases it to the `MediaSource` trait object the
+    //           stream wants. `Default::default()` builds the default options struct (type
+    //           inferred from the arg).
+    // Why:      symphonia reads bytes through this buffered stream wrapper.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const mss = new MediaSourceStream(file, {});
+    // ```
+    let mss = MediaSourceStream::new(media, Default::default());
 
     // What:     `let mut hint = Hint::new();`. `Hint::new()` is a constructor returning an
     //           empty hint. `mut` marks the binding mutable so we can add the extension below.
@@ -552,15 +592,25 @@ fn open_from(
         hint.with_extension(ext);
     }
 
-    // What:     `recognise::recognise(&hint, media)?` finds the format of `media`, which is moved in,
-    //           and answers its reader; `&hint` lends the hint, and `?` hands a failure on.
-    // Why:      Without a look for tags at the file's end (`decode_recognise.rs`).
+    // What:     `symphonia::default::get_probe().probe(&hint, mss, FormatOptions::default(), MetadataOptions::default())?`.
+    //           `get_probe()` returns the global format prober; `.probe(...)` sniffs the
+    //           stream and returns `Result<Box<dyn FormatReader>>` (0.5's `.format(...)`
+    //           returned a `ProbeResult`; 0.6 hands the reader back directly). `&hint` lends
+    //           the hint read-only; `mss` is MOVED in (the stream is consumed); the option
+    //           structs are now passed BY VALUE (0.5 took `&` references). Trailing `?`
+    //           unwraps or returns.
+    // Why:      Detect the container and obtain a demuxer for it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const format = recognise(hint, media);
+    // const format = getProbe().probe(hint, mss, {}, {});
     // ```
-    let format = recognise::recognise(&hint, media)?;
+    let format = symphonia::default::get_probe().probe(
+        &hint,
+        mss,
+        FormatOptions::default(),
+        MetadataOptions::default(),
+    )?;
 
     // What:     a BLOCK expression `{ ... }` that produces a `(u32, bool, Track)` tuple and
     //           binds it to `(track_id, is_opus, track)`. The block scopes the immutable
