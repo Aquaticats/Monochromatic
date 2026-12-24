@@ -28,6 +28,10 @@ The research and the leanings on this page are **Written by Claude**.
 - DeepSeek searches for existing tools,
   and its findings are not rechecked.
   Meanwhile a design of our own is drafted.
+- If we write our own,
+  its language brings no unavoidable delay of 20 ms or more,
+  and it is not Go.
+- Moving to a new key is fine.
 
 The first round of questions,
 answered 2026-12-24,
@@ -183,18 +187,63 @@ Inside is the secret's name and its value.
 - `edit` goes,
   because it exists to show everything at once.
 
+### Language
+
+Rust,
+with the `age` crate.
+Node.js is out by the owner's limit:
+an empty program already takes longer than that.
+Times are the middle and slowest of 40 starts,
+taken in turns with the other programs on 2026-12-24
+on this machine under load (load average about 73 on 30 threads),
+as two runs:
+
+- `true`,
+  which only starts and exits:
+  1.5 and 2.0 ms,
+  slowest 5.4 ms.
+- Rust,
+  reading one secret with a post-quantum key:
+  1.9 and 2.3 ms,
+  slowest 6.6 ms.
+- The `age` program reading the same kind of file:
+  4.0 and 5.0 ms.
+- Node.js,
+  empty program:
+  28.1 and 34.1 ms.
+- Node.js,
+  the throwaway version reading one secret:
+  125.0 and 148.6 ms.
+
+The Rust program made no connection attempt while reading.
+The finished program needs a test of its own that times a read against `true`,
+so the limit stays met.
+
 ### Readers
 
 `readEnvLocalJson({ keys })` already asks for secrets by name,
 so the packages that call it keep their code.
 The Pi driver takes the names from the folder listing instead of the sops file.
-Encryption uses the `age-encryption` library inside the reader,
-so no program has to be installed or started.
-The key stays at `~/.config/monochromatic-dev/age.txt`.
+The reader starts the Rust program,
+because loading the `age-encryption` library into a running Node.js program took 39.7 to 195.9 ms over five tries,
+far more than starting the Rust program.
+So the program has to be installed wherever secrets are read,
+as sops is today.
+
+### Key
+
+A new post-quantum key replaces the present one,
+and only that kind is supported.
+The `age` crate already calls the present kind legacy
+and says its support will be off by default in a later release
+(`CHANGELOG.md` of version 0.13.0).
 
 ### What a throwaway version showed
 
-Run on 2026-12-24 with age-encryption 0.4.0 and Node.js:
+Run on 2026-12-24 with age-encryption 0.4.0 and Node.js,
+before the language limit was set.
+It checks the storage and the commands,
+not the program that would ship:
 
 - `list`,
   `get`,
@@ -220,7 +269,8 @@ where fnox would bring its commands ready made.
 - What the search finds.
 - Then the choice between a found tool and the design of our own.
 - After that:
-  whether to make a new post-quantum key while everything is encrypted again,
-  how the present store is moved,
+  the name of the program,
+  now that the store is no longer one JSON file,
+  how the present store is moved to the new key,
   and when sops is taken out of the installs,
   CI and the recorder image.
