@@ -5,6 +5,8 @@
 
 use super::*;
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::the_decision_one_command_ends_in::PushForward;
+/// How a failed push is judged.
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_push::HeldJudgement;
 use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::PushGit;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
@@ -232,6 +234,8 @@ fn stack(
         prefix: Vec::new(),
         region: region.to_vec(),
         code: 1,
+        stack: true,
+        held: HeldJudgement::Judged,
     };
     let mut err: Vec<u8> = Vec::new();
     let mut state: StackingState = match before_the_integration(failed, &mut err) {
@@ -246,6 +250,14 @@ fn stack(
             return (code, String::from_utf8_lossy(&err).into_owned());
         }
         BeforeTheIntegration::Integrating(integrating) => StackingState::Integrating(integrating),
+        // What: this helper states a push that records no upstream, so it is never asked to run again.
+        // Why:  A silent status would hide a defect of the fixture.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // throw new Error('a push that records no upstream is never run again');
+        // ```
+        BeforeTheIntegration::PushAgain => std::unreachable!("this push records no upstream"),
     };
     let mut answered: Option<i32> = None;
     loop {
@@ -450,6 +462,20 @@ fn a_push_the_remote_already_holds_ends_with_success() {
     remove(&race.root);
 }
 
+/// A failed push that reports no update at all shows nothing the remote holds,
+/// so its failure stands.
+#[test]
+fn a_failed_push_that_names_no_update_keeps_its_failure() {
+    let race = race("ps-names-no-update");
+    git(&race.local, &["checkout", "--quiet", "-b", "only-here"]);
+    git(&race.local, &["branch", "--quiet", "-D", race.default.as_str()]);
+    let words: Vec<OsString> = vec![OsString::from("origin"), OsString::from(":")];
+    let (code, err) = stack(&race, &words);
+    assert_eq!(code, 1, "{err}");
+    assert_eq!(err, "");
+    remove(&race.root);
+}
+
 /// A push whose branch the remote moved past keeps Git's failure,
 /// because the remote does not hold the object it sends.
 #[test]
@@ -584,6 +610,7 @@ fn a_push_whose_git_a_signal_ended_keeps_the_signal() {
             lfs_settings: None,
             lfs_destination: None,
             stack: false,
+            held: HeldJudgement::LeftToGit,
             start_directory: Some(root.clone()),
         };
         let mut err: Vec<u8> = Vec::new();

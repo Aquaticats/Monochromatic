@@ -68,6 +68,8 @@ fn the_removals<'a>(
         slot_path: made.slot_path.as_path(),
         registration: made.registration.as_path(),
         nonce: &record.nonce,
+        binding: &record.binding,
+        origin: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_fixtures::AnOriginNoStepReaches,
         clone_guid: a_guid(crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_fixtures::CLONE_GUID),
     };
 }
@@ -83,6 +85,9 @@ fn the_whole_order_removes_everything() {
     let steps = the_steps(TheOrderFacts {
         checkout_begun: false,
         plan_stands: false,
+        registration_gone: false,
+        pointer_stands: false,
+        origin_snapshot_goes: false,
     });
     let gone: RemovalsGone =
         make_the_removals(&to, steps.as_slice(), &mut claim).expect("the removals are made");

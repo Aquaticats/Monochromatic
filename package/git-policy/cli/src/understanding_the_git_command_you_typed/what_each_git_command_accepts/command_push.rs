@@ -98,6 +98,15 @@ pub const NO_VERIFY: u16 = 16384;
 /// `--recurse-submodules`:
 ///  also push the submodules' commits.
 pub const RECURSE_SUBMODULES: u16 = 32768;
+/// `-o`,
+///  `--push-option`:
+///  words the server is asked to act on.
+///  Ids are compared for equality and every bit of a `u16` is taken,
+///  so this one and `SIGNED` are plain numbers no other option has.
+pub(crate) const PUSH_OPTION: u16 = 3;
+/// `--signed`:
+///  the server is asked to record a signed certificate of the push.
+pub(crate) const SIGNED: u16 = 5;
 
 /// What:
 ///  Rows of `options[]` in `cmd_push` (builtin/push.c:707-743),
@@ -161,10 +170,10 @@ pub const PUSH_TABLE: &[OptionSpec] = &[
     row(NO_VERIFY, None, Some("no-verify"), Arity::None, true),
     row(FOLLOW_TAGS, None, Some("follow-tags"), Arity::None, true),
     // `PARSE_OPT_OPTARG`: only `--signed=<mode>` carries a value.
-    row(UNREAD, None, Some("signed"), Arity::Optional, true),
+    row(SIGNED, None, Some("signed"), Arity::Optional, true),
     row(ATOMIC, None, Some("atomic"), Arity::None, true),
     row(
-        UNREAD,
+        PUSH_OPTION,
         Some(b'o'),
         Some("push-option"),
         Arity::Required,
@@ -424,6 +433,143 @@ pub fn stackable_option_tokens(region: &[OsString]) -> Option<Vec<OsString>> {
         }
     }
     return Some(tokens);
+}
+
+/// What:
+///  What the configuration says about a push,
+///  as far as judging a failed push needs it.
+/// Why:
+///   Settings can make a push do more than its words say:
+///  push submodules,
+///  send push options,
+///  sign,
+///  and record an upstream.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ConfiguredPush = { asksForSubmodules: boolean; sendsPushOptions: boolean; signs: boolean; setsUpUpstream: boolean };
+/// ```
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub(crate) struct ConfiguredPush {
+    /// `push.recurseSubmodules` or `submodule.recurse` asks the push to see to submodules.
+    pub(crate) asks_for_submodules: bool,
+    /// `push.pushOption` sends the server words to act on with every push.
+    pub(crate) sends_push_options: bool,
+    /// `push.gpgSign` asks the server to record a signed certificate.
+    pub(crate) signs: bool,
+    /// `push.autoSetupRemote` makes a push record an upstream without `--set-upstream`.
+    pub(crate) sets_up_upstream: bool,
+}
+
+/// What:
+///  How a failed push is judged by what its destinations now hold.
+///  An `enum` is a TS union of names.
+/// Why:
+///   The destinations show which objects their references name and nothing else,
+///  so a push that asked for more is left to Git.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type HeldJudgement = 'leftToGit' | 'judged' | 'judgedThenPushedAgain';
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum HeldJudgement {
+    /// Git's own report and status stand.
+    LeftToGit,
+    /// A push whose destinations hold everything it sends ends well.
+    Judged,
+    /// The same,
+    /// after the same push ran once more:
+    /// Git records no upstream for a refused reference,
+    /// and does for one it finds up to date.
+    JudgedThenPushedAgain,
+}
+
+/// What:
+///  Whether the value written after `--recurse-submodules` asks for anything.
+///  `OsString` is text as the operating system holds it,
+///  not necessarily UTF-8.
+/// Why:
+///   `no` is the one value that asks for nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const namesSubmoduleWork = (value: string) => value !== 'no';
+/// ```
+fn names_submodule_work(value: OsString) -> bool {
+    return value != "no";
+}
+
+/// What:
+///  Say how a failed push with these words and settings is judged.
+/// Why:
+///   `--dry-run` publishes nothing;
+///  the reader of `--porcelain` was told of a refused reference;
+///  no destination of this repository shows what became of a submodule,
+///  and no reference shows whether the server acted on a push option or recorded a signature;
+///  and a push that forces or removes is never run a second time to record an upstream,
+///  because the second run could overwrite what arrived in between.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function heldJudgement(region: string[], configured: ConfiguredPush): HeldJudgement;
+/// ```
+pub(crate) fn held_judgement(
+    region: &[OsString],
+    configured: ConfiguredPush,
+) -> HeldJudgement {
+    // What: `let ... else` takes the parsed options out of a `Result`, or leaves early.
+    // Why:  A region the table refuses says nothing about what was asked.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (parsed === undefined) return 'leftToGit';
+    // ```
+    let Ok(parsed) = parse_options(region, PUSH_TABLE, DEFAULT_MODE, &[]) else {
+        return HeldJudgement::LeftToGit;
+    };
+    if is_enabled(&parsed, DRY_RUN) || is_enabled(&parsed, PORCELAIN) {
+        return HeldJudgement::LeftToGit;
+    }
+    // A typed `--recurse-submodules` overrides the settings; only `no` and `--no-recurse-submodules` ask for nothing.
+    let asks_for_submodules: bool = if is_stated(&parsed, RECURSE_SUBMODULES) {
+        option_value(&parsed, region, RECURSE_SUBMODULES).is_some_and(names_submodule_work)
+    } else {
+        configured.asks_for_submodules
+    };
+    if asks_for_submodules {
+        return HeldJudgement::LeftToGit;
+    }
+    // A typed option overrides its setting.
+    for (id, configured_to) in [
+        (PUSH_OPTION, configured.sends_push_options),
+        (SIGNED, configured.signs),
+    ] {
+        let asked: bool = if is_stated(&parsed, id) {
+            is_enabled(&parsed, id)
+        } else {
+            configured_to
+        };
+        if asked {
+            return HeldJudgement::LeftToGit;
+        }
+    }
+    if !is_enabled(&parsed, SET_UPSTREAM) && !configured.sets_up_upstream {
+        return HeldJudgement::Judged;
+    }
+    for id in [FORCE, FORCE_WITH_LEASE, MIRROR, DELETE, PRUNE] {
+        if is_enabled(&parsed, id) {
+            return HeldJudgement::LeftToGit;
+        }
+    }
+    for index in positional_tokens(&parsed, region.len()) {
+        // `+src:dst` forces one reference, and `:dst` removes one.
+        let first: Option<&u8> = region[index].as_encoded_bytes().first();
+        if first == Some(&b'+') || (first == Some(&b':') && region[index].len() > 1) {
+            return HeldJudgement::LeftToGit;
+        }
+    }
+    return HeldJudgement::JudgedThenPushedAgain;
 }
 
 /// Facts in every accepted spelling,

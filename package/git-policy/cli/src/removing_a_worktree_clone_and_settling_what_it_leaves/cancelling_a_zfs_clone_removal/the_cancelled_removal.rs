@@ -265,6 +265,15 @@ impl TheSelfCancellationDone {
                     "If your test started a Git commit service, run git monochromatic-git-policy-cli service stop in that test repository with the same HOME and XDG_RUNTIME_DIR before deleting the fixture.",
                 ));
                 lines.push(self.holders.join("\n"));
+            } else if self.stop == WhereItStopped::AtTheHeadDestroy {
+                // What: the lines of the search as they are.
+                // Why: they open with their own sentence, which also covers a search that found nobody.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // lines.push(...report);
+                // ```
+                lines.push(self.holders.join("\n"));
             } else {
                 lines.push(format!(
                     "The holder(s) it named:\n{}",
@@ -307,6 +316,10 @@ impl TheSelfCancellationDone {
         if self.stop == WhereItStopped::AtTheRootScan {
             lines.push(String::from(
                 "Ways forward: check the service report and release any remaining mounts. If the report could not be verified, check that the service is installed and running. Retry the removal to request a new scan. The clone is already back at its slot.",
+            ));
+        } else if self.stop == WhereItStopped::AtTheHeadDestroy {
+            lines.push(String::from(
+                "Ways forward: end what is named here, then remove the worktree again. The clone is already back at its slot. Use `git monochromatic-git-policy-cli cancel-worktree-removal <slot>` to check any remaining removal records.",
             ));
         } else {
             lines.push(String::from(

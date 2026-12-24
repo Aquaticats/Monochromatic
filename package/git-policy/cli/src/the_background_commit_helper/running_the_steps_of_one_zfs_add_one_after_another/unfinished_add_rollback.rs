@@ -295,6 +295,10 @@ pub(super) fn roll_back_the_unfinished_add(
         registration: registration.as_path(),
         nonce: &record.nonce,
         clone_guid: clone_guid_for_proof.unwrap_or_else(placeholder_guid),
+        // The steps below hold no snapshot step, because this rollback ended the snapshot above.
+        // The two fields say which record and which destroy such a step would mean.
+        binding: &record,
+        origin: &device,
     };
     let steps: [SettlingStep; 4] = [
         SettlingStep::TheOriginInventory,

@@ -140,16 +140,22 @@ pub const SERVICE_INSIDE_WRITE_NOTICE_PREFIX: &[u8] =
 pub const SERVICE_STUCK_WRITE_NOTICE_PREFIX: &[u8] =
     b"monochromatic-git-policy-cli: the commit service has been inside a write ";
 
+/// How the line starts that `git worktree add` prints when it is still running after a few seconds
+/// (`add_standing_notice.rs` writes it).
+pub const ADD_STANDING_NOTICE_PREFIX: &[u8] =
+    b"monochromatic-git-policy-cli: `git worktree add` is still running after ";
+
 /// What:
 ///  Whether a line is one of the notices a wait of the wrapper prints.
 /// Why:
-///   A control that means the wrapper's words and not the host's speed drops the same lines the three
+///   A control that means the wrapper's words and not the host's speed drops the same lines these
 ///  notices are written with.
 pub fn is_a_wait_notice(line: &[u8]) -> bool {
     for prefix in [
         WAIT_NOTICE_PREFIX,
         SERVICE_INSIDE_WRITE_NOTICE_PREFIX,
         SERVICE_STUCK_WRITE_NOTICE_PREFIX,
+        ADD_STANDING_NOTICE_PREFIX,
     ] {
         if line.starts_with(prefix) {
             return true;

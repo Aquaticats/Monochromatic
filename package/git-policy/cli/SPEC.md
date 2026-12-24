@@ -4352,7 +4352,8 @@ that its branch still holds the tip the merge landed,
 that it is unlocked or has the exact fresh clone lock described below,
 that no operation is unfinished in it,
 that nothing works inside it,
-that each individually listed ignored file matches the one in the worktree the merge ran in,
+that each individually listed ignored file matches the one in the checkout of the branch the work landed on
+(see "Which checkout the ignored files of a landed worktree are compared with"),
 and that the records of its own Git directory are copied,
 and then it records the removal or destroys the subvolume,
 recording a notice for the person's next command.
@@ -4360,6 +4361,33 @@ A service that cannot see every program of the computer runs no such sweep
 (see "A commit service that cannot see every program removes nothing").
 Two merges that bring in the same branches at the same tips write one item with the same id,
 and a service killed while holding the item leaves it claimed for the next service to begin again.
+
+#### Which checkout the ignored files of a landed worktree are compared with
+
+The place is the checkout of the branch the work landed on,
+whichever worktree the merge that looks runs in (issue 7273).
+That branch is chosen in this order.
+
+- The main checkout's branch,
+  when it holds the landed tip and was not itself made from the candidate's branch.
+  A main checkout on a branch made from another one names none.
+- The destination an earlier sweep recorded for a worktree it kept,
+  while the registration,
+  both directories,
+  the branch,
+  the tip and that landing still stand.
+- The branch of the merge that looks.
+
+The checkout is the first worktree `git worktree list` names with that branch,
+the main checkout first,
+whose folder holds a `.git`,
+other than the candidate itself.
+Where no such checkout has the branch,
+only an ignored file or link that would be lost keeps the worktree:
+with none it goes,
+with some it stays and the reason names the branch and the files,
+and where they cannot be listed it stays with that reason.
+The reason of a file that differs or is missing names the folder that was compared.
 
 The ordinary add writes `monochromatic-git-policy-cli-worktree-added` in the registration directory.
 An ordinary marker contains the worktree's absolute path and a line feed.
@@ -4410,9 +4438,8 @@ The service proves that same list again immediately before it destroys anything
 the registrations are read again,
 the lock and the marks are looked for again,
 the process table is read again,
-the ignored files are compared again with the worktree the sweep names beside the registration
-(the file `monochromatic-git-policy-cli-removal-compared-with` in it,
-so a removal takes that record with the registration and needs no cleanup of its own),
+the ignored files are compared again with the checkout of the branch the landing record in the registration names,
+found at that moment,
 the records of the worktree's own Git directory are copied again,
 the record that this program made the worktree is read again,
 and every commit a reference lock holds reaches `refs/cli-git/kept/<batch>` of the common Git directory before
@@ -4456,7 +4483,8 @@ The record holds the worktree path and its registration path,
 the identity of both directories,
 the destination branch,
 the source branch and the tip the merge landed,
-and the worktree the ignored files were compared with.
+and the checkout of the destination branch as it stood then,
+which this release finds again at every look and an earlier release compares with.
 Only a later landed-worktree sweep reads these records:
 an ordinary Git command does not try a kept worktree again,
 so issue 6996's held removals stay with the holder retry alone.
@@ -4471,7 +4499,7 @@ then it repeats the creation proof,
 the nested-worktree check,
 the lock and unfinished-operation checks,
 the process-table read,
-the ignored-file comparison against the recorded worktree,
+the ignored-file comparison against the checkout of the recorded destination branch,
 the record copy,
 and the handed-over removal's second look.
 On Linux the identity includes the inode and creation time of each directory.
@@ -4604,10 +4632,12 @@ whichever record the service takes first removes the worktree,
 and every later one finds the path gone and settles `done`,
 so what a second landing after a Git command costs is one look and one `done` record per extra name,
 and no worktree is removed twice and no other worktree is touched.
-The worktree the ignored files were compared with is written beside the registration as well
-(the file `monochromatic-git-policy-cli-removal-compared-with`):
-no command of the merge is there any more to name it,
-and the record has no field for either fact without changing a shape another release parses.
+The checkout the ignored files were compared with is written beside the registration as well
+(the file `monochromatic-git-policy-cli-removal-compared-with`),
+because the record has no field for either fact without changing a shape another release parses.
+An earlier release compares with that folder.
+This release compares with the checkout of the branch the registration's landing record names,
+and reads the file only for a registration that holds no landing record.
 A queue outlives the program that writes to it,
 and every release of this program shares one queue for one Git directory,
 so a consumer leaves a record it cannot read for the release that wrote it:
@@ -8328,11 +8358,48 @@ until the pool takes it or `T_release` passes.
 The plan's word is written once before the first ask and once after the last,
 and the answer carries how many asks the pool saw,
 how long they took and the pool's own words.
-A clone every ask left standing stops the removal with `RemovalStop::TheDestroyStillMetAHolder`,
+A removal a person typed then asks again for as long as it waits for any passing holder,
+making the holder scan and the origin check again before each try,
+and says once that it is waiting;
+a removal the commit service carries out does not wait.
+When the pool still answers `EBUSY` the removal searches once for who keeps the dataset,
+before the clone is put back
+(`removing_a_worktree_clone_and_settling_what_it_leaves::finding_who_keeps_a_refused_destroy_busy::who_keeps_a_refused_destroy_busy`).
+The search reads every process this account may read
+(working folder,
+root,
+program,
+open files and mappings under the worktree),
+and the mount table of every mount namespace it may read,
+for a mount of the dataset,
+a mount inside the worktree
+and an overlay whose `lowerdir`,
+`lowerdir+`,
+`datadir+`,
+`upperdir` or `workdir` lies inside the worktree,
+which names no dataset and so is invisible to the holder scan.
+Each process is named once,
+by number,
+program and start,
+with each way it keeps the dataset and the way to end that;
+a mount or an overlay comes with the `nsenter` and `umount` command for it.
+The search stops after ten seconds or at the most holders a scan names,
+and says so.
+It says how many processes and mount tables it could not read and how many table rows were cut short,
+and a search that names nobody never says that nobody holds the worktree.
+It does not see a detached mount,
+a path written from another root or through a link,
+or a use inside the kernel.
+The holders found are recorded in `held-worktrees`,
+so an automatic removal leaves the worktree while they last and says so in its one line;
+the record of an overlay ends when the overlay is unmounted,
+though its process still runs.
+The cancelled removal's report carries these lines.
+A removal with nothing to cancel it stops with `RemovalStop::TheDestroyStillMetAHolder`,
 whose sentence says `holder-still-holds`,
 names the pool's answer,
 the count of requests and the time they took,
-and sends the person to the wrapper's own holder scan;
+and carries the same lines;
 a build whose `T_release` is unset stops before the first ask with `RemovalStop::TheReAskBoundHasNoValue`.
 The two numbers are the act's own and the removal's folder may not name the folder that holds them,
 so the arm the crate root threads down answers them
@@ -9068,6 +9135,26 @@ and a state that prevents the command exits `1`.
   A refused or partial pool listing is not a refusal:
   the state the command exists for is exactly that,
   so the listing's words are printed as the evidence the person confirms.
+- Where the registration the record names is gone,
+  the command writes no lock and runs no registration recipe;
+  a `.git` still at the slot that names that registration is removed,
+  unless a checkout had begun there.
+- The add's origin snapshot is destroyed by the commit service's own destroy,
+  and only where the clone is proved gone,
+  the slot folder and the registration are both absent,
+  and no origin cleanup record stands for it.
+  It goes before any record,
+  so a refused destroy or a killed run keeps the records and the next run finishes.
+  Where a run removes the records and may not destroy the snapshot,
+  it prints the snapshot's name and `zfs destroy -- <snapshot>`.
+- A clone that stands where the registration is gone is refused with what stands
+  (the clone,
+  its origin snapshot,
+  the records) and the first step:
+  look at what the clone holds,
+  then `zfs destroy -r -- <clone>` once a person accepts the loss,
+  then this command.
+  The command destroys no clone.
 - A refusal about a destruction plan that cannot be read names this command,
   and a pool's answer stops the run before its sixth read reaches the plan,
   so the answer at that stop names the plan as well as the clone,
@@ -19721,6 +19808,8 @@ with `a_second_settlement_of_one_record_lands_the_change_once`,
   called from `stack_if_push` in `entry_push_stacking_and_lfs_upload.rs`).
   The repository is the one the wrapper's `-C` options and `GIT_DIR` name.
   A push that the wrapper runs as a child (stacked or with an LFS upload) goes through the first item.
+  A push that runs as a child only so that its failure can be judged
+  ("A typed push that another push overtook") is judged and cleared as a plain forwarded one is.
 - A typed `clone`,
   `fetch`,
   `pull` or `push` whose remote ssh or HTTP(S) carries,
@@ -20273,6 +20362,65 @@ section "Falling back to the Git the commit service was set up with".
   A service started with no `--git` still defaults to `/usr/bin/git`;
   that is a development path,
   since the wrapper always writes `--git`.
+
+### A typed push that another push overtook
+
+A typed `git push` and the commit service's push of the same branch meet at the destination,
+and the one that arrives second is refused (`cannot lock ref ...: is at <commit> but expected <commit>`)
+although the destination holds what it sends.
+A typed push therefore runs as a child of the wrapper,
+and after a failure the wrapper asks Git's own dry run of the same words what the destinations hold
+(`src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/the_stacking_of_a_failed_push.rs`).
+The push ends with status 0 and one line saying that nothing is left to push
+when the dry run reports at least one reference,
+and each reference it reports is up to date or has a destination that holds the object the push sends.
+Only that decides,
+never the words of the failure.
+Every other answer,
+a dry run that fails included,
+leaves Git's report and status as they are.
+No lock is taken and nothing waits for the service's push.
+
+What was asked decides whether the failure is judged
+(`held_judgement` in `src/understanding_the_git_command_you_typed/what_each_git_command_accepts/command_push.rs`):
+
+- Judged by every reference the dry run reports:
+  a plain push,
+  named refspecs,
+  several branches,
+  another remote or several push URLs,
+  `--all`,
+  `--tags`,
+  `--follow-tags`,
+  forced pushes,
+  deletions,
+  `--prune` and `--mirror`.
+  A tag or a branch the destination lacks,
+  or a reference still to be removed,
+  keeps the refusal.
+- Judged,
+  then pushed once more:
+  a push that records an upstream (`--set-upstream` or `push.autoSetupRemote`).
+  Git records no upstream for a refused reference and does record it for one it finds up to date;
+  the second push's status is the command's.
+- Left to Git:
+  `--porcelain`,
+  whose reader was told of a refused reference;
+  `--dry-run`;
+  a push that asks about submodules (`--recurse-submodules` other than `no`,
+  `push.recurseSubmodules` or `submodule.recurse`),
+  because no destination of this repository shows what became of one;
+  a push that sends push options or signs (`--push-option`,
+  `--signed`,
+  `push.pushOption`,
+  `push.gpgSign`),
+  because no reference shows whether the server received either;
+  a configuration that cannot be read;
+  and a push that records an upstream and also forces or removes something,
+  because its second push could overwrite what arrived in between.
+
+The integration of a push that lost a race to other commits is narrower and follows only when the destinations
+do not hold what the push sends.
 
 ### Git LFS upload before a push
 

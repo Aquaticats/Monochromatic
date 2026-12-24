@@ -13,6 +13,9 @@
 //!  because the command holds the slot and has proved the registration
 //!  (the decision of 2026-11-22,
 //! and the lock design's S2).
+//!  The one act on the pool,
+//!  ending the add's origin snapshot,
+//!  is a trait defined here and kept by the commit service's own pool code.
 //!  A person's own lock refuses:
 //!  `git worktree unlock` is the way forward and no command removes words it did not write.
 //!
@@ -41,6 +44,20 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     clear_registration,
 };
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_removals::ToClear;
+// The record as the file holds it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { BindingRecord } from './binding-record';
+// ```
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
+// The commit service's own answer to "is this worktree gone".
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { theWorktreeIsGone } from './whether-the-recorded-worktree-is-gone';
+// ```
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::whether_the_recorded_worktree_is_gone::the_worktree_is_gone;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_refusal::SettlingStop;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_steps::SettlingStep;
 use std::ffi::{
@@ -55,6 +72,30 @@ use std::path::{
 
 /// The lock file's name inside a registration.
 const LOCK_NAME: &str = "locked";
+
+/// What:
+///     A `trait` is an interface:
+///     a list of methods a type promises to have.
+///     This one has one method,
+///     which destroys the origin snapshot a record names.
+///     `&BindingRecord` lends the record,
+///     and `Result<(), String>` is nothing or the words of why not.
+/// Why:
+///     The release path asks the commit service's own pool code,
+///     and a control answers without a pool.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface TheAddsOriginSnapshot { destroy(record: BindingRecord): void /* throws */ }
+/// ```
+pub(crate) trait TheAddsOriginSnapshot {
+    /// Destroy the origin snapshot the record names,
+    /// or say why it stays.
+    fn destroy(
+        &self,
+        record: &BindingRecord,
+    ) -> Result<(), String>;
+}
 
 /// What:
 ///  The names one run removes,
@@ -83,6 +124,13 @@ pub struct RemovalsToMake<'a> {
     /// The clone's GUID,
     /// whose name the plan is filed under.
     pub clone_guid: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid,
+    /// The record that names the origin snapshot.
+    pub(crate) binding: &'a BindingRecord,
+    /// What destroys that snapshot.
+    /// `&dyn Trait` is "any value that keeps the trait's promise,
+    /// borrowed" (TS:
+    /// the interface type).
+    pub(crate) origin: &'a dyn TheAddsOriginSnapshot,
 }
 
 /// What:
@@ -406,6 +454,25 @@ pub fn make_the_removals(
                 };
                 remove_and_prove(home.join(name.as_str()).as_path())?;
                 gone.files.push(name);
+            }
+            SettlingStep::TheOriginSnapshot => {
+                // The commit service's question, asked at the moment of the destroy.
+                if !the_worktree_is_gone(to.binding) {
+                    return Err(SettlingStop::TheOriginSnapshotStays {
+                        snapshot: to.binding.origin_snapshot.clone(),
+                        said: String::from("the slot folder or its registration stands again"),
+                    });
+                }
+                if let Err(said) = to.origin.destroy(to.binding) {
+                    return Err(SettlingStop::TheOriginSnapshotStays {
+                        snapshot: to.binding.origin_snapshot.clone(),
+                        said,
+                    });
+                }
+            }
+            SettlingStep::TheSlotPointer => {
+                // The read of the slot proved this file names the recorded registration.
+                remove_and_prove(to.slot_path.join(".git").as_path())?;
             }
             SettlingStep::TheClaim => {
                 if let Err(error) = claim.release() {

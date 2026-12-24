@@ -31,6 +31,17 @@
 
 /// The table-driven read of a push's options.
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_push::stackable_option_tokens;
+/// What:
+///  How a failed push is judged by what its destinations hold.
+/// Why:
+///   The judgement says whether to look,
+///  and whether the push runs once more.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type HeldJudgement } from './command_push.ts';
+/// ```
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_push::HeldJudgement;
 /// The command a step hands the top level to run next.
 use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::a_command_to_run_next::NextCommand;
 /// The diagnostic log of the wrapper.
@@ -51,7 +62,10 @@ use crate::merging_without_touching_your_files::the_automatic_push_on_the_servic
     ReconcileStep,
     Reconciling,
 };
-use crate::pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_push_would_send::what_a_dry_run_push_would_send::probe_manual_push_updates;
+use crate::pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_push_would_send::what_a_dry_run_push_would_send::{
+    ProbedPush,
+    probe_manual_push_and_destination,
+};
 /// The destination and object names the push would send.
 use crate::pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_push_would_send::one_pushed_ref_and_query_limits::PushUpdate;
 /// The coordinator's Git,
@@ -156,6 +170,7 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
     PushOutcome,
     already_holds_its_object,
     the_push_itself,
+    the_same_push_again,
 };
 
 /// What the integration decides before it starts.
@@ -170,18 +185,43 @@ enum BeforeTheIntegration {
     Ended(i32),
     /// The integration runs.
     Integrating(Box<Integrating>),
+    /// The destinations hold everything the push sends,
+    /// and the push runs once more to record its upstream.
+    PushAgain,
 }
 
 /// What:
-///  Decide whether the failed push can be integrated,
-/// and build the run that does it.
+///  Say on `stderr` that nothing is left to push.
 /// Why:
+///   Git's refusal stands on the screen,
+///  and the person reads why the command ends with success all the same.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function sayTheRemoteHoldsIt(stderr): void
+/// ```
+fn say_the_remote_holds_it(stderr: &mut dyn Write) {
+    // Terminal output error: the report is advisory; the exit status already carries the result.
+    let _written = writeln!(
+        stderr,
+        "{}the remote already holds everything this push sends; nothing is left to push, so the push succeeds.",
+        run_line_prefix("push")
+    );
+}
+
+/// What:
+///  Decide whether the failed push delivered everything already,
+///  or can be integrated,
+///  and build the run that does it.
+/// Why:
+///   A push whose destinations already hold every object it sends ends `0` with one line saying so,
+///  because another push of the same commits delivered them,
+///  the commit service's above all;
+///  only what the destinations are seen to hold decides,
+///  never the words of the failure.
 ///   Only one update of one branch that is behind its destination is integrated;
-/// every other failure returns nothing and prints nothing,
-///  so the person sees only Git's own report,
-/// except a failure of a push whose destinations already hold every object it sends,
-///  which ends `0` with one line saying so,
-/// because another push of the same commits delivered them.
+///  every other failure prints nothing,
+///  so the person sees only Git's own report.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -196,6 +236,8 @@ fn before_the_integration(
         prefix,
         region,
         code,
+        stack,
+        held,
     } = failed
     else {
         // What: an outcome that is not a failure is `Ended` already, so this state cannot be reached.
@@ -207,10 +249,11 @@ fn before_the_integration(
         // ```
         std::unreachable!("a push that did not fail has no integration");
     };
-    let Some(tokens): Option<Vec<OsString>> = stackable_option_tokens(region.as_slice()) else {
-        return BeforeTheIntegration::Ended(code);
-    };
-    let updates = match probe_manual_push_updates(&git, prefix.as_slice(), region.as_slice()) {
+    let probed: ProbedPush = match probe_manual_push_and_destination(
+        &git,
+        prefix.as_slice(),
+        region.as_slice(),
+    ) {
         Ok(found) => found,
         Err(error) => {
             debug(
@@ -223,23 +266,38 @@ fn before_the_integration(
             return BeforeTheIntegration::Ended(code);
         }
     };
-    // What: a push whose destinations now hold exactly the objects it sends has delivered everything it was asked to.
-    // Why:  the commit's own auto-push publishes the same branch while a typed push is on its way, so the origin can refuse
-    //       that push for an expectation only the auto-push outran (`cannot lock ref ...: is at X but expected Y`); native
-    //       Git answers "Everything up-to-date" with status zero for the same state, so this push ends that way and says why.
-    if updates.iter().all(already_holds_its_object) {
+    // What: `targets` lists every reference the dry run reported, and `updates` leaves out those Git called up to date.
+    // Why:  The commit service publishes the same branch while a typed push is on its way, so the destination can refuse
+    //       that push for an expectation only the service outran (`cannot lock ref ...: is at X but expected Y`).  A
+    //       reference that is up to date, or whose destination now holds the object the push sends, leaves nothing to
+    //       publish; a report that names no reference shows nothing the destination holds, and `.all` answers `true` for
+    //       no updates at all, so `targets` is asked first.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (held !== 'leftToGit' && probed.targets.length > 0 && probed.updates.every(alreadyHoldsItsObject)) {
+    // ```
+    let updates: Vec<PushUpdate> = probed.updates;
+    if held != HeldJudgement::LeftToGit
+        && !probed.targets.is_empty()
+        && updates.iter().all(already_holds_its_object)
+    {
         debug(
             TAG,
             "every destination of the failed push already holds the object it sends, so nothing is left to push",
         );
-        // Terminal output error: the report is advisory; the exit status already carries the result.
-        let _written = writeln!(
-            stderr,
-            "{}the remote already holds everything this push sends; nothing is left to push, so the push succeeds.",
-            run_line_prefix("push")
-        );
+        if held == HeldJudgement::JudgedThenPushedAgain {
+            return BeforeTheIntegration::PushAgain;
+        }
+        say_the_remote_holds_it(stderr);
         return BeforeTheIntegration::Ended(0);
     }
+    if !stack {
+        return BeforeTheIntegration::Ended(code);
+    }
+    let Some(tokens): Option<Vec<OsString>> = stackable_option_tokens(region.as_slice()) else {
+        return BeforeTheIntegration::Ended(code);
+    };
     let [update]: &[PushUpdate] = updates.as_slice() else {
         return BeforeTheIntegration::Ended(code);
     };
@@ -445,6 +503,20 @@ pub(crate) fn stacking_step(
                     ..
                 } => match before_the_integration(ending, stderr) {
                     BeforeTheIntegration::Ended(code) => StackingStep::Done(code),
+                    BeforeTheIntegration::PushAgain => {
+                        // What: `&forward` lends the plan of the push to the second run.
+                        // Why:  The second run has the same words, streams and settlement as the first.
+                        //
+                        // In TS you'd write (pseudocode):
+                        // ```ts
+                        // const again = theSamePushAgain(forward, forcedArm);
+                        // ```
+                        let again: i32 = the_same_push_again(&forward, forced_arm);
+                        if again == 0 {
+                            say_the_remote_holds_it(stderr);
+                        }
+                        StackingStep::Done(again)
+                    }
                     BeforeTheIntegration::Integrating(integrating) => {
                         continue_the_integration(integrating, None, stderr)
                     }

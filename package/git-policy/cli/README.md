@@ -861,15 +861,23 @@ run the real Git unchanged.
    and a failure that is not a divergence (authentication,
   offline,
   a refusing hook) keeps Git's own report.
-  A push whose destination already holds exactly what it sends succeeds.
+- A typed push that another push overtook.
   Your commit's own auto-push publishes the branch while your `git push` is on its way,
    so Git can refuse the push for an expectation it alone outran
-   (`remote: error: cannot lock ref ...: is at <commit> but expected <commit>`),
-   or the wrapper could meet the remote after that publication;
-  in both cases nothing is left to publish,
-   so the push ends with status 0 and one line saying so,
-   above Git's own words.
-  A destination that moved to any other value keeps Git's own report.
+   (`remote: error: cannot lock ref ...: is at <commit> but expected <commit>`).
+  When the remote is then seen to hold everything your push asked for,
+   the push ends with status 0 and one line saying that nothing is left to push,
+   below Git's own words.
+  This covers several branches,
+   another remote,
+   tags and forced pushes.
+  A push that records an upstream (`--set-upstream`,
+   `push.autoSetupRemote`) runs once more so that Git records it.
+  Git's refusal and status stand when the remote lacks anything the push asked for,
+   for `--porcelain` and `--dry-run`,
+   for a push that asks about submodules,
+   sends push options or signs,
+   and for a push that records an upstream and also forces or removes something.
 - Linked worktrees.
   When a Git command creates a linked worktree,
    the wrapper copies the ignored state of the source worktree into it without any lock:
@@ -2069,6 +2077,17 @@ A landed worktree is removed provided all of these hold:
    what no look can keep is an add that lands between that last look and the destroy,
    which is the window Git's own removal takes for every write and lock in the tree it deletes;
 - the merge is running in a different worktree and the candidate has no personal lock.
+- every ignored file listed there stands with the same kind,
+   mode and bytes in the checkout of the branch the work landed on,
+   whichever worktree the merge runs in.
+   That is the main checkout's branch when it holds the work,
+   else the branch an earlier sweep recorded for a worktree it kept,
+   else the branch of the merge.
+   Where no checkout has that branch,
+   a worktree with no such file goes,
+   one with such a file stays and the reason names the branch and the files,
+   and one whose files cannot be listed stays;
+   otherwise the reason names the folder that was compared.
 - no merge,
    rebase,
    cherry-pick,
@@ -2239,8 +2258,8 @@ the registrations,
 the lock,
 the unfinished marks,
 the process table,
-the ignored files (compared again with the worktree the merge ran in,
-which the sweep names in the worktree's own Git directory),
+the ignored files (compared again with the checkout of the branch the work landed on,
+which the landing record in the worktree's own Git directory names),
 the records its Git directory holds,
 the record that this program made the worktree,
 and every commit a reference lock holds.
@@ -2530,6 +2549,15 @@ and the attempt records each holder's process number,
 start time,
 namespace,
 mount point and words in `monochromatic-git-policy-cli/held-worktrees/<slot>.held`.
+When ZFS refuses to destroy the clone as busy after its snapshots are gone,
+a removal you typed tries again for a short while,
+then names each process that keeps the dataset:
+one standing in the worktree or holding a file of it,
+and one whose mount namespace has a mount of it or an overlay with a layer inside the worktree,
+such as a finished container build can leave.
+Each comes with the way to end it,
+and the report says what could not be read.
+Run the removal again afterwards.
 When the unmount itself answers `EBUSY` and the handler moves the clone back,
 the removal cancels itself and names every holder the fresh scan saw in every namespace,
 including a process of the handler's own namespace whose working folder,
@@ -4573,6 +4601,13 @@ and removes the registration and the three records once the two flags confirm th
 or only the records when a checkout has begun there
 (`SPEC.md`,
 "The settling command").
+Where the worktree is gone,
+slot folder and registration both,
+and the clone is proved gone,
+it also destroys the add's origin snapshot,
+which is what holds the room.
+It destroys no clone:
+where one still stands it says what stands and which step comes first.
 It takes one operand and two flags and has no `--help` of its own,
 so the sentences that name it send a person to a command that answers.
 A refusal about a destruction plan that cannot be read names this command,
@@ -6711,6 +6746,7 @@ no personal lock is present,
 no operation is in progress in it,
 no process works inside it,
 its branch still holds the tip the merge landed,
+its ignored files stand with the same bytes in the checkout of the branch it landed on,
 no subvolume of its own stands below its root,
 and Git would remove it without `--force`.
 A worktree whose branch moved after the merge,

@@ -43,7 +43,11 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_rescue::snapshot_one;
 use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::Creation;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
-use std::path::Path;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_the_checkout_of_a_branch::checkout_of_branch;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// The start of every name Git gives a file an unfinished bisect keeps in a worktree's Git directory.
 /// Why:
@@ -73,16 +77,20 @@ const BISECT_MARK_PREFIX: &str = "BISECT_";
 /// What:
 ///  Where one reading of the proof looks,
 /// and what it compares the worktree's ignored files with.
+///  `landed_on` is the short name of the branch the worktree's work landed on,
+///  whose checkout is compared wherever the looking command runs,
+///  and `source` is the folder compared when no landing names a branch,
+///  as for a record an earlier release queued.
 /// Why:
 ///   The sweep and the service read the same facts from different processes:
 ///  the repository is the common Git directory both name,
 ///  the process table is the machine's for a service and a fixture's for a control,
-///  and the worktree the ignored files are compared with is the one the proof was made from,
-///  which a service reads from the registration because no command of the merge is there any more.
+///  and the checkout the ignored files are compared with is found at the moment of the look,
+///  from the branch the landing record in the registration names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type SecondLook = { context: GitContext; commonDir: string; sight: SightOfEveryProgram; source?: string };
+/// type SecondLook = { context: GitContext; commonDir: string; sight: SightOfEveryProgram; landedOn?: string; source?: string };
 /// ```
 pub(crate) struct SecondLook<'a> {
     /// How to start real Git.
@@ -94,8 +102,14 @@ pub(crate) struct SecondLook<'a> {
     /// which is what carries the process table to read:
     /// no look is made without having asked.
     pub(crate) sight: &'a SightOfEveryProgram,
-    /// The worktree the ignored files are compared with,
-    /// which is the one the proof was first made from.
+    /// What:
+    ///     `Option<&'a str>` is borrowed text or nothing;
+    ///     `'a` says it lives as long as the other borrowed fields.
+    /// Why:
+    ///     The branch the work landed on,
+    ///     when a landing is known.
+    pub(crate) landed_on: Option<&'a str>,
+    /// The folder the ignored files are compared with when no landing names a branch.
     pub(crate) source: Option<&'a Path>,
 }
 
@@ -242,17 +256,63 @@ pub(crate) fn why_the_worktree_stays(
             return Some(reason);
         }
     }
-    let Some(source) = look.source else {
-        return Some(String::from(
-            "this command runs in a repository without a worktree, so nothing proves the ignored files there are not yours",
-        ));
+    // What: `match` takes the two cases apart; `(Option<PathBuf>, String)` is a pair of the folder, or nothing when no
+    //       checkout has the branch, and the words naming it.
+    // Why:  a landing is compared with the checkout of its branch, never with where a command happens to run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [source, named]: [string | undefined, string] = look.landedOn ? checkoutOf(look.landedOn) : [look.source, look.source];
+    // ```
+    let (source, named): (Option<PathBuf>, String) = match look.landed_on {
+        Some(branch) => match checkout_of_branch(look.context, look.common_dir, branch, worktree) {
+            // What: `format!` builds owned text; `.display()` views a path as printable text.
+            // Why:  the person reads which folder was compared and why that one.
+            Ok(Some(found)) => {
+                let named: String = format!("{}, the checkout of {branch},", found.display());
+                (Some(found), named)
+            }
+            // What: `None` is the absent folder, paired with the words that say why it is absent.
+            // Why:  only a file that would be lost keeps the worktree then, so the files are still listed below.
+            Ok(None) => (
+                None,
+                format!("no checkout has {branch}, the branch it landed on,"),
+            ),
+            Err(reason) => {
+                return Some(format!(
+                    "the checkout of {branch}, the branch it landed on, cannot be found, so nothing is removed: {reason}"
+                ));
+            }
+        },
+        None => match look.source {
+            // What: `to_path_buf` copies the borrowed path into an owned one.
+            // Why:  both arms of the outer `match` answer with the same owned pair.
+            Some(recorded) => (
+                Some(recorded.to_path_buf()),
+                recorded.display().to_string(),
+            ),
+            None => {
+                return Some(String::from(
+                    "nothing records a checkout to compare its ignored files with, as in a repository without a worktree, so nothing proves they are not yours",
+                ));
+            }
+        },
     };
-    match ignored_entries_alone_here(look.context, worktree, admin, source) {
+    // What: `as_deref` lends the folder inside the optional value, if there is one.
+    // Why:  with none, every ignored file and link is listed as one the removal would lose.
+    match ignored_entries_alone_here(look.context, worktree, admin, source.as_deref()) {
         Ok(alone) if alone.is_empty() => {}
+        // What: `if source.is_none()` asks whether there was a folder to compare with.
+        // Why:  the sentence must not say that a folder lacks the files when no folder was read.
+        Ok(alone) if source.is_none() => {
+            return Some(format!(
+                "it holds ignored files ({}) and {named} so nothing proves they are not yours",
+                alone.list()
+            ));
+        }
         Ok(alone) => {
             return Some(format!(
-                "it holds ignored files that {} does not hold with the same bytes ({}), and nothing proves they are not yours",
-                source.display(),
+                "it holds ignored files that {named} does not hold with the same bytes ({}), and nothing proves they are not yours",
                 alone.list()
             ));
         }

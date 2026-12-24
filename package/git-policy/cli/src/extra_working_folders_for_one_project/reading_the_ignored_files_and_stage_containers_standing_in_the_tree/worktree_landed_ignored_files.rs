@@ -9,8 +9,9 @@
 //!  so an ignored file the person wrote there after the add must keep the worktree.
 //!  Nothing in the worktree says who wrote a file,
 //!  and the ignored state the add carried is the source's own,
-//!  so the one proof available is the source:
-//!  a file the worktree the command runs in holds with the same kind,
+//!  so the one proof available is that the file stands somewhere else,
+//!  in the checkout of the branch the work landed on (`worktree_removal_second_look.rs` chooses it):
+//!  a file that checkout holds with the same kind,
 //!  mode and bytes is state the repository already has,
 //!  and a file it does not hold,
 //!  or holds differently,
@@ -136,7 +137,14 @@ impl AloneHere {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// ignoredEntriesAloneHere(git, worktree, admin, source) // throws the reason
+/// ignoredEntriesAloneHere(git, worktree, admin, source?: string) // throws the reason
+/// ```
+///
+/// With no `source`,
+/// every ignored file and link is alone here.
+///
+/// ```ts
+/// ignoredEntriesAloneHere(git, worktree, admin)
 /// ```
 ///
 /// # Errors
@@ -147,7 +155,7 @@ pub(crate) fn ignored_entries_alone_here(
     git: &GitContext,
     worktree: &Path,
     admin: &Path,
-    source: &Path,
+    source: Option<&Path>,
 ) -> Result<AloneHere, String> {
     let request: GitRequest = GitRequest {
         cwd: worktree.to_path_buf(),
@@ -212,7 +220,7 @@ pub(crate) fn ignored_entries_alone_here(
 /// ```
 fn alone_in_the_worktree(
     worktree: &Path,
-    source: &Path,
+    source: Option<&Path>,
     name: &[u8],
 ) -> Result<bool, String> {
     // The listing names a whole ignored directory with the separator that ends it, which names no entry of its own.
@@ -254,11 +262,17 @@ fn alone_in_the_worktree(
         mode: retained_mode(&here),
         relative_path: entry_name.to_vec(),
     };
-    return match entry_matches(worktree, source, &entry) {
+    // What: `let Some(folder) = source else` takes the folder out, or answers at once when there is none.
+    // Why:  with nowhere to compare, every file and link listed here would be lost with the worktree.
+    let Some(folder) = source else {
+        return Ok(true);
+    };
+    return match entry_matches(worktree, folder, &entry) {
         Ok(same) => Ok(!same),
         Err(error) => Err(format!(
-            "the ignored entry {} cannot be compared with the worktree this command runs in ({})",
+            "the ignored entry {} cannot be compared with {} ({})",
             String::from_utf8_lossy(entry_name),
+            folder.display(),
             error.0
         )),
     };

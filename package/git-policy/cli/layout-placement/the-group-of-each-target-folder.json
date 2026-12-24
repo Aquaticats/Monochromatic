@@ -400,6 +400,7 @@
       "children": [
         "cancelling_a_zfs_clone_removal",
         "destroying_the_origin_snapshot_each_worktree_command_finds",
+        "finding_who_keeps_a_refused_destroy_busy",
         "finishing_a_zfs_clone_removal",
         "proving_a_zfs_clone_may_be_removed",
         "reading_and_writing_the_record_of_an_owed_snapshot_cleanup",
@@ -487,6 +488,13 @@
       "stands_under": "running_the_real_git_program",
       "why": "Holds repo_read_hook and the repo_read_query files, the questions answered from Git's own files instead of a Git process, which is this shelf's second half, and the map of 2026-11-07 put it here.",
       "what_it_holds": "Answers the wrapper's own read-only Git queries from files."
+    },
+    "cli/finding_who_keeps_a_refused_destroy_busy": {
+      "crate": "cli",
+      "folder": "finding_who_keeps_a_refused_destroy_busy",
+      "stands_under": "removing_a_worktree_clone_and_settling_what_it_leaves",
+      "why": "Holds the search a removal makes when the pool refuses to destroy a clone as busy, which needs the mounts and overlay layers of every process this account may read and not the holder scan of the removal before it.",
+      "what_it_holds": "The search for who keeps a refused dataset busy: the processes and mount tables it reads, the layers an overlay names, its bound, and the words that name each holder and the way to end it."
     },
     "cli/sending_a_commit_request_to_the_service_and_starting_it": {
       "crate": "cli",

@@ -860,6 +860,11 @@ mod worktree_removal_held_commit;
 #[path = "binary_worktree_landed_base_branch_tests.rs"]
 mod worktree_landed_base_branch;
 
+/// Which checkout the ignored files of a landed worktree are compared with,
+/// whichever worktree the looking command runs in.
+#[path = "binary_worktree_landed_compared_checkout_tests.rs"]
+mod worktree_landed_compared_checkout;
+
 /// The environment of the Git children the auto-push and the manual-push probe start.
 #[path = "binary_push_environment_tests.rs"]
 mod push_environment;
@@ -868,6 +873,11 @@ mod push_environment;
 /// the merge is published by a push planned and run inside the same process.
 #[path = "binary_push_stacking_tests.rs"]
 mod push_stacking;
+
+/// A typed push that the commit service's push of the same branch overtakes,
+/// for each thing a typed push can ask for.
+#[path = "binary_typed_push_overtaken_by_the_service_tests.rs"]
+mod typed_push_overtaken_by_the_service;
 
 /// The Git LFS upload before a push:
 /// every push the executable starts carries it,

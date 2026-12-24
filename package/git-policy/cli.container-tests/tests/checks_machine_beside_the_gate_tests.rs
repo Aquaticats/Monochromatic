@@ -455,6 +455,38 @@ fn a_gate_script_without_checks_is_the_gate_script_less_its_check_lines() {
     assert!(without.ends_with("exit \"$gate_status\"\n"));
 }
 
+/// The gate program runs as root and makes its build contexts in a folder where a check run by the account makes its own.
+/// In the gates of 2026-12-24 root came first and the account could not write there.
+#[test]
+fn the_account_makes_the_folder_of_the_build_contexts_before_the_program_of_root_runs() {
+    let account: String =
+        git_policy_cli_container_tests::remote_prepare_gate_script_words::line_as_the_account("");
+    let folder: &str =
+        git_policy_cli_container_tests::image_retention_scratch::NATIVE_SCRATCH_RELATIVE_PATH;
+    for script in [
+        gate_script_of("subject.tar.gz", 900, None),
+        gate_script_without_checks_of("subject.tar.gz", None),
+    ] {
+        let lines: Vec<&str> = script.lines().collect();
+        let made: usize = lines
+            .iter()
+            .position(|line| return line.ends_with(folder))
+            .expect("the folder is made");
+        assert!(lines[made].contains(account.trim_end()), "{}", lines[made]);
+        let first_of_root: usize = lines
+            .iter()
+            .position(|line| {
+                return line.contains("run_remote_verification_program")
+                    && !line.contains(account.trim_end());
+            })
+            .expect("the gate program");
+        assert!(made < first_of_root);
+        if let Some(checks) = lines.iter().position(|line| return line.contains("( set -o pipefail")) {
+            assert!(made < checks);
+        }
+    }
+}
+
 #[test]
 fn the_checks_beside_a_gate_get_what_the_gates_script_gave_them_and_name_their_commit() {
     let commit = "c".repeat(40);

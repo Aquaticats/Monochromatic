@@ -23,8 +23,11 @@
 //!  so that stop reads the plan folder for its words and names the plan's file,
 //!  its reader's reason and the slot the forced removal takes
 //!  (issue 6675).
-//!  This release's management grammar admits the command,
-//!  and the sentences that name this command send a person to it.
+//!  This release's management grammar admits the command.
+//!  Where the clone is proved gone and the slot folder and registration are both absent,
+//!  the run also ends the add's origin snapshot;
+//!  a clone that stands where the registration is gone is refused with the first step,
+//!  and no run destroys a clone.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -37,6 +40,13 @@ use crate::converting_the_main_checkout::single_owner_claim::{
     OwnerClaim,
     take_claim,
 };
+// The commit service's own answer to "is this worktree gone": slot folder and registration absent.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { theWorktreeIsGone } from './whether-the-recorded-worktree-is-gone';
+// ```
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::whether_the_recorded_worktree_is_gone::the_worktree_is_gone;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
     binding_name,
     home_folder,
@@ -49,9 +59,9 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_r
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_lines::{
     TheEvidence,
-    evidence_lines,
-    last_line,
-    removal_lines,
+    done_lines,
+    the_snapshot_left_line,
+    TheDoneFacts,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_record::{
     TheRecord,
@@ -63,7 +73,14 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_r
     TheAbsenceBesideThePlan,
     ThePlanNobodyCouldRead,
 };
+// The trait is defined where the step that uses it runs; this path is the one callers name.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// export type { TheAddsOriginSnapshot } from './settling-removals';
+// ```
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_removals::{
+    TheAddsOriginSnapshot,
     RemovalsGone,
     RemovalsToMake,
     make_the_removals,
@@ -110,6 +127,10 @@ pub struct SettlingReads<'a> {
     pub probe: &'a dyn DatasetReader,
     /// This process's mount table.
     pub mounts: &'a dyn MountedDatasets,
+    /// The one act this command makes on the pool:
+    /// ending the add's origin snapshot.
+    /// `pub(crate)` (not `pub`) because the trait it names is the crate's own.
+    pub(crate) origin: &'a dyn TheAddsOriginSnapshot,
 }
 
 /// What:
@@ -230,84 +251,6 @@ fn refuse_a_slot_of_another_registration(
 }
 
 /// What:
-///  The lines a completed run prints:
-///  the evidence,
-///  the removals,
-///  what went or what was left,
-///  and the cost the person confirmed.
-/// Why:
-///  One list keeps the order the design states,
-///  so a person reads what was read before what was removed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const lines = doneLines(evidence, gone, steps, checkoutBegun, lockWritten);
-/// ```
-fn done_lines(
-    TheDoneFacts {
-        evidence,
-        gone,
-        checkout_begun,
-        lock_written,
-    }: TheDoneFacts<'_>,
-    steps: &[SettlingStep],
-    slot: &str,
-) -> Vec<String> {
-    let mut lines: Vec<String> = evidence_lines(evidence);
-    if lock_written {
-        lines.push(String::from(
-            "the registration's managed lock was gone or cut short, so it was written again with this add's sentence before the recipe removed it.",
-        ));
-    }
-    lines.extend(removal_lines(steps));
-    lines.push(what_went(gone, checkout_begun, slot));
-    lines.push(last_line(slot));
-    return lines;
-}
-
-/// The line naming what the removals left standing.
-fn what_went(
-    gone: &RemovalsGone,
-    checkout_begun: bool,
-    slot: &str,
-) -> String {
-    if checkout_begun {
-        return format!(
-            "the records are gone and the registration and the slot stay, because a checkout had begun there: run `git worktree remove {slot}`, and `--force` if Git refuses it because the worktree holds files it did not index."
-        );
-    }
-    let registration: &str = match gone.registration_removed {
-        true => "the registration and its lock are gone",
-        false => "the registration was already gone",
-    };
-    return format!(
-        "{registration}, the records are gone, and the slot folder stays for a person: it is the underlay the worktree's files were written into, and nothing of it is this command's to remove."
-    );
-}
-
-/// What:
-///  The values the done lines print,
-///  together so the line order and the values cannot drift apart.
-/// Why:
-///  A refusal prints nothing and a completed run prints everything,
-///  so the two sets of values travel as one value.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type DoneFacts = { evidence; gone; checkoutBegun; lockWritten };
-/// ```
-struct TheDoneFacts<'a> {
-    /// What the reads answered.
-    evidence: &'a TheEvidence<'a>,
-    /// What the removals did.
-    gone: &'a RemovalsGone,
-    /// Whether a checkout had begun.
-    checkout_begun: bool,
-    /// Whether the lost lock was written again.
-    lock_written: bool,
-}
-
-/// What:
 ///  Settle one slot's records,
 ///  after the two flags confirm the record this slot holds.
 /// Why:
@@ -335,6 +278,7 @@ pub fn settle_the_records_of_a_slot(
         record.recorded.clone_dataset.as_str(),
         record.recorded.clone_guid,
     );
+    let registration: PathBuf = registration_path(common_dir, &record);
     if presence.stops() {
         // What the plan folder holds for this clone, which a stop at the pool's answer must name, because a refusal
         // about that plan is what sends a person to this command.
@@ -343,6 +287,26 @@ pub fn settle_the_records_of_a_slot(
             &record.recorded,
             request.slot.as_str(),
         );
+        // A clone that stands where Git lists no worktree takes other steps than one whose
+        // worktree stands: `if let` runs when the value is that one variant.
+        if let TheClonesPresence::Stands {
+            name,
+            guid,
+        } = &presence
+            && registration_is_gone(registration.as_path())
+        {
+            return Err(SettlingStop::TheCloneStandsAndTheWorktreeIsGone {
+                clone: name.clone(),
+                guid: guid.file_name(),
+                origin: record.recorded.origin_snapshot.clone(),
+                folder: if record.recorded.slot_path.exists() {
+                    Some(record.recorded.slot_path.clone())
+                } else {
+                    None
+                },
+                plan: beside.map(Box::new),
+            });
+        }
         return Err(presence
             .stop_sentence(beside)
             .expect("a stopping presence says why it stopped"));
@@ -351,7 +315,6 @@ pub fn settle_the_records_of_a_slot(
     let absence: TheAbsenceBesideThePlan = presence
         .absence_beside_a_plan()
         .expect("a presence that does not stop proved or could not prove the absence");
-    let registration: PathBuf = registration_path(common_dir, &record);
     let slot: TheSlot = read_the_slot(
         record.recorded.slot_path.as_path(),
         registration.as_path(),
@@ -365,6 +328,17 @@ pub fn settle_the_records_of_a_slot(
     let facts: TheOrderFacts = TheOrderFacts {
         checkout_begun: slot.a_checkout_has_begun(),
         plan_stands: plan.is_some(),
+        registration_gone: slot.registration == TheRegistration::Gone,
+        pointer_stands: slot.pointer == ThePointer::NamesThis,
+        // The commit service's own checks for this snapshot: the clone gone and the worktree gone
+        // (slot folder and registration both absent). A registration still standing with no slot
+        // folder is one the recipe ends before the snapshot's turn, where the check is made again.
+        // A standing cleanup record keeps the snapshot for the look that reads it.
+        origin_snapshot_goes: presence == TheClonesPresence::ProvedGone
+            && (the_worktree_is_gone(&record.binding)
+                || (slot.registration != TheRegistration::Gone
+                    && !record.recorded.slot_path.exists()))
+            && cleanup.is_none(),
     };
     let steps: Vec<SettlingStep> = the_steps(facts);
     let to: RemovalsToMake<'_> = RemovalsToMake {
@@ -374,6 +348,8 @@ pub fn settle_the_records_of_a_slot(
         registration: registration.as_path(),
         nonce: &record.nonce,
         clone_guid: record.recorded.clone_guid,
+        binding: &record.binding,
+        origin: reads.origin,
     };
     let gone: RemovalsGone = make_the_removals(&to, steps.as_slice(), &mut claim)?;
     let evidence: TheEvidence<'_> = TheEvidence {
@@ -389,6 +365,14 @@ pub fn settle_the_records_of_a_slot(
             gone: &gone,
             checkout_begun: facts.checkout_begun,
             lock_written: gone.lock_written,
+            registration_gone: facts.registration_gone,
+            snapshot_left: the_snapshot_left_line(
+                record.recorded.origin_snapshot.as_str(),
+                &presence,
+                facts,
+                cleanup.is_some(),
+            ),
+            slot_path: record.recorded.slot_path.as_path(),
         },
         steps.as_slice(),
         request.slot.as_str(),
@@ -422,6 +406,15 @@ fn registration_path(
         String::from_utf8_lossy(record.recorded.registration_id.as_slice()).into_owned(),
     );
     return common_dir.join("worktrees").join(name);
+}
+
+/// Whether nothing answers at the registration's path.
+/// Any other error leaves it standing.
+fn registration_is_gone(registration: &Path) -> bool {
+    return match std::fs::symlink_metadata(registration) {
+        Ok(_found) => false,
+        Err(error) => error.kind() == std::io::ErrorKind::NotFound,
+    };
 }
 
 /// Controls stay out of the release executable.
