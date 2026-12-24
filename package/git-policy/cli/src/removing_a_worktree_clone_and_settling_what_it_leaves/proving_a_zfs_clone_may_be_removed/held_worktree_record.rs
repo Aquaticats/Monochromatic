@@ -23,6 +23,14 @@
 
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::wrapper_folder;
 use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text;
+/// The reader of a whole plain file and the limit of a mount table,
+/// for the question whether an overlay still stands.
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
+    MOUNT_TABLE_LIMIT,
+    read_plain_file,
+};
+/// The reader of a mount table's rows.
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::parse_mount_table;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file_unsynced;
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity;
@@ -53,6 +61,55 @@ const HOLDER_FIELD: &str = "holder: ";
 
 /// What a holder's birth identity says when the process table gave none.
 const NO_BIRTH: &str = "none";
+
+/// What:
+///  What a holder's namespace field begins with when the holder is an overlay of that namespace,
+///  whose `mount_point` is where the overlay is mounted.
+/// Why:
+///  The process that owns such a namespace can live as long as the machine,
+///  so the hold ends when the overlay is gone,
+///  and not only when the process ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LAYER_HOLDER_MARK = 'overlay-layer ';
+/// ```
+pub(crate) const LAYER_HOLDER_MARK: &str = "overlay-layer ";
+
+/// Whether an overlay is still mounted at `at` in the mount namespace of process `pid`.
+/// A table that cannot be read proves nothing,
+/// so it answers that the overlay stands.
+fn an_overlay_stands(
+    pid: u32,
+    at: &str,
+) -> bool {
+    // What: the process's own mount table, or `true` when the read is refused.
+    // Why:  an unread table must not release a hold.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const table = tryRead(`/proc/${pid}/mountinfo`); if (table === undefined) return true;
+    // ```
+    let Ok(table) = read_plain_file(
+        Path::new(&format!("/proc/{pid}/mountinfo")),
+        MOUNT_TABLE_LIMIT,
+    ) else {
+        return true;
+    };
+    // What: a `for` loop over the rows, which answers at the first that fits.
+    // Why:  one overlay at that place keeps the hold.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return parseMountTable(table).some(row => row.type === 'overlay' && row.mountPoint === at);
+    // ```
+    for row in parse_mount_table(table.as_slice()) {
+        if row.filesystem_type == "overlay" && row.mount_point == Path::new(at) {
+            return true;
+        }
+    }
+    return false;
+}
 
 /// What:
 ///  One holder as a scan found it,
@@ -286,7 +343,21 @@ pub(crate) fn holders_alive(held: &HeldWorktree) -> bool {
             continue;
         };
         match &holder.birth {
-            Some(recorded) if recorded == &current => return true,
+            Some(recorded) if recorded == &current => {
+                // What: `starts_with` tests the mark an overlay's hold carries.
+                // Why:  an unmounted overlay holds nothing, though its process still runs.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (holder.namespace.startsWith(MARK) && !anOverlayStands(holder.pid, holder.mountPoint)) continue;
+                // ```
+                if holder.namespace.starts_with(LAYER_HOLDER_MARK)
+                    && !an_overlay_stands(holder.pid, holder.mount_point.as_str())
+                {
+                    continue;
+                }
+                return true;
+            }
             Some(_other_start) => continue,
             None => return true,
         }

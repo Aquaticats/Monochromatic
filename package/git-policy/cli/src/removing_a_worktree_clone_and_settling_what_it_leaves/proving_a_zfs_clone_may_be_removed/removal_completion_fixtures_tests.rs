@@ -20,6 +20,7 @@
 //! const done = completeTheRemoval(completion);
 //! ```
 
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finding_who_keeps_a_refused_destroy_busy::who_keeps_a_refused_destroy_busy::WhoKeepsItBusy;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::held_mounts::HeldMount;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::holder_scan_file::ScanFile;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan::{
@@ -393,6 +394,10 @@ pub struct ScriptedHolders {
     pub using: Vec<String>,
     /// Whether the scan's holders have only the mount and do not use the clone.
     pub mount_only: bool,
+    /// What the search for who keeps a refused dataset busy answers.
+    pub keeping: WhoKeepsItBusy,
+    /// How many times that search was asked.
+    pub searched: Cell<usize>,
 }
 
 impl ScriptedHolders {
@@ -405,6 +410,8 @@ impl ScriptedHolders {
             calls: Cell::new(0),
             using: Vec::new(),
             mount_only: false,
+            keeping: WhoKeepsItBusy::default(),
+            searched: Cell::new(0),
         };
     }
 
@@ -418,11 +425,22 @@ impl ScriptedHolders {
             calls: Cell::new(0),
             using: Vec::new(),
             mount_only: false,
+            keeping: WhoKeepsItBusy::default(),
+            searched: Cell::new(0),
         };
     }
 }
 
 impl FreshHolderScan for ScriptedHolders {
+    fn who_keeps_it_busy(
+        &self,
+        _dataset: &str,
+        _worktree: &std::path::Path,
+    ) -> WhoKeepsItBusy {
+        self.searched.set(self.searched.get() + 1);
+        return self.keeping.clone();
+    }
+
     fn check_the_unmount_scan(
         &self,
         dataset: DatasetGuid,

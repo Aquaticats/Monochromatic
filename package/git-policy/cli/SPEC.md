@@ -8328,11 +8328,48 @@ until the pool takes it or `T_release` passes.
 The plan's word is written once before the first ask and once after the last,
 and the answer carries how many asks the pool saw,
 how long they took and the pool's own words.
-A clone every ask left standing stops the removal with `RemovalStop::TheDestroyStillMetAHolder`,
+A removal a person typed then asks again for as long as it waits for any passing holder,
+making the holder scan and the origin check again before each try,
+and says once that it is waiting;
+a removal the commit service carries out does not wait.
+When the pool still answers `EBUSY` the removal searches once for who keeps the dataset,
+before the clone is put back
+(`removing_a_worktree_clone_and_settling_what_it_leaves::finding_who_keeps_a_refused_destroy_busy::who_keeps_a_refused_destroy_busy`).
+The search reads every process this account may read
+(working folder,
+root,
+program,
+open files and mappings under the worktree),
+and the mount table of every mount namespace it may read,
+for a mount of the dataset,
+a mount inside the worktree
+and an overlay whose `lowerdir`,
+`lowerdir+`,
+`datadir+`,
+`upperdir` or `workdir` lies inside the worktree,
+which names no dataset and so is invisible to the holder scan.
+Each process is named once,
+by number,
+program and start,
+with each way it keeps the dataset and the way to end that;
+a mount or an overlay comes with the `nsenter` and `umount` command for it.
+The search stops after ten seconds or at the most holders a scan names,
+and says so.
+It says how many processes and mount tables it could not read and how many table rows were cut short,
+and a search that names nobody never says that nobody holds the worktree.
+It does not see a detached mount,
+a path written from another root or through a link,
+or a use inside the kernel.
+The holders found are recorded in `held-worktrees`,
+so an automatic removal leaves the worktree while they last and says so in its one line;
+the record of an overlay ends when the overlay is unmounted,
+though its process still runs.
+The cancelled removal's report carries these lines.
+A removal with nothing to cancel it stops with `RemovalStop::TheDestroyStillMetAHolder`,
 whose sentence says `holder-still-holds`,
 names the pool's answer,
 the count of requests and the time they took,
-and sends the person to the wrapper's own holder scan;
+and carries the same lines;
 a build whose `T_release` is unset stops before the first ask with `RemovalStop::TheReAskBoundHasNoValue`.
 The two numbers are the act's own and the removal's folder may not name the folder that holds them,
 so the arm the crate root threads down answers them

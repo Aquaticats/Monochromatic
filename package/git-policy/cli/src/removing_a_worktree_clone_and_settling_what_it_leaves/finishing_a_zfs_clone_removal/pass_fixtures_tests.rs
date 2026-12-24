@@ -549,6 +549,14 @@ pub(crate) fn the_folder_no_act_filed_in(
 struct ANoHolderScan;
 
 impl crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fresh_holder_scan::FreshHolderScan for ANoHolderScan {
+    fn who_keeps_it_busy(
+        &self,
+        _dataset: &str,
+        _worktree: &std::path::Path,
+    ) -> crate::removing_a_worktree_clone_and_settling_what_it_leaves::finding_who_keeps_a_refused_destroy_busy::who_keeps_a_refused_destroy_busy::WhoKeepsItBusy {
+        return Default::default();
+    }
+
     fn check_the_unmount_scan(
         &self,
         _dataset: DatasetGuid,
