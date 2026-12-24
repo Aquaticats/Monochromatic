@@ -10,30 +10,6 @@
 //! ```
 
 use crate::guest_snapshot_schedule_support as support;
-/// Import the CLI caller helpers.
-/// What:
-///     `run_cli_binary` runs the built executable,
-///     `cli_case` creates a disposable stand-in layout,
-///     `answer_list` and `answers_of` script answers,
-///     `logs_of` names the log folder,
-///     and `assert_no_logs` checks a refusal created nothing;
-///     the sibling records module compares calls.
-/// Why:
-///     These tests drive the real binary with inert stand-ins.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // spawn the driver with the stand-in PATH
-/// ```
-use support::cli_runner::{
-    CliOutcome,
-    answer_list,
-    answers_of,
-    assert_no_logs,
-    cli_case,
-    logs_of,
-    run_cli_binary,
-};
 /// Import the fixed driver words and green marker list.
 /// What:
 ///     `DEFAULT_GUEST_NAME` is the default guest name,
@@ -71,6 +47,30 @@ use serde_json::Value;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
+/// Import the CLI caller helpers.
+/// What:
+///     `run_cli_binary` runs the built executable,
+///     `cli_case` creates a disposable stand-in layout,
+///     `answer_list` and `answers_of` script answers,
+///     `logs_of` names the log folder,
+///     and `assert_no_logs` checks a refusal created nothing;
+///     the sibling records module compares calls.
+/// Why:
+///     These tests drive the real binary with inert stand-ins.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // spawn the driver with the stand-in PATH
+/// ```
+use support::cli_runner::{
+    CliOutcome,
+    answer_list,
+    answers_of,
+    assert_no_logs,
+    cli_case,
+    logs_of,
+    run_cli_binary,
+};
 
 /// What:
 ///  Check the executable's legacy option scan,
@@ -160,8 +160,7 @@ fn cli_preserves_raw_word_scan_and_leading_separator() {
     // ```ts
     // spawn(driver, ['destroy', '--unknown', 'word', '--backend', 'libvirt', '--keep-guest', '--log-dir', logs]);
     // ```
-    let keep_case: tempfile::TempDir =
-        cli_case("guest-snapshot-cli-keep-", answers_of(vec![]));
+    let keep_case: tempfile::TempDir = cli_case("guest-snapshot-cli-keep-", answers_of(vec![]));
     let keep_logs: String = logs_of(keep_case.path());
     let keep_argv: Vec<String> = vec![
         String::from("destroy"),
@@ -175,10 +174,7 @@ fn cli_preserves_raw_word_scan_and_leading_separator() {
     ];
     let keep_outcome: CliOutcome = run_cli_binary(keep_case.path(), keep_argv.as_slice(), None);
     assert_eq!(keep_outcome.status, 0);
-    assert_eq!(
-        keep_outcome.stdout,
-        format!("kept {DEFAULT_GUEST_NAME}\n")
-    );
+    assert_eq!(keep_outcome.stdout, format!("kept {DEFAULT_GUEST_NAME}\n"));
     assert_eq!(keep_outcome.stderr, "");
     let keep_calls: Value = support::records::read_calls(keep_case.path(), "");
     assert_eq!(keep_calls, Value::Array(Vec::new()));
@@ -215,7 +211,10 @@ fn cli_arm_judges_markers_and_prints_the_claim_count() {
     // ```ts
     // { mvm: [{ status: 0, stdout: markersText }] };
     // ```
-    let answers: Value = answers_of(vec![("mvm", answer_list(0, Some(markers_text.as_str()), None))]);
+    let answers: Value = answers_of(vec![(
+        "mvm",
+        answer_list(0, Some(markers_text.as_str()), None),
+    )]);
     let scratch: tempfile::TempDir = cli_case("guest-snapshot-cli-arm-", answers);
     let logs: String = logs_of(scratch.path());
     let argv: Vec<String> = vec![
@@ -231,7 +230,10 @@ fn cli_arm_judges_markers_and_prints_the_claim_count() {
     assert_eq!(outcome.status, 0);
     assert_eq!(
         outcome.stdout,
-        format!("sanoid coverage arm passed {} claim(s)\n", GREEN_MARKERS.len())
+        format!(
+            "sanoid coverage arm passed {} claim(s)\n",
+            GREEN_MARKERS.len()
+        )
     );
     assert_eq!(outcome.stderr, "");
     // What: `calls` are the normalized invocations; one `mvm exec` ran.

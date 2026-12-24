@@ -53,7 +53,7 @@ pub(super) fn planned_bytes(
     plan: &WritePlan<'_>,
     slot: &OwnFileSlot,
 ) -> u64 {
-    let anew: bool = !slot.exists || slot.force_rewrite || plan.rewrite_due || plan.append.is_empty();
+    let anew: bool = !slot.exists || slot.force_rewrite || slot.takes_no_additions || plan.rewrite_due || plan.append.is_empty();
     // Reading `plan.all` collects the list, which only a write anew needs.
     let records: &[Record] = if anew { &plan.all } else { plan.append };
     let header: u64 = if anew { HEADER_LEN as u64 } else { 0 };

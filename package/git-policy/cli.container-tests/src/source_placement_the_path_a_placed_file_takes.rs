@@ -231,8 +231,7 @@ pub fn target_of(
     source_folder: &str,
 ) -> Result<FilePlacement, String> {
     // The row's whole path and shelf, or the refusal sentence.
-    let (path, shelf) =
-        whole_path_of_row(row, group, program_crate, source_folder, &file.path)?;
+    let (path, shelf) = whole_path_of_row(row, group, program_crate, source_folder, &file.path)?;
     // The module path segments the crate path writes after the move.
     let module_path: String = if row.folder.is_empty() {
         String::new()

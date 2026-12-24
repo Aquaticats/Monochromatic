@@ -3,9 +3,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use git_policy_cli_container_tests::gate_live_build_types::{
-    GATE_LIVE_BUILD_VENDOR_MANIFEST,
-};
+use git_policy_cli_container_tests::gate_live_build_types::GATE_LIVE_BUILD_VENDOR_MANIFEST;
 use git_policy_cli_container_tests::source_snapshot_layered::write_dependency_stubs_with_program;
 use git_policy_cli_container_tests::source_snapshot_vendor::{
     VendorOptions,
@@ -25,15 +23,20 @@ use crate::gate_live_build_fixture_support::{
 };
 
 fn write_fixture_manifest(directory: &std::path::Path) {
-    fs::write(directory.join("Cargo.toml"), "[package]\nname = \"fixture\"\n")
-        .expect("fixture manifest is written");
+    fs::write(
+        directory.join("Cargo.toml"),
+        "[package]\nname = \"fixture\"\n",
+    )
+    .expect("fixture manifest is written");
     fs::write(directory.join("Cargo.lock"), "version = 3\n").expect("fixture lock is written");
 }
 
 #[test]
 fn step_fixture_cases_match() {
     let fixture: Value = read_fixture_json("steps.json");
-    let cases: &Vec<Value> = fixture["cases"].as_array().expect("step cases are an array");
+    let cases: &Vec<Value> = fixture["cases"]
+        .as_array()
+        .expect("step cases are an array");
     for case in cases {
         let name: &str = case["name"].as_str().expect("case name");
         let input: &Value = &case["input"];
@@ -84,12 +87,20 @@ fn step_fixture_cases_match() {
         };
         assert_eq!(&actual, &case["outcome"], "{name}: step outcome");
         let replacements = vec![
-            (case_directory.to_string_lossy().into_owned(), String::from("<WORK>")),
-            (context.to_string_lossy().into_owned(), String::from("<CONTEXT>")),
+            (
+                case_directory.to_string_lossy().into_owned(),
+                String::from("<WORK>"),
+            ),
+            (
+                context.to_string_lossy().into_owned(),
+                String::from("<CONTEXT>"),
+            ),
             (root.to_string_lossy().into_owned(), String::from("<ROOT>")),
         ];
-        let calls: Value =
-            normalize_paths(&Value::Array(read_calls(case_directory.as_path())), &replacements);
+        let calls: Value = normalize_paths(
+            &Value::Array(read_calls(case_directory.as_path())),
+            &replacements,
+        );
         assert_eq!(&calls, &case["calls"], "{name}: recorded step calls");
     }
 }

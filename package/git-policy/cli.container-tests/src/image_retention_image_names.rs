@@ -131,11 +131,8 @@ const NO_IMAGE_NAME: &str = "<none>";
 /// ```ts
 /// const args = ['images', '--format', '{{.ID}} {{.Repository}}:{{.Tag}}'];
 /// ```
-pub const PODMAN_IMAGES_ARGUMENTS: [&str; 3] = [
-    "images",
-    "--format",
-    "{{.ID}} {{.Repository}}:{{.Tag}}",
-];
+pub const PODMAN_IMAGES_ARGUMENTS: [&str; 3] =
+    ["images", "--format", "{{.ID}} {{.Repository}}:{{.Tag}}"];
 
 /// The command and first argument words a refusal names.
 ///
@@ -521,7 +518,7 @@ pub fn local_image_names() -> Result<Vec<ImageName>, ImageRetentionRefusal> {
 /// async function localImageNamesWith({ command, env, deadlineMilliseconds }) { ... }
 /// ```
 pub fn local_image_names_with(
-    listing: &PodmanListing,
+    listing: &PodmanListing
 ) -> Result<Vec<ImageName>, ImageRetentionRefusal> {
     // What: `command` is the prepared child description.
     // Why:  the shared runner attaches output capture and applies the ceiling.

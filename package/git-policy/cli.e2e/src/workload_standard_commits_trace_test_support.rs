@@ -137,7 +137,10 @@ pub(super) fn operation_of(
             from: None,
             shape: shape_of(kind),
         }],
-        adds: adds.iter().map(|entry| return (*entry).to_owned()).collect(),
+        adds: adds
+            .iter()
+            .map(|entry| return (*entry).to_owned())
+            .collect(),
         selected: selected
             .iter()
             .map(|entry| return (*entry).to_owned())
@@ -162,8 +165,14 @@ pub(super) async fn wait_for_commit_started(
     let waiting = async {
         loop {
             {
-                let guard = state.lock().expect("the native process state lock is healthy");
-                if guard.commit_starts.iter().any(|entry| return entry == token) {
+                let guard = state
+                    .lock()
+                    .expect("the native process state lock is healthy");
+                if guard
+                    .commit_starts
+                    .iter()
+                    .any(|entry| return entry == token)
+                {
                     return;
                 }
             }
@@ -193,7 +202,9 @@ pub(super) async fn wait_for_state(
     let waiting = async {
         loop {
             {
-                let guard = state.lock().expect("the native process state lock is healthy");
+                let guard = state
+                    .lock()
+                    .expect("the native process state lock is healthy");
                 if condition(&guard) {
                     return;
                 }
@@ -220,8 +231,7 @@ pub(super) fn trace_layout() -> (
     super::test_support::fixture_support::FixtureLayout,
 ) {
     let root = fresh_root("workload-standard-commits-trace-");
-    let layout =
-        create_fixture_layout(root.path(), &empty_options(), &BTreeMap::new())
-            .expect("the trace fixture layout is created");
+    let layout = create_fixture_layout(root.path(), &empty_options(), &BTreeMap::new())
+        .expect("the trace fixture layout is created");
     return (root, layout);
 }

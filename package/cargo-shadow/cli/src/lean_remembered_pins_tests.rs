@@ -1,20 +1,5 @@
 //! The controls of what a workspace keeps once its folder cannot be read (issue 7268)
 /// What:
-///     `Pins` is the set of toolchain names a pass found pinned,
-///     and `pinned_by` is the pass that reads them.
-///     `installed_toolchains` lists a toolchains folder.
-/// Why:
-///     Each control reads the pins of a fixture and judges fixture toolchains by them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { type Pins, pinnedBy } from './lean-rustup-toolchains.ts'
-/// ```
-use crate::lean_rustup_toolchains::{
-    Pins,
-    pinned_by,
-};
-/// What:
 ///     `GuardEnvironment` says where the toolchain step reads the process table.
 /// Why:
 ///     The controls give it an empty table,
@@ -36,15 +21,15 @@ use crate::lean_guard::GuardEnvironment;
 /// ```
 use crate::lean_identity::Deadline;
 /// What:
-///     `REMEMBERED_FOLDER` is the name of the list of remembered workspaces in the state directory.
+///     `workspace_key` gives the two folder names of the keyed build folder of a workspace.
 /// Why:
-///     A control writes a workspace into the list the way the build folder step does.
+///     A control makes a keyed folder whose ledger names its workspace.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { REMEMBERED_FOLDER } from './lean-remembered-workspaces.ts'
+/// import { workspaceKey } from './lean-keyed-folder.ts'
 /// ```
-use crate::lean_remembered_workspaces::REMEMBERED_FOLDER;
+use crate::lean_keyed_folder::workspace_key;
 /// What:
 ///     The path of the record of one workspace.
 /// Why:
@@ -59,16 +44,15 @@ use crate::lean_remembered_pins::{
     write_pin_record,
 };
 /// What:
-///     The pass that reads pins and also answers the lines it prints,
-///     with a say on whether it may write.
+///     `REMEMBERED_FOLDER` is the name of the list of remembered workspaces in the state directory.
 /// Why:
-///     The controls of the lines and of a dry run need both.
+///     A control writes a workspace into the list the way the build folder step does.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { pinsAndBlockedFolders } from './lean-rustup-toolchains.ts'
+/// import { REMEMBERED_FOLDER } from './lean-remembered-workspaces.ts'
 /// ```
-use crate::lean_rustup_toolchains::pins_and_blocked_folders;
+use crate::lean_remembered_workspaces::REMEMBERED_FOLDER;
 /// What:
 ///     The call the build folder step makes before it takes folders,
 ///     which also forgets what is gone.
@@ -81,16 +65,6 @@ use crate::lean_rustup_toolchains::pins_and_blocked_folders;
 /// ```
 use crate::lean_remembered_workspaces::remember_before_removal;
 /// What:
-///     `workspace_key` gives the two folder names of the keyed build folder of a workspace.
-/// Why:
-///     A control makes a keyed folder whose ledger names its workspace.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { workspaceKey } from './lean-keyed-folder.ts'
-/// ```
-use crate::lean_keyed_folder::workspace_key;
-/// What:
 ///     `run_toolchains` is the toolchain step as a run calls it.
 /// Why:
 ///     The controls judge what a person reads from it.
@@ -100,6 +74,32 @@ use crate::lean_keyed_folder::workspace_key;
 /// import { runToolchains } from './lean-run-steps.ts'
 /// ```
 use crate::lean_run_steps::run_toolchains;
+/// What:
+///     The pass that reads pins and also answers the lines it prints,
+///     with a say on whether it may write.
+/// Why:
+///     The controls of the lines and of a dry run need both.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { pinsAndBlockedFolders } from './lean-rustup-toolchains.ts'
+/// ```
+use crate::lean_rustup_toolchains::pins_and_blocked_folders;
+/// What:
+///     `Pins` is the set of toolchain names a pass found pinned,
+///     and `pinned_by` is the pass that reads them.
+///     `installed_toolchains` lists a toolchains folder.
+/// Why:
+///     Each control reads the pins of a fixture and judges fixture toolchains by them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type Pins, pinnedBy } from './lean-rustup-toolchains.ts'
+/// ```
+use crate::lean_rustup_toolchains::{
+    Pins,
+    pinned_by,
+};
 /// What:
 ///     `DAY` is the seconds of a day and `age_everything` sets the modification time of a tree.
 /// Why:
@@ -114,19 +114,6 @@ use crate::lean_test_support::{
     age_everything,
 };
 /// What:
-///     `scratch` makes a folder that is removed when the value is dropped.
-/// Why:
-///     Each control has a fixture of its own.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { scratch } from './test-scratch.ts'
-/// ```
-use crate::test_scratch::{
-    scratch,
-    skip_or_fail,
-};
-/// What:
 ///     `own` states a state directory for this test,
 ///     and `Own` is what holds it.
 /// Why:
@@ -139,6 +126,19 @@ use crate::test_scratch::{
 use crate::test_scratch::stated_state_directory::{
     Own,
     own,
+};
+/// What:
+///     `scratch` makes a folder that is removed when the value is dropped.
+/// Why:
+///     Each control has a fixture of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { scratch } from './test-scratch.ts'
+/// ```
+use crate::test_scratch::{
+    scratch,
+    skip_or_fail,
 };
 /// What:
 ///     `fs` is the standard library's file system module.
@@ -466,9 +466,18 @@ fn a_workspace_that_was_never_read_keeps_every_nightly_and_is_named() {
     assert!(kept(&step, PINNED) && kept(&step, UNPINNED), "{step:?}");
     // `concat` of the list makes one text to look into.
     let said: String = lines.concat();
-    assert!(said.contains(&fixture.workspace().display().to_string()), "{lines:?}");
-    assert!(said.contains("no pass has written down what it pins"), "{lines:?}");
-    assert!(said.contains(REMEMBERED_FOLDER), "the line names its entry: {lines:?}");
+    assert!(
+        said.contains(&fixture.workspace().display().to_string()),
+        "{lines:?}"
+    );
+    assert!(
+        said.contains("no pass has written down what it pins"),
+        "{lines:?}"
+    );
+    assert!(
+        said.contains(REMEMBERED_FOLDER),
+        "the line names its entry: {lines:?}"
+    );
 }
 
 #[test]
@@ -480,8 +489,14 @@ fn the_line_about_a_stood_in_workspace_names_the_workspace_and_the_nightly() {
     let (pins, lines) = fixture.read_with_lines(true);
     assert_eq!(pins.unread_reason(), None);
     assert_eq!(lines.len(), 1, "{lines:?}");
-    assert!(lines[0].contains(&fixture.workspace().display().to_string()), "{lines:?}");
-    assert!(lines[0].contains(&format!("it keeps {PINNED}")), "{lines:?}");
+    assert!(
+        lines[0].contains(&fixture.workspace().display().to_string()),
+        "{lines:?}"
+    );
+    assert!(
+        lines[0].contains(&format!("it keeps {PINNED}")),
+        "{lines:?}"
+    );
 }
 
 #[test]
@@ -497,7 +512,10 @@ fn a_nightly_moved_to_after_the_last_read_is_kept_by_its_idle_time() {
     let step: Vec<String> = fixture.step(&fixture.read_pins());
     assert!(kept(&step, PINNED) && kept(&step, MOVED_TO), "{step:?}");
     assert!(!kept(&step, UNPINNED), "{step:?}");
-    assert!(step.concat().contains("within the grace period"), "{step:?}");
+    assert!(
+        step.concat().contains("within the grace period"),
+        "{step:?}"
+    );
 }
 
 #[test]
@@ -522,7 +540,10 @@ fn a_workspace_that_pinned_nothing_keeps_nothing() {
     let (pins, lines) = fixture.read_with_lines(true);
     let step: Vec<String> = fixture.step(&pins);
     assert!(step[0].contains("would retire 2 "), "{step:?}");
-    assert!(lines.concat().contains("it pinned no dated nightly"), "{lines:?}");
+    assert!(
+        lines.concat().contains("it pinned no dated nightly"),
+        "{lines:?}"
+    );
 }
 
 #[test]
@@ -541,15 +562,25 @@ fn a_damaged_record_is_never_read_as_no_pin() {
         fs::write(fixture.record(), &whole[..length]).expect("a damaged record");
         let (pins, lines) = fixture.read_with_lines(true);
         let step: Vec<String> = fixture.step(&pins);
-        assert!(kept(&step, PINNED) && kept(&step, UNPINNED), "{length}: {step:?}");
+        assert!(
+            kept(&step, PINNED) && kept(&step, UNPINNED),
+            "{length}: {step:?}"
+        );
         assert!(lines.concat().contains("is damaged"), "{length}: {lines:?}");
     }
     // A whole record of another workspace under this one's name is no record of this one.
     let other: PathBuf = fixture.root.path().join("another");
     write_pin_record(fixture.state.directory(), &other, &[]).expect("a record");
-    fs::copy(record_file(fixture.state.directory(), &other), fixture.record()).expect("the copy");
+    fs::copy(
+        record_file(fixture.state.directory(), &other),
+        fixture.record(),
+    )
+    .expect("the copy");
     let step: Vec<String> = fixture.step(&fixture.read_pins());
-    assert!(kept(&step, PINNED) && kept(&step, UNPINNED), "another workspace's record: {step:?}");
+    assert!(
+        kept(&step, PINNED) && kept(&step, UNPINNED),
+        "another workspace's record: {step:?}"
+    );
 }
 
 #[test]
@@ -562,7 +593,10 @@ fn a_read_that_failed_changes_no_record_and_a_folder_that_can_be_read_is_not_sto
     fs::write(fixture.workspace().join("Cargo.toml"), "[workspace\n").expect("a broken manifest");
     fs::remove_file(fixture.workspace().join("rust-toolchain")).expect("the pin file goes");
     let step: Vec<String> = fixture.step(&fixture.read_pins());
-    assert!(kept(&step, PINNED) && kept(&step, UNPINNED), "stood in for a folder that can be read: {step:?}");
+    assert!(
+        kept(&step, PINNED) && kept(&step, UNPINNED),
+        "stood in for a folder that can be read: {step:?}"
+    );
     fixture.lose_the_folder();
     let after: Vec<String> = fixture.step(&fixture.read_pins());
     assert!(kept(&after, PINNED) && !kept(&after, UNPINNED), "{after:?}");
@@ -630,7 +664,10 @@ fn a_gone_workspace_a_build_folder_still_names_is_not_written_down_as_pinning_no
     )
     .expect("the ledger");
     drop(fixture.read_with_lines(true));
-    assert!(fixture.record().exists(), "the ledger walk writes it down too");
+    assert!(
+        fixture.record().exists(),
+        "the ledger walk writes it down too"
+    );
     fixture.remove_for_certain();
     drop(fixture.read_with_lines(false));
     assert!(fixture.record().exists(), "a dry run forgets nothing");

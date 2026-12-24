@@ -9,22 +9,28 @@
 //! // the stand-in systemctl program of stand-in-scope-programs-for-tests.ts
 //! ```
 
-/// Import filesystem operations for reading and removing the fixture cgroup.
+/// Import the shared recording and fixture helpers.
 ///
 /// What:
-///     `read_to_string`,
-///     `remove_dir_all` and `remove_file` read processes and remove the group and lease.
+///     `append_json_line`,
+///     `cgroup_path_for`,
+///     `environment_text`,
+///     `process_is_alive`,
+///     `stand_in_directory` and `write_quietly` record and manage the fixture.
 /// Why:
-///     the stop stand-in ends only the listed processes and removes the fixture files.
+///     the stop role shares fixture paths and recording with every stand-in.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { readFileSync, rmSync } from 'node:fs';
+/// // shared helpers of the stand-in modules
 /// ```
-use std::fs::{
-    read_to_string,
-    remove_dir_all,
-    remove_file,
+use crate::bounded_check_command_stand_in_scope_files::{
+    append_json_line,
+    cgroup_path_for,
+    environment_text,
+    process_is_alive,
+    stand_in_directory,
+    write_quietly,
 };
 /// Import rustix's process id and kill call.
 ///
@@ -42,6 +48,23 @@ use rustix::process::{
     Pid,
     Signal,
     kill_process,
+};
+/// Import filesystem operations for reading and removing the fixture cgroup.
+///
+/// What:
+///     `read_to_string`,
+///     `remove_dir_all` and `remove_file` read processes and remove the group and lease.
+/// Why:
+///     the stop stand-in ends only the listed processes and removes the fixture files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readFileSync, rmSync } from 'node:fs';
+/// ```
+use std::fs::{
+    read_to_string,
+    remove_dir_all,
+    remove_file,
 };
 /// Import path type for the fixture directory.
 ///
@@ -79,29 +102,6 @@ use std::process::ExitCode;
 /// // Atomics.wait(cell, 0, 0, 10)
 /// ```
 use std::time::Duration;
-/// Import the shared recording and fixture helpers.
-///
-/// What:
-///     `append_json_line`,
-///     `cgroup_path_for`,
-///     `environment_text`,
-///     `process_is_alive`,
-///     `stand_in_directory` and `write_quietly` record and manage the fixture.
-/// Why:
-///     the stop role shares fixture paths and recording with every stand-in.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // shared helpers of the stand-in modules
-/// ```
-use crate::bounded_check_command_stand_in_scope_files::{
-    append_json_line,
-    cgroup_path_for,
-    environment_text,
-    process_is_alive,
-    stand_in_directory,
-    write_quietly,
-};
 
 /// Act as `systemctl --user kill`:
 /// record,
@@ -132,11 +132,7 @@ pub fn systemctl(arguments: &[String]) -> ExitCode {
     // ```ts
     // fs.appendFileSync(path.join(directory, 'systemctl.jsonl'), JSON.stringify(args) + '\n');
     // ```
-    append_json_line(
-        directory.as_path(),
-        "systemctl.jsonl",
-        &arguments.to_vec(),
-    );
+    append_json_line(directory.as_path(), "systemctl.jsonl", &arguments.to_vec());
     // What: `if environment_text("CHECK_STAND_IN_STOP_FAIL") == "1"` refuses the stop when asked.
     // Why:  tests cover a manager that could not end a scope.
     //
@@ -198,8 +194,7 @@ pub fn systemctl(arguments: &[String]) -> ExitCode {
         // ```ts
         // let listed = ''; try { listed = fs.readFileSync(path.join(cgroup, 'cgroup.procs'), 'utf8'); } catch {}
         // ```
-        let listed: String =
-            read_to_string(cgroup.join("cgroup.procs")).unwrap_or_default();
+        let listed: String = read_to_string(cgroup.join("cgroup.procs")).unwrap_or_default();
         // What: `pids` holds the positive process numbers listed.
         // Why:  the stand-in signals exactly these processes.
         //
@@ -254,8 +249,7 @@ pub fn systemctl(arguments: &[String]) -> ExitCode {
                 // ```ts
                 // process.kill(pid, 'SIGKILL');
                 // ```
-                let _sent: Result<(), rustix::io::Errno> =
-                    kill_process(process_id, Signal::KILL);
+                let _sent: Result<(), rustix::io::Errno> = kill_process(process_id, Signal::KILL);
             }
         }
         // What: `deadline` bounds the wait for the listed processes to vanish.
@@ -281,8 +275,7 @@ pub fn systemctl(arguments: &[String]) -> ExitCode {
             // ```ts
             // let alive = pids.some((pid) => { try { process.kill(pid, 0); return true; } catch { return false; } });
             // ```
-            let any_alive: bool =
-                pids.iter().any(|pid| return process_is_alive(*pid));
+            let any_alive: bool = pids.iter().any(|pid| return process_is_alive(*pid));
             if !any_alive {
                 break;
             }
@@ -306,8 +299,7 @@ pub fn systemctl(arguments: &[String]) -> ExitCode {
         // ```ts
         // fs.rmSync(path.join(directory, 'active-units', unit), { force: true });
         // ```
-        let _lease_removed =
-            remove_file(directory.join("active-units").join(unit));
+        let _lease_removed = remove_file(directory.join("active-units").join(unit));
     }
     // What: `return ExitCode::SUCCESS` answers a completed stop.
     // Why:  the manager ended the named scope.

@@ -54,7 +54,10 @@ pub fn source_folder(paths: &[String]) -> Result<String, SourceLayoutError> {
             ));
         }
     };
-    if folders.iter().any(|folder| return folder.as_str() != first.as_str()) {
+    if folders
+        .iter()
+        .any(|folder| return folder.as_str() != first.as_str())
+    {
         // Each folder once, in first-seen order, for the refusal.
         let mut unique: Vec<String> = Vec::new();
         for folder in &folders {

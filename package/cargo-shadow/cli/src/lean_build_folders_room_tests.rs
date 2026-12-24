@@ -176,10 +176,13 @@ fn several_removals_are_under_way_at_once_while_room_is_short() {
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let size: usize = batch_size();
-    assert!(size > 1, "this machine runs one deletion worker, so there is nothing to show");
+    assert!(
+        size > 1,
+        "this machine runs one deletion worker, so there is nothing to show"
+    );
     let folders: Vec<PathBuf> = young_folders(&base, size + 2);
-    let trees: Vec<Tree> =
-        list_trees(&base, &a_deadline_that_does_not_pass()).expect("a fixture base is listed whole");
+    let trees: Vec<Tree> = list_trees(&base, &a_deadline_that_does_not_pass())
+        .expect("a fixture base is listed whole");
     let gate: Arc<Gate> = Arc::new(Gate::new());
     let started = start_build_folders(FolderCollectionRequest {
         owners: &Default::default(),
@@ -196,7 +199,10 @@ fn several_removals_are_under_way_at_once_while_room_is_short() {
     });
     // Every deletion waits at the gate, so this returns only when a whole batch is under way together.
     gate.wait_until_entered(size);
-    let still_in_place: Vec<&PathBuf> = folders.iter().filter(|folder| return folder.exists()).collect();
+    let still_in_place: Vec<&PathBuf> = folders
+        .iter()
+        .filter(|folder| return folder.exists())
+        .collect();
     assert_eq!(
         still_in_place,
         folders.iter().skip(size).collect::<Vec<&PathBuf>>(),
@@ -211,7 +217,11 @@ fn several_removals_are_under_way_at_once_while_room_is_short() {
 /// A claim's name in the trash is `version-process-time-number-...-folder`.
 fn recording_deleter(claims: Arc<Mutex<Vec<(u64, String)>>>) -> FolderClaimDeleter {
     return Arc::new(move |path: &Path, identity| {
-        let name: String = path.file_name().expect("a claim has a name").to_string_lossy().to_string();
+        let name: String = path
+            .file_name()
+            .expect("a claim has a name")
+            .to_string_lossy()
+            .to_string();
         let parts: Vec<&str> = name.split('-').collect();
         let number: u64 = parts[3].parse().expect("the claim's number");
         claims
@@ -240,7 +250,13 @@ fn folders_are_claimed_in_the_order_of_their_age_across_batches() {
     let claimed: Vec<String> = made.into_iter().map(|claim| return claim.1).collect();
     let oldest_first: Vec<String> = folders
         .iter()
-        .map(|folder| return folder.file_name().expect("a name").to_string_lossy().to_string())
+        .map(|folder| {
+            return folder
+                .file_name()
+                .expect("a name")
+                .to_string_lossy()
+                .to_string();
+        })
         .collect();
     assert_eq!(claimed, oldest_first, "{collection:?}");
 }
@@ -274,9 +290,16 @@ fn removal_stops_after_the_batch_that_restored_the_room() {
     );
     assert_eq!(collection.removed_for_room, size, "{collection:?}");
     for (index, folder) in folders.iter().enumerate() {
-        assert_eq!(folder.exists(), index >= size, "folder {index}: {collection:?}");
+        assert_eq!(
+            folder.exists(),
+            index >= size,
+            "folder {index}: {collection:?}"
+        );
     }
-    assert!(kept_for(&collection, &folders[size], FolderKeepCause::WithinADay), "{collection:?}");
+    assert!(
+        kept_for(&collection, &folders[size], FolderKeepCause::WithinADay),
+        "{collection:?}"
+    );
 }
 
 #[test]
@@ -362,7 +385,10 @@ fn each_folder_of_a_batch_is_judged_by_its_own_locks_and_programs() {
         FolderKeepCause::RunningProgram,
     ];
     for (folder, cause) in folders.iter().zip(expected) {
-        assert!(kept_for(&collection, folder, cause), "{cause:?}: {collection:?}");
+        assert!(
+            kept_for(&collection, folder, cause),
+            "{cause:?}: {collection:?}"
+        );
     }
     for folder in folders.iter().skip(expected.len()) {
         assert!(!folder.exists(), "{collection:?}");
@@ -401,8 +427,10 @@ impl ScriptedProcesses {
             let mut reading: usize = 0;
             loop {
                 // Opening a pipe for writing waits for a reader.
-                let mut end: File =
-                    File::options().write(true).open(&pipe).expect("open the pipe");
+                let mut end: File = File::options()
+                    .write(true)
+                    .open(&pipe)
+                    .expect("open the pipe");
                 if stop.load(Ordering::SeqCst) {
                     return;
                 }
@@ -454,7 +482,10 @@ impl Drop for ScriptedProcesses {
 
 /// Makes a named pipe.
 fn make_pipe(path: &Path) {
-    let made = Command::new("mkfifo").arg(path).status().expect("run mkfifo");
+    let made = Command::new("mkfifo")
+        .arg(path)
+        .status()
+        .expect("run mkfifo");
     assert!(made.success(), "mkfifo {}", path.display());
 }
 
@@ -514,7 +545,10 @@ fn what_the_deadline_stopped_from_being_deleted_stays_claimed_for_the_next_run()
     assert!(collection.cut, "{collection:?}");
     assert_eq!(collection.removed_for_room, 0, "{collection:?}");
     assert!(
-        matches!(verdict_of(&collection, &folders[0]), FolderVerdict::LeftInTrash { .. }),
+        matches!(
+            verdict_of(&collection, &folders[0]),
+            FolderVerdict::LeftInTrash { .. }
+        ),
         "{collection:?}"
     );
     assert!(folders[1].exists(), "{collection:?}");
@@ -522,6 +556,8 @@ fn what_the_deadline_stopped_from_being_deleted_stays_claimed_for_the_next_run()
         matches!(verdict_of(&collection, &folders[1]), FolderVerdict::Skip(why) if why.contains("deadline")),
         "{collection:?}"
     );
-    let claims: usize = fs::read_dir(base.join(TRASH_DIRECTORY_NAME)).expect("the trash").count();
+    let claims: usize = fs::read_dir(base.join(TRASH_DIRECTORY_NAME))
+        .expect("the trash")
+        .count();
     assert_eq!(claims, 1);
 }

@@ -37,10 +37,7 @@ fn build_environment(
     stand_in_directory: &Path,
     definition: &Value,
 ) -> BTreeMap<String, String> {
-    let path_value: String = format!(
-        "{}:/usr/bin:/bin",
-        stand_in_directory.to_string_lossy()
-    );
+    let path_value: String = format!("{}:/usr/bin:/bin", stand_in_directory.to_string_lossy());
     let mut environment: BTreeMap<String, String> = fixture_environment(root, path_value.as_str());
     environment.insert(
         String::from("GATE_STAND_IN_DIR"),
@@ -76,8 +73,7 @@ fn launch_cli_fixture_cases_match() {
             let _repository = create_gate_repository(scratch.path());
         }
         let stand_in_directory: PathBuf = scratch.path().join("stand-in");
-        let _installed: PathBuf =
-            install_stand_in(stand_in_directory.as_path(), "systemd-run");
+        let _installed: PathBuf = install_stand_in(stand_in_directory.as_path(), "systemd-run");
         let environment: BTreeMap<String, String> =
             build_environment(scratch.path(), stand_in_directory.as_path(), definition);
         let arguments: Vec<String> = string_list(&definition["args"])
@@ -93,10 +89,7 @@ fn launch_cli_fixture_cases_match() {
             PathBuf::from(replace_root(log_directory_text, scratch.path()));
         let starts = read_json_lines(stand_in_directory.join("systemd-run.jsonl").as_path());
         let actual = object(vec![
-            (
-                "status",
-                Value::from(output.status.code().unwrap_or(-1)),
-            ),
+            ("status", Value::from(output.status.code().unwrap_or(-1))),
             ("signal", Value::Null),
             (
                 "stdout",
@@ -169,16 +162,12 @@ fn launch_cli_refuses_unknown_and_repeated_options_with_captured_wording() {
     prepare_base(scratch.path());
     let stand_in_directory: PathBuf = scratch.path().join("stand-in");
     let _installed: PathBuf = install_stand_in(stand_in_directory.as_path(), "systemd-run");
-    let path_value: String = format!(
-        "{}:/usr/bin:/bin",
-        stand_in_directory.to_string_lossy()
-    );
+    let path_value: String = format!("{}:/usr/bin:/bin", stand_in_directory.to_string_lossy());
     let environment: BTreeMap<String, String> =
         fixture_environment(scratch.path(), path_value.as_str());
     let binary: &str = env!("CARGO_BIN_EXE_gate_scope_launch");
     let unknown: Vec<String> = vec![String::from("--nope")];
-    let unknown_output =
-        run_program(binary, unknown.as_slice(), &environment, scratch.path());
+    let unknown_output = run_program(binary, unknown.as_slice(), &environment, scratch.path());
     assert_eq!(unknown_output.status.code(), Some(1));
     let unknown_error: String =
         String::from_utf8_lossy(unknown_output.stderr.as_slice()).into_owned();
@@ -190,8 +179,7 @@ fn launch_cli_refuses_unknown_and_repeated_options_with_captured_wording() {
         String::from("--repository"),
         String::from("/b"),
     ];
-    let repeated_output =
-        run_program(binary, repeated.as_slice(), &environment, scratch.path());
+    let repeated_output = run_program(binary, repeated.as_slice(), &environment, scratch.path());
     assert_eq!(repeated_output.status.code(), Some(1));
     let repeated_error: String =
         String::from_utf8_lossy(repeated_output.stderr.as_slice()).into_owned();
@@ -204,8 +192,7 @@ fn launch_cli_refuses_unknown_and_repeated_options_with_captured_wording() {
         String::from("--log-directory"),
         String::from("/l"),
     ];
-    let ambiguous_output =
-        run_program(binary, ambiguous.as_slice(), &environment, scratch.path());
+    let ambiguous_output = run_program(binary, ambiguous.as_slice(), &environment, scratch.path());
     assert_eq!(ambiguous_output.status.code(), Some(1));
     let ambiguous_error: String =
         String::from_utf8_lossy(ambiguous_output.stderr.as_slice()).into_owned();

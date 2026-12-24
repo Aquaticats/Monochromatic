@@ -59,10 +59,7 @@ fn helper_environment(
 ) -> BTreeMap<String, String> {
     let mut environment: BTreeMap<String, String> = BTreeMap::new();
     environment.insert(String::from("PATH"), path_with_helper(bin_dir));
-    environment.insert(
-        String::from("GATE_CHILD_SCENARIO"),
-        scenario.to_owned(),
-    );
+    environment.insert(String::from("GATE_CHILD_SCENARIO"), scenario.to_owned());
     if let Some(value) = marker {
         environment.insert(String::from("GATE_CHILD_MARKER"), value.to_owned());
     }
@@ -130,26 +127,24 @@ fn outcome_value(
                     .stdout
                     .chars()
                     .all(|found| return found.to_string() == character);
-            assert_eq!(all_same, object["allSame"].as_bool().expect("allSame"), "stdout content");
+            assert_eq!(
+                all_same,
+                object["allSame"].as_bool().expect("allSame"),
+                "stdout content"
+            );
             assert_eq!(outcome.stdout.len(), length, "stdout length");
             stdout_expected.clone()
         }
         None => Value::String(normalize_root(outcome.stdout.as_str(), root)),
     };
     let mut outcome_map = serde_json::Map::new();
-    outcome_map.insert(
-        String::from("status"),
-        Value::from(outcome.status),
-    );
+    outcome_map.insert(String::from("status"), Value::from(outcome.status));
     outcome_map.insert(String::from("stdout"), stdout_value);
     outcome_map.insert(
         String::from("stderr"),
         Value::String(normalize_root(outcome.stderr.as_str(), root)),
     );
-    outcome_map.insert(
-        String::from("timedOut"),
-        Value::Bool(outcome.timed_out),
-    );
+    outcome_map.insert(String::from("timedOut"), Value::Bool(outcome.timed_out));
     if let Some(problem) = outcome.problem.as_deref() {
         let expected_problem: Option<&str> = expected.get("problem").and_then(Value::as_str);
         let value: String = match expected_problem {
@@ -190,9 +185,7 @@ fn step_name_fixture_cases_match() {
 #[tokio::test]
 async fn command_runner_fixture_cases_match() {
     let fixture: Value = read_fixture("command-runner.json");
-    let cases: &Vec<Value> = fixture["commandCases"]
-        .as_array()
-        .expect("command cases");
+    let cases: &Vec<Value> = fixture["commandCases"].as_array().expect("command cases");
     for case in cases {
         let name: &str = case["name"].as_str().expect("case name");
         let tree = scratch_dir("command-case-");
@@ -202,12 +195,14 @@ async fn command_runner_fixture_cases_match() {
             request_for_case(case, tree.path(), bin_dir.as_path());
         let outcome: GateChildCommandOutcome = run_gate_command(request).await;
         let expected: &Value = &case["expected"];
-        assert_eq!(expected["ok"].as_bool(), Some(true), "command case {name} ok");
+        assert_eq!(
+            expected["ok"].as_bool(),
+            Some(true),
+            "command case {name} ok"
+        );
         let actual_outcome: Value = outcome_value(&outcome, &expected["outcome"], tree.path());
-        let actual: Value = object_value(vec![
-            ("ok", Value::Bool(true)),
-            ("outcome", actual_outcome),
-        ]);
+        let actual: Value =
+            object_value(vec![("ok", Value::Bool(true)), ("outcome", actual_outcome)]);
         assert_eq!(actual, *expected, "command case {name}");
     }
 }
@@ -215,9 +210,7 @@ async fn command_runner_fixture_cases_match() {
 #[tokio::test]
 async fn command_throw_fixture_cases_match() {
     let fixture: Value = read_fixture("command-runner.json");
-    let cases: &Vec<Value> = fixture["throwCases"]
-        .as_array()
-        .expect("throw cases");
+    let cases: &Vec<Value> = fixture["throwCases"].as_array().expect("throw cases");
     for case in cases {
         let name: &str = case["name"].as_str().expect("case name");
         let tree = scratch_dir("command-throw-");
@@ -251,9 +244,7 @@ async fn command_throw_fixture_cases_match() {
                 actual["error"]["name"], expected["error"]["name"],
                 "throw case {name} error name"
             );
-            let actual_message: &str = actual["error"]["message"]
-                .as_str()
-                .expect("actual message");
+            let actual_message: &str = actual["error"]["message"].as_str().expect("actual message");
             let expected_message: &str = expected["error"]["message"]
                 .as_str()
                 .expect("expected message");

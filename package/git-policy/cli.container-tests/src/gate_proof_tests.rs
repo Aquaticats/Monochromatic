@@ -67,7 +67,10 @@ fn load_fixture(name: &str) -> Value {
 }
 
 /// Materializes the `files` map of one fixture input under `root`.
-fn materialize_files(root: &Path, files: &Value) {
+fn materialize_files(
+    root: &Path,
+    files: &Value,
+) {
     let map = files.as_object().expect("fixture files is an object");
     for (relative, text_value) in map.iter() {
         let text: &str = text_value.as_str().expect("fixture file text is a string");
@@ -84,14 +87,21 @@ fn expected_lines(value: &Value) -> Vec<String> {
     let array = value.as_array().expect("expected lines is an array");
     let mut lines: Vec<String> = Vec::new();
     for item in array.iter() {
-        lines.push(item.as_str().expect("expected line is a string").to_string());
+        lines.push(
+            item.as_str()
+                .expect("expected line is a string")
+                .to_string(),
+        );
     }
     return lines;
 }
 
 /// Turns captured output into lines,
 /// applying only the fixture's `<root>` normalization.
-fn actual_lines(output: &[u8], root: Option<&Path>) -> Vec<String> {
+fn actual_lines(
+    output: &[u8],
+    root: Option<&Path>,
+) -> Vec<String> {
     let root_text: String = match root {
         Some(path) => path.to_string_lossy().into_owned(),
         None => String::new(),
@@ -181,25 +191,30 @@ fn limits_to_accepted_value(limits: Option<ExecutionLimits>) -> Value {
 }
 
 /// Writes one passing gate evidence directory with the captured full argument list.
-fn write_passing_gate(directory: &Path, image: &str) {
+fn write_passing_gate(
+    directory: &Path,
+    image: &str,
+) {
     fs::create_dir_all(directory).expect("make the gate evidence directory");
     let mut manifest_object = Map::new();
     manifest_object.insert("image".to_string(), Value::String(image.to_string()));
     manifest_object.insert(
         "limits".to_string(),
-        Value::Array(vec![
-            "--rm",
-            "--init",
-            "--network=none",
-            "--memory=4g",
-            "--cpus=4",
-            "--pids-limit=1024",
-            "--blkio-weight=10",
-            "--cgroup-conf=io.weight=10",
-        ]
-        .into_iter()
-        .map(Value::from)
-        .collect()),
+        Value::Array(
+            vec![
+                "--rm",
+                "--init",
+                "--network=none",
+                "--memory=4g",
+                "--cpus=4",
+                "--pids-limit=1024",
+                "--blkio-weight=10",
+                "--cgroup-conf=io.weight=10",
+            ]
+            .into_iter()
+            .map(Value::from)
+            .collect(),
+        ),
     );
     let manifest = Value::Object(manifest_object);
     let mut passed_object = Map::new();
@@ -240,7 +255,10 @@ fn limits_fixture_matches_limit_reading_comparison_and_passed_record() {
             let mut stderr: Vec<u8> = Vec::new();
             let got = container_limits_of_into(&input["limits"], &mut stderr);
             let accepted: Value = limits_to_accepted_value(got);
-            assert_eq!(&accepted, &expected["accepted"], "case {name}: accepted limits");
+            assert_eq!(
+                &accepted, &expected["accepted"],
+                "case {name}: accepted limits"
+            );
             assert_eq!(
                 &expected["stdout"],
                 &Value::Array(Vec::new()),
@@ -284,7 +302,10 @@ fn limits_fixture_matches_limit_reading_comparison_and_passed_record() {
             let record = gate_passed_record(image);
             let produced: Value =
                 serde_json::to_value(&record).expect("serialize the passed record");
-            assert_eq!(&produced, &expected["record"], "case {name}: passed record fields");
+            assert_eq!(
+                &produced, &expected["record"],
+                "case {name}: passed record fields"
+            );
             assert_eq!(
                 serde_json::to_string(&record).expect("serialize the passed record"),
                 format!("{{\"tests\":true,\"clippy\":true,\"image\":\"{image}\"}}"),
@@ -360,13 +381,8 @@ fn passing_gate_evidence_fixture_matches_acceptance_and_refusal_oracles() {
         let limits: ExecutionLimits = execution_limits_of(&input["limits"]);
         let mut stdout: Vec<u8> = Vec::new();
         let mut stderr: Vec<u8> = Vec::new();
-        let outcome = passing_gate_evidence_into(
-            &evidence_root,
-            image,
-            &limits,
-            &mut stdout,
-            &mut stderr,
-        );
+        let outcome =
+            passing_gate_evidence_into(&evidence_root, image, &limits, &mut stdout, &mut stderr);
         let proved: Option<PathBuf> = match outcome {
             Ok(value) => value,
             Err(error) => panic!("case {name}: unexpected query error {error}"),
@@ -378,10 +394,7 @@ fn passing_gate_evidence_fixture_matches_acceptance_and_refusal_oracles() {
                 "case {name}: proved directory"
             ),
             (None, None) => {}
-            (Some(path), None) => panic!(
-                "case {name}: expected no proof, got {}",
-                path.display()
-            ),
+            (Some(path), None) => panic!("case {name}: expected no proof, got {}", path.display()),
             (None, Some(directory)) => panic!("case {name}: expected proof {directory}"),
         }
         assert_expected_lines(&stdout, &expected["stdout"], Some(root), true, name);
@@ -398,24 +411,17 @@ fn only_gate_directories_are_considered_and_campaign_directories_are_ignored() {
     write_passing_gate(&root.join("native-mutation-aaa"), image.as_str());
     let mut stdout: Vec<u8> = Vec::new();
     let mut stderr: Vec<u8> = Vec::new();
-    let only_campaign = passing_gate_evidence_into(
-        root,
-        image.as_str(),
-        &limits,
-        &mut stdout,
-        &mut stderr,
-    )
-    .expect("the evidence root is readable");
-    assert_eq!(only_campaign, None, "a campaign directory is not gate evidence");
+    let only_campaign =
+        passing_gate_evidence_into(root, image.as_str(), &limits, &mut stdout, &mut stderr)
+            .expect("the evidence root is readable");
+    assert_eq!(
+        only_campaign, None,
+        "a campaign directory is not gate evidence"
+    );
     write_passing_gate(&root.join("native-z-run"), image.as_str());
-    let proved = passing_gate_evidence_into(
-        root,
-        image.as_str(),
-        &limits,
-        &mut stdout,
-        &mut stderr,
-    )
-    .expect("the evidence root is readable");
+    let proved =
+        passing_gate_evidence_into(root, image.as_str(), &limits, &mut stdout, &mut stderr)
+            .expect("the evidence root is readable");
     assert_eq!(
         proved,
         Some(root.join("native-z-run")),
@@ -459,15 +465,12 @@ fn unparseable_campaign_memory_rejects_the_evidence_query() {
     };
     let mut stdout: Vec<u8> = Vec::new();
     let mut stderr: Vec<u8> = Vec::new();
-    let outcome = passing_gate_evidence_into(
-        root,
-        image.as_str(),
-        &limits,
-        &mut stdout,
-        &mut stderr,
-    );
+    let outcome =
+        passing_gate_evidence_into(root, image.as_str(), &limits, &mut stdout, &mut stderr);
     match outcome {
-        Err(GateProofError::ContainerLimits { error }) => {
+        Err(GateProofError::ContainerLimits {
+            error,
+        }) => {
             assert_eq!(error.name(), "CargoMutantsToolingError");
             assert_eq!(
                 error.message(),
@@ -493,14 +496,8 @@ fn later_gate_directories_are_read_even_after_an_earlier_proof() {
     let mut stdout: Vec<u8> = Vec::new();
     let mut stderr: Vec<u8> = Vec::new();
     let props = campaign_limits();
-    let proved = passing_gate_evidence_into(
-        root,
-        image.as_str(),
-        &props,
-        &mut stdout,
-        &mut stderr,
-    )
-    .expect("the evidence root is readable");
+    let proved = passing_gate_evidence_into(root, image.as_str(), &props, &mut stdout, &mut stderr)
+        .expect("the evidence root is readable");
     assert_eq!(proved, Some(root.join("native-a-passed")));
     let diagnostic: String = String::from_utf8(stderr).expect("diagnostic is UTF-8");
     assert!(
@@ -556,10 +553,7 @@ fn memory_size_units_and_leading_zero_rules_match_the_reference() {
     assert_eq!(memory_bytes("1b").expect("1b bytes"), 1.0);
     assert_eq!(memory_bytes("2k").expect("2k bytes"), 2_048.0);
     assert_eq!(memory_bytes("3m").expect("3m bytes"), 3.0 * 1_048_576.0);
-    assert_eq!(
-        memory_bytes("4g").expect("4g bytes"),
-        4.0 * 1_073_741_824.0
-    );
+    assert_eq!(memory_bytes("4g").expect("4g bytes"), 4.0 * 1_073_741_824.0);
     assert_eq!(memory_bytes("512").expect("512 bytes"), 512.0);
     let bad_sizes: [&str; 5] = ["0", "01g", "1.5g", "lots", ""];
     for bad in bad_sizes {
@@ -588,7 +582,13 @@ fn read_gate_record_reports_a_non_missing_read_error_and_mentions_the_path() {
     assert_eq!(got, None, "a directory is not a JSON record");
     let diagnostic: String = String::from_utf8(stderr).expect("diagnostic is UTF-8");
     assert!(
-        diagnostic.starts_with(format!("Evidence record {} is not usable as proof: ", directory.display()).as_str()),
+        diagnostic.starts_with(
+            format!(
+                "Evidence record {} is not usable as proof: ",
+                directory.display()
+            )
+            .as_str()
+        ),
         "diagnostic names the path: {diagnostic:?}"
     );
 }
@@ -622,14 +622,8 @@ fn public_api_wrappers_match_the_ported_contract() {
         read.get("image").and_then(Value::as_str),
         Some(image.as_str())
     );
-    assert_eq!(
-        read.get("tests").and_then(Value::as_bool),
-        Some(true)
-    );
-    assert_eq!(
-        read.get("clippy").and_then(Value::as_bool),
-        Some(true)
-    );
+    assert_eq!(read.get("tests").and_then(Value::as_bool), Some(true));
+    assert_eq!(read.get("clippy").and_then(Value::as_bool), Some(true));
     let empty_root: PathBuf = scratch_dir.path().join("empty");
     fs::create_dir_all(&empty_root).expect("make the empty evidence root");
     let proved = passing_gate_evidence(&empty_root, image.as_str(), &limits)

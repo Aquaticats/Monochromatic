@@ -11,10 +11,10 @@
 //! // throw new NativeVerificationError(message);
 //! ```
 
-/// Import the shared folder and file read refusal.
-use crate::split_placement_inputs_error::SplitPlacementInputsError;
 /// Import the shared command refusal.
 use crate::base_image_command_error::BaseImageCommandError;
+/// Import the shared folder and file read refusal.
+use crate::split_placement_inputs_error::SplitPlacementInputsError;
 /// Import formatting for the printable refusal.
 use std::fmt;
 /// Import the standard I/O error kind for callers that branch on it.

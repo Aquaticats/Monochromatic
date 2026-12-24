@@ -28,13 +28,6 @@ use crate::planted_evidence_record::ControlsKey;
 /// type ExecutionLimits = { memory: string; pidsLimit: number }
 /// ```
 use git_policy_cli_container_tests::gate_proof::ExecutionLimits;
-/// Import the shared memory size conversion and its error type.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { memoryBytes } from './container-limits.ts';
-/// ```
-use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::memory_bytes;
 /// Import the shared tooling error so the Rust error keeps the same name and sentence.
 ///
 /// In TS you'd write (pseudocode):
@@ -42,6 +35,13 @@ use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::mem
 /// CargoMutantsToolingError
 /// ```
 use monochromatic_mutation_test_cli_cargo_mutants::container_options_errors::CargoMutantsToolingError;
+/// Import the shared memory size conversion and its error type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { memoryBytes } from './container-limits.ts';
+/// ```
+use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::memory_bytes;
 
 /// Build the fixed-order key parts of one campaign.
 ///

@@ -29,7 +29,10 @@ use crate::source_snapshot_error::SourceSnapshotError;
 /// ```ts
 /// import { copyWrapperSnapshot, type SnapshotEntry } from './source-snapshot-wrapper.ts';
 /// ```
-use crate::source_snapshot_wrapper::{SnapshotEntry, copy_wrapper_snapshot};
+use crate::source_snapshot_wrapper::{
+    SnapshotEntry,
+    copy_wrapper_snapshot,
+};
 /// Import the borrowed path type.
 ///
 /// What:
@@ -81,7 +84,11 @@ pub fn installed_consumer() -> String {
 }
 
 /// Place one path at the corresponding package-relative location in the offline tree.
-fn entry(package_root: &Path, context: &Path, relative: &Path) -> SnapshotEntry {
+fn entry(
+    package_root: &Path,
+    context: &Path,
+    relative: &Path,
+) -> SnapshotEntry {
     return SnapshotEntry {
         from: package_root.join(relative),
         to: context.join("package").join(relative),
@@ -97,7 +104,11 @@ pub(crate) fn copy_compiled_suite_sources(
 ) -> Result<(), SourceSnapshotError> {
     let mut extra = vec![
         entry(package_root, context, Path::new(TRACE_SOURCE)),
-        entry(package_root, context, &Path::new(SUITE_CRATE).join(EXPECTED_NAMES)),
+        entry(
+            package_root,
+            context,
+            &Path::new(SUITE_CRATE).join(EXPECTED_NAMES),
+        ),
     ];
     for directory in [
         SUITE_CRATE,
@@ -105,7 +116,11 @@ pub(crate) fn copy_compiled_suite_sources(
         "mutation-test/cli-cargo-mutants",
     ] {
         for item in ["Cargo.toml", "Cargo.lock", "src"] {
-            extra.push(entry(package_root, context, &Path::new(directory).join(item)));
+            extra.push(entry(
+                package_root,
+                context,
+                &Path::new(directory).join(item),
+            ));
         }
     }
     return copy_wrapper_snapshot(package_root, context, &extra);
@@ -114,15 +129,27 @@ pub(crate) fn copy_compiled_suite_sources(
 /// Reuse the release build directory for dependencies shared with the wrapper.
 pub(crate) fn compile_suite(lines: &mut Vec<String>) {
     lines.push(format!("WORKDIR /work/package/{SUITE_CRATE}"));
-    let mut arguments = vec!["cargo", "build", "--offline", "--locked", "--release", "--target-dir", "../cli/target"];
+    let mut arguments = vec![
+        "cargo",
+        "build",
+        "--offline",
+        "--locked",
+        "--release",
+        "--target-dir",
+        "../cli/target",
+    ];
     for &program in BINARIES {
         arguments.push("--bin");
         arguments.push(program);
     }
     // Containerfile exec form is a JSON array. Only constant UTF-8 strings are encoded.
-    let words: Vec<String> = arguments.iter().map(|word| {
-        return serde_json::to_string(word).expect("a UTF-8 command word encodes as a JSON string");
-    }).collect();
+    let words: Vec<String> = arguments
+        .iter()
+        .map(|word| {
+            return serde_json::to_string(word)
+                .expect("a UTF-8 command word encodes as a JSON string");
+        })
+        .collect();
     lines.push(format!("RUN [{}]", words.join(", ")));
 }
 
@@ -133,5 +160,7 @@ pub(crate) fn install_suite(lines: &mut Vec<String>) {
             "COPY --from=compile /work/package/git-policy/cli/target/release/{program} {INSTALLED}/{program}"
         ));
     }
-    lines.push(format!("COPY --from=compile /work/package/{TRACE_SOURCE} {TRACE_PATH}"));
+    lines.push(format!(
+        "COPY --from=compile /work/package/{TRACE_SOURCE} {TRACE_PATH}"
+    ));
 }

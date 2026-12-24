@@ -34,7 +34,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
 #[test]
-fn gate_preparation_script_covers_linter_pants_launcher_and_path_order() {
+fn gate_preparation_covers_linter_and_leaves_pants_and_launcher_to_the_shared_preparation() {
     let fixture: Value = load_fixture("scripts.json");
     let pins: RentedMachinePins = pins_from_fixture(&fixture["fixturePins"]);
     let script: String = gate_preparation_script_of(&pins);
@@ -55,17 +55,22 @@ fn gate_preparation_script_covers_linter_pants_launcher_and_path_order() {
     )));
     assert!(script.contains("monochromatic-lint --version"));
     assert!(script.contains(GATE_PREPARATION_ALREADY_LINE));
-    assert!(script.contains(pins.pants.tarball_url.as_str()));
-    assert!(script.contains(&format!(
+    // Pants and the launcher are installed by the shared preparation, once:
+    // a second `pants --version` as root downloads a second copy of Pants.
+    assert!(!script.contains("pants --version"));
+    assert!(!script.contains(pins.pants.tarball_url.as_str()));
+    let prepare: String = prepare_script_of(&pins);
+    assert!(prepare.contains(pins.pants.tarball_url.as_str()));
+    assert!(prepare.contains(&format!(
         "printf '%s  %s\\n' {} /root/pants | sha256sum --check --strict -",
         pins.pants.tarball_sha256
     )));
-    assert!(script.contains(&format!("if test ! -x {RENTED_PANTS_PREFIX}/pants; then")));
-    assert!(script.contains(&format!(
+    assert!(prepare.contains(&format!("if test ! -x {RENTED_PANTS_PREFIX}/pants; then")));
+    assert!(prepare.contains(&format!(
         "ln --force --symbolic {RENTED_PANTS_PREFIX}/pants /usr/local/bin/pants"
     )));
-    assert!(script.contains("pants --version"));
-    assert!(script.contains(RENTED_LAUNCHER_PATH));
+    assert!(prepare.contains("pants --version"));
+    assert!(prepare.contains(RENTED_LAUNCHER_PATH));
 
     let gate: String = gate_script_of("/mnt/shared/subject.tar.gz", 900, None);
     let checks: String = checks_script_of("/mnt/shared/subject.tar.gz", 900, None);

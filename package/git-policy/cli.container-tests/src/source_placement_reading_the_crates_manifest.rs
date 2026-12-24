@@ -13,10 +13,10 @@
 
 /// Import line scanning for the manifest and helper text.
 use crate::source_placement_text_lines::lines_of;
-/// Import filesystem reading for the injected crate root.
-use std::io;
 /// Import sorted set for test target roots.
 use std::collections::BTreeSet;
+/// Import filesystem reading for the injected crate root.
+use std::io;
 /// Import paths for the crate root and manifest.
 use std::path::Path;
 

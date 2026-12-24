@@ -11,19 +11,35 @@ pub mod guest_options_support;
 
 // Import backend functions and types under test.
 use git_policy_cli_container_tests::guest_options_backend::{
-    ALL_GUEST_BACKEND_KINDS, GUEST_BACKEND_ENV_VAR, GuestBackend, GuestBackendKind,
-    all_guest_backends, guest_backend_of, is_guest_backend_kind, kind_of, kind_word,
-    machine_provider_name_of, provider_records_folder, recorded_provider_of,
+    ALL_GUEST_BACKEND_KINDS,
+    GUEST_BACKEND_ENV_VAR,
+    GuestBackend,
+    GuestBackendKind,
+    all_guest_backends,
+    guest_backend_of,
+    is_guest_backend_kind,
+    kind_of,
+    kind_word,
+    machine_provider_name_of,
+    provider_records_folder,
+    recorded_provider_of,
     virtual_guest_hostname_of,
 };
 // Import backend resolution and the backend word helper under test.
 use git_policy_cli_container_tests::guest_options_backend_resolution::{
-    guest_backend_word_of, resolve_guest_backend,
+    guest_backend_word_of,
+    resolve_guest_backend,
 };
 // Import the shared test helpers.
 use guest_options_support::{
-    backend_of_word, disposable_folder, fixture, object_of, option_bool, option_words,
-    string_array, string_list,
+    backend_of_word,
+    disposable_folder,
+    fixture,
+    object_of,
+    option_bool,
+    option_words,
+    string_array,
+    string_list,
 };
 // Import Path for the provider folder branch test.
 use std::path::Path;
@@ -41,13 +57,31 @@ fn backend_facts_value(backend: &GuestBackend) -> Value {
     return object_of(vec![
         ("kind", Value::from(kind_word(backend.kind))),
         ("mvmArgumentWords", string_list(&backend.mvm_argument_words)),
-        ("createMachineKindWords", string_list(&backend.create_machine_kind_words)),
+        (
+            "createMachineKindWords",
+            string_list(&backend.create_machine_kind_words),
+        ),
         ("rootWords", string_list(&backend.root_words)),
-        ("guestSharedFolder", Value::from(backend.guest_shared_folder.as_str())),
-        ("pushDestinationOfATarGz", Value::from(backend.push_destination_of("a.tar.gz").as_str())),
-        ("hostnameOfGuestA", Value::from(backend.hostname_of("guest-a").as_str())),
-        ("makesTheSharedFolder", option_words(&backend.makes_the_shared_folder)),
-        ("commandsRunAsRoot", option_bool(backend.commands_run_as_root)),
+        (
+            "guestSharedFolder",
+            Value::from(backend.guest_shared_folder.as_str()),
+        ),
+        (
+            "pushDestinationOfATarGz",
+            Value::from(backend.push_destination_of("a.tar.gz").as_str()),
+        ),
+        (
+            "hostnameOfGuestA",
+            Value::from(backend.hostname_of("guest-a").as_str()),
+        ),
+        (
+            "makesTheSharedFolder",
+            option_words(&backend.makes_the_shared_folder),
+        ),
+        (
+            "commandsRunAsRoot",
+            option_bool(backend.commands_run_as_root),
+        ),
         ("actionWords", option_words(&backend.action_words)),
     ]);
 }
@@ -63,14 +97,21 @@ fn backend_facts_value(backend: &GuestBackend) -> Value {
 fn backend_table_and_resolution_match_captured_cases() {
     // Load the backend fixture and compare each kind's facts.
     let document: Value = fixture("backend.json");
-    let table: &serde_json::Map<String, Value> = document["backendTable"]
-        .as_object()
-        .expect("backend table");
-    assert_eq!(table.len(), ALL_GUEST_BACKEND_KINDS.len(), "backend table size");
+    let table: &serde_json::Map<String, Value> =
+        document["backendTable"].as_object().expect("backend table");
+    assert_eq!(
+        table.len(),
+        ALL_GUEST_BACKEND_KINDS.len(),
+        "backend table size"
+    );
     for kind in ALL_GUEST_BACKEND_KINDS {
         let word: &str = kind_word(kind);
         let backend = guest_backend_of(kind);
-        assert_eq!(backend_facts_value(&backend), table[word], "backend facts {word}");
+        assert_eq!(
+            backend_facts_value(&backend),
+            table[word],
+            "backend facts {word}"
+        );
     }
     // Check membership and parsing for each kind word candidate.
     let kind_cases: &Vec<Value> = document["isGuestBackendKindCases"]
@@ -80,13 +121,21 @@ fn backend_table_and_resolution_match_captured_cases() {
     for case in kind_cases {
         let word: &str = case["input"].as_str().expect("kind word");
         let expected: bool = case["expected"].as_bool().expect("kind bool");
-        assert_eq!(Value::Bool(is_guest_backend_kind(word)), case["expected"], "kind case {}", case["name"]);
-        assert_eq!(kind_of(word).is_some(), expected, "kind_of case {}", case["name"]);
+        assert_eq!(
+            Value::Bool(is_guest_backend_kind(word)),
+            case["expected"],
+            "kind case {}",
+            case["name"]
+        );
+        assert_eq!(
+            kind_of(word).is_some(),
+            expected,
+            "kind_of case {}",
+            case["name"]
+        );
     }
     // Check each accepted and refused backend resolution.
-    let resolve_cases: &Vec<Value> = document["resolveCases"]
-        .as_array()
-        .expect("resolve cases");
+    let resolve_cases: &Vec<Value> = document["resolveCases"].as_array().expect("resolve cases");
     assert!(!resolve_cases.is_empty(), "resolve fixture has cases");
     for case in resolve_cases {
         // Borrow nullable raw word and optional environment word.
@@ -141,7 +190,12 @@ fn backend_word_hostname_and_provider_records_match_captured_cases() {
     for case in word_cases {
         let argv: Vec<String> = string_array(&case["input"]["argv"]);
         let actual: String = guest_backend_word_of(&argv);
-        assert_eq!(Value::from(actual.as_str()), case["expected"], "backend word case {}", case["name"]);
+        assert_eq!(
+            Value::from(actual.as_str()),
+            case["expected"],
+            "backend word case {}",
+            case["name"]
+        );
     }
     // Check each virtual provider hostname.
     let hostname_cases: &Vec<Value> = document["virtualGuestHostnameCases"]
@@ -152,30 +206,47 @@ fn backend_word_hostname_and_provider_records_match_captured_cases() {
         let name: &str = case["input"]["name"].as_str().expect("guest name");
         let provider: &str = case["input"]["provider"].as_str().expect("provider word");
         let actual: String = virtual_guest_hostname_of(name, provider);
-        assert_eq!(Value::from(actual.as_str()), case["expected"], "virtual hostname {}", case["expected"]);
+        assert_eq!(
+            Value::from(actual.as_str()),
+            case["expected"],
+            "virtual hostname {}",
+            case["expected"]
+        );
     }
     // Write each provider record fixture into its own disposable folder.
     let record_cases: &Vec<Value> = document["recordedProviderCases"]
         .as_array()
         .expect("recorded provider cases");
-    assert!(!record_cases.is_empty(), "provider record fixture has cases");
+    assert!(
+        !record_cases.is_empty(),
+        "provider record fixture has cases"
+    );
     for case in record_cases {
         let directory = disposable_folder();
         let files: &Vec<Value> = case["input"]["files"].as_array().expect("record files");
         for file in files {
             let file_name: &str = file["name"].as_str().expect("record file name");
             let content: &str = file["content"].as_str().expect("record file content");
-            std::fs::write(directory.path().join(file_name), content).expect("write provider record");
+            std::fs::write(directory.path().join(file_name), content)
+                .expect("write provider record");
         }
         let name: &str = case["input"]["name"].as_str().expect("record machine name");
         let actual: String = recorded_provider_of(name, directory.path());
-        assert_eq!(Value::from(actual.as_str()), case["expected"], "provider record case {}", case["name"]);
+        assert_eq!(
+            Value::from(actual.as_str()),
+            case["expected"],
+            "provider record case {}",
+            case["name"]
+        );
     }
     // Check concrete and virtual provider names.
     let provider_name_cases: &Vec<Value> = document["machineProviderCases"]
         .as_array()
         .expect("machine provider cases");
-    assert!(!provider_name_cases.is_empty(), "machine provider fixture has cases");
+    assert!(
+        !provider_name_cases.is_empty(),
+        "machine provider fixture has cases"
+    );
     for case in provider_name_cases {
         let directory = disposable_folder();
         let files: &Vec<Value> = case["input"]["files"].as_array().expect("provider files");
@@ -189,7 +260,12 @@ fn backend_word_hostname_and_provider_records_match_captured_cases() {
         let backend = guest_backend_of(parsed_kind);
         let name: &str = case["input"]["name"].as_str().expect("machine name");
         let actual: String = machine_provider_name_of(&backend, name, directory.path());
-        assert_eq!(Value::from(actual.as_str()), case["expected"], "machine provider case {}", case["name"]);
+        assert_eq!(
+            Value::from(actual.as_str()),
+            case["expected"],
+            "machine provider case {}",
+            case["name"]
+        );
     }
     // Keep the shared backend builder helper exercised.
     assert_eq!(backend_of_word("ovh").kind, GuestBackendKind::Ovh);
@@ -216,8 +292,15 @@ fn provider_folder_and_backend_list_cover_their_branches() {
     );
     // The ordered backend list keeps every kind in table order.
     let list = all_guest_backends();
-    assert_eq!(list.len(), ALL_GUEST_BACKEND_KINDS.len(), "backend list size");
-    let words: Vec<&str> = list.iter().map(|backend| return kind_word(backend.kind)).collect();
+    assert_eq!(
+        list.len(),
+        ALL_GUEST_BACKEND_KINDS.len(),
+        "backend list size"
+    );
+    let words: Vec<&str> = list
+        .iter()
+        .map(|backend| return kind_word(backend.kind))
+        .collect();
     assert_eq!(
         words,
         vec!["libvirt", "beam", "ovh", "gcloud", "local-beam-gcloud"],

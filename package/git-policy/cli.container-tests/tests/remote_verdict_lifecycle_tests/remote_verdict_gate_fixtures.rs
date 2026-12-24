@@ -10,7 +10,10 @@ use git_policy_cli_container_tests::rented_commit_source::RentedCommitSource;
 
 use crate::remote_verdict_support::FakeMachine;
 
-pub fn stamped(seconds: i64, line: &str) -> String {
+pub fn stamped(
+    seconds: i64,
+    line: &str,
+) -> String {
     return format!("{seconds} {line}\n");
 }
 
@@ -18,9 +21,7 @@ pub fn gate_log_of(status: i32) -> String {
     let mut text: String = String::new();
     text.push_str(stamped(1_796_091_001, "PID NAMESPACE CONTROLS RAN: 4 of 4").as_str());
     text.push_str(stamped(1_796_091_003, "stage clippy: 62 s, status 0").as_str());
-    text.push_str(
-        stamped(1_796_091_004, format!("GATE-END={status}").as_str()).as_str(),
-    );
+    text.push_str(stamped(1_796_091_004, format!("GATE-END={status}").as_str()).as_str());
     return text;
 }
 
@@ -73,10 +74,9 @@ pub fn machine_with_files(
         .pull_files
         .insert(String::from("rented-checks.log"), checks_log.to_string());
     if !gate_log.is_empty() {
-        machine.pull_files.insert(
-            String::from("rented-gate.log"),
-            gate_log.to_string(),
-        );
+        machine
+            .pull_files
+            .insert(String::from("rented-gate.log"), gate_log.to_string());
         machine.pull_files.insert(
             String::from("rented-samples.txt"),
             stamped(1_796_091_002, "4321 "),

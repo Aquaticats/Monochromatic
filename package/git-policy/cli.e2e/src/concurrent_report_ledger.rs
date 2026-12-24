@@ -109,9 +109,11 @@ impl WorkloadLedger {
     /// ```ts
     /// worktree.set(entry.path, contentOf(entry.bytes));
     /// ```
-    pub fn record_worktree(&mut self, entry: &CapturedPath) {
-        let content: ContentState =
-            content_of(entry.bytes.as_ref().map(CapturedBytes::as_slice));
+    pub fn record_worktree(
+        &mut self,
+        entry: &CapturedPath,
+    ) {
+        let content: ContentState = content_of(entry.bytes.as_ref().map(CapturedBytes::as_slice));
         for item in &mut self.worktree {
             if item.0.as_str() == entry.path.as_str() {
                 item.1 = content;
@@ -163,7 +165,10 @@ impl WorkloadLedger {
     /// ```ts
     /// attempts.push(record);
     /// ```
-    pub fn add_attempt(&mut self, record: AttemptRecord) {
+    pub fn add_attempt(
+        &mut self,
+        record: AttemptRecord,
+    ) {
         self.attempts.push(record);
     }
 
@@ -176,7 +181,10 @@ impl WorkloadLedger {
     /// ```ts
     /// auxiliaries.push(record);
     /// ```
-    pub fn add_auxiliary(&mut self, record: AuxiliaryRecord) {
+    pub fn add_auxiliary(
+        &mut self,
+        record: AuxiliaryRecord,
+    ) {
         self.auxiliaries.push(record);
     }
 
@@ -227,7 +235,9 @@ pub fn content_of(bytes: Option<&[u8]>) -> ContentState {
     };
     let digest_bytes: [u8; 32] = sha256(exact);
     let digest: String = hexadecimal_of_bytes(&digest_bytes);
-    return ContentState::Present { digest };
+    return ContentState::Present {
+        digest,
+    };
 }
 
 /// What:
@@ -242,7 +252,9 @@ pub fn content_of(bytes: Option<&[u8]>) -> ContentState {
 fn content_state_json(state: &ContentState) -> String {
     return match state {
         ContentState::Absent => String::from("{\"state\":\"absent\"}"),
-        ContentState::Present { digest } => {
+        ContentState::Present {
+            digest,
+        } => {
             format!("{{\"state\":\"present\",\"digest\":{}}}", quote(digest))
         }
     };
@@ -263,8 +275,7 @@ fn content_state_json(state: &ContentState) -> String {
 fn canonical_attempt_text(attempt: &AttemptRecord) -> String {
     let mut captured_parts: Vec<String> = Vec::new();
     for captured in &attempt.captured {
-        let state: ContentState =
-            content_of(captured.bytes.as_ref().map(CapturedBytes::as_slice));
+        let state: ContentState = content_of(captured.bytes.as_ref().map(CapturedBytes::as_slice));
         captured_parts.push(format!(
             "[{},{}]",
             quote(captured.path.as_str()),

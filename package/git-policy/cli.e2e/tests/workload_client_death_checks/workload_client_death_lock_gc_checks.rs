@@ -143,18 +143,14 @@ async fn lock_gc_workloads_match_live_report_exits() {
     let specs = foreign_process.started_specs();
     let foreign_spec = specs
         .iter()
-        .find(|spec| return spec.env.get("E2E_TOKEN").map(String::as_str) == Some("E2E-TOKEN-foreign"))
+        .find(|spec| {
+            return spec.env.get("E2E_TOKEN").map(String::as_str) == Some("E2E-TOKEN-foreign");
+        })
         .expect("the foreign commit started");
     assert_eq!(foreign_spec.command, foreign_root.repository.real_git);
     assert_eq!(
         foreign_spec.args,
-        vec![
-            "-c",
-            "core.lockfilePid=true",
-            "commit",
-            "--quiet",
-            "--all",
-        ]
+        vec!["-c", "core.lockfilePid=true", "commit", "--quiet", "--all",]
     );
     assert_eq!(
         foreign_spec.env.get("GIT_EDITOR").map(String::as_str),

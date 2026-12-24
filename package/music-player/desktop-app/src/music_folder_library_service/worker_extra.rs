@@ -39,6 +39,26 @@ impl Worker {
             self.touched.insert(observed.path);
         }
         let _ = self.events.send(MusicFolderEvent::Measured(Ok(None)));
+        self.write_if_due();
+    }
+
+    /// Writes the measured levels when the wait since the last write has passed,
+    /// so a player that is killed keeps them.
+    /// It runs here,
+    /// on the worker,
+    /// so measuring and clicks go on while a drive is silent,
+    /// and the wait starts when the write ends,
+    /// so no second write queues behind it.
+    pub(crate) fn write_if_due(&mut self) {
+        // `if let Some(x)` runs the block only when a write was made.
+        if let Some(shared_result) = self.library.flush_facts_if_due() {
+            let result = self.facts_result(shared_result);
+            let changes = self.drain_changes();
+            let _ = self.events.send(MusicFolderEvent::Flushed {
+                result,
+                changes,
+            });
+        }
     }
 
 

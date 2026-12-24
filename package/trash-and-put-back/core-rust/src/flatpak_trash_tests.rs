@@ -37,6 +37,8 @@ enum Portal {
     Refuses,
     /// Says nothing for longer than the caller of the test waits.
     Hangs,
+    /// Moves the file at once and answers only after the caller has stopped waiting.
+    MovesAndAnswersLate,
     /// Moves the file away and writes nothing into the trash the sandbox reads,
     /// as for another drive.
     MovesElsewhere,
@@ -77,6 +79,8 @@ mod served {
             if self.how == Portal::Refuses {
                 return 0;
             }
+            // The move below is the same for both; only the answer of this one comes late.
+            let late = self.how == Portal::MovesAndAnswersLate;
             let number = std::os::fd::AsRawFd::as_raw_fd(&fd);
             let path = std::fs::read_link(format!("/proc/self/fd/{number}")).expect("the descriptor names a file");
             let name = path.file_name().expect("a file has a name").to_string_lossy().into_owned();
@@ -106,6 +110,9 @@ mod served {
             )
             .expect("note");
             std::fs::rename(&path, self.trash.join("files").join(&taken)).expect("moved");
+            if late {
+                std::thread::sleep(Duration::from_secs(2));
+            }
             return 1;
         }
     }
@@ -314,20 +321,149 @@ fn a_file_that_went_to_a_trash_out_of_sight_has_no_way_back() {
 }
 
 #[test]
-fn a_refusal_of_the_portal_leaves_the_file() {
+fn a_refusal_of_the_portal_leaves_the_file_of_a_sandbox_without_the_persons_trash() {
     let stage = Stage::new("a.flac");
     let _portal = stage.portal(Portal::Refuses);
-    let told = stage.move_track().expect_err("refused");
+    let mut surroundings = stage.surroundings();
+    surroundings.trash = None;
+    let told = move_to_trash(&stage.track, &surroundings).expect_err("refused");
     assert_eq!(told, MoveFailure::Other("the trash portal answered 0".to_string()));
     assert!(stage.track.exists());
 }
 
+/// The file a permission of the Flatpak shows at the path it has outside:
+/// a track of the Music folder,
+/// which xdg-desktop-portal 1.20.4 refuses.
 #[test]
-fn a_desktop_without_the_portal_leaves_the_file() {
+fn a_file_held_by_a_permission_that_the_portal_does_not_take_goes_into_the_trash_and_comes_back() {
+    let stage = Stage::new("a song.flac");
+    let _portal = stage.portal(Portal::Refuses);
+    let trashed = stage.move_track().expect("moved");
+    assert!(!stage.track.exists());
+    assert_eq!(stage.in_trash("files"), ["a song.flac"]);
+    let note = std::fs::read_to_string(stage.trash.join("info/a song.flac.trashinfo")).expect("note");
+    let recorded = format!("Path={}", stage.track.to_string_lossy().replace(' ', "%20"));
+    assert_eq!(note.lines().nth(1), Some(recorded.as_str()));
+    crate::put_back(&trashed).expect("put back");
+    assert_eq!(std::fs::read(&stage.track).expect("content"), b"the sound");
+    assert!(stage.in_trash("files").is_empty() && stage.in_trash("info").is_empty());
+}
+
+#[test]
+fn a_desktop_without_the_portal_still_takes_a_file_held_by_a_permission() {
     let stage = Stage::new("a.flac");
-    let told = stage.move_track().expect_err("no portal");
-    assert!(matches!(&told, MoveFailure::Other(why) if why.contains("org.freedesktop")), "{told:?}");
+    assert!(stage.move_track().expect("moved").can_put_back());
+    assert_eq!(stage.in_trash("files"), ["a.flac"]);
+}
+
+#[test]
+fn a_file_reached_through_a_linked_folder_is_noted_under_its_real_path() {
+    let stage = Stage::new("a.flac");
+    let _portal = stage.portal(Portal::Refuses);
+    let linked = stage.root.join("Linked music");
+    std::os::unix::fs::symlink(stage.root.join("Music"), &linked).expect("link");
+    let trashed = move_to_trash(&linked.join("a.flac"), &stage.surroundings()).expect("moved");
+    let note = std::fs::read_to_string(stage.trash.join("info/a.flac.trashinfo")).expect("note");
+    assert_eq!(note.lines().nth(1), Some(format!("Path={}", stage.track.display()).as_str()));
+    crate::put_back(&trashed).expect("put back");
     assert!(stage.track.exists());
+}
+
+#[test]
+fn a_file_of_the_sandboxs_own_file_system_is_not_taken_from_here() {
+    let stage = Stage::new("a.flac");
+    let _portal = stage.portal(Portal::Refuses);
+    let mut surroundings = stage.surroundings();
+    surroundings.sandbox_root = stage.root.clone();
+    let told = move_to_trash(&stage.track, &surroundings).expect_err("refused");
+    assert_eq!(told, MoveFailure::Other("the trash portal answered 0".to_string()));
+    assert!(stage.track.exists() && stage.in_trash("info").is_empty());
+}
+
+/// A new folder in `XDG_RUNTIME_DIR`,
+/// which these tests need anyway:
+/// a file system of its own,
+/// below `/run`.
+fn runtime_folder(name: &str) -> PathBuf {
+    let base = std::env::var_os("XDG_RUNTIME_DIR").expect("XDG_RUNTIME_DIR is set");
+    let folder = Path::new(&base).join(format!("flatpak-trash-{}-{name}", std::process::id()));
+    std::fs::create_dir_all(&folder).expect("a folder for the test");
+    return folder;
+}
+
+/// The document portal of an old system writes no host path,
+/// and its path means nothing outside.
+#[test]
+fn a_file_below_run_without_a_host_path_is_not_taken_from_here() {
+    let stage = Stage::new("a.flac");
+    let _portal = stage.portal(Portal::Refuses);
+    let served = runtime_folder("served");
+    let track = served.join("a.flac");
+    std::fs::write(&track, b"the sound").expect("track");
+    let told = move_to_trash(&track, &stage.surroundings());
+    let stays = track.exists();
+    std::fs::remove_dir_all(&served).expect("removed");
+    assert_eq!(told.err(), Some(MoveFailure::Other("the trash portal answered 0".to_string())));
+    assert!(stays && stage.in_trash("info").is_empty());
+}
+
+/// The person's trash is given,
+/// and the file is in no folder of theirs.
+#[test]
+fn a_file_of_the_sandboxs_own_is_not_taken_into_a_trash_the_person_keeps() {
+    let stage = Stage::new("a.flac");
+    let _portal = stage.portal(Portal::Refuses);
+    let trash = runtime_folder("trash");
+    let mut surroundings = stage.surroundings();
+    surroundings.trash = Some(trash.clone());
+    surroundings.sandbox_root = stage.root.clone();
+    let told = move_to_trash(&stage.track, &surroundings);
+    let taken = trash.join("files").exists();
+    std::fs::remove_dir_all(&trash).expect("removed");
+    assert_eq!(told.err(), Some(MoveFailure::Other("the trash portal answered 0".to_string())));
+    assert!(stage.track.exists() && !taken);
+}
+
+#[test]
+fn only_a_path_that_is_the_same_outside_the_sandbox_goes_into_a_note() {
+    for same in [
+        "/home/a/Music/a.flac",
+        "/root/Music/a.flac",
+        "/mnt/drive/a.flac",
+        "/run/media/a/stick/a.flac",
+        "/var/home/a/Music/a.flac",
+        "/var/mnt/drive/a.flac",
+        "/srv/music/a.flac",
+    ] {
+        assert!(flatpak_home_trash::has_the_same_path_outside(Path::new(same)), "{same}");
+    }
+    for other in [
+        "/run/user/1000/doc/1a2b/Folder/a.flac",
+        "/run/flatpak/doc/1a2b/a.flac",
+        "/run/host/usr/share/a.flac",
+        "/tmp/a.flac",
+        "/var/data/a.flac",
+        "/var/config/a.flac",
+        "/var/cache/a.flac",
+        "/var/tmp/a.flac",
+        "/app/share/a.flac",
+        "/usr/share/a.flac",
+        "/etc/a.flac",
+    ] {
+        assert!(!flatpak_home_trash::has_the_same_path_outside(Path::new(other)), "{other}");
+    }
+}
+
+#[test]
+fn a_portal_that_moves_the_file_and_answers_late_leaves_one_entry() {
+    let stage = Stage::new("a.flac");
+    let _portal = stage.portal(Portal::MovesAndAnswersLate);
+    let mut surroundings = stage.surroundings();
+    surroundings.bound = Duration::from_millis(500);
+    let told = move_to_trash(&stage.track, &surroundings).expect_err("no answer");
+    assert!(matches!(&told, MoveFailure::Other(why) if why.contains("did not answer")), "{told:?}");
+    assert_eq!(stage.in_trash("files"), ["a.flac"]);
+    assert_eq!(stage.in_trash("info"), ["a.flac.trashinfo"]);
 }
 
 #[test]
@@ -404,7 +540,6 @@ fn a_desktop_without_the_portal_still_takes_a_file_of_a_chosen_folder() {
 fn a_portal_that_does_not_answer_is_not_gone_around() {
     let stage = Stage::new("a.flac");
     let _portal = stage.portal(Portal::Hangs);
-    stage.mark_as_served_by_the_document_portal();
     let mut surroundings = stage.surroundings();
     surroundings.bound = Duration::from_millis(200);
     let told = move_to_trash(&stage.track, &surroundings).expect_err("no answer");

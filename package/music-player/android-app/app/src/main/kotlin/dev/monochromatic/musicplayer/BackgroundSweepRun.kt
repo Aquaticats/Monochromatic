@@ -124,9 +124,6 @@ import dev.monochromatic.musicplayer.core.trackFileNameOf
 /** Logcat tag shared with the rest of the sweep code. */
 private const val BACKGROUND_TAG: String = "PeakSweep"
 
-/** Fresh measurements between flush callbacks; the native cache commits each write itself. */
-private const val BACKGROUND_FLUSH_BATCH: Int = 16
-
 /**
  * Has the folder's owner read its file and waits for the answer, so the run knows what stands in it.
  *
@@ -401,7 +398,6 @@ internal class BackgroundSweepRun(
             items = planned,
             workers = 1,
             dispatcher = sweepDecodeDispatcher,
-            flushBatch = BACKGROUND_FLUSH_BATCH,
             notifyEvery = Int.MAX_VALUE,
             maxTracks = maxTracks,
             process = { track ->

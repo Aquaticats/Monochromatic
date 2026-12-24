@@ -14,9 +14,10 @@
 //! ```
 
 /// Import the use records.
-use crate::crate_loop_use_shapes::{Unfollowed, Use};
-/// Import serde's serializer for the branch words.
-use serde::ser::{Serialize, Serializer};
+use crate::crate_loop_use_shapes::{
+    Unfollowed,
+    Use,
+};
 /// Import serde's two traits and the custom-error trait for the branch words.
 ///
 /// What:
@@ -34,7 +35,16 @@ use serde::ser::{Serialize, Serializer};
 /// ```ts
 /// JSON.parse(text); // 'ROW' | 'CODE'
 /// ```
-use serde::de::{Deserialize, Deserializer, Error};
+use serde::de::{
+    Deserialize,
+    Deserializer,
+    Error,
+};
+/// Import serde's serializer for the branch words.
+use serde::ser::{
+    Serialize,
+    Serializer,
+};
 
 /// One loop between files,
 /// with how many of its own uses stand inside.
@@ -124,7 +134,10 @@ impl Serialize for PairEnds {
     /// ```ts
     /// JSON.stringify(this);
     /// ```
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    fn serialize<S>(
+        &self,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error>
     where
         S: Serializer,
     {
@@ -207,16 +220,17 @@ impl Serialize for PairWhy {
     /// ```ts
     /// JSON.stringify(this);
     /// ```
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    fn serialize<S>(
+        &self,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error>
     where
         S: Serializer,
     {
         return match self {
             PairWhy::Empty => serializer.serialize_str(""),
             PairWhy::LoopBetweenFiles => serializer.serialize_str("a loop between files"),
-            PairWhy::EveryFileOfOneFolder => {
-                serializer.serialize_str("every file of one folder")
-            }
+            PairWhy::EveryFileOfOneFolder => serializer.serialize_str("every file of one folder"),
         };
     }
 }

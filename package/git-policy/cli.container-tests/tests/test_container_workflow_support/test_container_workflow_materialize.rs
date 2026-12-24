@@ -27,13 +27,8 @@ use crate::test_container_workflow_fixtures::fixture_directory;
 /// Programs the local `PATH` must hold for one replay run.
 pub const STANDIN_PROGRAMS: [&str; 4] = ["podman", "cargo", "rustup", "node"];
 /// Programs a whole Clippy toolchain sysroot must hold.
-pub const TOOLCHAIN_PROGRAMS: [&str; 5] = [
-    "cargo",
-    "cargo-clippy",
-    "clippy-driver",
-    "rustc",
-    "rustdoc",
-];
+pub const TOOLCHAIN_PROGRAMS: [&str; 5] =
+    ["cargo", "cargo-clippy", "clippy-driver", "rustc", "rustdoc"];
 
 /// Recursively materialize the template,
 /// stripping one `.fixture` suffix.
@@ -137,5 +132,8 @@ pub fn validate_local_environment(
         );
     }
     let rustc: PathBuf = root.join("fixture-toolchain/bin/rustc");
-    assert!(rustc.is_file(), "fixture rustc path exists before invocation");
+    assert!(
+        rustc.is_file(),
+        "fixture rustc path exists before invocation"
+    );
 }

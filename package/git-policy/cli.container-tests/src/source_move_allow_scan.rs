@@ -35,8 +35,8 @@ pub fn crate_first_paths(text: &str) -> Vec<String> {
             at += 1;
             continue;
         }
-        let left_ok: bool = at == 0
-            || !(bytes[at - 1].is_ascii_alphanumeric() || bytes[at - 1] == b'_');
+        let left_ok: bool =
+            at == 0 || !(bytes[at - 1].is_ascii_alphanumeric() || bytes[at - 1] == b'_');
         if !left_ok {
             at += 1;
             continue;
@@ -82,8 +82,8 @@ pub fn crate_second_paths(text: &str) -> Vec<String> {
             at += 1;
             continue;
         }
-        let left_ok: bool = at == 0
-            || !(bytes[at - 1].is_ascii_alphanumeric() || bytes[at - 1] == b'_');
+        let left_ok: bool =
+            at == 0 || !(bytes[at - 1].is_ascii_alphanumeric() || bytes[at - 1] == b'_');
         if !left_ok {
             at += 1;
             continue;
@@ -208,8 +208,8 @@ pub fn uses_folder(
         let mut from_search: usize = 0;
         while let Some(offset) = text[from_search..].find(&needle) {
             let at: usize = from_search + offset;
-            let left_ok: bool = at == 0
-                || !(bytes[at - 1].is_ascii_alphanumeric() || bytes[at - 1] == b'_');
+            let left_ok: bool =
+                at == 0 || !(bytes[at - 1].is_ascii_alphanumeric() || bytes[at - 1] == b'_');
             let rest: &str = &text[at + needle.len()..];
             if left_ok && (rest.starts_with("::") || rest.starts_with(';')) {
                 return true;
@@ -235,13 +235,11 @@ pub fn crate_path_mentions_name(
     let mut from_search: usize = 0;
     while let Some(offset) = text[from_search..].find(&needle) {
         let at: usize = from_search + offset;
-        let left_ok: bool = at == 0
-            || !(bytes[at - 1].is_ascii_alphanumeric() || bytes[at - 1] == b'_');
+        let left_ok: bool =
+            at == 0 || !(bytes[at - 1].is_ascii_alphanumeric() || bytes[at - 1] == b'_');
         let after: usize = at + needle.len();
         let right_ok: bool = match bytes.get(after) {
-            Some(byte) => {
-                !(byte.is_ascii_alphanumeric() || *byte == b'_')
-            }
+            Some(byte) => !(byte.is_ascii_alphanumeric() || *byte == b'_'),
             None => true,
         };
         if left_ok && right_ok {
@@ -267,8 +265,8 @@ pub fn crate_chains_in(text: &str) -> Vec<Vec<String>> {
             at += 1;
             continue;
         }
-        let left_ok: bool = at == 0
-            || !(bytes[at - 1].is_ascii_alphanumeric() || bytes[at - 1] == b'_');
+        let left_ok: bool =
+            at == 0 || !(bytes[at - 1].is_ascii_alphanumeric() || bytes[at - 1] == b'_');
         if !left_ok {
             at += 1;
             continue;
@@ -282,8 +280,7 @@ pub fn crate_chains_in(text: &str) -> Vec<Vec<String>> {
         while cursor < bytes.len() && is_name_byte(bytes[cursor]) {
             cursor += 1;
         }
-        let mut chain: Vec<String> =
-            vec![text[first_start..cursor].to_string()];
+        let mut chain: Vec<String> = vec![text[first_start..cursor].to_string()];
         loop {
             if !text[cursor..].starts_with("::") {
                 break;

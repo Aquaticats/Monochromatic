@@ -7,17 +7,32 @@ use crate::guest_script_script_text::shell_quote;
 /// the changed-sources awk text,
 /// the memory sampler line and the sidecar check lines that the script text is built from.
 use crate::remote_machine_action_words::{
-    CHANGED_SOURCES_LINE_START, MEMORY_SAMPLE_AWK, MEMORY_SAMPLE_SECONDS, RentedAction,
-    action_words_line_of, sidecar_check_lines_of,
+    CHANGED_SOURCES_LINE_START,
+    MEMORY_SAMPLE_AWK,
+    MEMORY_SAMPLE_SECONDS,
+    RentedAction,
+    action_words_line_of,
+    sidecar_check_lines_of,
 };
 /// Import the folder and path constants of a rented machine's layout that the script refers to.
 use crate::remote_machine_layout::{
-    RENTED_ACCOUNT_HOME, RENTED_BTRFS_ROOT, RENTED_CRATE_DIR, RENTED_GIT_PREFIX,
-    RENTED_MACHINE_ROOT, RENTED_MEMORY_SAMPLES_FILE, RENTED_OPENSSH_PREFIX, RENTED_REPOSITORY_DIR,
-    RENTED_SIDECAR_DIR, RENTED_TARGET_DIR, repository_dir_of,
+    RENTED_ACCOUNT_HOME,
+    RENTED_BTRFS_ROOT,
+    RENTED_CRATE_DIR,
+    RENTED_GIT_PREFIX,
+    RENTED_MACHINE_ROOT,
+    RENTED_MEMORY_SAMPLES_FILE,
+    RENTED_OPENSSH_PREFIX,
+    RENTED_REPOSITORY_DIR,
+    RENTED_SIDECAR_DIR,
+    RENTED_TARGET_DIR,
+    repository_dir_of,
 };
 /// Import the commit checkout options and its script lines that the tree steps include when a fetched commit is given.
-use crate::rented_commit_checkout::{CommitCheckoutOptions, commit_checkout_lines_of};
+use crate::rented_commit_checkout::{
+    CommitCheckoutOptions,
+    commit_checkout_lines_of,
+};
 
 /// The sentence printed when last unpack's checksums match this unpack's,
 /// so no file was given the new time.
@@ -45,7 +60,10 @@ pub struct TreeManifestFiles {
 }
 
 /// The comparison files for one machine root and action.
-pub fn tree_manifest_files_of(machine_root: &str, action: RentedAction) -> TreeManifestFiles {
+pub fn tree_manifest_files_of(
+    machine_root: &str,
+    action: RentedAction,
+) -> TreeManifestFiles {
     let action_word: &str = action.as_str();
     return TreeManifestFiles {
         last_unpack: format!("{machine_root}/tree-manifest-of-the-last-unpack-{action_word}.txt"),
@@ -128,7 +146,10 @@ pub fn tree_steps_lines_of(
 }
 
 /// The line that adopts this action's manifest after its cargo line ends zero.
-pub fn tree_manifest_adoption_line_of(machine_root: &str, action: RentedAction) -> String {
+pub fn tree_manifest_adoption_line_of(
+    machine_root: &str,
+    action: RentedAction,
+) -> String {
     let manifests: TreeManifestFiles = tree_manifest_files_of(machine_root, action);
     return format!(
         "mv --force {} {}",
@@ -179,10 +200,7 @@ pub fn action_script_of(
     if action == RentedAction::Check {
         lines.extend(sidecar_check_lines_of());
     }
-    lines.push(tree_manifest_adoption_line_of(
-        RENTED_MACHINE_ROOT,
-        action,
-    ));
+    lines.push(tree_manifest_adoption_line_of(RENTED_MACHINE_ROOT, action));
     lines.push(String::new());
     return lines.join("\n");
 }

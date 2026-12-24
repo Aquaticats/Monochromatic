@@ -72,17 +72,6 @@ use std::path::PathBuf;
 /// ```
 use std::sync::Arc;
 /// What:
-///     `JoinHandle` is the handle of a started thread,
-///     which is waited for through it.
-/// Why:
-///     The handles are kept until every thread ended.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type JoinHandle<T> = Promise<T>;
-/// ```
-use std::thread::JoinHandle;
-/// What:
 ///     A counter several threads may raise at once without a lock,
 ///     and `Ordering`,
 ///     which says how strictly the raise is ordered against other memory.
@@ -98,6 +87,17 @@ use std::sync::atomic::{
     AtomicUsize,
     Ordering,
 };
+/// What:
+///     `JoinHandle` is the handle of a started thread,
+///     which is waited for through it.
+/// Why:
+///     The handles are kept until every thread ended.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type JoinHandle<T> = Promise<T>;
+/// ```
+use std::thread::JoinHandle;
 
 /// The controls of this walk.
 #[cfg(test)]
@@ -215,7 +215,9 @@ fn read_share(
 /// ```
 fn unread(why: &str) -> UnreadTable {
     return UnreadTable {
-        why: format!("the process table could be read only in part (a reading thread failed: {why})"),
+        why: format!(
+            "the process table could be read only in part (a reading thread failed: {why})"
+        ),
     };
 }
 

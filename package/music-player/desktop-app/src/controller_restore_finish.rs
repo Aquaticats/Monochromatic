@@ -192,7 +192,7 @@ impl Controller {
         // if (run.pendingFirstAlbumListed && !run.keystoreAnswered) this.restoreNoticeWait = { id: run.id, events: run.events };
         // ```
         let notice_waits_for_keystore: bool =
-            run.pending_first_album_listed && !run.keystore_answered;
+            run.sealed && run.pending_first_album_listed && !run.keystore_answered;
         if notice_waits_for_keystore {
             let notice_events = run.events;
             self.restore_notice_wait = Some(RestoreNoticeWait {
@@ -253,7 +253,7 @@ impl Controller {
 
     /// Applies a late keystore answer for a finished walk's waiting first-album notice.
     /// What:
-    ///     `poll_restore_notice_wait` drains the kept receiver and emits `FirstAlbumListed`
+    ///     `poll_restore_notice_wait` drains the kept receiver and settles the notice
     ///     when the late keystore answer arrives.
     /// Why:
     ///     the walk may finish before the keystore answer,
@@ -271,6 +271,8 @@ impl Controller {
         };
         let id: u64 = wait.id;
         let mut answered: bool = false;
+        // Whether the answer opened a track's name.
+        let mut opened_a_name: bool = false;
         let mut disconnected: bool = false;
         loop {
             match wait.events.try_recv() {
@@ -283,9 +285,11 @@ impl Controller {
                 // ```
                 Ok(RestoreEvent::Keystore {
                     id: event_id,
+                    selected,
                     ..
                 }) if event_id == id => {
                     answered = true;
+                    opened_a_name = selected.is_some();
                 }
                 Ok(_) => {}
                 Err(TryRecvError::Empty) => break,
@@ -296,7 +300,7 @@ impl Controller {
             }
         }
         if answered {
-            self.restore_notice_answered(id);
+            self.restore_notice_answered(id, opened_a_name);
             return true;
         }
         if disconnected {
@@ -305,12 +309,14 @@ impl Controller {
         return false;
     }
 
-    /// Emits the pending first-album notice when its late keystore answer belongs to `id`.
+    /// Settles the pending last-track notice when its late keystore answer belongs to `id`.
     /// What:
-    ///     `restore_notice_answered` matches the waiting restore identifier and emits `FirstAlbumListed` once.
+    ///     `restore_notice_answered` matches the waiting restore identifier and,
+    ///     when the answer opened no name and no track is chosen,
+    /// emits `LastTrackStayedSealed` once.
     /// Why:
     ///     the first album listing waits for the keystore answer even when the walk already finished.
-    pub(super) fn restore_notice_answered(&mut self, id: u64) {
+    pub(super) fn restore_notice_answered(&mut self, id: u64, opened_a_name: bool) {
         let matches: bool = match self.restore_notice_wait.as_ref() {
             Some(wait) => wait.id == id,
             None => false,
@@ -319,7 +325,9 @@ impl Controller {
             return;
         }
         self.restore_notice_wait = None;
-        self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FirstAlbumListed));
+        if !opened_a_name && self.queue.current_path().is_none() {
+            self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::LastTrackStayedSealed));
+        }
     }
 
     /// Ask the cache to open the saved sealed track,

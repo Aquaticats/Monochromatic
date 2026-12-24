@@ -16,6 +16,8 @@ use std::fs;
 /// Import path types for evidence paths.
 use std::path::Path;
 
+/// Import the base image outcome record.
+use crate::gate_checks_test_base_image::TestBase;
 /// Import the fixture root constants and record records.
 use crate::gate_manifest::GateFixtureRoot;
 /// Import the prefix a printed evidence path line carries.
@@ -72,8 +74,6 @@ use crate::gate_manifest_run_manifest::{
 };
 /// Import the passed record shape.
 use crate::gate_proof_records::gate_passed_record;
-/// Import the base image outcome record.
-use crate::gate_checks_test_base_image::TestBase;
 /// Import the workflow refusal type.
 use crate::test_container_workflow_error::TestContainerWorkflowError;
 
@@ -97,7 +97,7 @@ const EVIDENCE_DIRECTORY_PREFIX: &str = "native-";
 /// const evidence = await mkdtemp(join(evidenceRoot, 'native-'));
 /// ```
 pub fn create_test_container_workflow_evidence(
-    evidence_root: &Path,
+    evidence_root: &Path
 ) -> Result<String, TestContainerWorkflowError> {
     if let Err(error) = fs::create_dir_all(evidence_root) {
         return Err(TestContainerWorkflowError::Io {
@@ -160,7 +160,7 @@ pub struct TestContainerWorkflowManifestInput<'a> {
 /// }
 /// ```
 pub fn make_test_container_workflow_manifest(
-    input: TestContainerWorkflowManifestInput<'_>,
+    input: TestContainerWorkflowManifestInput<'_>
 ) -> GateRunManifest {
     let fields = GateRunManifestFields {
         evidence_directory: input.evidence_directory.to_string(),
@@ -188,7 +188,7 @@ pub fn make_test_container_workflow_manifest(
 /// await evidenceManifest.writeManifest();
 /// ```
 pub fn write_test_container_workflow_manifest(
-    manifest: &GateRunManifest,
+    manifest: &GateRunManifest
 ) -> Result<(), TestContainerWorkflowError> {
     match manifest.write_manifest() {
         Ok(()) => return Ok(()),

@@ -9,6 +9,20 @@
 //! // node package/git-policy/cli/bin/native-test-base-download-control.ts [--base-image <reference>] [--memory <size>] [--cpus <count>] [--pids-limit <count>]
 //! ```
 
+/// Import the CLI body from the library.
+///
+/// What:
+///     `run_download_control_cli` parses options,
+///     builds and runs the control and echoes its lines;
+///     its sibling binary-only code could not be tested in-process.
+/// Why:
+///     the binary is a thin wrapper around the reusable function.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runDownloadControlCli } from './base-image-command-download-control.ts';
+/// ```
+use git_policy_cli_container_tests::base_image_command_download_control::run_download_control_cli;
 /// Import `env` for the process arguments.
 ///
 /// What:
@@ -35,20 +49,6 @@ use std::env;
 /// process.exitCode = control.status ?? 1;
 /// ```
 use std::process::ExitCode;
-/// Import the CLI body from the library.
-///
-/// What:
-///     `run_download_control_cli` parses options,
-///     builds and runs the control and echoes its lines;
-///     its sibling binary-only code could not be tested in-process.
-/// Why:
-///     the binary is a thin wrapper around the reusable function.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { runDownloadControlCli } from './base-image-command-download-control.ts';
-/// ```
-use git_policy_cli_container_tests::base_image_command_download_control::run_download_control_cli;
 
 /// What:
 ///  Converts one control status number into a process exit code.

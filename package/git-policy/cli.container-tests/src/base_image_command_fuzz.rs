@@ -10,45 +10,6 @@
 //! // import { fuzzBaseImage } from './native-fuzz-base-image.ts';
 //! ```
 
-/// Import an ordered map for explicit child environments.
-///
-/// What:
-///     `BTreeMap` owns the environment pairs;
-///     its sibling `HashMap` has no stable order.
-/// Why:
-///     tests pass the podman stand-in's path through an explicit environment.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// environment: NodeJS.ProcessEnv
-/// ```
-use std::collections::BTreeMap;
-/// Import `Write` for the command's output and warning sinks.
-///
-/// What:
-///     `Write` lets tests capture stdout and stderr while production writes the process streams;
-///     its sibling `println!` touches global output.
-/// Why:
-///     fixture tests compare the printed base-image line and warnings.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// console.log(line); console.warn(line);
-/// ```
-use std::io::Write;
-/// Import `Duration` for the pull and inspect bounds.
-///
-/// What:
-///     `Duration` is a time span;
-///     its sibling `u64` would mix the millisecond constant with the API value.
-/// Why:
-///     callers may shorten the bounds in tests while production uses the measured constants.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// deadlineMilliseconds: number
-/// ```
-use std::time::Duration;
 /// Import the base image error type.
 ///
 /// What:
@@ -135,6 +96,45 @@ use crate::container_image_base_image_names::base_image_name_problem;
 /// JSON.stringify(base)
 /// ```
 use serde::Serialize;
+/// Import an ordered map for explicit child environments.
+///
+/// What:
+///     `BTreeMap` owns the environment pairs;
+///     its sibling `HashMap` has no stable order.
+/// Why:
+///     tests pass the podman stand-in's path through an explicit environment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// environment: NodeJS.ProcessEnv
+/// ```
+use std::collections::BTreeMap;
+/// Import `Write` for the command's output and warning sinks.
+///
+/// What:
+///     `Write` lets tests capture stdout and stderr while production writes the process streams;
+///     its sibling `println!` touches global output.
+/// Why:
+///     fixture tests compare the printed base-image line and warnings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// console.log(line); console.warn(line);
+/// ```
+use std::io::Write;
+/// Import `Duration` for the pull and inspect bounds.
+///
+/// What:
+///     `Duration` is a time span;
+///     its sibling `u64` would mix the millisecond constant with the API value.
+/// Why:
+///     callers may shorten the bounds in tests while production uses the measured constants.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// deadlineMilliseconds: number
+/// ```
+use std::time::Duration;
 
 /// What:
 ///  `BASE_IMAGE_PULL_DEADLINE_MILLISECONDS` is the pull's measured bound.
@@ -337,8 +337,7 @@ fn image_id_digits_of(printed: &str) -> String {
     // ```ts
     // return printed.startsWith('sha256:') ? printed.slice(7) : printed;
     // ```
-    return match printed.strip_prefix(crate::container_image_base_image_constants::DIGEST_PREFIX)
-    {
+    return match printed.strip_prefix(crate::container_image_base_image_constants::DIGEST_PREFIX) {
         Some(digits) => digits.to_owned(),
         None => printed.to_owned(),
     };
@@ -494,10 +493,9 @@ fn read_base_image_id(
             // ```ts
             // const printed = outcome.stdout.trim();
             // ```
-            let printed: &str =
-                crate::rented_options_javascript_text::trim_javascript_whitespace(
-                    outcome.stdout.as_str(),
-                );
+            let printed: &str = crate::rented_options_javascript_text::trim_javascript_whitespace(
+                outcome.stdout.as_str(),
+            );
             // What: returns the ID digits without the client prefix.
             // Why:  Records keep the digits alone.
             //
@@ -716,11 +714,7 @@ pub fn fuzz_base_image_with(
     // ```ts
     // const idRead = await readBaseImageId({ image, environment });
     // ```
-    let id_read: BaseImageIdRead = read_base_image_id(
-        image,
-        input.environment,
-        deadlines.inspect,
-    )?;
+    let id_read: BaseImageIdRead = read_base_image_id(image, input.environment, deadlines.inspect)?;
     // What: `if id_read.ended_at_deadline` refuses a timed-out inspect.
     // Why:  The campaign holds no ID to record.
     //

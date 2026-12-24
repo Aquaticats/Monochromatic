@@ -10,19 +10,6 @@
 //! // synthesizeLine, joinLines, splitLines, synthesizeText, editText, synthesizeBinary
 //! ```
 
-/// Import the array slice rules for JavaScript relative end indices.
-/// What:
-///     `javascript_slice_bounds` resolves `Array.prototype.slice` endpoints,
-///     a sibling of manual `min` and `max` clamping.
-/// Why:
-///     `editText` slices current lines with potentially negative start indices,
-///     so this helper keeps the negative-index rule in one place.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { javascriptSliceBounds } from './trace-replay-array-slice';
-/// ```
-use crate::trace_replay_array_slice::javascript_slice_bounds;
 /// Import the deterministic random source these generators draw from.
 /// What:
 ///     `SeededRandom` is the Mulberry32 generator whose `next_float`,
@@ -55,6 +42,19 @@ use crate::seeded_random_number_text::{
     MAX_SAFE_INTEGER,
     javascript_number_to_string,
 };
+/// Import the array slice rules for JavaScript relative end indices.
+/// What:
+///     `javascript_slice_bounds` resolves `Array.prototype.slice` endpoints,
+///     a sibling of manual `min` and `max` clamping.
+/// Why:
+///     `editText` slices current lines with potentially negative start indices,
+///     so this helper keeps the negative-index rule in one place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { javascriptSliceBounds } from './trace-replay-array-slice';
+/// ```
+use crate::trace_replay_array_slice::javascript_slice_bounds;
 
 /// What:
 ///  Word pool for synthetic lines.
@@ -66,18 +66,8 @@ use crate::seeded_random_number_text::{
 /// const WORDS = ['alpha', 'bravo', 'commit', 'delta', 'echo', 'index', 'lock', 'merge', 'oscar', 'prepare', 'ref', 'tree'];
 /// ```
 const WORDS: [&str; 12] = [
-    "alpha",
-    "bravo",
-    "commit",
-    "delta",
-    "echo",
-    "index",
-    "lock",
-    "merge",
-    "oscar",
-    "prepare",
-    "ref",
-    "tree",
+    "alpha", "bravo", "commit", "delta", "echo", "index", "lock", "merge", "oscar", "prepare",
+    "ref", "tree",
 ];
 /// What:
 ///  Largest synthesized text size in bytes.
@@ -309,10 +299,7 @@ pub fn synthesize_line(random: &mut SeededRandom) -> Result<String, SeededRandom
     // ```ts
     // const count = random.integer({ min: 2, max: 7 });
     // ```
-    let word_count: i64 = random.integer(
-        2.0,
-        7.0,
-    )?;
+    let word_count: i64 = random.integer(2.0, 7.0)?;
     // What: Convert the validated count to `usize` for the loop and capacity.
     // Why: The draw is in `2..=7`, and `usize` is the loop count type here.
     //
@@ -346,10 +333,7 @@ pub fn synthesize_line(random: &mut SeededRandom) -> Result<String, SeededRandom
             // ```ts
             // const number = random.integer({ min: 0, max: 999 });
             // ```
-            let number: i64 = random.integer(
-                0.0,
-                NUMBER_WORD_MAX,
-            )?;
+            let number: i64 = random.integer(0.0, NUMBER_WORD_MAX)?;
             // What: Spell the integer as JavaScript `String` would.
             // Why: The reference template string converts the JS number with its own spelling.
             //
@@ -507,10 +491,7 @@ pub fn synthesize_text(
     // ```ts
     // const bounded = Math.min(size, MAX_TEXT_BYTES);
     // ```
-    let bounded: f64 = javascript_min(
-        size,
-        MAX_TEXT_BYTES as f64,
-    );
+    let bounded: f64 = javascript_min(size, MAX_TEXT_BYTES as f64);
     // What: Divide the capped size by the average line length and round up.
     // Why: The line count approximates the target byte size.
     //
@@ -526,10 +507,7 @@ pub fn synthesize_text(
     // ```ts
     // const linesNumber = Math.max(1, rounded);
     // ```
-    let lines_number: f64 = javascript_max(
-        1.0,
-        rounded,
-    );
+    let lines_number: f64 = javascript_max(1.0, rounded);
     // What: Coerce the line count through JavaScript array-length rules.
     // Why: `Array.from({ length })` truncates fractions and yields zero lines for NaN.
     //
@@ -605,10 +583,7 @@ pub fn edit_text(
     // ```ts
     // const removeCount = Math.min(deleted, lines.length);
     // ```
-    let remove_count: f64 = javascript_min(
-        deleted,
-        line_count as f64,
-    );
+    let remove_count: f64 = javascript_min(deleted, line_count as f64);
     // What: Compute the largest valid edit position after the removal.
     // Why: The reference draws `at` inclusively from zero through `lines.length - removeCount`.
     //
@@ -625,10 +600,7 @@ pub fn edit_text(
     // ```ts
     // const at = random.integer({ min: 0, max: maxAt });
     // ```
-    let at_drawn: i64 = random.integer(
-        0.0,
-        max_at,
-    )?;
+    let at_drawn: i64 = random.integer(0.0, max_at)?;
     // What: Widen the drawn edit position to a JavaScript number.
     // Why: Slice arithmetic below uses double endpoints like the reference.
     //
@@ -646,10 +618,7 @@ pub fn edit_text(
     // ```
     let inserted_number: f64 = javascript_max(
         1.0,
-        javascript_min(
-            added,
-            MAX_TEXT_BYTES as f64 / AVERAGE_LINE_BYTES,
-        ),
+        javascript_min(added, MAX_TEXT_BYTES as f64 / AVERAGE_LINE_BYTES),
     );
     // What: Coerce the inserted count through array-length rules.
     // Why: `Array.from` truncates a fractional count and yields no lines for NaN.
@@ -683,10 +652,7 @@ pub fn edit_text(
         // ```ts
         // const suffix = random.integer({ min: 0, max: 1_000_000 });
         // ```
-        let suffix_drawn: i64 = random.integer(
-            0.0,
-            1_000_000.0,
-        )?;
+        let suffix_drawn: i64 = random.integer(0.0, 1_000_000.0)?;
         // What: Spell the suffix as JavaScript `String` would.
         // Why: The inserted line template appends the JS number spelling.
         //
@@ -711,11 +677,7 @@ pub fn edit_text(
     // ```ts
     // const head = lines.slice(0, at);
     // ```
-    let head_range: std::ops::Range<usize> = javascript_slice_bounds(
-        0.0,
-        at,
-        line_count,
-    );
+    let head_range: std::ops::Range<usize> = javascript_slice_bounds(0.0, at, line_count);
     // What: Compute the tail start index after removed lines.
     // Why: `lines.slice(at + removeCount)` starts after the removed block.
     //
@@ -731,11 +693,8 @@ pub fn edit_text(
     // ```ts
     // const tail = lines.slice(tailStart);
     // ```
-    let tail_range: std::ops::Range<usize> = javascript_slice_bounds(
-        tail_start,
-        line_count as f64,
-        line_count,
-    );
+    let tail_range: std::ops::Range<usize> =
+        javascript_slice_bounds(tail_start, line_count as f64, line_count);
     // What: Build the edited line list from head, inserted lines and tail.
     // Why: The returned canonical text replaces exactly the removed block.
     //
@@ -778,10 +737,7 @@ pub fn synthesize_binary(
     // ```ts
     // const bounded = Math.min(size, MAX_BINARY_BYTES);
     // ```
-    let bounded: f64 = javascript_min(
-        size,
-        MAX_BINARY_BYTES as f64,
-    );
+    let bounded: f64 = javascript_min(size, MAX_BINARY_BYTES as f64);
     // What: Require at least two bytes so the NUL marker leaves room for payload.
     // Why: The reference clamps the length below at two before constructing the array.
     //
@@ -789,10 +745,7 @@ pub fn synthesize_binary(
     // ```ts
     // const lengthNumber = Math.max(2, bounded);
     // ```
-    let length_number: f64 = javascript_max(
-        2.0,
-        bounded,
-    );
+    let length_number: f64 = javascript_max(2.0, bounded);
     // What: Coerce the length through JavaScript array-length rules.
     // Why: `Array.from` truncates a fractional length and yields zero bytes for NaN.
     //
@@ -834,10 +787,7 @@ pub fn synthesize_binary(
             // ```ts
             // const value = random.integer({ min: 0, max: 255 });
             // ```
-            let value: i64 = random.integer(
-                0.0,
-                BYTE_MAX,
-            )?;
+            let value: i64 = random.integer(0.0, BYTE_MAX)?;
             // What: Narrow the validated draw to one byte and append it.
             // Why: `u8` is the byte element type, a sibling of `i64` and `u32`,
             //  and the draw range is exactly `0..=255`.

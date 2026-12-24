@@ -178,10 +178,17 @@ pub fn git_scratch_dir(prefix: &str) -> tempfile::TempDir {
 }
 
 /// Apply the isolated Git environment to one child command.
-pub fn isolate_git(command: &mut Command, home: &Path, runtime: &Path) {
+pub fn isolate_git(
+    command: &mut Command,
+    home: &Path,
+    runtime: &Path,
+) {
     command.env("HOME", home);
     command.env("XDG_RUNTIME_DIR", runtime);
-    command.env("GIT_CONFIG_GLOBAL", git_policy_cli_container_tests::fixture_global_git_configuration::FIXTURE_GLOBAL_CONFIG);
+    command.env(
+        "GIT_CONFIG_GLOBAL",
+        git_policy_cli_container_tests::fixture_global_git_configuration::FIXTURE_GLOBAL_CONFIG,
+    );
     command.env("GIT_CONFIG_NOSYSTEM", "1");
     command.env("PATH", "/usr/bin:/bin");
     command.env_remove("DBUS_SESSION_BUS_ADDRESS");
@@ -224,13 +231,17 @@ pub fn make_checkout(
 ) -> String {
     let repo: PathBuf = case_root.join("repo");
     fs::create_dir_all(repo.as_path()).expect("repo folder");
-    run_git(repo.as_path(), &["init", "--quiet", "--initial-branch=main", "."], home, runtime);
+    run_git(
+        repo.as_path(),
+        &["init", "--quiet", "--initial-branch=main", "."],
+        home,
+        runtime,
+    );
     fs::write(repo.join("tracked.txt"), "tracked\n").expect("tracked file");
     fs::write(repo.join("untracked.txt"), "untracked\n").expect("untracked file");
     run_git(repo.as_path(), &["add", "tracked.txt"], home, runtime);
     return path_text(repo.as_path());
 }
-
 
 pub mod entry_cases;
 pub mod push_cases;

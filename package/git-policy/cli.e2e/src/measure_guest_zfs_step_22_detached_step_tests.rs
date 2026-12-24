@@ -69,10 +69,7 @@ impl ProgramRunner for SilentRunner {
                 .expect("launch name")
                 .to_string_lossy()
                 .into_owned();
-            let step_log: String = base
-                .strip_suffix(".launch.sh")
-                .unwrap_or("")
-                .to_owned();
+            let step_log: String = base.strip_suffix(".launch.sh").unwrap_or("").to_owned();
             let shared: PathBuf = self
                 .home
                 .join(".local/share/mvm/vms")
@@ -132,8 +129,8 @@ fn detached_step_refuses_a_zero_finish_bound_and_an_empty_log() {
             name: String::from("guest-a"),
             log_dir: log_dir.to_string_lossy().into_owned(),
         };
-        let old_log: PathBuf = home
-            .join(".local/share/mvm/vms/guest-a/shared/guest-crate-build.log");
+        let old_log: PathBuf =
+            home.join(".local/share/mvm/vms/guest-a/shared/guest-crate-build.log");
         fs::create_dir_all(old_log.parent().expect("shared parent")).expect("shared folder");
         fs::write(old_log.as_path(), b"DONE=1\n").expect("old log");
         let mut prepared: PreparedGuests = PreparedGuests::new();

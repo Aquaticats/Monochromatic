@@ -35,11 +35,28 @@ monochromatic_trash_and_put_back::put_back(&trashed)?;
   xdg-desktop-portal 1.21.1 of Ubuntu 26.04 also refuses every file below the document portal
   ([why](../../../doc/troubleshooting/xdg-desktop-portal-trash-refuses-files-of-document-portal-folders.md)).
 - Linux inside a Flatpak,
-  a file the portal does not take:
-  one below the document portal,
+  a file the portal answers it did not take,
   whose folder may be changed,
   the package puts into the person's home trash itself,
   by the freedesktop.org trash specification.
+  That is one below the document portal,
+  whose path outside the sandbox the portal writes on the file,
+  or one a permission of the Flatpak shows under the path it has outside
+  (`~/Music`,
+  which
+  [xdg-desktop-portal 1.20.4 refuses](../../../doc/troubleshooting/xdg-desktop-portal-1-20-4-refuses-to-trash-a-file-a-flatpak-holds-by-a-permission.md)).
+  For the second kind the note records the path with no link in it,
+  and a file on the sandbox's own file system,
+  or below `/app`,
+  `/etc`,
+  `/run`,
+  `/tmp`,
+  `/usr` or `/var`,
+  is not taken,
+  except below `/run/media`,
+  `/var/home`,
+  `/var/media`,
+  `/var/mnt` and `/var/run/media`.
   It makes the note first,
   under a name no other entry has,
   copies the file,

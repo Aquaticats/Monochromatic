@@ -87,7 +87,8 @@ pub fn write_a_program_that_only_exits(
     status: u8,
 ) {
     // `expect` stops the test with this text when the write failed; TypeScript's function would throw by itself.
-    fs::write(path, format!("#!/bin/sh\nexit {status}\n")).expect("the stand-in program is written");
+    fs::write(path, format!("#!/bin/sh\nexit {status}\n"))
+        .expect("the stand-in program is written");
     // A new permissions value from the number, handed over by value because nobody needs it afterwards.
     fs::set_permissions(path, fs::Permissions::from_mode(EXECUTABLE_MODE))
         .expect("the stand-in program may run");

@@ -28,10 +28,11 @@ pub const ANSWERS_FILE: &str = "answers.json";
 /// ```
 pub fn fixture_cases() -> Vec<Value> {
     // Locate the fixture beside this crate's manifest.
-    let path: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("fixtures/guest-cancel-and-settle/cases.json");
+    let path: PathBuf =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/guest-cancel-and-settle/cases.json");
     let text: String = fs::read_to_string(path.as_path()).expect("fixture cases are readable");
-    let document: Value = serde_json::from_str(text.as_str()).expect("fixture cases are valid JSON");
+    let document: Value =
+        serde_json::from_str(text.as_str()).expect("fixture cases are valid JSON");
     return document["cases"]
         .as_array()
         .expect("fixture cases is a list")
@@ -177,8 +178,11 @@ pub fn write_answers(
 ) {
     // Serialize the answers into the case folder.
     let path: PathBuf = case_dir.join(ANSWERS_FILE);
-    fs::write(path.as_path(), serde_json::to_string(answers).expect("answers serialize"))
-        .expect("answers file is written");
+    fs::write(
+        path.as_path(),
+        serde_json::to_string(answers).expect("answers serialize"),
+    )
+    .expect("answers file is written");
 }
 
 /// Read the stand-in call lines as JSON values.

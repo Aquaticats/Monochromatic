@@ -1,15 +1,15 @@
 //! Checks the clap arguments new gate and scope CLIs flatten.
 
 use clap::Parser;
-use git_policy_cli_container_tests::gate_arguments_clap::{
-    GateCapsArguments,
-    GateDeadlineArguments,
-    UnitCapsArguments,
-};
 use git_policy_cli_container_tests::gate_arguments_caps::{
     GateCaps,
     UnitCaps,
     default_gate_caps,
+};
+use git_policy_cli_container_tests::gate_arguments_clap::{
+    GateCapsArguments,
+    GateDeadlineArguments,
+    UnitCapsArguments,
 };
 use git_policy_cli_container_tests::gate_arguments_error::NativeGateError;
 
@@ -129,8 +129,14 @@ fn gate_arguments_gate_clap_keeps_defaults_when_silent() {
 #[test]
 fn gate_arguments_gate_clap_rejects_duplicates_unknown_and_missing_value() {
     assert!(
-        parse_gate(&["gate-probe", "--unit-tasks-max", "900", "--unit-tasks-max", "800"])
-            .is_err()
+        parse_gate(&[
+            "gate-probe",
+            "--unit-tasks-max",
+            "900",
+            "--unit-tasks-max",
+            "800"
+        ])
+        .is_err()
     );
     assert!(parse_gate(&["gate-probe", "--unknown", "1"]).is_err());
     assert!(parse_gate(&["gate-probe", "--unit-tasks-max"]).is_err());
@@ -146,16 +152,14 @@ fn gate_arguments_gate_clap_reports_malformed_and_refused_caps() {
     let fraction: GateCliProbe =
         parse_gate(&["gate-probe", "--unit-tasks-max=1.5"]).expect("clap accepts the text");
     assert!(caps_refusal(fraction.caps.gate_caps()).contains("--unit-tasks-max \"1.5\""));
-    let bad_text: GateCliProbe =
-        parse_gate(&["gate-probe", "--unit-cpu-quota", "10 threads"])
-            .expect("clap accepts the text");
+    let bad_text: GateCliProbe = parse_gate(&["gate-probe", "--unit-cpu-quota", "10 threads"])
+        .expect("clap accepts the text");
     assert!(caps_refusal(bad_text.caps.gate_caps()).contains("--unit-cpu-quota"));
     let bad_weight: GateCliProbe =
         parse_gate(&["gate-probe", "--unit-io-weight", "11"]).expect("clap accepts the text");
     assert!(caps_refusal(bad_weight.caps.gate_caps()).contains("rule RXI"));
-    let bad_memory: GateCliProbe =
-        parse_gate(&["gate-probe", "--container-memory", "eight gigs"])
-            .expect("clap accepts the text");
+    let bad_memory: GateCliProbe = parse_gate(&["gate-probe", "--container-memory", "eight gigs"])
+        .expect("clap accepts the text");
     assert!(caps_refusal(bad_memory.caps.gate_caps()).contains("--container-memory"));
 }
 
@@ -226,21 +230,31 @@ fn gate_arguments_scope_clap_reports_refusals() {
     assert!(message.contains("--unit-io-weight"));
     let zero_deadline: ScopeCliProbe =
         parse_scope(&["scope-probe", "--deadline-seconds=0"]).expect("clap accepts zero");
-    assert!(deadline_refusal(zero_deadline.deadline.deadline_milliseconds(900))
-        .contains("no deadline at all"));
-    let long_deadline: ScopeCliProbe =
-        parse_scope(&["scope-probe", "--deadline-seconds=2147484"])
-            .expect("clap accepts the count");
-    assert!(deadline_refusal(long_deadline.deadline.deadline_milliseconds(900))
-        .contains("2147483 seconds"));
-    let text_deadline: ScopeCliProbe =
-        parse_scope(&["scope-probe", "--deadline-seconds=soon"])
-            .expect("clap accepts the text");
-    assert!(deadline_refusal(text_deadline.deadline.deadline_milliseconds(900))
-        .contains("is not a whole number from zero"));
     assert!(
-        parse_scope(&["scope-probe", "--deadline-seconds", "1", "--deadline-seconds", "2"])
-            .is_err()
+        deadline_refusal(zero_deadline.deadline.deadline_milliseconds(900))
+            .contains("no deadline at all")
+    );
+    let long_deadline: ScopeCliProbe = parse_scope(&["scope-probe", "--deadline-seconds=2147484"])
+        .expect("clap accepts the count");
+    assert!(
+        deadline_refusal(long_deadline.deadline.deadline_milliseconds(900))
+            .contains("2147483 seconds")
+    );
+    let text_deadline: ScopeCliProbe =
+        parse_scope(&["scope-probe", "--deadline-seconds=soon"]).expect("clap accepts the text");
+    assert!(
+        deadline_refusal(text_deadline.deadline.deadline_milliseconds(900))
+            .contains("is not a whole number from zero")
+    );
+    assert!(
+        parse_scope(&[
+            "scope-probe",
+            "--deadline-seconds",
+            "1",
+            "--deadline-seconds",
+            "2"
+        ])
+        .is_err()
     );
     assert!(parse_scope(&["scope-probe", "--unknown"]).is_err());
 }

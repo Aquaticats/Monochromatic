@@ -17,7 +17,10 @@
 /// ```ts
 /// import { parseArgs } from 'node:util';
 /// ```
-use clap::{Parser, ValueEnum};
+use clap::{
+    Parser,
+    ValueEnum,
+};
 /// Import the three variable names the run action reads its selection from.
 ///
 /// What:
@@ -33,7 +36,9 @@ use clap::{Parser, ValueEnum};
 /// import { USAGE_GIT_VARIABLE, USAGE_SCENARIO_VARIABLE, USAGE_SEED_VARIABLE } from '@monochromatic-dev/git-policy-cli-container-tests';
 /// ```
 use git_policy_cli_container_tests::concurrent_image_actions::{
-    USAGE_GIT_VARIABLE, USAGE_SCENARIO_VARIABLE, USAGE_SEED_VARIABLE,
+    USAGE_GIT_VARIABLE,
+    USAGE_SCENARIO_VARIABLE,
+    USAGE_SEED_VARIABLE,
 };
 /// Import the two variable names of the container's CPU and memory limits.
 ///
@@ -49,7 +54,8 @@ use git_policy_cli_container_tests::concurrent_image_actions::{
 /// import { USAGE_CPUS_VARIABLE, USAGE_MEMORY_VARIABLE } from '@monochromatic-dev/git-policy-cli-container-tests';
 /// ```
 use git_policy_cli_container_tests::concurrent_image_arguments::{
-    USAGE_CPUS_VARIABLE, USAGE_MEMORY_VARIABLE,
+    USAGE_CPUS_VARIABLE,
+    USAGE_MEMORY_VARIABLE,
 };
 /// Import the runner of one image lifecycle command.
 ///

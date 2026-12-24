@@ -13,7 +13,8 @@ use std::path::{
 
 /// Make a disposable directory under the package target folder.
 fn target_scratch(prefix: &str) -> tempfile::TempDir {
-    let base: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("target/gate-measurements-tests");
+    let base: PathBuf =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("target/gate-measurements-tests");
     fs::create_dir_all(&base).expect("gate measurement scratch base exists");
     return tempfile::Builder::new()
         .prefix(prefix)

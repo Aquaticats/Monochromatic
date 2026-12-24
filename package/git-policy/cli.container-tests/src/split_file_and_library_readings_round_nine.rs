@@ -12,6 +12,8 @@
 //! // import { roundNine, UNREAD_FOLDER_LISTS } from './the-crate-split-rounds-left-file-readings.ts';
 //! ```
 
+/// Import the round refusal type.
+use crate::split_file_and_library_readings_error::SplitFileAndLibraryReadingsError;
 /// Import the package list reader and shared clauses.
 use crate::split_file_and_library_readings_layout_lists::{
     entries_of_the_lists,
@@ -21,8 +23,6 @@ use crate::split_file_and_library_readings_layout_lists::{
     missing_lists_said,
     package_lists_of,
 };
-/// Import the round refusal type.
-use crate::split_file_and_library_readings_error::SplitFileAndLibraryReadingsError;
 /// Import the shared reading records and constants.
 use crate::split_placement_inputs::{
     FOLDER_RULE_ALLOW_LIST,
@@ -63,9 +63,7 @@ pub const UNREAD_FOLDER_LISTS: &str = "it reads the allow lists and not the fold
 /// ```ts
 /// const reading = await roundNine({ root });
 /// ```
-pub fn round_nine(
-    root: &Path
-) -> Result<RoundReading, SplitFileAndLibraryReadingsError> {
+pub fn round_nine(root: &Path) -> Result<RoundReading, SplitFileAndLibraryReadingsError> {
     // The repository root held in the shared reading context.
     let context = ReadingContext::new(root.to_path_buf());
     // The program's own folder-rule allow list path.
@@ -117,9 +115,7 @@ pub fn round_nine(
         said.push(format!("no lift is known: {problem}"));
     }
     // Whether every list was read and holds no entry.
-    let done: bool = every_finding == 0
-        && missing.is_empty()
-        && package_lists.problem.is_none();
+    let done: bool = every_finding == 0 && missing.is_empty() && package_lists.problem.is_none();
     return Ok(RoundReading {
         number: 9,
         round: "split-folder-lists-and-links".to_string(),

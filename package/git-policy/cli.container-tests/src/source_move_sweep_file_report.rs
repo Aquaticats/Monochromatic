@@ -117,11 +117,7 @@ fn print_one_folders_report<R: MoveReportView>(
     writeln!(
         out,
         "{} {} files out of src/{}",
-        if dry_run {
-            "would move"
-        } else {
-            "moved"
-        },
+        if dry_run { "would move" } else { "moved" },
         report.placements().len(),
         attempt.folder
     )?;

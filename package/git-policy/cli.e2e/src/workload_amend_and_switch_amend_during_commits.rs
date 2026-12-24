@@ -65,20 +65,6 @@ use crate::concurrent_observations_repository_reads::ObservationRepositoryReads;
 /// import type { ConcurrentWorkerProcess } from './worker-process.ts';
 /// ```
 use crate::concurrent_report_ledger_model::AttemptMode;
-/// What:
-///  `ConcurrentWorkerProcess` is the injectable boundary that starts one wrapper commit
-///  and answers its process handle,
-///  so a workload's commits run through the shared supervisor or a recording stand-in.
-///  Its sibling `AttemptMode` above names how the attempt selects its content.
-/// Why:
-///  the workload below starts the amend and the three bystanders through this boundary,
-///  and the bystanders are explicit-path commits.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { ConcurrentWorkerProcess } from './worker-process.ts';
-/// ```
-use crate::concurrent_worker_process::ConcurrentWorkerProcess;
 /// Import the live repository model.
 /// What:
 ///     `ScenarioRepository` is the ready repository the workload mutates and observes.
@@ -101,6 +87,20 @@ use crate::concurrent_repository_model::ScenarioRepository;
 /// import { startAttempt } from './worker-fixture.ts';
 /// ```
 use crate::concurrent_worker_attempt_launch::start_attempt;
+/// What:
+///  `ConcurrentWorkerProcess` is the injectable boundary that starts one wrapper commit
+///  and answers its process handle,
+///  so a workload's commits run through the shared supervisor or a recording stand-in.
+///  Its sibling `AttemptMode` above names how the attempt selects its content.
+/// Why:
+///  the workload below starts the amend and the three bystanders through this boundary,
+///  and the bystanders are explicit-path commits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ConcurrentWorkerProcess } from './worker-process.ts';
+/// ```
+use crate::concurrent_worker_process::ConcurrentWorkerProcess;
 /// Import the worktree writer.
 /// What:
 ///     `write_worktree` writes replacement amend bytes and records them in the ledger.
@@ -112,28 +112,6 @@ use crate::concurrent_worker_attempt_launch::start_attempt;
 /// import { writeWorktree } from './worker-fixture.ts';
 /// ```
 use crate::concurrent_worker_worktree::write_worktree;
-/// Import the worker plan helpers.
-/// What:
-///     `disjoint_plans`,
-/// `finish_all`,
-/// `rewrite_paths`,
-/// `start_workers` and `WorkerPlan` run the bystander commits.
-/// Why:
-///     Reusing them keeps plans,
-///     rewrites,
-///     jitter and settlement identical to the suite helper.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { disjointPlans, finishAll, rewritePaths, startWorkers } from './scenario-helper-fixture.ts';
-/// ```
-use crate::scenario_worker_plans_workers::{
-    WorkerPlan,
-    disjoint_plans,
-    finish_all,
-    rewrite_paths,
-    start_workers,
-};
 /// Import the amend setup and expectation helpers.
 /// What:
 ///     `commit_amend_base` creates the replaceable base and `amend_landed_safely` judges the landing.
@@ -158,6 +136,39 @@ use crate::scenario_expectations::amend_landed_safely;
 /// import { commitAmendBase } from './scenario-setup-fixture.ts';
 /// ```
 use crate::scenario_preparation_amend_base::commit_amend_base;
+/// Import the worker plan helpers.
+/// What:
+///     `disjoint_plans`,
+/// `finish_all`,
+/// `rewrite_paths`,
+/// `start_workers` and `WorkerPlan` run the bystander commits.
+/// Why:
+///     Reusing them keeps plans,
+///     rewrites,
+///     jitter and settlement identical to the suite helper.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { disjointPlans, finishAll, rewritePaths, startWorkers } from './scenario-helper-fixture.ts';
+/// ```
+use crate::scenario_worker_plans_workers::{
+    WorkerPlan,
+    disjoint_plans,
+    finish_all,
+    rewrite_paths,
+    start_workers,
+};
+/// Import deterministic synthetic text generation.
+/// What:
+///     `synthesize_text` produces the 300-byte replacement amend bytes.
+/// Why:
+///     The amend attempt captures exactly those bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { synthesizeText } from './content-fixture.ts';
+/// ```
+use crate::trace_replay_content::synthesize_text;
 /// Import the repository option paths and bystander count.
 /// What:
 ///     `AMEND_PATH` and `BYSTANDERS` define the files and worker count.
@@ -184,17 +195,6 @@ use crate::workload_amend_and_switch_repository_options::{
 /// const runner = { run: (command) => process.start(command).then((r) => r.outcome) };
 /// ```
 use crate::workload_amend_and_switch_runner::WorkloadRepositoryRunner;
-/// Import deterministic synthetic text generation.
-/// What:
-///     `synthesize_text` produces the 300-byte replacement amend bytes.
-/// Why:
-///     The amend attempt captures exactly those bytes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { synthesizeText } from './content-fixture.ts';
-/// ```
-use crate::trace_replay_content::synthesize_text;
 /// Import the ordered environment map type.
 /// What:
 ///     `BTreeMap` builds the empty extra environment for the amend attempt.

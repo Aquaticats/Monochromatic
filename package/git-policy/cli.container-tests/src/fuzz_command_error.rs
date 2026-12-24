@@ -10,12 +10,12 @@
 //! // class NativeVerificationError extends Error { override name = 'NativeVerificationError'; }
 //! ```
 
+/// Import the Containerfile refusal from the existing base-image naming module.
+use crate::container_image_base_image_names::NativeVerificationError as ContainerfileError;
 /// Import the option parser refusal so its sentence and name stay the captured ones.
 use crate::fuzz_options::FuzzOptionsError;
 /// Import the input copy refusal so its copied sentence and name stay the captured ones.
 use crate::fuzz_options_inputs::FuzzInputsError;
-/// Import the Containerfile refusal from the existing base-image naming module.
-use crate::container_image_base_image_names::NativeVerificationError as ContainerfileError;
 /// Import the refusal of the shared nextest download.
 use crate::source_snapshot_error::SourceSnapshotError;
 /// Import formatting for the refusal display.
@@ -116,8 +116,13 @@ impl FuzzCommandError {
             Self::Options(_) => "NativeVerificationError",
             Self::Inputs(error) => error.name(),
             Self::Containerfile(_) => "NativeVerificationError",
-            Self::Named { name, .. } => name.as_str(),
-            Self::TimedOut { .. } => "CommandStoppedAtItsDeadlineError",
+            Self::Named {
+                name,
+                ..
+            } => name.as_str(),
+            Self::TimedOut {
+                ..
+            } => "CommandStoppedAtItsDeadlineError",
         };
     }
 
@@ -135,7 +140,10 @@ impl FuzzCommandError {
             Self::Options(error) => error.to_string(),
             Self::Inputs(error) => error.to_string(),
             Self::Containerfile(error) => error.to_string(),
-            Self::Named { message, .. } => message.clone(),
+            Self::Named {
+                message,
+                ..
+            } => message.clone(),
             Self::TimedOut {
                 step,
                 milliseconds,

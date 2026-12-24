@@ -465,7 +465,7 @@ fn parse_count(field: &str) -> Result<LineCount, CommitShapeLogError> {
 /// function splitRecords(tokens: readonly string[]): { raws, numstats };
 /// ```
 fn split_records(
-    tokens: &[&str],
+    tokens: &[&str]
 ) -> Result<(Vec<RawRecord>, Vec<NumstatRecord>), CommitShapeLogError> {
     let mut raws: Vec<RawRecord> = Vec::new();
     let mut numstats: Vec<NumstatRecord> = Vec::new();

@@ -54,6 +54,44 @@ use std::path::Path;
 /// ```
 use std::path::PathBuf;
 
+/// Import one reading of mount points or the reason there is none.
+/// What:
+///     An enum of two cases.
+/// Why:
+///     The mount table,
+///     the register and the record are each handed over as one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DeclaredMounts } from '../lean_mounts.ts'
+/// ```
+use super::DeclaredMounts;
+/// Import the three readings.
+/// What:
+///     The type every judgement of a path is asked of.
+/// Why:
+///     This file builds the one a run is given.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { MountTable } from '../lean_mounts.ts'
+/// ```
+use super::MountTable;
+/// Import the question whether the kernel sees a mount now,
+/// with its three answers.
+/// What:
+///     A function and the enum it answers.
+/// Why:
+///     The forgetting rule asks it about each recorded point.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { MountedNow, isAFileSystemMountedThereNow } from './is_a_file_system_mounted_there_now.ts'
+/// ```
+use super::is_a_file_system_mounted_there_now::{
+    MountedNow,
+    is_a_file_system_mounted_there_now,
+};
 /// Import the reading of the register.
 /// What:
 ///     A function that reads `/etc/fstab`.
@@ -77,44 +115,6 @@ use super::read_declared;
 /// import * as whatTheComputerDeclares from './what_the_computer_declares.ts'
 /// ```
 use super::what_the_computer_declares;
-/// Import the three readings.
-/// What:
-///     The type every judgement of a path is asked of.
-/// Why:
-///     This file builds the one a run is given.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { MountTable } from '../lean_mounts.ts'
-/// ```
-use super::MountTable;
-/// Import one reading of mount points or the reason there is none.
-/// What:
-///     An enum of two cases.
-/// Why:
-///     The mount table,
-///     the register and the record are each handed over as one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { DeclaredMounts } from '../lean_mounts.ts'
-/// ```
-use super::DeclaredMounts;
-/// Import the question whether the kernel sees a mount now,
-/// with its three answers.
-/// What:
-///     A function and the enum it answers.
-/// Why:
-///     The forgetting rule asks it about each recorded point.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { MountedNow, isAFileSystemMountedThereNow } from './is_a_file_system_mounted_there_now.ts'
-/// ```
-use super::is_a_file_system_mounted_there_now::{
-    MountedNow,
-    is_a_file_system_mounted_there_now,
-};
 
 /// What:
 ///     `struct Correction` is what correcting the record answers:

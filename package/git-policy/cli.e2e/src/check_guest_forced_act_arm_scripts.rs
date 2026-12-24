@@ -96,8 +96,7 @@ pub const OPENZFS_PREFIX: &str = "/opt/openzfs-2.4.4";
 /// ```ts
 /// const OPENZFS_PATH = `${OPENZFS_PREFIX}/sbin:${OPENZFS_PREFIX}/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`;
 /// ```
-const OPENZFS_PATH: &str =
-    "/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin";
+const OPENZFS_PATH: &str = "/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin";
 
 /// The environment variable naming the guest the arm may run in.
 ///
@@ -129,7 +128,8 @@ pub const RELEASE_LOG: &str = "/root/forced-act-release.log";
 /// ```ts
 /// 'export CLI_GIT_TEST_ONLY_JOURNAL_SOCKET=/run/systemd/journal/socket';
 /// ```
-const JOURNAL_SOCKET_LINE: &str = "export CLI_GIT_TEST_ONLY_JOURNAL_SOCKET=/run/systemd/journal/socket";
+const JOURNAL_SOCKET_LINE: &str =
+    "export CLI_GIT_TEST_ONLY_JOURNAL_SOCKET=/run/systemd/journal/socket";
 
 /// Build the guest's own arm script.
 ///
@@ -149,7 +149,9 @@ pub fn arm_script(
     lines.push(String::from(
         "nsenter --target 1 --mount -- umount /var/lib/forced-act-fixture/checkout 2>/dev/null || true",
     ));
-    lines.push(String::from("zpool destroy -f forcedact 2>/dev/null || true"));
+    lines.push(String::from(
+        "zpool destroy -f forcedact 2>/dev/null || true",
+    ));
     // Start the account's user manager, wait for it and prove it is active.
     lines.push(String::from("loginctl enable-linger root"));
     lines.push(String::from(
@@ -169,7 +171,9 @@ pub fn arm_script(
     lines.extend(marker_grep_lines(markers, ARM_LOG));
     lines.push(format!("cp {ARM_LOG} /mnt/shared/forced-act-arm.log"));
     lines.push(String::from("loginctl disable-linger root"));
-    lines.push(String::from("zpool destroy -f forcedact 2>/dev/null || true"));
+    lines.push(String::from(
+        "zpool destroy -f forcedact 2>/dev/null || true",
+    ));
     lines.push(String::from(
         "rm --force /var/lib/forced-act-fixture/pool.img 2>/dev/null || true",
     ));
@@ -192,7 +196,9 @@ pub fn release_arm_script(
     lines.push(String::from(
         "nsenter --target 1 --mount -- umount /var/lib/forced-act-fixture/checkout 2>/dev/null || true",
     ));
-    lines.push(String::from("zpool destroy -f forcedact 2>/dev/null || true"));
+    lines.push(String::from(
+        "zpool destroy -f forcedact 2>/dev/null || true",
+    ));
     // Run the binary's release test set and keep its status whole.
     lines.push(format!(
         "if {LIBTEST_BINARY_IN_THE_GUEST} the_forced_act_guest_arm_release_tests --include-ignored --nocapture > {RELEASE_LOG} 2>&1; then status=0; else status=$?; fi"
@@ -204,8 +210,12 @@ pub fn release_arm_script(
         "if grep --quiet '^SKIPPED' {RELEASE_LOG}; then echo 'the phase returned without running'; exit 1; fi"
     ));
     lines.extend(marker_grep_lines(markers, RELEASE_LOG));
-    lines.push(format!("cp {RELEASE_LOG} /mnt/shared/forced-act-release.log"));
-    lines.push(String::from("zpool destroy -f forcedact 2>/dev/null || true"));
+    lines.push(format!(
+        "cp {RELEASE_LOG} /mnt/shared/forced-act-release.log"
+    ));
+    lines.push(String::from(
+        "zpool destroy -f forcedact 2>/dev/null || true",
+    ));
     lines.push(String::from(
         "rm --force /var/lib/forced-act-fixture/pool.img 2>/dev/null || true",
     ));

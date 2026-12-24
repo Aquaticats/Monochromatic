@@ -54,10 +54,7 @@ impl UnitLauncher for FakeUnitLauncher {
         }
         let mut stdout: String = format!("Running as unit: {unit}.service\n");
         stdout.push('\n');
-        let stderr: String = self
-            .extra_stderr
-            .clone()
-            .unwrap_or_default();
+        let stderr: String = self.extra_stderr.clone().unwrap_or_default();
         return Ok(GateCommandOutcome {
             status: 0,
             stdout,

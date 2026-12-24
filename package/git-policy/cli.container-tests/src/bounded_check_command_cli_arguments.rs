@@ -12,87 +12,6 @@
 //! // import { namedChecks, recordedCheckTasks } from './native-check-answers.ts';
 //! ```
 
-/// Import clap's parser derive.
-///
-/// What:
-///     `Parser` derives the long-option and positional grammar from the fields below.
-/// Why:
-///     the command keeps one description of its options and refuses mistyped ones.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { parseArgs } from 'node:util';
-/// ```
-use clap::Parser;
-/// Import the ordered map for option values.
-///
-/// What:
-///     `BTreeMap` holds parsed option values by flag;
-///     its sibling `HashMap` has no stable order.
-/// Why:
-///     the existing option readers accept one `GateOptions` record.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// new Map<string, string>();
-/// ```
-use std::collections::BTreeMap;
-/// Import the shared parsed option shape.
-///
-/// What:
-///     `GateOptions` holds values and positionals;
-///     `parse_gate_options` reproduces the Node parseArgs refusals.
-/// Why:
-///     clap parses the line while the fallback keeps the captured wording.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type GateOptions = { values: Map<string, string>; positionals: string[] };
-/// ```
-use crate::gate_verdict_arguments::{
-    GateOptions,
-    number_option,
-    parse_gate_options,
-    text_option,
-};
-/// Import the shared clap refusal helpers.
-///
-/// What:
-///     `clap_refusal` and `repeated_option_refusal` format unknown,
-///     missing and repeated option refusals as the TypeScript does.
-/// Why:
-///     the command line contract stays identical under clap.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// gateOptions({ argv, knownOptions });
-/// ```
-use crate::gate_scope_cli_options::{
-    clap_refusal,
-    repeated_option_refusal,
-};
-/// Import the cap option names and readers.
-///
-/// What:
-///     `CPU_QUOTA_OPTION`,
-///     `MEMORY_MAX_OPTION`,
-///     `TASKS_MAX_OPTION`,
-///     `IO_WEIGHT_OPTION`,
-///     `deadline_milliseconds_option` and `deadline_milliseconds_option` read the shared options.
-/// Why:
-///     the check scope's caps and deadline use the same readers and refusal sentences as the gate commands.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { cpuQuotaOption, deadlineMillisecondsOption, ioWeightOption, memoryMaxOption, tasksMaxOption } from './native-gate-arguments.ts';
-/// ```
-use crate::gate_scope_arguments::{
-    CPU_QUOTA_OPTION,
-    IO_WEIGHT_OPTION,
-    MEMORY_MAX_OPTION,
-    TASKS_MAX_OPTION,
-    deadline_milliseconds_option,
-};
 /// Import the scope cap record and validator.
 ///
 /// What:
@@ -124,6 +43,62 @@ use crate::bounded_check_command_scope_caps::{
 use crate::check_results_answers::{
     RECORDED_CHECK_TASKS,
     named_checks,
+};
+/// Import the cap option names and readers.
+///
+/// What:
+///     `CPU_QUOTA_OPTION`,
+///     `MEMORY_MAX_OPTION`,
+///     `TASKS_MAX_OPTION`,
+///     `IO_WEIGHT_OPTION`,
+///     `deadline_milliseconds_option` and `deadline_milliseconds_option` read the shared options.
+/// Why:
+///     the check scope's caps and deadline use the same readers and refusal sentences as the gate commands.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { cpuQuotaOption, deadlineMillisecondsOption, ioWeightOption, memoryMaxOption, tasksMaxOption } from './native-gate-arguments.ts';
+/// ```
+use crate::gate_scope_arguments::{
+    CPU_QUOTA_OPTION,
+    IO_WEIGHT_OPTION,
+    MEMORY_MAX_OPTION,
+    TASKS_MAX_OPTION,
+    deadline_milliseconds_option,
+};
+/// Import the shared clap refusal helpers.
+///
+/// What:
+///     `clap_refusal` and `repeated_option_refusal` format unknown,
+///     missing and repeated option refusals as the TypeScript does.
+/// Why:
+///     the command line contract stays identical under clap.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// gateOptions({ argv, knownOptions });
+/// ```
+use crate::gate_scope_cli_options::{
+    clap_refusal,
+    repeated_option_refusal,
+};
+/// Import the shared parsed option shape.
+///
+/// What:
+///     `GateOptions` holds values and positionals;
+///     `parse_gate_options` reproduces the Node parseArgs refusals.
+/// Why:
+///     clap parses the line while the fallback keeps the captured wording.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type GateOptions = { values: Map<string, string>; positionals: string[] };
+/// ```
+use crate::gate_verdict_arguments::{
+    GateOptions,
+    number_option,
+    parse_gate_options,
+    text_option,
 };
 /// Import the check answer types.
 ///
@@ -170,6 +145,31 @@ use crate::gate_verdict_check_answer_write::{
 /// import { NativeGateError } from './native-gate-error.ts';
 /// ```
 use crate::gate_verdict_error::NativeGateError;
+/// Import clap's parser derive.
+///
+/// What:
+///     `Parser` derives the long-option and positional grammar from the fields below.
+/// Why:
+///     the command keeps one description of its options and refuses mistyped ones.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { parseArgs } from 'node:util';
+/// ```
+use clap::Parser;
+/// Import the ordered map for option values.
+///
+/// What:
+///     `BTreeMap` holds parsed option values by flag;
+///     its sibling `HashMap` has no stable order.
+/// Why:
+///     the existing option readers accept one `GateOptions` record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// new Map<string, string>();
+/// ```
+use std::collections::BTreeMap;
 
 /// Option that names the checkout the checks run in.
 ///
@@ -269,7 +269,11 @@ const KNOWN_OPTIONS: [&str; 7] = [
 /// gateOptions({ argv, knownOptions });
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Parser)]
-#[command(name = "native:ts-checks", disable_help_flag = true, disable_version_flag = true)]
+#[command(
+    name = "native:ts-checks",
+    disable_help_flag = true,
+    disable_version_flag = true
+)]
 pub struct VerificationChecksCli {
     /// Checkout the checks run in.
     #[arg(long = "worktree", value_name = "path")]
@@ -462,9 +466,7 @@ fn gate_options_of(cli: &VerificationChecksCli) -> GateOptions {
 /// ```ts
 /// gateOptions({ argv, knownOptions });
 /// ```
-pub fn parse_verification_checks_options(
-    argv: &[String]
-) -> Result<GateOptions, NativeGateError> {
+pub fn parse_verification_checks_options(argv: &[String]) -> Result<GateOptions, NativeGateError> {
     // What: `if let Some(refusal)` returns the repeated-option refusal first.
     // Why:  which of two values names an option must never depend on clap's choice.
     //
@@ -607,8 +609,7 @@ pub fn verification_checks_settings(
     // ```ts
     // const worktree = textOption({ options, name: worktreeOption, fallback: process.cwd() });
     // ```
-    let worktree: String =
-        text_option(options, WORKTREE_OPTION, working_directory);
+    let worktree: String = text_option(options, WORKTREE_OPTION, working_directory);
     // What: `deadline_milliseconds` reads whole seconds and refuses zero or oversized values.
     // Why:  a check with no deadline could hold the runner forever.
     //
@@ -616,11 +617,8 @@ pub fn verification_checks_settings(
     // ```ts
     // const deadlineMilliseconds = deadlineMillisecondsOption({ options, name: deadlineOption, fallbackSeconds: defaultCheckDeadlineSeconds });
     // ```
-    let deadline_milliseconds: u64 = deadline_milliseconds_option(
-        options,
-        DEADLINE_OPTION,
-        DEFAULT_CHECK_DEADLINE_SECONDS,
-    )?;
+    let deadline_milliseconds: u64 =
+        deadline_milliseconds_option(options, DEADLINE_OPTION, DEFAULT_CHECK_DEADLINE_SECONDS)?;
     // What: `defaults` holds the recorded cap defaults.
     // Why:  an absent cap option keeps the measured bound.
     //
@@ -637,26 +635,16 @@ pub fn verification_checks_settings(
     // const caps = checkedScopeCaps({ caps: checkCapsFromOptions({ options }) });
     // ```
     let caps: ScopeCaps = checked_scope_caps(ScopeCaps {
-        unit_cpu_quota: text_option(
-            options,
-            CPU_QUOTA_OPTION,
-            defaults.unit_cpu_quota.as_str(),
-        ),
+        unit_cpu_quota: text_option(options, CPU_QUOTA_OPTION, defaults.unit_cpu_quota.as_str()),
         unit_memory_max: text_option(
             options,
             MEMORY_MAX_OPTION,
             defaults.unit_memory_max.as_str(),
         ),
-        unit_tasks_max: number_option(
-            options,
-            TASKS_MAX_OPTION,
-            defaults.unit_tasks_max as u64,
-        )? as f64,
-        unit_io_weight: number_option(
-            options,
-            IO_WEIGHT_OPTION,
-            defaults.unit_io_weight as u64,
-        )? as f64,
+        unit_tasks_max: number_option(options, TASKS_MAX_OPTION, defaults.unit_tasks_max as u64)?
+            as f64,
+        unit_io_weight: number_option(options, IO_WEIGHT_OPTION, defaults.unit_io_weight as u64)?
+            as f64,
     })?;
     // What: `tasks` is the caller's positionals or the package's recorded check list.
     // Why:  a run that names no task checks the package's own unit tests, types and lint.
@@ -687,10 +675,7 @@ pub fn verification_checks_settings(
     // ```ts
     // const resultsDirectory = options.values.get(resultsDirectoryOption);
     // ```
-    let results_directory: Option<String> = options
-        .values
-        .get(RESULTS_DIRECTORY_OPTION)
-        .cloned();
+    let results_directory: Option<String> = options.values.get(RESULTS_DIRECTORY_OPTION).cloned();
     // What: `return Ok(VerificationChecksSettings { ... })` hands the resolved settings back.
     // Why:  the runner starts checks from this one record.
     //

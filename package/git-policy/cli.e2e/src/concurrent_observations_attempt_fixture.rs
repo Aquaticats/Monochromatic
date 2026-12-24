@@ -474,11 +474,7 @@ pub async fn observe_attempt<Reads: ObservationRepositoryReads + ?Sized>(
         event_issues,
         landed_event_oid,
         requires_remote: attempt.requires_remote,
-        push_rejection_surfaced: reads.rejection_reached_person(
-            attempt,
-            attempts,
-            auxiliaries,
-        ),
+        push_rejection_surfaced: reads.rejection_reached_person(attempt, attempts, auxiliaries),
     });
 }
 

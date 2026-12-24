@@ -9,6 +9,49 @@
 //! // test-only helpers for the shared-file workload tests
 //! ```
 
+/// Import the closed hook event type.
+/// What:
+///     `HookEvent` is the typed hook event word set used by repository options.
+/// Why:
+///     The option comparison converts captured event words into this enum.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type HookEvent = 'pre-commit' | 'prepare-commit-msg' | 'commit-msg' | 'post-commit';
+/// ```
+use crate::commit_helper_hook_program::HookEvent;
+/// Import the captured summary trace record.
+/// What:
+///     `CommitShapeTrace` is the trace document a scenario context carries.
+/// Why:
+///     These workloads do not read the trace,
+/// so a minimal trace value satisfies the context type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type CommitShapeTrace = { schemaVersion: 1; source: ''; commitCount: 0; pathCount: 0; commits: [] };
+/// ```
+use crate::commit_shape_trace::CommitShapeTrace;
+/// Import the attempt and process records used by synthetic expectation cases.
+/// What:
+///     `AttemptMode`,
+/// `AttemptRecord`,
+/// `CapturedBytes`,
+/// `CapturedPath` and `ProcessOutcome` are the ledger attempts the expectation helpers inspect.
+/// Why:
+///     The planted failure cases build complete records matching the TypeScript unit-test fixtures.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { AttemptRecord } from './ledger-fixture.ts';
+/// ```
+use crate::concurrent_report_ledger_model::{
+    AttemptMode,
+    AttemptRecord,
+    CapturedBytes,
+    CapturedPath,
+    ProcessOutcome,
+};
 /// Import the repository option and ready repository records.
 /// What:
 ///     `RepositoryOptions`,
@@ -33,49 +76,6 @@ use crate::concurrent_repository_model::{
     ScenarioService,
     SeedFile,
 };
-/// Import the closed hook event type.
-/// What:
-///     `HookEvent` is the typed hook event word set used by repository options.
-/// Why:
-///     The option comparison converts captured event words into this enum.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type HookEvent = 'pre-commit' | 'prepare-commit-msg' | 'commit-msg' | 'post-commit';
-/// ```
-use crate::commit_helper_hook_program::HookEvent;
-/// Import the attempt and process records used by synthetic expectation cases.
-/// What:
-///     `AttemptMode`,
-/// `AttemptRecord`,
-/// `CapturedBytes`,
-/// `CapturedPath` and `ProcessOutcome` are the ledger attempts the expectation helpers inspect.
-/// Why:
-///     The planted failure cases build complete records matching the TypeScript unit-test fixtures.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { AttemptRecord } from './ledger-fixture.ts';
-/// ```
-use crate::concurrent_report_ledger_model::{
-    AttemptMode,
-    AttemptRecord,
-    CapturedBytes,
-    CapturedPath,
-    ProcessOutcome,
-};
-/// Import the captured summary trace record.
-/// What:
-///     `CommitShapeTrace` is the trace document a scenario context carries.
-/// Why:
-///     These workloads do not read the trace,
-/// so a minimal trace value satisfies the context type.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type CommitShapeTrace = { schemaVersion: 1; source: ''; commitCount: 0; pathCount: 0; commits: [] };
-/// ```
-use crate::commit_shape_trace::CommitShapeTrace;
 /// Import the shared-file path constant.
 /// What:
 ///     `SHARED_PATH` is the repository path named by the scenarios and synthetic attempts.
@@ -565,7 +565,5 @@ pub(crate) fn prepared_directory(
     // ```ts
     // return join(root, 'markers', `${label}-prepared`);
     // ```
-    return root
-        .join("markers")
-        .join(format!("{label}-prepared"));
+    return root.join("markers").join(format!("{label}-prepared"));
 }

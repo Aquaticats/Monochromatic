@@ -95,8 +95,8 @@ use crate::concurrent_service_paths::path_bytes;
 /// ```
 pub fn is_absent(error: &Error) -> bool {
     let raw: Option<i32> = error.raw_os_error();
-    let absent: bool = raw == Some(Errno::NOENT.raw_os_error())
-        || raw == Some(Errno::CONNREFUSED.raw_os_error());
+    let absent: bool =
+        raw == Some(Errno::NOENT.raw_os_error()) || raw == Some(Errno::CONNREFUSED.raw_os_error());
     return absent;
 }
 

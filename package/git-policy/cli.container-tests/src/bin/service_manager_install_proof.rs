@@ -64,6 +64,21 @@ use git_policy_cli_container_tests::service_manager_proof_context::{
     StandardPrinter,
     SystemSleeper,
 };
+/// Import the tested install proof run.
+///
+/// What:
+///     `run_install_proof` starts one disposable machine,
+///     installs the candidate over the older release,
+///     and answers the verdict on whether no wrapper unit failed and two concurrent commits each landed once.
+/// Why:
+///     `main` calls it with the real context and options,
+///     and prints its refusal when the proof fails.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runInstallProof } from './service-manager-proof-install-proof.ts';
+/// ```
+use git_policy_cli_container_tests::service_manager_proof_install_proof::run_install_proof;
 /// Import the install proof's option reader.
 ///
 /// What:
@@ -80,21 +95,6 @@ use git_policy_cli_container_tests::service_manager_proof_context::{
 /// import { installProofOptions } from './service-manager-proof-options.ts';
 /// ```
 use git_policy_cli_container_tests::service_manager_proof_options::install_proof_options;
-/// Import the tested install proof run.
-///
-/// What:
-///     `run_install_proof` starts one disposable machine,
-///     installs the candidate over the older release,
-///     and answers the verdict on whether no wrapper unit failed and two concurrent commits each landed once.
-/// Why:
-///     `main` calls it with the real context and options,
-///     and prints its refusal when the proof fails.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { runInstallProof } from './service-manager-proof-install-proof.ts';
-/// ```
-use git_policy_cli_container_tests::service_manager_proof_install_proof::run_install_proof;
 /// Import the argument and environment readers.
 ///
 /// What:
@@ -156,7 +156,8 @@ fn default_scratch_base() -> PathBuf {
 /// Run the install proof command and print a refusal to standard error.
 fn main() -> ExitCode {
     let raw: Vec<String> = env::args().skip(1).collect();
-    let arguments: Vec<String> = match raw_command_arguments("service-manager-install-proof", &raw) {
+    let arguments: Vec<String> = match raw_command_arguments("service-manager-install-proof", &raw)
+    {
         Ok(value) => value,
         Err(error) => {
             eprintln!("{}", error.message());
@@ -172,8 +173,9 @@ fn main() -> ExitCode {
     };
     let candidate: String = match options.candidate_wrapper.as_deref() {
         Some(value) => value.to_owned(),
-        None => env::var("GPC_CANDIDATE_WRAPPER")
-            .unwrap_or_else(|_| return default_candidate_wrapper()),
+        None => {
+            env::var("GPC_CANDIDATE_WRAPPER").unwrap_or_else(|_| return default_candidate_wrapper())
+        }
     };
     let scratch_base: PathBuf = match env::var_os("GPC_PROOF_SCRATCH") {
         Some(value) => PathBuf::from(value),

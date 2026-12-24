@@ -668,7 +668,9 @@ pub fn scenario_repository(
         log_dir,
         editor_program,
         scripted_editor_program,
-        service: ScenarioService { runtime },
+        service: ScenarioService {
+            runtime,
+        },
         wrapper_env: BTreeMap::new(),
         real_env: BTreeMap::new(),
         options: RepositoryOptions {

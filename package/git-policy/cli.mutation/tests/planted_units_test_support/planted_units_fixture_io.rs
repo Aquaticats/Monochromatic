@@ -69,10 +69,7 @@ pub fn optional_string(
     value: &Value,
     key: &str,
 ) -> Option<String> {
-    return value
-        .get(key)
-        .and_then(Value::as_str)
-        .map(String::from);
+    return value.get(key).and_then(Value::as_str).map(String::from);
 }
 
 /// Read a required boolean field from a fixture object.
@@ -91,12 +88,7 @@ pub fn string_list(value: &Value) -> Vec<String> {
     let entries: &Vec<Value> = value.as_array().expect("expected string array");
     let mut texts: Vec<String> = Vec::new();
     for entry in entries.iter() {
-        texts.push(
-            entry
-                .as_str()
-                .expect("entry is a string")
-                .to_string(),
-        );
+        texts.push(entry.as_str().expect("entry is a string").to_string());
     }
     return texts;
 }

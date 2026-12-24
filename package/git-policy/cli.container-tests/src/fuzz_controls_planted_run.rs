@@ -61,41 +61,6 @@ use std::path::{
 use std::time::Duration;
 
 /// What:
-///  `FuzzSourceFileFinder` caches each crate's source list across plants in one copy root.
-///  `SourceFileError` is its typed not-found,
-///  duplicate and unreadable refusal.
-/// Why:
-///  The planted run finds a module file by its own name without rewalking folders for every plant.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { sourceFileOfModule } from './source-file-of-module.ts';
-/// ```
-use crate::fuzz_options_source_file::{
-    FuzzSourceFileFinder,
-    SourceFileError,
-};
-/// What:
-///  `path_text` spells a filesystem path with forward slashes.
-/// Why:
-///  Captured observation paths and evidence messages use that spelling.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// path.toString();
-/// ```
-use crate::fuzz_options_paths::path_text;
-/// What:
-///  `FuzzInputsError` is the typed snapshot copy refusal a top-level copy can return.
-/// Why:
-///  The planted workflow copies inputs before baseline controls run.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { FuzzInputsError } from './fuzz_options_inputs.rs';
-/// ```
-use crate::fuzz_options_inputs::FuzzInputsError;
-/// What:
 ///  `ControlsOutcome` and `controls_noticed` are the parsed run outcome and its notice verdict.
 /// Why:
 ///  The observation records both and tests compare them with the capture.
@@ -139,6 +104,41 @@ use crate::fuzz_controls_plant::{
 use crate::fuzz_controls_runner::{
     GeneratorControlsError,
     run_generator_controls_with_program,
+};
+/// What:
+///  `FuzzInputsError` is the typed snapshot copy refusal a top-level copy can return.
+/// Why:
+///  The planted workflow copies inputs before baseline controls run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { FuzzInputsError } from './fuzz_options_inputs.rs';
+/// ```
+use crate::fuzz_options_inputs::FuzzInputsError;
+/// What:
+///  `path_text` spells a filesystem path with forward slashes.
+/// Why:
+///  Captured observation paths and evidence messages use that spelling.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// path.toString();
+/// ```
+use crate::fuzz_options_paths::path_text;
+/// What:
+///  `FuzzSourceFileFinder` caches each crate's source list across plants in one copy root.
+///  `SourceFileError` is its typed not-found,
+///  duplicate and unreadable refusal.
+/// Why:
+///  The planted run finds a module file by its own name without rewalking folders for every plant.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { sourceFileOfModule } from './source-file-of-module.ts';
+/// ```
+use crate::fuzz_options_source_file::{
+    FuzzSourceFileFinder,
+    SourceFileError,
 };
 
 /// What:
@@ -266,11 +266,7 @@ impl RunsGeneratorControls for SupervisedGeneratorControls {
         // ```ts
         // return controls({ root });
         // ```
-        return run_generator_controls_with_program(
-            root,
-            self.program.as_str(),
-            self.deadline,
-        );
+        return run_generator_controls_with_program(root, self.program.as_str(), self.deadline);
     }
 }
 
@@ -413,17 +409,31 @@ impl PlantedControlsError {
         // return 'NativeVerificationError';
         // ```
         match self {
-            PlantedControlsError::Edit { .. }
-            | PlantedControlsError::Source { .. }
-            | PlantedControlsError::Controls { .. }
-            | PlantedControlsError::Unplanted { .. }
-            | PlantedControlsError::Unnoticed { .. } => {
+            PlantedControlsError::Edit {
+                ..
+            }
+            | PlantedControlsError::Source {
+                ..
+            }
+            | PlantedControlsError::Controls {
+                ..
+            }
+            | PlantedControlsError::Unplanted {
+                ..
+            }
+            | PlantedControlsError::Unnoticed {
+                ..
+            } => {
                 return "NativeVerificationError";
             }
-            PlantedControlsError::Copy { error } => {
+            PlantedControlsError::Copy {
+                error,
+            } => {
                 return error.name();
             }
-            PlantedControlsError::Io { .. } => {
+            PlantedControlsError::Io {
+                ..
+            } => {
                 return "Error";
             }
         }
@@ -461,16 +471,24 @@ impl fmt::Display for PlantedControlsError {
         // switch (error.kind) { ... }
         // ```
         match self {
-            PlantedControlsError::Edit { error } => {
+            PlantedControlsError::Edit {
+                error,
+            } => {
                 return write!(formatter, "{error}");
             }
-            PlantedControlsError::Source { error } => {
+            PlantedControlsError::Source {
+                error,
+            } => {
                 return write!(formatter, "{error}");
             }
-            PlantedControlsError::Controls { error } => {
+            PlantedControlsError::Controls {
+                error,
+            } => {
                 return write!(formatter, "{error}");
             }
-            PlantedControlsError::Copy { error } => {
+            PlantedControlsError::Copy {
+                error,
+            } => {
                 return write!(formatter, "{error}");
             }
             PlantedControlsError::Io {
@@ -484,14 +502,18 @@ impl fmt::Display for PlantedControlsError {
                     path_text(path)
                 );
             }
-            PlantedControlsError::Unplanted { evidence } => {
+            PlantedControlsError::Unplanted {
+                evidence,
+            } => {
                 return write!(
                     formatter,
                     "Unplanted generator controls did not pass; inspect {}.",
                     path_text(evidence)
                 );
             }
-            PlantedControlsError::Unnoticed { names } => {
+            PlantedControlsError::Unnoticed {
+                names,
+            } => {
                 return write!(
                     formatter,
                     "Planted defects were not noticed: {}.",
@@ -544,10 +566,7 @@ pub fn observation_line(observation: &PlantObservation) -> String {
     // ```ts
     // return `Planted defect "${name}": NOT noticed`;
     // ```
-    return format!(
-        "Planted defect \"{}\": NOT noticed",
-        observation.name
-    );
+    return format!("Planted defect \"{}\": NOT noticed", observation.name);
 }
 
 /// What:
@@ -588,11 +607,8 @@ pub fn run_plant_in_copy<C: RunsGeneratorControls + ?Sized>(
     // ```ts
     // const relative = await sourceFileOfModule({ root, crate: plant.crate, module: plant.module });
     // ```
-    let relative: String = match finder.source_file_of_module(
-        root,
-        plant.crate_name,
-        plant.module,
-    ) {
+    let relative: String = match finder.source_file_of_module(root, plant.crate_name, plant.module)
+    {
         Ok(found) => found,
         Err(error) => {
             // What: Propagate the module discovery refusal as the source stage.
@@ -647,15 +663,14 @@ pub fn run_plant_in_copy<C: RunsGeneratorControls + ?Sized>(
     // ```ts
     // const changed = planted({ plant, file: path, original });
     // ```
-    let planted_text: String =
-        match apply_plant(plant, file_text.as_str(), original.as_str()) {
-            Ok(changed) => changed,
-            Err(error) => {
-                return Err(PlantedControlsError::Edit {
-                    error,
-                });
-            }
-        };
+    let planted_text: String = match apply_plant(plant, file_text.as_str(), original.as_str()) {
+        Ok(changed) => changed,
+        Err(error) => {
+            return Err(PlantedControlsError::Edit {
+                error,
+            });
+        }
+    };
     // What: Write the planted text into the disposable file.
     // Why:  The controls run reads the edited copy.
     //

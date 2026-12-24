@@ -10,19 +10,6 @@
 //! // import { localImageIds, pullCachyosLatest } from './native-test-base-the-base-image.ts';
 //! ```
 
-/// Import the digest prefix shared by image tags.
-///
-/// What:
-///     `DIGEST_PREFIX` is the `sha256:` text podman prints before an ID;
-///     its sibling a literal would duplicate the captured prefix.
-/// Why:
-///     records keep the digits without the prefix.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const digestPrefix = 'sha256:';
-/// ```
-use crate::container_image_base_image_constants::DIGEST_PREFIX;
 /// Import the base image error type.
 ///
 /// What:
@@ -65,6 +52,19 @@ use crate::base_image_command_process::{
 /// import { resolveBaseImage } from '@monochromatic-dev/test-harness-core-matrix/ts/cachyos-image.ts';
 /// ```
 use crate::base_image_command_resolver::resolve_base_image;
+/// Import the digest prefix shared by image tags.
+///
+/// What:
+///     `DIGEST_PREFIX` is the `sha256:` text podman prints before an ID;
+///     its sibling a literal would duplicate the captured prefix.
+/// Why:
+///     records keep the digits without the prefix.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const digestPrefix = 'sha256:';
+/// ```
+use crate::container_image_base_image_constants::DIGEST_PREFIX;
 /// Import shared container limits and argument builders.
 ///
 /// What:
@@ -98,6 +98,19 @@ use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::{
     ContainerLimits,
     run_limit_arguments,
 };
+/// Import `Serialize` for fixture-shaped result records.
+///
+/// What:
+///     `Serialize` derives the camelCase JSON fields the fixture records;
+///     its sibling manual string building risks field order drift.
+/// Why:
+///     library fixture results compare the parsed JSON shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.stringify(value)
+/// ```
+use serde::Serialize;
 /// Import ordered environment maps.
 ///
 /// What:
@@ -124,19 +137,6 @@ use std::collections::BTreeMap;
 /// console.warn(line);
 /// ```
 use std::io::Write;
-/// Import `Serialize` for fixture-shaped result records.
-///
-/// What:
-///     `Serialize` derives the camelCase JSON fields the fixture records;
-///     its sibling manual string building risks field order drift.
-/// Why:
-///     library fixture results compare the parsed JSON shape.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// JSON.stringify(value)
-/// ```
-use serde::Serialize;
 
 /// What:
 ///  `RESOLVER_IMAGE_NAME` is the base image name the host resolver looks up,
@@ -232,7 +232,7 @@ pub struct EnsureBaseInput<'input> {
 /// ```
 pub fn run_limit_arguments_for(
     limits: &ContainerLimits,
-    environment: Option<&BTreeMap<String, String>>
+    environment: Option<&BTreeMap<String, String>>,
 ) -> Vec<String> {
     // What: `options` borrows the injected environment for the disk-weight switch.
     // Why:  The shared builder decides whether both disk-weight arguments appear.
@@ -269,7 +269,7 @@ pub fn run_limit_arguments_for(
 /// ```
 pub fn local_image_ids(
     image: &str,
-    environment: Option<&BTreeMap<String, String>>
+    environment: Option<&BTreeMap<String, String>>,
 ) -> Result<Vec<String>, BaseImageCommandError> {
     // What: `args` owns the exact Podman inspect argument array.
     // Why:  The command runner borrows an owned argument slice.
@@ -368,7 +368,7 @@ pub fn local_image_ids(
 /// ```
 pub fn pull_cachyos_latest_writing(
     environment: Option<&BTreeMap<String, String>>,
-    stderr: &mut dyn Write
+    stderr: &mut dyn Write,
 ) -> Result<PulledCachyos, BaseImageCommandError> {
     // What: `resolution` is the resolved base image and its reason for this host.
     // Why:  The pull asks for the CachyOS latest reference of this host's CPU level.

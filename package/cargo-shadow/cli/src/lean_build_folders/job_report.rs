@@ -10,17 +10,17 @@
 //! export function recordClaim(state: JobState, pending: PendingClaim, result: DeletionResult): void
 //! export function finalizeJob(state: JobState): FolderJobResult
 //! ```
-/// The claim record of one set-aside folder.
-use super::removal_job::{
-    FolderJobResult,
-    JobState,
-    PendingClaim,
-};
 /// The deletion workers and their results.
 use super::deletion_workers::{
     DeletionResult,
     OrderedItem,
     delete_ordered,
+};
+/// The claim record of one set-aside folder.
+use super::removal_job::{
+    FolderJobResult,
+    JobState,
+    PendingClaim,
 };
 /// The verdict types.
 use super::verdicts::{
@@ -83,7 +83,9 @@ pub(super) fn record_claim(
 ) {
     let claim: &super::removal_guard::ClaimedFolder = &pending.claim;
     let outcome: FolderOutcome = match result {
-        DeletionResult::Removed { deleted } => {
+        DeletionResult::Removed {
+            deleted,
+        } => {
             state.room.credit(deleted.bytes);
             emit(
                 &mut state.log,
@@ -105,7 +107,9 @@ pub(super) fn record_claim(
                 },
             }
         }
-        DeletionResult::PartlyRemoved { deleted } => {
+        DeletionResult::PartlyRemoved {
+            deleted,
+        } => {
             state.room.credit(deleted.bytes);
             let remaining: String = deleted.remaining.join("; ");
             emit(
@@ -134,11 +138,11 @@ pub(super) fn record_claim(
         }
         DeletionResult::Gone => FolderOutcome {
             folder: claim.folder.clone(),
-            verdict: FolderVerdict::Skip(String::from(
-                "another owner removed the claimed entry",
-            )),
+            verdict: FolderVerdict::Skip(String::from("another owner removed the claimed entry")),
         },
-        DeletionResult::Refused { reason } => FolderOutcome {
+        DeletionResult::Refused {
+            reason,
+        } => FolderOutcome {
             folder: claim.folder.clone(),
             verdict: FolderVerdict::Skip(reason),
         },

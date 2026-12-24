@@ -156,16 +156,8 @@ pub fn materialize(
     case_dir: &Path,
     repo_root: &Path,
 ) -> Value {
-    let with_case: Value = replace_strings(
-        value,
-        "<case>",
-        case_dir.to_string_lossy().as_ref(),
-    );
-    return replace_strings(
-        &with_case,
-        "<repo>",
-        repo_root.to_string_lossy().as_ref(),
-    );
+    let with_case: Value = replace_strings(value, "<case>", case_dir.to_string_lossy().as_ref());
+    return replace_strings(&with_case, "<repo>", repo_root.to_string_lossy().as_ref());
 }
 
 /// Replace real disposable paths with the captured placeholders.
@@ -179,16 +171,8 @@ pub fn normalize(
     case_dir: &Path,
     repo_root: &Path,
 ) -> Value {
-    let with_case: Value = replace_strings(
-        value,
-        case_dir.to_string_lossy().as_ref(),
-        "<case>",
-    );
-    return replace_strings(
-        &with_case,
-        repo_root.to_string_lossy().as_ref(),
-        "<repo>",
-    );
+    let with_case: Value = replace_strings(value, case_dir.to_string_lossy().as_ref(), "<case>");
+    return replace_strings(&with_case, repo_root.to_string_lossy().as_ref(), "<repo>");
 }
 
 /// Describe the log folder's existence as the capture did.
@@ -201,10 +185,7 @@ fn log_folder_record(case_dir: &Path) -> Value {
     let logs: PathBuf = case_dir.join("logs");
     let exists: bool = logs.is_dir();
     let mut record: Vec<(&str, Value)> = Vec::new();
-    record.push((
-        "path",
-        Value::String(logs.to_string_lossy().into_owned()),
-    ));
+    record.push(("path", Value::String(logs.to_string_lossy().into_owned())));
     record.push(("exists", Value::Bool(exists)));
     if exists {
         record.push(("directory", Value::Bool(true)));

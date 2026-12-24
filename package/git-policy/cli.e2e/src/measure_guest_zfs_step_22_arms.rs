@@ -222,9 +222,13 @@ pub fn crate_build_script() -> String {
         String::from("export PATH=/root/.cargo/bin:$PATH"),
         String::from("df --human-readable / /mnt/shared"),
         String::from("free"),
-        format!("if ! swapon --show | grep --quiet /swapfile; then fallocate --length {SWAP_GIBIBYTES} /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi"),
+        format!(
+            "if ! swapon --show | grep --quiet /swapfile; then fallocate --length {SWAP_GIBIBYTES} /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi"
+        ),
         String::from("free"),
-        String::from("CARGO_BUILD_JOBS=1 cargo build --release --test native_binary --locked > /root/step22-build.log 2>&1"),
+        String::from(
+            "CARGO_BUILD_JOBS=1 cargo build --release --test native_binary --locked > /root/step22-build.log 2>&1",
+        ),
         String::from("tail --lines=3 /root/step22-build.log"),
     ];
     return lines.join("\n");
@@ -253,8 +257,12 @@ pub fn pool_script() -> String {
         format!("export PATH={OPEN_ZFS_PATH}"),
         format!("mkdir --parents {FIXTURE_ROOT}"),
         format!("mkdir --parents {CHECKOUT}"),
-        format!("if ! zpool list -H -o name {POOL} > /dev/null 2>&1; then truncate --size 2G {FIXTURE_ROOT}/pool.img; zpool create -f -O mountpoint=none {POOL} {FIXTURE_ROOT}/pool.img; fi"),
-        format!("if ! zpool list -H -o name {SCAN_POOL} > /dev/null 2>&1; then truncate --size 512M {FIXTURE_ROOT}/scan-pool.img; zpool create -f -O mountpoint=none {SCAN_POOL} {FIXTURE_ROOT}/scan-pool.img; fi"),
+        format!(
+            "if ! zpool list -H -o name {POOL} > /dev/null 2>&1; then truncate --size 2G {FIXTURE_ROOT}/pool.img; zpool create -f -O mountpoint=none {POOL} {FIXTURE_ROOT}/pool.img; fi"
+        ),
+        format!(
+            "if ! zpool list -H -o name {SCAN_POOL} > /dev/null 2>&1; then truncate --size 512M {FIXTURE_ROOT}/scan-pool.img; zpool create -f -O mountpoint=none {SCAN_POOL} {FIXTURE_ROOT}/scan-pool.img; fi"
+        ),
         format!("zpool list -H -o name,size {POOL}"),
         format!("zpool list -H -o name,size {SCAN_POOL}"),
     ];
@@ -288,7 +296,9 @@ pub fn measurement_script(hostname: &str) -> String {
         format!("export CLI_GIT_ZFS_STEP22_ROOT={CHECKOUT}"),
         format!("export CLI_GIT_ZFS_STEP22_WORKLOAD={CRATE_DIRECTORY}/package/git-policy/cli/src"),
         format!("cd {CRATE_DIRECTORY}/package/git-policy/cli"),
-        format!("if cargo nextest run --release --locked --test native_binary --no-capture --status-level all --filterset \"test(the_step_22_guest_measurements)\" > /root/{ARM_LOG} 2>&1; then status=0; else status=$?; fi"),
+        format!(
+            "if cargo nextest run --release --locked --test native_binary --no-capture --status-level all --filterset \"test(the_step_22_guest_measurements)\" > /root/{ARM_LOG} 2>&1; then status=0; else status=$?; fi"
+        ),
         format!("cp /root/{ARM_LOG} /mnt/shared/{ARM_LOG} || true"),
         format!("tail --lines=120 /root/{ARM_LOG}"),
         String::from("test \"$status\" = 0"),
@@ -324,7 +334,9 @@ pub fn holder_scan_script(hostname: &str) -> String {
         format!("export {SCAN_POOL_VARIABLE}={SCAN_POOL}"),
         format!("export CLI_GIT_ZFS_SCAN_SBIN={OPEN_ZFS_SBIN}"),
         format!("export CLI_GIT_ZFS_SCAN_CHECKOUT={SCAN_CHECKOUT}"),
-        format!("if cargo nextest run --release --locked --test native_binary --no-capture --status-level all --filterset \"test(zfs_holder_scan_guest)\" > /root/{HOLDER_SCAN_LOG} 2>&1; then status=0; else status=$?; fi"),
+        format!(
+            "if cargo nextest run --release --locked --test native_binary --no-capture --status-level all --filterset \"test(zfs_holder_scan_guest)\" > /root/{HOLDER_SCAN_LOG} 2>&1; then status=0; else status=$?; fi"
+        ),
         format!("cp /root/{HOLDER_SCAN_LOG} /mnt/shared/{HOLDER_SCAN_LOG} || true"),
         format!("tail --lines=40 /root/{HOLDER_SCAN_LOG}"),
         String::from("test \"$status\" = 0"),
@@ -589,10 +601,7 @@ impl Step22GuestSession {
         // ```ts
         // const readers = readersOfOneRun({ home, backend });
         // ```
-        let readers = readers_of_one_run(
-            self.guest_home.as_str(),
-            &self.backend,
-        );
+        let readers = readers_of_one_run(self.guest_home.as_str(), &self.backend);
         // Pull the arm log into the run's log folder.
         // Why: The run keeps it as evidence and reads its markers.
         //
@@ -601,12 +610,7 @@ impl Step22GuestSession {
         // const pulled = await readers.pull({ chosen, file: armLog, log: `host-pull-${armLog}` });
         // ```
         let pull_log: String = format!("host-pull-{ARM_LOG}");
-        let pulled: String = readers.pull(
-            runner,
-            chosen,
-            ARM_LOG,
-            pull_log.as_str(),
-        )?;
+        let pulled: String = readers.pull(runner, chosen, ARM_LOG, pull_log.as_str())?;
         // Copy the expected markers into the owned list the helper takes.
         // Why: The shared marker helper compares strings and preserves order.
         //
@@ -693,10 +697,7 @@ impl Step22GuestSession {
         // ```ts
         // const readers = readersOfOneRun({ home, backend });
         // ```
-        let readers = readers_of_one_run(
-            self.guest_home.as_str(),
-            &self.backend,
-        );
+        let readers = readers_of_one_run(self.guest_home.as_str(), &self.backend);
         // Pull the holder-scan arm log into the run's log folder.
         // Why: The run keeps it as evidence and reads its timing line.
         //
@@ -705,12 +706,7 @@ impl Step22GuestSession {
         // const pulled = await readers.pull({ chosen, file: holderScanLog, log: `host-pull-${holderScanLog}` });
         // ```
         let pull_log: String = format!("host-pull-{HOLDER_SCAN_LOG}");
-        let pulled: String = readers.pull(
-            runner,
-            chosen,
-            HOLDER_SCAN_LOG,
-            pull_log.as_str(),
-        )?;
+        let pulled: String = readers.pull(runner, chosen, HOLDER_SCAN_LOG, pull_log.as_str())?;
         // Refuse a log that lacks the measurement timing line.
         // Why: A run that only returned never timed the scan.
         //

@@ -96,7 +96,9 @@ impl GuestScriptBackendWords {
             GuestHostnameRule::FromProvider(provider) => {
                 crate::guest_options_backend::virtual_guest_hostname_of(name, provider)
             }
-            GuestHostnameRule::FromMachineRecord => crate::guest_options_backend::hostname_from_machine_record(name),
+            GuestHostnameRule::FromMachineRecord => {
+                crate::guest_options_backend::hostname_from_machine_record(name)
+            }
         };
     }
 

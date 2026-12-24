@@ -83,8 +83,7 @@ pub fn the_row_of_a_subject_sidecar(
     let mut chain: BTreeSet<String> = followed.clone();
     chain.insert(subject_file.module.clone());
     // The step's own row, or the rules that decide it.
-    let placed: OneFilesPlacement =
-        place_the_file(subject_file, Some(own), Some(&chain))?;
+    let placed: OneFilesPlacement = place_the_file(subject_file, Some(own), Some(&chain))?;
     match placed {
         OneFilesPlacement::ByItsOwnRules | OneFilesPlacement::SplitsInto(_) => {
             // The caller's own order for the end of the chain, when handed.

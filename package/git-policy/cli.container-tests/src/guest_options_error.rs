@@ -379,7 +379,10 @@ impl fmt::Display for GuestDriverError {
     /// ```ts
     /// return `${this.name}: ${this.message}`;
     /// ```
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut fmt::Formatter<'_>,
+    ) -> fmt::Result {
         // What: `write!` copies the stored name, ": " and message into the
         // formatter and returns its formatting result directly.
         // Why: The text matches JavaScript Error string conversion.

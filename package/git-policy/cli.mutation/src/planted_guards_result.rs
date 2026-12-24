@@ -177,10 +177,7 @@ pub fn result_json_value(result: &PlantedControlResult) -> JsValue {
     // if (result.buildFailure !== undefined) object.buildFailure = result.buildFailure;
     // ```
     if let Some(detail) = result.build_failure.as_deref() {
-        object.set(
-            "buildFailure".to_string(),
-            JsValue::string(detail),
-        );
+        object.set("buildFailure".to_string(), JsValue::string(detail));
     }
     // What: Wrap the ordered members in one JSON value.
     // Why:  The results writer accepts the shared value tree.

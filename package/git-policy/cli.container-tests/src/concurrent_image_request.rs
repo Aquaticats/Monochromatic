@@ -180,10 +180,9 @@ impl ConcurrentSuiteConsumer {
     /// ```
     pub fn command_arguments(&self) -> Vec<String> {
         return match self {
-            Self::TypeScriptEntry => vec![
-                String::from(CONSUMER_PROGRAM),
-                String::from(CONSUMER_ENTRY),
-            ],
+            Self::TypeScriptEntry => {
+                vec![String::from(CONSUMER_PROGRAM), String::from(CONSUMER_ENTRY)]
+            }
             Self::RustEntry {
                 program,
                 arguments,

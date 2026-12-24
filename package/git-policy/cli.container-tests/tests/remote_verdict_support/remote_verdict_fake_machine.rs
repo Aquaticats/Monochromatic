@@ -15,6 +15,11 @@ use std::rc::Rc;
 use git_policy_cli_container_tests::guest_options_backend::GuestBackend;
 use git_policy_cli_container_tests::guest_options_guest_facts::GuestFacts;
 use git_policy_cli_container_tests::guest_script_host_paths::basename_posix;
+use git_policy_cli_container_tests::remote_ready_program_build::ReadyProgram;
+use git_policy_cli_container_tests::remote_ready_program_thread::{
+    RunningProgramBuild,
+    StartsProgramBuild,
+};
 use git_policy_cli_container_tests::remote_verdict_checks_machine::{
     ChecksCallEnd,
     ChecksMachineHad,
@@ -30,11 +35,6 @@ use git_policy_cli_container_tests::remote_verdict_machine_operations::{
     RemoteGateMachineOperations,
     RemoteGateWatch,
     RunInMachineRequest,
-};
-use git_policy_cli_container_tests::remote_ready_program_build::ReadyProgram;
-use git_policy_cli_container_tests::remote_ready_program_thread::{
-    RunningProgramBuild,
-    StartsProgramBuild,
 };
 use git_policy_cli_container_tests::rented_commit_source::RentedFetchedCommit;
 
@@ -58,6 +58,8 @@ pub struct MachineCalls {
     pub call_tokens: usize,
     pub creates: Vec<CreateRecord>,
     pub prepares: Vec<(GuestFacts, GuestBackend)>,
+    /// The commit each preparation was told to fetch beside itself.
+    pub fetched_beside_preparation: Vec<Option<RentedFetchedCommit>>,
     pub fetches: Vec<FetchRecord>,
     pub pushes: Vec<PushRecord>,
     pub destroys: Vec<(GuestFacts, GuestBackend)>,
@@ -80,7 +82,10 @@ struct FakeProgramBuild {
 
 impl RunningProgramBuild for FakeProgramBuild {
     fn wait(&mut self) -> ReadyProgram {
-        self.calls.borrow_mut().order.push(String::from("program-built"));
+        self.calls
+            .borrow_mut()
+            .order
+            .push(String::from("program-built"));
         return self.program.clone();
     }
 }
@@ -90,11 +95,21 @@ struct FakeWatch {
 }
 
 impl RemoteGateWatch for FakeWatch {
-    fn destroy_on_interrupt(&self, keep_machine: bool) {
-        self.calls.borrow_mut().destroys_on_interrupt.push(keep_machine);
+    fn destroy_on_interrupt(
+        &self,
+        keep_machine: bool,
+    ) {
+        self.calls
+            .borrow_mut()
+            .destroys_on_interrupt
+            .push(keep_machine);
     }
 
-    fn end_the_checks_on_interrupt(&self, checks_machine: &str, process_group: Option<i32>) {
+    fn end_the_checks_on_interrupt(
+        &self,
+        checks_machine: &str,
+        process_group: Option<i32>,
+    ) {
         self.calls
             .borrow_mut()
             .checks_ended_on_interrupt
@@ -116,17 +131,26 @@ struct FakeRunningChecks {
 
 impl RunningChecks for FakeRunningChecks {
     fn wait_until_the_machine_is_had(&mut self) -> ChecksMachineHad {
-        self.calls.borrow_mut().order.push(String::from("checks-had"));
+        self.calls
+            .borrow_mut()
+            .order
+            .push(String::from("checks-had"));
         return self.plan.had.clone();
     }
 
     fn wait_until_ended(&mut self) -> ChecksCallEnd {
-        self.calls.borrow_mut().order.push(String::from("checks-ended"));
+        self.calls
+            .borrow_mut()
+            .order
+            .push(String::from("checks-ended"));
         return self.plan.end.clone();
     }
 
     fn stop(&mut self) {
-        self.calls.borrow_mut().order.push(String::from("checks-stopped"));
+        self.calls
+            .borrow_mut()
+            .order
+            .push(String::from("checks-stopped"));
     }
 
     fn process_group(&self) -> Option<i32> {
@@ -236,7 +260,9 @@ impl RemoteGateMachineOperations for FakeMachine {
             checks_deadline_seconds: request.checks_deadline_seconds,
             fetched_commit: request.fetched_commit.cloned(),
         });
-        calls.ready_programs.push(request.ready_program.map(String::from));
+        calls
+            .ready_programs
+            .push(request.ready_program.map(String::from));
         return Ok(self.gate_script_text.clone());
     }
 
@@ -275,7 +301,9 @@ impl RemoteGateMachineOperations for FakeMachine {
         request: &GateScriptRequest<'_>,
     ) -> Result<String, RemoteVerdictError> {
         let mut calls = self.calls.borrow_mut();
-        calls.order.push(String::from("checks-script-beside-a-gate"));
+        calls
+            .order
+            .push(String::from("checks-script-beside-a-gate"));
         calls.scripts.push(ScriptCall {
             kind: "checks-beside-a-gate",
             archive_path: request.archive_path.to_string(),
@@ -289,8 +317,14 @@ impl RemoteGateMachineOperations for FakeMachine {
         &self,
         request: &ChecksMachineRequest,
     ) -> Result<Box<dyn RunningChecks>, String> {
-        self.calls.borrow_mut().order.push(String::from("start-checks"));
-        self.calls.borrow_mut().checks_requests.push(request.clone());
+        self.calls
+            .borrow_mut()
+            .order
+            .push(String::from("start-checks"));
+        self.calls
+            .borrow_mut()
+            .checks_requests
+            .push(request.clone());
         let plan: FakeChecks = self.checks.clone()?;
         return Ok(Box::new(FakeRunningChecks {
             calls: Rc::clone(&self.calls),
@@ -335,7 +369,10 @@ impl RemoteGateMachineOperations for FakeMachine {
         return Ok(status);
     }
 
-    fn host_command(&self, request: &HostCommandRequest) -> HostCommandAnswer {
+    fn host_command(
+        &self,
+        request: &HostCommandRequest,
+    ) -> HostCommandAnswer {
         let mut calls = self.calls.borrow_mut();
         calls.order.push(String::from("host-command"));
         calls.host_commands.push(request.clone());
@@ -410,12 +447,16 @@ impl RemoteGateMachineOperations for FakeMachine {
         &self,
         chosen: &GuestFacts,
         backend: &GuestBackend,
+        fetched: Option<&RentedFetchedCommit>,
     ) -> Result<(), RemoteVerdictError> {
         let mut calls = self.calls.borrow_mut();
         calls.order.push(String::from("prepare-machine"));
+        calls.fetched_beside_preparation.push(fetched.cloned());
         calls.prepares.push((chosen.clone(), backend.clone()));
         if self.prepare_fails {
-            return Err(RemoteVerdictError::plain(String::from("the preparation failed")));
+            return Err(RemoteVerdictError::plain(String::from(
+                "the preparation failed",
+            )));
         }
         return Ok(());
     }
@@ -472,7 +513,9 @@ impl RemoteGateMachineOperations for FakeMachine {
     ) -> Result<GateMachineDestroy, RemoteVerdictError> {
         let mut calls = self.calls.borrow_mut();
         calls.order.push(String::from("destroy-gate-machine"));
-        calls.gate_machine_destroys.push((chosen.clone(), backend.clone()));
+        calls
+            .gate_machine_destroys
+            .push((chosen.clone(), backend.clone()));
         return Ok(self.gate_machine_destroy.clone());
     }
 

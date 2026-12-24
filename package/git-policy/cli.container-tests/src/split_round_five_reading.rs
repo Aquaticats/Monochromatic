@@ -13,27 +13,13 @@
 //! // import { roundFive } from './the-crate-split-rounds-left-round-five-the-reading.ts';
 //! ```
 
-/// Import the placement data and tree readers.
-use crate::split_placement_tree::{
-    placement_data_of,
-    placement_tree_of,
-};
-/// Import the shared reading records,
-/// source walk and root helper.
-use crate::split_placement_inputs::{
-    CrateSources,
-    ReadReading,
-    ReadingContext,
-    RoundReading,
-    source_root_of,
-};
+/// Import the manifest dependency uses reader.
+use crate::split_dependency_uses::library_manifest_uses_of;
 /// Import the one-file placement reading.
 use crate::split_file_placement::{
     PlacementsInput,
     placements_in,
 };
-/// Import the tree source conversion.
-use crate::split_sidecar_positions_tree_sources::tree_sources_of_input;
 /// Import crate order,
 /// file use counting and lifted source reading.
 use crate::split_library_code_uses::order_of;
@@ -50,8 +36,24 @@ use crate::split_library_code_uses::order_of;
 /// import { readLiftedLibrarySources } from './split-library-source-rounds.ts';
 /// ```
 use crate::split_library_source_rounds::read_lifted_library_sources;
-/// Import the manifest dependency uses reader.
-use crate::split_dependency_uses::library_manifest_uses_of;
+/// Import the shared reading records,
+/// source walk and root helper.
+use crate::split_placement_inputs::{
+    CrateSources,
+    ReadReading,
+    ReadingContext,
+    RoundReading,
+    source_root_of,
+};
+/// Import the placement data with facts record.
+use crate::split_placement_tree::PlacementDataWithTheFacts;
+/// Import the tree facts builder and record.
+use crate::split_placement_tree::PlacementTree;
+/// Import the placement data and tree readers.
+use crate::split_placement_tree::{
+    placement_data_of,
+    placement_tree_of,
+};
 /// Import the round five refusal.
 use crate::split_round_five_error::RoundFiveError;
 /// Import the counted file records.
@@ -69,10 +71,8 @@ use crate::split_round_five_reason::{
     done_of,
     reason_of,
 };
-/// Import the tree facts builder and record.
-use crate::split_placement_tree::PlacementTree;
-/// Import the placement data with facts record.
-use crate::split_placement_tree::PlacementDataWithTheFacts;
+/// Import the tree source conversion.
+use crate::split_sidecar_positions_tree_sources::tree_sources_of_input;
 /// Import the owned path type for the source root and manifest paths.
 use std::path::PathBuf;
 
@@ -148,12 +148,7 @@ pub fn round_five(
     // The order the crates stand in for one crate's use of another.
     let order: Vec<String> = order_of(data.lifted.as_slice(), data.folded.as_slice());
     // The placed files and module lookups over the supplied walk.
-    let known = known_files_of(
-        sources,
-        &tree,
-        &placements,
-        source_root.as_path(),
-    )?;
+    let known = known_files_of(sources, &tree, &placements, source_root.as_path())?;
     // The library files the placement reading gives a crate.
     let crate_files = files_of_the_crate(&known, data.folded.as_slice(), order.as_slice());
     // Every lifted library's own sources.

@@ -94,25 +94,23 @@ fn copy_layout_inputs(
 ) {
     copy_one(repository, root, CONFIGURATION_FILE);
     for job in COVERED_PACKAGES {
-        let folder_rule: String = format!(
-            "package/{job}/{CORE_RUST_FOLDER}/{ALLOW_LIST_FOLDER}/{FOLDER_RULE_LIST_FILE}"
-        );
+        let folder_rule: String =
+            format!("package/{job}/{CORE_RUST_FOLDER}/{ALLOW_LIST_FOLDER}/{FOLDER_RULE_LIST_FILE}");
         copy_one(repository, root, &folder_rule);
-        let file_rule: String = format!(
-            "package/{job}/{CORE_RUST_FOLDER}/{ALLOW_LIST_FOLDER}/{FILE_RULE_LIST_FILE}"
-        );
+        let file_rule: String =
+            format!("package/{job}/{CORE_RUST_FOLDER}/{ALLOW_LIST_FOLDER}/{FILE_RULE_LIST_FILE}");
         copy_one(repository, root, &file_rule);
     }
 }
 
 #[test]
 fn holds_every_target_folder_of_the_live_placement_data_and_names_no_fault() {
-    let temporary = tempfile::tempdir_in(scratch_parent())
-        .expect("disposable fixture directory is created");
+    let temporary =
+        tempfile::tempdir_in(scratch_parent()).expect("disposable fixture directory is created");
     let repository: PathBuf = repository_root();
     copy_group_inputs(&repository, temporary.path());
-    let read = read_the_group_of_each_target_folder(temporary.path())
-        .expect("live group record reads");
+    let read =
+        read_the_group_of_each_target_folder(temporary.path()).expect("live group record reads");
     assert!(
         !read.placement.targets.is_empty(),
         "the live placement data names target folders"
@@ -125,8 +123,8 @@ fn holds_every_target_folder_of_the_live_placement_data_and_names_no_fault() {
 
 #[test]
 fn reads_one_layout_block_for_each_covered_package_and_answers_no_fault() {
-    let temporary = tempfile::tempdir_in(scratch_parent())
-        .expect("disposable fixture directory is created");
+    let temporary =
+        tempfile::tempdir_in(scratch_parent()).expect("disposable fixture directory is created");
     let repository: PathBuf = repository_root();
     copy_layout_inputs(&repository, temporary.path());
     let reading = layout_blocks_reading_of(temporary.path(), None);

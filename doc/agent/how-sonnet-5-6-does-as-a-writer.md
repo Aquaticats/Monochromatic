@@ -1749,6 +1749,86 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The message about the last track only when it is true, 2026-12-24
+
+- **Asked:**
+  a message that came at a wrong moment,
+  cause unknown.
+- **Time:**
+  about 50 minutes,
+  with a stop by the usage limit between.
+- **Done:**
+  the message comes when a track stays away and at no other time,
+  and one case in which it was missing has it now.
+  It took more code out than it put in.
+- **Report against diff:**
+  it judged three other notices by reading and said that it had not shown them.
+  It left one build unchecked and named it;
+  the session ran it.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### Levels are written while the measuring runs, 2026-12-24
+
+- **Asked:**
+  one rule for both apps,
+  and a second way to write where a file takes no additions.
+- **Time:**
+  about 70 minutes,
+  with a stop by the usage limit between.
+- **Done:**
+  both faults were shown by a test before the mend.
+  It tried the second one with the real rclone and found that the obvious mend would have failed there too.
+- **Report against diff:**
+  it named a write of its own that broke five other tests on a slow disk,
+  and took it out.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### The trash of a Flatpak on Fedora, 2026-12-24
+
+- **Asked:**
+  mend a finding of its own on the two systems it had tried.
+- **Time:**
+  about an hour,
+  with a stop by the usage limit between.
+- **Done:**
+  the trash works on Fedora,
+  also when the Music folder is a mount or a link.
+  Each of five guards was seen to matter.
+- **Report against diff:**
+  it reports a refusal on Ubuntu that its first run had not tried,
+  and says that the player cannot mend it.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### What a song costs on Android's own runtime, 2026-12-24
+
+- **Asked:**
+  count with heap dumps who holds how much,
+  and change nothing.
+- **Time:**
+  about an hour,
+  with a stop by the usage limit between.
+- **Done:**
+  it showed that two steps which looked like a gain of four fifths on a computer had gained nothing on Android,
+  and named the holders the tests could not see.
+- **Report against diff:**
+  one dump for each state,
+  so the spread is unknown,
+  and it says so.
+- **Found by the session:**
+  nothing to send back.
+  Its findings went to three runs.
+- **Rounds:**
+  one.
+
 ### Signatures and scan facts are read from the packed list, 2026-12-24
 
 - **Asked:**

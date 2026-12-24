@@ -345,10 +345,7 @@ impl<Runner: ProgramRunner> GuestRunStepSet for CheckGuestSettlingWholeRunSteps<
 /// ```ts
 /// await all({ chosen });
 /// ```
-pub fn run_whole_settling<
-    Runner: ProgramRunner,
-    Reporter: GuestRunReporter,
->(
+pub fn run_whole_settling<Runner: ProgramRunner, Reporter: GuestRunReporter>(
     runner: &mut Runner,
     backend: &GuestBackend,
     backend_record: &CheckGuestSettlingBackend,
@@ -365,20 +362,13 @@ pub fn run_whole_settling<
     // ```ts
     // await runWholeGuestRun({ label, chosen, keepGuest, steps });
     // ```
-    let mut steps: CheckGuestSettlingWholeRunSteps<'_, Runner> =
-        CheckGuestSettlingWholeRunSteps {
-            runner,
-            backend,
-            backend_record,
-            package_root,
-            extra_arguments,
-            prepared: PreparedGuests::new(),
-        };
-    return run_whole_guest_run(
-        WHOLE_RUN_LABEL,
-        chosen,
-        keep_guest,
-        &mut steps,
-        reporter,
-    );
+    let mut steps: CheckGuestSettlingWholeRunSteps<'_, Runner> = CheckGuestSettlingWholeRunSteps {
+        runner,
+        backend,
+        backend_record,
+        package_root,
+        extra_arguments,
+        prepared: PreparedGuests::new(),
+    };
+    return run_whole_guest_run(WHOLE_RUN_LABEL, chosen, keep_guest, &mut steps, reporter);
 }

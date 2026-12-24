@@ -129,7 +129,10 @@ pub trait ProofCommandRunner {
 /// ```ts
 /// args[0] === undefined ? command : `${command} ${args[0]}`;
 /// ```
-pub fn program_step_name(program: &str, args: &[String]) -> String {
+pub fn program_step_name(
+    program: &str,
+    args: &[String],
+) -> String {
     return match args.first() {
         Some(first) => format!("{program} {first}"),
         None => program.to_owned(),

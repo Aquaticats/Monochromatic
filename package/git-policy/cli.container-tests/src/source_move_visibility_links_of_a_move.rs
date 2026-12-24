@@ -254,8 +254,8 @@ fn text_uses_folder(
         // Where the folder segment after the prefix ends.
         let after_prefix: usize = at + needle.len();
         if word_boundary_before(bytes, at) {
-            let separator_ok: bool = text[after_prefix..].starts_with("::")
-                || text[after_prefix..].starts_with(';');
+            let separator_ok: bool =
+                text[after_prefix..].starts_with("::") || text[after_prefix..].starts_with(';');
             if separator_ok {
                 return true;
             }

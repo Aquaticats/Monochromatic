@@ -19,12 +19,12 @@
 /// Import the shared tooling refusal of the container option parser.
 use monochromatic_mutation_test_cli_cargo_mutants::container_options_errors::CargoMutantsToolingError;
 
-/// Import the verification refusal of the gate arguments.
-use crate::gate_arguments_error::NativeVerificationError as GateArgumentsError;
 /// Import the base image command refusal.
 use crate::base_image_command_error::BaseImageCommandError;
 /// Import the Clippy toolchain refusal.
 use crate::gate_arguments_clippy_toolchain::GateClippyToolchainError;
+/// Import the verification refusal of the gate arguments.
+use crate::gate_arguments_error::NativeVerificationError as GateArgumentsError;
 /// Import the gate checks pair refusal.
 use crate::gate_checks_error::NativeVerificationError as GateChecksError;
 /// Import the test base refusal.

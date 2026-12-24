@@ -221,10 +221,7 @@ fn pruned_log_and_reason_match_rust_declarations() {
         PRUNED_KEPT_REFERENCE_LOG_NAME,
     );
     assert_eq!(
-        declared_string(
-            PRUNE_ANSWERS_SOURCE,
-            "WhyPruned::ReachedABranch => return",
-        ),
+        declared_string(PRUNE_ANSWERS_SOURCE, "WhyPruned::ReachedABranch => return",),
         KEPT_REFERENCE_PRUNED_WHY_REACHED_BRANCH,
     );
 }
@@ -232,9 +229,11 @@ fn pruned_log_and_reason_match_rust_declarations() {
 /// Check the keep-line markers against the wrapper's sources and parsed lines.
 #[test]
 fn keep_lines_match_rust_sources_and_failure_is_not_kept() {
-    assert!(DROPPED_BATCH_SOURCE.contains(
-        "batch {} {}: the commit {tip} of a batch that did not land is kept at {kept}",
-    ));
+    assert!(
+        DROPPED_BATCH_SOURCE.contains(
+            "batch {} {}: the commit {tip} of a batch that did not land is kept at {kept}",
+        )
+    );
     assert!(KEPT_COMMIT_SOURCE.contains(
         "batch {} {repository} is not on its branch, so its commit {} is kept at {kept}",
     ));

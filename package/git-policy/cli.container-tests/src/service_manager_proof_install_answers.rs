@@ -137,7 +137,10 @@ pub struct JournalCounts {
 /// ```ts
 /// lines.filter((line) => line.includes(needle)).length;
 /// ```
-fn count_holding(lines: &[&str], needle: &str) -> usize {
+fn count_holding(
+    lines: &[&str],
+    needle: &str,
+) -> usize {
     let mut count: usize = 0;
     for line in lines {
         if line.contains(needle) {

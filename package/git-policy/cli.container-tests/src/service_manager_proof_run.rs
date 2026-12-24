@@ -133,7 +133,11 @@ fn run_arm(
 ) -> Result<ArmReport, ServiceManagerProofError> {
     let machine = start_machine(context, request.image.as_str(), request.units)?;
     let mut arm: Arm = new_arm(machine, request.name.as_str());
-    arm.prepare(context, request.wrapper.as_str(), request.installed.as_str())?;
+    arm.prepare(
+        context,
+        request.wrapper.as_str(),
+        request.installed.as_str(),
+    )?;
     return arm.run(context, request.probe_deadline.as_str());
 }
 
@@ -191,7 +195,10 @@ fn run_arm_again(
 /// ```ts
 /// console.log(`\narm ${report.name}:`); for (const step of report.steps) console.log(`  ${step}`); for (const line of report.reloads) console.log(`  ${reloadDuration({ line })}`); console.log(`  commits that did not land: ${report.failures.length === 0 ? 'none' : report.failures.join('; ')}`); console.log(`  the desktop stand-in ended: ${report.deaths.length === 0 ? 'never' : report.deaths.join('; ')}`);
 /// ```
-pub fn print_report(context: &mut ProofContext, report: &ArmReport) {
+pub fn print_report(
+    context: &mut ProofContext,
+    report: &ArmReport,
+) {
     context.line(format!("\narm {}:", report.name).as_str());
     for step in &report.steps {
         context.line(format!("  {step}").as_str());
@@ -303,8 +310,7 @@ pub fn run_proof(
     options: &ReloadProofOptions,
     candidate: &str,
 ) -> Result<(), ServiceManagerProofError> {
-    let result: Result<(), ServiceManagerProofError> =
-        run_proof_inner(context, options, candidate);
+    let result: Result<(), ServiceManagerProofError> = run_proof_inner(context, options, candidate);
     let cleanup: Result<(), ServiceManagerProofError> = context.remove_kept_machines();
     return match result {
         Err(error) => Err(error),

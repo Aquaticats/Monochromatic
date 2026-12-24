@@ -15,6 +15,11 @@
 /// also where this build is replayed on another machine.
 mod paths_of_a_replayed_build;
 
+/// The two paths of the module above.
+use paths_of_a_replayed_build::{
+    built_executable,
+    scratch_root,
+};
 /// Files and paths.
 use std::path::{
     Path,
@@ -22,17 +27,18 @@ use std::path::{
 };
 /// Starting a program.
 use std::process::Command;
-/// The two paths of the module above.
-use paths_of_a_replayed_build::{
-    built_executable,
-    scratch_root,
-};
 
 /// The folder names inside `folder`.
 fn names_in(folder: &Path) -> Vec<String> {
     let mut names: Vec<String> = Vec::new();
     for entry in std::fs::read_dir(folder).expect("read the folder") {
-        names.push(entry.expect("entry").file_name().to_string_lossy().to_string());
+        names.push(
+            entry
+                .expect("entry")
+                .file_name()
+                .to_string_lossy()
+                .to_string(),
+        );
     }
     return names;
 }
@@ -57,13 +63,19 @@ fn a_folder_cargo_named_is_known_after_a_real_build() {
     std::fs::write(workspace.join("src/lib.rs"), "").expect("source");
     std::fs::write(
         cargo_home.join("config.toml"),
-        format!("[build]\nbuild-dir = \"{}/{{workspace-path-hash}}\"\n", base.display()),
+        format!(
+            "[build]\nbuild-dir = \"{}/{{workspace-path-hash}}\"\n",
+            base.display()
+        ),
     )
     .expect("configuration");
     std::os::unix::fs::symlink(built_executable(), path_folder.join("cargo"))
         .expect("the shadow as cargo");
     // `env!("CARGO")` is the toolchain's own cargo, so its folder holds `rustc` too and no rustup is asked.
-    let toolchain: PathBuf = Path::new(env!("CARGO")).parent().expect("folder").to_path_buf();
+    let toolchain: PathBuf = Path::new(env!("CARGO"))
+        .parent()
+        .expect("folder")
+        .to_path_buf();
     let path: String = format!("{}:{}:/usr/bin", path_folder.display(), toolchain.display());
     let status = Command::new(path_folder.join("cargo"))
         .args(["build", "--offline"])
@@ -84,6 +96,7 @@ fn a_folder_cargo_named_is_known_after_a_real_build() {
         .join("cargo-shadow/lean-cargo-folder-workspaces")
         .join(format!("{}{}", shards[0], keys[0]));
     // A second line names a checkout when the scratch folder lies inside one.
-    let text: String = std::fs::read_to_string(&record).expect("the record of the folder Cargo made");
+    let text: String =
+        std::fs::read_to_string(&record).expect("the record of the folder Cargo made");
     assert_eq!(text.lines().next(), workspace.join("Cargo.toml").to_str());
 }

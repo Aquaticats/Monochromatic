@@ -11,17 +11,6 @@
 //! // for (const testCase of corpus.cases) assert.deepStrictEqual(actualOf(testCase), testCase.expected);
 //! ```
 
-/// Import the public lines readers.
-use git_policy_cli_container_tests::split_syntax_in_code_lines::{
-    entry_lines,
-    first_few,
-    is_name_character,
-    last_segment_of,
-    lines_of,
-    name_in_tree,
-    one_line,
-    words_of,
-};
 /// Import the public comment-piece and comment-holding readers.
 use git_policy_cli_container_tests::split_syntax_in_code_comments::{
     CommentHeld,
@@ -38,6 +27,17 @@ use git_policy_cli_container_tests::split_syntax_in_code_declarations::{
     ItemDeclaration,
     declaration_of,
     declared_items_in,
+};
+/// Import the public lines readers.
+use git_policy_cli_container_tests::split_syntax_in_code_lines::{
+    entry_lines,
+    first_few,
+    is_name_character,
+    last_segment_of,
+    lines_of,
+    name_in_tree,
+    one_line,
+    words_of,
 };
 /// Import the public line-scan readers.
 use git_policy_cli_container_tests::split_syntax_in_code_scans::{
@@ -167,11 +167,7 @@ fn string_list_field(
     };
     let mut strings: Vec<String> = Vec::new();
     for item in items {
-        strings.push(
-            item.as_str()
-                .expect("list item is a string")
-                .to_string(),
-        );
+        strings.push(item.as_str().expect("list item is a string").to_string());
     }
     return strings;
 }
@@ -190,13 +186,11 @@ fn load_corpus() -> FixtureCorpus {
     // ```ts
     // join(packageRoot, 'fixtures/split-syntax-in-code/cases.json');
     // ```
-    let path: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("fixtures/split-syntax-in-code/cases.json");
+    let path: PathBuf =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/split-syntax-in-code/cases.json");
     let text: String = std::fs::read_to_string(path).expect("split-syntax corpus is readable");
     let parsed: Value = serde_json::from_str(&text).expect("split-syntax corpus is valid JSON");
-    let raw_cases: &Vec<Value> = parsed["cases"]
-        .as_array()
-        .expect("cases is an array");
+    let raw_cases: &Vec<Value> = parsed["cases"].as_array().expect("cases is an array");
     let mut cases: Vec<FixtureCase> = Vec::new();
     for raw in raw_cases {
         cases.push(FixtureCase {
@@ -206,7 +200,9 @@ fn load_corpus() -> FixtureCorpus {
             expected: raw["expected"].clone(),
         });
     }
-    return FixtureCorpus { cases };
+    return FixtureCorpus {
+        cases,
+    };
 }
 
 /// Convert one non-code piece to its captured JSON object.
@@ -361,7 +357,9 @@ fn outcome_of(test_case: &FixtureCase) -> Value {
             text_field(input, "line"),
             text_field(input, "name"),
         )),
-        "reExportedPathOf" => re_exported_path_value(re_exported_path_of(text_field(input, "line"))),
+        "reExportedPathOf" => {
+            re_exported_path_value(re_exported_path_of(text_field(input, "line")))
+        }
         "reExportsAName" => Value::Bool(re_exports_a_name(text_field(input, "line"))),
         "textOutsideItsCommentsAndLiterals" => Value::String(
             text_outside_its_comments_and_literals(text_field(input, "text")),
@@ -388,7 +386,8 @@ pub fn run_case(case_name: &str) {
     };
     let actual: Value = outcome_of(&test_case);
     assert_eq!(
-        actual, test_case.expected,
+        actual,
+        test_case.expected,
         "case {case_name} differs from the captured TypeScript outcome\nactual: {}\nexpected: {}",
         serde_json::to_string_pretty(&actual).expect("actual serializes"),
         serde_json::to_string_pretty(&test_case.expected).expect("expected serializes")

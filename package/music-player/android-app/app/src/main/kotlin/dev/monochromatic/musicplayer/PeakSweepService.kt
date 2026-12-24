@@ -362,7 +362,6 @@ class PeakSweepService : Service() {
                 items = tracks,
                 workers = FOREGROUND_SWEEP_WORKERS,
                 dispatcher = foregroundSweepDispatcher,
-                flushBatch = FLUSH_BATCH,
                 notifyEvery = NOTIFY_EVERY,
                 maxTracks = Int.MAX_VALUE,
                 process = { track ->
@@ -545,10 +544,6 @@ class PeakSweepService : Service() {
     companion object {
         /** Shared logcat tag with the rest of the sweep code. */
         private const val TAG = "PeakSweep"
-
-        /** Fresh measurements between `onFlush` callbacks; the native decision cache commits each
-         *  write itself, so the callback only paces the sweep. */
-        private const val FLUSH_BATCH = 32
 
         /**
          * Visit count between progress reports: every file, so that the count stands where the run stands while one

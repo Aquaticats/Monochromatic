@@ -14,8 +14,8 @@ use crate::concurrent_worker_process::{
     ConcurrentWorkerProcess,
     ProcessSpec,
 };
-use crate::concurrent_worker_supervised_process::SupervisedWorkerProcess;
 use crate::concurrent_worker_repository::ConcurrentWorkerRepository;
+use crate::concurrent_worker_supervised_process::SupervisedWorkerProcess;
 use crate::concurrent_worker_test_support::{
     TestRepository,
     base_environment,
@@ -43,10 +43,7 @@ fn fixture() -> Value {
 fn index_environment(root: &Path) -> BTreeMap<String, String> {
     let mut environment: BTreeMap<String, String> = base_environment(root);
     environment.insert(String::from("PATH"), String::from("/usr/bin:/bin"));
-    environment.insert(
-        String::from("GIT_CEILING_DIRECTORIES"),
-        path_text(root),
-    );
+    environment.insert(String::from("GIT_CEILING_DIRECTORIES"), path_text(root));
     return environment;
 }
 
@@ -57,10 +54,12 @@ async fn apply_setup(
     environment: &BTreeMap<String, String>,
     operation: &Value,
 ) {
-    let kind = operation["kind"].as_str().expect("a setup operation names its kind");
+    let kind = operation["kind"]
+        .as_str()
+        .expect("a setup operation names its kind");
     if kind == "git" {
-        let args: Vec<String> = serde_json::from_value(operation["args"].clone())
-            .expect("setup git args are strings");
+        let args: Vec<String> =
+            serde_json::from_value(operation["args"].clone()).expect("setup git args are strings");
         let spec = ProcessSpec {
             command: PathBuf::from("git"),
             args,
@@ -73,7 +72,9 @@ async fn apply_setup(
             .expect("the fixture setup Git command succeeds");
         return;
     }
-    let path = operation["path"].as_str().expect("a setup operation names its path");
+    let path = operation["path"]
+        .as_str()
+        .expect("a setup operation names its path");
     let absolute = worktree.join(path);
     if kind == "write" {
         let bytes: Vec<u8> = serde_json::from_value(operation["bytes"].clone())
@@ -99,7 +100,9 @@ async fn apply_setup(
 #[tokio::test(flavor = "multi_thread")]
 async fn index_capture_cases_match_real_git() {
     let root_fixture: Value = fixture();
-    let cases = root_fixture["cases"].as_array().expect("index cases are a list");
+    let cases = root_fixture["cases"]
+        .as_array()
+        .expect("index cases are a list");
     let process = SupervisedWorkerProcess::new();
     for case in cases {
         let name = case["name"].as_str().expect("an index case has a name");
@@ -122,7 +125,9 @@ async fn index_capture_cases_match_real_git() {
             editor_program: root.join("tools").join("editor"),
             scripted_editor_program: root.join("tools").join("scripted-editor"),
         };
-        let path = case["input"]["path"].as_str().expect("an index case names its path");
+        let path = case["input"]["path"]
+            .as_str()
+            .expect("an index case names its path");
         let expected = &case["expected"];
         let ok = expected["ok"].as_bool().expect("expected names ok");
         let outcome = read_index_entry(&process, &repository, path).await;
@@ -139,7 +144,9 @@ async fn index_capture_cases_match_real_git() {
             assert_eq!(error, expected_message, "{name}");
         }
         assert!(
-            repository.real_environment().contains_key("GIT_CEILING_DIRECTORIES"),
+            repository
+                .real_environment()
+                .contains_key("GIT_CEILING_DIRECTORIES"),
             "{name} isolates repository discovery"
         );
     }

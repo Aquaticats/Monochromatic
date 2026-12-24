@@ -79,8 +79,7 @@ fn repository_options_match_captured_cases_and_reject_unknown_names() {
 
 #[test]
 fn captured_workload_cases_match_current_service_report_rows() {
-    let root: Value =
-        serde_json::from_str(WORKLOAD_FIXTURE).expect("the workload fixture is JSON");
+    let root: Value = serde_json::from_str(WORKLOAD_FIXTURE).expect("the workload fixture is JSON");
     let report_directory = Path::new(env!("CARGO_MANIFEST_DIR")).join(CURRENT_SERVICE_DIRECTORY);
     for case in root["cases"].as_array().expect("workload cases are a list") {
         if case["variation"].as_str() != Some("normal") {
@@ -109,11 +108,16 @@ fn captured_workload_cases_match_current_service_report_rows() {
             "{name} report Git version"
         );
         assert_eq!(
-            row["violations"].as_array().expect("report violations").len(),
+            row["violations"]
+                .as_array()
+                .expect("report violations")
+                .len(),
             0,
             "{name} has no violations"
         );
-        let digest: &str = case["workloadDigest"].as_str().expect("case workload digest");
+        let digest: &str = case["workloadDigest"]
+            .as_str()
+            .expect("case workload digest");
         assert_eq!(
             row["workload"].as_str(),
             digest.get(..REPORT_DIGEST_PREFIX_BYTES),
@@ -129,7 +133,9 @@ fn captured_workload_cases_match_current_service_report_rows() {
                 return format!(
                     "{}={}",
                     attempt["label"].as_str().expect("attempt label"),
-                    attempt["outcome"]["exitCode"].as_i64().expect("attempt exit")
+                    attempt["outcome"]["exitCode"]
+                        .as_i64()
+                        .expect("attempt exit")
                 );
             })
             .collect();

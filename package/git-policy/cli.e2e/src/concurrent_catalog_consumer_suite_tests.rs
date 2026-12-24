@@ -56,7 +56,10 @@ fn suite_prints_expected_lines_for_pass_and_skip() {
     let runner = fake(Ok(wrapper_line.clone()), &[]);
     let env: BTreeMap<String, String> = environment(&[
         ("E2E_SEED", "42"),
-        ("E2E_SCENARIOS", "baseline-amend,replay-unavailable-fails-fast"),
+        (
+            "E2E_SCENARIOS",
+            "baseline-amend,replay-unavailable-fails-fast",
+        ),
         ("E2E_GIT_VERSIONS", "2.56.1"),
     ]);
     let root = work_root();
@@ -105,9 +108,8 @@ fn suite_prints_expected_lines_for_pass_and_skip() {
 #[test]
 fn suite_marks_generated_seed_and_counts_fresh_calls() {
     let runner = fake(Ok(String::from("wrapper-line")), &[]);
-    let env: BTreeMap<String, String> = environment(&[
-        ("E2E_SCENARIOS", "replay-unavailable-fails-fast"),
-    ]);
+    let env: BTreeMap<String, String> =
+        environment(&[("E2E_SCENARIOS", "replay-unavailable-fails-fast")]);
     let root = work_root();
     let trace: CommitShapeTrace = empty_trace();
     let fresh_calls = AtomicUsize::new(0);
@@ -146,10 +148,8 @@ fn suite_marks_generated_seed_and_counts_fresh_calls() {
 #[test]
 fn suite_reports_failure_after_printed_results() {
     let runner = fake(Ok(String::from("wrapper-line")), &["baseline-amend"]);
-    let env: BTreeMap<String, String> = environment(&[
-        ("E2E_SEED", "42"),
-        ("E2E_SCENARIOS", "baseline-amend"),
-    ]);
+    let env: BTreeMap<String, String> =
+        environment(&[("E2E_SEED", "42"), ("E2E_SCENARIOS", "baseline-amend")]);
     let root = work_root();
     let trace: CommitShapeTrace = empty_trace();
     let mut output: Vec<u8> = Vec::new();
@@ -163,10 +163,7 @@ fn suite_reports_failure_after_printed_results() {
         &mut output,
     ))
     .expect_err("the suite fails");
-    assert_eq!(
-        error,
-        "1 of 1 scenario runs failed; replay with --seed 42"
-    );
+    assert_eq!(error, "1 of 1 scenario runs failed; replay with --seed 42");
     let lines: Vec<String> = output_lines(output.as_slice());
     assert!(lines[3].starts_with("FAIL  git 2.56.1 baseline-amend"));
     assert!(lines.contains(&String::from("  baseline fail: 1")));
@@ -237,7 +234,10 @@ fn suite_refuses_bad_filters_seed_and_wrapper() {
             &mut output,
         ))
         .expect_err("the invalid boundary is refused");
-        assert!(error.contains(expected), "error {error:?} contains {expected:?}");
+        assert!(
+            error.contains(expected),
+            "error {error:?} contains {expected:?}"
+        );
         assert!(output.is_empty(), "no report line is written on refusal");
     }
 }

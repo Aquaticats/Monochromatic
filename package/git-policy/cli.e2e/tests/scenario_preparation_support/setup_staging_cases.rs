@@ -52,8 +52,8 @@ use super::setup_fixtures::{
     assert_invocations,
     assert_ledger,
     expected_ledger,
-    fixture,
     files_of,
+    fixture,
     string_list,
 };
 use super::stand_ins::RecordingProcess;
@@ -108,21 +108,10 @@ async fn stage_partially_cases_match_captured_corpus() {
             RecordingProcess::fixed(outcome)
         };
         let repository = repository_at(root, real_git_program());
-        let result = stage_partially(
-            &process,
-            &repository,
-            &mut ledger,
-            &random,
-            path,
-        )
-        .await;
+        let result = stage_partially(&process, &repository, &mut ledger, &random, path).await;
         assert!(result.is_ok(), "{name}: {result:?}");
         assert_ledger(name, &ledger, expected);
-        assert_invocations(
-            name,
-            process.normalized_invocations(root),
-            expected,
-        );
+        assert_invocations(name, process.normalized_invocations(root), expected);
         assert_eq!(
             worktree_text(root, path),
             expected["worktreeText"].as_str().expect("worktreeText"),

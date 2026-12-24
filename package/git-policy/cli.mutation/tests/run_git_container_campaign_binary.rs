@@ -47,7 +47,9 @@ fn text<'text>(
 #[test]
 fn run_git_container_campaign_binary_refuses_invalid_memory_with_closed_fake_path() {
     let fixture = load_fixture();
-    let cases = fixture["cases"].as_array().expect("fixture cases are an array");
+    let cases = fixture["cases"]
+        .as_array()
+        .expect("fixture cases are an array");
     let case = cases
         .iter()
         .find(|entry| return text(entry, "id") == "invalid memory refuses")
@@ -135,7 +137,11 @@ fn run_inspection_probe(
     scenario: &str,
 ) -> std::process::Output {
     return Command::new(std::env::current_exe().expect("test executable path reads"))
-        .args(["--exact", "native_effects_inspect_unit_child_probe", "--nocapture"])
+        .args([
+            "--exact",
+            "native_effects_inspect_unit_child_probe",
+            "--nocapture",
+        ])
         .current_dir(root)
         .env_clear()
         .env("PATH", fake_bin)
@@ -161,7 +167,9 @@ fn native_effects_inspect_unit_child_probe() {
             assert_eq!(error.name(), "Error");
             assert_eq!(error.code(), Some("ENOENT"));
             assert!(
-                error.message().contains("could not inspect user unit probe-unit"),
+                error
+                    .message()
+                    .contains("could not inspect user unit probe-unit"),
                 "error names the unit: {}",
                 error.message()
             );
@@ -197,7 +205,10 @@ fn native_effects_inspect_unit_child_probe() {
                 error.message()
             );
             assert_eq!(
-                error.message().matches("distinct-systemctl-refusal").count(),
+                error
+                    .message()
+                    .matches("distinct-systemctl-refusal")
+                    .count(),
                 1,
                 "the child's stderr is shown once: {}",
                 error.message()

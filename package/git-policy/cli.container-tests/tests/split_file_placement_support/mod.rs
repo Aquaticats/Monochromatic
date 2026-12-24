@@ -29,16 +29,14 @@ pub fn object_of(pairs: Vec<(&str, Value)>) -> Value {
 
 /// The directory holding the committed split file placement fixtures.
 pub fn fixture_root() -> PathBuf {
-    return Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("fixtures/split-file-placement");
+    return Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/split-file-placement");
 }
 
 /// Replay one captured case from the committed corpus.
 pub fn run_case(case_name: &str) {
     let text: String = fs::read_to_string(fixture_cases_path())
         .expect("split file placement cases file is readable");
-    let document: Value =
-        serde_json::from_str(text.as_str()).expect("cases file is valid JSON");
+    let document: Value = serde_json::from_str(text.as_str()).expect("cases file is valid JSON");
     let case_list = document
         .get("cases")
         .and_then(Value::as_array)
@@ -64,8 +62,7 @@ pub fn run_case(case_name: &str) {
 pub fn check_fixture_index() {
     let cases_text: String = fs::read_to_string(fixture_cases_path())
         .expect("split file placement cases file is readable");
-    let cases: Value =
-        serde_json::from_str(cases_text.as_str()).expect("cases file is valid JSON");
+    let cases: Value = serde_json::from_str(cases_text.as_str()).expect("cases file is valid JSON");
     let case_list = cases
         .get("cases")
         .and_then(Value::as_array)
@@ -81,8 +78,7 @@ pub fn check_fixture_index() {
         .collect();
     let index_text: String = fs::read_to_string(fixture_root().join("index.json"))
         .expect("split file placement index is readable");
-    let index: Value =
-        serde_json::from_str(index_text.as_str()).expect("index is valid JSON");
+    let index: Value = serde_json::from_str(index_text.as_str()).expect("index is valid JSON");
     assert_eq!(
         index.get("caseCount").and_then(Value::as_u64),
         Some(case_list.len() as u64),

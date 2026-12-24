@@ -43,8 +43,8 @@ fn count_tree_cases() -> usize {
 #[test]
 fn fixture_index_digests_and_counts_match_the_committed_files() {
     let root = fixture_root();
-    let text: String = fs::read_to_string(root.join("index.json"))
-        .expect("fixture index is readable");
+    let text: String =
+        fs::read_to_string(root.join("index.json")).expect("fixture index is readable");
     let index: Value = serde_json::from_str(&text).expect("fixture index is valid JSON");
     let files = index["files"].as_array().expect("fixture files are a list");
     assert!(!files.is_empty(), "the fixture index names files");

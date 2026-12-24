@@ -38,11 +38,7 @@ fn local_parts_of_stamp(stamp: &str) -> Value {
     let offset_hours: i64 = stamp[16..18].parse::<i64>().expect("offset hour digits");
     let offset_minutes: i64 = stamp[18..20].parse::<i64>().expect("offset minute digits");
     let magnitude: i64 = offset_hours * 60 + offset_minutes;
-    let west: i64 = if sign == '-' {
-        magnitude
-    } else {
-        -magnitude
-    };
+    let west: i64 = if sign == '-' { magnitude } else { -magnitude };
     return object_of(vec![
         ("year", signed_number(year)),
         ("month", signed_number(month)),
@@ -101,10 +97,8 @@ pub fn actual_of(
             return Some(Value::String(stem));
         }
         "gateLabelOnMainTip" => {
-            let label: String = gate_label_on_main_tip(
-                text_at(input, "worktree"),
-                text_at(input, "sha"),
-            );
+            let label: String =
+                gate_label_on_main_tip(text_at(input, "worktree"), text_at(input, "sha"));
             return Some(Value::String(label));
         }
         _ => return None,
@@ -147,8 +141,5 @@ fn local_stamp_case(
         .trim()
         .to_string();
     let parts: Value = local_parts_of_stamp(stamp.as_str());
-    return object_of(vec![
-        ("stamp", Value::String(stamp)),
-        ("localParts", parts),
-    ]);
+    return object_of(vec![("stamp", Value::String(stamp)), ("localParts", parts)]);
 }

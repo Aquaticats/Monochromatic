@@ -79,7 +79,8 @@ use crate::fuzz_options_support::{
 /// ```ts
 /// const fixture = JSON.parse(readFileSync('fixtures/fuzz-plan-inputs/source-file-of-module.json'));
 /// ```
-const SOURCE_FILE_FIXTURE: &str = include_str!("../../fixtures/fuzz-plan-inputs/source-file-of-module.json");
+const SOURCE_FILE_FIXTURE: &str =
+    include_str!("../../fixtures/fuzz-plan-inputs/source-file-of-module.json");
 
 /// What:
 ///  `normalize_message` applies the two documented normalizations to a source file refusal.
@@ -189,11 +190,7 @@ fn source_file_cases_match_captured_outcomes() {
                 Ok(found) => found,
                 Err(error) => panic!("{case_id} should find a file, got {error}"),
             };
-            assert_eq!(
-                found,
-                string(field(outcome, "value")),
-                "{case_id}"
-            );
+            assert_eq!(found, string(field(outcome, "value")), "{case_id}");
         } else {
             // What: `error` is the typed discovery refusal.
             // Why:  The expected name and normalized message must match.

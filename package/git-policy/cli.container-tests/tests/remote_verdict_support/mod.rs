@@ -30,8 +30,7 @@ use tempfile::TempDir;
 
 /// Root folder of the committed remote verdict fixtures.
 pub fn fixture_root() -> PathBuf {
-    return std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("fixtures/remote-verdict");
+    return std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/remote-verdict");
 }
 
 /// Read and parse the committed corpus.
@@ -87,7 +86,10 @@ pub struct RecordingConsole {
 
 impl RecordingConsole {
     /// Build a console with scripted clock readings and a fallback.
-    pub fn new(clock: Vec<i64>, fallback: i64) -> Self {
+    pub fn new(
+        clock: Vec<i64>,
+        fallback: i64,
+    ) -> Self {
         return Self {
             stdout: Vec::new(),
             stderr: Vec::new(),
@@ -99,14 +101,20 @@ impl RecordingConsole {
 }
 
 impl RemoteGateConsole for RecordingConsole {
-    fn stdout_line(&mut self, line: &str) {
+    fn stdout_line(
+        &mut self,
+        line: &str,
+    ) {
         self.stdout.push(line.to_string());
         if let Some(told) = self.on_line.as_mut() {
             told(line);
         }
     }
 
-    fn stderr_line(&mut self, line: &str) {
+    fn stderr_line(
+        &mut self,
+        line: &str,
+    ) {
         self.stderr.push(line.to_string());
     }
 

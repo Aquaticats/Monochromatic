@@ -39,8 +39,7 @@ pub fn run_cli_case(case: &Value) {
         .iter()
         .map(|word| return materialize_text_value(word.as_str(), case_root.as_path()))
         .collect();
-    let raw_environment: std::collections::BTreeMap<String, String> =
-        environment_map(input);
+    let raw_environment: std::collections::BTreeMap<String, String> = environment_map(input);
     let environment: std::collections::BTreeMap<String, String> = raw_environment
         .iter()
         .map(|(key, value)| {
@@ -77,7 +76,11 @@ pub fn run_cli_case(case: &Value) {
         ]),
     };
     assert_eq!(actual_result, expected["result"], "{name} result");
-    assert_eq!(Value::Array(runner.calls.clone()), expected["calls"], "{name} calls");
+    assert_eq!(
+        Value::Array(runner.calls.clone()),
+        expected["calls"],
+        "{name} calls"
+    );
     let mut stdout_lines: Vec<String> = reporter.stdout_lines.clone();
     if !runner.visible_stdout.is_empty() {
         stdout_lines.insert(0, runner.visible_stdout.clone());
@@ -106,11 +109,8 @@ pub fn run_cli_case(case: &Value) {
         expected["stderr"],
         "{name} stderr"
     );
-    let options = parse_options_with_defaults(
-        argv.as_slice(),
-        "zfs-step19-arms",
-        default_log_dir.as_str(),
-    );
+    let options =
+        parse_options_with_defaults(argv.as_slice(), "zfs-step19-arms", default_log_dir.as_str());
     let log_dir: PathBuf = PathBuf::from(options.log_dir.as_str());
     let actual_log_dir: Value = tree_of(log_dir.as_path(), case_root.as_path(), true, true);
     assert_eq!(actual_log_dir, expected["logDir"], "{name} logDir");

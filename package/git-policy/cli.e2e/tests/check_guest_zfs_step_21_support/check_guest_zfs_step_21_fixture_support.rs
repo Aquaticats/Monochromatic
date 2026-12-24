@@ -1,7 +1,13 @@
 //! Fixture paths,
 //! JSON records and path normalization for the step 21 tests.
-use serde_json::{Map, Value};
-use std::path::{Path, PathBuf};
+use serde_json::{
+    Map,
+    Value,
+};
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// join(import.meta.dirname,
 /// '../fixtures/guest-step-21');
@@ -31,8 +37,8 @@ pub fn fixture(name: &str) -> Value {
     // ```ts
     // const bytes = readFileSync(path);
     // ```
-    let bytes: Vec<u8> = std::fs::read(fixture_root().join(name))
-        .expect("fixture file is readable");
+    let bytes: Vec<u8> =
+        std::fs::read(fixture_root().join(name)).expect("fixture file is readable");
     // Parse one JSON value.
     // Why: A malformed corpus must fail loudly.
     //

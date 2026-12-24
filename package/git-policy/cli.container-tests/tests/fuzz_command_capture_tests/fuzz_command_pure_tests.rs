@@ -12,6 +12,14 @@
 //! // assert.equal(executedUnitsIn(text), value);
 //! ```
 
+use crate::fuzz_command_support::normalize::normalize_stream_ending;
+use crate::fuzz_command_support::{
+    DisposableProject,
+    StandInNextestSnapshot,
+    environment_for,
+    load_fixture,
+    make_project,
+};
 use git_policy_cli_container_tests::fuzz_command_base_image::{
     FixedBaseImageLoader,
     FuzzBaseImage,
@@ -44,14 +52,6 @@ use git_policy_cli_container_tests::source_snapshot_nextest::{
     NextestArchiveSource,
     NextestFetchResponse,
     nextest_url,
-};
-use crate::fuzz_command_support::normalize::normalize_stream_ending;
-use crate::fuzz_command_support::{
-    DisposableProject,
-    StandInNextestSnapshot,
-    environment_for,
-    load_fixture,
-    make_project,
 };
 use serde_json::Value;
 use std::fs;
@@ -107,10 +107,7 @@ fn base_image_level_detection_covers_each_loader_shape() {
         "the loader reports x86-64-v3 (supported, searched) and not x86-64-v4"
     );
     let plain_levels = detect_cachyos_level("  x86-64-v2 (supported, searched)\n");
-    assert_eq!(
-        plain_levels.image,
-        "docker.io/cachyos/cachyos:latest"
-    );
+    assert_eq!(plain_levels.image, "docker.io/cachyos/cachyos:latest");
     assert_eq!(
         plain_levels.reason,
         "the loader lists x86-64 levels but reports neither v4 nor v3 as supported and searched"
@@ -129,10 +126,7 @@ fn vendored_config_rewrites_host_vendor_path_and_refuses_missing_mapping() {
         .expect("matching vendor output is rewritten");
     assert!(config.contains("directory = \"/work/vendor\""));
     assert!(!config.contains("/fixture/context/vendor"));
-    let missing = vendored_config(
-        Path::new("/fixture/context"),
-        "no directory line\n",
-    );
+    let missing = vendored_config(Path::new("/fixture/context"), "no directory line\n");
     match missing {
         Err(error) => {
             assert_eq!(error.name(), "NativeVerificationError");
@@ -191,9 +185,11 @@ fn refused_download(
     let context = project.root.join("context");
     std::fs::create_dir_all(&context).expect("context exists");
     let source = PreparedArchive(response);
-    let refusal = VerifiedNextestSnapshot { source: &source }
-        .copy_nextest(&mut runtime, context.as_path())
-        .expect_err("the answer is not the pinned archive");
+    let refusal = VerifiedNextestSnapshot {
+        source: &source,
+    }
+    .copy_nextest(&mut runtime, context.as_path())
+    .expect_err("the answer is not the pinned archive");
     let cache = project.source.join("target/verification/nextest-cache");
     assert_eq!(
         std::fs::read_dir(cache).expect("cache folder").count(),
@@ -205,11 +201,14 @@ fn refused_download(
 
 #[test]
 fn nextest_download_with_a_refused_status_names_the_address_and_status() {
-    let error = refused_download("nextest-status", NextestFetchResponse {
-        ok: false,
-        status: 503,
-        bytes: Vec::new(),
-    });
+    let error = refused_download(
+        "nextest-status",
+        NextestFetchResponse {
+            ok: false,
+            status: 503,
+            bytes: Vec::new(),
+        },
+    );
     assert_eq!(error.name(), "NativeVerificationError");
     assert_eq!(
         error.message(),
@@ -219,14 +218,19 @@ fn nextest_download_with_a_refused_status_names_the_address_and_status() {
 
 #[test]
 fn nextest_download_with_another_digest_is_refused_before_extraction() {
-    let error = refused_download("nextest-digest", NextestFetchResponse {
-        ok: true,
-        status: 200,
-        bytes: b"another archive".to_vec(),
-    });
+    let error = refused_download(
+        "nextest-digest",
+        NextestFetchResponse {
+            ok: true,
+            status: 200,
+            bytes: b"another archive".to_vec(),
+        },
+    );
     assert_eq!(error.name(), "NativeVerificationError");
     assert!(
-        error.message().ends_with(format!("not the pinned {NEXTEST_SHA256}; nothing was extracted.").as_str()),
+        error
+            .message()
+            .ends_with(format!("not the pinned {NEXTEST_SHA256}; nothing was extracted.").as_str()),
         "{}",
         error.message()
     );
@@ -329,9 +333,9 @@ fn build_context_copies_the_verification_reader_crates() {
 #[test]
 fn build_context_refuses_a_missing_verification_compile_asset() {
     let project = make_project("build-context-missing-verification");
-    let missing: PathBuf = project
-        .root
-        .join("package/git-policy/cli.e2e/fixtures/concurrent-commit-suite/current-service/catalog.json");
+    let missing: PathBuf = project.root.join(
+        "package/git-policy/cli.e2e/fixtures/concurrent-commit-suite/current-service/catalog.json",
+    );
     fs::remove_file(missing.as_path()).expect("fixture verification asset is removed");
     let (context, result) = build_context_for(&project);
     let error = match result {

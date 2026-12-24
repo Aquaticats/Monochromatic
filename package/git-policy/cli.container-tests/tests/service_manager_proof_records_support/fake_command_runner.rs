@@ -90,7 +90,11 @@ impl ProofCommandRunner for FakeCommandRunner {
         }
         if action == "exec" {
             let script: &str = args.last().map(String::as_str).unwrap_or("");
-            return Ok(answer_script(&mut self.state, self.scenario.as_str(), script));
+            return Ok(answer_script(
+                &mut self.state,
+                self.scenario.as_str(),
+                script,
+            ));
         }
         return Ok(failed_output(1, "fake podman: unknown action\n"));
     }

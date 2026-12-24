@@ -163,7 +163,10 @@ fn last_line_of(text: &str) -> String {
     {
         lines.pop();
     }
-    return lines.last().map(|line| return (*line).to_owned()).unwrap_or_default();
+    return lines
+        .last()
+        .map(|line| return (*line).to_owned())
+        .unwrap_or_default();
 }
 
 /// Replay one `tar` invocation.
@@ -201,9 +204,7 @@ fn shared_entry_path(
     source: &str,
 ) -> PathBuf {
     // Place each pushed or pulled file under its basename in the shared folder.
-    return case_dir
-        .join("shared")
-        .join(basename_posix(source));
+    return case_dir.join("shared").join(basename_posix(source));
 }
 
 /// Replay one `mvm push` invocation.
@@ -308,8 +309,8 @@ fn handle_mvm_exec(
         }
         if stdout.is_none() {
             if exists {
-                let text: String = read_to_string(stored.as_path())
-                    .map_err(|error| return error.to_string())?;
+                let text: String =
+                    read_to_string(stored.as_path()).map_err(|error| return error.to_string())?;
                 let line: String = last_line_of(text.as_str());
                 *stdout = Some(if line.is_empty() {
                     String::new()
@@ -430,8 +431,7 @@ fn main() {
     // Read and update the scripted answers and counters.
     let answers = read_answers(case_dir.as_path());
     let mut counters = read_counters(case_dir.as_path());
-    let rule: StandInRule =
-        choose_rule(&answers, &mut counters, role.as_str(), args.as_slice());
+    let rule: StandInRule = choose_rule(&answers, &mut counters, role.as_str(), args.as_slice());
     write_counters(case_dir.as_path(), &counters);
     let mut status: Option<i32> = rule.status;
     let mut stdout: Option<String> = rule.stdout;

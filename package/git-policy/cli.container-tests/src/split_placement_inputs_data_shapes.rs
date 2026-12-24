@@ -153,18 +153,9 @@ pub fn row_of(row: &OrderedJson) -> Option<PlacementRow> {
     // extra entries are ignored as array destructuring does.
     if let OrderedJson::Array(items) = row {
         // Each `?` returns None when that entry is missing or not text.
-        let crate_name: String = items
-            .first()
-            .and_then(OrderedJson::as_str)?
-            .to_string();
-        let folder: String = items
-            .get(1)
-            .and_then(OrderedJson::as_str)?
-            .to_string();
-        let file: String = items
-            .get(2)
-            .and_then(OrderedJson::as_str)?
-            .to_string();
+        let crate_name: String = items.first().and_then(OrderedJson::as_str)?.to_string();
+        let folder: String = items.get(1).and_then(OrderedJson::as_str)?.to_string();
+        let file: String = items.get(2).and_then(OrderedJson::as_str)?.to_string();
         return Some(PlacementRow {
             crate_name,
             folder,

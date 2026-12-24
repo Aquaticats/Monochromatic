@@ -9,10 +9,22 @@
 //! import { LOCK_GC_SCENARIOS } from './scenario-lock-gc-fixture.ts';
 //! ```
 
+/// Import kill-point helpers for seeded writes and marker waits.
+use super::kill_points::{
+    reached_at,
+    write_seeded,
+};
+/// Import scenario input plans.
+use super::scenarios::bystander_plans;
+/// Import the service control boundary.
+use super::service::ClientDeathService;
 /// Import expectation observation records.
 use crate::commit_invariants_observation::ExpectationObservation;
-/// Import scenario expectations.
-use crate::concurrent_catalog_scenario_types::Expectations;
+/// Import expectation builders and outcome predicates.
+use crate::concurrent_catalog_scenario_outcome::{
+    all_succeeded,
+    is_pruned_before_landing,
+};
 /// Import queued helpers.
 use crate::concurrent_catalog_scenario_queue::{
     QueuedAttempt,
@@ -20,22 +32,17 @@ use crate::concurrent_catalog_scenario_queue::{
     queued_expectation,
     start_queued,
 };
+/// Import scenario expectations.
+use crate::concurrent_catalog_scenario_types::Expectations;
 /// Import barrier release and marker helpers.
 use crate::concurrent_leftovers_barrier::{
     MarkerWait,
     release_at,
 };
-/// Import expectation builders and outcome predicates.
-use crate::concurrent_catalog_scenario_outcome::{
-    all_succeeded,
-    is_pruned_before_landing,
-};
 /// Import attempt record type.
 use crate::concurrent_report_ledger_model::AttemptRecord;
 /// Import repository record.
 use crate::concurrent_repository_model::ScenarioRepository;
-/// Import worker process boundary.
-use crate::concurrent_worker_process::ConcurrentWorkerProcess;
 /// Import worker launch and finish helpers.
 use crate::concurrent_worker_attempt_launch::{
     StartedAttempt,
@@ -46,6 +53,8 @@ use crate::concurrent_worker_attempt_launch::{
 /// Why:
 /// the foreign `index.lock` holder case needs a real competing commit beside the wrapper's own attempt.
 use crate::concurrent_worker_foreign_commit::start_foreign_commit;
+/// Import worker process boundary.
+use crate::concurrent_worker_process::ConcurrentWorkerProcess;
 /// What:
 /// `finish_all` waits for every started commit to settle,
 /// `rewrite_paths` writes each worker's seeded file bytes,
@@ -57,15 +66,6 @@ use crate::scenario_worker_plans_workers::{
     rewrite_paths,
     start_workers,
 };
-/// Import kill-point helpers for seeded writes and marker waits.
-use super::kill_points::{
-    reached_at,
-    write_seeded,
-};
-/// Import scenario input plans.
-use super::scenarios::bystander_plans;
-/// Import the service control boundary.
-use super::service::ClientDeathService;
 /// Import seeded random source.
 use crate::seeded_random::SeededRandom;
 
@@ -127,7 +127,15 @@ pub(crate) async fn run_foreign_index_lock_holder(
     // ```ts
     // await writeWorktree({ ...context, path: 'foreign.txt', bytes: synthesizeText({ random: context.random.fork('foreign'), size: 300 }) });
     // ```
-    write_seeded(repository, ledger, random, "foreign.txt", "foreign", FILE_BYTES).await?;
+    write_seeded(
+        repository,
+        ledger,
+        random,
+        "foreign.txt",
+        "foreign",
+        FILE_BYTES,
+    )
+    .await?;
     // What: Start the foreign real-Git commit with lockfile PID evidence.
     // Why: Its editor holds `index.lock` until the scenario releases it.
     //
@@ -178,15 +186,9 @@ pub(crate) async fn run_foreign_index_lock_holder(
     // ```ts
     // const bystanders = await startWorkers({ context, plans, maxJitterMs: MAX_JITTER_MS });
     // ```
-    let bystanders = start_workers(
-        process,
-        repository,
-        random,
-        plans.as_slice(),
-        max_jitter_ms,
-    )
-    .await
-    .map_err(|error| return error.message().to_owned())?;
+    let bystanders = start_workers(process, repository, random, plans.as_slice(), max_jitter_ms)
+        .await
+        .map_err(|error| return error.message().to_owned())?;
     // What: Hold the lock for the TypeScript fixed duration.
     // Why: Every bystander must start while `index.lock` is still held.
     //
@@ -311,9 +313,27 @@ where
     queued.push(held);
     let (first, second, third) = match plans.as_slice() {
         [first, second, third] => tokio::join!(
-            start_queued(launcher, repository, first.label.as_str(), first.paths.as_slice(), None),
-            start_queued(launcher, repository, second.label.as_str(), second.paths.as_slice(), None),
-            start_queued(launcher, repository, third.label.as_str(), third.paths.as_slice(), None),
+            start_queued(
+                launcher,
+                repository,
+                first.label.as_str(),
+                first.paths.as_slice(),
+                None
+            ),
+            start_queued(
+                launcher,
+                repository,
+                second.label.as_str(),
+                second.paths.as_slice(),
+                None
+            ),
+            start_queued(
+                launcher,
+                repository,
+                third.label.as_str(),
+                third.paths.as_slice(),
+                None
+            ),
         ),
         _ => {
             return Err(format!(

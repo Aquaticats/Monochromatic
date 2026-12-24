@@ -13,7 +13,10 @@
 
 use crate::support;
 use git_policy_cli_container_tests::crate_loop_graph_sets::Graph;
-use git_policy_cli_container_tests::crate_loop_reading_shapes::{FileLoop, FolderLoop};
+use git_policy_cli_container_tests::crate_loop_reading_shapes::{
+    FileLoop,
+    FolderLoop,
+};
 use git_policy_cli_container_tests::crate_loop_reading_steps::{
     PlacementRow,
     count_uses,
@@ -24,7 +27,10 @@ use git_policy_cli_container_tests::crate_loop_reading_steps::{
     read_folders,
 };
 use git_policy_cli_container_tests::crate_loop_use_shapes::Use;
-use serde_json::{Map, Value};
+use serde_json::{
+    Map,
+    Value,
+};
 use std::collections::BTreeSet;
 
 #[test]
@@ -72,10 +78,7 @@ fn direct_step_vectors_match_the_capture() {
         })
         .collect();
     let mut read_folders_value: Map<String, Value> = Map::new();
-    read_folders_value.insert(
-        "folderOfFile".to_string(),
-        Value::Array(folder_entries),
-    );
+    read_folders_value.insert("folderOfFile".to_string(), Value::Array(folder_entries));
     read_folders_value.insert(
         "unplaced".to_string(),
         Value::Array(

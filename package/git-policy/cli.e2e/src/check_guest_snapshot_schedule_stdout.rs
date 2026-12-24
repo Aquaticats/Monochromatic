@@ -114,7 +114,10 @@ impl<'writer, Writer: Write> CheckGuestSnapshotScheduleStdout<'writer, Writer> {
     /// ```ts
     /// process.stdout.write(text);
     /// ```
-    pub fn write_text(&self, text: &str) -> Result<(), GuestScriptRefusal> {
+    pub fn write_text(
+        &self,
+        text: &str,
+    ) -> Result<(), GuestScriptRefusal> {
         // What: Borrow the writer mutably for this write and write every byte.
         // Why: A partial write would corrupt the driver's single-line messages.
         //

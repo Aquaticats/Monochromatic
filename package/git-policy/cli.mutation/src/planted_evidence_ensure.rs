@@ -13,37 +13,20 @@
 //! // package/git-policy/cli/bin/native-planted-controls-ensure.ts: ensurePlantedControls
 //! ```
 
-/// Import the owned path type for the record writer.
+/// Import the planted evidence refusal type.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// join(setting.evidence, plantedControlsRecordName)
+/// NativeVerificationError
 /// ```
-use std::path::Path;
-/// Import the writer trait for proof diagnostic lines.
+use crate::planted_evidence_error::PlantedEvidenceError;
+/// Import the obligation record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// console.log(message)
+/// type PlantedObligation = { image, unit, log, invocation, limits, controls, harness }
 /// ```
-use std::io::Write;
-/// Import the shared limits reader and record type.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// containerLimitsOf(setting.limits): readonly ExecutionLimits[]
-/// ```
-use git_policy_cli_container_tests::gate_proof::{
-    ExecutionLimits,
-    container_limits_of,
-};
-/// Import the shared unit state record.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type UnitState = { state: string; invocation: string }
-/// ```
-use git_policy_cli_container_tests::gate_verdict_unit_running::UnitState;
+use crate::planted_evidence_manifest::PlantedObligation;
 /// Import the proof lookup.
 ///
 /// In TS you'd write (pseudocode):
@@ -70,20 +53,6 @@ use crate::planted_evidence_record::{
 /// writePlantedControlsRecord({ evidence, record })
 /// ```
 use crate::planted_evidence_record_write::write_planted_controls_record;
-/// Import the shared ordered JSON value type for the built record.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// Record<string, unknown>
-/// ```
-use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_json::JsValue;
-/// Import the obligation record.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type PlantedObligation = { image, unit, log, invocation, limits, controls, harness }
-/// ```
-use crate::planted_evidence_manifest::PlantedObligation;
 /// Import the invocation-running check.
 ///
 /// In TS you'd write (pseudocode):
@@ -91,13 +60,30 @@ use crate::planted_evidence_manifest::PlantedObligation;
 /// isInvocationRunning({ state, invocation })
 /// ```
 use crate::planted_evidence_unit_state::is_invocation_running;
-/// Import the planted evidence refusal type.
+/// Import the shared limits reader and record type.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// NativeVerificationError
+/// containerLimitsOf(setting.limits): readonly ExecutionLimits[]
 /// ```
-use crate::planted_evidence_error::PlantedEvidenceError;
+use git_policy_cli_container_tests::gate_proof::{
+    ExecutionLimits,
+    container_limits_of,
+};
+/// Import the shared unit state record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type UnitState = { state: string; invocation: string }
+/// ```
+use git_policy_cli_container_tests::gate_verdict_unit_running::UnitState;
+/// Import the shared ordered JSON value type for the built record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// Record<string, unknown>
+/// ```
+use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_json::JsValue;
 /// Import JSON values to pass the recorded container argument list to the shared reader.
 ///
 /// In TS you'd write (pseudocode):
@@ -105,6 +91,20 @@ use crate::planted_evidence_error::PlantedEvidenceError;
 /// setting.limits as unknown
 /// ```
 use serde_json::Value;
+/// Import the writer trait for proof diagnostic lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// console.log(message)
+/// ```
+use std::io::Write;
+/// Import the owned path type for the record writer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// join(setting.evidence, plantedControlsRecordName)
+/// ```
+use std::path::Path;
 
 /// A controls unit the launcher started beside a campaign.
 ///
@@ -280,7 +280,7 @@ fn limits_value_of(limits: &[String]) -> Value {
 /// ensurePlantedControls(call): Promise<PlantedDecision>
 /// ```
 pub fn ensure_planted_controls(
-    call: &mut EnsurePlantedControlsCall<'_>,
+    call: &mut EnsurePlantedControlsCall<'_>
 ) -> Result<PlantedDecision, PlantedEvidenceError> {
     if call.skip_requested {
         (call.log)("Planted controls skipped: another campaign over this snapshot ran them.");
@@ -356,7 +356,9 @@ pub fn ensure_planted_controls(
         (call.error_log)(
             "The planted controls passed, but their container arguments hold no readable --memory and --pids-limit, so no record was written.",
         );
-        return Ok(PlantedDecision::Ran { record: None });
+        return Ok(PlantedDecision::Ran {
+            record: None,
+        });
     }
     let record: JsValue = planted_controls_passed_record(
         call.setting.base.as_str(),
@@ -364,10 +366,7 @@ pub fn ensure_planted_controls(
         call.controls,
         call.harness,
     );
-    match write_planted_controls_record(
-        Path::new(call.setting.evidence.as_str()),
-        &record,
-    ) {
+    match write_planted_controls_record(Path::new(call.setting.evidence.as_str()), &record) {
         Ok(path) => {
             let record_path: String = path.to_string_lossy().into_owned();
             (call.log)(format!("Planted controls passed; recorded in {record_path}.").as_str());
@@ -388,7 +387,9 @@ pub fn ensure_planted_controls(
                 )
                 .as_str(),
             );
-            return Ok(PlantedDecision::Ran { record: None });
+            return Ok(PlantedDecision::Ran {
+                record: None,
+            });
         }
     }
 }

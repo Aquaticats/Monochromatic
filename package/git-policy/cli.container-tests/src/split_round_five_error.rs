@@ -15,12 +15,12 @@
 //! // readLiftedLibrarySources and libraryManifestUsesOf
 //! ```
 
-/// Import the placement data and tree refusal.
-use crate::split_placement_tree::SplitPlacementTreeError;
 /// Import the one-file placement refusal.
 use crate::split_file_placement::PlacementError;
 /// Import the lifted source and manifest reader refusal.
 use crate::split_placement_inputs::SplitPlacementInputsError;
+/// Import the placement data and tree refusal.
+use crate::split_placement_tree::SplitPlacementTreeError;
 /// Import formatting for the refusal sentence.
 use std::fmt;
 /// Import the borrowed path type for a read refusal.

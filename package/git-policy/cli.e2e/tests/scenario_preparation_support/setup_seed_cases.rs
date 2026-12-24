@@ -54,8 +54,8 @@ use super::setup_fixtures::{
     assert_invocations,
     assert_ledger,
     commit_message,
-    fixture,
     files_of,
+    fixture,
     head,
     parent_head,
     remote_head,
@@ -97,12 +97,8 @@ async fn seed_trace_paths_cases_match_captured_corpus() {
         let expected: &Value = &case["expected"];
         let mut ledger = create_ledger();
         let random = SeededRandom::new(
-            u32::try_from(
-                case["randomSeed"]
-                    .as_u64()
-                    .expect("a seed case has a seed"),
-            )
-            .expect("the captured seed fits u32"),
+            u32::try_from(case["randomSeed"].as_u64().expect("a seed case has a seed"))
+                .expect("the captured seed fits u32"),
         );
         let seeds = seeds_of(case);
         if let Some(before) = expected["headBefore"].as_str() {
@@ -111,21 +107,11 @@ async fn seed_trace_paths_cases_match_captured_corpus() {
         if expected["ok"].as_bool().expect("a case names ok") {
             let repository = repository_at(root, real_git_program());
             let runner = RecordingRunner::new();
-            let outcome = seed_trace_paths(
-                &runner,
-                &repository,
-                &mut ledger,
-                &random,
-                &seeds,
-            )
-            .await;
+            let outcome =
+                seed_trace_paths(&runner, &repository, &mut ledger, &random, &seeds).await;
             assert!(outcome.is_ok(), "{name}: {outcome:?}");
             assert_ledger(name, &ledger, expected);
-            assert_invocations(
-                name,
-                runner.normalized_invocations(root),
-                expected,
-            );
+            assert_invocations(name, runner.normalized_invocations(root), expected);
             assert_eq!(
                 head(root).await,
                 expected["headAfter"].as_str().expect("headAfter"),
@@ -140,11 +126,7 @@ async fn seed_trace_paths_cases_match_captured_corpus() {
                 "{name} remote"
             );
             if let Some(message) = expected["commitMessage"].as_str() {
-                assert_eq!(
-                    commit_message(root).await,
-                    message,
-                    "{name} message"
-                );
+                assert_eq!(commit_message(root).await, message, "{name} message");
             }
             assert_eq!(
                 tracked_files(root).await,
@@ -172,22 +154,15 @@ async fn seed_trace_paths_cases_match_captured_corpus() {
                 .expect("error message");
             let runner = FixedOutcomeRunner::new(failure_outcome(message));
             let repository = repository_at(root, root.join("tools").join("git"));
-            let result = seed_trace_paths(
-                &runner,
-                &repository,
-                &mut ledger,
-                &random,
-                &seeds,
-            )
-            .await;
+            let result = seed_trace_paths(&runner, &repository, &mut ledger, &random, &seeds).await;
             let error = result.expect_err("the captured seed rejection fails");
-            assert_eq!(normalize_text(root, error.as_str()), message, "{name} error");
-            assert_ledger(name, &ledger, expected);
-            assert_invocations(
-                name,
-                runner.normalized_invocations(root),
-                expected,
+            assert_eq!(
+                normalize_text(root, error.as_str()),
+                message,
+                "{name} error"
             );
+            assert_ledger(name, &ledger, expected);
+            assert_invocations(name, runner.normalized_invocations(root), expected);
             for file in expected["files"].as_array().expect("expected files") {
                 let path = file["path"].as_str().expect("a file path");
                 assert_eq!(

@@ -28,7 +28,10 @@ use crate::commit_shape_log_parser::{
 /// const text = await readFile(new URL(path, import.meta.url), 'utf8');
 /// ```
 fn fixture(name: &str) -> String {
-    let path: String = format!("{}/fixtures/commit-shape-trace/{name}", env!("CARGO_MANIFEST_DIR"));
+    let path: String = format!(
+        "{}/fixtures/commit-shape-trace/{name}",
+        env!("CARGO_MANIFEST_DIR")
+    );
     return std::fs::read_to_string(path).expect("a captured fixture file is readable");
 }
 
@@ -107,7 +110,10 @@ fn rejects_each_captured_malformed_log_with_its_message() {
         let input: String = fixture(&format!("{case}.input"));
         let error = parse_commit_shape_log(&input).expect_err("the malformed log is rejected");
         let expected: Value = expected_error(&format!("{case}.error.json"));
-        assert_eq!(error.name(), expected["name"].as_str().expect("a name string"));
+        assert_eq!(
+            error.name(),
+            expected["name"].as_str().expect("a name string")
+        );
         assert_eq!(
             error.message(),
             expected["message"].as_str().expect("a message string")

@@ -21,8 +21,7 @@ use git_policy_cli_e2e::check_guest_start_probe_options::parse_options;
 
 /// Whether this case uses the default log folder capture path.
 pub fn is_default_log_case(test_case: &ReferenceCase) -> bool {
-    return test_case.name == "cli-default-path"
-        || test_case.name == "cli-last-word-log-dir";
+    return test_case.name == "cli-default-path" || test_case.name == "cli-last-word-log-dir";
 }
 
 /// Parse one Node-style error line into a recorded name and message.
@@ -58,16 +57,21 @@ pub fn check_default_path_case(
     assert_eq!(options.step, "create");
     assert_eq!(options.log_dir, default_log_dir());
     let normalized_log_dir: String = paths::normalize(options.log_dir.as_str(), folder.path());
-    let expected_stdout: String = format!(
-        "git-policy probe guest: step 'create' finished; logs in {normalized_log_dir}\n"
-    );
+    let expected_stdout: String =
+        format!("git-policy probe guest: step 'create' finished; logs in {normalized_log_dir}\n");
     assert_eq!(test_case.outcome.exit, Some(0));
-    assert_eq!(test_case.outcome.stdout.as_deref(), Some(expected_stdout.as_str()));
+    assert_eq!(
+        test_case.outcome.stdout.as_deref(),
+        Some(expected_stdout.as_str())
+    );
     assert_eq!(test_case.outcome.stderr.as_deref(), Some(""));
     assert_eq!(test_case.outcome.error, None);
     assert!(test_case.artifacts.files.is_empty());
     if test_case.name == "cli-default-path" {
-        assert_eq!(test_case.artifacts.directories.get(".").map(String::as_str), Some("0700"));
+        assert_eq!(
+            test_case.artifacts.directories.get(".").map(String::as_str),
+            Some("0700")
+        );
     }
     let backend_word: &str = test_case.backend.as_deref().unwrap_or("");
     let kind = kind_of(backend_word).expect("backend kind parses");
@@ -94,11 +98,32 @@ pub fn run_and_check_cli_case(
     folder: &CaseFolder,
 ) {
     let output = crate::run_cli_support::run_cli(test_case, folder);
-    assert_eq!(output.status.code(), test_case.outcome.exit, "exit of {}", test_case.name);
-    let stdout: String = paths::normalize(String::from_utf8_lossy(&output.stdout).as_ref(), folder.path());
-    let stderr: String = paths::normalize(String::from_utf8_lossy(&output.stderr).as_ref(), folder.path());
-    assert_eq!(Some(stdout.as_str()), test_case.outcome.stdout.as_deref(), "stdout of {}", test_case.name);
-    assert_eq!(Some(stderr.as_str()), test_case.outcome.stderr.as_deref(), "stderr of {}", test_case.name);
+    assert_eq!(
+        output.status.code(),
+        test_case.outcome.exit,
+        "exit of {}",
+        test_case.name
+    );
+    let stdout: String = paths::normalize(
+        String::from_utf8_lossy(&output.stdout).as_ref(),
+        folder.path(),
+    );
+    let stderr: String = paths::normalize(
+        String::from_utf8_lossy(&output.stderr).as_ref(),
+        folder.path(),
+    );
+    assert_eq!(
+        Some(stdout.as_str()),
+        test_case.outcome.stdout.as_deref(),
+        "stdout of {}",
+        test_case.name
+    );
+    assert_eq!(
+        Some(stderr.as_str()),
+        test_case.outcome.stderr.as_deref(),
+        "stderr of {}",
+        test_case.name
+    );
     let mut error: Option<RecordedError> = None;
     for line in stderr.split('\n') {
         if let Some(found) = split_error_line(line) {
@@ -106,9 +131,22 @@ pub fn run_and_check_cli_case(
             break;
         }
     }
-    assert_eq!(error, test_case.outcome.error, "error of {}", test_case.name);
+    assert_eq!(
+        error, test_case.outcome.error,
+        "error of {}",
+        test_case.name
+    );
     let actual_commands = crate::trace::read_commands(folder.trace.as_path(), folder.path());
-    assert_eq!(actual_commands, test_case.commands, "commands of {}", test_case.name);
-    let actual_artifacts = crate::artifacts::collect_artifacts(folder.logs.as_path(), folder.path());
-    assert_eq!(actual_artifacts, test_case.artifacts, "artifacts of {}", test_case.name);
+    assert_eq!(
+        actual_commands, test_case.commands,
+        "commands of {}",
+        test_case.name
+    );
+    let actual_artifacts =
+        crate::artifacts::collect_artifacts(folder.logs.as_path(), folder.path());
+    assert_eq!(
+        actual_artifacts, test_case.artifacts,
+        "artifacts of {}",
+        test_case.name
+    );
 }

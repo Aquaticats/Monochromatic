@@ -68,6 +68,8 @@ fn world(name: &str) -> World {
     std::fs::create_dir_all(&root).expect("short directory");
     let git_dir: PathBuf = root.join("checkout/.git");
     std::fs::create_dir_all(&git_dir).expect("the worktree's Git directory");
+    // A checkout holds files; one that holds nothing at all looks like the mount point of a drive that is not mounted.
+    std::fs::write(root.join("checkout/a-file"), b"").expect("a file of the checkout");
     let journal: PathBuf = root.join("journal");
     std::fs::create_dir_all(&journal).expect("journal");
     return World {

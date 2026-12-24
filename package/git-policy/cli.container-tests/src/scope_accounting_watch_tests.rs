@@ -267,7 +267,8 @@ fn never_lets_a_reading_that_lost_its_control_group_part_way_replace_the_whole_r
 /// expect(watch.lastRead().pidsPeak).toBe(434);
 /// ```
 #[test]
-fn never_lets_a_reading_that_lost_its_control_group_part_way_through_a_real_watch_replace_the_whole_reading_before_it() {
+fn never_lets_a_reading_that_lost_its_control_group_part_way_through_a_real_watch_replace_the_whole_reading_before_it()
+ {
     let fixture: Value = fixture_json();
     let test_case: &Value = case_named(
         &fixture,
@@ -308,9 +309,7 @@ fn never_lets_a_reading_that_lost_its_control_group_part_way_through_a_real_watc
     wait_until("the watch to read the whole fixture control group", || {
         let read: ScopeAccountingRead = watch.last_read();
         let whole: bool = match read {
-            ScopeAccountingRead::Sample(sample) => {
-                sample.cpu_stat.get("nr_throttled") == Some(&68)
-            }
+            ScopeAccountingRead::Sample(sample) => sample.cpu_stat.get("nr_throttled") == Some(&68),
             ScopeAccountingRead::NotRead => false,
         };
         return whole;

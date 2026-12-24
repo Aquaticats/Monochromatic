@@ -4352,7 +4352,7 @@ that its branch still holds the tip the merge landed,
 that it is unlocked or has the exact fresh clone lock described below,
 that no operation is unfinished in it,
 that nothing works inside it,
-that each individually listed ignored file matches the one in the checkout of the branch the work landed on
+that each individually listed ignored file matches the one in the checkout compared with
 (see "Which checkout the ignored files of a landed worktree are compared with"),
 and that the records of its own Git directory are copied,
 and then it records the removal or destroys the subvolume,
@@ -4364,9 +4364,9 @@ and a service killed while holding the item leaves it claimed for the next servi
 
 #### Which checkout the ignored files of a landed worktree are compared with
 
-The place is the checkout of the branch the work landed on,
-whichever worktree the merge that looks runs in (issue 7273).
-That branch is chosen in this order.
+The place never depends on the worktree the merge that looks runs in (issue 7273).
+It starts from the branch the work landed on,
+which is chosen in this order.
 
 - The main checkout's branch,
   when it holds the landed tip and was not itself made from the candidate's branch.
@@ -4378,16 +4378,41 @@ That branch is chosen in this order.
   the tip and that landing still stand.
 - The branch of the merge that looks.
 
-The checkout is the first worktree `git worktree list` names with that branch,
-the main checkout first,
-whose folder holds a `.git`,
-other than the candidate itself.
-Where no such checkout has the branch,
+Only a worktree `git worktree list` names,
+whose folder holds a `.git`
+and which is not the candidate itself,
+counts as a checkout.
+The list names the main checkout first and the others by path.
+The checkout compared is the first one found by these rules,
+asked in this order.
+
+- A checkout that has the branch the work landed on.
+- The main checkout,
+  when its branch holds the landed commit.
+- A linked checkout whose branch holds the landed commit and whose `HEAD` is not that commit,
+  and whose branch also holds everything the branch the work landed on holds,
+  so the work went on to it.
+- Any other linked checkout whose branch holds the landed commit and whose `HEAD` is not that commit.
+
+A linked checkout whose `HEAD` is the landed commit is passed over,
+so two landed worktrees at one commit are never each compared with the other and both removed.
+A detached checkout has no branch,
+so no rule takes it.
+Which branches hold a commit is asked of Git only when the first rule found nothing:
+one `git for-each-ref --contains` over the branches that have a checkout,
+and a second one only when a linked checkout has to be chosen.
+No start is made when no checkout has a branch.
+
+Where no rule finds a checkout,
 only an ignored file or link that would be lost keeps the worktree:
 with none it goes,
-with some it stays and the reason names the branch and the files,
+with some it stays and the reason names the branch,
+says that no other checkout's branch has gone on from the landed commit,
+and names the files,
 and where they cannot be listed it stays with that reason.
-The reason of a file that differs or is missing names the folder that was compared.
+The reason of a file that differs or is missing names the folder that was compared,
+and where that is not the checkout of the branch the work landed on,
+why that folder was taken.
 
 The ordinary add writes `monochromatic-git-policy-cli-worktree-added` in the registration directory.
 An ordinary marker contains the worktree's absolute path and a line feed.
@@ -4438,7 +4463,9 @@ The service proves that same list again immediately before it destroys anything
 the registrations are read again,
 the lock and the marks are looked for again,
 the process table is read again,
-the ignored files are compared again with the checkout of the branch the landing record in the registration names,
+the ignored files are compared again with the checkout chosen as "Which checkout the ignored files of a landed worktree
+are compared with" says,
+from the branch and the commit the landing record in the registration names,
 found at that moment,
 the records of the worktree's own Git directory are copied again,
 the record that this program made the worktree is read again,
@@ -4636,7 +4663,7 @@ The checkout the ignored files were compared with is written beside the registra
 (the file `monochromatic-git-policy-cli-removal-compared-with`),
 because the record has no field for either fact without changing a shape another release parses.
 An earlier release compares with that folder.
-This release compares with the checkout of the branch the registration's landing record names,
+This release compares with the checkout chosen from the branch and commit the registration's landing record names,
 and reads the file only for a registration that holds no landing record.
 A queue outlives the program that writes to it,
 and every release of this program shares one queue for one Git directory,
@@ -6588,16 +6615,41 @@ the clone is unmounted,
 so no writer is left,
 the pool is synced,
 and the space written since the origin snapshot equals the recorded value.
-A mounted clone that already answers another value is left mounted for the proof.
+A higher value does not say that somebody wrote,
+because a mount frees the files that were removed while a program held them open at the snapshot.
+The settle then asks the change times of the mounted clone,
+syncing the clone's file system first:
+one walk on several threads puts a write watch on each folder,
+reads that folder's facts and every entry's,
+and looks for a change time at or after the time recorded beside the written space.
+That time is the kernel's coarse real-time clock,
+read with the boot identity and the clock that counts since boot,
+so another boot or a clock set back by more than 50 ms sends the clone to the proof.
+The clone is thrown away without a proof when no entry is that new
+and the watch holds no event after the unmount.
+A write through a memory mapping made while the walk runs is such an event,
+raised when the mapping is released.
+A mounted clone with a changed entry is left mounted for the proof.
+An unmounted clone whose value differs from the recorded one goes to the proof.
+Before either clone of an add is destroyed,
+it is proven the add's own (the recorded identity where one is recorded,
+and the origin snapshot only this add made),
+and its own snapshots,
+a timer's for one,
+are destroyed with it.
+When the comparison found nothing and only the removal of the second clone fails,
+the add finishes the worktree with Git's own checkout,
+and keeps the binding and the second clone's record under `left-over-comparisons/<nonce>`
+for the commit service to remove the clone and the origin snapshot later.
+Each reason for going on to the proof is said on standard error
+and noted in the add's timing record as `zfsCompareReason`.
+A service settling a clone whose worktree is gone asks only for the recorded written space
+and proves every other clone.
 A clone whose mount a killed add asked for is mounted before that question,
 so the root handler cannot mount it behind the destroy.
-Only an untouched clone has the snapshots taken of it since it was made destroyed with it,
-a timer's for one,
-because the pool answers busy to the destroy of a clone that has a snapshot;
-a snapshot of any other clone stops the destroy.
 A clone another mount namespace holds is handled as a held clone,
 not by this rule.
-Every other value,
+Every other answer,
 a read that fails and a record that is missing or about another add or clone go to the proof of the tree:
 an older release wrote no such record,
 and a command killed between making the clone and writing it leaves none.
@@ -22263,7 +22315,10 @@ after asking why the service was capped "to the magic number of 1GB of memory w/
 A service that finds the worktree it serves gone stops its own socket and serves nothing,
 and it asks when it starts and once a minute while it serves:
 the administrative directory is missing and the repository that held it is proven gone
-(the nearest directory above it that exists is the root of a mounted filesystem or holds other entries;
+(a linked worktree's common Git directory is there,
+or a main checkout's folder is there and holds something,
+or the nearest directory above the Git directory that exists is the root of a mounted filesystem or holds other entries
+and is not one that drives are mounted in;
 a repository on a drive that is not mounted,
 whose mount point holds nothing,
 proves nothing),
@@ -22636,7 +22691,7 @@ while settling on anything weaker would drop the only word about a commit that i
 A `blocked` record is not asked about at all:
 the question of whether a commit the gate refused should ever be pushed is open with the owner.
 
-A push record in `pending` is a push no service has taken yet.
+A push record in `pending` is a push no service has claimed yet.
 A running service finds it without a wake:
 it looks at every repository its journal names once every `LOOK_AGAIN_AFTER` (five seconds,
 `service_claim_watch.rs`) and lists the records waiting in each (`look_again`),
@@ -22654,14 +22709,55 @@ and the next command that shows the repository's notices wakes one
 (`queued_push_notices`),
 which then looks within the same bound.
 
-A record that waits is named by every command,
+A record that waits is named to each command line,
 because the command that would have said "the push is queued" is gone:
 the oldest such record is named,
 the rest are counted,
 and the words say that the push has not been made,
-that a running service looks at the repository's records by itself every five seconds,
-and how long the record has waited when that is longer than the bound,
-which is the case in which no service looked at that repository at all.
+that it needs no further commit,
+and how long the record has waited when that is longer than `LOOK_AGAIN_AFTER`.
+Nothing is concluded from that time:
+a service that is busy with an earlier push of the branch leaves the record in `pending` for as long as that push runs.
+The rest of the line is what was looked at
+(`the_push_a_service_has_in_hand.rs`,
+`held_push_release_wakes_the_service.rs`):
+
+- A push claimed (in `claimed` or `recovering`) by a process that the claimant record in `claimants` shows running:
+  the line names that commit,
+  says this push waits behind it,
+  and says there is nothing to do.
+  A claim whose claimant ended is not such a push,
+  also while a `git push` it started still runs.
+- Else a wake that a service read:
+  the line says a running service has just read it and takes the push.
+- Else a wake no service took,
+  or no service that could be reached or started:
+  the line says which,
+  with what the attempt met,
+  and that a push the person makes sends the commit.
+- Else,
+  with no way to reach a service from the command:
+  the line says that whether one runs cannot be told.
+- A claimed push whose claimant cannot be judged is named beside the wake's answer,
+  as a push that may or may not be being made.
+
+The claims are listed before the wake,
+so a claim the wake brings about is not read as an earlier push,
+and a record claimed while the command looked at it is not named.
+A command line is the process group of the Git commands a person ran,
+with the time its first process started:
+the Git commands of one script share it,
+and each line typed in a shell with job control gets its own.
+The line is said to one command line once for one record and one answer,
+remembered in the file `queued-push-told` of the queue's folder,
+which is written only when a line is said
+(`what_one_command_was_told_about_a_queued_push.rs`).
+A group whose first process has ended names no command line,
+and a program that gives each Git command a group of its own (`timeout` does) makes each a command line of its own:
+there the line is said each time.
+A record the same command released from its hold,
+and said as queued,
+is not named a second time.
 A record whose commit Git already holds in the branch's upstream ref is not named:
 the same proof that settles a held record settles it into `done`,
 where the queue keeps a push that was made,
@@ -22682,7 +22778,8 @@ the wait measured on this host at 2026-11-09T16:40-05:00 from a landing to the c
 was 15 ms to 3.9 s with the service idle between commits and up to 10.7 s with commits made back to back
 (debug build,
 local bare remote),
-so a record that outlasts the bound has outlasted any service that was merely busy.
+so the bound passes over a landing's own wait;
+a record that outlasts it may still be behind a push or other work a service is busy with.
 The line is the record's,
 so it goes when a claim or a settlement moves the record.
 
@@ -22714,6 +22811,187 @@ The only lock a commit meets is Git's `index.lock`,
 and the only wait is the service's bounded wait for a foreign holder
 and a forwarded index writer's event-driven wait for the service's own hold on the index.
 A forwarded index writer that finds a foreign `index.lock` ends as native Git ends it.
+
+### What the state folder keeps, and when it goes
+
+The commit service's state is under `<state>/monochromatic-git-policy-cli/service/`
+(`<state>` is `XDG_STATE_HOME`,
+else `~/.local/state`),
+one journal folder for each worktree or repository a service served,
+named by the instance.
+
+#### Entries of a journal folder
+
+`<batch>` is a batch number.
+
+Each entry ends with what would be lost if its folder went while the worktree was out of reach
+and the drive came back a week later
+(**a loss** keeps the folder).
+A folder whose worktree is proven gone never comes back,
+so for it the question is only whether something is still owed.
+
+- `<batch>.claim` and `<batch>.tmp`:
+  written by a landing that takes a number or writes an intent;
+  read by the next claim of a number.
+  Needed while that landing runs;
+  one a kill left is removed by a service's start once it is older than its grace.
+  A week later:
+  nothing is lost,
+  because no branch moved.
+  They keep the folder all the same,
+  as they keep a proven one:
+  a folder without proof never loses what a proven one keeps.
+- `<batch>.intent`,
+  `<batch>.start`,
+  `<batch>.indexed` and `<batch>.scratch`:
+  written by a landing before and while it moves a branch;
+  read by the recovery of a batch an earlier service left open and by the answer to a withdrawal.
+  Owed until the batch is settled.
+  A week later,
+  **a loss**:
+  the index update of a landed commit is forgotten,
+  and a resent request lands twice.
+- `<batch>.done`:
+  written when a batch landed;
+  read by a service's start (the memory of landed requests),
+  by the answer to a withdrawal,
+  by a client looking for the commit of a lost answer,
+  by the settling of a held commit,
+  and by the mapping of a folder to its worktree.
+  Needed for `A_FINISHED_RECORD_IS_READ`,
+  and beyond that,
+  in a standing folder,
+  while it is among the newest `DONE_RETAINED` of its journal
+  (a client stalled past every age is still answered as already landed).
+  A week later:
+  nothing is lost that anyone waits for.
+  No client's wait lasts a week;
+  only a client stopped for all of it,
+  or a request replayed from a recording,
+  would land a second time.
+- `<batch>.cleanup/`:
+  written by a landing that concludes a merge,
+  a cherry-pick or a revert;
+  read by that landing's later steps and by the landing that finishes a cleanup which failed.
+  Needed until the conclusion state is gone from the worktree,
+  and by nobody once the worktree is proven gone.
+  A week later,
+  **a loss**:
+  a cleanup that was not done can no longer be,
+  and the worktree's next commit concludes the same merge again.
+- `busy/`:
+  written and read by the threads of one running service (landing and withdrawal decisions);
+  emptied by the next service's start.
+  A week later:
+  nothing is lost,
+  but a record in it keeps the folder as it keeps a proven one.
+- `claim-watch/`:
+  notes of the repositories a service looks at for work,
+  written by a service's start and its landings;
+  read by the service's loop and by the mapping of a folder to its worktree.
+  Needed while the repository still has its work directory.
+  A week later:
+  nothing is lost,
+  because a service that starts writes its own worktree's note again and the work records stay in the repository.
+  A note of another repository that has its work directory keeps the folder.
+- `push-retries/`:
+  the pushes a service will try again;
+  written and read by the service.
+  Owed until the push is made or its repository is proven gone.
+  A week later,
+  **a loss**:
+  nothing else schedules the push,
+  so every plan keeps a folder without proof and none is ended.
+- `rules-repository` and its staging copy `rules-repository.new`:
+  written after a landing,
+  read by the next start to warm the compiled rules.
+  A week later:
+  nothing is lost,
+  the next landing writes it again.
+- `kept-logged`:
+  the sentence the cleaning already wrote to the log about a folder it kept.
+  A week later:
+  nothing is lost.
+- A file or folder this release does not know:
+  it keeps the folder,
+  because what would be lost is unknown.
+
+#### The cleaning
+
+A serving service removes what gone worktrees left,
+in a slow job of its blocking pool at idle disk priority,
+so no command waits for it
+(`service_state_cleaning_task.rs`,
+`service_state_cleaning_pass.rs`).
+Every minute it asks whether a pass is due;
+the answer is one read of `service-cleaning`,
+beside the `service` folder,
+which holds the name of the last folder judged and when the last pass and the last walk over every folder happened.
+A pass judges at most 500 folders in the order of their names,
+whichever service runs it,
+at least a minute after the one before,
+and a new walk starts a day after the last one ended.
+Measured 2026-12-24 with a debug build in a control group of four processors,
+on a copy of 19,323 folders of one account:
+the first walk took 39 passes,
+1.9 seconds in the median and 4.2 seconds at most (81 seconds in all),
+removed 18,056 folders
+and wrote one log line about a folder it kept.
+It kept 1,267:
+1,236 of standing worktrees,
+27 whose Git directory was missing and 4 that map to no worktree,
+all 31 written within the day.
+The next walk took 3 passes and 2 seconds in all and wrote none.
+The figures move with the disk's load:
+an earlier run over the same account had a slowest pass of 12.8 seconds.
+
+A folder is left alone while a service of its instance runs or is arriving.
+The folder of a standing worktree stays,
+and loses only the finished records `prune_done` would remove at a service's start
+(older than `A_FINISHED_RECORD_IS_READ` and beyond the newest `DONE_RETAINED`).
+The folder of a gone worktree goes when it owes nothing:
+the retry plans whose repository is gone are ended first,
+and then it goes when it holds only records no client may still read,
+conclusion copies,
+the remembered repository,
+empty folders and claim watch notes of repositories without a work directory.
+Anything else keeps it,
+and the log says once which entry and why.
+A worktree whose Git directory is missing and not proven gone may be on a drive that comes back.
+It is not proven gone when the nearest directory above it that exists is empty,
+which is how a mount point looks while its drive is not mounted,
+or is `/`,
+`/mnt`,
+`/run`,
+`/media`,
+`/run/media` or one account's folder in the last two
+while no filesystem is mounted there,
+because a mount point under them is removed with its drive.
+Such a folder goes when it owes nothing and nothing in it was written for a day;
+a younger one waits without a word.
+It owes more than a proven one:
+a conclusion copy keeps it,
+and no retry plan of it is ended.
+One that owes something stays,
+and the log says once why.
+A drive that comes back after its folder went loses nothing owed:
+its service makes the folder again,
+and so does a landing that finds it missing.
+A folder that maps to no worktree goes when it holds nothing but empty directories and nothing in it was written for a day.
+
+No lock is taken.
+The entries are listed before they are judged,
+only listed entries are removed,
+oldest batch first,
+and every directory is removed with a call that refuses one that is not empty,
+so a record a new service writes keeps its folder.
+Just before the removal the question is asked again:
+no service answers,
+and the Git directory is still missing
+(for a proven one,
+still proven gone).
+The folder is made again when the answer changed right after the removal,
+and a landing that finds its journal folder missing makes it again.
 
 ### Locks and waits of the service, by item
 
@@ -27247,7 +27525,10 @@ and what answers the withdrawal of a request the client stopped waiting for (`sr
 A service removes such a record only when both hold:
 it is older than `A_FINISHED_RECORD_IS_READ`,
 and it is beyond the newest `DONE_RETAINED` records of the journal.
-The removal runs when a service starts (`prune_done`) and never on the path a commit waits on.
+The removal runs when a service starts (`prune_done`) and in the cleaning of the state folder
+(see "What the state folder keeps,
+and when it goes"),
+and never on the path a commit waits on.
 The age is the whole life of a client of the record (`src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`):
 the wait for the answer,
 inside which every resend of the request happens (`ANSWER_CEILING`),

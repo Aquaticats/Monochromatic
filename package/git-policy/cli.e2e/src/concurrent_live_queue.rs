@@ -82,14 +82,21 @@ fn observed(answer: ConnectionWait) -> QueueConnection {
 }
 
 /// Only seeing the client hold a socket proves that it connected to the frozen service.
-pub(crate) async fn worker_connection(worker: &dyn RunningWorkerProcess) -> Result<ConnectionWait, String> {
+pub(crate) async fn worker_connection(
+    worker: &dyn RunningWorkerProcess
+) -> Result<ConnectionWait, String> {
     if worker.is_settled() {
         return Ok(ConnectionWait::Settled);
     }
     let Some(pid) = worker.process_id() else {
-        return Err(String::from("an active queued commit has no process ID to check for a connection"));
+        return Err(String::from(
+            "an active queued commit has no process ID to check for a connection",
+        ));
     };
-    let client = WaitingClient { pid, worker };
+    let client = WaitingClient {
+        pid,
+        worker,
+    };
     return wait_for_connection(&client).await;
 }
 
@@ -148,7 +155,8 @@ impl QueuedAttemptLauncher for LiveQueue<'_> {
                 request.mode,
                 &BTreeMap::new(),
                 &[],
-            ).await;
+            )
+            .await;
         });
     }
 

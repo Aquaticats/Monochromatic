@@ -309,7 +309,11 @@ impl<Runner: ProgramRunner, Diagnostics: StartProbeDiagnostics> GuestRunStepSet
 /// prepare,
 /// build,
 /// run every arm and destroy.
-pub fn all<Runner: ProgramRunner, Reporter: GuestRunReporter, Diagnostics: StartProbeDiagnostics>(
+pub fn all<
+    Runner: ProgramRunner,
+    Reporter: GuestRunReporter,
+    Diagnostics: StartProbeDiagnostics,
+>(
     runner: &mut Runner,
     prepared: &mut PreparedGuests,
     target: &AdoptionGuestTarget,

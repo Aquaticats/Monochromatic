@@ -122,7 +122,10 @@ impl fmt::Display for ServiceManagerProofError {
     /// ```ts
     /// formatter.write(error.message);
     /// ```
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut fmt::Formatter<'_>,
+    ) -> fmt::Result {
         return formatter.write_str(self.message());
     }
 }

@@ -81,20 +81,17 @@ pub fn run_direct(
     }
     if module == "zed-arms.ts" && function == "pullArmLog" {
         let target: AdoptionGuestTarget = target_of(backend_word);
-        let value: String =
-            pull_arm_log(&mut runner, &mut prepared, &target, &chosen)?;
+        let value: String = pull_arm_log(&mut runner, &mut prepared, &target, &chosen)?;
         return Ok(Some(Value::String(value)));
     }
     if module == "prebuilt-guest-test.ts" && function == "checkGuestTest" {
-        let archive: String =
-            substitute_case(test_case.archive.as_deref().unwrap_or(""), folder);
+        let archive: String = substitute_case(test_case.archive.as_deref().unwrap_or(""), folder);
         let directory: String =
             substitute_case(test_case.directory.as_deref().unwrap_or(""), folder);
         let binary: GuestTest =
             check_guest_test(&mut runner, &chosen, archive.as_str(), directory.as_str())?;
         // The digest matches the linked wrapper's SHA-256 of the file.
-        let bytes: Vec<u8> =
-            std::fs::read(binary.path.as_str()).expect("extracted file is read");
+        let bytes: Vec<u8> = std::fs::read(binary.path.as_str()).expect("extracted file is read");
         let actual: String = hexadecimal_of_bytes(&sha256(bytes.as_slice()));
         assert_eq!(binary.digest, actual, "digest matches extracted file");
         let mut object: serde_json::Map<String, Value> = serde_json::Map::new();
@@ -105,10 +102,7 @@ pub fn run_direct(
     if module == "prebuilt-guest-test.ts" && function == "installGuestTest" {
         let target: AdoptionGuestTarget = target_of(backend_word);
         let binary: GuestTest = GuestTest {
-            path: substitute_case(
-                test_case.binary_path.as_deref().unwrap_or(""),
-                folder,
-            ),
+            path: substitute_case(test_case.binary_path.as_deref().unwrap_or(""), folder),
             digest: test_case.binary_digest.clone().unwrap_or_default(),
         };
         install_guest_test(&mut runner, &mut prepared, &target, &chosen, &binary)?;
@@ -148,7 +142,12 @@ pub fn check_direct_outcome(
         .error
         .as_ref()
         .unwrap_or_else(|| panic!("{} has a recorded error", test_case.name));
-    assert_eq!(error.name(), expected.name.as_str(), "name of {}", test_case.name);
+    assert_eq!(
+        error.name(),
+        expected.name.as_str(),
+        "name of {}",
+        test_case.name
+    );
     assert_eq!(
         probe::normalize(error.message(), folder.path()).as_str(),
         expected.message.as_str(),

@@ -190,9 +190,7 @@ pub fn waited(
         ),
         String::from("  sleep 0.05"),
         String::from("done"),
-        format!(
-            "tail -n 3 {CONTAINER_RUNTIME_DIRECTORY}/{change}.out 2>/dev/null || true"
-        ),
+        format!("tail -n 3 {CONTAINER_RUNTIME_DIRECTORY}/{change}.out 2>/dev/null || true"),
     ];
     let answer: String = context.inside(machine, lines.join("\n").as_str())?;
     let status: f64 = status_of(answer.as_str());

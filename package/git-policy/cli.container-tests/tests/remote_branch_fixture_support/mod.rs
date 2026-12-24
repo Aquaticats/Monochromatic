@@ -10,15 +10,21 @@
 //! import { fixture, normalize, scratch } from './support.ts';
 //! ```
 
-/// The native scripted command stand-in.
-pub mod remote_branch_scripted_commands;
 /// The main-case real-Git and stand-in command harness.
 pub mod remote_branch_main_harness;
+/// The native scripted command stand-in.
+pub mod remote_branch_scripted_commands;
 
 /// Import JSON values.
 use serde_json::{
     Map,
     Value,
+};
+/// Import C string and integer types for setting the test timezone.
+use std::ffi::{
+    CString,
+    c_char,
+    c_int,
 };
 /// Import filesystem helpers for scratch directories.
 use std::fs;
@@ -27,12 +33,6 @@ use std::path::Path;
 use std::path::PathBuf;
 /// Import tempfile's directory builder.
 use tempfile::TempDir;
-/// Import C string and integer types for setting the test timezone.
-use std::ffi::{
-    CString,
-    c_char,
-    c_int,
-};
 
 // C library functions that set the process local timezone for a replay test.
 unsafe extern "C" {
@@ -69,9 +69,8 @@ pub fn use_utc_timezone() {
 }
 
 /// The committed branch verification corpus text.
-const BRANCH_VERIFICATION_CASES: &str = include_str!(
-    "../../fixtures/branch-verification/cases.json"
-);
+const BRANCH_VERIFICATION_CASES: &str =
+    include_str!("../../fixtures/branch-verification/cases.json");
 
 /// Parse the committed branch verification corpus.
 pub fn fixture_cases() -> Vec<Value> {
@@ -84,10 +83,7 @@ pub fn fixture_cases() -> Vec<Value> {
     // ```
     let document: Value = serde_json::from_str(BRANCH_VERIFICATION_CASES)
         .expect("branch verification corpus is JSON");
-    return document["cases"]
-        .as_array()
-        .expect("cases array")
-        .clone();
+    return document["cases"].as_array().expect("cases array").clone();
 }
 
 /// Make a disposable scratch directory under the package target folder.
@@ -196,9 +192,7 @@ pub fn normalize_value(
 }
 
 /// Build a JSON object from named values.
-pub fn object_of(
-    pairs: Vec<(&str, Value)>,
-) -> Value {
+pub fn object_of(pairs: Vec<(&str, Value)>) -> Value {
     // What: `map` is the JSON object built from each pair.
     // Why:  replay results compare against fixture shapes by key.
     //
@@ -249,7 +243,7 @@ pub fn value_of_strings(words: &[String]) -> Value {
 
 /// Build the `{ok:false,error:{name,message}}` refusal shape or ok value.
 pub fn outcome_value(
-    result: Result<Value, git_policy_cli_container_tests::remote_branch_error::RemoteBranchError>,
+    result: Result<Value, git_policy_cli_container_tests::remote_branch_error::RemoteBranchError>
 ) -> Value {
     // What: `match` wraps success and refusal in the fixture's outcome shape.
     // Why:  both accepted and rejected cases compare one record.
@@ -260,10 +254,7 @@ pub fn outcome_value(
     // catch (error) { return { ok: false, error: { name: error.name, message: error.message } }; }
     // ```
     return match result {
-        Ok(value) => object_of(vec![
-            ("ok", Value::Bool(true)),
-            ("value", value),
-        ]),
+        Ok(value) => object_of(vec![("ok", Value::Bool(true)), ("value", value)]),
         Err(error) => object_of(vec![
             ("ok", Value::Bool(false)),
             (
@@ -293,7 +284,7 @@ pub fn outcome_value(
 /// const words = [...request.args, request.settingsPath];
 /// ```
 pub fn recorded_landing_words(
-    request: &git_policy_cli_container_tests::remote_branch_commands::LandingCommandRequest,
+    request: &git_policy_cli_container_tests::remote_branch_commands::LandingCommandRequest
 ) -> Vec<String> {
     let mut words: Vec<String> = request.args.clone();
     words.push(request.settings_path.clone());

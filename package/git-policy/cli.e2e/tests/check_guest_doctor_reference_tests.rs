@@ -3,6 +3,8 @@
 mod check_guest_doctor_support;
 
 use check_guest_doctor_support as support;
+use git_policy_cli_container_tests::guest_options_backend::GuestBackendKind;
+use git_policy_cli_container_tests::guest_options_options::GuestDriverOptions;
 use git_policy_cli_e2e::check_guest_doctor_constants::{
     GREEN_MARKERS,
     in_doctor_mounts,
@@ -13,13 +15,14 @@ use git_policy_cli_e2e::check_guest_doctor_options::{
     read_check_guest_doctor_options,
     unknown_check_guest_doctor_step_message,
 };
-use git_policy_cli_container_tests::guest_options_backend::GuestBackendKind;
-use git_policy_cli_container_tests::guest_options_options::GuestDriverOptions;
 use serde_json::Value;
 use std::path::Path;
 
 /// Return one corpus case by name.
-fn named_case(document: &Value, name: &str) -> Value {
+fn named_case(
+    document: &Value,
+    name: &str,
+) -> Value {
     for test_case in support::cases(document) {
         if test_case["input"]["name"].as_str() == Some(name) {
             return test_case.clone();
@@ -50,8 +53,7 @@ fn reference_corpus_cases_match_the_ported_driver_record() {
         let actual_text: String =
             serde_json::to_string_pretty(&actual).expect("actual record serializes");
         assert_eq!(
-            actual,
-            test_case["expected"],
+            actual, test_case["expected"],
             "case {case_name}\n{actual_text}"
         );
     }
@@ -62,7 +64,10 @@ fn reference_corpus_cases_match_the_ported_driver_record() {
 #[test]
 fn constants_match_the_typescript_exported_values() {
     let document: Value = support::constants();
-    assert_eq!(document["inDoctorMounts"].as_str(), Some(in_doctor_mounts().as_str()));
+    assert_eq!(
+        document["inDoctorMounts"].as_str(),
+        Some(in_doctor_mounts().as_str())
+    );
     let markers: Vec<String> = support::string_list(&document["greenMarkers"]);
     let expected: Vec<String> = GREEN_MARKERS
         .iter()
@@ -83,8 +88,7 @@ fn options_and_step_terms_match_typescript() {
         "/repo/package/git-policy/cli/target/doctor-route-guest-logs"
     );
     let read = |words: &[&str]| -> GuestDriverOptions {
-        let argv: Vec<String> =
-            words.iter().map(|word| return (*word).to_owned()).collect();
+        let argv: Vec<String> = words.iter().map(|word| return (*word).to_owned()).collect();
         return read_check_guest_doctor_options(
             argv.as_slice(),
             "git-policy-doctor-route",
@@ -136,8 +140,8 @@ fn options_and_step_terms_match_typescript() {
         check_guest_doctor_backend(with_flag.as_slice(), Some("ovh"))
             .expect("the flag names a backend");
     assert_eq!(explicit.kind, GuestBackendKind::Libvirt);
-    let missing = check_guest_doctor_backend(no_args.as_slice(), None)
-        .expect_err("no backend refuses");
+    let missing =
+        check_guest_doctor_backend(no_args.as_slice(), None).expect_err("no backend refuses");
     assert_eq!(missing.name(), "Error");
     assert_eq!(
         missing.message(),

@@ -55,7 +55,8 @@ pub fn recording_effects(
     fixture: &Value,
     case_input: &Value,
 ) -> (Arc<RecordingState>, Arc<RecordingEffects>) {
-    let state: Arc<RecordingState> = Arc::new(RecordingState::new(inspect_of(&case_input["inspect"])));
+    let state: Arc<RecordingState> =
+        Arc::new(RecordingState::new(inspect_of(&case_input["inspect"])));
     let effects: RecordingEffects = RecordingEffects {
         state: Arc::clone(&state),
         controls: fixture_controls(fixture),

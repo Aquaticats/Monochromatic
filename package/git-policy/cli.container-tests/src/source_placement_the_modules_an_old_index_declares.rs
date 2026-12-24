@@ -32,12 +32,6 @@ use crate::source_placement::{
 /// import type { TheGroupOfEachTargetFolder } from './source-placement-group-record.ts';
 /// ```
 use crate::source_placement_group_record::TheGroupOfEachTargetFolder;
-/// Import the directory helper,
-/// source folder targets and old-index readers.
-use crate::source_placement_reading_where_a_file_stands::{
-    dirname_of,
-    source_folder_targets_of,
-};
 /// Import the carrier that splits an old index's body into its items.
 ///
 /// What:
@@ -106,6 +100,12 @@ use crate::source_placement_old_index_parts::{
     DeclaredModulePlacement,
     OldItem,
     OldModItem,
+};
+/// Import the directory helper,
+/// source folder targets and old-index readers.
+use crate::source_placement_reading_where_a_file_stands::{
+    dirname_of,
+    source_folder_targets_of,
 };
 /// Import the test of whether a module name is its folder's index.
 ///
@@ -216,11 +216,9 @@ pub fn declared_modules_of(
                 }
             }
             // Whether the data gives the named folder a target of its own.
-            let one_of_its_own: bool = !source_folder_targets_of(
-                data,
-                &format!("{beside}{}", module_item.name),
-            )
-            .is_empty();
+            let one_of_its_own: bool =
+                !source_folder_targets_of(data, &format!("{beside}{}", module_item.name))
+                    .is_empty();
             if !stands_here && one_of_its_own {
                 declared.insert(
                     module_item.name.clone(),
@@ -337,10 +335,7 @@ pub fn preambles_of(
             .and_then(|row| return row.what_it_holds.clone());
         match sentence {
             Some(text) => {
-                preambles.insert(
-                    placement.target_folder.clone(),
-                    vec![format!("//! {text}")],
-                );
+                preambles.insert(placement.target_folder.clone(), vec![format!("//! {text}")]);
             }
             None => {
                 preambles.insert(placement.target_folder.clone(), Vec::new());

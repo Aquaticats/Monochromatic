@@ -14,6 +14,11 @@
 
 /// Import document-ordered JSON and its file reader.
 use crate::crate_loop_json_order::OrderedJson;
+/// Import the lifts file reader.
+use crate::source_groups_group_libraries::{
+    LibrariesLists,
+    libraries_of,
+};
 /// Import the group record reader and its refusal.
 use crate::source_groups_group_record::{
     GroupRecordReadError,
@@ -25,11 +30,6 @@ use crate::source_groups_group_record::{
     group_of_record_ordered,
     is_a_record_ordered,
     read_ordered_json,
-};
-/// Import the lifts file reader.
-use crate::source_groups_group_libraries::{
-    LibrariesLists,
-    libraries_of,
 };
 /// Import the shared refusal type.
 use crate::source_placement_reading_the_group_record::GroupRecordError;
@@ -237,10 +237,7 @@ fn read_decided_rows(root: &Path) -> Result<DecidedRows, GroupRecordReadError> {
     let entries = match std::fs::read_dir(&folder) {
         Ok(found) => found,
         Err(error) => {
-            return Err(GroupRecordReadError::failed(
-                "Error",
-                error.to_string(),
-            ));
+            return Err(GroupRecordReadError::failed("Error", error.to_string()));
         }
     };
     // The JSON file names in a stable order.
@@ -249,10 +246,7 @@ fn read_decided_rows(root: &Path) -> Result<DecidedRows, GroupRecordReadError> {
         let entry = match entry_result {
             Ok(found) => found,
             Err(error) => {
-                return Err(GroupRecordReadError::failed(
-                    "Error",
-                    error.to_string(),
-                ));
+                return Err(GroupRecordReadError::failed("Error", error.to_string()));
             }
         };
         let name: String = entry.file_name().to_string_lossy().into_owned();

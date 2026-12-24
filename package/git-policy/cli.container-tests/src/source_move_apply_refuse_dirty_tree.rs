@@ -12,13 +12,13 @@
 //! // refuseDirtyTree({ options, sourceRoot });
 //! ```
 
+/// Import the shared failure type.
+use crate::source_move_apply_error::SourceMoveApplyError;
 /// Import the shared Git boundary and backend trait.
 use crate::source_move_apply_git_command::{
     GitBackend,
     git,
 };
-/// Import the shared failure type.
-use crate::source_move_apply_error::SourceMoveApplyError;
 /// Import the narrow Git context.
 use crate::source_move_apply_options::GitContext;
 /// Import the relative path spelling.
@@ -154,7 +154,10 @@ pub fn refuse_dirty_tree(
     // ```
     let mut tree: Vec<String> = Vec::new();
     for path in &absolute_tree {
-        tree.push(relative_path_spelling(context.repository_root.as_path(), path.as_path())?);
+        tree.push(relative_path_spelling(
+            context.repository_root.as_path(),
+            path.as_path(),
+        )?);
     }
     // What: The porcelain status command words naming those paths.
     // Why: Untracked files are asked for as well as changed tracked paths.

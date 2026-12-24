@@ -9,17 +9,17 @@
 //! export function judge(env, table: Table, named: Set<number>, scope: Scope, target?: number): Group[]
 //! ```
 
-/// The environment and the scope.
-use super::{
-    PauseEnvironment,
-    Scope,
-};
 /// What a process is to this pass.
 use super::identity::Kind;
 /// What the table holds.
 use super::table::{
     Process,
     Table,
+};
+/// The environment and the scope.
+use super::{
+    PauseEnvironment,
+    Scope,
 };
 /// The bound of age.
 use crate::lean_policy::PAUSE_PROCESS_MINIMUM_AGE_SECONDS;

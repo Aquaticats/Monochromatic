@@ -101,10 +101,7 @@ fn replay_pull_base(
                 (
                     "value",
                     object_value(vec![
-                        (
-                            "cachyosImage",
-                            Value::String(record.cachyos_image.clone()),
-                        ),
+                        ("cachyosImage", Value::String(record.cachyos_image.clone())),
                         (
                             "cachyosImageId",
                             Value::String(record.cachyos_image_id.clone()),
@@ -116,8 +113,7 @@ fn replay_pull_base(
         Err(error) => error_value(&error, roots.as_slice()),
     };
     assert_eq!(actual_result, expected["result"]);
-    let calls: Value =
-        normalized_calls(&case_root.join("calls.jsonl"), roots.as_slice(), false);
+    let calls: Value = normalized_calls(&case_root.join("calls.jsonl"), roots.as_slice(), false);
     assert_eq!(calls, expected["calls"]);
     let warning_text: String =
         String::from_utf8_lossy(fixture.warnings.borrow().as_slice()).into_owned();
@@ -166,10 +162,8 @@ fn replay_ensure_base(
     prepare_fixture_repository(repo_root.as_path());
     let bin_dir: PathBuf = case_root.join("bin");
     link_stand_in(bin_dir.as_path(), "podman");
-    let scenario: Value = object_value(vec![(
-        "podman",
-        Value::Array(ensure_podman_answers(input)),
-    )]);
+    let scenario: Value =
+        object_value(vec![("podman", Value::Array(ensure_podman_answers(input)))]);
     write_scenario(&case_root.join("scenario.json"), &scenario);
     fs::write(case_root.join("calls.jsonl"), "").expect("call log starts empty");
     let crate_dir: PathBuf = case_root.join("crate");
@@ -211,8 +205,7 @@ fn replay_ensure_base(
         Err(error) => error_value(&error, roots.as_slice()),
     };
     assert_eq!(actual_result, expected["result"]);
-    let calls: Value =
-        normalized_calls(&case_root.join("calls.jsonl"), roots.as_slice(), false);
+    let calls: Value = normalized_calls(&case_root.join("calls.jsonl"), roots.as_slice(), false);
     assert_eq!(
         calls,
         expected_calls_with_this_machines_build_bounds(&expected["calls"])

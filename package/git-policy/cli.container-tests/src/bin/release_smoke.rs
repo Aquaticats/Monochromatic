@@ -11,6 +11,17 @@
 //! ```
 
 /// What:
+///  Imports the library entry that parses the arguments and runs the checks.
+///  The sibling putting the logic in `main` would make it hard to test from the integration fixture suite.
+/// Why:
+///  The entry stays a thin wrapper around one typed program function.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { smokeStep } from './native-release-smoke.ts';
+/// ```
+use git_policy_cli_container_tests::smoke_execution_release_smoke_program::run_program;
+/// What:
 ///  Imports the process argument iterator so this entry reads the words after its own name.
 ///  The sibling `std::env::args` panics on non-Unicode arguments;
 ///  `args_os` keeps them,
@@ -36,17 +47,6 @@ use std::env;
 /// process.exitCode = 1
 /// ```
 use std::process::ExitCode;
-/// What:
-///  Imports the library entry that parses the arguments and runs the checks.
-///  The sibling putting the logic in `main` would make it hard to test from the integration fixture suite.
-/// Why:
-///  The entry stays a thin wrapper around one typed program function.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { smokeStep } from './native-release-smoke.ts';
-/// ```
-use git_policy_cli_container_tests::smoke_execution_release_smoke_program::run_program;
 
 /// What:
 ///  `main` reads the words after the program name and returns the smoke step's exit status.

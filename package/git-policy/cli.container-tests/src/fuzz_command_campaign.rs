@@ -14,44 +14,12 @@
 //! // ... buildInstrumentedTargets(...); ... fuzzTarget(...);
 //! ```
 
-/// Import the existing fuzz option parser and validated options.
-use crate::fuzz_options::{
-    FuzzOptions,
-    parse_options,
-};
-/// Import the existing image selection and constants.
-use crate::fuzz_options_images::{
-    FuzzImages,
-    images_for_tag,
-};
-/// Import the environment reader and value lookup.
-use crate::fuzz_command_environment::{
-    FuzzEnvironment,
-    environment_value,
-};
-/// Import the typed refusal.
-use crate::fuzz_command_error::FuzzCommandError;
-/// Import the output sink and line helpers.
-use crate::fuzz_command_output::{
-    FuzzCommandOutput,
-    stdout_line,
-};
-/// Import the shared runner context.
-use crate::fuzz_command_runtime::FuzzCommandRuntime;
-/// Import command execution.
-use crate::fuzz_command_process::{
-    CaptureMode,
-    NO_DEADLINE,
-    run_command,
-};
 /// Import base image resolution and its loader trait.
 use crate::fuzz_command_base_image::{
     BaseImageLoader,
     FuzzBaseImage,
     fuzz_base_image,
 };
-/// Import the nextest snapshot integration point.
-use crate::fuzz_command_nextest::NextestSnapshot;
 /// Import campaign bounds rendering.
 use crate::fuzz_command_bounds::{
     FuzzCommandBounds,
@@ -59,17 +27,49 @@ use crate::fuzz_command_bounds::{
 };
 /// Import target compilation orchestration.
 use crate::fuzz_command_build::build_instrumented_targets;
-/// Import run image building.
-use crate::fuzz_command_run_image::build_run_image;
+/// Import the environment reader and value lookup.
+use crate::fuzz_command_environment::{
+    FuzzEnvironment,
+    environment_value,
+};
+/// Import the typed refusal.
+use crate::fuzz_command_error::FuzzCommandError;
+/// Import manifest rendering.
+use crate::fuzz_command_manifest::manifest_json_text;
+/// Import the nextest snapshot integration point.
+use crate::fuzz_command_nextest::NextestSnapshot;
+/// Import the output sink and line helpers.
+use crate::fuzz_command_output::{
+    FuzzCommandOutput,
+    stdout_line,
+};
+/// Import command execution.
+use crate::fuzz_command_process::{
+    CaptureMode,
+    NO_DEADLINE,
+    run_command,
+};
 /// Import one target's fuzz run and outcome.
 use crate::fuzz_command_run::{
     FuzzOutcome,
     fuzz_target,
 };
-/// Import manifest rendering.
-use crate::fuzz_command_manifest::manifest_json_text;
+/// Import run image building.
+use crate::fuzz_command_run_image::build_run_image;
+/// Import the shared runner context.
+use crate::fuzz_command_runtime::FuzzCommandRuntime;
+/// Import the existing fuzz option parser and validated options.
+use crate::fuzz_options::{
+    FuzzOptions,
+    parse_options,
+};
 /// Import recursive copy for the build-only binary copy.
 use crate::fuzz_options_copy_entry::copy_tree;
+/// Import the existing image selection and constants.
+use crate::fuzz_options_images::{
+    FuzzImages,
+    images_for_tag,
+};
 /// Import filesystem calls for scratch,
 /// output and evidence folders.
 use std::fs;
@@ -149,10 +149,7 @@ pub fn run_fuzz_command(
         working_directory,
         output,
     };
-    let sysroot_arguments: Vec<String> = vec![
-        String::from("--print"),
-        String::from("sysroot"),
-    ];
+    let sysroot_arguments: Vec<String> = vec![String::from("--print"), String::from("sysroot")];
     let sysroot_outcome = run_command(
         &mut runtime,
         "rustc",
@@ -214,10 +211,7 @@ pub fn run_fuzz_command(
                 message: problem.message(),
             });
         }
-        let line: String = format!(
-            "Instrumented binaries: {}",
-            evidence.to_string_lossy()
-        );
+        let line: String = format!("Instrumented binaries: {}", evidence.to_string_lossy());
         stdout_line(runtime.output, line.as_str());
     } else {
         build_run_image(

@@ -22,37 +22,6 @@
 /// import { Parser } from 'clap';
 /// ```
 use clap::Parser;
-/// Import the exit code type.
-///
-/// What:
-///     `ExitCode` returns a typed process status after output flushes.
-///     Its sibling `std::process::exit` skips destructors.
-/// Why:
-///     the binary returns the branch check's status.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// process.exitCode = status;
-/// ```
-use std::process::ExitCode;
-/// Import the branch command seam and production runner.
-///
-/// What:
-///     `PlainRemoteBranchCommands` runs Git,
-///     mvm,
-///     Node task and landing commands.
-///     Its sibling test stand-ins answer from memory.
-/// Why:
-///     the binary needs the real program runner.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { runRentedTaskInWorktree } from './native-rented-branch-task.ts';
-/// ```
-use git_policy_cli_container_tests::remote_branch_commands::{
-    BranchEnvironment,
-    PlainRemoteBranchCommands,
-};
 /// Import the branch check main function and options.
 ///
 /// What:
@@ -72,6 +41,37 @@ use git_policy_cli_container_tests::remote_branch::{
     sleep_milliseconds,
     system_now_milliseconds,
 };
+/// Import the branch command seam and production runner.
+///
+/// What:
+///     `PlainRemoteBranchCommands` runs Git,
+///     mvm,
+///     Node task and landing commands.
+///     Its sibling test stand-ins answer from memory.
+/// Why:
+///     the binary needs the real program runner.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runRentedTaskInWorktree } from './native-rented-branch-task.ts';
+/// ```
+use git_policy_cli_container_tests::remote_branch_commands::{
+    BranchEnvironment,
+    PlainRemoteBranchCommands,
+};
+/// Import the exit code type.
+///
+/// What:
+///     `ExitCode` returns a typed process status after output flushes.
+///     Its sibling `std::process::exit` skips destructors.
+/// Why:
+///     the binary returns the branch check's status.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.exitCode = status;
+/// ```
+use std::process::ExitCode;
 
 /// The parsed command line of the branch check.
 #[derive(Debug, Parser)]

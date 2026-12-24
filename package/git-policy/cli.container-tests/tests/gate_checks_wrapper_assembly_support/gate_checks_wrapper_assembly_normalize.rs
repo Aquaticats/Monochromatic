@@ -89,10 +89,7 @@ pub fn normalization_for(
     if let Some(path) = test_context {
         replacements.push((path, String::from("<context>")));
     }
-    replacements.push((
-        root.to_string_lossy().into_owned(),
-        String::from("<root>"),
-    ));
+    replacements.push((root.to_string_lossy().into_owned(), String::from("<root>")));
     if let Some((_path, run_id)) = evidence {
         replacements.push((run_id.clone(), String::from("<run-id>")));
     }
@@ -105,7 +102,7 @@ impl Normalization {
     /// Apply every replacement in order to one text.
     pub fn apply(
         &self,
-        text: &str
+        text: &str,
     ) -> String {
         let mut result: String = String::from(text);
         for (from, to) in &self.replacements {
@@ -213,10 +210,7 @@ pub fn normalize_calls(
     let mut calls: Vec<Value> = Vec::new();
     for call in raw_calls {
         let mut object = Map::new();
-        object.insert(
-            String::from("program"),
-            call["program"].clone(),
-        );
+        object.insert(String::from("program"), call["program"].clone());
         let mut args: Vec<Value> = Vec::new();
         for word in call_arguments(call) {
             args.push(Value::String(normalization.apply(word.as_str())));
@@ -325,20 +319,16 @@ pub fn normalize_evidence(
     };
     let mut object = Map::new();
     for (name, text) in read_evidence_files(evidence_path.as_path()) {
-        object.insert(
-            name,
-            Value::String(normalization.apply(text.as_str())),
-        );
+        object.insert(name, Value::String(normalization.apply(text.as_str())));
     }
     return Value::Object(object);
 }
 
 /// Collect the evidence and raw calls of one case and its normalization.
-pub fn collect_run(
-    root: &Path
-) -> (Vec<Value>, Normalization, Option<(PathBuf, String)>) {
+pub fn collect_run(root: &Path) -> (Vec<Value>, Normalization, Option<(PathBuf, String)>) {
     let evidence: Option<(PathBuf, String)> = find_evidence(root);
     let raw_calls: Vec<Value> = read_calls(root);
-    let normalization: Normalization = normalization_for(root, raw_calls.as_slice(), evidence.as_ref());
+    let normalization: Normalization =
+        normalization_for(root, raw_calls.as_slice(), evidence.as_ref());
     return (raw_calls, normalization, evidence);
 }

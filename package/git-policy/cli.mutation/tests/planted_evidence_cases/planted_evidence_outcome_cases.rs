@@ -14,14 +14,14 @@ use crate::planted_evidence_support::{
     load_fixture,
     string_field,
 };
-use serde_json::{
-    Map,
-    Value,
-};
 use git_policy_cli_mutation::planted_evidence_outcome::{
     PlantedRunInput,
     PlantedRunVerdict,
     judge_planted_run,
+};
+use serde_json::{
+    Map,
+    Value,
 };
 
 /// Build the fixture JSON shape of one verdict.
@@ -44,8 +44,13 @@ fn verdict_value(verdict: &PlantedRunVerdict) -> Value {
         PlantedRunVerdict::NotNoticed => {
             object.insert("kind".to_string(), Value::String("not-noticed".to_string()));
         }
-        PlantedRunVerdict::BuildFailed { detail } => {
-            object.insert("kind".to_string(), Value::String("build-failed".to_string()));
+        PlantedRunVerdict::BuildFailed {
+            detail,
+        } => {
+            object.insert(
+                "kind".to_string(),
+                Value::String("build-failed".to_string()),
+            );
             object.insert("detail".to_string(), Value::String(detail.clone()));
         }
     }
