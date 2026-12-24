@@ -15,7 +15,7 @@ use std::time::Duration;
 /// What:
 ///     The names of the step fields of a push's line,
 ///     in the order the line writes them.
-///     `[&str; 7]` is an array of seven borrowed strings whose length is part of its type,
+///     `&[&str]` is a borrowed list of borrowed strings whose length the compiler counts,
 ///     not a growable `Vec<String>`.
 /// Why:
 ///     A control reads each of them out of a captured line,
@@ -25,7 +25,7 @@ use std::time::Duration;
 /// ```ts
 /// const STEP_FIELDS = ['plan_ms', /* ... */ 'after_push_ms'] as const;
 /// ```
-const STEP_FIELDS: [&str; 7] = [
+const STEP_FIELDS: &[&str] = &[
     "plan_ms",
     "verified_ms",
     "lfs_query_ms",
@@ -52,7 +52,7 @@ pub(crate) struct PushLine {
     pub(crate) push_ms: u128,
     /// One number per name of `STEP_FIELDS`,
     /// in that order.
-    pub(crate) steps: [u128; 7],
+    pub(crate) steps: Vec<u128>,
     /// The word of `git_lfs=`.
     pub(crate) git_lfs: String,
 }
@@ -115,9 +115,9 @@ pub(crate) fn read_adding_up(line: &str) -> PushLine {
             .parse::<u128>()
             .expect("a whole number of milliseconds");
     };
-    let mut steps: [u128; 7] = [0; 7];
-    for (at, name) in STEP_FIELDS.iter().enumerate() {
-        steps[at] = number(name);
+    let mut steps: Vec<u128> = Vec::new();
+    for name in STEP_FIELDS {
+        steps.push(number(name));
     }
     let push_ms: u128 = number("push_ms");
     let sum: u128 = steps.iter().sum();

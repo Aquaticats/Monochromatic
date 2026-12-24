@@ -115,13 +115,9 @@ pub(crate) enum PushStep {
     AfterPush,
 }
 
-/// The number of steps,
-/// which is the length of every per-step array.
-const STEPS: usize = 7;
-
 /// The name of each step's field,
 /// at the step's position.
-const STEP_FIELDS: [&str; STEPS] = [
+const STEP_FIELDS: &[&str] = &[
     "plan_ms",
     "verified_ms",
     "lfs_query_ms",
@@ -130,6 +126,10 @@ const STEP_FIELDS: [&str; STEPS] = [
     "git_push_ms",
     "after_push_ms",
 ];
+
+/// The number of steps,
+/// which is the length of every per-step array.
+const STEPS: usize = STEP_FIELDS.len();
 
 /// What:
 ///     Why `git-lfs` was or was not started,
@@ -173,7 +173,7 @@ pub(crate) enum GitLfsWord {
 
 /// The word of each `GitLfsWord`,
 /// at its position.
-const GIT_LFS_WORDS: [&str; 10] = [
+const GIT_LFS_WORDS: &[&str] = &[
     "not_started",
     "found_objects",
     "no_layout",
