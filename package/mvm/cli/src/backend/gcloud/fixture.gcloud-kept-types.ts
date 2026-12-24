@@ -16,7 +16,6 @@ import { hasErrorCode, } from '@monochromatic-dev/type-guard-core/ts';
 
 import { KEPT_MACHINE_TYPES_MAX_AGE_MS, } from '../../../dist/final/node/index.mjs';
 import type { Sandbox, } from '../../fixture.cli-harness.ts';
-import { isRecord, } from './record-fields.ts';
 
 /**
  Paths of the kept answers a case's `mvm` wrote.
@@ -108,12 +107,16 @@ export async function ageKeptTypes({
         value: unknown,
       ): unknown {
         // A zone's own object is met after its members, so its time is replaced where its name stands.
-        if (((zone === undefined) || (key === zone)) && isRecord(value,) && ('readAt' in value))
-          return {
-            ...value,
-            readAt,
-          };
-        return value;
+        if ((zone !== undefined) && (key !== zone))
+          return value;
+        if (((typeof value) !== 'object') || (value === null))
+          return value;
+        if (!('readAt' in value))
+          return value;
+        return {
+          ...value,
+          readAt,
+        };
       },
     );
     await writeFile(
