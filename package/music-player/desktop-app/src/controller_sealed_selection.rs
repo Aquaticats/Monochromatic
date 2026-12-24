@@ -95,7 +95,10 @@ pub(crate) const QUIT_SEAL_PATIENCE: Duration = Duration::from_millis(250);
 pub(crate) enum Sealing {
     /// The sealed name,
     /// as hexadecimal text.
-    Sealed(String),
+    Sealed(
+        /// The hexadecimal text.
+        String,
+    ),
     /// The cache answered that it cannot seal now.
     Refused,
     /// No answer yet.
@@ -224,7 +227,7 @@ impl SealedSelection {
 
     /// Whether the slot is about this path.
     pub(crate) fn is_about(&self, path: &Path) -> bool {
-        self.path == path
+        return self.path == path;
     }
 }
 
@@ -278,7 +281,7 @@ impl Controller {
                 self.store_listening_state_in_session(&state);
             }
         }
-        self.poll_selection_open()
+        return self.poll_selection_open();
     }
 
     /// Select the restored track once its name is open.
@@ -299,8 +302,11 @@ impl Controller {
         if generation != self.restore_generation || self.queue.current_path().is_some() {
             return false;
         }
-        // `and_then` goes on only with a value; `from_utf8(..).ok()` turns bytes into text or nothing.
-        let Some(text) = answer.and_then(|bytes| return String::from_utf8(bytes).ok()) else {
+        // `from_utf8` turns bytes into text, or fails for bytes that are none.
+        let Some(bytes) = answer else {
+            return false;
+        };
+        let Ok(text) = String::from_utf8(bytes) else {
             return false;
         };
         let relative: PathBuf = PathBuf::from(text);
@@ -310,6 +316,6 @@ impl Controller {
             _ => relative,
         };
         self.select_restored_track(&path, position);
-        true
+        return true;
     }
 }

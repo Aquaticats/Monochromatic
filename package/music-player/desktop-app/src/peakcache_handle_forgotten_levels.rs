@@ -110,7 +110,7 @@ impl ForgottenLevels {
             waiting.paths.insert(path.clone(), ticket);
         }
         // The tail expression is the return value.
-        ticket
+        return ticket;
     }
 
     /// Whether the table may still hold a level of this path that was forgotten.
@@ -139,7 +139,10 @@ impl ForgottenLevels {
             waiting.paths.clear();
             return false;
         }
-        // `is_some_and` asks whether the path is there with a number not yet reached.
-        waiting.paths.get(path).is_some_and(|ticket| return *ticket > done)
+        // `match` asks whether the path is there with a number not yet reached.
+        return match waiting.paths.get(path) {
+            Some(ticket) => *ticket > done,
+            None => false,
+        };
     }
 }

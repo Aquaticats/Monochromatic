@@ -63,6 +63,6 @@ impl Controller {
         self.music_folder_start.look = None;
         self.replace_known_facts(std::collections::HashMap::new());
         // `take()` moves the handle out and leaves nothing behind.
-        self.music_folder_start.library.take()
+        return self.music_folder_start.library.take();
     }
 }

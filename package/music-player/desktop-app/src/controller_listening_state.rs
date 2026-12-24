@@ -262,10 +262,8 @@ impl Controller {
         path: &std::path::Path,
     ) {
         // Ask for the sealed name now, so that a pause and a quit find it.
-        if let Some(relative) = self
-            .source_root
-            .as_ref()
-            .and_then(|root| return path.strip_prefix(root).ok())
+        if let Some(root) = self.source_root.as_ref()
+            && let Ok(relative) = path.strip_prefix(root)
         {
             self.sealed_selection.ask(&self.peaks, relative);
         }

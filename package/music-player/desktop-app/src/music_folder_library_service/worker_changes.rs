@@ -200,7 +200,7 @@ impl Worker {
         // ```ts
         // return changes;
         // ```
-        changes
+        return changes;
     }
 
     /// Make the whole list,
@@ -250,6 +250,6 @@ impl Worker {
         // ```ts
         // return { paths, facts, gains };
         // ```
-        PreparedLibrary { paths, facts, gains }
+        return PreparedLibrary { paths, facts, gains };
     }
 }

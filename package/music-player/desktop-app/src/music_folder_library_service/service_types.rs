@@ -1,11 +1,41 @@
 //! Public request,
 //! answer and failure shapes plus test hooks of the desktop worker.
 
+/// Import the fact kept for one track.
+/// What:
+///     `KnownFact` holds a track's length and level.
+/// Why:
+///     Answers carry rows of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { KnownFact } from '../sweep_report';
+/// ```
+use crate::sweep_report::KnownFact;
+/// Import TS's `Map` under its Rust name.
+/// What:
+///     `HashMap<K, V>` maps keys to values without an order.
+/// Why:
+///     The prepared library holds its facts by path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: Map.
+/// ```
+use std::collections::HashMap;
 /// What:
 /// imports `truepeak_core::CacheIdentity` so service types can reach the shared types and helpers it names.
-use crate::sweep_report::KnownFact;
-use std::collections::HashMap;
 use truepeak_core::CacheIdentity;
+/// Import how a level was measured.
+/// What:
+///     `DecisionKind` says whether a gain came from a whole scan or an estimate.
+/// Why:
+///     The peak cache's table ranks gains by it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { DecisionKind } from 'truepeak-core';
+/// ```
 use truepeak_core::DecisionKind;
 /// What:
 /// imports `` so service types can reach the shared types and helpers it names.

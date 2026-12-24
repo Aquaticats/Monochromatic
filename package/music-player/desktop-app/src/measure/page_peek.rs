@@ -165,8 +165,13 @@ fn known_rows(job: &SweepJob, tracks: &[PathBuf]) -> Vec<Option<KnownFact>> {
     // return tracks.map((p) => knownFacts.get(p));
     // ```
     let facts = job.known_facts.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    // `.copied()` turns a borrowed fact into an owned one, and `.collect()` gathers them into a list.
-    tracks.iter().map(|path| return facts.get(path).copied()).collect()
+    // `with_capacity` reserves room for one row per path.
+    let mut rows: Vec<Option<KnownFact>> = Vec::with_capacity(tracks.len());
+    for path in tracks {
+        // `.copied()` turns a borrowed fact into an owned one.
+        rows.push(facts.get(path).copied());
+    }
+    return rows;
 }
 
 /// Add to `known` every queued track that already has a level,
@@ -185,8 +190,10 @@ pub(super) fn note_known_levels(job: &SweepJob, known: &mut HashSet<PathBuf>) {
     // The same chunk size as the reports keeps each hold of the lock short.
     for chunk in job.tracks.chunks(MEASURE_REPORT_CHUNK) {
         for (path, stored) in chunk.iter().zip(known_rows(job, chunk)) {
-            // `is_some_and` asks whether the optional fact is there and has a level.
-            if stored.is_some_and(|fact| return fact.level.is_some()) {
+            // `if let` runs for a fact that is there; `is_some()` asks whether it has a level.
+            if let Some(fact) = stored
+                && fact.level.is_some()
+            {
                 known.insert(path.clone());
             }
         }

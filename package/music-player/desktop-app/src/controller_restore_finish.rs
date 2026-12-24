@@ -268,7 +268,7 @@ impl Controller {
         let Some(sealed_hex) = stored.selected_sealed.as_ref() else {
             return;
         };
-        // What:     `map` builds the waiting record only when the request went out.
+        // What:     `if let` builds the waiting record only when the request went out.
         //           `std::thread::current()` names this thread, so the answer wakes it.
         // Why:      The tick takes the answer.
         //
@@ -276,16 +276,16 @@ impl Controller {
         // ```ts
         // this.selectionOpen = this.peaks.askToOpen(sealedHex) && { generation, position, opened };
         // ```
-        self.selection_open = self
+        if let Some(opened) = self
             .peaks
             .ask_to_open(sealed_hex, std::thread::current())
-            .map(|opened| {
-                return crate::controller_sealed_selection::PendingSelection {
-                    generation: self.restore_generation,
-                    position,
-                    opened,
-                };
+        {
+            self.selection_open = Some(crate::controller_sealed_selection::PendingSelection {
+                generation: self.restore_generation,
+                position,
+                opened,
             });
+        }
     }
 
     /// Select,

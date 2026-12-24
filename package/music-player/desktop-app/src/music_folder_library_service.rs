@@ -20,6 +20,8 @@ mod desktop_app_folder;
 mod service_types;
 /// The worker message loop.
 mod worker;
+/// Opening a library after the worker before it has stopped.
+mod open_after;
 /// The worker operations that answer requests.
 mod worker_operations;
 /// The worker handlers for changes,
@@ -139,17 +141,6 @@ pub struct MusicFolderLibrary {
 
 /// Methods of the desktop library handle.
 impl MusicFolderLibrary {
-    /// Open like `open`,
-    /// after the worker given has stopped,
-    /// without making the caller wait.
-    pub(crate) fn open_after(
-        request: OpenRequest,
-        wake: thread::Thread,
-        previous: Option<MusicFolderLibrary>,
-    ) -> MusicFolderLibrary {
-        return Self::start(request, wake, previous, #[cfg(test)] None);
-    }
-
     /// What:
     /// `pub fn open(request: OpenRequest, wake: thread::Thread) -> MusicFolderLibrary`
     /// starts the worker thread and returns at once;
@@ -162,17 +153,6 @@ impl MusicFolderLibrary {
         wake: thread::Thread,
     ) -> MusicFolderLibrary {
         return Self::start(request, wake, None, #[cfg(test)] None);
-    }
-
-    /// Test constructor with callbacks run on the worker thread.
-    #[cfg(test)]
-    pub(crate) fn open_with_hooks(
-        request: OpenRequest,
-        wake: thread::Thread,
-        hooks: Arc<DesktopTestHooks>,
-        previous: Option<MusicFolderLibrary>,
-    ) -> MusicFolderLibrary {
-        return Self::start(request, wake, previous, Some(hooks));
     }
 
     /// Start the worker thread and return its handle immediately.

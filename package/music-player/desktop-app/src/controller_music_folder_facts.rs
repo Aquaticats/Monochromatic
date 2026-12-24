@@ -78,7 +78,7 @@ impl Controller {
         // The list moves to the peak cache's thread, which needs no reply to anybody.
         self.peaks.record_gains(library.gains);
         // The tail expression is the return value.
-        library.paths
+        return library.paths;
     }
 
     /// Put another map in the place of the known facts.
@@ -178,21 +178,25 @@ impl Controller {
     /// knownGain(path: string): number | undefined
     /// ```
     pub(crate) fn known_gain(&self, path: &Path) -> Option<f32> {
-        // What:     `and_then` and `map` go into an optional value only when it is there.
-        // Why:      Three things may be missing: the lock, the row and its level.
+        // What:     `lock_recovering_from_poison` takes the lock; `if let` runs only for a row with a level.
+        // Why:      The braces end the lock before the table is asked.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // const gain = knownFacts.get(path)?.level?.gain;
         // ```
-        let known: Option<f32> = crate::mutex_poison_recovery::lock_recovering_from_poison(
-            &self.music_folder_start.known_facts,
-        )
-        .get(path)
-        .and_then(|fact| return fact.level)
-        .map(|level| return level.gain);
-        // `or_else` asks the table only when the facts have no level.
-        known.or_else(|| return self.peaks.gain_of_path(path))
+        {
+            let facts = crate::mutex_poison_recovery::lock_recovering_from_poison(
+                &self.music_folder_start.known_facts,
+            );
+            if let Some(fact) = facts.get(path)
+                && let Some(level) = fact.level
+            {
+                return Some(level.gain);
+            }
+        }
+        // The table is asked only when the facts have no level.
+        return self.peaks.gain_of_path(path);
     }
 
     /// Send the refresh plan's audio changes to the library facts.

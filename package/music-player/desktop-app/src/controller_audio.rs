@@ -247,7 +247,7 @@ impl Controller {
             None => (stored.selected, stored.selected_sealed),
         };
         // A restored track still being opened keeps its stored position.
-        let position_secs = if self.selection_open.is_some() && self.queue.current_path().is_none() {
+        let stored_position_secs = if self.selection_open.is_some() && self.queue.current_path().is_none() {
             stored.position_secs
         } else {
             position_secs
@@ -256,7 +256,7 @@ impl Controller {
             source_root: self.source_root.clone(),
             selected,
             selected_sealed,
-            position_secs,
+            position_secs: stored_position_secs,
             position_written_at_nanos,
             volume: self.volume,
             playback_mode: self.queue.playback_mode(),
