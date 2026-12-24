@@ -57,7 +57,7 @@ pub(crate) enum Write {
         /// Paths belonging to the scanned unit.
         paths: Vec<PathBuf>,
     },
-    #[cfg(test)]
+    #[cfg(all(test, target_os = "linux"))]
     /// Answer one test once every earlier queued write finished.
     Barrier {
         /// One-shot channel signalling that the earlier writes finished.

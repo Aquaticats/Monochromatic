@@ -340,7 +340,7 @@ pub(super) fn run(
             }
             NextWork::RelockUnit(paths) => actor.start_relock_unit(paths),
             NextWork::RelockSlice => actor.run_relock_slice(),
-            #[cfg(test)]
+            #[cfg(all(test, target_os = "linux"))]
             NextWork::WriteBarrier {
                 reply,
             } => {

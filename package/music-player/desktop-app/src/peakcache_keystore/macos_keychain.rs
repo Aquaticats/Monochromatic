@@ -44,7 +44,7 @@ const SERVICE_NAME: &str = "dev.monochromatic.music-player";
 /// Account name stored in the Keychain item.
 const ACCOUNT_NAME: &str = "peak-cache-secret-v1";
 
-/// CoreFoundation functions and constants used to build Keychain queries.
+// CoreFoundation functions and constants used to build Keychain queries.
 #[link(name = "CoreFoundation", kind = "framework")]
 unsafe extern "C" {
     /// CoreFoundation singleton true Boolean value.
@@ -80,7 +80,7 @@ unsafe extern "C" {
     static kCFTypeDictionaryValueCallBacks: c_void;
 }
 
-/// Security.framework functions and constants used for Keychain queries.
+// Security.framework functions and constants used for Keychain queries.
 #[link(name = "Security", kind = "framework")]
 unsafe extern "C" {
     /// Keychain item class attribute key.
