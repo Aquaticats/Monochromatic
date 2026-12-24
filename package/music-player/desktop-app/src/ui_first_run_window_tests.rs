@@ -106,6 +106,12 @@ fn the_narrow_window_moves_the_words_exactly_when_they_stop_fitting() {
 }
 
 #[test]
+fn the_drawn_headline_is_not_read_a_second_time() {
+    let app = without_folder(900.0, 600.0);
+    assert_eq!(named(&app, "No folder is open"), 0, "only the whole message has a name");
+}
+
+#[test]
 fn the_tracks_take_the_messages_place() {
     let app = without_folder(360.0, 360.0);
     load_library(&app);

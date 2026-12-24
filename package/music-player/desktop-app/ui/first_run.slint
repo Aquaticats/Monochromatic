@@ -22,6 +22,8 @@ export component EvenHeadline inherits Text {
     font-weight: root.weight;
     wrap: word-wrap;
     accessible-role: none;
+    // Without this the Text's own default label still makes a named node, and the headline is read twice.
+    accessible-label: "";
 }
 
 // One node for assistive technology holding the whole message, read when it appears.
