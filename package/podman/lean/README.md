@@ -80,8 +80,7 @@ systemctl --user list-timers podman-lean.timer
 journalctl --user --unit=podman-lean.service
 ```
 
-`service-install` writes `podman-lean.service` and `podman-lean.timer`
-into `~/.config/systemd/user`
+`service-install` writes `podman-lean.service` and `podman-lean.timer` into `~/.config/systemd/user`
 and enables the timer,
 so one pass runs each hour.
 The journal command shows the passes and what each printed.
@@ -113,8 +112,7 @@ The timer runs on the clock hour.
 An hour that comes while a pass still runs starts no second pass beside it;
 one more starts when that pass ends,
 however many hours came meanwhile.
-`Persistent=true` makes up the hours missed while the machine was off or nobody was logged in
-by one pass,
+`Persistent=true` makes up the hours missed while the machine was off or nobody was logged in by one pass,
 not one for each.
 Without lingering (`loginctl enable-linger`) the timer runs only while the account is logged in.
 

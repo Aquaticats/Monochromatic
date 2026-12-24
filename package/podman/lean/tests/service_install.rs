@@ -16,8 +16,7 @@ use std::{
 };
 
 /// Hand-written stand-ins for one line of `systemctl --user list-units --all --no-pager --no-legend --plain`,
-/// shaped like the lines captured in
-/// `doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md`.
+/// shaped like the lines captured in `doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md`.
 const RUNNING_TIMER: &str =
     "podman-lean.timer loaded active waiting Start a podman-lean pass each hour\n";
 /// The same for a timer the manager holds and does not run.

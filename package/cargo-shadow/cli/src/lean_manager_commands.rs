@@ -1,8 +1,7 @@
 //! What:
 //! How `cargo-shadow lean service-install` runs the programs the shared install steps ask for.
 //! Why:
-//! The steps that never reload the user manager are in
-//! `package/installing-a-user-unit/core-rust`,
+//! The steps that never reload the user manager are in `package/installing-a-user-unit/core-rust`,
 //! which `podman-lean` uses too and which starts no program itself;
 //! here each call runs through this crate's bounded runner,
 //! as every program cargo-shadow starts does.
