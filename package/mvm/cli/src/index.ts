@@ -332,6 +332,7 @@ export {
 export {
   GUEST_AGENT_COMMAND_OOM_DROP_IN_PATH,
   GUEST_AGENT_DROP_IN_PATH,
+  GUEST_AGENT_BAKE_GATE_DROP_IN_PATH,
   GUEST_BAKE_READY_MARKER_PATH,
   vmAutologin,
 } from './cloud-init-init-systems.ts';
@@ -568,6 +569,7 @@ export * from './update.ts';
  */
 export * from './vm-sizes.ts';
 export * from './virsh-wait.ts';
+export * from './wait-for-a-linux-template-bake.ts';
 /**
  The virsh wrapper, exposed for built-artifact verification.
 
