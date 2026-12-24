@@ -222,7 +222,8 @@ async fn remote_holds_it_under_another_name_awaiting(
     }
     let listed: std::borrow::Cow<'_, str> = String::from_utf8_lossy(output.stdout.as_slice());
     let own: String = format!("{tip} refs/remotes/{remote}/{branch}");
-    return Ok(!listed.trim().is_empty() && !listed.lines().any(|line| return line == own));
+    let lines: Vec<&str> = listed.lines().collect();
+    return Ok(!lines.is_empty() && !lines.contains(&own.as_str()));
 }
 
 /// What:

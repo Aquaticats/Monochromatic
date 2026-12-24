@@ -133,7 +133,7 @@ fn upstream_tip(
     // ```ts
     // if ((remotes.length === 0 || merges.length === 0) && !remotes.includes('.')) return undefined;
     // ```
-    if (remotes.is_empty() || merges.is_empty()) && remotes.iter().all(|remote| return remote != ".") {
+    if (remotes.is_empty() || merges.is_empty()) && !remotes.contains(&String::from(".")) {
         return Ok(None);
     }
     let ([remote], [merge]) = (remotes.as_slice(), merges.as_slice()) else {
@@ -313,7 +313,7 @@ pub fn tip_to_push_or_why(
             ),
         ));
     }
-    let Some(upstream) = upstream else {
+    let Some(tracked) = upstream else {
         return Ok(ToPush {
             tip: after,
             reason: "no-upstream",
@@ -323,18 +323,18 @@ pub fn tip_to_push_or_why(
         &database,
         watch.layout(),
         after.as_str(),
-        upstream.as_str(),
+        tracked.as_str(),
         WALK_BUDGET,
     ) else {
         return Err(declined(
             "walk-undecided-ahead",
-            format!("from {after} to the upstream tip {upstream}"),
+            format!("from {after} to the upstream tip {tracked}"),
         ));
     };
     if !ahead {
         return Err(declined(
             "not-ahead",
-            format!("the upstream tip {upstream} is not an ancestor of {after}: diverged"),
+            format!("the upstream tip {tracked} is not an ancestor of {after}: diverged"),
         ));
     }
     return Ok(ToPush {
@@ -346,7 +346,8 @@ pub fn tip_to_push_or_why(
 /// The tip `tip_to_push_or_why` answers for a merge,
 /// without the reason.
 pub fn tip_to_push(watch: &TipWatch) -> Option<String> {
-    return tip_to_push_or_why(watch, "merge")
-        .ok()
-        .map(|found| return found.tip);
+    let Ok(found) = tip_to_push_or_why(watch, "merge") else {
+        return None;
+    };
+    return Some(found.tip);
 }
