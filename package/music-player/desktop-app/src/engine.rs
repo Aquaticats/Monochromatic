@@ -152,8 +152,6 @@ use crate::command::{
 use crate::audio_meter::MeterReporter;
 /// Imports the controller that the worker thread owns.
 use crate::controller::Controller;
-/// Imports the call that raises the decode thread's scheduling priority.
-
 /// What:
 ///      `use crate::peakcache::CacheHandle;`.
 ///  The synchronous handle to the peak-cache actor.
@@ -166,17 +164,6 @@ use crate::controller::Controller;
 /// import { CacheHandle } from "./peakcache";
 /// ```
 use crate::peakcache::CacheHandle;
-
-/// What:
-///      `use crate::output::Output;`.
-///  The PipeWire output (FFI boundary).
-/// Why:
-///       `run` tries to create one and hands it to the controller.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Output } from "./output";
-/// ```
 
 /// What the controller asks of an output,
 /// and how one is opened.
