@@ -256,7 +256,6 @@ export {
   changedPathsReader,
   decideRun,
   eventOf,
-  momentOf,
   recordStepLines,
   runProgram,
   runsLimitOf,

@@ -109,7 +109,8 @@ export type PlanInput = {
    */
   readonly baseCommit: string;
   /**
-   The commit the daily window starts at, or an empty string when this checkout holds no commit old enough.
+   The commit the daily run compares against for its macOS and Windows checks, which is the head of the daily run before
+   it, or an empty string when no earlier run gives one.
    */
   readonly dayStart: string;
   /**

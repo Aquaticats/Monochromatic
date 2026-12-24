@@ -394,6 +394,26 @@ A program that ran the installed one still got the secret.
 - CI and containers use an ordinary key file.
 - macOS and Windows are not tested.
 
+### Rejected: passwords and approvals between the owner's own programs
+
+Claude proposed three things on 2026-12-24,
+and the owner found them "entirely wrong" and "incompatible with what we've talked about so far".
+
+- Marking the secrets that need confirmation:
+  "'mark' is useless when everything is to be marked."
+- A password for each app,
+  which the owner had suggested trying.
+  The app must keep it where the owner's other programs can read it too,
+  so it protects no better than keeping the secret there.
+- The owner's system password for reads by hand and for rule changes.
+  It contradicts rules that work right away,
+  secrets loaded into the shell,
+  and agents getting what the shell holds.
+
+The reason under all three:
+programs of one person look the same to Linux,
+so a tool cannot give one of them a secret and reliably keep it from another.
+
 ### Who may ask for a secret, in other tools
 
 Read on 2026-12-24.
@@ -463,8 +483,9 @@ where fnox would bring its commands ready made.
 
 ## Open
 
-- Whether `secret get` answers every program,
-  or asks the owner for some secrets.
+- What the tool promises:
+  handing secrets out only where a rule says,
+  or keeping them from programs altogether.
 - Which present secret goes to which store.
 - A review of this page by another vendor's model,
   before the owner is asked to confirm the whole.

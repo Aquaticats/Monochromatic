@@ -1245,6 +1245,47 @@ unapproved and non-final,
 written by the round of 2026-12-18,
 citing no owner acceptance and no review by another vendor.
 
+## Release step programs
+
+The steps of `.github/workflows/ide-release.yml` that decide something are programs in `src/`,
+one command per step,
+and each program's header lists the variables and arguments it reads.
+They import only `node:` modules and their sibling files.
+
+A release workflow of another product can run these as they are:
+
+- `src/detect-release-from-cargo-version.ts`:
+  reads one Cargo package's version,
+  compares it with the version before a push,
+  and writes `should_build`,
+  `dry_run`,
+  `version`,
+  `tag` and `tag_exists`.
+- `src/check-runner-architecture.ts`,
+  `src/free-runner-disk-space.ts` and `src/record-rust-toolchain-of-container-image.ts`.
+- `src/check-tracked-files-unchanged.ts`,
+  `src/check-program-version-line.ts`,
+  `src/check-shared-libraries-and-glibc-floor.ts` and `src/write-license-notices-of-program.ts`.
+- `src/write-release-checksums.ts`:
+  refuses any other set of files than the ones named and writes `SHA256SUMS`.
+- `src/create-github-pre-release.ts`:
+  creates the pre-release with every file of `assets/` in one call,
+  or prints the command in a dry run.
+
+The IDE's own are `src/ide-release-archive.ts` (`package` and `check`) and `src/write-ide-release-notes.ts`.
+
+A job that runs a program on the runner's own Node may import nothing that needs Node 24:
+the Ubuntu 24.04 runner images carry Node 22,
+which cannot parse `await using` and has no `Error.isError`.
+`record-rust-toolchain-of-container-image.ts`,
+`check-shared-libraries-and-glibc-floor.ts` and `ide-release-archive.ts` import such a module,
+so they run after the step that installs the pinned Node.
+
+Status:
+unapproved and non-final,
+written on 2026-12-24,
+citing no owner acceptance and no review by another vendor.
+
 ## Why task-depends over mise native `depends`
 
 Mise's built-in `depends` has three problems that make it unsuitable for
@@ -1553,6 +1594,8 @@ no reviewer from another vendor has read it.
   and the three fuzz and conformance checks run through `ci-push-checks-check-tasks.ts`,
   which starts each task as a Pants target and translates a forwarded usage word into the target's
   `usage_*` environment variable.
+  It fails a step whose `TASKS` names no task,
+  which would otherwise pass and record a pass having run nothing.
   The macOS and Windows semantic bridge jobs run `ci-push-checks-semantic-bridge-host.ts`,
   a direct Node program,
   because Pants has no Windows archive and the setup action installs it on Linux only.
@@ -1686,13 +1729,13 @@ and no further:
   and the line the run's log carries says "`<n>` run(s) skipped:
   head not in the fetched history",
   so the run is named instead of vanishing.
-- the daily run deepens to its own day before it looks for the commit the day starts at.
-  A depth-one clone holds no commit older than its head,
-  so that lookup answered nothing and the daily run read every macOS and Windows check whole;
-  with the day's history it starts such a job only where something it reads changed.
-- a pull request and a merge group read no record and compare against the base the workflow gives them,
-  so they deepen nothing,
-  and a manual dispatch runs every check and deepens nothing either.
+- the daily run deepens to the earlier daily run it compares with
+  (see "The daily run's comparison"),
+  and to no further.
+- a pull request and a merge group read no record.
+  They deepen the commit under test back to their base
+  (see "A request's comparison base"),
+  and a manual dispatch runs every check and deepens nothing.
 
 What it costs,
 measured at 2026-12-06T17:52Z against GitHub's copy of `main`
@@ -1735,13 +1778,100 @@ a source repository with dated commits,
 `git clone --depth=1 --filter=blob:none` over `file://`,
 the workflow's own fetch step read out of `.github/workflows/push-checks.yml` and run as written,
 and then the plan run as the workflow runs it.
-Its three cases are the record behind the depth (found,
+Its cases are the record behind the depth (found,
 and the check not rerun),
 the run the deepened history cannot reach (named as skipped,
 and the check reading its whole tree),
-and the daily run (the day's commit found,
-one macOS job started and one left alone).
+and the daily run's comparison
+(a change the clock window of a day would lose,
+a cancelled run passed over,
+nothing new,
+no earlier run,
+and a run list that cannot be read).
 Each Git command there runs in the fixture's own `HOME` and `XDG_RUNTIME_DIR`.
+
+### The daily run's comparison
+
+Status:
+unapproved and non-final,
+written by the round of 2026-12-24.
+
+The daily run starts a macOS or Windows job only when something the check reads changed since the daily run before it
+(`src/ci-push-checks-previous-daily-run.ts`).
+It lists the finished runs of this workflow on `main` whose event is `schedule`,
+twenty of them,
+and takes the newest one that ended `success` or `failure` and whose head this head descends from.
+A cancelled run is one a newer run replaced before it started,
+or one stopped part way,
+so the run before it answers.
+With no such run,
+or with a list that cannot be read,
+every macOS and Windows check reads the whole tree and runs,
+and the run's log says why.
+
+A window counted back from the clock is what this replaced.
+GitHub starts the run scheduled for 04:17 UTC hours late,
+by a different number of hours each day:
+the runs of 2026-12-07 to 2026-12-24 started between 09:59 and 20:47,
+two of them 27 hours 33 minutes apart,
+and on 2026-12-15 there was none
+(`gh run list --workflow push-checks.yml --event schedule`,
+read 2026-12-24).
+Whatever landed between two windows was never checked on macOS or Windows.
+
+What it does not cover:
+
+- A daily run whose own jobs did not finish
+  (its plan failed,
+  or an operating system's job was cancelled) still ends `failure`,
+  and the next one starts from its head,
+  so that day's changes are not checked again.
+- A check that failed is not started again until something it reads changes.
+  The daily run writes no record,
+  because only a push to `main` writes one.
+
+### A request's comparison base
+
+Status:
+unapproved and non-final,
+written by the round of 2026-12-24.
+
+A merge group is compared with `merge_group.base_sha`
+([webhook payloads][webhook-merge-group]),
+read from the event payload,
+the file `GITHUB_EVENT_PATH` points at.
+A pull request is compared with the first parent of the commit under test,
+GitHub's test merge,
+whose second parent is `pull_request.head.sha`.
+`pull_request.base.sha` names where the base stood when the event happened,
+and the merge can be past it:
+on pull request 7058,
+read 2026-12-24,
+it was one commit behind the merge's first parent.
+It is used only when the commit under test is no such merge.
+`src/ci-push-checks-request-base.ts` reads these,
+fetches the base by its identifier when the checkout lacks it,
+and deepens the commit under test back to the base's own date less a day.
+
+The deepening is for the merge base.
+`actions/checkout` takes one commit,
+which for a pull request is GitHub's test merge of the branch into its base,
+so without it neither the plan nor the forbidden-strings scan,
+which compares a request with `origin/main...HEAD`,
+can read one:
+on a fixture of that checkout the comparison ended `fatal: origin/main...HEAD: no merge base`.
+
+With no base,
+a base that is no commit identifier,
+or one that cannot be fetched,
+every check reads the whole tree,
+Oxlint and the closure rule take every package,
+and the run's log says why.
+
+`src/ci-push-checks-request-run.unit.test.ts` guards it on such a checkout over `file://`,
+for a pull request and for a merge group behind another one in the queue.
+
+[webhook-merge-group]: https://docs.github.com/en/webhooks/webhook-events-and-payloads?actionType=checks_requested#merge_group
 
 ### The carried record chain
 
@@ -2178,6 +2308,93 @@ The red packages are written into the record step's state token so the next push
 the judgement cases,
 and the system-library mapping.
 
+### The Android app check
+
+Status:
+unapproved and non-final,
+written by the round of 2026-12-24 for issue 1024,
+no review by another vendor has read it.
+
+`music-player-android-app` is one check in a job of its own,
+`music-player-android-app`,
+which needs only `quick`.
+It runs every host check of `package/music-player/android-app`,
+each through its own task of that package's `BUILD`:
+
+- `test:native`,
+  the Rust tests of the native library on the host.
+- `lint:clippy`,
+  Clippy for both ABIs.
+- `test:unit:app`,
+  the app's own suite:
+  `:app:testDebugUnitTest` with no `--tests` filter.
+- `test:unit`,
+  the TypeScript tests of the device test runner.
+- `lint:detekt` and `lint:android`,
+  detekt and Android Lint.
+- `test:instrumented:build`,
+  the app's debug APK and the APK of the device tests.
+  They are built and not run:
+  no job here has a device or an emulator,
+  and every line that names an APK says so.
+
+`src/ci-push-checks-android-app-toolchain.ts` installs the locked JDK,
+Android SDK components,
+Rust toolchain,
+cargo-ndk,
+cargo-nextest and CMake through `chromapm`,
+from a plan narrowed to those tools beside a copy of the committed lock.
+`src/ci-push-checks-android-app-checks.ts` records the source revision and the tool versions,
+runs every task whatever the ones before it came to,
+and writes a summary to the run's page.
+A task passes when it exits 0 and also shows that it did its work
+(`src/ci-push-checks-android-app-tasks.ts` names what each one shows).
+The app's suite has to report at least one test class for each `*Test.kt` file under `app/src/test`,
+so a `--tests` filter or a moved folder turns the check red instead of passing on a handful of classes.
+
+A task that ended because a repository did not serve a download is printed as `DOWNLOAD REFUSED`,
+with the address,
+the status and
+[the record of the Maven Central refusal](../../../doc/troubleshooting/gradle-compose-plugin-rate-limit.md),
+and not as a failing test.
+The job restores the Gradle download cache of the release's Android job under the same key and saves none
+([the caching policy](../../../doc/decision/ci-caching.md),
+"Gradle downloads for the player").
+What it would save is larger than that policy allows for one entry:
+the two Gradle paths held 1,201,623,933 bytes compressed after run 51681402680,
+against the 474,961,951 bytes of the release's entry and the policy's 650 MB,
+because the tests,
+Android Lint and detekt need artifacts a release does not.
+Every run therefore downloads those artifacts again.
+
+Measured on a GitHub runner in run 51681402680 (2026-12-24),
+with the crates built cold:
+the toolchain step took 63 s
+(the whole plan took 262 s in the release job of run 50713146799),
+and the checks took 19 minutes,
+of them the app's suite 549 s and the instrumented build 250 s.
+Its suite reported 2,379 tests in 301 classes for 298 `*Test.kt` files.
+
+The job asks for much more than any other quick or heavy check,
+so it does not start on every shared input.
+It starts on the app;
+on each crate its native library is built from,
+which the dependency graph finds through `rust/Cargo.toml`;
+on the desktop player's `Cargo.toml`,
+whose version the app's build takes;
+on detekt's rules;
+on the toolchain plan and lock,
+`pants.toml`,
+and the root `clippy.toml` and `.cargo/config.toml`,
+which Cargo and Clippy read for the native crate;
+and on the workflow,
+the setup actions and the programs its own steps run.
+A change to any other shared input is caught by the daily run,
+which starts the check whatever changed.
+The narrowing is the decision of the round that wrote it,
+not the owner's.
+`src/ci-push-checks-android-app-selection.unit.test.ts` holds these.
+
 ### The workflow permission check the lint step runs
 
 Status:
@@ -2367,6 +2584,9 @@ from GitHub's own variables unless it says otherwise:
 - `GITHUB_SHA`:
   the commit this run validates,
   which the checkout must hold.
+- `GITHUB_EVENT_PATH`:
+  the event payload,
+  which names the base of a pull request or a merge group.
 - `GITHUB_REF`:
   the ref the run was started for.
   Only `refs/heads/main` writes records.
@@ -2386,15 +2606,14 @@ from GitHub's own variables unless it says otherwise:
   with `actions: read`,
   which `gh` reads and the program never prints.
 
-Four overrides exist for a replay and for a test:
+Some overrides exist for a replay and for a test:
 `CI_PUSH_CHECKS_EVENT`,
 `CI_PUSH_CHECKS_REF`,
 `CI_PUSH_CHECKS_HEAD`,
 `CI_PUSH_CHECKS_BASE`,
 `CI_PUSH_CHECKS_RUN_ID`,
-`CI_PUSH_CHECKS_NOW`,
 `CI_PUSH_CHECKS_RUNS` and `CI_PUSH_CHECKS_WORKFLOW_FILE`.
-Each replaces the variable named before it,
+Each replaces what the program would otherwise read,
 and none is meant to be set by a workflow.
 
 ### What the step writes
@@ -2630,8 +2849,10 @@ and the wiring round must keep all six:
    A check that FAILED writes nothing,
    so it stays selected until it passes,
    except the Oxlint package check whose record names its red packages as above.
-1. A check on macOS or Windows writes nothing when something it reads changed (`never`),
-   so the daily run still finds the older anchor and starts it.
+1. A check on macOS or Windows writes nothing on a push when something it reads changed (`never`).
+   The daily run reads no record for it:
+   it compares with the daily run before it
+   (see "The daily run's comparison").
 1. Every check with a known pass also writes a carry step in the quick job before any other quick work,
    named `record <id> <marker> passed=<commit> [passedAt=<epoch>]`,
    carrying a pass at this head when the check was not needed and its older pass otherwise.
@@ -2699,6 +2920,8 @@ For each package the program runs its own `build` task through Pants,
 then asks `git status --porcelain=v1 -z` what the build changed under that built folder.
 A red line names the plugin,
 the file and `pants --no-pantsd export-codegen //<package>:build`.
+Finding no committed build at all is red too:
+a moved build folder would otherwise end green having built nothing.
 A build failure prints the task's output and names the plugin and the same command.
 
 The build is deterministic across folders and machines:
@@ -2833,12 +3056,17 @@ and the id in the step's name is what tells their records apart:
   `v3` is the bump that dropped `package/config/oxlint/` and `package/oxlint-plugin/no-restricted-syntax/`
   from their reads,
   because the host tasks those checks run never read either folder (issue 1845).
-- `ci-push-checks-fs-id-v2`:
+- `ci-push-checks-fs-id-v3`:
   the three `fs-id-<platform>` checks.
   `v2` is the bump that made them test and build the Rust crates beside `package/fs-id/core/`,
   which a `v1` record says nothing about.
+  `v3` is the bump that made a change to what those crates depend on select them,
+  such as one to `package/mounted-volumes/core-rust/`,
+  which a `v2` record was written without.
 - `ci-push-checks-env-local-json-host-v1` and `ci-push-checks-env-local-json-container-v1`:
   the two `env-local-json` jobs.
+- `ci-push-checks-music-player-android-app-v1`:
+  `music-player-android-app`.
 
 ### What selects a check
 
@@ -2851,13 +3079,32 @@ What it reads is the union of three things:
 - The dependency graph:
   every package and crate folder its named folders declare through `workspace:*` entries in `package.json` files and `path =` entries in the dependency tables of `Cargo. toml` files,
   closed over the whole graph.
+  A `path =` entry starts from the folder its manifest sits in,
+  which may lie below the package folder,
+  as `package/music-player/android-app/rust` does.
+  A pattern that names a folder of packages,
+  such as `package/fs-id/`,
+  names every package in it.
   The graph is read from the commit's own tree,
   so a generated file no commit tracked can never add an edge.
 - The shared inputs,
   which select every check:
   the `.github/workflows/` and `.github/actions/` folders,
   `package/monorepo-task/`,
-  and the repository's root configuration and lock files.
+  and the repository's root configuration and lock files,
+  the pnpm hook files,
+  the root `BUILD` and `sandbox-deps.json` among them.
+  The list is `ROOT_CONFIGURATION_FILES` in `src/ci-push-checks-catalogue.data.ts`.
+  A check whose job costs too much to start on every one of those names its own patterns in their place
+  (`sharedInputs`),
+  which `music-player-android-app` alone does
+  (see "The Android app check").
+
+`src/ci-push-checks-catalogue-coverage.unit.test.ts` holds the catalogue to the repository:
+a pattern written without a wildcard names a tracked file,
+and every tracked file a check's tasks declare in their `BUILD` files selects the check,
+apart from the declared inputs the suite lists as not read,
+each with its reason.
   The checks that look at packages one by one apply them in their own selection,
   because they never read `reads`:
   `oxlint-packages` and `closure-rust` look at every package on such a change,
@@ -2881,8 +3128,11 @@ because the ledger it tests reads every tracked file.
 - A pull request and a merge group compare cumulatively against their base,
   with the merge base as the range's start,
   and record nothing.
+  A check that runs on every push runs on them too.
+  See "A request's comparison base".
 - The daily schedule starts the whole Linux profile over the whole tree and the full `catalog-specifiers` check,
-  and starts a macOS or Windows job only when something it reads changed in the range its own record anchors.
+  and starts a macOS or Windows job only when something it reads changed since the daily run before it
+  (see "The daily run's comparison").
 - A manual dispatch starts every check over the whole tree,
   which is what makes it the qualification run the plan's step zero asks for.
   Its `checks` input may name the ids of the checks to start,

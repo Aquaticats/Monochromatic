@@ -298,6 +298,12 @@ jobs:
       check-plugin-bundles-carry: ${{ steps.plan.outputs.check-plugin-bundles-carry }}
       check-plugin-bundles-fail: ${{ steps.plan.outputs.check-plugin-bundles-fail }}
       check-plugin-bundles-reason: ${{ steps.plan.outputs.check-plugin-bundles-reason }}
+      check-music-player-android-app-runs: ${{ steps.plan.outputs.check-music-player-android-app-runs }}
+      check-music-player-android-app-since: ${{ steps.plan.outputs.check-music-player-android-app-since }}
+      check-music-player-android-app-record: ${{ steps.plan.outputs.check-music-player-android-app-record }}
+      check-music-player-android-app-carry: ${{ steps.plan.outputs.check-music-player-android-app-carry }}
+      check-music-player-android-app-fail: ${{ steps.plan.outputs.check-music-player-android-app-fail }}
+      check-music-player-android-app-reason: ${{ steps.plan.outputs.check-music-player-android-app-reason }}
       catalog-specifiers-outcome: ${{ steps.catalog-specifiers.outcome }}
       committed-file-drift-outcome: ${{ steps.committed-file-drift.outcome }}
       forbidden-strings-outcome: ${{ steps.forbidden-strings.outcome }}
@@ -363,13 +369,13 @@ jobs:
       - name: record forbidden-strings ci-push-checks-changed-tree-v1 ${{ steps.plan.outputs.check-forbidden-strings-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-forbidden-strings-carry != '' }}
         run: echo forbidden-strings carried forward its last pass at this commit
-      - name: record fs-id-linux ci-push-checks-fs-id-v2 ${{ steps.plan.outputs.check-fs-id-linux-carry }}
+      - name: record fs-id-linux ci-push-checks-fs-id-v3 ${{ steps.plan.outputs.check-fs-id-linux-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-fs-id-linux-carry != '' }}
         run: echo fs-id-linux carried forward its last pass at this commit
-      - name: record fs-id-macos ci-push-checks-fs-id-v2 ${{ steps.plan.outputs.check-fs-id-macos-carry }}
+      - name: record fs-id-macos ci-push-checks-fs-id-v3 ${{ steps.plan.outputs.check-fs-id-macos-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-fs-id-macos-carry != '' }}
         run: echo fs-id-macos carried forward its last pass at this commit
-      - name: record fs-id-windows ci-push-checks-fs-id-v2 ${{ steps.plan.outputs.check-fs-id-windows-carry }}
+      - name: record fs-id-windows ci-push-checks-fs-id-v3 ${{ steps.plan.outputs.check-fs-id-windows-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-fs-id-windows-carry != '' }}
         run: echo fs-id-windows carried forward its last pass at this commit
       - name: record git-policy-cli-fuzz ci-push-checks-git-policy-fuzz-v1 ${{ steps.plan.outputs.check-git-policy-cli-fuzz-carry }}
@@ -384,6 +390,9 @@ jobs:
       - name: record logger-fuzz ci-push-checks-logger-fuzz-v2 ${{ steps.plan.outputs.check-logger-fuzz-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-logger-fuzz-carry != '' }}
         run: echo logger-fuzz carried forward its last pass at this commit
+      - name: record music-player-android-app ci-push-checks-music-player-android-app-v1 ${{ steps.plan.outputs.check-music-player-android-app-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-music-player-android-app-carry != '' }}
+        run: echo music-player-android-app carried forward its last pass at this commit
       - name: record oxlint-packages ci-push-checks-oxlint-packages-v5 ${{ steps.plan.outputs.check-oxlint-packages-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-oxlint-packages-carry != '' }}
         run: echo oxlint-packages carried forward its last pass at this commit
@@ -1115,7 +1124,7 @@ jobs:
         # `bash` on every system: it stops at the first command that fails, which PowerShell does not.
         shell: bash
         run: node package/fs-id/core/bin/run-host-evidence.ts
-      - name: record fs-id-linux ci-push-checks-fs-id-v2
+      - name: record fs-id-linux ci-push-checks-fs-id-v3
         if: ${{ !cancelled() && needs.quick.outputs.check-fs-id-linux-record == 'on-success' && needs.quick.outputs.check-fs-id-linux-runs == 'true' && steps.fs-id-linux.outcome == 'success' }}
         run: echo The filesystem identity host evidence passed on linux at this commit
       - name: run the env-local-json reader tests against real sops and age
@@ -1220,7 +1229,7 @@ jobs:
         # `bash` on every system: it stops at the first command that fails, which PowerShell does not.
         shell: bash
         run: node package/fs-id/core/bin/run-host-evidence.ts
-      - name: record fs-id-macos ci-push-checks-fs-id-v2
+      - name: record fs-id-macos ci-push-checks-fs-id-v3
         if: ${{ !cancelled() && needs.quick.outputs.check-fs-id-macos-record == 'on-success' && needs.quick.outputs.check-fs-id-macos-runs == 'true' && steps.fs-id-macos.outcome == 'success' }}
         run: echo The filesystem identity host evidence passed on macos at this commit
   fs-id-windows:
@@ -1247,9 +1256,62 @@ jobs:
         # `bash` on every system: it stops at the first command that fails, which PowerShell does not.
         shell: bash
         run: node package/fs-id/core/bin/run-host-evidence.ts
-      - name: record fs-id-windows ci-push-checks-fs-id-v2
+      - name: record fs-id-windows ci-push-checks-fs-id-v3
         if: ${{ !cancelled() && needs.quick.outputs.check-fs-id-windows-record == 'on-success' && needs.quick.outputs.check-fs-id-windows-runs == 'true' && steps.fs-id-windows.outcome == 'success' }}
         run: echo The filesystem identity host evidence passed on windows at this commit
+  music-player-android-app:
+    name: Android music player checks
+    needs: quick
+# Every host check of the Android app, in a job of its own, because no other job has an Android SDK, a JDK and a cross
+# compiler. It starts only for what the plan selected: the app, a crate its native library is built from, its toolchain,
+# the job's own programs, and the daily run. Nothing here runs a test on a device; the instrumented APKs are built alone.
+    if: ${{ !cancelled() && needs.quick.outputs.check-music-player-android-app-runs == 'true' }}
+    runs-on: ubuntu-latest
+# The job took 21 minutes 24 seconds, 19 of them in the checks, in run 51681402680 on 2026-12-24, with the crates built
+# cold and the Gradle downloads restored from the release's entry.
+    timeout-minutes: 45
+    outputs:
+      music-player-android-app-outcome: ${{ steps.music-player-android-app.outcome }}
+    steps:
+      - name: Check out this commit
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+# The Gradle download cache that the Android job of music-player-release.yml saves (doc/decision/ci-caching.md, "Gradle
+# downloads for the player"). This job saves none: with what only the tests need, the entry is about 1.2 GB (run
+# 51681402680), over the 650 MB one entry may take. Maven Central refuses some runners' downloads with 429
+# (doc/troubleshooting/gradle-compose-plugin-rate-limit.md).
+      - name: Restore Gradle dependencies and wrapper
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: |
+            ~/.gradle/caches/modules-2/files-*
+            ~/.gradle/caches/modules-2/metadata-*
+            ~/.gradle/wrapper/dists/*/*/*
+            !~/.gradle/wrapper/dists/*/*/*.lck
+          key: music-player-gradle-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package/music-player/android-app/**/*.gradle.kts', 'package/music-player/android-app/gradle.properties', 'package/music-player/android-app/gradle/wrapper/gradle-wrapper.properties', 'package/music-player/android-app/gradle/wrapper/gradle-wrapper.jar', 'package/music-player/android-app/gradle/libs.versions.toml', 'package/music-player/android-app/**/gradle.lockfile') }}
+          restore-keys: |
+            music-player-gradle-v2-${{ runner.os }}-${{ runner.arch }}-
+      - name: Set up node and Pants
+        uses: ./.github/actions/pants-setup
+        with:
+          install-dependencies: 'false'
+      - name: Install the pinned chromapm
+        uses: ./.github/actions/repo-tools-setup
+        with:
+          tools: chromapm
+      - name: Install the locked JDK, Android SDK, Rust toolchain and cargo tools
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-android-app-toolchain.ts
+      - name: Check the Android music player
+        id: music-player-android-app
+        continue-on-error: true
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-android-app-checks.ts
+      - name: record music-player-android-app ci-push-checks-music-player-android-app-v1
+        if: ${{ !cancelled() && needs.quick.outputs.check-music-player-android-app-record == 'on-success' && needs.quick.outputs.check-music-player-android-app-runs == 'true' && steps.music-player-android-app.outcome == 'success' }}
+        run: echo The Android music player checks passed at this commit
   status:
     name: one status for this commit
     needs:
@@ -1261,6 +1323,7 @@ jobs:
       - fs-id-windows
       - heavy-linux
       - host-evidence-linux
+      - music-player-android-app
       - semantic-bridge-macos
       - semantic-bridge-windows
 # It runs whatever the others concluded, because that is the whole point of it: every job hands its results here, and
@@ -1297,6 +1360,8 @@ jobs:
           HEAVY_LINUX_OUTPUTS: ${{ toJSON(needs.heavy-linux.outputs) }}
           HOST_EVIDENCE_LINUX_RESULT: ${{ needs.host-evidence-linux.result }}
           HOST_EVIDENCE_LINUX_OUTPUTS: ${{ toJSON(needs.host-evidence-linux.outputs) }}
+          MUSIC_PLAYER_ANDROID_APP_RESULT: ${{ needs.music-player-android-app.result }}
+          MUSIC_PLAYER_ANDROID_APP_OUTPUTS: ${{ toJSON(needs.music-player-android-app.outputs) }}
           SEMANTIC_BRIDGE_MACOS_RESULT: ${{ needs.semantic-bridge-macos.result }}
           SEMANTIC_BRIDGE_MACOS_OUTPUTS: ${{ toJSON(needs.semantic-bridge-macos.outputs) }}
           SEMANTIC_BRIDGE_WINDOWS_RESULT: ${{ needs.semantic-bridge-windows.result }}

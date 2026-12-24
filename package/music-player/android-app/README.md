@@ -56,8 +56,9 @@ Ties keep the rail's first-seen order and the folder index's code point order.
 `:app:generateUniffiKotlin` generates Kotlin from Rust.
 The [loader setting](../search-core/uniffi.toml) selects the application loader for every build.
 [The R8 rules](app/proguard-rules.pro) keep the generated runtime and search bindings in release APKs.
-For the host tests run `./gradlew :app:testDebugUnitTest --no-daemon --console=plain` from this package.
-The Pants `test.unit` task covers the TypeScript runner.
+For the app's own host tests run `pants --no-pantsd export-codegen //package/music-player/android-app:test.unit.app`,
+which runs the whole `:app:testDebugUnitTest`.
+The Pants `test.unit` task covers the TypeScript runner alone.
 
 ## Permissions
 
@@ -577,6 +578,7 @@ as well.
 ## Test
 
 ```bash
+pants --no-pantsd export-codegen //package/music-player/android-app:test.unit.app
 pants --no-pantsd export-codegen //package/music-player/android-app:test.unit
 pants --no-pantsd export-codegen //package/music-player/android-app:test.native
 pants --no-pantsd export-codegen //package/music-player/android-app:test.instrumented.build
@@ -584,9 +586,22 @@ pants --no-pantsd export-codegen //package/music-player/android-app:test.instrum
 pants --no-pantsd run //package/music-player/android-app:test.instrumented.device
 ```
 
-- `test:unit` runs the pure-logic JVM tests without a device or native build.
+- `test:unit:app` runs the app's JVM tests without a device or an Android native build;
+  it builds the text bridge for the host with Cargo.
   It also runs the Compose wiring tests described below,
   which need JDK 21 or newer.
+- `test:unit` runs the TypeScript tests of `bin/`.
+- The push checks run these,
+  the Rust host tests,
+  detekt,
+  Android Lint,
+  Clippy for both ABIs
+  and `test:instrumented:build`
+  when the app,
+  a crate it is built from or its toolchain changed,
+  and once a day
+  ([what the check does](../../monorepo-task/core-exec/README.md#the-android-app-check)).
+  They run no test on a device.
 - `test:instrumented:build` builds the app and instrumented-test APKs without running them.
 - `test:instrumented` rebuilds the native libraries and runs the full instrumented suite on a connected device
   through `bin/instrumented-runner.ts`.
@@ -1059,11 +1074,13 @@ The owner's visual check remains open.
 ```bash
 pants --no-pantsd export-codegen //package/music-player/android-app:lint
 pants --no-pantsd export-codegen //package/music-player/android-app:lint.detekt
+pants --no-pantsd export-codegen //package/music-player/android-app:lint.android
 pants --no-pantsd export-codegen //package/music-player/android-app:clean
 ```
 
 - `lint` runs Android Lint against the debug variant and enforces the repository's Kotlin documentation rules.
-- `lint:detekt` enforces the repository's Kotlin documentation rules on their own.
+- `lint:detekt` enforces the repository's Kotlin documentation rules on their own,
+  and `lint:android` runs Android Lint on its own.
 - The root `pants --no-pantsd export-codegen //:lint` runs the repository's Rust line-budget and rustdoc checks over the nested crate,
   and this app's Kotlin documentation check.
 - `clean` removes Gradle build outputs.

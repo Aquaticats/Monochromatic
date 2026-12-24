@@ -56,9 +56,19 @@ const MONOREPO_TASK_FOLDER = 'package/monorepo-task/';
  reads any package.
 
  These are files, not folders, so each one is written out. A change to any of them can change what every check does, and
- a new root configuration file belongs in this list beside the checks it reaches.
+ a new root configuration file belongs in this list beside the checks it reaches. The catalogue's coverage suite fails on
+ an entry that names no tracked file, and on a root file a check's task declares in its `BUILD` file and this list lacks.
+
+ The root `BUILD` and `sandbox-deps.json` are generated and change often. Over the 5,628 push ranges of `main` from
+ 2026-12-10 to 2026-12-24, `BUILD` changed in 92 and `sandbox-deps.json` in 133, of which 16 and 12 changed no other
+ shared input, so naming them here starts little that would not have started anyway.
  */
 const ROOT_CONFIGURATION_FILES: readonly string[] = [
+  '.browserslistrc',
+  '.gitignore',
+  '.pnpmfile.mjs',
+  '.pnpmfile.policies.json',
+  'BUILD',
   'browserslist-data.lock.json',
   'bunfig.toml',
   'clippy.toml',
@@ -73,15 +83,16 @@ const ROOT_CONFIGURATION_FILES: readonly string[] = [
   'playwright.Dockerfile',
   'playwright.browser.config.ts',
   'playwright.e2e.config.ts',
-  'playwright.config.ts',
   'pnpm-lock.yaml',
   'pnpm-workspace.yaml',
   'rust-catalog.toml',
   'rustfmt.toml',
+  'sandbox-deps.json',
   'socket.json',
   'chromapm.lock.json',
   'chromapm.plan.jsonc',
   'tsconfig.json',
+  'unit_test_exempt_packages.json',
 ];
 
 /**
@@ -151,6 +162,15 @@ type FastSubsetTask = {
 };
 
 /**
+ What the toml-edit package's tasks read: the package, and the fixtures its unit tests read by a relative path, which no
+ manifest declares.
+ */
+const TOML_EDIT_CORE_READS: readonly string[] = [
+  'package/toml-edit/core/',
+  'package/test-fixture/toml-edit/',
+];
+
+/**
  The twelve tasks of the fast subsets, as the checks the plan selects among.
 
  The build tasks come from the `Build fast subset` step and the unit tasks from the `Unit fast subset` step of
@@ -181,6 +201,7 @@ const FAST_SUBSET_TASKS: readonly FastSubsetTask[] = [
     folder: 'package/toml-edit/core/',
     task: '//package/toml-edit/core:build',
     alwaysRun: false,
+    reads: TOML_EDIT_CORE_READS,
   },
   {
     id: 'build-forbidden-strings-cli',
@@ -216,6 +237,7 @@ const FAST_SUBSET_TASKS: readonly FastSubsetTask[] = [
     folder: 'package/toml-edit/core/',
     task: '//package/toml-edit/core:test:unit',
     alwaysRun: false,
+    reads: TOML_EDIT_CORE_READS,
   },
   {
     id: 'unit-container-limit-core',
@@ -701,7 +723,7 @@ const HOST_EVIDENCE_CHECKS: readonly PushCheck[] = [
       tier: 'heavy',
       platform,
       job: platform === 'linux' ? 'host-evidence-linux' : `fs-id-${platform}`,
-      marker: `${MARKER_MASTHEAD}-fs-id-v2`,
+      marker: `${MARKER_MASTHEAD}-fs-id-v3`,
       reads: [
         'package/fs-id/',
       ],
@@ -769,6 +791,70 @@ const ENV_LOCAL_JSON_CHECKS: readonly PushCheck[] = [
 
 //endregion The heavy checks on Linux
 
+//region The Android app
+
+/**
+ What builds or runs the Android app's host checks, in place of the shared inputs: the job's definition and setup actions,
+ the programs its steps run, and the toolchain.
+
+ The job takes many runner minutes, and it starts when the app, a shared crate or its toolchain changed
+ (`doc/planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md`), not on every change to another
+ workflow or to another check's program. A change this list misses is checked by the daily run, which starts every Linux
+ check over the whole tree. `ci-push-checks-android-app-selection.unit.test.ts` holds the list against the imports of the
+ job's programs.
+ */
+const ANDROID_APP_SHARED_INPUTS: readonly string[] = [
+  '.github/workflows/push-checks.yml',
+  '.github/actions/pants-setup/',
+  '.github/actions/repo-tools-setup/',
+  'package/monorepo-task/core-exec/src/ci-push-checks-android-app*',
+  'package/monorepo-task/core-exec/src/chromapm-*',
+  'package/monorepo-task/core-exec/src/cache-folder-paths.ts',
+  'package/monorepo-task/core-exec/src/github-actions-step-support*',
+  'package/monorepo-task/core-exec/src/repo-tools-setup*',
+  'package/monorepo-task/core-exec/src/pants-task-invocation.ts',
+  'package/monorepo-task/core-exec/src/processor-allowance.ts',
+  'package/monorepo-task/core-exec/src/root-unit-test-discovery.ts',
+  'package/monorepo-task/core-exec/src/rust-closure-preparation-repository.ts',
+  'package/monorepo-task/core-exec/src/ci-push-checks-types.ts',
+  'chromapm.plan.jsonc',
+  'chromapm.lock.json',
+  'pants.toml',
+  // Cargo and Clippy read these from the folders above the native crate.
+  '.cargo/config.toml',
+  'clippy.toml',
+];
+
+/**
+ The Android music player's host checks, in a job of their own: an Android SDK, a JDK and a cross compiler are what no
+ other check needs.
+
+ The dependency graph adds the crates the app's native library is built from. Beside them it reads the desktop player's
+ manifest, whose version the app's Gradle build takes; detekt's rules; and the captured device pass one of its TypeScript
+ tests reads.
+ */
+const ANDROID_APP_CHECKS: readonly PushCheck[] = [
+  {
+    id: 'music-player-android-app',
+    title: 'run the Android music player host checks',
+    tier: 'heavy',
+    platform: 'linux',
+    job: 'music-player-android-app',
+    marker: `${MARKER_MASTHEAD}-music-player-android-app-v1`,
+    reads: [
+      'package/music-player/android-app/',
+      'package/music-player/desktop-app/Cargo.toml',
+      'package/linter/kotlin/',
+      'doc/audit/depot-complete-android-2026-10-16.evidence.json',
+    ],
+    wholeTree: false,
+    alwaysRun: false,
+    sharedInputs: ANDROID_APP_SHARED_INPUTS,
+  },
+];
+
+//endregion The Android app
+
 //region The catalogue
 
 /**
@@ -786,6 +872,7 @@ export const CHECK_CATALOGUE: readonly PushCheck[] = [
   ...HEAVY_LINUX_CHECKS,
   ...HOST_EVIDENCE_CHECKS,
   ...ENV_LOCAL_JSON_CHECKS,
+  ...ANDROID_APP_CHECKS,
 ].toSorted(function byId(
   left: PushCheck,
   right: PushCheck,

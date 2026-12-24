@@ -5184,3 +5184,33 @@ which did the same for the container tests.
   A brief for such a case asks for the difference between the two failures.
 - **Rounds:**
   None.
+
+### A call to a machine at Google takes as long as its command, 2026-12-24
+
+- **Asked:**
+  Find out what a call that does nothing spends 12 to 16 s on,
+  and take away what is ours.
+- **Time:**
+  Two parts,
+  68 minutes for the second,
+  about 700,000 tokens read by its last answers.
+- **Done:**
+  Kept SSH connections with tests against a stand-in guest,
+  and checks on real machines.
+- **Report against diff:**
+  They agree.
+  It names two earlier full runs that failed and says what it changed for them.
+- **Found by the session:**
+  One point after the first report:
+  the kept connection stood in the control group of the call that opened it,
+  so a service that ended would have cut the commands of others.
+  The second part put it into a scope of its own,
+  with a control that is red without it.
+  The session landed it after running one test file alone that had passed its 30 s limit in the full run.
+- **What to watch:**
+  Its transcript had grown to three times the mark at which a fresh agent is cheaper.
+  It raised waits in its own tests for a busy computer,
+  which hides nothing here because they wait for an event;
+  the tests beside them with a fixed limit stayed as they were and failed in the landing.
+- **Rounds:**
+  One.
