@@ -39,8 +39,11 @@ use std::sync::mpsc::{
     RecvTimeoutError,
     Sender,
 };
-/// Import the clock's length of time.
-use std::time::Duration;
+/// Import the clock and its length of time.
+use std::time::{
+    Duration,
+    Instant,
+};
 
 /// How long a quit waits for the engine thread to save the session
 /// before saving what it last made known.
@@ -54,11 +57,6 @@ const FOLDER_WRITE_WAIT: Duration = Duration::from_millis(500);
 /// after the save,
 /// for the engine thread to end.
 pub(super) const ENGINE_END_WAIT: Duration = Duration::from_millis(750);
-
-/// How long a quit waits for the private cache to build its locks and save.
-/// The same as the music folder gets for what was measured (`FOLDER_WRITE_WAIT`).
-/// What is not written by then is measured again at a later start.
-const CACHE_WRITE_WAIT: Duration = FOLDER_WRITE_WAIT;
 
 /// How long sealing the track's name may take in a quit without the engine.
 const SEAL_WAIT: Duration = Duration::from_millis(200);
@@ -401,11 +399,16 @@ impl Engine {
         // ```
         let place: Option<PlaceAtQuit> =
             crate::mutex_poison_recovery::lock_recovering_from_poison(&self.known_place).clone();
+        let started = Instant::now();
         wait_for_the_engine(&self.quit_stages, place, &self.cache);
         // Nothing waits for the cache's thread when the process ends, so it is asked here.
-        if !self.cache.finish_writes_within(CACHE_WRITE_WAIT) {
+        // It gets what the engine thread left of its own two waits, so the quit takes no longer than before.
+        // What is not written by then is measured again at a later start.
+        // `saturating_sub` stops at nothing instead of going below it.
+        let left: Duration = (SESSION_SAVE_WAIT + ENGINE_END_WAIT).saturating_sub(started.elapsed());
+        if !self.cache.finish_writes_within(left) {
             tracing::warn!(
-                wait_ms = CACHE_WRITE_WAIT.as_millis(),
+                wait_ms = left.as_millis(),
                 "the private cache did not finish writing before the quit"
             );
         }

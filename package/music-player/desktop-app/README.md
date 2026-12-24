@@ -399,6 +399,9 @@ and the session is saved by the engine thread,
 or after one second without it when a call to a drive holds that thread.
 The music folder then has half a second to take what was measured and not yet written;
 what it does not take is measured again later.
+The private cache of a folder that cannot be written then builds the locks it was still to build and saves,
+within what is left of the engine thread's second for the save and three quarters of a second for its end;
+what it does not write is measured again later.
 Three seconds after the window closed the process is told to end.
 A thread that waits for an answer of a file system in user space,
 such as a cloud mount,

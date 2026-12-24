@@ -340,15 +340,7 @@ pub(super) fn run(
             }
             NextWork::RelockUnit(paths) => actor.start_relock_unit(paths),
             NextWork::RelockSlice => actor.run_relock_slice(),
-            NextWork::WriteBarrier {
-                save,
-                reply,
-            } => {
-                if save {
-                    actor.flush();
-                }
-                let _ = reply.send(());
-            }
+            NextWork::WriteBarrier { save, reply } => actor.answer_barrier(save, reply),
             NextWork::SaveTick => actor.flush(),
             NextWork::RetryTick => actor.poll_keystore_retry(),
             NextWork::Stop => {
