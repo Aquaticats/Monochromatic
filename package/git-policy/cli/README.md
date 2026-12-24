@@ -13954,7 +13954,13 @@ read the [file preparation steps](SPEC.md#timing-logs) alongside `zfsFill`.
 Each duration excludes the time already charged to a nested step.
 Git `0.6.1-alpha.101` is the first published version with these ZFS timings.
 For a slow `zfsLeaveOuts` step,
-compare `notes.copiedWorktrees` with `notes.copyScanWorkers`.
+read `notes.leaveOutWalkMs` and `notes.leaveOutMoveMs`:
+the first is the time listing the snapshot's folders,
+several at once,
+and the second the time moving what the walk found into the trash.
+`notes.leaveOutFoldersListed`,
+`notes.leaveOutEntriesListed` and `notes.leaveOutEntryLookups` count the walk's work.
+Also compare `notes.copiedWorktrees` with `notes.copyScanWorkers`.
 The first counts the copies of registered worktrees in the snapshot.
 The second limits how many the wrapper can inspect together.
 The wrapper moves them in order.
