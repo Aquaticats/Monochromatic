@@ -383,7 +383,7 @@ impl Controller {
         // const name = index != null ? names[index] ?? "" : "";
         // ```
         let name = match index {
-            Some(position) => names.get(position).cloned().unwrap_or_default(),
+            Some(position) => self.queue.display_name_at(position).unwrap_or_default(),
             None => String::new(),
         };
         // What:     `let duration = if index.is_some() { self.spec...duration_secs } else { 0.0 };`.

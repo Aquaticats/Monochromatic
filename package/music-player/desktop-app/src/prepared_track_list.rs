@@ -26,6 +26,17 @@
 /// ```
 use std::collections::HashMap;
 /// What:
+///     `BTreeMap` is the standard library's table that keeps its keys sorted;
+///     `HashMap` does not.
+/// Why:
+///     the pages come out in the order the window lists them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No built in sorted map: new Map(entries.sort())
+/// ```
+use std::collections::BTreeMap;
+/// What:
 ///     `Range<usize>` is the standard library's "from this number up to but not including that one",
 ///     written `a..b`.
 /// Why:
@@ -94,6 +105,47 @@ pub(crate) fn free_elsewhere<T: Send + 'static>(value: T) {
     let _detached = std::thread::spawn(move || drop(value));
 }
 
+/// How many of `runs` (each a stretch and the number of places before it) have at most `at` places before them.
+/// `&[..]` borrows the array;
+/// the search halves it,
+/// so it costs a few steps.
+fn runs_starting_by(runs: &[(Range<usize>, usize)], at: usize) -> usize {
+    // What: `low` and `high` close in on the first stretch that begins after `at`.
+    // Why:  the stretches are sorted by the places before them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return upperBound(runs, at);
+    // ```
+    let mut low: usize = 0;
+    let mut high: usize = runs.len();
+    while low < high {
+        let middle: usize = low + (high - low) / 2;
+        if runs[middle].1 <= at {
+            low = middle + 1;
+        } else {
+            high = middle;
+        }
+    }
+    return low;
+}
+
+/// How many of `starts` (sorted pairs of a first position and a page) begin at or before `position`.
+fn pairs_starting_by(starts: &[(usize, usize)], position: usize) -> usize {
+    // The same halving search, over the first positions.
+    let mut low: usize = 0;
+    let mut high: usize = starts.len();
+    while low < high {
+        let middle: usize = low + (high - low) / 2;
+        if starts[middle].0 <= position {
+            low = middle + 1;
+        } else {
+            high = middle;
+        }
+    }
+    return low;
+}
+
 /// Positions of a list,
 /// as stretches in the order they are walked.
 /// Copying one copies two pointers and a number (`#[derive(Clone)]` writes that copy method),
@@ -107,6 +159,7 @@ pub(crate) struct Scope {
     len: usize,
 }
 
+/// Making and reading scopes.
 impl Scope {
     /// The positions `0` to `len`,
     /// the whole of a list of that length.
@@ -133,17 +186,20 @@ impl Scope {
     /// The positions given one by one,
     /// in the order given;
     /// neighbours that follow each other join into one stretch.
-    pub(crate) fn of(positions: impl IntoIterator<Item = usize>) -> Scope {
+    pub(crate) fn within(positions: impl IntoIterator<Item = usize>, count: usize) -> Scope {
         // What: `impl IntoIterator<Item = usize>` accepts anything a `for` loop can walk that yields numbers.
         // Why:  callers hand over a `Vec` or one position after another without building a second array.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // function scopeOf(positions: Iterable<number>): Scope
+        // function scopeWithin(positions: Iterable<number>): Scope
         // ```
         let mut builder: Builder = Builder::default();
         for position in positions {
-            builder.push(position);
+            // A position outside the list of `count` tracks is left out.
+            if position < count {
+                builder.push(position);
+            }
         }
         return builder.finish();
     }
@@ -169,7 +225,7 @@ impl Scope {
         // ```ts
         // const next = upperBound(runs, (run) => run[1] <= at);
         // ```
-        let next: usize = self.runs.partition_point(|run| return run.1 <= at);
+        let next: usize = runs_starting_by(&self.runs, at);
         // What: `&self.runs[next - 1]` borrows that stretch. Why: its start plus the distance into it is the answer.
         //
         // In TS you'd write (pseudocode):
@@ -243,6 +299,7 @@ struct Builder {
     len: usize,
 }
 
+/// Filling a builder.
 impl Builder {
     /// Add one position after the ones already there.
     fn push(&mut self, position: usize) {
@@ -301,6 +358,7 @@ pub(crate) struct ListIndex {
     starts: Vec<(usize, usize)>,
 }
 
+/// Asking the index about pages.
 impl ListIndex {
     /// The number of pages.
     pub(crate) fn page_count(&self) -> usize {
@@ -318,7 +376,7 @@ impl ListIndex {
         // ```ts
         // const before = upperBound(starts, position) - 1; if (before < 0) return null;
         // ```
-        let before: usize = self.starts.partition_point(|start| return start.0 <= position).checked_sub(1)?;
+        let before: usize = pairs_starting_by(&self.starts, position).checked_sub(1)?;
         let page: usize = self.starts[before].1;
         // What: `.map(..)` is not used: `?` leaves with `None` when the page does not hold the position (past the end).
         // Why:  a position beyond the list has no page.
@@ -373,6 +431,7 @@ pub(crate) struct PreparedList {
     pub(crate) index: ListIndex,
 }
 
+/// Making a prepared list.
 impl PreparedList {
     /// The list after a plan was applied to `listed`,
     /// prepared;
@@ -460,11 +519,15 @@ impl PreparedList {
         // ```ts
         // found.sort(byGroupThenUpperLabelThenLabel);
         // ```
-        found.sort_by_cached_key(|page| return (page.0, page.1.to_uppercase(), page.1.clone()));
-        let mut pages: Vec<Page> = Vec::with_capacity(found.len());
-        let mut by_identity: HashMap<String, usize> = HashMap::with_capacity(found.len());
-        let mut starts: Vec<(usize, usize)> = Vec::with_capacity(found.len());
+        // A `BTreeMap` keeps its keys sorted, and a triple compares part by part.
+        let mut ordered: BTreeMap<(u8, String, String), Builder> = BTreeMap::new();
         for (group, label, builder) in found {
+            ordered.insert((group, label.to_uppercase(), label), builder);
+        }
+        let mut pages: Vec<Page> = Vec::with_capacity(ordered.len());
+        let mut by_identity: HashMap<String, usize> = HashMap::with_capacity(ordered.len());
+        let mut starts: Vec<(usize, usize)> = Vec::with_capacity(ordered.len());
+        for ((group, _upper, label), builder) in ordered {
             let kind: &str = if group == 0 { "folder" } else { "root" };
             // What: `format!` is a template literal. Why: the identity says the kind and the label.
             //
@@ -489,9 +552,16 @@ impl PreparedList {
             // ```ts
             // tracks.every((track, i) => i === 0 || walkCompare(root, tracks[i - 1], track) < 0)
             // ```
-            Some(folder) => tracks
-                .windows(2)
-                .all(|pair| return crate::walk_order::walk_cmp(folder, &pair[0], &pair[1]) == std::cmp::Ordering::Less),
+            Some(folder) => {
+                let mut ordered_so_far: bool = true;
+                for pair in tracks.windows(2) {
+                    if crate::walk_order::walk_cmp(folder, &pair[0], &pair[1]) != std::cmp::Ordering::Less {
+                        ordered_so_far = false;
+                        break;
+                    }
+                }
+                ordered_so_far
+            }
             None => false,
         };
         let index: ListIndex = ListIndex {

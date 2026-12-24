@@ -899,7 +899,7 @@ impl Queue {
         indices: Vec<usize>,
     ) {
         // What:     `indices.into_iter().filter(..)` walks the given numbers and keeps those inside the list;
-        //           `Scope::of` joins neighbours into stretches.
+        //           `Scope::within` joins neighbours into stretches.
         // Why:      this costs the size of the given page, as the message itself does.
         //
         // In TS you'd write (pseudocode):
@@ -907,7 +907,7 @@ impl Queue {
         // const valid = scopeOf(indices.filter((i) => i < this.tracks.length));
         // ```
         let count: usize = self.tracks.len();
-        let valid: Scope = Scope::of(indices.into_iter().filter(|index| return *index < count));
+        let valid: Scope = Scope::within(indices, count);
         if valid.same_as(&self.page_scope) {
             return;
         }

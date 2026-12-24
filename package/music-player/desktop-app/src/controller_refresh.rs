@@ -485,6 +485,8 @@ impl Controller {
         self.settle_selection(&root, selected_path);
         self.start_queue_measurement();
     }
+    /// Forget the failures of files that are gone,
+    /// and name the rest for another try.
     fn failures_still_there(&self, vanished: &[PathBuf]) -> Vec<PathBuf> {
         // The sweep threads add to the set, so it is locked while it is pruned and copied.
         let mut reported =

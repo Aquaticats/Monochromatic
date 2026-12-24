@@ -16,41 +16,25 @@
 //! let walked = 0; export const noteWalked = (count: number) => { walked += count; };
 //! ```
 
-#[cfg(test)]
 /// What:
-///     `thread_local!` is a macro that gives every thread its own copy of the variable inside it,
-///     and `Cell<u64>` is a box around an unsigned 64-bit number (not `u32`,
-///     which a million tracks walked
-///     a few thousand times would overflow,
-///     and not `usize`,
-///     whose width depends on the computer)
-///     that can be changed through a shared reference.
+///     `use std::cell::Cell;` brings in `Cell`,
+///     the standard library's box whose content can be replaced through a shared reference.
 /// Why:
-///     a test reads what its own thread walked,
-///     whatever the other threads do meanwhile.
+///     the counter is changed from functions that only borrow things.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// let walked = 0; // one per worker
+/// // Built in, so there is nothing to import: let walked = 0;
 /// ```
-mod counter {
-    /// What:
-    ///     `use std::cell::Cell;` brings in `Cell`,
-    ///     the standard library's box whose content
-    ///     can be replaced through a shared reference.
-    /// Why:
-    ///     the counter is changed from functions that only borrow things.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// // Built in, so there is nothing to import: let walked = 0;
-    /// ```
-    use std::cell::Cell;
+#[cfg(test)]
+use std::cell::Cell;
 
-    thread_local! {
-        /// The tracks this thread has gone through.
-        pub(super) static WALKED: Cell<u64> = const { Cell::new(0) };
-    }
+#[cfg(test)]
+thread_local! {
+    /// The tracks this thread has gone through.
+    /// `thread_local!` gives every thread its own copy,
+    /// and `Cell<u64>` is a changeable box around a 64-bit count.
+    static WALKED: Cell<u64> = const { Cell::new(0) };
 }
 
 /// What:
@@ -74,7 +58,7 @@ pub(crate) fn note(count: usize) {
     // walked += count;
     // ```
     #[cfg(test)]
-    counter::WALKED.with(|walked| return walked.set(walked.get() + count as u64));
+    WALKED.with(|walked| return walked.set(walked.get() + count as u64));
     // What:     `#[cfg(not(test))]` keeps the next statement only outside tests; `let _ = count;` reads the number and drops it.
     // Why:      the parameter counts as used, so the compiler does not warn.
     //
@@ -104,5 +88,5 @@ pub(crate) fn taken() -> u64 {
     // ```ts
     // const was = walked; walked = 0; return was;
     // ```
-    return counter::WALKED.with(|walked| return walked.replace(0));
+    return WALKED.with(|walked| return walked.replace(0));
 }

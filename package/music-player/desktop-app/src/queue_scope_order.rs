@@ -48,6 +48,7 @@ pub(super) struct PlayOrder {
     history: Vec<usize>,
 }
 
+/// Reading and changing the order of play.
 impl PlayOrder {
     /// A scope walked in order,
     /// after `prelude` if there is one.
@@ -109,7 +110,13 @@ impl PlayOrder {
     pub(super) fn place_of(&self, track: usize) -> Option<usize> {
         if !self.history.is_empty() {
             // `position` is the standard library's `indexOf`; `*held` reads the number behind the reference.
-            return self.history.iter().position(|held| return *held == track);
+            for (slot, held) in self.history.iter().enumerate() {
+                // `*held` reads the number behind the reference.
+                if *held == track {
+                    return Some(slot);
+                }
+            }
+            return None;
         }
         if self.prelude == Some(track) {
             return Some(0);

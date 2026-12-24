@@ -139,7 +139,14 @@ pub(crate) fn relist(
     // ```
     let removed: Vec<PathBuf> = {
         let present: HashSet<&Path> = fresh.iter().map(PathBuf::as_path).collect();
-        base.iter().filter(|path| return !present.contains(path.as_path())).cloned().collect()
+        let mut gone: Vec<PathBuf> = Vec::new();
+        for path in base.iter() {
+            if !present.contains(path.as_path()) {
+                // `clone()` copies the path, which the old list keeps.
+                gone.push(path.clone());
+            }
+        }
+        gone
     };
     let list: PreparedList = PreparedList::prepare(fresh, Some(root));
     // `Some(list)` wraps the new list.

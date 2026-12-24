@@ -106,6 +106,8 @@ impl Driven {
     /// over folders under `state`.
     fn launch(state: &Path) -> Driven {
         let mut controller: Controller = Controller::new(Box::new(|_update| {}), None, CacheHandle::open_at(state.join("private")));
+        // Every answer is polled and timed like the engine's own turns.
+        controller.folder_questions.answers_are_polled_in_a_test = true;
         controller.music_folder_test_paths = Some((state.join("app"), state.join("home")));
         let reports: Arc<Mutex<Vec<crate::sweep_report::SweepReport>>> = Arc::new(Mutex::new(Vec::new()));
         let sink = Arc::clone(&reports);
@@ -214,6 +216,35 @@ fn six_situations(root: &Path, state: &Path, tracks: usize, page: usize) -> Vec<
     costs.push(("closing", Cost { longest: started.elapsed(), walked: crate::walked::taken(), by: "close" }));
     std::fs::remove_file(&reported).expect("remove");
     return costs;
+}
+
+/// A library of `folders` top folders,
+/// each with twenty empty audio files in one folder of its own,
+/// driven through the six situations.
+fn situations_over(folders: usize) -> Vec<(&'static str, Cost)> {
+    let tree = crate::refresh_test_support::TempTree::new("turn-count");
+    let root: PathBuf = tree.path("library");
+    for folder in 0..folders {
+        let dir: PathBuf = root.join(format!("p{folder:04}/s000"));
+        std::fs::create_dir_all(&dir).expect("folder");
+        for file in 0..20 {
+            std::fs::write(dir.join(format!("t{file:03}.flac")), b"").expect("file");
+        }
+    }
+    // The track that is selected has to decode.
+    std::fs::copy("fixture/tone.flac", root.join("p0000/s000/t000.flac")).expect("fixture");
+    return six_situations(&root, &tree.path("state"), folders * 20, 20);
+}
+
+/// No call into the controller walks more tracks in a library eight times as large.
+#[test]
+fn no_turn_of_the_controller_walks_more_in_a_larger_library() {
+    let small = situations_over(5);
+    let large = situations_over(40);
+    let walked = |costs: &[(&'static str, Cost)]| {
+        return costs.iter().map(|(what, cost)| return (*what, cost.walked)).collect::<Vec<_>>();
+    };
+    assert_eq!(walked(&large), walked(&small), "a turn grew with the library; large first, small second");
 }
 
 /// Measure a tree made by hand:

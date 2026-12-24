@@ -63,6 +63,11 @@ pub(crate) struct FolderQuestions {
     /// A row chosen among a plain open's batches,
     /// chosen again once the list is installed.
     held_selection: Option<usize>,
+    /// Set by a test that polls the answers itself,
+    /// as the engine does,
+    /// so that no command waits for them.
+    #[cfg(test)]
+    pub(crate) answers_are_polled_in_a_test: bool,
 }
 
 /// Asking the drive and applying its answers.
@@ -240,6 +245,9 @@ impl Controller {
     /// not for a folder whose drive the test made hang.
     #[cfg(test)]
     pub(crate) fn await_folder_answers_in_a_test(&mut self) {
+        if self.folder_questions.answers_are_polled_in_a_test {
+            return;
+        }
         let hung: bool =
             self.source_root.as_deref().is_some_and(crate::folder_question::hung_drive::is_hung);
         if hung {
