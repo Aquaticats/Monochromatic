@@ -217,6 +217,7 @@ on Linux 7.3.9-2-cachyos.
 `seen` and `maint` of `git/git` held the same `if (use_push_options)` block that day.
 2.98.0 ran from an extracted package bound over `/usr/bin/git`,
 `/usr/lib/git-core` and `/usr/share/git-core` with `bwrap`.
+The image `docker.io/cachyos/cachyos-v4:latest` as pulled that week carries 2.98.0 too.
 
 The fixture makes throwaway repositories and puts only the system folders in `PATH`,
 so that plain `git` is not this repository's wrapper.
@@ -472,10 +473,11 @@ The `git://` transport was not tested.
 ### Ask the dry run without any push option
 
 This repository's wrapper does so since commit `099f0933c2`
-(2026-12-24T08:57:01-05:00) on the branch `test/git-policy-cli-a-held-push-that-ended-says-what-it-said`,
-not yet on `main` when this was written,
+(2026-12-24T08:57:01-05:00),
+on `main` since merge `44678bbcb5f` (2026-12-24T09:24:18-05:00),
 in `package/git-policy/cli/src/pushing_after_a_commit_and_pushing_by_hand/`
-`working_out_what_a_typed_push_would_send/manual_push_probe_arguments.rs`:
+`working_out_what_a_typed_push_would_send/manual_push_probe_arguments.rs`.
+Whether an installed release holds it was not checked.
 
 ```bash
 # shell, the two parts around the typed words
@@ -514,6 +516,9 @@ and the dry run with the workaround exits 0.
 The wrapper's question never sent the options to the destination's hooks,
 dry run or not,
 so nothing else it answers changes.
+The question's answer also plans the Git LFS upload,
+so by the wrapper's source an upload can now run before the push itself is refused;
+that was not measured.
 
 This covers the dry run only.
 A real push with nothing to send keeps its option in the wrapper as in Git.
