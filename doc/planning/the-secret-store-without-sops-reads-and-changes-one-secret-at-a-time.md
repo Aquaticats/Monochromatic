@@ -60,6 +60,17 @@ The research and the leanings on this page are **Written by Claude**.
 - "Work right away,
   and a project's rules can only DICTATE the secrets beside them
   AND cannot set its own env vars not named like the secrets."
+- Rules files are arranged by what gets the secrets,
+  and a project's file names no folder,
+  because it covers its own.
+  The personal file may name folders.
+- There is no "never" setting:
+  the owner called it dead on arrival,
+  since a secret that is not listed goes nowhere.
+- A program with a rule gets its secrets when typed as usual.
+- Present secrets are split between the personal store and the project by where they are used.
+- The command is `secret`.
+- "Only our program" can read the key file.
 - No time limit on loaded secrets,
   and no log of which program read what.
   Hiding secret values in a started program's output stays.
@@ -326,9 +337,7 @@ which get them when started.
 - Programs started from a shell get what the shell holds,
   agents included.
 
-- A folder's rule covers the folders inside it,
-  the rule for the nearest folder wins,
-  and "never" wins over everything.
+- A rules file covers the folders inside its own too.
 - A hook for Bash and fish runs the program when the folder changes.
   It sets what the new folder allows,
   clears what it does not,
@@ -339,9 +348,73 @@ which get them when started.
   a stored secret inherited from the program that started it is cleared too,
   unless a rule allows it there.
 
+A project's `rules.jsonc`:
+
+```jsonc
+// ~/Monochromatic/.secrets.local.d/rules.jsonc
+{
+  // loaded in the shell anywhere inside this project
+  "shell": ["IPINFO_TOKEN"],
+  // given to tofu when it is started inside this project
+  "programs": { "tofu": ["HCLOUD_TOKEN"] }
+}
+```
+
+The personal one:
+
+```jsonc
+// ~/.config/secret/rules.jsonc
+{
+  "shell": ["EDITOR_LICENSE"],
+  "programs": { "gh": ["GH_TOKEN"] },
+  // a personal secret for one folder only
+  "folders": { "~/work/client": { "shell": ["CLIENT_TOKEN"] } }
+}
+```
+
 What this cannot do:
 a program already running keeps the secrets it was started with,
-and a program that can read the key file can read any secret.
+and another program running as the same person can read them from it.
+
+### Who can read the key
+
+The key belongs to a system group of its own,
+and only the installed `secret` program runs with that group.
+Tested on 2026-12-24 in a container:
+the installed program read a secret,
+while `cat`,
+another program with the same code,
+and a copy of the installed program were refused.
+A program that ran the installed one still got the secret.
+
+- Installing,
+  and updating the part that holds this right,
+  needs the administrator password,
+  so that part is kept small and separate.
+- CI and containers use an ordinary key file.
+- macOS and Windows are not tested.
+
+### Who may ask for a secret, in other tools
+
+Read on 2026-12-24.
+
+- [GNOME Keyring](https://wiki.gnome.org/Projects/GnomeKeyring/SecurityPhilosophy)
+  answers every program of the same person,
+  and calls hiding secrets between them "security theater"
+  as long as the desktop cannot tell programs apart.
+- [KDE Wallet](https://docs.kde.org/stable_kf6/en/kwalletmanager/kwalletmanager/introduction.html)
+  says an open wallet "can be read by any user process",
+  and has an [option to prompt](https://docs.kde.org/stable_kf6/en/kwalletmanager/kwalletmanager/wallet-access-control.html)
+  when a program asks.
+- [`ssh-add -c`](https://man.openbsd.org/ssh-add.1)
+  marks single keys that need confirmation at each use;
+  the others always answer.
+- [1Password's command line](https://developer.1password.com/docs/cli/app-integration-security/)
+  asks once for each terminal,
+  and on Linux proves itself to the app with a group of its own,
+  the method chosen here for the key.
+- [Chrome on Windows](https://security.googleblog.com/2024/07/improving-security-of-chrome-cookies-on.html)
+  has a privileged service check which program asks.
 
 ### Readers
 
@@ -390,13 +463,9 @@ where fnox would bring its commands ready made.
 
 ## Open
 
-- How a rules file is arranged:
-  by secret or by folder.
-- Whether a program named in a rule gets its secrets when typed as usual.
-- Where the present secrets go:
-  personal,
-  or beside the project.
-- The name of the program.
+- Whether `secret get` answers every program,
+  or asks the owner for some secrets.
+- Which present secret goes to which store.
 - A review of this page by another vendor's model,
   before the owner is asked to confirm the whole.
 - After that:
