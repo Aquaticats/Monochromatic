@@ -42,7 +42,7 @@ use std::time::{
 };
 
 /// The pointer text one recovery slot holds for the handler.
-pub(super) fn the_recovery_pointer(
+pub(crate) fn the_recovery_pointer(
     checkout: &Path,
     temp_slot: &str,
 ) -> String {
@@ -94,7 +94,7 @@ fn handler_slot_record_ended(temp_slot: &str) -> bool {
 /// Wait for the handler to finish ending its slot record after a served unmount.
 /// The pause holds this command's own thread on the synchronous recovery route;
 /// the ceiling ends it and the end of the handler's record ends it.
-pub(super) fn wait_for_the_handler_slot_record_to_end(temp_slot: &str) -> bool {
+pub(crate) fn wait_for_the_handler_slot_record_to_end(temp_slot: &str) -> bool {
     let started: Instant = Instant::now();
     while started.elapsed() < PROVISIONAL_MOUNT_REQUEST_DEADLINE {
         if handler_slot_record_ended(temp_slot) {
@@ -112,7 +112,7 @@ pub(super) fn wait_for_the_handler_slot_record_to_end(temp_slot: &str) -> bool {
 ///  A swapped folder or one holding another entry is kept,
 ///  so nothing a person put there is deleted.
 ///  The folder and its names are reached through held descriptors.
-pub(super) fn remove_the_recovery_slot(
+pub(crate) fn remove_the_recovery_slot(
     worktrees_parent: &Path,
     temp_slot: &str,
     expected_folder: &ObjectId,

@@ -213,7 +213,27 @@ impl MusicFolderLibrary {
         look: &FolderLook,
         day: u32,
     ) -> LookReport {
-        let report: LookReport = self.facts.apply_look(look, day);
+        return self.apply_look_leaving(look, &[], day);
+    }
+
+    /// What:
+    /// `pub fn apply_look_leaving(&mut self, look, unread, day) -> LookReport`
+    /// is `apply_look` for a look that could not read the files at or below the paths of `unread`.
+    /// Why:
+    /// none of them counts as gone,
+    /// while the rest of the look is still whole.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// applyLookLeaving(look: FolderLook, unread: Uint8Array[], day: number): LookReport
+    /// ```
+    pub fn apply_look_leaving(
+        &mut self,
+        look: &FolderLook,
+        unread: &[Vec<u8>],
+        day: u32,
+    ) -> LookReport {
+        let report: LookReport = self.facts.apply_look_leaving(look, unread, day);
         self.pending_facts
             .extend(report.records_to_add.iter().cloned());
         return report;

@@ -360,7 +360,27 @@ impl LibraryFacts {
         look: &FolderLook,
         day: u32,
     ) -> LookReport {
-        return super::look::apply_look(self, look, day);
+        return super::look::apply_look(self, look, &[], day);
+    }
+
+    /// What:
+    ///     `pub fn apply_look_leaving(&mut self, look, unread, day) -> LookReport`
+    ///     applies one look that could not read the files at or below the paths of `unread`.
+    ///     `&[Vec<u8>]` lends a list of paths as bytes.
+    /// Why:
+    ///     A folder the system denies keeps its facts while the rest of the look still marks what is gone.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function applyLookLeaving(look: FolderLook, unread: Uint8Array[], day: number): LookReport { ... }
+    /// ```
+    pub fn apply_look_leaving(
+        &mut self,
+        look: &FolderLook,
+        unread: &[Vec<u8>],
+        day: u32,
+    ) -> LookReport {
+        return super::look::apply_look(self, look, unread, day);
     }
 
     /// What:

@@ -27,6 +27,18 @@
 //! const names = await headNames({ repository, index, commonDir, reference }) // false after a switch or a detach
 //! ```
 
+/// Import the question whether the environment names another store for references or objects.
+/// What:
+///  A function of this package;
+///  it reads three variables of Git's.
+/// Why:
+///  The head file of a moved ref store is not the one Git reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { environmentNamesAnotherStore } from './whether-the-refs-or-objects-are-kept-elsewhere';
+/// ```
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::whether_the_refs_or_objects_are_kept_elsewhere::environment_names_another_store;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::{
     TheAnswerOfAJobAwaited,
     run_a_job_awaited_no_longer_than,
@@ -160,7 +172,8 @@ fn head_file(
     git_dir: &Path,
     common_dir: &Path,
 ) -> HeadFile {
-    if !belongs_to(git_dir, common_dir) {
+    // Under a variable that moves the ref store the file here is not the head Git reads, so Git is asked.
+    if !belongs_to(git_dir, common_dir) || environment_names_another_store() {
         return HeadFile::Unreadable;
     }
     // The head is read as a plain file, so a named pipe at `HEAD` answers as an unreadable head at once and the caller asks

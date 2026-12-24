@@ -15,6 +15,41 @@
 //! // const tree = await raiseChangedVersionsOnMerge({ session, head, tree, commonDir, gitDir, root });
 //! ```
 
+/// Import the question whether the environment names another store for references or objects.
+/// What:
+///  A function of this package;
+///  it reads three variables of Git's.
+/// Why:
+///  The checked-out branch of a moved ref store is Git's to say.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { environmentNamesAnotherStore } from './whether-the-refs-or-objects-are-kept-elsewhere';
+/// ```
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::whether_the_refs_or_objects_are_kept_elsewhere::environment_names_another_store;
+/// Import the context every Git start of the wrapper is made with.
+/// What:
+///  `GitContext` holds the real Git's path,
+///  the overlay of settings and the global options.
+/// Why:
+///  The branch is Git's to say when the environment moves the ref store.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GitContext } from './transaction-git-request-and-reply-types';
+/// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+/// Import the one-start Git question.
+/// What:
+///  `probe` runs Git once with the caller's context and returns whatever it answered.
+/// Why:
+///  The branch is Git's to say when the environment moves the ref store.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { probe } from './capture-invocation-git-questions';
+/// ```
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::capture_invocation_git_questions::probe;
 /// What:
 ///  The plan for changed package versions.
 /// Why:
@@ -390,12 +425,25 @@ fn workspace_for(
 ///  Whether the worktree's checked-out branch is `main`.
 /// Why:
 ///  Versions rise only for commits landing on `main`.
+///  The `HEAD` file answers unless the environment names another store.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const onMain = (gitDir) => readFileSync(join(gitDir, 'HEAD'), 'utf8').trim() === 'ref: refs/heads/main';
 /// ```
-fn checkout_is_main(git_dir: &Path) -> bool {
+fn checkout_is_main(
+    git_dir: &Path,
+    context: &GitContext,
+    root: &Path,
+) -> bool {
+    // Under a variable that moves the ref store the file is not the `HEAD` Git reads, so Git answers.
+    if environment_names_another_store() {
+        // `let ... else` leaves with `false` when Git could not be started.
+        let Ok(answer) = probe(context, root, &["symbolic-ref", "--quiet", "HEAD"]) else {
+            return false;
+        };
+        return answer.stdout.trim_ascii_end() == b"refs/heads/main";
+    }
     let head_file: PathBuf = git_dir.join("HEAD");
     let Ok(text) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text_at(
         head_file.as_path(),
@@ -427,7 +475,7 @@ pub(crate) fn raise_changed_versions_on_merge(
     touched: &[Vec<u8>],
     write_corrections: WriteTheCorrections<'_>,
 ) -> Result<String, String> {
-    if !checkout_is_main(git_dir) {
+    if !checkout_is_main(git_dir, &session.context, root) {
         return Ok(String::from(tree));
     }
     let loaded = match load_repository_config(root) {
@@ -530,3 +578,8 @@ pub(crate) fn raise_changed_versions_on_merge(
     };
     return rewrite.write_tree_with(dependent_bumps.as_slice(), write_corrections);
 }
+
+/// Controls of the reader under the variables that name another store.
+#[cfg(test)]
+#[path = "merge_isolation_version_rises_store_variable_tests.rs"]
+mod store_variable_tests;

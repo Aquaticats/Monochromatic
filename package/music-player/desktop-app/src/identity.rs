@@ -145,6 +145,17 @@ pub const CONFIG_APPLICATION: &str = "musicplayer";
 /// ```
 #[cfg(not(test))]
 pub(crate) fn config_dir() -> Option<PathBuf> {
+    // What:     `if let Some(folder) = ...` runs its block when the once-written slot holds a folder. `.clone()` makes an
+    //           owned copy of the path.
+    // Why:      A test of the binary has named a folder of its own, and nothing of the person's may then be touched.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (folderForTests !== undefined) return folderForTests;
+    // ```
+    if let Some(folder) = FOLDER_FOR_TESTS.get() {
+        return Some(folder.clone());
+    }
     // What:     `directories::ProjectDirs::from(CONFIG_QUALIFIER, CONFIG_ORGANIZATION,
     //           CONFIG_APPLICATION)`. Ask the `directories` crate for the standard
     //           per-app directories from this module's own reverse-DNS constants;
@@ -159,6 +170,54 @@ pub(crate) fn config_dir() -> Option<PathBuf> {
     let dirs =
         directories::ProjectDirs::from(CONFIG_QUALIFIER, CONFIG_ORGANIZATION, CONFIG_APPLICATION)?;
     return Some(dirs.config_dir().to_path_buf());
+}
+
+/// What:
+///      `static FOLDER_FOR_TESTS: OnceLock<PathBuf>` is one slot for the whole program,
+///      written at most once and read from any thread.
+/// Why:
+///      The tests of the binary link this library built without `cfg(test)`,
+///      so they have to name their folder while they run.
+///      The program itself never fills the slot.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let folderForTests: string | undefined;
+/// ```
+#[cfg(not(test))]
+static FOLDER_FOR_TESTS: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+
+/// What:
+///      `pub fn keep_records_in` makes `folder` the configuration folder of this run;
+///      a second call changes nothing.
+/// Why:
+///      A test of the binary calls it before it builds a window,
+///      so no test reads or writes the session file of whoever runs the suite.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const keepRecordsIn = (folder: string) => { folderForTests ??= folder; };
+/// ```
+#[cfg(not(test))]
+pub fn keep_records_in(folder: PathBuf) {
+    // What:     `.set(folder)` answers with an error when the slot is already filled, and `.ok()` drops that answer.
+    // Why:      Every window a test builds calls this, and the first folder stands.
+    FOLDER_FOR_TESTS.set(folder).ok();
+}
+
+/// What:
+///      `pub fn profile_folder` answers with the folder the session and the other records are kept in.
+///      `Option<PathBuf>` is an owned path or nothing.
+/// Why:
+///      A test of the binary checks that the folder is its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const profileFolder = (): string | undefined => configDir();
+/// ```
+#[cfg(not(test))]
+pub fn profile_folder() -> Option<PathBuf> {
+    return config_dir();
 }
 
 /// A nextest process and all its worker threads share a fresh profile under the build directory.

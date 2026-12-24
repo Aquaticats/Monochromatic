@@ -23,20 +23,23 @@ import {
 } from './guest-exec.ts';
 import { qemuImg, } from './qemu-img.ts';
 import {
+  shutDownOrSwitchOff,
+  shutDownWithOneMoreBoot,
+} from './shut-down-a-windows-bake-machine.ts';
+import {
   windowsVirtioBindTemplateDefinition,
   windowsVirtioVerifyTemplateDefinition,
 } from './template-definition.ts';
-import { TEMPLATE_VM_NAME, } from './template-shared.ts';
-import {
-  shutdownVm,
-  waitForGuestAgent,
-  waitForShutdown,
-} from './virsh-wait.ts';
+import { waitForGuestAgent, } from './virsh-wait.ts';
 import {
   defineVm,
   startVm,
   undefineVm,
 } from './virsh.ts';
+import {
+  DEFAULT_SHUTDOWN_WAIT_LIMITS,
+  type ShutdownWaitLimits,
+} from './wait-for-a-guest-to-shut-down.ts';
 
 /**
  PowerShell command that exits 0 when Windows has the `viostor` storage service set
@@ -57,25 +60,35 @@ const VIOSTOR_BOOT_START_CHECK_COMMAND: string = String.raw`$s = Get-ItemPropert
 
  @param diskPath - Path to the disk image
 
+ @param name - bake machine's name without the mvm- prefix
+
  @param rl - Logger for status messages
+
+ @param shutdownLimits - limits of each wait for the guest to shut down
 
  @example
  ```ts
- await verifyVirtioBoot({ vmDir: '/vms/win11', diskPath: '/vms/win11/disk.qcow2', rl: console });
+ await verifyVirtioBoot({ vmDir: '/vms/win11', diskPath: '/vms/win11/disk.qcow2', name: 'win11', rl: console });
  ```
  */
 export async function verifyVirtioBoot({
   vmDir,
   diskPath,
+  name,
   rl,
+  shutdownLimits = DEFAULT_SHUTDOWN_WAIT_LIMITS,
 }: {
   readonly vmDir: string;
   readonly diskPath: string;
+  readonly name: string;
   readonly rl: { readonly info: (msg: string,) => void; };
+  readonly shutdownLimits?: ShutdownWaitLimits;
 },): Promise<void> {
   rl.info('guest agent ready on SATA, switching to VirtIO disk bus...',);
-  await shutdownVm({ name: TEMPLATE_VM_NAME, },);
-  await waitForShutdown({ name: TEMPLATE_VM_NAME, },);
+  await shutDownOrSwitchOff({
+    limits: shutdownLimits,
+    name,
+  },);
 
   /**
    Throwaway disk on the VirtIO bus, created for the binding boot and removed once
@@ -88,7 +101,7 @@ export async function verifyVirtioBoot({
 
   // Bind boot: keep the installed disk on SATA and attach a throwaway VirtIO disk, so
   // Windows Plug and Play installs and binds viostor to a real device before the switch.
-  await undefineVm({ name: TEMPLATE_VM_NAME, },);
+  await undefineVm({ name, },);
   await qemuImg({
     args: [
       'create',
@@ -104,16 +117,17 @@ export async function verifyVirtioBoot({
   const bindXml = windowsVirtioBindTemplateDefinition({
     bindDiskPath,
     diskPath,
+    name,
   },);
   await defineVm({
     vmDir,
     xml: bindXml,
   },);
-  await startVm({ name: TEMPLATE_VM_NAME, },);
+  await startVm({ name, },);
 
   rl.info('binding the VirtIO storage driver with a throwaway VirtIO disk on the SATA boot...',);
   await waitForGuestAgent({
-    name: TEMPLATE_VM_NAME,
+    name,
     timeoutMs: VIRTIO_VERIFY_AGENT_TIMEOUT_MS,
   },);
   /**
@@ -122,7 +136,7 @@ export async function verifyVirtioBoot({
    */
   const viostorCheck = await runGuestCommand({
     command: VIOSTOR_BOOT_START_CHECK_COMMAND,
-    domain: `${VM_PREFIX}${TEMPLATE_VM_NAME}`,
+    domain: `${VM_PREFIX}${name}`,
     limits: DEFAULT_GUEST_EXEC_LIMITS,
     osFamily: 'windows',
     shell: 'powershell.exe',
@@ -132,11 +146,13 @@ export async function verifyVirtioBoot({
       String.raw`the Windows template guest does not have the viostor storage service set to boot-start after the binding boot, so the VirtIO verification boot would not load its disk. Check that the virtio-win ISO in the image cache has viostor\w11\amd64\viostor.inf and read C:\Windows\INF\setupapi.dev.log inside the guest. The template was not saved.`,
     );
   }
-  await shutdownVm({ name: TEMPLATE_VM_NAME, },);
-  await waitForShutdown({ name: TEMPLATE_VM_NAME, },);
+  await shutDownOrSwitchOff({
+    limits: shutdownLimits,
+    name,
+  },);
 
   // Verify boot: redefine VM with the VirtIO boot disk alone (no CDROMs needed).
-  await undefineVm({ name: TEMPLATE_VM_NAME, },);
+  await undefineVm({ name, },);
   await rm(
     bindDiskPath,
     { force: true, },
@@ -144,20 +160,25 @@ export async function verifyVirtioBoot({
   /**
    Domain XML rebuilt with the boot disk on VirtIO for the post-install verify pass.
    */
-  const virtioXml = windowsVirtioVerifyTemplateDefinition({ diskPath, },);
+  const virtioXml = windowsVirtioVerifyTemplateDefinition({
+    diskPath,
+    name,
+  },);
   await defineVm({
     vmDir,
     xml: virtioXml,
   },);
-  await startVm({ name: TEMPLATE_VM_NAME, },);
+  await startVm({ name, },);
 
   rl.info('verifying Windows boots with VirtIO disk (waiting for guest agent)...',);
   await waitForGuestAgent({
-    name: TEMPLATE_VM_NAME,
+    name,
     timeoutMs: VIRTIO_VERIFY_AGENT_TIMEOUT_MS,
   },);
 
   rl.info('VirtIO boot verified, shutting down for template capture...',);
-  await shutdownVm({ name: TEMPLATE_VM_NAME, },);
-  await waitForShutdown({ name: TEMPLATE_VM_NAME, },);
+  await shutDownWithOneMoreBoot({
+    limits: shutdownLimits,
+    name,
+  },);
 }

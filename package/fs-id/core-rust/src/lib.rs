@@ -20,6 +20,15 @@
 //! - `resolving_an_identity.rs`:
 //!   asks for the reboot-proof name first,
 //!   then for the number that lasts until a reboot.
+//! - `the_answer_about_mount_points.rs`:
+//!   what the way back answers,
+//!   and its errors.
+//! - `asking_about_mounted_volumes.rs`:
+//!   the questions of the way back,
+//!   behind a trait a test can answer itself.
+//! - `finding_mount_points.rs`:
+//!   the way back,
+//!   from an identity to where that volume is mounted now.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -29,8 +38,12 @@
 //! export { resolveFsId, resolveFsIdWith, type ResolveOptions } from './resolving_an_identity.ts';
 //! ```
 
+/// The questions about mounted volumes.
+mod asking_about_mounted_volumes;
 /// The questions put to the operating system.
 mod asking_this_computer;
+/// From an identity to the mount points of its volume.
+mod finding_mount_points;
 /// The identity type and the characters it may hold.
 mod identity_text;
 /// The parsers of command output and Windows paths.
@@ -39,7 +52,19 @@ mod reading_command_output;
 mod resolution;
 /// The order in which the mechanisms are tried.
 mod resolving_an_identity;
+/// What the way back gives.
+mod the_answer_about_mount_points;
 
+/// What:
+///     The way back and what it answers.
+/// Why:
+///     A drive mounts at another path tomorrow.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { mountPointsOf, type MountPoints, MountPointsError } from './finding_mount_points.ts';
+/// ```
+pub use finding_mount_points::mount_points_of;
 /// What:
 ///     `pub use` passes a name from a private file on to users of the crate,
 ///     like `export { ... } from` in TypeScript.
@@ -85,4 +110,15 @@ pub use resolving_an_identity::{
     ResolveOptions,
     resolve_fs_id,
     resolve_fs_id_with,
+};
+/// What the way back gives.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { type MountPoints, MountPointsError } from './the_answer_about_mount_points.ts';
+/// ```
+pub use the_answer_about_mount_points::{
+    MountPoints,
+    MountPointsError,
+    Unanswered,
 };

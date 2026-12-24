@@ -24,10 +24,21 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
 /// Import the Git setup type and the service's Git resolver.
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_service_git_and_pool::the_service_git;
+/// Import the sight a removal the service makes by itself carries.
+/// What:
+///  `SightOfEveryProgram` is proof that the service asked whether it sees every program.
+/// Why:
+///  This handler removes a folder by the service's own judgement,
+/// so it takes the proof.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { SightOfEveryProgram } from './whether_this_service_sees_every_program';
+/// ```
+use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::whether_this_service_sees_every_program::SightOfEveryProgram;
 /// Import the folder standing reader and its four answers.
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leftover_records::{
     LeftoverStanding,
-    age_from_record,
     standing_of_leftover,
 };
 /// Import the notice a later command shows for a removed leftover folder.
@@ -114,7 +125,9 @@ fn record_look(
 ///  and `None` resolves this process's own Git.
 /// Why:
 ///  The handler is handed the record alone,
-///  so it resolves the repository and process table here.
+///  so it resolves the repository here.
+///  The sight carries the process table,
+///  and a table that can no longer be read leaves the record queued with no proof written.
 ///  A folder that is gone is done;
 ///  one that is another object,
 ///  registered or has a pointer is skipped;
@@ -123,12 +136,12 @@ fn record_look(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function deleteTheLeftoverFolderWith(given: GitContext | undefined, item: WorkItem, procRoot: string): Verdict
+/// function deleteTheLeftoverFolderWith(given: GitContext | undefined, item: WorkItem, sight: SightOfEveryProgram): Verdict
 /// ```
 pub(crate) fn delete_the_leftover_folder_with(
     given: Option<&GitContext>,
     item: &WorkItem,
-    proc_root: &Path,
+    sight: &SightOfEveryProgram,
 ) -> Verdict {
     // What: the folder path the record names.
     // Why: the record must name an absolute path a person's command can act on.
@@ -177,30 +190,47 @@ pub(crate) fn delete_the_leftover_folder_with(
     // Why: the look reads main from the common directory and processes from the given table.
     // In TS you'd write (pseudocode):
     // ```ts
-    // const look = { context, commonDir: item.gitDir, procRoot };
+    // const look = { context, commonDir: item.gitDir, sight };
     // ```
     let look: LeftoverLook<'_> = LeftoverLook {
         context: &context,
         common_dir: item.git_dir.as_path(),
-        proc_root,
+        sight,
     };
-    // What: how long ago the folder's record was made.
-    // Why: a hidden process younger than that may be working in the folder.
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const age = ageFromRecord(item);
-    // ```
-    let age = age_from_record(item);
     // What: why the first comparison keeps the folder, or nothing when it is removable.
     // Why: one reason keeps the folder and is logged for the service's journal.
     // In TS you'd write (pseudocode):
     // ```ts
-    // const first = whyTheLeftoverFolderStays(look, target, age);
+    // const first = whyTheLeftoverFolderStays(look, target);
     // ```
-    let first: LeftoverLookResult = look_at_leftover_folder(&look, target.as_path(), age);
+    let first: LeftoverLookResult = look_at_leftover_folder(&look, target.as_path());
     if let Some(why) = first.why.clone() {
+        // What: `if let Some(lost)` runs when the walk could not read the process table.
+        // Why:  a proof written now would settle the record for a look that saw no program.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (sight.lost() !== undefined) return leftForAServiceThatSees(sight.lost());
+        // ```
+        if let Some(lost) = sight.lost() {
+            return Verdict::LeftForAServiceThatSees(lost);
+        }
         record_look(item, &first);
         log(format!("the leftover folder {} stays: {why}", target.display()).as_str());
+        // What: the complete list of processes that kept the folder, written once to the service's log.
+        // Why:  the person's message names only a few, and the journal still holds every process once.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (first.complete !== undefined) log(`the complete list of processes keeping the leftover folder ${target}: ${first.complete}`);
+        // ```
+        if let Some(every) = first.complete.as_ref() {
+            log(format!(
+                "the complete list of processes keeping the leftover folder {}: {every}",
+                target.display()
+            )
+            .as_str());
+        }
         return Verdict::Skipped(why);
     }
     // What: the instant after the first comparison and before the removal's final look.
@@ -214,16 +244,34 @@ pub(crate) fn delete_the_leftover_folder_with(
     // Why: a file changed between the look and the removal must not be lost.
     // In TS you'd write (pseudocode):
     // ```ts
-    // const again = whyTheLeftoverFolderStays(look, target, age);
+    // const again = whyTheLeftoverFolderStays(look, target);
     // ```
-    let second: LeftoverLookResult = look_at_leftover_folder(&look, target.as_path(), age);
+    let second: LeftoverLookResult = look_at_leftover_folder(&look, target.as_path());
     if let Some(why) = second.why.clone() {
+        // The second look loses the table as the first can.
+        if let Some(lost) = sight.lost() {
+            return Verdict::LeftForAServiceThatSees(lost);
+        }
         record_look(item, &second);
         log(format!(
             "the leftover folder {} stays after the second look: {why}",
             target.display()
         )
         .as_str());
+        // What: the complete list of processes that kept the folder, written once to the service's log.
+        // Why:  the person's message names only a few, and the journal still holds every process once.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (second.complete !== undefined) log(`the complete list of processes keeping the leftover folder ${target}: ${second.complete}`);
+        // ```
+        if let Some(every) = second.complete.as_ref() {
+            log(format!(
+                "the complete list of processes keeping the leftover folder {}: {every}",
+                target.display()
+            )
+            .as_str());
+        }
         return Verdict::Skipped(why);
     }
     service_fault::reach(LEFTOVER_FOLDER_COMPARED);

@@ -23,11 +23,19 @@
 //! ```
 
 use super::add_proof_kept_path::remove_kept_path;
+use super::add_proof_compare_clone_removal_cleanup::destroy_the_adds_origin_snapshot;
 use super::add_proof_fallback::{
     FallbackEnd,
     finish_with_gits_own_checkout,
 };
-use super::add_proof_objects::keep_a_tree_the_add_did_not_write;
+use super::add_proof_objects::{
+    keep_a_tree_the_add_did_not_write,
+    remove_a_record,
+};
+use super::add_proof_untouched_clone::{
+    AsItWasMade,
+    unmount_the_added_clone_if_nobody_wrote_into_it,
+};
 use super::add_proof_unmount::{
     AddedCloneUnmount,
     unmount_the_added_clone,
@@ -65,27 +73,6 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 };
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::PendingTrash;
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step;
-use std::path::{
-    Path,
-    PathBuf,
-};
-
-/// Remove one record file,
-/// reading a name already gone as done.
-fn remove_a_record(
-    home: &Path,
-    name: &str,
-) -> Result<(), StepRefusal> {
-    let path: PathBuf = home.join(name);
-    return match std::fs::remove_file(path.as_path()) {
-        Ok(()) => Ok(()),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
-        Err(error) => Err(StepRefusal::refused(format!(
-            "the record {} cannot be removed ({error})",
-            path.display()
-        ))),
-    };
-}
 
 /// What:
 ///  How one retry settle ended.
@@ -201,8 +188,18 @@ fn run_the_retry_settle(
         )?;
         return Ok(RetrySettleEnd::Filled(Box::new(trash)));
     }
-    let writes = keep_a_tree_the_add_did_not_write(steps, record, tree.as_deref())?;
-    if let AddedCloneUnmount::HeldByAnotherNamespace = unmount_the_added_clone(steps, record)? {
+    let made: AsItWasMade = unmount_the_added_clone_if_nobody_wrote_into_it(steps, record)?;
+    let mut held_elsewhere: bool = made == AsItWasMade::HeldByAnotherNamespace;
+    if made == AsItWasMade::ProveIt {
+        let writes = keep_a_tree_the_add_did_not_write(steps, record, tree.as_deref())?;
+        held_elsewhere = unmount_the_added_clone(steps, record)?
+            == AddedCloneUnmount::HeldByAnotherNamespace;
+        if !held_elsewhere {
+            keep_the_tree_if_written_after_the_comparison_at_slot(writes, steps, record)
+                .map_err(StepRefusal::refused)?;
+        }
+    }
+    if held_elsewhere {
         let trash: Option<PendingTrash> = keep_the_clone_and_finish_the_worktree(
             steps,
             record,
@@ -212,8 +209,6 @@ fn run_the_retry_settle(
         )?;
         return Ok(RetrySettleEnd::Filled(Box::new(trash)));
     }
-    keep_the_tree_if_written_after_the_comparison_at_slot(writes, steps, record)
-        .map_err(StepRefusal::refused)?;
     if let (Some(guid), Some(txg)) = (record.clone_guid, record.clone_createtxg) {
         steps
             .device
@@ -239,20 +234,7 @@ fn run_the_retry_settle(
         steps.home_path,
         clone_inventory_name(steps.route.slot.as_str()).as_str(),
     )?;
-    if let (Some(guid), Some(txg)) = (
-        record.origin_snapshot_guid,
-        record.origin_snapshot_createtxg,
-    ) {
-        steps
-            .device
-            .destroy_the_added_snapshot(
-                steps.route.pool.as_str(),
-                record.origin_snapshot.as_str(),
-                guid,
-                txg,
-            )
-            .map_err(StepRefusal::refused)?;
-    }
+    destroy_the_adds_origin_snapshot(steps.device, record).map_err(StepRefusal::refused)?;
     if record.phase != Phase::Registered || record.origin_snapshot_guid.is_some() {
         record.phase = Phase::Registered;
         record.settle_reason = None;

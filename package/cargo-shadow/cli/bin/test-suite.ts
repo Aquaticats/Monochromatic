@@ -22,7 +22,7 @@ const NOT_RUN_EVERYWHERE = /cargo-shadow tests: not run \[([^\]]+)\]: ([^\n]*)/g
 // this task leaves out. Only a name with a failed verdict of its own is one (issue 7132).
 const FAILED_VERDICT = /^\s*(?:FAIL|TRY \d+ FAIL)\s+\[[^\]]*\]\s+\(\s*\d+\/\d+\)\s+\S+\s+(\S+)\s*$/
 // nextest leaves the failed part out of its summary when nothing failed.
-const SUMMARY = /(\d+) tests run: (\d+) passed(?:, (\d+) failed)?, (\d+) skipped/
+const SUMMARY = /(\d+) tests run: (\d+) passed(?: \([^)]*\))?(?:, (\d+) failed)?, (\d+) skipped/
 // The per-test lines of a nextest run: a line that says a test passed, failed or was retried.
 const VERDICT = /^\s*(?:PASS|FAIL|LEAK|ABORT|SIGSEGV|SIGBUS|TIMEOUT|TRY \d+ (?:PASS|FAIL))\b/
 // The question is a test, so its answer is a status: 0 when a scope can be had, nextest's failed-test status when this host has none,

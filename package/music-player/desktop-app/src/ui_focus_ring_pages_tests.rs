@@ -36,24 +36,41 @@ use crate::ui_render_support::{
     box_of,
 };
 use crate::ui_test_support::{
-    chord,
     tap,
 };
+// What:     `use` brings the shortcut helpers of the window tests.
+// Why:      The keys pressed come from the binding table of the running map.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { press } from "./uiTestShortcuts";
+// ```
+use crate::ui_test_shortcuts::{
+    press,
+};
+// What:     `use` brings in the action names of the binding table.
+// Why:      The test names what it does, and the table says which keys that is on each system.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { ShortcutAction } from "./keymap";
+// ```
+use music_player::keymap::ShortcutAction;
 
 /// What:
-/// `open_search` opens the Search page with Ctrl+F and waits for its fade to end.
+/// `open_search` opens the Search page with the Search chord and waits for its fade to end.
 fn open_search(rendered: &Rendered) {
-    chord(&rendered.app, &["Ctrl"], "f");
+    press(&rendered.app, ShortcutAction::Search);
     rendered.wait(300);
-    assert_eq!(rendered.app.get_route(), 1, "Ctrl+F opened Search");
+    assert_eq!(rendered.app.get_route(), 1, "the Search chord opened Search");
 }
 
 /// What:
-/// `open_settings` opens Settings with Ctrl+Alt+S and waits for its fade to end.
+/// `open_settings` opens Settings with the Settings chord and waits for its fade to end.
 fn open_settings(rendered: &Rendered) {
-    chord(&rendered.app, &["Ctrl", "Alt"], "s");
+    press(&rendered.app, ShortcutAction::Settings);
     rendered.wait(300);
-    assert_eq!(rendered.app.get_route(), 2, "Ctrl+Alt+S opened Settings");
+    assert_eq!(rendered.app.get_route(), 2, "the Settings chord opened Settings");
 }
 
 #[test]

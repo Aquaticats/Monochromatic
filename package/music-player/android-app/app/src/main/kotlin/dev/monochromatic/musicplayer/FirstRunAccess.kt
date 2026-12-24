@@ -366,39 +366,3 @@ internal fun rememberAudioAccess(): AudioAccess {
  */
 internal fun appDetailsSettingsIntent(packageName: String): Intent =
     Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
-
-// What:     `internal fun firstRunPaneContent(...)` returns the composable that draws the first-run pane for one state.
-// Why:      The player host draws the pane inside its own layout, and the returned lambda carries the pane's actions,
-//           with Settings supplied by the host because only the host owns the Settings route.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function firstRunPaneContent(state, folderName, onAllowAccess, onOpenFolder): (onSettings) => UIElement {
-//   return (onSettings) => FirstRunPane({ state, folderName, actions: { onAllowAccess, onOpenFolder, onSettings } });
-// }
-// ```
-/**
- * Returns the composable that draws the first-run pane for one state, wiring its actions to the given callbacks.
- *
- * @param state first-run screen to draw
- * @param folderName display name of the held folder, required for the folder no-audio state
- * @param onAllowAccess runs the action that the Allow access button performs
- * @param onOpenFolder opens the folder picker
- * @return the pane content, which takes the callback that opens the Settings route
- */
-internal fun firstRunPaneContent(
-    state: FirstRunState,
-    folderName: String?,
-    onAllowAccess: () -> Unit,
-    onOpenFolder: () -> Unit,
-): @Composable (onSettings: () -> Unit) -> Unit = { onSettings ->
-    firstRunPane(
-        state = state,
-        folderName = folderName,
-        actions = FirstRunActions(
-            onAllowAccess = onAllowAccess,
-            onOpenFolder = onOpenFolder,
-            onSettings = onSettings,
-        ),
-    )
-}

@@ -149,11 +149,51 @@ pub struct KeyContext {
 /// Why:
 /// the shortcut map differs between Windows and Linux (Ctrl) and macOS (Command).
 pub fn platform() -> KeyboardPlatform {
+    // What:     `#[cfg(test)]` compiles the next statement into test builds only. `if let Some(chosen) = ...` runs its
+    //           block when the thread-local cell holds a map (`Some`), and skips it when it holds `None`.
+    // Why:      A test on one system runs the window with the other system's map, so Linux tests the Mac's keys.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (testKeyboard !== undefined) return testKeyboard;
+    // ```
+    #[cfg(test)]
+    if let Some(chosen) = TEST_PLATFORM.get() {
+        return chosen;
+    }
     return if cfg!(target_os = "macos") {
         KeyboardPlatform::Mac
     } else {
         KeyboardPlatform::WindowsLinux
     };
+}
+
+// What:     `thread_local!` declares one value per thread; `Cell<Option<...>>` is a slot that can be replaced through a
+//           shared reference and holds either a map or nothing.
+// Why:      Each test runs on its own thread, so a choice made by one test never reaches another.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// let testKeyboard: KeyboardPlatform | undefined;
+// ```
+#[cfg(test)]
+thread_local! {
+    static TEST_PLATFORM: Cell<Option<KeyboardPlatform>> = const { Cell::new(None) };
+}
+
+/// What:
+/// `choose_test_platform` makes `platform` answer `chosen` on this thread,
+/// or the running system's map again for `None`.
+/// Why:
+/// window tests run once for each map of the binding table.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const chooseTestPlatform = (chosen?: KeyboardPlatform) => { testKeyboard = chosen; };
+/// ```
+#[cfg(test)]
+pub(crate) fn choose_test_platform(chosen: Option<KeyboardPlatform>) {
+    TEST_PLATFORM.set(chosen);
 }
 
 /// What:
@@ -416,7 +456,7 @@ pub(crate) fn on_key_pressed(
         key.meta,
         key.alt,
         key.shift,
-        cfg!(target_os = "macos"),
+        platform() == KeyboardPlatform::Mac,
     );
     crate::ui_hints::modifiers_changed(window, held);
     if is_modifier_key(&key.text) {
@@ -459,7 +499,7 @@ pub(crate) fn on_key_released(
         key.meta,
         key.alt,
         key.shift,
-        cfg!(target_os = "macos"),
+        platform() == KeyboardPlatform::Mac,
     );
     crate::ui_hints::modifiers_changed(window, held);
     if is_shift_key(&key.text) {

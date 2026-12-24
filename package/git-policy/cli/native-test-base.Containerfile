@@ -55,10 +55,11 @@ ARG RUST_TOOLCHAIN
 # and checked nothing, so the gate counted the tracking-ref and command-scope uploads as passes without an upload ever
 # running (doc/troubleshooting/git-policy-cli-gate-skips-the-real-git-lfs-controls.md). The image's `CMD` sets
 # CLI_GIT_REQUIRE_REAL_GIT_LFS, so an image built without this package fails those controls instead of passing them.
+# `btrfs-progs` answers `btrfs subvolume show` for the control that checks its test root is a real Btrfs filesystem.
 RUN --mount=type=cache,target=/var/cache/pacman/pkg,sharing=locked \
     ["pacman", "--disable-sandbox", "--sync", "--refresh", "--sysupgrade", "--noconfirm", "--needed", \
      "base-devel", "rustup", "git", "git-lfs", "cargo-nextest", "nodejs", "pnpm", "strace", "man-db", "perl", "python", "openssh", \
-     "procps-ng"]
+     "procps-ng", "btrfs-progs"]
 
 # What:  the Rust toolchain the lock names, installed into an absolute RUSTUP_HOME so every stage and every user of this
 #        image finds the one copy: the test image runs as uid 1000 with its own HOME, and the end-to-end image compiles

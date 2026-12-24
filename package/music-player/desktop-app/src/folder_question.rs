@@ -31,6 +31,13 @@ use std::collections::{HashMap, HashSet};
 /// A list with its pages,
 /// made on the asking thread.
 use crate::prepared_track_list::PreparedList;
+/// Import what a walk could not read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Gaps } from './drive_answer';
+/// ```
+use crate::drive_answer::Gaps;
 /// Paths of the folder and its files.
 use std::path::{Path, PathBuf};
 /// The list is shared without a copy,
@@ -202,8 +209,8 @@ pub(crate) enum Answer {
         list: PreparedList,
         /// Size and time of every audio file seen.
         observed: Vec<ObservedFile>,
-        /// Whether every folder gave an answer.
-        ended_without_error: bool,
+        /// What the walk could not read.
+        gaps: Gaps,
         /// Whether a folder was walked;
         /// a single file has no listing to tell the library about.
         was_folder: bool,
@@ -257,6 +264,8 @@ struct Listener<'a> {
     observed: Vec<ObservedFile>,
     /// Whether every folder was listed.
     unanswered: Vec<PathBuf>,
+    /// The paths of those that the system denies.
+    denied: Vec<PathBuf>,
     /// How many tracks the batches sent so far hold.
     sent: usize,
     /// The test and measurement pause between batches.
@@ -326,6 +335,11 @@ impl BatchListener for Listener<'_> {
         // `.to_path_buf()` copies the lent path, because the listener keeps it.
         self.unanswered.push(path.to_path_buf());
     }
+
+    /// Remember a path the system denies.
+    fn on_denied(&mut self, path: &Path) {
+        self.denied.push(path.to_path_buf());
+    }
 }
 
 /// A listener that has seen nothing yet.
@@ -337,6 +351,7 @@ fn listener<'a>(root: &'a Path, reply: &'a Reply, cache: Option<&'a CacheHandle>
         chunks: Vec::new(),
         observed: Vec::new(),
         unanswered: Vec::new(),
+        denied: Vec::new(),
         sent: 0,
         pause: crate::scan_stream::pause_from_environment(),
     };
@@ -432,12 +447,14 @@ pub(crate) fn ask(asked: Asked, cache: &CacheHandle, reply: &Reply) {
             } else {
                 crate::playback::expand_paths(vec![root.clone()])
             };
+            // What the walk could not read is put in the controller's terms here, so the controller walks no list.
+            let gaps: Gaps = Gaps::of(&root, &listening.unanswered, &listening.denied);
             // `was_folder.then_some(..)` gives the folder for a walked folder and nothing for a single file.
             let list: PreparedList = PreparedList::prepare(found, was_folder.then_some(root.as_path()));
             reply.send(Answer::Opened {
                 list,
                 observed: listening.observed,
-                ended_without_error: listening.unanswered.is_empty(),
+                gaps,
                 was_folder,
             });
         }

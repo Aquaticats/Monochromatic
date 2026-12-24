@@ -110,6 +110,31 @@ pub(super) struct MountLine {
     /// as the kernel writes its type in the field after the separator,
     /// which is `autofs` for an automount point's trigger.
     pub(super) file_system: String,
+    /// What is mounted,
+    /// as the kernel writes it in the second field after the separator:
+    /// a device,
+    /// and for ZFS the dataset's name.
+    pub(super) source: String,
+}
+
+/// What:
+///     `fn source_of` is what one row of the mount table mounts,
+///     or an empty text.
+/// Why:
+///     For ZFS it is the dataset,
+///     whose pool the record keeps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const sourceOf = (line: string): string => unescaped(line.split(' - ')[1]?.split(' ')[1] ?? '');
+/// ```
+fn source_of(line: &str) -> String {
+    // `let Some(..) else` answers an empty text for a row with no separator.
+    let Some((_before, after)) = line.split_once(" - ") else {
+        return String::new();
+    };
+    // `nth(1)` is the second word; `unwrap_or_default` gives an empty one when there is none.
+    return unescaped(after.split(' ').nth(1).unwrap_or_default());
 }
 
 /// What:
@@ -215,6 +240,8 @@ pub(super) fn mount_table_lines(text: &str) -> Vec<MountLine> {
             root: PathBuf::from(unescaped(root)),
             point: PathBuf::from(unescaped(point)),
             file_system: file_system.to_owned(),
+            // The second word after the separator is the source: the device, or for ZFS the dataset.
+            source: source_of(line),
         });
     }
     // What: `lines` is the answer: one entry a line that names a mount point.

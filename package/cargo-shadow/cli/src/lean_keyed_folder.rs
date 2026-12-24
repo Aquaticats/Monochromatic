@@ -44,6 +44,29 @@ use crate::lean_text::{
     read_regular_text,
     read_small_text,
 };
+/// Import the call that sets a file's times.
+/// What:
+///     `rustix` is a library of safe wrappers around the system calls of Unix.
+///     `utimensat` sets the times of the file a path names,
+///     `Timestamps` and `Timespec` carry them,
+///     `UTIME_NOW` asks for the kernel's present time,
+///     `CWD` and `AtFlags` say how the path is read.
+/// Why:
+///     The mark of a build takes the kernel's own time,
+///     which is the clock every other file time comes from.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { utimesSync } from 'node:fs';
+/// ```
+use rustix::fs::{
+    AtFlags,
+    CWD,
+    Timespec,
+    Timestamps,
+    UTIME_NOW,
+    utimensat,
+};
 /// The digest that keys a workspace.
 use sha2::{
     Digest,
@@ -69,7 +92,7 @@ pub const LEDGER_FILE: &str = ".cargo-shadow-workspace";
 /// `limits.h`),
 /// so twice that is longer than any ledger this tool writes and small enough that a file of another kind is rejected
 /// rather than read.
-const LEDGER_BYTES: usize = 8_192;
+pub(crate) const LEDGER_BYTES: usize = 8_192;
 
 /// The template token the base is cut at.
 const HASH_TOKEN: &str = "{workspace-path-hash}";
@@ -279,8 +302,8 @@ pub enum Ledger {
 /// that there is none,
 /// or that one is there and could not be read.
 /// Why:
-/// The idle-tree collection has to tell a folder that never had a record from one whose record it could not read,
-/// because the first falls to the leads and the second is a tree the pass could not judge.
+/// The toolchain pin read has to tell a folder that never had a record from one whose record it could not read,
+/// because the first names no workspace and the second is a tree whose workspace the pass could not learn.
 /// The read waits on nothing,
 /// takes a regular file only,
 /// and stops at the length no ledger exceeds,
@@ -381,7 +404,7 @@ pub fn read_ledger_answer(folder: &Path) -> Ledger {
 /// What:
 /// `pub fn read_ledger(folder: &Path) -> Option<PathBuf>` is the workspace root a keyed folder was made for.
 /// Why:
-/// The idle-tree collection reads it,
+/// The pin read reads a tree's ledger,
 /// and that read must answer at once:
 /// a ledger that is a pipe with no writer would otherwise hold the pass until a writer arrived,
 /// which nothing promises to do,
@@ -403,6 +426,100 @@ pub fn read_ledger(folder: &Path) -> Option<PathBuf> {
             ..
         } => None,
     };
+}
+
+/// The Cargo subcommands that compile nothing,
+/// so starting one is no build of the folder.
+/// Why:
+/// Tools ask `cargo metadata` of many workspaces;
+/// marking those would keep folders nobody builds in.
+/// A subcommand this list does not know counts as a build,
+/// which keeps a folder rather than losing it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NOT_BUILDING_VERBS = ['metadata', 'tree', 'fmt', /* ... */];
+/// ```
+const NOT_BUILDING_VERBS: [&str; 19] = [
+    "add",
+    "config",
+    "fetch",
+    "fmt",
+    "generate-lockfile",
+    "help",
+    "init",
+    "locate-project",
+    "metadata",
+    "new",
+    "pkgid",
+    "remove",
+    "rm",
+    "search",
+    "tree",
+    "update",
+    "vendor",
+    "verify-project",
+    "version",
+];
+
+/// What:
+/// `pub fn mark_built(folder: &Path, arguments: &[OsString])` sets the modification time of the folder's ledger to now
+/// when the words name a subcommand that may compile.
+/// Why:
+/// Cargo writes nothing when a build finds everything fresh,
+/// so this is the mark the cleanup reads to see that the folder was built today.
+/// A folder whose mark cannot be set is judged by its other times,
+/// and Cargo starts all the same.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function markBuilt(folder: string, args: string[]): void
+/// ```
+pub fn mark_built(
+    folder: &Path,
+    arguments: &[OsString],
+) {
+    // What: `let Some(verb) = ... else { return; }` takes the subcommand out of the words,
+    // and leaves when there is none.
+    // Why: `cargo` with no subcommand builds nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const verb = findVerb(args); if (verb === undefined) return
+    // ```
+    let Some(verb): Option<String> = crate::verb::find_verb(arguments) else {
+        return;
+    };
+    if NOT_BUILDING_VERBS.contains(&verb.as_str()) {
+        return;
+    }
+    let ledger: PathBuf = folder.join(LEDGER_FILE);
+    // What: `utimensat` is the system call that sets a file's access and modification times.
+    // `UTIME_NOW` in the nanosecond field asks the kernel to write its own present time,
+    // `SYMLINK_NOFOLLOW` never follows a link,
+    // `CWD` is where a relative path would start,
+    // and `let _ =` drops the answer.
+    // Why: Cargo writes nothing when a build finds everything fresh,
+    // so this is the mark the cleanup reads to see that the folder was built today.
+    // A folder whose mark cannot be set is judged by its other times.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { utimesSync(ledger, 'now', 'now') } catch {}
+    // ```
+    let now: Timespec = Timespec {
+        tv_sec: 0,
+        tv_nsec: UTIME_NOW,
+    };
+    let _ = utimensat(
+        CWD,
+        &ledger,
+        &Timestamps {
+            last_access: now,
+            last_modification: now,
+        },
+        AtFlags::SYMLINK_NOFOLLOW,
+    );
 }
 
 /// What:
@@ -447,6 +564,7 @@ pub fn apply_keyed_build_dir(
     };
     let folder: PathBuf = keyed_build_dir(&base, &toolchain, &root);
     leave_ledger(&folder, &root);
+    mark_built(&folder, arguments);
     command.env(BUILD_DIR_VARIABLE, &folder);
 }
 

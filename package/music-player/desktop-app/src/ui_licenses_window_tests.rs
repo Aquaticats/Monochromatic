@@ -65,6 +65,24 @@ use crate::ui_test_support::{
     settle,
     tap,
 };
+// What:     `use` brings the shortcut helpers of the window tests.
+// Why:      The keys pressed come from the binding table of the running map.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { press } from "./uiTestShortcuts";
+// ```
+use crate::ui_test_shortcuts::{
+    press,
+};
+// What:     `use` brings in the action names of the binding table.
+// Why:      The test names what it does, and the table says which keys that is on each system.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { ShortcutAction } from "./keymap";
+// ```
+use music_player::keymap::ShortcutAction;
 
 /// Height of the section heading above a group:
 /// 16 above the label,
@@ -521,7 +539,7 @@ fn settings_opened_afresh_starts_on_the_first_row_not_on_licenses() {
     assert!(escape(&app), "closes Settings");
     assert_eq!(app.get_route(), Route::Player.to_int());
     update_state(|state| state.route = Route::Player);
-    chord(&app, &["Ctrl", "Alt"], "s");
+    press(&app, ShortcutAction::Settings);
     settle();
     assert_eq!(app.get_route(), Route::Settings.to_int());
     tap(&app, "Enter");
@@ -797,7 +815,7 @@ fn a_template_row_pressed_while_typing_applies_the_number() {
 #[test]
 fn the_about_rows_rings_follow_their_group_corners_and_the_page_back_ring_is_a_circle() {
     let rendered = Rendered::new(443, 900);
-    chord(&rendered.app, &["Ctrl", "Alt"], "s");
+    press(&rendered.app, ShortcutAction::Settings);
     rendered.wait(300);
     assert_eq!(rendered.app.get_route(), Route::Settings.to_int());
     // The Permissions row opens the About group, so its ring is round at the top and nearly square at the joint.

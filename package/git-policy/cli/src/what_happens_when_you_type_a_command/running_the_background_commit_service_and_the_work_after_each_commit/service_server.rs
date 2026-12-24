@@ -281,6 +281,7 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
     let watched: Vec<PathBuf> = started_watch.directories();
     crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_landed_sweep::requeue_landed_sweeps_at_start(
         watched.as_slice(),
+        std::path::Path::new("/proc"),
     );
     start_the_after_commit_work_or_exit(
         work_receiver,

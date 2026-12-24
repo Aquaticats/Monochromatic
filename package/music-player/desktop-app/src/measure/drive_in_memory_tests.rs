@@ -25,6 +25,13 @@ const PIECES: usize = 20;
 const PIECE: usize = 1_000;
 /// Longest a test waits for a sweep.
 const PATIENCE: Duration = Duration::from_secs(30);
+/// How long a reader has to be silent before the test of a file that does not answer counts it as stalled.
+/// It has to be longer than any pause of a reader that does answer.
+/// Sweep threads run at the lowest priority,
+/// and macOS then wakes a 2 ms sleep after 50 to 130 ms (measured on an Apple Silicon Mac,
+/// 2026-12-23),
+/// so a bound of 50 ms took healthy readers for stalled ones and the sweep ended without their files.
+const STALL_IN_THIS_TEST: Duration = Duration::from_secs(2);
 
 /// What the drive saw and what it holds back.
 #[derive(Default)]
@@ -115,7 +122,7 @@ impl Drive for MemoryDrive {
         return Some((number(path) as u64, FileStamp { size: (PIECES * PIECE) as u64, time_nanos: 0 }));
     }
 
-    fn measure(&self, path: &Path) -> Result<truepeak_core::Decision, String> {
+    fn measure(&self, path: &Path) -> Result<truepeak_core::Decision, super::shared_by_sweeps::Unmeasured> {
         let mut source = paced_reads::source(MemoryFile { drive: Arc::clone(&self.0), file: number(path), left: PIECES });
         let mut buffer = [0_u8; PIECE];
         while source.read(&mut buffer).expect("memory reads") > 0 {}
@@ -223,7 +230,7 @@ fn started_twice_each_file_is_read_once_and_the_newer_sweep_takes_over() {
 
 #[test]
 fn a_file_that_does_not_answer_holds_up_only_its_own_reader() {
-    let rig = Rig::new(1, Duration::from_millis(50));
+    let rig = Rig::new(1, STALL_IN_THIS_TEST);
     rig.memory.hang(0);
     rig.sweep(1, &[0, 1, 2, 3]);
     until("the sweep ends without the hung file", || return rig.ended(1, 4));

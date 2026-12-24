@@ -4,9 +4,14 @@
 //! The captured Podman arguments
 //! and Containerfile must produce the original tag before we vary the toolchain.
 //! Neither the new toolchain nor its expected tag comes from the tested command.
+//! The gate's own recipe may change as well,
+//! so the expected tag is made from the files that stand in the repository now.
 
 use git_policy_cli_container_tests::container_image_base_image_constants::{
     LOCK_FILE_NAME,
+    browserslist_data_download_path,
+    browserslist_data_lock_path,
+    gate_containerfile_path,
     repository_root,
 };
 use git_policy_cli_container_tests::container_image_sha256::sha256_hex;
@@ -23,12 +28,33 @@ fn version(path: &Path) -> String {
         .to_owned();
 }
 
-/// The captured gate build hashes the exact text of its recipe and its build arguments.
-fn gate_digest(inputs: &Path, toolchain: &str) -> String {
-    let read = |name: &str| return std::fs::read_to_string(inputs.join(name)).expect("captured build input");
-    let recipe = read("native-test-base.Containerfile");
-    let lock = read("browserslist-data.lock.json");
-    let download = read("browserslist-data-download.py");
+/// The text of one input of the gate's image.
+fn input_text(path: &Path) -> String {
+    return std::fs::read_to_string(path).expect("a readable build input");
+}
+
+/// The digest of the gate's image from the files captured with the cases.
+fn captured_gate_digest(inputs: &Path, toolchain: &str) -> String {
+    return gate_digest(
+        input_text(inputs.join("native-test-base.Containerfile").as_path()).as_str(),
+        input_text(inputs.join("browserslist-data.lock.json").as_path()).as_str(),
+        input_text(inputs.join("browserslist-data-download.py").as_path()).as_str(),
+        toolchain,
+    );
+}
+
+/// The digest of the gate's image from the files that stand in the repository now.
+fn live_gate_digest(toolchain: &str) -> String {
+    return gate_digest(
+        input_text(gate_containerfile_path().as_path()).as_str(),
+        input_text(browserslist_data_lock_path().as_path()).as_str(),
+        input_text(browserslist_data_download_path().as_path()).as_str(),
+        toolchain,
+    );
+}
+
+/// A gate build hashes the exact text of its recipe and its build arguments.
+fn gate_digest(recipe: &str, lock: &str, download: &str, toolchain: &str) -> String {
     let text = format!(
         "{recipe}\nBROWSERSLIST_DATA_LOCK={lock}\nBROWSERSLIST_DATA_DOWNLOAD={download}\nRUST_TOOLCHAIN={toolchain}"
     );
@@ -49,7 +75,7 @@ fn recorded_suffix(inputs: &Path, records: &Value) -> String {
         .expect("a tagged gate image in the captured command");
     let (_, suffix) = tag.rsplit_once('-').expect("the gate tag ends with the input digest");
     let captured = version(&inputs.join(LOCK_FILE_NAME));
-    let digest = gate_digest(inputs, &captured);
+    let digest = captured_gate_digest(inputs, &captured);
     assert!(!suffix.is_empty() && digest.starts_with(suffix), "the recorded arguments must reproduce {tag}");
     return suffix.to_owned();
 }
@@ -83,11 +109,11 @@ pub fn using_current_toolchain(mut fixture: Value, root: &Path, records: &Value)
     let live = version(&repository_root().join(LOCK_FILE_NAME));
     let suffix = recorded_suffix(&inputs, records);
     let (old_tag, live_tag) = concurrent_tags(&inputs, records);
-    if live == captured && old_tag == live_tag {
+    let digest = live_gate_digest(&live);
+    let replacement = digest.get(..suffix.len()).expect("the new digest has the same length");
+    if live == captured && old_tag == live_tag && replacement == suffix {
         return fixture;
     }
-    let digest = gate_digest(&inputs, &live);
-    let replacement = digest.get(..suffix.len()).expect("the new digest has the same length");
     let old_argument = format!("RUST_TOOLCHAIN={captured}");
     let new_argument = format!("RUST_TOOLCHAIN={live}");
     let old_hash = format!("-{suffix}");

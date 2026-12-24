@@ -1,11 +1,14 @@
 /**
  Baking one Google Cloud dev-tools image: one small spot machine from the plain
- Ubuntu family, the repository's dev-tools recipe run over it as `run-commit`
- reaches a machine, the machine's own state cleared, the machine stopped, an
- image of its boot disk made with mvm's label, time and digest, and the machine
- destroyed.
+ Ubuntu family, or from the stored plain CachyOS image for the CachyOS one (made
+ first when no fresh one is stored), the repository's dev-tools recipe run over it as `run-commit`
+ reaches a machine, the machine's own state cleared, the guest halted, an image
+ of its boot disk made with mvm's label, time and digest, and the machine
+ destroyed. The machine is given an end at its create
+ (`BAKE_HELPER_MAX_RUN_SECONDS`), so a bake that is killed leaves neither it nor
+ its disk for longer than that.
 
- One bake runs per backend at a time through the provider-neutral lock. A bake
+ One bake of each system runs at a time through the provider-neutral lock. A bake
  that fails or is interrupted removes what it made, the image included. The
  image is a global Compute Engine resource and is used from any zone; see
  `package/mvm/cli/doc/what-a-baked-dev-tools-image-in-google-cloud-is.md`.
@@ -38,9 +41,9 @@ import {
   createBakeImage,
   createBakeMachine,
   chooseBakeZone,
-  stopBakeMachine,
   waitForBakeMachine,
 } from './stored-image-bake-steps.ts';
+import { waitForBakeMachineHalt, } from './stored-image-bake-halt.ts';
 import { throwIfAborted, } from './stored-image-bake-failure.ts';
 import { removeBakeResources, } from './stored-image-bake-removal.ts';
 import {
@@ -49,9 +52,16 @@ import {
   storedImageNameOf,
 } from './stored-image-labels.ts';
 import {
+  CACHYOS_MACHINE_CLEARING_SCRIPT,
   clearBakeMachine,
   runRecipeOnBakeMachine,
 } from './stored-image-guest-steps.ts';
+import { gcloudCachyosImageForCreate, } from './cachyos-image-for-create.ts';
+import {
+  cachyosDevToolsImageLabels,
+  cachyosDevToolsImageNameOf,
+} from './cachyos-image-labels.ts';
+import type { DevToolsSystem, } from '../../dev-tools-recipe-systems.ts';
 import { resolveGcloudZones, } from './zones.ts';
 
 /**
@@ -65,6 +75,12 @@ import { resolveGcloudZones, } from './zones.ts';
 const l = tagged({ tag: 'mvm', },);
 
 //region Constants
+
+/**
+ Backend name of the lock one CachyOS dev-tools bake holds, apart from the Ubuntu
+ one and the plain CachyOS one.
+ */
+export const CACHYOS_DEV_TOOLS_BAKE_LOCK_NAME: string = 'gcloud-cachyos-devtools';
 
 /**
  Environment variable naming the repository root the background bake reads its
@@ -138,6 +154,10 @@ export type GcloudStoredImageBakeOptions = {
    */
   readonly root?: string;
   /**
+   System the image holds; defaults to Ubuntu.
+   */
+  readonly system?: DevToolsSystem;
+  /**
    Signal that interrupts the bake and makes it remove what it made.
    */
   readonly signal?: AbortSignal;
@@ -195,8 +215,8 @@ type GcloudStoredImageBakeProgress = {
 /**
  Bakes one Google Cloud dev-tools image: claims the backend's bake lock, reads
  the recipe, creates the small spot machine, waits for SSH, runs the recipe,
- clears the machine's state, stops it, makes the labelled image, and destroys
- the machine.
+ clears the machine's state, halts the guest, makes the labelled image, and
+ destroys the machine.
 
  A bake that fails or is interrupted removes everything it made, and a second
  bake that meets the standing lock answers `already-running`.
@@ -212,6 +232,8 @@ type GcloudStoredImageBakeProgress = {
  @param root - repository root the recipe's lock file is read from
 
  @param signal - abort signal that interrupts the bake and removes what it made
+
+ @param system - system the image holds, Ubuntu when omitted
 
  @param publicKey - trimmed host public key line, read from the managed keypair when omitted
 
@@ -235,6 +257,7 @@ export async function bakeGcloudDevToolsImage({
   root: givenRoot,
   signal,
   publicKey: givenPublicKey,
+  system = 'ubuntu',
   zone: givenZone,
 }: GcloudStoredImageBakeOptions = {},): Promise<GcloudStoredImageBakeOutcome> {
   /**
@@ -271,7 +294,7 @@ export async function bakeGcloudDevToolsImage({
    Claim on this backend's bake lock.
    */
   const claim = await claimStoredImageBake({
-    backend: 'gcloud',
+    backend: (system === 'cachyos') ? CACHYOS_DEV_TOOLS_BAKE_LOCK_NAME : 'gcloud',
     directory: gcloudDataDir(),
     nowMs,
   },);
@@ -333,18 +356,34 @@ export async function bakeGcloudDevToolsImage({
   const recipe = givenRecipe ?? await devToolsRecipeOf({
     root: givenRoot ?? process.env[GCLOUD_BAKE_ROOT_ENV]
       ?? await repositoryRootFrom(process.cwd(),),
+    system,
   },);
   throwIfAborted({
     ...((signal === undefined) ? {} : { signal }),
     step: 'reading the recipe',
   },);
-  progress.fullName = `${VM_PREFIX}${
+  /**
+   Plain CachyOS image the CachyOS bake's machine starts from, made now when no
+   fresh one is stored; absent for the Ubuntu bake.
+   */
+  const cachyosImage = (system === 'cachyos')
+    ? await gcloudCachyosImageForCreate({
+      project,
+      rl,
+      zones,
+    },)
+    : undefined;
+  throwIfAborted({
+    ...((signal === undefined) ? {} : { signal }),
+    step: 'getting the plain CachyOS image',
+  },);
+  progress.fullName = `${VM_PREFIX}${(system === 'cachyos') ? 'cachyos-' : ''}${
     bakeMachineNameOf({
       digest: recipe.digest,
       nowMs,
     },)
   }`;
-  progress.imageName = storedImageNameOf({
+  progress.imageName = ((system === 'cachyos') ? cachyosDevToolsImageNameOf : storedImageNameOf)({
     digest: recipe.digest,
     nowMs,
   },);
@@ -369,9 +408,12 @@ export async function bakeGcloudDevToolsImage({
     ...((signal === undefined) ? {} : { signal }),
     step: 'choosing a zone',
   },);
-  rl.info(`starting the dev-tools image bake machine ${progress.fullName} in ${progress.zone} on spot from the plain Ubuntu family`,);
+  rl.info(`starting the dev-tools image bake machine ${progress.fullName} in ${progress.zone} on spot from ${
+    (cachyosImage === undefined) ? 'the plain Ubuntu family' : `the plain CachyOS image ${cachyosImage}`
+  }`,);
   progress.machineCreated = true;
   await createBakeMachine({
+    ...((cachyosImage === undefined) ? {} : { cachyosImage, }),
     fullName: progress.fullName,
     project,
     publicKey,
@@ -395,14 +437,11 @@ export async function bakeGcloudDevToolsImage({
   },);
   await clearBakeMachine({
     rl,
+    ...((system === 'cachyos') ? { script: CACHYOS_MACHINE_CLEARING_SCRIPT, } : {}),
     ...((signal === undefined) ? {} : { signal, }),
     target,
   },);
-  throwIfAborted({
-    ...((signal === undefined) ? {} : { signal }),
-    step: 'stopping the bake machine',
-  },);
-  await stopBakeMachine({
+  await waitForBakeMachineHalt({
     fullName: progress.fullName,
     project,
     rl,
@@ -417,10 +456,11 @@ export async function bakeGcloudDevToolsImage({
   await createBakeImage({
     fullName: progress.fullName,
     imageName: progress.imageName,
-    labels: storedImageLabels({
+    labels: ((system === 'cachyos') ? cachyosDevToolsImageLabels : storedImageLabels)({
       digest: recipe.digest,
       madeAtMs: nowMs,
     },),
+    system,
     project,
     rl,
     ...((signal === undefined) ? {} : { signal, }),

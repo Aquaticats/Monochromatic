@@ -309,6 +309,13 @@ counts as not there,
 because an unplugged drive leaves an empty folder where it was mounted.
 The music folder of the system opens only for a player that never had a folder.
 
+A folder or file named on the command line is waited for the same way,
+under its own name.
+Only a file that is there opens the folder it is in:
+a path that is missing,
+denied or silent never does,
+so that a drive that is gone does not open the folder that lists every drive.
+
 On a quit the window closes and the sound stops,
 and the session is saved by the engine thread,
 or after one second without it when a call to a drive holds that thread.
@@ -321,6 +328,37 @@ keeps the process until that answer comes:
 the kernel does this and the player cannot change it.
 A second start beside such a rest of a process takes a writer number of its own
 (`a_second_running_copy_takes_its_own_number`).
+
+### A folder the system denies
+
+Denied is neither gone nor silent:
+the system says the player may not read
+(missing rights,
+or macOS privacy protection).
+`what_a_failure_says` in `src/drive_answer.rs` is the one place that tells the three apart.
+
+- A denied folder or file inside the opened one keeps the tracks listed before,
+  and the levels known of the files in it,
+  so nothing is measured again once it may be read.
+  Tracks the player never saw cannot be listed,
+  and after a restart the list of a denied folder holds only the saved track.
+  Everything else the look found deleted still counts as gone,
+  so a `lost+found` folder at the root of a drive holds nothing else back.
+- Choosing a track that may not be read is answered in the window:
+  "Your system does not let the player read a.flac."
+  No notification is posted about it.
+- When the opened folder itself is denied,
+  the window says "Your system does not let the player read “Music”.
+  It opens by itself once the player may read it.",
+  with the button "Open a folder".
+  The player asks every three seconds whether it may list the folder;
+  a refusal comes from the permission check,
+  before anything in the folder is read.
+  On macOS,
+  nothing tells the player of a change in privacy settings,
+  so this is how it notices.
+
+These words are proposed and not decided.
 
 ## Alpine Linux
 
@@ -545,7 +583,8 @@ No real slow storage was run.
 ## What plays is read ahead into memory
 
 The file that plays is read from its start in pieces of 128 KiB and kept in memory
-(`truepeak-core`'s `read_ahead`,
+(the crate `monochromatic-file-read-ahead`,
+[`package/file-read-ahead/core-rust`](../../file-read-ahead/core-rust/README.md),
 arranged by `src/read_ahead.rs`).
 The decoder,
 the estimate of the level and a whole measurement of that track read those bytes,
@@ -1167,7 +1206,21 @@ To start the program under Wine,
 use a virtual desktop (`wine explorer /desktop=mp,1280x800 music-player.exe`):
 on a bare Xvfb screen Slint's frame throttle divides by a refresh rate of 0 and the program exits.
 
+### Tests of shortcuts
+
+Window tests press,
+and expect to read,
+the chords of `src/keymap_bindings_table.rs` for the map in use
+(`press`,
+`shown` and `modifier_keys` in `src/ui_test_support.rs`).
+The key window tests run once for each map through `on_each_keyboard`,
+so Linux presses the Mac's keys and a Mac presses the others.
+The notices script test needs `node` on `PATH`.
+
 ### Continuous integration
+
+On `macos-15` the `music-player-desktop` action runs the whole test suite before the release build,
+and a failure blocks the release.
 
 The `music-player-windows-tests` action in `.github/workflows/music-player-release.yml` builds,
 tests and starts the program
@@ -2614,9 +2667,13 @@ showing the notice is a later task.
 It writes nothing itself and never calls `access`,
 because the design says only a real write decides whether a folder can be written.
 
-The module has a pure decision and a Linux fact gatherer:
+The module has a pure decision and a fact gatherer that reads the most on Linux:
 
-- `gather_folder_write_failure_facts(folder, error, earlier_write_worked)` reads the file system and connection flags from `/proc/self/mountinfo`,
+- `gather_folder_write_failure_facts(folder, error, earlier_write_worked)` classes the write error on each system
+by the standard library's `ErrorKind` (full drive or quota,
+  read-only,
+  refused) and `EIO` or `ERROR_IO_DEVICE`.
+On Linux it also reads the file system and connection flags from `/proc/self/mountinfo`,
 the device flags from `/sys/dev/block`,
 the btrfs subvolume read-only flag,
 the folder's owner,
@@ -2697,8 +2754,19 @@ drive that turned read-only while in use,
 folder that could be written before and a full drive.
 The texts for a disc and for a card with its lock on stay out because a real disc and a real card were not produced;
 those situations and the Android ones can be added to `FolderWriteFailureSituation` and `decide_folder_write_failure`.
-On macOS and Windows the gatherer returns no platform signs and the decision gives the anything-else text with the system's reason,
-so their situations can be added in the same shape.
+On macOS and Windows the gatherer reads no mount,
+device or owner sign,
+so only the error and the earlier write decide:
+a full drive (or used-up quota),
+a drive that turned read-only,
+a folder that could be written before,
+and otherwise the anything-else text with the system's reason.
+A snapshot,
+a disk image,
+a shared folder,
+a drive connected read-only and another account's folder
+stay untold there,
+and can be added in the same shape.
 
 Unapproved and non-final:
 an agent round wrote this section,

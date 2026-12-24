@@ -222,14 +222,23 @@ impl Controller {
                     self.ask_what_changed(Change::Paths(dirty));
                 }
             }
-            Answer::Opened { list, observed, ended_without_error, was_folder } => {
+            Answer::Opened { list, observed, gaps, was_folder } => {
                 let Some(question) = self.folder_questions.in_flight.take() else {
                     return;
                 };
                 let held: Option<usize> = self.folder_questions.held_selection.take();
                 if let Some(then) = question.open {
-                    let look = if was_folder { Some((observed, ended_without_error)) } else { None };
+                    // The opened folder itself denied: it is waited for, and opened again when it may be read.
+                    let denied_root: Option<PathBuf> = match self.source_root.as_ref() {
+                        Some(root) if gaps.opened_folder_denied => Some(root.clone()),
+                        _ => None,
+                    };
+                    let play: bool = matches!(then, Some((_, true)));
+                    let look = if was_folder { Some((observed, gaps)) } else { None };
                     self.install_plain_open(list, look, then);
+                    if let Some(root) = denied_root {
+                        self.wait_for_a_denied_folder(root, play);
+                    }
                 }
                 if let Some(index) = held {
                     self.handle_command(Command::SelectIndex(index));

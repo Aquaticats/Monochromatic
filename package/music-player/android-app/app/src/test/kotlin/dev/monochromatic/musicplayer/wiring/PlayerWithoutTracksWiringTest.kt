@@ -1,0 +1,487 @@
+// The player without tracks: the header, the list area and the playback controls stand from the first frame, the
+// message stands where the tracks would be, and no passage between those states moves the header or the controls.
+package dev.monochromatic.musicplayer.wiring
+
+import android.content.Context
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
+import androidx.compose.ui.unit.toSize
+import androidx.test.core.app.ApplicationProvider
+import dev.monochromatic.musicplayer.FeedbackHostState
+import dev.monochromatic.musicplayer.LocalTabletopBand
+import dev.monochromatic.musicplayer.PlayerController
+import dev.monochromatic.musicplayer.RAIL_BOUNDARY_TAG
+import dev.monochromatic.musicplayer.ReportingAudioEngine
+import dev.monochromatic.musicplayer.SessionStore
+import dev.monochromatic.musicplayer.TRACK_LIST_PLACEHOLDER_TAG
+import dev.monochromatic.musicplayer.TRACK_LIST_TAG
+import dev.monochromatic.musicplayer.TRANSPORT_DECK_TAG
+import dev.monochromatic.musicplayer.Track
+import dev.monochromatic.musicplayer.TrackListMessage
+import dev.monochromatic.musicplayer.TrackListPlaceholder
+import dev.monochromatic.musicplayer.core.libraryDisplayName
+import dev.monochromatic.musicplayer.folderTriggerContentDescription
+import dev.monochromatic.musicplayer.core.ALLOW_ACCESS_LABEL
+import dev.monochromatic.musicplayer.core.FirstRunState
+import dev.monochromatic.musicplayer.core.OPEN_FOLDER_LABEL
+import dev.monochromatic.musicplayer.core.TabletopBand
+import dev.monochromatic.musicplayer.core.TemplateKind
+import dev.monochromatic.musicplayer.core.tieShortWords
+import dev.monochromatic.musicplayer.playerHost
+import dev.monochromatic.musicplayer.playerTheme
+import dev.monochromatic.musicplayer.spokenMessage
+import dev.monochromatic.musicplayer.trackListPlaceholder
+import dev.monochromatic.musicplayer.trackListMessage
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** A cover-sized window. */
+private const val COVER: String = "w411dp-h891dp-xxhdpi"
+
+/** An unfolded window. */
+private const val UNFOLDED: String = "w852dp-h883dp-xhdpi"
+
+/** A phone held sideways. */
+private const val SIDEWAYS: String = "w891dp-h411dp-xhdpi"
+
+/** A small phone's window. */
+private const val SMALL_COVER: String = "w360dp-h640dp-xhdpi"
+
+/** Matches the folder title trigger by the word its spoken name starts with. */
+private fun folderTrigger(): SemanticsMatcher = SemanticsMatcher("is the folder trigger") { node ->
+    node.config.getOrElse(SemanticsProperties.ContentDescription) { emptyList() }
+        .any { spoken -> spoken.startsWith(folderTriggerContentDescription("")) }
+}
+
+/** Smallest hit area a button may have. */
+private val MIN_HIT = 48.dp
+
+/** Spoken names of the header and playback controls that every state shows. */
+private val FIXED_CONTROLS: List<String> = listOf(
+    "Settings",
+    "Search music",
+    "Track position",
+    "Previous track",
+    "Play",
+    "Next track",
+    "Repeat track",
+    "Play in order",
+    "Shuffle all folders",
+)
+
+/** Controls that are switched off while there is no track. */
+private val PLAYBACK_CONTROLS: List<String> = FIXED_CONTROLS - listOf("Settings", "Search music")
+
+/** Renders the real player host over a controller and passes it from state to state. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = COVER)
+class PlayerWithoutTracksWiringTest {
+    /** Compose test rule that hosts each case's content. */
+    @get:Rule
+    val composeTestRule = createComposeRule()
+
+    /** Controller over a test engine, whose first snapshot is the loading state. */
+    private val controller = PlayerController(ReportingAudioEngine())
+
+    /** Message the host is handed, which a case changes as the screen's owner would. */
+    private var message: TrackListMessage? by mutableStateOf(null)
+
+    /** Presses of each button, in order. */
+    private val presses: MutableList<String> = mutableListOf()
+
+    /** Saves the track-row template the host reads rows through. */
+    @Before
+    fun saveTemplate() {
+        val context: Context = ApplicationProvider.getApplicationContext()
+        SessionStore.saveTemplate(context, TemplateKind.TRACK_ROWS, "\$mi(ext)\$")
+    }
+
+    private fun messageOf(state: FirstRunState): TrackListMessage = trackListMessage(
+        state = state,
+        folderName = "Albums",
+        onAllowAccess = { presses += ALLOW_ACCESS_LABEL },
+        onOpenFolder = { presses += OPEN_FOLDER_LABEL },
+    )
+
+    /** Switches the input mode, which the keyboard case needs. */
+    private lateinit var inputModes: InputModeManager
+
+    /** Name of the chosen folder the host is told is open, or null when none is. */
+    private var openedFolder: String? = null
+
+    private fun show() {
+        composeTestRule.setContent {
+            inputModes = LocalInputModeManager.current
+            playerTheme {
+                playerHost(
+                    controller = controller,
+                    feedback = FeedbackHostState(),
+                    onChooseFolder = { },
+                    firstRunMessage = message,
+                    libraryName = libraryDisplayName(openedFolder),
+                    folderOpen = openedFolder != null,
+                )
+            }
+        }
+    }
+
+    /** Three tracks in a folder of a short name, and one in a second folder so that the first keeps its own name. */
+    private fun tracks(): List<Track> = (1..3).map { number ->
+        Track(uri = "content://media/$number", displayPath = "Alpha/Track $number.mp3")
+    } + Track(uri = "content://media/other", displayPath = "Zulu/Other.mp3")
+
+    /** The one drawn element of that spoken name; the deck also measures copies of its buttons it never draws. */
+    private fun drawn(name: String): SemanticsNode = composeTestRule
+        .onAllNodesWithContentDescription(name, useUnmergedTree = true)
+        .fetchSemanticsNodes()
+        .single { node -> node.layoutInfo.isPlaced }
+
+    private fun boundsOf(name: String): Rect = drawn(name).let { node ->
+        Rect(offset = node.positionInRoot, size = node.size.toSize())
+    }
+
+    /** Whether the drawn control of that name is told as switched off. */
+    private fun switchedOff(name: String): Boolean {
+        val nodes = composeTestRule.onAllNodesWithContentDescription(name).fetchSemanticsNodes()
+        return nodes.single { node -> node.layoutInfo.isPlaced }.config.contains(SemanticsProperties.Disabled)
+    }
+
+    private fun tagBounds(tag: String): DpRect = composeTestRule.onNodeWithTag(tag).getUnclippedBoundsInRoot()
+
+    /** Where the Open action stands, whether it shows its label or its icon alone. */
+    private fun openBounds(): Rect {
+        val node: SemanticsNode = composeTestRule
+            .onAllNodes(hasClickAction() and (hasText("Open") or hasContentDescription("Open")))
+            .fetchSemanticsNodes()
+            .single { node -> node.layoutInfo.isPlaced }
+        return Rect(offset = node.positionInRoot, size = node.size.toSize())
+    }
+
+    /** Where the header and every playback control stand. */
+    private fun frame(): Map<String, Rect> =
+        FIXED_CONTROLS.associateWith { name -> boundsOf(name) } + ("Open" to openBounds())
+
+    /** Every passage of one window keeps the header, the controls and the list area where they were. */
+    private fun assertPassagesKeepTheFrame() {
+        show()
+        composeTestRule.waitForIdle()
+        val start: Map<String, Rect> = frame()
+        val area: DpRect = tagBounds(TRACK_LIST_PLACEHOLDER_TAG)
+        val steps: List<Pair<String, () -> Unit>> = listOf(
+            "asked for" to { message = messageOf(FirstRunState.NOT_ASKED) },
+            "refused" to { message = messageOf(FirstRunState.DECLINED) },
+            "allowed, library being read" to {
+                message = null
+                controller.beginLoad()
+            },
+            "tracks arrive" to { controller.openLibrary(tracks()) },
+            "last track goes" to {
+                controller.openLibrary(emptyList())
+                message = messageOf(FirstRunState.SYSTEM_NO_AUDIO)
+            },
+            "folder chosen, being read" to {
+                message = null
+                controller.beginLoad()
+            },
+            "folder cannot be read" to {
+                controller.libraryLoadFailed()
+                message = messageOf(FirstRunState.FOLDER_UNAVAILABLE)
+            },
+            "folder comes back" to {
+                message = null
+                controller.openLibrary(tracks())
+            },
+        )
+        for ((step, change) in steps) {
+            composeTestRule.runOnIdle(change)
+            composeTestRule.waitForIdle()
+            assertEquals("header and controls after: $step", start, frame())
+            val tag: String = if (controller.uiState.queueSize == 0) TRACK_LIST_PLACEHOLDER_TAG else TRACK_LIST_TAG
+            assertEquals("list area after: $step", area, tagBounds(tag))
+        }
+    }
+
+    @Test(timeout = CASE_LIMIT_MS)
+    fun noPassageMovesTheFrameOnTheCover() = assertPassagesKeepTheFrame()
+
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = UNFOLDED)
+    fun noPassageMovesTheFrameUnfolded() = assertPassagesKeepTheFrame()
+
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = SIDEWAYS)
+    fun noPassageMovesTheFrameSideways() = assertPassagesKeepTheFrame()
+
+    @Test(timeout = CASE_LIMIT_MS)
+    fun noPassageMovesTheFrameOnTheCoverAtLargestText() = atLargestText()
+
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = SMALL_COVER)
+    fun noPassageMovesTheFrameOnASmallCover() = assertPassagesKeepTheFrame()
+
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = SMALL_COVER)
+    fun noPassageMovesTheFrameOnASmallCoverAtLargestText() = atLargestText()
+
+    private fun atLargestText() {
+        RuntimeEnvironment.setFontScale(2f)
+        assertPassagesKeepTheFrame()
+    }
+
+    /** With no folder open the narrow bar holds neither word nor caret; tracks bring their folder's name. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theNarrowBarNamesNothingWhileNoFolderIsOpen() {
+        show()
+        composeTestRule.waitForIdle()
+        composeTestRule.onAllNodes(folderTrigger()).assertCountEquals(0)
+        composeTestRule.runOnIdle { controller.openLibrary(tracks()) }
+        composeTestRule.onNodeWithContentDescription(folderTriggerContentDescription("Alpha")).assertIsEnabled()
+    }
+
+    /** A chosen folder without tracks keeps its name, its caret switched off. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theNarrowBarNamesAnOpenedFolderWithoutTracks() {
+        openedFolder = "Albums"
+        show()
+        composeTestRule.runOnIdle { controller.openLibrary(emptyList()) }
+        composeTestRule.onNodeWithContentDescription(folderTriggerContentDescription("Albums")).assertIsNotEnabled()
+    }
+
+    /** The rule beside the letter rail belongs to the letters: none without folders, there with them. */
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = UNFOLDED)
+    fun theRailRuleStandsOnlyWithLetters() {
+        show()
+        composeTestRule.onNodeWithTag(RAIL_BOUNDARY_TAG, useUnmergedTree = true).assertDoesNotExist()
+        composeTestRule.runOnIdle { controller.openLibrary(tracks()) }
+        composeTestRule.onNodeWithTag(RAIL_BOUNDARY_TAG, useUnmergedTree = true).assertExists()
+    }
+
+    @Test(timeout = CASE_LIMIT_MS)
+    fun thePlaybackControlsAreSwitchedOffUntilThereAreTracks() {
+        show()
+        composeTestRule.waitForIdle()
+        for (name in PLAYBACK_CONTROLS) {
+            assert(switchedOff(name)) { "$name is not switched off" }
+        }
+        assert(!switchedOff("Settings") && !switchedOff("Search music"))
+        composeTestRule.runOnIdle { controller.openLibrary(tracks()) }
+        composeTestRule.waitForIdle()
+        for (name in PLAYBACK_CONTROLS) {
+            assert(!switchedOff(name)) { "$name stays switched off" }
+        }
+    }
+
+    /** One element holds the whole message and keeps its identity, so a screen reader hears each message once. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theMessageIsOneLiveElementThatAScreenReaderHearsOnce() {
+        show()
+        composeTestRule.waitForIdle()
+        val live = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
+        val silent = composeTestRule.onNode(live).fetchSemanticsNode()
+        val shown: TrackListMessage = messageOf(FirstRunState.DECLINED)
+        composeTestRule.runOnIdle { message = shown }
+        val spoken = composeTestRule.onNodeWithContentDescription(spokenMessage(shown.copy))
+        spoken.assert(live)
+        spoken.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        assertEquals("the element that spoke", silent.id, spoken.fetchSemanticsNode().id)
+        composeTestRule.onNodeWithText(tieShortWords(shown.copy.title)).assertDoesNotExist()
+        composeTestRule.onNodeWithText(tieShortWords(shown.copy.body)).assertDoesNotExist()
+    }
+
+    /** Every state draws its own buttons only, each at least 48 dp both ways, and each runs its action. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun eachStateDrawsItsButtonsAtFullHitSize() {
+        show()
+        composeTestRule.runOnIdle { controller.openLibrary(emptyList()) }
+        for (state in FirstRunState.entries) {
+            val shown: TrackListMessage = messageOf(state)
+            composeTestRule.runOnIdle { message = shown }
+            presses.clear()
+            val labels: List<String> = listOfNotNull(shown.copy.primaryAction, shown.copy.secondaryAction)
+            for (label in labels) {
+                val button = composeTestRule.onNodeWithText(label)
+                button.assertIsDisplayed()
+                val bounds: DpRect = button.getUnclippedBoundsInRoot()
+                assert(bounds.height >= MIN_HIT && bounds.width >= MIN_HIT) { "$state $label is $bounds" }
+                button.performClick()
+            }
+            assertEquals("$state", labels, presses)
+        }
+        composeTestRule.onNodeWithText("Settings").assertDoesNotExist()
+    }
+
+    private fun textsOf(node: SemanticsNode): List<String> =
+        node.config.getOrElse(SemanticsProperties.Text) { emptyList() }.map { text -> text.text }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theKeyboardReachesBothButtons() {
+        show()
+        composeTestRule.runOnIdle {
+            controller.openLibrary(emptyList())
+            message = messageOf(FirstRunState.DECLINED)
+        }
+        composeTestRule.runOnUiThread { inputModes.requestInputMode(InputMode.Keyboard) }
+        composeTestRule.waitForIdle()
+        for (label in listOf(ALLOW_ACCESS_LABEL, OPEN_FOLDER_LABEL)) {
+            var reached = false
+            for (press in 1..30) {
+                composeTestRule.onRoot().performKeyInput { pressKey(Key.Tab) }
+                composeTestRule.waitForIdle()
+                val focused = composeTestRule.onAllNodes(isFocused()).fetchSemanticsNodes()
+                if (focused.any { node -> label in textsOf(node) }) {
+                    reached = true
+                    break
+                }
+            }
+            assert(reached) { "Tab never reached $label" }
+            composeTestRule.onNodeWithText(label).assertIsFocused()
+        }
+    }
+
+    /** At the largest text size the buttons stay inside the list area, in view. */
+    private fun assertButtonsStayInReachAtLargestText() {
+        RuntimeEnvironment.setFontScale(2f)
+        show()
+        composeTestRule.runOnIdle {
+            controller.openLibrary(emptyList())
+            message = messageOf(FirstRunState.DECLINED)
+        }
+        composeTestRule.waitForIdle()
+        val area: DpRect = tagBounds(TRACK_LIST_PLACEHOLDER_TAG)
+        for (label in listOf(ALLOW_ACCESS_LABEL, OPEN_FOLDER_LABEL)) {
+            val bounds: DpRect = composeTestRule.onNodeWithText(label).getUnclippedBoundsInRoot()
+            assert(bounds.top >= area.top && bounds.bottom <= area.bottom) { "$label at $bounds leaves $area" }
+            assert(bounds.height >= MIN_HIT) { "$label is $bounds" }
+        }
+    }
+
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theButtonsStayInReachAtTheLargestTextOnTheCover() = assertButtonsStayInReachAtLargestText()
+
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = SIDEWAYS)
+    fun theButtonsStayInReachAtTheLargestTextSideways() = assertButtonsStayInReachAtLargestText()
+
+    /** The headline starts at the left edge of a track title, its first line centred on that title's line. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theHeadlineStandsWhereTheFirstTrackTitleWould() {
+        show()
+        val shown: TrackListMessage = messageOf(FirstRunState.DECLINED)
+        composeTestRule.runOnIdle {
+            controller.openLibrary(emptyList())
+            message = shown
+        }
+        val words: DpRect = composeTestRule.onNodeWithContentDescription(spokenMessage(shown.copy))
+            .getUnclippedBoundsInRoot()
+        composeTestRule.runOnIdle {
+            message = null
+            controller.openLibrary(tracks())
+        }
+        val title: DpRect = composeTestRule.onNodeWithText("Track 1", useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        assertEquals("left edge", title.left.value, words.left.value, 0.5f)
+        // Line heights of the title style (28 sp) and the body style (24 sp) at font scale 1.
+        assertEquals("first line's middle", title.top.value + 12f, words.top.value + 14f, 0.5f)
+    }
+
+    /** In an area too short for pinned buttons the whole message scrolls, so both buttons can still be brought up. */
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = "w360dp-h640dp-xhdpi")
+    fun aShortAreaScrollsBothButtonsIntoView() {
+        RuntimeEnvironment.setFontScale(2f)
+        show()
+        composeTestRule.runOnIdle {
+            controller.openLibrary(emptyList())
+            message = messageOf(FirstRunState.DECLINED)
+        }
+        for (label in listOf(ALLOW_ACCESS_LABEL, OPEN_FOLDER_LABEL)) {
+            composeTestRule.onNodeWithText(label).performScrollTo()
+            composeTestRule.onNodeWithText(label).assertIsDisplayed()
+        }
+    }
+
+    /** In tabletop posture no text of the message or its buttons stays on the hinge (E3). */
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = "w400dp-h800dp-mdpi")
+    fun theMessageHopsTheHinge() {
+        var band: TabletopBand? by mutableStateOf(null)
+        val shown: TrackListMessage = messageOf(FirstRunState.DECLINED)
+        composeTestRule.setContent {
+            playerTheme {
+                CompositionLocalProvider(LocalTabletopBand provides band) {
+                    trackListPlaceholder(
+                        placeholder = TrackListPlaceholder(message = shown, loading = false),
+                        reachesScreenEdge = false,
+                    )
+                }
+            }
+        }
+        val texts: List<String> = listOf(
+            tieShortWords(shown.copy.title),
+            tieShortWords(shown.copy.body),
+            ALLOW_ACCESS_LABEL,
+            OPEN_FOLDER_LABEL,
+        )
+        fun boxes(): List<Rect> = texts.map { text ->
+            composeTestRule.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        }
+        composeTestRule.waitForIdle()
+        /** A hinge strip of the crease floor's height across the middle of the sentence. */
+        val cut = TabletopBand(
+            topPx = boxes()[1].center.y.toInt(),
+            bottomPx = boxes()[1].center.y.toInt() + 40,
+        )
+        fun onBand(): List<Rect> = boxes().filter { box -> box.top < cut.bottomPx && box.bottom > cut.topPx }
+        assert(onBand().isNotEmpty()) { "control: the strip cuts no text" }
+        composeTestRule.runOnIdle { band = cut }
+        composeTestRule.waitForIdle()
+        assert(onBand().isEmpty()) { "text stays on the hinge: ${onBand()}" }
+    }
+}

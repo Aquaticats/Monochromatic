@@ -175,9 +175,9 @@ use symphonia::core::io::MediaSource;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { Readiness } from "truepeak-core/read-ahead";
+/// import type { Readiness } from "file-read-ahead";
 /// ```
-use truepeak_core::read_ahead::Readiness;
+use monochromatic_file_read_ahead::Readiness;
 
 /// The opening of the heard track over its held file.
 #[path = "decode_heard.rs"]

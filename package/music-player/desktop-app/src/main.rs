@@ -240,6 +240,7 @@ pub(crate) use test_modules::{
     test_scratch,
     ui_focus_ring_tests,
     ui_render_support,
+    ui_test_shortcuts,
     ui_test_support,
 };
 

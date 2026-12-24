@@ -403,6 +403,9 @@ internal fun itemIndexForCell(sections: List<RailSection>, cellKey: String?): In
 internal fun itemIndexForFolder(sections: List<RailSection>, folder: String?): Int? =
     itemIndexForCell(sections, cellKeyForFolder(sections, folder))
 
+/** Test tag of the rule beside the letter rail, which stands only with letters. */
+internal const val RAIL_BOUNDARY_TAG: String = "rail-boundary"
+
 // What:     `internal const val FOLDER_PICKER_TAG: String = "folder-picker"` names the folder browser's own row.
 // Why:      D83 forbids a message from resizing the folder browser, so a wiring case measures the row that holds the
 //           letter rail and the folder names, not one name inside it, because a name keeps its place when the row loses
@@ -544,9 +547,11 @@ fun folderPickerPane(
         // ```ts
         // if (!dark) rail.append(<div style={{ width: 1, background: scheme.outlineVariant }} />);
         // ```
-        if (!isPlayerInDarkTheme()) {
+        // The rule belongs to the letters: without a folder there is no letter, and a line alone would bound nothing.
+        if (!isPlayerInDarkTheme() && sections.isNotEmpty()) {
             Box(
                 modifier = Modifier
+                    .testTag(RAIL_BOUNDARY_TAG)
                     .width(RAIL_BOUNDARY_WIDTH)
                     .fillMaxHeight()
                     .background(MaterialTheme.colorScheme.outlineVariant),

@@ -45,6 +45,19 @@ fn a_folder_that_is_waited_for_has_no_button() {
 }
 
 #[test]
+fn a_denied_folder_is_not_called_away_or_without_audio() {
+    let state = ScreenState {
+        root_known: true,
+        loaded: true,
+        folder_denied: true,
+        source_root_name: Some("Music".to_string()),
+        ..ScreenState::default()
+    };
+    let view = first_run_view(&state).expect("a denied folder shows the message");
+    assert_eq!(view.title, "Your system does not let the player read “Music”.");
+}
+
+#[test]
 fn first_run_names_the_opened_folder_when_it_has_no_audio() {
     let state = ScreenState {
         root_known: true,

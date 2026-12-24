@@ -14,6 +14,7 @@
 //! ```
 
 use super::add_proof_compare_clone_cleanup::TheLiveCompareCloneCleanup;
+use super::add_proof_compare_clone_removal_cleanup::destroy_the_adds_origin_snapshot;
 use super::add_proof_fresh_clone::{
     TheFillsProof,
     fill_proof_for_settle,
@@ -41,9 +42,13 @@ use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool
     StepRefusal,
     Steps,
 };
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::OpenedDevice;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_mount::the_mount_at;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
-use std::path::Path;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// Whether the clone's mount stands at its slot now.
 fn the_clone_is_mounted(
@@ -85,7 +90,7 @@ pub(crate) fn recorded_tree_of_the_mounted_clone(
 
 /// Compare a live tree with an expected whole-tree digest.
 /// A missing expected digest cannot prove that a previously checked tree is still intact.
-fn check_the_tree_against_digest(
+pub(crate) fn check_the_tree_against_digest(
     slot_path: &Path,
     expected: Option<&str>,
 ) -> Result<(), String> {
@@ -102,27 +107,52 @@ fn check_the_tree_against_digest(
 }
 
 /// Run the tree proof that matches the record's format.
+/// What:
+///  Where one clone's proof reads and mounts,
+///  gathered so the add's settle and the service's settle prove one tree through one call.
+/// Why:
+///  A service settling a clone whose worktree is gone has no add route to borrow,
+///  and the proof reads only these five facts and the opened device.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheProofPlace = { commonDir; home; slot; destination; device };
+/// ```
+#[derive(Clone, Copy)]
+pub(crate) struct TheProofPlace<'a> {
+    /// The repository's common Git directory.
+    pub(crate) common_dir: &'a Path,
+    /// The wrapper's clone record home.
+    pub(crate) home: &'a Path,
+    /// The slot name.
+    pub(crate) slot: &'a str,
+    /// The slot's path.
+    pub(crate) destination: &'a Path,
+    /// The opened pool device.
+    pub(crate) device: &'a OpenedDevice,
+}
+
 /// A fresh marker carries the mount record and needs one comparison.
 /// An older wrapper made a separate digest at refusal.
 /// Keep both requirements when resuming one of those markers,
 /// and return the write watch for the check after the unmount.
 fn prove_the_recorded_tree(
-    steps: &Steps<'_>,
+    place: TheProofPlace<'_>,
     record: &BindingRecord,
     baseline: Option<&str>,
     fills: &TheFillsProof,
 ) -> Result<Option<WritesAfterTheComparison>, String> {
-    let slot: &str = steps.route.slot.as_str();
-    let path: &Path = steps.route.destination.as_path();
+    let slot: &str = place.slot;
+    let path: &Path = place.destination;
     proof_names_the_adds_origin(&fills.proof, record)?;
     return match &fills.proof {
         FillTreeProof::OriginSnapshot(_) => Ok(Some(the_clone_holds_only_the_adds_changes(
-            steps.route.common_dir.as_path(),
-            steps.home_path,
+            place.common_dir,
+            place.home,
             slot,
             record,
             path,
-            steps.device,
+            place.device,
             fills.compare_always,
         )?)),
         FillTreeProof::Legacy(mount) => {
@@ -138,26 +168,26 @@ fn prove_the_recorded_tree(
 }
 
 /// The unmounted clone's steps over the route and the same mounted tree proof.
-struct UnmountedTreeProof<'a, 'route> {
-    steps: &'a Steps<'route>,
+struct UnmountedTreeProof<'a> {
+    place: TheProofPlace<'a>,
     record: &'a BindingRecord,
     baseline: Option<&'a str>,
     fills: &'a TheFillsProof,
     writes: Option<WritesAfterTheComparison>,
 }
 
-impl UnmountedCloneSteps for UnmountedTreeProof<'_, '_> {
+impl UnmountedCloneSteps for UnmountedTreeProof<'_> {
     fn mount_the_clone_at_its_slot(&mut self) -> Result<(), String> {
         return mount_the_clone_at_its_slot(
-            self.steps.device,
+            self.place.device,
             self.record,
-            self.steps.route.slot.as_str(),
-            self.steps.route.destination.as_path(),
+            self.place.slot,
+            self.place.destination,
         );
     }
 
     fn prove_the_mounted_clone(&mut self) -> Result<(), String> {
-        self.writes = prove_the_recorded_tree(self.steps, self.record, self.baseline, self.fills)?;
+        self.writes = prove_the_recorded_tree(self.place, self.record, self.baseline, self.fills)?;
         return Ok(());
     }
 }
@@ -170,12 +200,38 @@ pub(crate) fn keep_a_tree_the_add_did_not_write(
     record: &BindingRecord,
     baseline: Option<&str>,
 ) -> Result<Option<WritesAfterTheComparison>, StepRefusal> {
-    let slot: &str = steps.route.slot.as_str();
-    let path: &Path = steps.route.destination.as_path();
-    if !the_clone_stands(steps.device, record).map_err(StepRefusal::refused)? {
+    let place: TheProofPlace<'_> = TheProofPlace {
+        common_dir: steps.route.common_dir.as_path(),
+        home: steps.home_path,
+        slot: steps.route.slot.as_str(),
+        destination: steps.route.destination.as_path(),
+        device: steps.device,
+    };
+    return keep_a_tree_the_add_did_not_write_for(place, record, baseline);
+}
+
+/// What:
+///  Keep a tree the add did not write at one named place,
+///  without an add route to supply the place.
+/// Why:
+///  The service settles a proof-refused clone whose worktree is gone through the same proof the add's settle runs,
+///  and keeping one body keeps both to one set of rules.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const writes = keepATreeTheAddDidNotWriteFor(place, record, baseline);
+/// ```
+pub(crate) fn keep_a_tree_the_add_did_not_write_for(
+    place: TheProofPlace<'_>,
+    record: &BindingRecord,
+    baseline: Option<&str>,
+) -> Result<Option<WritesAfterTheComparison>, StepRefusal> {
+    let slot: &str = place.slot;
+    let path: &Path = place.destination;
+    if !the_clone_stands(place.device, record).map_err(StepRefusal::refused)? {
         return Ok(None);
     }
-    let fills: TheFillsProof = match fill_proof_for_settle(steps.home_path, slot, record) {
+    let fills: TheFillsProof = match fill_proof_for_settle(place.home, slot, record) {
         Ok(fills) => fills,
         Err(error) => {
             return Err(StepRefusal::refused(the_tree_is_kept_line(
@@ -189,7 +245,7 @@ pub(crate) fn keep_a_tree_the_add_did_not_write(
     };
     let proved: Result<Option<WritesAfterTheComparison>, String> =
         if the_clone_mount_stands(path, record).map_err(StepRefusal::refused)? {
-            prove_the_recorded_tree(steps, record, baseline, &fills)
+            prove_the_recorded_tree(place, record, baseline, &fills)
         } else {
             let worktrees_parent: &Path = match path.parent() {
                 Some(parent) => parent,
@@ -201,18 +257,18 @@ pub(crate) fn keep_a_tree_the_add_did_not_write(
             };
             match clear_the_compare_clone_before_the_kept_tree_shortcut(
                 &TheLiveCompareCloneCleanup,
-                steps.route.common_dir.as_path(),
-                steps.home_path,
+                place.common_dir,
+                place.home,
                 slot,
                 record,
                 path,
                 worktrees_parent,
-                steps.device,
+                place.device,
             ) {
                 Err(reason) => Err(reason),
                 Ok(()) => {
                     let mut unmounted = UnmountedTreeProof {
-                        steps,
+                        place,
                         record,
                         baseline,
                         fills: &fills,
@@ -263,19 +319,23 @@ pub(crate) fn destroy_the_added_objects(
             )
             .map_err(StepRefusal::refused)?;
     }
-    if let (Some(guid), Some(txg)) = (
-        record.origin_snapshot_guid,
-        record.origin_snapshot_createtxg,
-    ) {
-        steps
-            .device
-            .destroy_the_added_snapshot(
-                steps.route.pool.as_str(),
-                record.origin_snapshot.as_str(),
-                guid,
-                txg,
-            )
-            .map_err(StepRefusal::refused)?;
-    }
+    destroy_the_adds_origin_snapshot(steps.device, record).map_err(StepRefusal::refused)?;
     return Ok(());
+}
+
+/// Remove one record file,
+/// reading a name already gone as done.
+pub(crate) fn remove_a_record(
+    home: &Path,
+    name: &str,
+) -> Result<(), StepRefusal> {
+    let path: PathBuf = home.join(name);
+    return match std::fs::remove_file(path.as_path()) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(StepRefusal::refused(format!(
+            "the record {} cannot be removed ({error})",
+            path.display()
+        ))),
+    };
 }

@@ -307,29 +307,6 @@ so playback cannot overflow the converter.
   `MAX_RECORD_PAYLOAD_BYTES`,
   and `MAX_FRAME_BYTES`.
 
-## A file read ahead into memory
-
-`read_ahead` holds one file in memory for both apps and needs no feature.
-`HeldFile::start` takes an opener of a `Drive` (an ordinary `File` is one) and the bytes of room,
-and returns at once:
-a thread opens the file and reads it in pieces of `PIECE_BYTES`.
-
-- `heard_reader` gives the reader whose place the thread reads ahead of;
-  `reader` gives one that only waits for what it asks.
-  Both are `Read` and `Seek`.
-- `readiness` says whether the heard reader would wait:
-  `Ready`,
-  `Waiting` or `Failing`.
-  `wake_on_news` names a thread to unpark when a piece arrives or a read fails.
-- `allow` changes the room and whether to read ahead at all.
-- The thread ends when the last `HeldFile` and its readers are dropped.
-- `FillingSign` in `src/read_ahead_fill.rs` is up while bytes are read from the drive:
-  the place for a guard that makes other measuring step aside.
-
-The Android app would give a `Drive` over the file descriptor its storage grant opens,
-wrap `HeldReader` as a symphonia `MediaSource` for its own `decode.rs` and `opus.rs`,
-and ask `readiness` before it decodes.
-
 ## File of appended records
 
 The module `src/appended_records.rs` and its submodules read and write one file of appended records
