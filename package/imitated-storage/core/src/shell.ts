@@ -76,7 +76,7 @@ export async function run(
 /**
  Runs a command like {@link run}, holding the event loop until it has ended. Only for a command given while the sound is
  being recorded: the recording's blocks are dated when the loop reads them, so letting it read during the command would
- date them differently. See `doc/synchronous-calls-in-the-imitated-storage-bench.md` of this package.
+ date them differently. See `doc/synchronous-calls-in-the-imitated-storages.md` of this package.
 
  @param command - program
  
@@ -98,7 +98,7 @@ export function runHoldingEventLoop(
     readonly args: readonly string[]
   },
 ): string {
-  // oxlint-disable-next-line no-restricted-syntax/no-sync -- the recording's blocks are dated when the event loop reads them; see doc/synchronous-calls-in-the-imitated-storage-bench.md
+  // oxlint-disable-next-line no-restricted-syntax/no-sync -- the recording's blocks are dated when the event loop reads them; see doc/synchronous-calls-in-the-imitated-storages.md
   return execFileSync(
     command,
     [...args,],

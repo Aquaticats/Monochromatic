@@ -147,7 +147,7 @@ export function storageCalls(
    */
   const calls: Call[] = [];
   /**
-   Thread id of the app's main thread: the first one the trace names.
+   Thread id of the program's main thread: the first one the trace names.
    */
   const main = trace.slice(
     0,
@@ -283,7 +283,7 @@ export function totalsByThread(calls: readonly Call[],): Record<string, CallTota
 /**
  Bytes of files that more than one thread read, beyond once each: what playing and measuring both fetched.
 
- @param calls - calls of one app start
+ @param calls - calls of one start of the program
  
  @returns bytes read a second time
 

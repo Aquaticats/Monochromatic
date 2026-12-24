@@ -71,7 +71,7 @@ function identifierEnd({
 /**
  Puts a placeholder where the first device identifier of a path stands.
 
- @param path - path the app forced to the disk
+ @param path - path the program forced to the disk
 
  @returns the path, unchanged when it holds no identifier
 

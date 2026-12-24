@@ -18,14 +18,15 @@ import {
   writeFile,
 } from 'node:fs/promises';
 
+import {
+  pathExists,
+  storageCalls,
+  totalsByThread,
+} from '@monochromatic-dev/imitated-storage-core/ts';
+
 import { showsListWithRows, } from './app-log-lines.ts';
 import { startApp, } from './app-session.ts';
 import { setTimeout as pause, } from 'node:timers/promises';
-import {
-  storageCalls,
-  totalsByThread,
-} from './trace.ts';
-import { pathExists, } from './whether-path-exists.ts';
 
 /**
  Folders and empty tracks in each.
