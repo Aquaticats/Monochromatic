@@ -237,6 +237,9 @@ fn a_linked_configuration_is_read_and_a_named_pipe_is_refused_at_once() {
 /// An empty config and a device we cannot interpret are distinct answers.
 #[test]
 fn only_the_null_device_reads_as_an_empty_configuration() {
-    assert_eq!(read_following(Path::new("/dev/null")), Some(Some(Vec::new())));
+    assert_eq!(
+        read_following(Path::new("/dev/null")),
+        Some(Some(Vec::new()))
+    );
     assert_eq!(read_following(Path::new("/dev/zero")), None);
 }

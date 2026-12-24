@@ -257,22 +257,26 @@ pub(crate) fn service_commit<F: RepositoryFacts>(
         // The finished shadow this attempt was handed, when the service drew one: the arm that answers the service decides
         //  whether the service removes it, and every other way out of this attempt releases it beside the command.
         let mut handed: Option<crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_drawn::HandedShadow> = None;
-        let (sent, first_parent, typed, warnings): (CommitRequest, String, Option<String>, Vec<String>) =
-            the_request_of(RequestOf {
-                amendment,
-                embedded_in_use,
-                tree: &tree,
-                ready: &ready,
-                invocation,
-                native_inputs,
-                // A commit Git built before, whose editor has run and whose branch moved, is built again from the line that rebuild
-                //  was made with; every other attempt builds from the person's own line.
-                reissued: the.reissued_line.as_ref(),
-                id: the.id.as_str(),
-                clock: &mut clock,
-                service: &the.address,
-                handed: &mut handed,
-            })?;
+        let (sent, first_parent, typed, warnings): (
+            CommitRequest,
+            String,
+            Option<String>,
+            Vec<String>,
+        ) = the_request_of(RequestOf {
+            amendment,
+            embedded_in_use,
+            tree: &tree,
+            ready: &ready,
+            invocation,
+            native_inputs,
+            // A commit Git built before, whose editor has run and whose branch moved, is built again from the line that rebuild
+            //  was made with; every other attempt builds from the person's own line.
+            reissued: the.reissued_line.as_ref(),
+            id: the.id.as_str(),
+            clock: &mut clock,
+            service: &the.address,
+            handed: &mut handed,
+        })?;
         // What: The closing-keyword warnings of the message this attempt made are part of its result events.
         // Why:  The wrapper prints the result's events on standard error after the service answers,
         //       which is where the person and an agent read them, and the commit goes through with its exit status unchanged.

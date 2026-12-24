@@ -137,11 +137,7 @@ pub(crate) fn landing_still_stands(
     record: &RememberedKept,
 ) -> Result<bool, String> {
     let destination: String = format!("refs/heads/{}", record.destination);
-    let contained = branches_merged_into(
-        context,
-        common_dir,
-        destination.as_str(),
-    )?;
+    let contained = branches_merged_into(context, common_dir, destination.as_str())?;
     for candidate in contained {
         if candidate.reference == record.branch && candidate.tip == record.tip {
             return Ok(true);

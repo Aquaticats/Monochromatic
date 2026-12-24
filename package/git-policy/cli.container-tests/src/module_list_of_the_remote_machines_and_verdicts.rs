@@ -94,6 +94,27 @@ pub mod remote_prepare_gate_tree_lines;
 #[path = "remote_prepare_gate_check_lines.rs"]
 pub mod remote_prepare_gate_check_lines;
 
+/// The gate's program built where the gate is started.
+#[path = "remote_ready_program_build.rs"]
+pub mod remote_ready_program_build;
+
+/// That build running beside the making of the machine.
+#[path = "remote_ready_program_thread.rs"]
+pub mod remote_ready_program_thread;
+
+/// Waiting for it,
+/// copying it and reporting where the time went.
+#[path = "remote_ready_program_delivery.rs"]
+pub mod remote_ready_program_delivery;
+
+/// The production operations' start of that build.
+#[path = "remote_ready_program_starter.rs"]
+mod remote_ready_program_starter;
+
+/// The gate script's lines that get its program.
+#[path = "remote_prepare_gate_program_lines.rs"]
+pub mod remote_prepare_gate_program_lines;
+
 /// The whole-gate and checks-only scripts a rented machine runs.
 #[path = "remote_prepare_gate_scripts.rs"]
 pub mod remote_prepare_gate_scripts;

@@ -210,7 +210,6 @@ impl CleanupListing {
     pub fn is_empty(&self) -> bool {
         return self.records.is_empty() && self.foreign.is_empty() && self.staging.is_empty();
     }
-
 }
 
 /// What:

@@ -301,13 +301,7 @@ fn mount_the_clone(
             &the_first_attach_refusal(verified, refusal.step, None),
         );
         let refused: CloneOutcome = if refusal.step == SLOT_ENTRIES_STEP {
-            refuse_a_request_with_a_receipt(
-                context,
-                verified,
-                request,
-                refusal.step,
-                refusal.said,
-            )
+            refuse_a_request_with_a_receipt(context, verified, request, refusal.step, refusal.said)
         } else {
             CloneOutcome::Refused {
                 name: verified.dataset_name.clone(),

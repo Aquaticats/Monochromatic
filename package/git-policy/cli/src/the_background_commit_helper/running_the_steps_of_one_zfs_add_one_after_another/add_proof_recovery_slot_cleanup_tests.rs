@@ -19,9 +19,7 @@ use std::path::{
 };
 
 /// The recovery slot folder one test builds under its worktrees parent.
-fn recovery_slot(
-    root: &Path,
-) -> (PathBuf, PathBuf, String) {
+fn recovery_slot(root: &Path) -> (PathBuf, PathBuf, String) {
     let parent: PathBuf = root.join("worktrees");
     let slot: PathBuf = parent.join("cli-git-recovery-one");
     std::fs::create_dir_all(parent.as_path()).expect("worktrees parent");

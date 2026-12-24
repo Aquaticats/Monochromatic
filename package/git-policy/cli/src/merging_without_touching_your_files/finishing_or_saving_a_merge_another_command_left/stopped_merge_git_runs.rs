@@ -66,7 +66,10 @@ impl Place {
         request.input = input;
         return match run_git(&self.context, &request) {
             Ok(output) => Ok(output),
-            Err(error) => Err(format!("git {} could not start: {error}", arguments.join(" "))),
+            Err(error) => Err(format!(
+                "git {} could not start: {error}",
+                arguments.join(" ")
+            )),
         };
     }
 
@@ -203,7 +206,10 @@ pub(crate) fn copy_the_index(
     place: &Place,
     to: &Path,
 ) -> Result<(), String> {
-    told(std::fs::copy(place.git_dir.join("index"), to), "the index could not be copied")?;
+    told(
+        std::fs::copy(place.git_dir.join("index"), to),
+        "the index could not be copied",
+    )?;
     // A split index names a shared file that only its own Git directory holds.
     place.output(
         place.git_dir.as_path(),
@@ -216,5 +222,8 @@ pub(crate) fn copy_the_index(
 
 /// A stop a test placed here.
 pub(crate) fn reach(phase: Phase) -> Result<(), String> {
-    return told(reach_transaction_phase(phase, None), "a control's stop failed");
+    return told(
+        reach_transaction_phase(phase, None),
+        "a control's stop failed",
+    );
 }

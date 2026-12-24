@@ -197,14 +197,7 @@ fn mount_and_compare(
         Err(refusal) => return Err(refusal.message()),
     };
     device.request_the_mount(temp_clone, &mount_nonce)?;
-    wait_for_the_compare_clone_mount(
-        temp_path,
-        temp_clone,
-        clone_root,
-        home,
-        slot,
-        record,
-    )?;
+    wait_for_the_compare_clone_mount(temp_path, temp_clone, clone_root, home, slot, record)?;
     hold_when_asked(HOLD_WITH_THE_SECOND_CLONE_MOUNTED_STEP)?;
     let mut kept: Option<super::add_proof_kept_path::KeptPathFact> = None;
     return match compare_and_keep_path(clone_root, temp_path, home, slot, &record.nonce, &mut kept)

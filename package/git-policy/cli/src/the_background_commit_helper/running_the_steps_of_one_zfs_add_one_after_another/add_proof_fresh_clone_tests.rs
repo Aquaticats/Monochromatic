@@ -45,7 +45,10 @@ impl CleansUpTheCompareClone for AKeepingCleanup {
 fn a_folder_that_cannot_be_opened_fails_its_sync() {
     let missing = std::path::Path::new("/nonexistent-clone-folder-for-sync");
     let refused = super::sync_the_folder(missing).expect_err("a missing folder cannot be synced");
-    assert!(refused.contains("cannot be opened for its sync"), "{refused}");
+    assert!(
+        refused.contains("cannot be opened for its sync"),
+        "{refused}"
+    );
 }
 
 /// A missing mount record of this add uses the binding's origin snapshot and always compares.
@@ -87,18 +90,29 @@ fn a_missing_mount_record_compares_with_the_bindings_origin_snapshot() {
         missing.proof,
         FillTreeProof::OriginSnapshot(record.origin_snapshot.clone())
     );
-    assert!(missing.compare_always, "a missing record must compare against the origin snapshot");
+    assert!(
+        missing.compare_always,
+        "a missing record must compare against the origin snapshot"
+    );
     proof_names_the_adds_origin(&missing.proof, &record).expect("the binding names the origin");
     let path = home.join(fill_tree_name("topic"));
     std::fs::write(path.as_path(), b"not a record line\n").expect("damaged record");
     let damaged = fill_proof_for_settle(home.as_path(), "topic", &record)
         .expect_err("a damaged record keeps the tree");
     assert!(damaged.contains("without `=`"), "{damaged}");
-    publish_origin_proof(home.as_path(), "topic", &record.nonce, "tank/checkout@other")
-        .expect("another snapshot proof");
+    publish_origin_proof(
+        home.as_path(),
+        "topic",
+        &record.nonce,
+        "tank/checkout@other",
+    )
+    .expect("another snapshot proof");
     let another = fill_proof_for_settle(home.as_path(), "topic", &record)
         .expect("a readable record is selected");
-    assert_eq!(another.proof, FillTreeProof::OriginSnapshot(String::from("tank/checkout@other")));
+    assert_eq!(
+        another.proof,
+        FillTreeProof::OriginSnapshot(String::from("tank/checkout@other"))
+    );
     assert!(!another.compare_always);
     let refused = proof_names_the_adds_origin(&another.proof, &record)
         .expect_err("another snapshot keeps the tree");
@@ -127,21 +141,24 @@ fn a_missing_mount_record_compares_with_the_bindings_origin_snapshot() {
 fn a_cleanup_failure_is_named_beside_the_comparison_difference() {
     let differs: String = String::from("the tree differs from the fresh copy: plain.txt differs");
     let cleanup: String = String::from("the dataset is busy");
-    let both = super::the_comparison_and_its_cleanup(
-        Err(differs.clone()),
-        Err(cleanup.clone()),
-    )
-    .expect_err("a difference keeps the tree");
+    let both = super::the_comparison_and_its_cleanup(Err(differs.clone()), Err(cleanup.clone()))
+        .expect_err("a difference keeps the tree");
     assert!(both.contains(differs.as_str()), "{both}");
     assert!(both.contains(cleanup.as_str()), "{both}");
-    assert!(both.contains("could not be removed after the comparison"), "{both}");
+    assert!(
+        both.contains("could not be removed after the comparison"),
+        "{both}"
+    );
     let only_difference = super::the_comparison_and_its_cleanup(Err(differs.clone()), Ok(()))
         .expect_err("a difference keeps the tree");
     assert_eq!(only_difference, differs);
     let only_cleanup = super::the_comparison_and_its_cleanup(Ok(()), Err(cleanup.clone()))
         .expect_err("a cleanup failure keeps the tree");
     assert!(only_cleanup.contains(cleanup.as_str()), "{only_cleanup}");
-    assert!(only_cleanup.contains("could not be removed after the comparison"), "{only_cleanup}");
+    assert!(
+        only_cleanup.contains("could not be removed after the comparison"),
+        "{only_cleanup}"
+    );
     super::the_comparison_and_its_cleanup(Ok(()), Ok(())).expect("both accepted");
 }
 
@@ -176,11 +193,9 @@ fn a_second_proof_keeps_the_tree_at_once_after_the_handler_did_not_answer() {
     );
     record.repository = common.as_os_str().as_encoded_bytes().to_vec();
     let uid: u32 = unsafe { libc::geteuid() };
-    let _receipts_for_this_thread =
-        a_control_uses_receipts_at(receipts_root.clone(), uid);
+    let _receipts_for_this_thread = a_control_uses_receipts_at(receipts_root.clone(), uid);
     let _shortened = a_control_shortens_the_mount_wait_to(Duration::from_millis(20));
-    let temp_slot: String =
-        super::super::add_proof_compare_clone_record::recovery_slot("topic");
+    let temp_slot: String = super::super::add_proof_compare_clone_record::recovery_slot("topic");
     let temp_path: PathBuf = worktrees_parent.join(temp_slot.as_str());
     let temp_clone: String = format!("tank/clones/{temp_slot}");
     let first_started: Instant = Instant::now();
@@ -204,7 +219,10 @@ fn a_second_proof_keeps_the_tree_at_once_after_the_handler_did_not_answer() {
         first.contains("reconcile-git-worktree-clone-mounts.service"),
         "{first}"
     );
-    assert!(first.contains("git worktree remove --force -- topic"), "{first}");
+    assert!(
+        first.contains("git worktree remove --force -- topic"),
+        "{first}"
+    );
     assert!(
         read_unanswered_proof(home.as_path(), "topic", &record.nonce).is_some(),
         "the unanswered proof is recorded"
@@ -240,6 +258,9 @@ fn a_second_proof_keeps_the_tree_at_once_after_the_handler_did_not_answer() {
         second_elapsed < Duration::from_millis(200),
         "the second proof returns well under a second: {second_elapsed:?}"
     );
-    assert_eq!(second, first, "the second proof keeps with the same sentence");
+    assert_eq!(
+        second, first,
+        "the second proof keeps with the same sentence"
+    );
     remove(root.as_path());
 }

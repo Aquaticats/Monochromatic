@@ -68,6 +68,8 @@ export type DevToolsRecipe = {
 
  @param system - system the script prepares, Ubuntu 24.04 when omitted
 
+ @param lockText - lock text to read instead of the folder's own file
+
  @returns the recipe's digest and shell script, with the digest written into the
  script's marker
 
@@ -81,14 +83,19 @@ export type DevToolsRecipe = {
 export async function devToolsRecipeOf({
   root,
   system = 'ubuntu',
+  lockText,
 }: {
   readonly root: string;
   readonly system?: DevToolsSystem;
+  readonly lockText?: string;
 },): Promise<DevToolsRecipe> {
   /**
    Every release and component the recipe holds.
    */
-  const pins = await devToolsPinsOf({ root, },);
+  const pins = await devToolsPinsOf({
+    root,
+    ...((lockText === undefined) ? {} : { lockText, }),
+  },);
   /**
    Script with the digest left as a placeholder so the digest covers every line.
    */

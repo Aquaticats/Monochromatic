@@ -150,7 +150,8 @@ pub(crate) fn checkout_of_branch(
             continue;
         };
         // A record Git keeps for a folder that is gone, or for a bare repository, has no `.git` and holds no files.
-        if found.as_path() == leaving_out || std::fs::symlink_metadata(found.join(".git")).is_err() {
+        if found.as_path() == leaving_out || std::fs::symlink_metadata(found.join(".git")).is_err()
+        {
             continue;
         }
         // What: `Some(..)` is the present answer, `Ok` the success; `clone` copies the path out of the variable.

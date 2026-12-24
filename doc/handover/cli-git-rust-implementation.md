@@ -139,39 +139,48 @@ Still open:
   7259,
   7269,
   7270 and 7274 were closed with what the installed release did.
-  7273 is open until a landing after the install looks at a landed worktree again.
-- **What goes into the release after it** stands together on `feat/git-policy-cli-cheap-large-file-scan-push-steps-and-formatted-sources`,
-  which the unit `int10b-into-main-6360` checks and brings to `main` when nothing is red:
+  7273 followed at 10:46,
+  after a landing had looked at the landed worktrees again.
+- **On `main` for the release after it** since 2026-12-24T10:42-05:00,
+  with 15,161 tests of the wrapper green:
   - a push whose commits change a large ordinary file starts no `git-lfs`:
     typed pushes of `SPEC.md` took 4.6 to 5.6 seconds with it and 15.6 to 32.3 without;
   - the service's line about a push names its steps and why `git-lfs` ran,
-    which is to explain the 63 slow pushes that are not understood yet;
+    which is to explain the 63 slow pushes that are not understood yet:
+    read the journal for them once the release is installed;
   - the sources are formatted again,
     and `test.unit` keeps them so;
   - the rented gate's own program is built here while its machine is made.
     The next real gate shows whether the copy works there and what it wins.
+- **Being written for it**:
+  - while the service pushes a branch,
+    plain `git` says of the next queued push that no service has looked at the repository.
+    The words are to tell a push that waits for a running one from one nobody looks at
+    (`fix/git-policy-cli-a-push-that-waits-for-a-running-one-says-so`);
+  - a landed worktree whose branch landed on one that has itself landed since stays for good,
+    because no checkout is left to compare it with (`fix/git-policy-cli-a-landed-worktree-is-compared-where-its-work-went-on-to`).
 - **What the rented gate does before its first stage** took 11 min 26 s in `rg-r22`:
   the build of the call here 66 s,
   listing machines 74 s,
   the machine 44 s,
-  packages and tools 155 s,
+  its preparation 155 s,
   the checkout 100 s,
   `pnpm install` 58 s,
   crates 23 s,
   and its own program 154 s.
+  The preparation installed nothing but Rust,
+  which was a day behind the lock in the stored image;
+  what the 155 s are spent on is not known,
+  because the lines of that log arrive in batches.
+  A bake reads the versions `main` names since 10:46.
   Being written:
-  - steps on the machine beside each other (`feat/git-policy-cli-the-gate-machine-is-prepared-while-it-fetches-the-commit`);
-  - the packages it installs baked into the dev tools image (`feat/mvm-cli-the-dev-tools-image-holds-every-package-the-gate-installs`);
+  - steps on the machine beside each other,
+    each with its own time (`feat/git-policy-cli-the-gate-machine-is-prepared-while-it-fetches-the-commit`);
   - a listing that takes as long as Google's answer (`perf/mvm-cli-listing-the-machines-at-google-takes-half-a-minute`).
 - [The defect of Git behind the refused push option](../troubleshooting/git-push-dry-run-with-push-options-ends-without-a-word.md)
   has its page,
   with a tested patch.
   Whether to send it to the Git project waits in [questions for the owner](questions-for-the-owner.md).
-- **Being written**:
-  while the service pushes a branch,
-  plain `git` says of the next queued push that no service has looked at the repository.
-  The words are to tell a push that waits for a running one from one nobody looks at
-  (`fix/git-policy-cli-a-push-that-waits-for-a-running-one-says-so`).
 - **Podman pause processes and container images**:
   `cargo-shadow` `0.1.5-alpha.65` is installed since 2026-12-24T07:36-05:00.
   Its first pass left 280 of 816 images and 2 of 114 pause processes,

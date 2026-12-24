@@ -53,9 +53,7 @@ pub(crate) fn the_recovery_pointer(
 }
 
 /// The held identity of the recovery slot folder.
-pub(super) fn recovery_slot_folder_identity(
-    temp_path: &Path,
-) -> Result<ObjectId, String> {
+pub(super) fn recovery_slot_folder_identity(temp_path: &Path) -> Result<ObjectId, String> {
     let folder: std::fs::File = match open_root(temp_path) {
         Ok(found) => found,
         Err(error) => {

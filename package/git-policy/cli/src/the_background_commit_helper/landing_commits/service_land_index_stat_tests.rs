@@ -80,7 +80,10 @@ fn make_the_index_stale(world: &World) {
     std::fs::write(world.repo.join(STALE_FILE), "stale\n").expect("write");
     age(world.repo.join(STALE_FILE).as_path());
     git(world.repo.as_path(), &["add", "--", STALE_FILE]);
-    git(world.repo.as_path(), &["commit", "--quiet", "--message=before"]);
+    git(
+        world.repo.as_path(),
+        &["commit", "--quiet", "--message=before"],
+    );
     renew_inode(world.repo.join(STALE_FILE).as_path());
     let before: String = recording(world, STALE_FILE);
     assert!(

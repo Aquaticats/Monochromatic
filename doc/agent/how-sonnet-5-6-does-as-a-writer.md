@@ -3866,3 +3866,152 @@ What a review at a gate finds later is added to the run it belongs to.
   nothing.
 - **Rounds:**
   one.
+
+### The wrapper sources stay formatted, 2026-12-24
+
+- **Asked:**
+  three files over the length limit are split,
+  and a check that runs by itself keeps the layout of all sources.
+- **Time:**
+  21 minutes,
+  and two for the second round.
+- **Done:**
+  all of it.
+  It found that the check there was ran with whatever toolchain `PATH` gave,
+  and took the locked one instead.
+- **Report against diff:**
+  every claim about the diff held.
+  One claim about CI was wrong,
+  and it said so itself in the second round:
+  it had read one list of files and not the shared one beside it.
+- **Found by the session:**
+  nothing in the code.
+  The session passed the wrong claim about CI back as work,
+  and the writer proved with the catalogue's own function that there was nothing to do.
+- **Rounds:**
+  two.
+
+### Git's dry run that ends without a word, 2026-12-24
+
+- **Asked:**
+  the troubleshooting page on a defect of Git,
+  with a recreation,
+  the place in the source,
+  a tested patch and the decision on filing.
+- **Time:**
+  35 minutes.
+- **Done:**
+  all of it,
+  and more than was known:
+  real pushes with nothing to send end the same way,
+  and which of Git's two writes meets the closed pipe.
+  It found two ways that fail in 100 of 100 tries.
+- **Report against diff:**
+  every claim that was checked held.
+  It marked what it inferred,
+  what it had not measured,
+  and that the comment in the wrapper named the wrong write.
+- **Found by the session:**
+  nothing wrong in the page.
+  It had no way to read the log of AppArmor,
+  so the session looked there,
+  confirmed its guess and widened the rules.
+- **What to watch:**
+  it passed a path with the shortened home on to a command,
+  which made a folder named `~` in the main checkout.
+  It said so itself and left the removal to the session.
+- **Rounds:**
+  one.
+
+### A large ordinary file starts no git-lfs, 2026-12-24
+
+- **Asked:**
+  a push that changes a large file which is no pointer finds that out by itself,
+  with no pointer ever missed.
+- **Time:**
+  70 minutes.
+- **Done:**
+  all of it.
+  The four pushes measured with it took 4.6 to 5.6 seconds,
+  and 15.6 to 32.3 without it.
+  It compared the answer with the real `git-lfs` over every length a pointer can have and every form Git keeps a file in.
+- **Report against diff:**
+  every claim that was checked held.
+  It named what the repair would not have helped in this clone,
+  two gaps it had only read about,
+  and which guard it had never seen fail.
+- **Found by the session:**
+  nothing.
+- **Rounds:**
+  one.
+
+### The gate machine gets its program ready built, 2026-12-24
+
+- **Asked:**
+  the rented gate builds the program that runs its stages here,
+  while the machine is made,
+  and copies it over.
+- **Time:**
+  53 minutes.
+- **Done:**
+  all of it,
+  on stand-ins and in containers.
+  It found that a plain build here would have carried the paths of this computer into the program,
+  which the check it was asked for would not have shown.
+- **Report against diff:**
+  every claim that was checked held.
+  It said that its tests came after the code,
+  and listed what only a real gate can show.
+- **Found by the session:**
+  nothing in the code.
+  The next gate shows the times.
+- **Rounds:**
+  one.
+
+### The journal names the steps of a push, 2026-12-24
+
+- **Asked:**
+  the service's line about a push says how long each step took and why `git-lfs` ran,
+  for every way a push can go.
+- **Time:**
+  60 minutes,
+  and 23 for the second round.
+- **Done:**
+  all of it after the second round.
+  One clock follows a push through the code without a parameter,
+  starts nothing and opens nothing.
+  It also gave a push whose handler had stopped its real time,
+  where the line had said zero.
+- **Report against diff:**
+  every claim that was checked held.
+  It named the case it had left out (a retry that fails again),
+  the docs it was not allowed to touch,
+  and the words that have no test.
+- **Found by the session:**
+  nothing wrong in the code.
+  The case left out was in the brief's list and came in the second round.
+- **Rounds:**
+  two.
+
+### The dev tools image and what the gate installs, 2026-12-24
+
+- **Asked:**
+  a machine made from the dev tools image needs no install and no download of a tool the image could bring,
+  when the rented gate prepares it.
+- **Time:**
+  31 minutes.
+- **Done:**
+  it showed that this was true already but for Rust,
+  which was one day behind the lock,
+  and said so instead of finding work.
+  A bake now reads the versions `main` names.
+- **Report against diff:**
+  every claim that was checked held.
+  It said that its change will not end the lag that was seen,
+  and that the log it was given cannot be split into steps,
+  because its lines arrive in batches.
+- **Found by the session:**
+  the premise of the brief was wrong,
+  and it was the session that had read the log so.
+- **Rounds:**
+  one.

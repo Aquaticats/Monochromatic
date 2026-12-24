@@ -24,6 +24,13 @@ use crate::remote_verdict_checks_machine::{
     BesideGate,
     ChecksMachineHad,
 };
+/// Import the wait for the program built here and its copy.
+use crate::remote_ready_program_delivery::{
+    ProgramDelivery,
+    deliver_the_program,
+};
+/// Import the running build of that program.
+use crate::remote_ready_program_thread::RunningProgramBuild;
 /// Import the console trait the call prints its lines and reads its clock through.
 use crate::remote_verdict_console::RemoteGateConsole;
 /// Import the gate's refusal type this call answers with.
@@ -117,6 +124,7 @@ pub(crate) fn run_the_gate_call_after_the_machine<Machine: RemoteGateMachineOper
     watch: &dyn RemoteGateWatch,
     beside_gate: Option<&BesideGate>,
     checks: &mut Option<ChecksBeside>,
+    building: Option<Box<dyn RunningProgramBuild>>,
     console: &mut dyn RemoteGateConsole,
 ) -> Result<i32, RemoteVerdictError> {
     let provider_name: String = machine_provider_name_of(
@@ -255,6 +263,11 @@ pub(crate) fn run_the_gate_call_after_the_machine<Machine: RemoteGateMachineOper
         let (_end, may_bill) = wait_for_the_checks_call(machine, beside, backend, console);
         left_standing = may_bill;
     }
+    let delivery: Option<ProgramDelivery> = building
+        .map(|running| return deliver_the_program(machine, chosen, backend, running, console));
+    let ready_program: Option<&str> = delivery
+        .as_ref()
+        .and_then(|delivered| return delivered.guest_path.as_deref());
     let status: i32 = if beside_gate.is_some() {
         run_the_checks_beside_a_gate(
             machine,
@@ -281,6 +294,7 @@ pub(crate) fn run_the_gate_call_after_the_machine<Machine: RemoteGateMachineOper
                 options.checks_deadline_seconds,
                 backend,
                 fetched_commit,
+                ready_program,
             )?
         } else {
             run_the_gate(
@@ -290,6 +304,7 @@ pub(crate) fn run_the_gate_call_after_the_machine<Machine: RemoteGateMachineOper
                 backend,
                 None,
                 fetched_commit,
+                ready_program,
             )?
         };
         let seconds: i64 = console.now_milliseconds().saturating_sub(started) / 1_000;
@@ -320,6 +335,7 @@ pub(crate) fn run_the_gate_call_after_the_machine<Machine: RemoteGateMachineOper
         options.keep_machine,
         status,
         checks.take(),
+        delivery.as_ref(),
         console,
     )?;
     if left_standing && verdict == 0 {

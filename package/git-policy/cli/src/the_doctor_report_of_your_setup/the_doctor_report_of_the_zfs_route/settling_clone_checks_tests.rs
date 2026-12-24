@@ -176,7 +176,10 @@ fn a_size_is_said_in_gib_or_mib_with_one_decimal() {
 fn the_printed_limit_and_age_are_the_ones_compared_seconds_included() {
     assert_eq!(the_longest_a_pass_takes(), Duration::from_secs(750));
     let line: String = lines_of(vec![a_clone(the_longest_a_pass_takes() + PAST_A_PASS)]).remove(0);
-    assert!(line.contains("has been settling for 12 min 31 s, "), "{line}");
+    assert!(
+        line.contains("has been settling for 12 min 31 s, "),
+        "{line}"
+    );
     assert!(line.contains("takes (12 min 30 s)"), "{line}");
     let young: String = lines_of(vec![a_clone(
         the_longest_a_pass_takes() + Duration::from_millis(500),

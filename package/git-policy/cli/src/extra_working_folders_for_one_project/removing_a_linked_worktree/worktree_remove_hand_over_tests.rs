@@ -3598,6 +3598,9 @@ fn a_queued_landing_is_compared_with_the_checkout_of_its_branch_and_not_the_writ
             .expect("canonical")
             .display()
     );
-    assert!(said.contains(named.as_str()), "the reason names the place: {said} / {verdict:?}");
+    assert!(
+        said.contains(named.as_str()),
+        "the reason names the place: {said} / {verdict:?}"
+    );
     remove(linked.root.as_path());
 }

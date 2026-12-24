@@ -298,7 +298,9 @@ pub(crate) fn remove_the_worktree_of(
     // this point measures the wait for a hand-over, never a proof of this removal's.
     // A release build reads neither stall variable (`service_fault.rs`).
     // A removal killed after Git ended the registration is finished before the registration is asked for again.
-    if let Some(ending) = finish_the_cut_short_removal(item.git_dir.as_path(), target.as_path(), sight) {
+    if let Some(ending) =
+        finish_the_cut_short_removal(item.git_dir.as_path(), target.as_path(), sight)
+    {
         return match ending {
             Verdict::Done => finished_removing(item, None, "a head with no branch"),
             other => other,
@@ -307,9 +309,11 @@ pub(crate) fn remove_the_worktree_of(
     // A removal killed inside Git's own deletion may have lost the worktree's `.git` file, without which the checks below
     // cannot ask Git about the worktree.
     // A pointer that could not be written, as on a full disk, leaves the removal to be tried again.
-    if let Err(reason) =
-        put_back_the_pointer_git_deleted(item.git_dir.as_path(), item.id().as_str(), target.as_path())
-    {
+    if let Err(reason) = put_back_the_pointer_git_deleted(
+        item.git_dir.as_path(),
+        item.id().as_str(),
+        target.as_path(),
+    ) {
         return Verdict::Retry(reason);
     }
     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::stall(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::WORKTREE_REMOVAL_CLAIMED);
