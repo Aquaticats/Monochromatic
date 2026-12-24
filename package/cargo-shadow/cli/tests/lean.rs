@@ -2634,3 +2634,63 @@ fn a_worktree_removed_during_a_run_no_longer_holds_its_nightly_in_that_run() {
 }
 
 //endregion
+
+//region A removed worktree keeps only what it was read to pin (issues 7267 and 7268)
+
+/// A second installed nightly,
+/// past the grace period,
+/// which nothing pins.
+const ANOTHER_NIGHTLY: &str = "nightly-2026-09-01-x86_64-unknown-linux-gnu";
+
+/// The last worktree of a repository is read by one real run and removed while the next one runs:
+/// the fake `podman` unmounts and removes it,
+/// before the nightlies are judged.
+/// The folder of worktrees is then empty,
+/// which looks like a mount point with nothing mounted,
+/// so the worktree cannot be read.
+/// Its remembered pin stands in for it:
+/// the nightly it pinned stays and the other goes,
+/// in that same run.
+/// The mount point the worktree was on is forgotten in that run too.
+#[test]
+fn a_worktree_read_before_and_removed_during_a_run_keeps_only_the_nightly_it_pinned() {
+    let mounted: MountedWorktree = a_world_with_a_worktree_on_its_own_mount(
+        "a_worktree_read_before_and_removed_during_a_run_keeps_only_the_nightly_it_pinned",
+    );
+    // This worktree is the last one: nothing else is in the folder of worktrees.
+    std::fs::remove_file(mounted.world.repository.join(".claude/worktrees/a-neighbour"))
+        .expect("the neighbour goes");
+    let first: String = run_with_the_worktree_mounted(&mounted);
+    assert!(first.contains("retired 0"), "{first}");
+    let other: PathBuf = mounted.world.rustup_home.join("toolchains").join(ANOTHER_NIGHTLY);
+    std::fs::create_dir_all(other.join("bin")).expect("another installed toolchain");
+    std::fs::write(other.join("bin").join("rustc"), b"").expect("a program of it");
+    age_everything(&other, THIRTY_DAYS);
+    let folder: std::path::Display<'_> = mounted.worktree.display();
+    std::fs::write(
+        mounted.world.fakes.join("podman"),
+        format!(
+            "#!/bin/sh\nif umount '{folder}' 2>/dev/null; then rmdir '{folder}' && rm -r '{}'; echo removed-the-worktree >> '{}'; fi\nexit 0\n",
+            mounted.registration.display(),
+            mounted.world.log.display()
+        ),
+    )
+    .expect("a podman that removes the worktree");
+    let printed: String = run_with_the_worktree_mounted(&mounted);
+    assert!(started(&mounted.world).contains("removed-the-worktree"), "{printed}");
+    assert!(
+        printed.contains(&format!("mount record: forgot {:?}", mounted.worktree)),
+        "{printed}"
+    );
+    assert!(
+        started(&mounted.world).contains(&format!("rustup toolchain uninstall {ANOTHER_NIGHTLY}")),
+        "the nightly nothing pins is retired: {printed}"
+    );
+    assert!(
+        !started(&mounted.world)
+            .contains(&format!("rustup toolchain uninstall {THE_INSTALLED_NIGHTLY}")),
+        "the nightly the removed worktree pinned stays: {printed}"
+    );
+}
+
+//endregion
