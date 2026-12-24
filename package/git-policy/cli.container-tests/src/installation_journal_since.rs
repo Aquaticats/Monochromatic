@@ -163,8 +163,7 @@ fn civil_date_from_days_since_epoch(days_since_epoch: i64) -> (i64, i64, i64) {
     // ```ts
     // const doy = doe - (365 * yoe + Math.floor(yoe / 4) - Math.floor(yoe / 100));
     // ```
-    let day_of_year: i64 =
-        day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
+    let day_of_year: i64 = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
     // What:
     //  `month_index` is the zero-based month in the shifted calendar.
     // Why:
@@ -316,8 +315,7 @@ pub fn journal_since(unix_milliseconds: i64) -> Result<String, InstallationGateE
     // ```ts
     // const remainingAfterHours = secondsOfDay - hour * 3600;
     // ```
-    let remaining_after_hours: i64 =
-        seconds_of_day - hour * MINUTES_PER_HOUR * SECONDS_PER_MINUTE;
+    let remaining_after_hours: i64 = seconds_of_day - hour * MINUTES_PER_HOUR * SECONDS_PER_MINUTE;
     // What:
     //  `minute` is the minute field, zero through fifty-nine.
     // Why:

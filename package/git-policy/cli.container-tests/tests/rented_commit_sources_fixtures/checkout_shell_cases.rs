@@ -1,4 +1,3 @@
-use git_policy_cli_container_tests::rented_commit_checkout::commit_fetch_script_of;
 use super::fixture_files_environment_and_programs::RepositoryFixture;
 use super::fixture_files_environment_and_programs::fixture_git;
 use super::fixture_files_environment_and_programs::git_stdout;
@@ -7,6 +6,7 @@ use super::fixture_files_environment_and_programs::object_value;
 use super::fixture_files_environment_and_programs::read_fixture;
 use super::fixture_files_environment_and_programs::run_fixture_program;
 use super::fixture_files_environment_and_programs::scratch_dir;
+use git_policy_cli_container_tests::rented_commit_checkout::commit_fetch_script_of;
 use serde_json::Value;
 use std::fs;
 use std::path::Path;
@@ -14,7 +14,10 @@ use std::process::Output;
 
 const FIXTURE_REMOTE_URL: &str = "https://example.invalid/owner/repo.git";
 
-fn normalized(text: &str, fixture: &RepositoryFixture) -> String {
+fn normalized(
+    text: &str,
+    fixture: &RepositoryFixture,
+) -> String {
     let folder_text: String = fixture.folder.to_string_lossy().into_owned();
     let bare_text: String = fixture.bare.to_string_lossy().into_owned();
     return text
@@ -57,7 +60,10 @@ fn accepted_outcome(
         Value::Null
     };
     return object_value(vec![
-        ("status", Value::Number(serde_json::Number::from(status_code(output)))),
+        (
+            "status",
+            Value::Number(serde_json::Number::from(status_code(output))),
+        ),
         (
             "stdout",
             Value::String(normalized(
@@ -126,13 +132,8 @@ fn checkout_shell_cases_match_the_committed_fixture() {
         }
         let expected: &Value = &case["outcome"]["value"];
         let scratch = scratch_dir("checkout-shell");
-        let fixture: RepositoryFixture = make_repository(
-            scratch.path(),
-            Some(FIXTURE_REMOTE_URL),
-            true,
-            true,
-            "main",
-        );
+        let fixture: RepositoryFixture =
+            make_repository(scratch.path(), Some(FIXTURE_REMOTE_URL), true, true, "main");
         let repository_dir: std::path::PathBuf = fixture.folder.join("machine").join("repository");
         let repository_text: String = repository_dir.to_string_lossy().into_owned();
         let bare_text: String = fixture.bare.to_string_lossy().into_owned();

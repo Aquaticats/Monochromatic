@@ -12,32 +12,6 @@
 //! process.exitCode = await runGateMain({ main });
 //! ```
 
-/// Import `env` for arguments and environment reads.
-///
-/// What:
-///     `env::args` and `env::var` read the command line and home.
-/// Why:
-///     the launch command takes its positionals,
-///     options and home from the process.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// process.argv.slice(2); process.env.HOME;
-/// ```
-use std::env;
-/// Import `ExitCode` for the process exit status.
-///
-/// What:
-///     `ExitCode` is the typed process status;
-///     its sibling `process::exit` skips destructors and buffered output.
-/// Why:
-///     returning it lets output flush before the process ends.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// process.exitCode = status;
-/// ```
-use std::process::ExitCode;
 /// Import the shared gate exit path and line printer.
 ///
 /// What:
@@ -77,18 +51,6 @@ use git_policy_cli_container_tests::gate_scope_launch::run_launch;
 /// process.env
 /// ```
 use git_policy_cli_container_tests::gate_scope_paths::gate_path_environment_from_process;
-/// Import the local moment reader.
-///
-/// What:
-///     `local_moment_now` reads the current time and zone offset.
-/// Why:
-///     the unit name is stamped with this command's moment.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// new Date()
-/// ```
-use git_policy_cli_container_tests::gate_scope_unit_name::local_moment_now;
 /// Import the production unit launcher.
 ///
 /// What:
@@ -101,6 +63,44 @@ use git_policy_cli_container_tests::gate_scope_unit_name::local_moment_now;
 /// import { runGateCommandOrThrow } from './native-gate-run.ts';
 /// ```
 use git_policy_cli_container_tests::gate_scope_unit_launcher::SharedUnitLauncher;
+/// Import the local moment reader.
+///
+/// What:
+///     `local_moment_now` reads the current time and zone offset.
+/// Why:
+///     the unit name is stamped with this command's moment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// new Date()
+/// ```
+use git_policy_cli_container_tests::gate_scope_unit_name::local_moment_now;
+/// Import `env` for arguments and environment reads.
+///
+/// What:
+///     `env::args` and `env::var` read the command line and home.
+/// Why:
+///     the launch command takes its positionals,
+///     options and home from the process.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.argv.slice(2); process.env.HOME;
+/// ```
+use std::env;
+/// Import `ExitCode` for the process exit status.
+///
+/// What:
+///     `ExitCode` is the typed process status;
+///     its sibling `process::exit` skips destructors and buffered output.
+/// Why:
+///     returning it lets output flush before the process ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.exitCode = status;
+/// ```
+use std::process::ExitCode;
 
 /// Run the launch command and return its process status.
 ///

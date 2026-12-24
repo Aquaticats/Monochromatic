@@ -1,9 +1,9 @@
 //! Test-only replay of the captured printer and folder-report cases.
 
 use crate::source_move_sweep_support_command::folder_report_of;
+use crate::source_move_sweep_support_fixture::fixture_root;
 use crate::source_move_sweep_support_fixture::materialize_base;
 use crate::source_move_sweep_support_fixture::read_json;
-use crate::source_move_sweep_support_fixture::fixture_root;
 use crate::source_move_sweep_support_report::TestMoveReport;
 use crate::source_move_sweep_support_report_parse::parse_move_report;
 use git_policy_cli_container_tests::source_move_sweep_boundary::LayoutNames;
@@ -123,7 +123,8 @@ fn run_print_case(case: &Value) {
     match operation {
         "printSourceFileReport" => {
             let moved = moved_of(input.get("moved").unwrap_or(&Value::Null));
-            let nothing: Vec<String> = strings_of(input.get("nothingToMove").unwrap_or(&Value::Null));
+            let nothing: Vec<String> =
+                strings_of(input.get("nothingToMove").unwrap_or(&Value::Null));
             let dry_run: bool = input
                 .get("dryRun")
                 .and_then(Value::as_bool)
@@ -177,7 +178,8 @@ fn run_print_case(case: &Value) {
             let stops = stops_of(input.get("stops").unwrap_or(&Value::Null));
             let refused = stops_of(input.get("refusedFolders").unwrap_or(&Value::Null));
             let unnamed: Vec<String> = strings_of(input.get("unnamed").unwrap_or(&Value::Null));
-            let failed: bool = the_run_failed(stops.as_slice(), refused.as_slice(), unnamed.as_slice());
+            let failed: bool =
+                the_run_failed(stops.as_slice(), refused.as_slice(), unnamed.as_slice());
             assert_eq!(&Value::Bool(failed), expected, "print case {name} differs");
         }
         _other => panic!("unknown print operation {operation}"),
@@ -205,7 +207,10 @@ pub fn run_print_named(name: &str) {
 pub fn assert_folder_report_case(case_name: &str) {
     let report: TestMoveReport = folder_report_of(case_name)
         .unwrap_or_else(|| panic!("folder case {case_name} has a report"));
-    let case_path = fixture_root().join("cases").join(case_name).join("case.json");
+    let case_path = fixture_root()
+        .join("cases")
+        .join(case_name)
+        .join("case.json");
     let case: Value = read_json(&case_path);
     let expected_stdout: &str = case
         .get("expected")
@@ -236,14 +241,22 @@ pub fn assert_missing_group_warning() {
             .join("target-tree.md")
             .to_string_lossy()
             .into_owned(),
-        lifts: Some(temp.path().join("lifts.json").to_string_lossy().into_owned()),
+        lifts: Some(
+            temp.path()
+                .join("lifts.json")
+                .to_string_lossy()
+                .into_owned(),
+        ),
         group: None,
         beside_the_crate: Vec::new(),
         dry_run: true,
         check_command: None,
         message_prefix: "refactor".to_string(),
     };
-    let mut read_layout = |_request: &LayoutRequest<'_>| -> Result<LayoutNames, git_policy_cli_container_tests::source_move_sweep_failure::SweepFailure> {
+    let mut read_layout = |_request: &LayoutRequest<'_>| -> Result<
+        LayoutNames,
+        git_policy_cli_container_tests::source_move_sweep_failure::SweepFailure,
+    > {
         return Ok(LayoutNames {
             program_crate: "cli".to_string(),
             source_folder: "native".to_string(),

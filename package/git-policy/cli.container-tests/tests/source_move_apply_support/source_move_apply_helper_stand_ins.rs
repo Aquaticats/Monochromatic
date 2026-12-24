@@ -9,6 +9,8 @@
 //! // linkTargetAfterTheMove(...); spellingsThatDisagree(...);
 //! ```
 
+/// Import the relative path spelling helper.
+use git_policy_cli_container_tests::source_move_apply_paths::relative_path_spelling;
 /// Import the link target request and trait.
 use git_policy_cli_container_tests::source_move_apply_plan_types::{
     DisagreementRequest,
@@ -16,8 +18,6 @@ use git_policy_cli_container_tests::source_move_apply_plan_types::{
     LinkTargetRequest,
     TextDisagreements,
 };
-/// Import the relative path spelling helper.
-use git_policy_cli_container_tests::source_move_apply_paths::relative_path_spelling;
 /// Import JSON values for captured integration records.
 use serde_json::Value;
 /// Import borrowed and owned path types.
@@ -134,7 +134,9 @@ impl ScriptedDisagreements {
                 messages.insert(path.clone(), texts);
             }
         }
-        return Self { messages };
+        return Self {
+            messages,
+        };
     }
 }
 

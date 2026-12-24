@@ -103,7 +103,10 @@ pub struct CrateSources {
 /// ```ts
 /// relative(root, path).split(sep).join('/');
 /// ```
-pub fn name_in_tree(root: &Path, path: &str) -> String {
+pub fn name_in_tree(
+    root: &Path,
+    path: &str,
+) -> String {
     // What: the root as the path text its relative calculation takes.
     let root_text = root.to_string_lossy();
     // What: Node's relative calculation spelled with forward slashes.

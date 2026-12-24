@@ -11,15 +11,15 @@
 //! // type WritePlan = { sourceRoot: string; levelTake: boolean; moved: MovedPath[]; ... };
 //! ```
 
-/// Import sorted maps and sets for folder paths and child folders.
-use std::collections::{
-    BTreeMap,
-    BTreeSet,
-};
 /// Import serialization for captured plan shapes.
 use serde::{
     Deserialize,
     Serialize,
+};
+/// Import sorted maps and sets for folder paths and child folders.
+use std::collections::{
+    BTreeMap,
+    BTreeSet,
 };
 /// Import borrowed path type for request records.
 use std::path::Path;

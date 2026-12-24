@@ -95,9 +95,7 @@ pub const AGENTS_PREPARED_NAME: &str = "agents-prepared-before-either-landed";
 /// ```ts
 /// preparedAttemptsExpectation([{ label: 'first', arrival: 'marker' }]);
 /// ```
-pub fn prepared_attempts_expectation(
-    arrivals: &[PreparedArrivalEntry],
-) -> ExpectationObservation {
+pub fn prepared_attempts_expectation(arrivals: &[PreparedArrivalEntry]) -> ExpectationObservation {
     // What: Collect the agents whose wait did not end at the marker.
     // Why:  Only a marker arrival proves the wrapper reached the preparation phase.
     //

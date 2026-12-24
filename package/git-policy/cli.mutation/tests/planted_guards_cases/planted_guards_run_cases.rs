@@ -49,20 +49,6 @@ use crate::planted_guards_test_support::{
     string_list,
     tree_snapshot,
 };
-/// Import the complete serial runner and one-control runner.
-///
-/// What:
-///     `run_planted_control` runs one row and `run_planted_controls` runs the full table.
-///     Its sibling the stale checker would not exercise container calls or artifacts.
-/// Why:
-///     the fixture cases replay both captured entry points.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { runPlantedControl, runPlantedControls } from './native-planted-controls.ts';
-/// ```
-use git_policy_cli_mutation::planted_guards_run_control::run_planted_control;
-use git_policy_cli_mutation::planted_guards_run_controls::run_planted_controls;
 /// Import the shared setting record.
 ///
 /// What:
@@ -78,6 +64,20 @@ use git_policy_cli_mutation::planted_guards_run_controls::run_planted_controls;
 /// type PlantedControlSetting = { base: string; limits: readonly string[]; context: string; evidence: string };
 /// ```
 use git_policy_cli_mutation::planted_evidence_ensure::PlantedControlSetting;
+/// Import the complete serial runner and one-control runner.
+///
+/// What:
+///     `run_planted_control` runs one row and `run_planted_controls` runs the full table.
+///     Its sibling the stale checker would not exercise container calls or artifacts.
+/// Why:
+///     the fixture cases replay both captured entry points.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runPlantedControl, runPlantedControls } from './native-planted-controls.ts';
+/// ```
+use git_policy_cli_mutation::planted_guards_run_control::run_planted_control;
+use git_policy_cli_mutation::planted_guards_run_controls::run_planted_controls;
 /// Import parsed JSON values for fixture inputs and outputs.
 ///
 /// What:
@@ -178,8 +178,7 @@ fn replay_run_case(case: &Value) {
     // ```ts
     // const host = new RecordedStandInHost(input.standIn);
     // ```
-    let mut host: RecordedStandInHost =
-        RecordedStandInHost::from_scenario(&input["standIn"]);
+    let mut host: RecordedStandInHost = RecordedStandInHost::from_scenario(&input["standIn"]);
     // What: `result_json` stays null unless the operation returns a result.
     // Why:  Serial runs return void and failed single runs return no result.
     //
@@ -219,10 +218,9 @@ fn replay_run_case(case: &Value) {
         // ```ts
         // const index = input.index;
         // ```
-        let index: usize = usize::try_from(
-            input["index"].as_u64().expect("index is a whole number"),
-        )
-        .expect("index fits usize");
+        let index: usize =
+            usize::try_from(input["index"].as_u64().expect("index is a whole number"))
+                .expect("index fits usize");
         // What: Run the single control and capture its result or error.
         // Why:  Both outcomes are compared with the fixture.
         //
@@ -284,8 +282,7 @@ fn replay_run_case(case: &Value) {
     // const context = treeArtifact(join(root.path, context));
     // const evidence = treeArtifact(join(root.path, evidence));
     // ```
-    let context_value: Value =
-        tree_snapshot(root.path().join(context_relative.as_str()).as_path());
+    let context_value: Value = tree_snapshot(root.path().join(context_relative.as_str()).as_path());
     let evidence_value: Value =
         tree_snapshot(root.path().join(evidence_relative.as_str()).as_path());
     // What: Convert recorded calls with the disposable root normalized.

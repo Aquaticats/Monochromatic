@@ -26,6 +26,13 @@ use git_policy_cli_container_tests::installation_release_version::{
     compare_releases,
     release_answers_the_root_modes,
 };
+/// Import the JSON value tree for one captured floor answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // JSON value
+/// ```
+use serde_json::Value;
 /// Import `Ordering` for the equal,
 /// older and newer floor outcomes.
 ///
@@ -34,13 +41,6 @@ use git_policy_cli_container_tests::installation_release_version::{
 /// // Math.sign(compareReleases(...))
 /// ```
 use std::cmp::Ordering;
-/// Import the JSON value tree for one captured floor answer.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // JSON value
-/// ```
-use serde_json::Value;
 
 /// What:
 ///  `rust_release_version_source` returns the Rust release module text the document guard reads.
@@ -94,15 +94,10 @@ pub fn check_the_floor_rule_and_captured_answers() {
     let mut listed_releases: Vec<&str> = Vec::new();
     for release in releases {
         // `release_name` is one witness release name.
-        let release_name: &str = release
-            .as_str()
-            .expect("a witness release is text");
+        let release_name: &str = release.as_str().expect("a witness release is text");
         listed_releases.push(release_name);
     }
-    assert_eq!(
-        ROOT_MODES_RELEASES.as_slice(),
-        listed_releases.as_slice()
-    );
+    assert_eq!(ROOT_MODES_RELEASES.as_slice(), listed_releases.as_slice());
     // `answers` borrows each captured floor answer row.
     let answers: &Vec<Value> = floor
         .get("answers")
@@ -133,8 +128,8 @@ pub fn check_the_floor_rule_and_captured_answers() {
             .and_then(Value::as_bool)
             .expect("a floor answer records its boolean");
         // `actual_answers` is the Rust floor answer for the same release.
-        let actual_answers: bool = release_answers_the_root_modes(version)
-            .expect("the captured release is orderable");
+        let actual_answers: bool =
+            release_answers_the_root_modes(version).expect("the captured release is orderable");
         assert_eq!(
             actual_answers, expected_answers,
             "the floor answer for {version}"
@@ -145,8 +140,8 @@ pub fn check_the_floor_rule_and_captured_answers() {
             "witness list membership for {version}"
         );
         // `order` orders this release against the captured floor.
-        let order: Ordering = compare_releases(version, floor_version)
-            .expect("the captured answer row is orderable");
+        let order: Ordering =
+            compare_releases(version, floor_version).expect("the captured answer row is orderable");
         if order == Ordering::Equal {
             saw_equal = true;
         }

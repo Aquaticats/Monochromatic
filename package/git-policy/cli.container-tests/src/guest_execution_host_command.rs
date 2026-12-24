@@ -254,10 +254,7 @@ pub fn push_worktree_snapshot<Runner: ProgramRunner>(
     // await host({ chosen, command: 'tar', args: ['--create', '--gzip', '--file', tarball, '--exclude=target', '--directory', context, '.'], log: 'host-package.log' });
     // await host({ chosen, command: 'mvm', args: [...backend.mvmArgumentWords, 'push', chosen.name, tarball, backend.pushDestinationOf('subject.tar.gz')], log: 'guest-push.log' });
     // ```
-    let context_text: String = join_posix(&[
-        chosen.log_dir.clone(),
-        String::from("snapshot"),
-    ]);
+    let context_text: String = join_posix(&[chosen.log_dir.clone(), String::from("snapshot")]);
     let context: PathBuf = PathBuf::from(context_text.as_str());
     remove_old_snapshot(context.as_path())?;
     if let Err(error) = create_dir_all(context.as_path()) {
@@ -270,10 +267,7 @@ pub fn push_worktree_snapshot<Runner: ProgramRunner>(
     let log_folder: GuestLogFolder = GuestLogFolder {
         log_dir: chosen.log_dir.clone(),
     };
-    let tarball: String = join_posix(&[
-        chosen.log_dir.clone(),
-        String::from("subject.tar.gz"),
-    ]);
+    let tarball: String = join_posix(&[chosen.log_dir.clone(), String::from("subject.tar.gz")]);
     let tar_words: Vec<String> = vec![
         String::from("--create"),
         String::from("--gzip"),
@@ -328,9 +322,11 @@ pub fn push_worktree_snapshot_in_checkout<Runner: ProgramRunner>(
     let manifest_dir: &Path = Path::new(env!("CARGO_MANIFEST_DIR"));
     let package_root: &Path = match manifest_dir.ancestors().nth(2) {
         Some(found) => found,
-        None => return Err(GuestScriptRefusal::plain(String::from(
-            "the package folder above this crate could not be found",
-        ))),
+        None => {
+            return Err(GuestScriptRefusal::plain(String::from(
+                "the package folder above this crate could not be found",
+            )));
+        }
     };
     return push_worktree_snapshot(runner, backend, chosen, package_root);
 }

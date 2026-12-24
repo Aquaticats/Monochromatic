@@ -13,32 +13,6 @@
 //! // node package/git-policy/cli.fuzz/bin/planted-controls.ts
 //! ```
 
-/// Import the process argument reader.
-///
-/// What:
-///     `std::env::args` yields the program name and words after it;
-///     its sibling `args_os` would need conversion for the owned word list.
-/// Why:
-///     the command accepts and ignores every word after the program name.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// process.argv.slice(2);
-/// ```
-use std::env;
-/// Import the typed process exit status.
-///
-/// What:
-///     `ExitCode` is Rust's typed process status;
-///     its sibling `std::process::exit` skips stream flushing.
-/// Why:
-///     the binary exits zero on a successful run and one on every refusal.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// process.exitCode = 0;
-/// ```
-use std::process::ExitCode;
 /// Import the process-backed output sink and its error-line writer.
 ///
 /// What:
@@ -98,6 +72,32 @@ use git_policy_cli_container_tests::fuzz_controls_executable_run::{
 /// const controls = ({ root }) => runCommand({ command: 'cargo', args: ['nextest', ...] });
 /// ```
 use git_policy_cli_container_tests::fuzz_controls_planted_run::SupervisedGeneratorControls;
+/// Import the process argument reader.
+///
+/// What:
+///     `std::env::args` yields the program name and words after it;
+///     its sibling `args_os` would need conversion for the owned word list.
+/// Why:
+///     the command accepts and ignores every word after the program name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.argv.slice(2);
+/// ```
+use std::env;
+/// Import the typed process exit status.
+///
+/// What:
+///     `ExitCode` is Rust's typed process status;
+///     its sibling `std::process::exit` skips stream flushing.
+/// Why:
+///     the binary exits zero on a successful run and one on every refusal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.exitCode = 0;
+/// ```
+use std::process::ExitCode;
 
 /// What:
 ///  Run the fuzz controls executable and return its process status.
@@ -172,12 +172,7 @@ fn main() -> ExitCode {
     // try { await runPlantedControls(...); process.exitCode = 0; }
     // catch (error) { process.exitCode = 1; }
     // ```
-    return match run_controls_executable(
-        arguments.as_slice(),
-        &locations,
-        &controls,
-        &mut output,
-    ) {
+    return match run_controls_executable(arguments.as_slice(), &locations, &controls, &mut output) {
         Ok(()) => ExitCode::SUCCESS,
         Err(_error) => ExitCode::from(1),
     };

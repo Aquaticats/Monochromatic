@@ -14,58 +14,6 @@
 //! // process.exitCode = await runGateMain({ main });
 //! ```
 
-/// Import clap's parser derive.
-///
-/// What:
-///     `Parser` derives the option grammar from the fields below.
-/// Why:
-///     the command flags are parsed by clap instead of a hand-written scanner.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { parseArgs } from 'node:util';
-/// ```
-use clap::Parser;
-/// Import the ordered map used to build the shared gate options record.
-///
-/// What:
-///     `BTreeMap` is Rust's ordered map;
-///     its `HashMap` sibling has no stable order.
-/// Why:
-///     the existing option readers take a `BTreeMap` of option values.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// new Map<string, string>();
-/// ```
-use std::collections::BTreeMap;
-/// Import the gate refusal type.
-///
-/// What:
-///     `NativeGateError` is the gate commands' person-actionable refusal.
-/// Why:
-///     every bad command line or missing path returns this type.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { NativeGateError } from './native-gate-error.ts';
-/// ```
-use crate::gate_verdict_error::NativeGateError;
-/// Import the shared parsed option record.
-///
-/// What:
-///     `GateOptions` holds option values and positionals for the cap and path readers.
-/// Why:
-///     the clap struct converts into the existing option record.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type GateOptions = { values: Map<string, string>; positionals: string[] };
-/// ```
-use crate::gate_verdict_arguments::{
-    GateOptions,
-    parse_gate_options,
-};
 /// Import the cap option names and reader.
 ///
 /// What:
@@ -140,18 +88,6 @@ use crate::gate_scope_start::{
     StartGateUnitInput,
     start_gate_unit_with_launcher,
 };
-/// Import the local moment type.
-///
-/// What:
-///     `LocalMoment` carries the launch moment for the unit stamp.
-/// Why:
-///     the launch stamps the unit with its start moment.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// new Date()
-/// ```
-use crate::gate_scope_unit_name::LocalMoment;
 /// Import the injected unit launcher.
 ///
 /// What:
@@ -164,6 +100,70 @@ use crate::gate_scope_unit_name::LocalMoment;
 /// import { runGateCommandOrThrow } from './native-gate-run.ts';
 /// ```
 use crate::gate_scope_unit_launcher::UnitLauncher;
+/// Import the local moment type.
+///
+/// What:
+///     `LocalMoment` carries the launch moment for the unit stamp.
+/// Why:
+///     the launch stamps the unit with its start moment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// new Date()
+/// ```
+use crate::gate_scope_unit_name::LocalMoment;
+/// Import the shared parsed option record.
+///
+/// What:
+///     `GateOptions` holds option values and positionals for the cap and path readers.
+/// Why:
+///     the clap struct converts into the existing option record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type GateOptions = { values: Map<string, string>; positionals: string[] };
+/// ```
+use crate::gate_verdict_arguments::{
+    GateOptions,
+    parse_gate_options,
+};
+/// Import the gate refusal type.
+///
+/// What:
+///     `NativeGateError` is the gate commands' person-actionable refusal.
+/// Why:
+///     every bad command line or missing path returns this type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { NativeGateError } from './native-gate-error.ts';
+/// ```
+use crate::gate_verdict_error::NativeGateError;
+/// Import clap's parser derive.
+///
+/// What:
+///     `Parser` derives the option grammar from the fields below.
+/// Why:
+///     the command flags are parsed by clap instead of a hand-written scanner.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { parseArgs } from 'node:util';
+/// ```
+use clap::Parser;
+/// Import the ordered map used to build the shared gate options record.
+///
+/// What:
+///     `BTreeMap` is Rust's ordered map;
+///     its `HashMap` sibling has no stable order.
+/// Why:
+///     the existing option readers take a `BTreeMap` of option values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// new Map<string, string>();
+/// ```
+use std::collections::BTreeMap;
 
 /// Option that names the checkout the gate worktree belongs to.
 ///
@@ -238,7 +238,11 @@ const KNOWN_OPTIONS: [&str; 8] = [
 /// gateOptions({ argv, knownOptions });
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Parser)]
-#[command(name = "native:gate", disable_help_flag = true, disable_version_flag = true)]
+#[command(
+    name = "native:gate",
+    disable_help_flag = true,
+    disable_version_flag = true
+)]
 pub struct LaunchCli {
     /// Checkout the worktree belongs to.
     #[arg(long = "repository", value_name = "path")]
@@ -386,8 +390,7 @@ pub fn run_launch(
         )));
     }
     let named_repository: Option<&str> = cli.repository.as_deref();
-    let repository: String =
-        gate_repository_of(environment, named_repository, working_directory)?;
+    let repository: String = gate_repository_of(environment, named_repository, working_directory)?;
     let named_log_directory: Option<&str> = cli.log_directory.as_deref();
     let log_directory: String = gate_log_directory_of(environment, home, named_log_directory)?;
     let caps = gate_caps_from_options(&options)?;

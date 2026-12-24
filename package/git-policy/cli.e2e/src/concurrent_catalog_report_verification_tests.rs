@@ -94,9 +94,7 @@ fn before_repair_reports_keep_catalog_rows_and_skip_matrix() {
         [
             include_str!("../fixtures/concurrent-commit-suite/before-repair/seed-0.json"),
             include_str!("../fixtures/concurrent-commit-suite/before-repair/seed-1.json"),
-            include_str!(
-                "../fixtures/concurrent-commit-suite/before-repair/seed-4294967295.json"
-            ),
+            include_str!("../fixtures/concurrent-commit-suite/before-repair/seed-4294967295.json"),
         ],
     );
 }
@@ -113,13 +111,13 @@ fn before_repair_reports_keep_catalog_rows_and_skip_matrix() {
 #[test]
 fn rejects_duplicate_missing_unknown_and_reordered_rows() {
     let catalog: Vec<ScenarioDefinition> = scenario_catalog();
-    let original: SavedCommitReport =
-        report(include_str!("../fixtures/concurrent-commit-suite/current-service/seed-0.json"));
+    let original: SavedCommitReport = report(include_str!(
+        "../fixtures/concurrent-commit-suite/current-service/seed-0.json"
+    ));
     let mut duplicate: SavedCommitReport = original.clone();
     duplicate.rows.push(original.rows[0].clone());
-    let duplicate_error =
-        verify_catalog_against_report(catalog.as_slice(), &duplicate)
-            .expect_err("a duplicate row is refused");
+    let duplicate_error = verify_catalog_against_report(catalog.as_slice(), &duplicate)
+        .expect_err("a duplicate row is refused");
     assert!(duplicate_error.contains("duplicate scenario row"));
     let mut missing: SavedCommitReport = original.clone();
     let removed = missing.rows.pop().expect("a row is removed");
@@ -153,8 +151,9 @@ fn rejects_duplicate_missing_unknown_and_reordered_rows() {
 #[test]
 fn rejects_skip_planted_and_verdict_mismatches() {
     let catalog: Vec<ScenarioDefinition> = scenario_catalog();
-    let original: SavedCommitReport =
-        report(include_str!("../fixtures/concurrent-commit-suite/current-service/seed-0.json"));
+    let original: SavedCommitReport = report(include_str!(
+        "../fixtures/concurrent-commit-suite/current-service/seed-0.json"
+    ));
     let skip_index: usize = original
         .rows
         .iter()
@@ -162,9 +161,8 @@ fn rejects_skip_planted_and_verdict_mismatches() {
         .expect("a skipped row exists");
     let mut wrong_reason: SavedCommitReport = original.clone();
     wrong_reason.rows[skip_index].reason = Some(String::from("wrong reason"));
-    let reason_error =
-        verify_catalog_against_report(catalog.as_slice(), &wrong_reason)
-            .expect_err("a wrong skip reason is refused");
+    let reason_error = verify_catalog_against_report(catalog.as_slice(), &wrong_reason)
+        .expect_err("a wrong skip reason is refused");
     assert!(reason_error.contains("skip reason"));
     let mut ran_skip: SavedCommitReport = original.clone();
     ran_skip.rows[skip_index].result = String::from("PASS");
@@ -173,9 +171,8 @@ fn rejects_skip_planted_and_verdict_mismatches() {
     assert!(ran_error.contains("ran although the catalog skips it"));
     let mut skip_workload: SavedCommitReport = original.clone();
     skip_workload.rows[skip_index].workload = Some(String::from("abc"));
-    let skip_workload_error =
-        verify_catalog_against_report(catalog.as_slice(), &skip_workload)
-            .expect_err("a skipped row with a workload is refused");
+    let skip_workload_error = verify_catalog_against_report(catalog.as_slice(), &skip_workload)
+        .expect_err("a skipped row with a workload is refused");
     assert!(skip_workload_error.contains("skipped with workload"));
     let planted_index: usize = original
         .rows
@@ -194,9 +191,8 @@ fn rejects_skip_planted_and_verdict_mismatches() {
         .position(|row| return row.planted.is_empty())
         .expect("a plain row exists");
     unexpected_planted.rows[plain_index].planted = vec![String::from("x")];
-    let unexpected_error =
-        verify_catalog_against_report(catalog.as_slice(), &unexpected_planted)
-            .expect_err("an unexpected planted list is refused");
+    let unexpected_error = verify_catalog_against_report(catalog.as_slice(), &unexpected_planted)
+        .expect_err("an unexpected planted list is refused");
     assert!(unexpected_error.contains("planted"));
     let mut unknown_result: SavedCommitReport = original.clone();
     unknown_result.rows[0].result = String::from("MAYBE");
@@ -205,9 +201,8 @@ fn rejects_skip_planted_and_verdict_mismatches() {
     assert!(result_error.contains("unknown result"));
     let mut passing_with_violations: SavedCommitReport = original.clone();
     passing_with_violations.rows[0].violations = vec![String::from("x")];
-    let pass_error =
-        verify_catalog_against_report(catalog.as_slice(), &passing_with_violations)
-            .expect_err("a pass with violations is refused");
+    let pass_error = verify_catalog_against_report(catalog.as_slice(), &passing_with_violations)
+        .expect_err("a pass with violations is refused");
     assert!(pass_error.contains("passed with violations"));
     let mut reason_on_run: SavedCommitReport = original.clone();
     let pass_index: usize = original
@@ -242,8 +237,9 @@ fn rejects_malformed_report_and_duplicate_catalog() {
     let mut catalog: Vec<ScenarioDefinition> = scenario_catalog();
     let duplicate: ScenarioDefinition = catalog[0].clone();
     catalog.push(duplicate);
-    let original: SavedCommitReport =
-        report(include_str!("../fixtures/concurrent-commit-suite/current-service/seed-0.json"));
+    let original: SavedCommitReport = report(include_str!(
+        "../fixtures/concurrent-commit-suite/current-service/seed-0.json"
+    ));
     let catalog_error = verify_catalog_against_report(catalog.as_slice(), &original)
         .expect_err("a duplicate catalog is refused");
     assert!(catalog_error.contains("duplicate scenario name"));

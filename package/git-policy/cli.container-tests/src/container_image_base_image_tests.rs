@@ -158,8 +158,12 @@ fn locked_rust_toolchain_reads_and_rejects_the_fixture_cases() {
         let text: String = match test_case["input"].get("text") {
             Some(field) => field.as_str().expect("lock text is a string").to_string(),
             None => {
-                let digest = crate::container_image_sha256::sha256_hex(repository_lock_text.as_bytes());
-                assert_eq!(test_case["input"]["sha256"], digest, "captured lock for {name}");
+                let digest =
+                    crate::container_image_sha256::sha256_hex(repository_lock_text.as_bytes());
+                assert_eq!(
+                    test_case["input"]["sha256"], digest,
+                    "captured lock for {name}"
+                );
                 repository_lock_text.clone()
             }
         };

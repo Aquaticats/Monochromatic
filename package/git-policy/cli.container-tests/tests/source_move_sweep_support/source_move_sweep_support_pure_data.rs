@@ -81,8 +81,10 @@ pub fn placement_data_of(value: &Value) -> PlacementData {
                             .and_then(Value::as_str)
                             .unwrap_or("")
                             .to_string(),
-                        files: usize::try_from(target.get("files").and_then(Value::as_u64).unwrap_or(0))
-                            .unwrap_or(0),
+                        files: usize::try_from(
+                            target.get("files").and_then(Value::as_u64).unwrap_or(0),
+                        )
+                        .unwrap_or(0),
                     });
                 }
             }
@@ -236,11 +238,13 @@ pub fn uses_of(value: &Value) -> BTreeMap<String, Vec<String>> {
     return uses;
 }
 
-
 pub fn options_value(words: &SweepWords) -> Value {
     let mut pairs: Vec<(&str, Value)> = vec![
         ("crate-root", Value::String(words.crate_root.clone())),
-        ("repository-root", Value::String(words.repository_root.clone())),
+        (
+            "repository-root",
+            Value::String(words.repository_root.clone()),
+        ),
         ("data", Value::String(words.data.clone())),
         ("decided", Value::String(words.decided.clone())),
         (
@@ -249,7 +253,10 @@ pub fn options_value(words: &SweepWords) -> Value {
         ),
         ("beside-the-crate", string_array(&words.beside_the_crate)),
         ("dry-run", Value::Bool(words.dry_run)),
-        ("message-prefix", Value::String(words.message_prefix.clone())),
+        (
+            "message-prefix",
+            Value::String(words.message_prefix.clone()),
+        ),
     ];
     if let Some(lifts) = &words.lifts {
         pairs.push(("lifts", Value::String(lifts.clone())));

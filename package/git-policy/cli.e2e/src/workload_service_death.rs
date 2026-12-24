@@ -11,6 +11,29 @@
 //! import { SERVICE_KILL_SCENARIOS } from './scenario-service-kill-fixture.ts';
 //! ```
 
+/// Import the scenario category value and replay dependency word.
+/// What:
+///     `ScenarioGroup::Concurrency` and `ReplayPlumbingDependency::Unused` fill scenario metadata.
+/// Why:
+///     The captured catalog rows give each service-death scenario these two values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// group: 'concurrency', replayPlumbing: 'unused'
+/// ```
+use crate::concurrent_catalog_git_version::ReplayPlumbingDependency;
+/// Import the queue launcher trait and the started attempt type.
+/// What:
+///     `QueuedAttemptLauncher` starts queued commits and `StartedAttempt` is the live attempt handle.
+/// Why:
+///     The offset scenario receives the coordinator's typed queue adapter and settles its attempts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { QueuedLauncher } from './scenario-queue-fixture.ts';
+/// import type { StartedAttempt } from './worker-fixture.ts';
+/// ```
+use crate::concurrent_catalog_scenario_queue::QueuedAttemptLauncher;
 /// Import the scenario entry,
 /// context and expectation types.
 /// What:
@@ -28,29 +51,18 @@ use crate::concurrent_catalog_scenario_types::{
     ScenarioContext,
     ScenarioDefinition,
 };
-/// Import the queue launcher trait and the started attempt type.
+/// Import the real-Git runner used by the production entry point.
 /// What:
-///     `QueuedAttemptLauncher` starts queued commits and `StartedAttempt` is the live attempt handle.
+///     `WatchedRealGitRunner` runs plain Git queries through the shared supervisor.
 /// Why:
-///     The offset scenario receives the coordinator's typed queue adapter and settles its attempts.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { QueuedLauncher } from './scenario-queue-fixture.ts';
-/// import type { StartedAttempt } from './worker-fixture.ts';
-/// ```
-use crate::concurrent_catalog_scenario_queue::QueuedAttemptLauncher;
-/// Import the scenario category value and replay dependency word.
+///     Kept-evidence reads need a runner and production always uses the watched runner.
+use crate::concurrent_git_read_target::WatchedRealGitRunner;
+/// Import the scenario family enum for metadata rows.
 /// What:
-///     `ScenarioGroup::Concurrency` and `ReplayPlumbingDependency::Unused` fill scenario metadata.
+///     `ScenarioGroup::Concurrency` is the group word every service-death scenario reports.
 /// Why:
-///     The captured catalog rows give each service-death scenario these two values.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// group: 'concurrency', replayPlumbing: 'unused'
-/// ```
-use crate::concurrent_catalog_git_version::ReplayPlumbingDependency;
+///     The catalog metadata stays typed.
+use crate::concurrent_report_model::ScenarioGroup;
 /// Import the shared repository option records and helper types.
 /// What:
 ///     `RepositoryOptions`,
@@ -107,12 +119,6 @@ use crate::concurrent_worker_attempt_launch::StartedAttempt;
 /// Why:
 ///     Workloads never own a concrete process table.
 use crate::concurrent_worker_process::ConcurrentWorkerProcess;
-/// Import the real-Git runner used by the production entry point.
-/// What:
-///     `WatchedRealGitRunner` runs plain Git queries through the shared supervisor.
-/// Why:
-///     Kept-evidence reads need a runner and production always uses the watched runner.
-use crate::concurrent_git_read_target::WatchedRealGitRunner;
 /// Import the repository option helpers.
 /// What:
 ///     `RepositoryOverrides` and `repository_options` build defaults from overrides,
@@ -136,15 +142,7 @@ use crate::scenario_worker_plans_workers::worker_paths;
 /// Why:
 ///     The caller passes the scenario's repository fork to `repository_options`.
 use crate::seeded_random::SeededRandom;
-/// Import the scenario family enum for metadata rows.
-/// What:
-///     `ScenarioGroup::Concurrency` is the group word every service-death scenario reports.
-/// Why:
-///     The catalog metadata stays typed.
-use crate::concurrent_report_model::ScenarioGroup;
 
-/// Both kill paths and the dispatcher use the same service control and fault points.
-use crate::workload_service_death_operations::{ServiceDeathService, unknown_scenario_message};
 /// Live and recorded calls use the same repository reader contract.
 use crate::concurrent_git_read_target::RunningRealGit;
 /// Preserve the workload constants for consumers of its public interface.
@@ -157,6 +155,11 @@ pub use crate::workload_service_death_operations::{
     KILLED_SERVICE_AGENTS,
     SERVICE_KILL_WINDOW_MAX_MS,
     SERVICE_KILL_WINDOW_MIN_MS,
+};
+/// Both kill paths and the dispatcher use the same service control and fault points.
+use crate::workload_service_death_operations::{
+    ServiceDeathService,
+    unknown_scenario_message,
 };
 
 /// What:
@@ -272,8 +275,8 @@ pub fn repository_options(
     random: &mut SeededRandom,
 ) -> Result<RepositoryOptions, String> {
     let paths: Vec<String> = seed_paths_for(name)?;
-    let seed_files = seed_texts(random, paths.as_slice())
-        .map_err(|error| return error.message().to_owned())?;
+    let seed_files =
+        seed_texts(random, paths.as_slice()).map_err(|error| return error.message().to_owned())?;
     let overrides: RepositoryOverrides = RepositoryOverrides {
         worktree: Some(RepositoryWorktree::Main),
         hooks: Some(RepositoryHooks::None),
@@ -313,15 +316,7 @@ where
     Q: QueuedAttemptLauncher<Context = ScenarioRepository, Started = StartedAttempt>,
 {
     let runner: WatchedRealGitRunner = WatchedRealGitRunner;
-    return run_with_operations(
-        name,
-        context,
-        process,
-        service,
-        queue_launcher,
-        &runner,
-    )
-    .await;
+    return run_with_operations(name, context, process, service, queue_launcher, &runner).await;
 }
 
 /// What:
@@ -357,7 +352,10 @@ where
     }
     if name == "sigkill-service-offset" {
         return crate::workload_service_death_service_kill::run_service_offset(
-            context, process, service, queue_launcher,
+            context,
+            process,
+            service,
+            queue_launcher,
         )
         .await;
     }

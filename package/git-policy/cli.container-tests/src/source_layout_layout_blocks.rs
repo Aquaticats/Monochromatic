@@ -11,14 +11,8 @@
 //! // import { layoutBlocksReadingOf, COVERED_PACKAGES } from './the-layout-blocks-of-the-repository-configuration.ts';
 //! ```
 
-/// Import serialization for captured answers.
-use serde::Serialize;
-/// Import the ordered set for covered packages.
-use std::collections::BTreeSet;
-/// Import JSON values for rule settings.
-use serde_json::Value;
-/// Import path types.
-use std::path::Path;
+/// Import the configuration block parser.
+use crate::source_layout_jsonc_configuration::configuration_blocks_of;
 /// Import the layout block reader and its records.
 use crate::source_layout_layout_block::{
     CORE_RUST_FOLDER,
@@ -30,8 +24,14 @@ use crate::source_layout_layout_block::{
     faults_of_block,
     packages_of,
 };
-/// Import the configuration block parser.
-use crate::source_layout_jsonc_configuration::configuration_blocks_of;
+/// Import serialization for captured answers.
+use serde::Serialize;
+/// Import JSON values for rule settings.
+use serde_json::Value;
+/// Import the ordered set for covered packages.
+use std::collections::BTreeSet;
+/// Import path types.
+use std::path::Path;
 
 /// The packages whose layout blocks and allow lists this repository keeps.
 pub const COVERED_PACKAGES: &[&str] = &[

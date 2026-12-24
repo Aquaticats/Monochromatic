@@ -10,7 +10,9 @@ use crate::remote_machine_layout::RENTED_MEMORY_SAMPLES_FILE;
 /// the safe-integer check rejects a value JavaScript could not hold,
 /// and the trimmer strips whitespace the way `trim()` does.
 use crate::rented_options_javascript_text::{
-    parse_javascript_number, safe_integer_of, trim_javascript_whitespace,
+    parse_javascript_number,
+    safe_integer_of,
+    trim_javascript_whitespace,
 };
 /// Import the memory peak record the parsed samples yield.
 use crate::rented_options_timeline::MemoryPeak;
@@ -32,7 +34,10 @@ pub fn samples_read_line_of() -> String {
 }
 
 /// The shell line one mvm exec reads unprinted log lines and the page marker.
-pub fn tail_line_of(log_path: &str, from_line: u64) -> String {
+pub fn tail_line_of(
+    log_path: &str,
+    from_line: u64,
+) -> String {
     return format!(
         "tail --lines=+{from_line} {} | head --bytes={FOLLOW_PAGE_BYTES} ; printf '%s' {}",
         shell_quote(log_path),
@@ -66,5 +71,7 @@ pub fn peak_memory_of_samples(text: &str) -> MemoryPeak {
             highest = reading;
         }
     }
-    return MemoryPeak::Found { peak_mib: highest };
+    return MemoryPeak::Found {
+        peak_mib: highest,
+    };
 }

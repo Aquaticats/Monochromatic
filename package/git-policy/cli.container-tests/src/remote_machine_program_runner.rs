@@ -7,10 +7,17 @@ use crate::guest_script_host_paths::join_posix;
 use crate::guest_script_refusal::GuestScriptRefusal;
 /// Import the step request record and the step-ending helpers that spell a timeout or failed-start refusal.
 use crate::guest_script_step_ending::{
-    GuestStepCommandRequest, step_text_of, timeout_refusal,
+    GuestStepCommandRequest,
+    step_text_of,
+    timeout_refusal,
 };
 /// Import the command outcome record and its runner that the adapter executes real commands through.
-use crate::release_smoke_running_a_command::{CommandOutcome, run_command};
+use crate::release_smoke_running_a_command::{
+    CommandOutcome,
+    run_command,
+};
+/// Import the live log tailer that passes a running recipe's lines on.
+use crate::remote_machine_live_log_lines::LogTail;
 /// Import `OpenOptions` to create the step log file that keeps a step's output.
 use std::fs::OpenOptions;
 /// Import the `Write` trait:
@@ -18,18 +25,16 @@ use std::fs::OpenOptions;
 use std::io::Write;
 /// Import the Unix extension that sets the step log file's owner-only mode when it is created.
 use std::os::unix::fs::OpenOptionsExt;
-/// Import the live log tailer that passes a running recipe's lines on.
-use crate::remote_machine_live_log_lines::LogTail;
 /// Import the owned path type the runner's program directory is stored as.
 use std::path::PathBuf;
 /// Import the channel receiver type the streaming run waits on.
 use std::sync::mpsc::Receiver;
+/// Import the channel timeout error the streaming run polls logs on.
+use std::sync::mpsc::RecvTimeoutError;
 /// Import the channel sender type the streaming run answers its outcome with.
 use std::sync::mpsc::Sender;
 /// Import the channel constructor the streaming run sends its outcome through.
 use std::sync::mpsc::channel;
-/// Import the channel timeout error the streaming run polls logs on.
-use std::sync::mpsc::RecvTimeoutError;
 /// Import the thread handle type the streaming run joins.
 use std::thread::JoinHandle;
 /// Import the thread starter the streaming run holds its blocking command in.
@@ -140,18 +145,13 @@ impl RemoteMachineProgramRunner for CliRemoteMachineProgramRunner {
         timeout_milliseconds: i64,
     ) -> CommandOutcome {
         let resolved: String = match &self.program_directory {
-            Some(directory) => directory
-                .join(program)
-                .to_string_lossy()
-                .into_owned(),
+            Some(directory) => directory.join(program).to_string_lossy().into_owned(),
             None => program.to_owned(),
         };
         let outcome: CommandOutcome = run_command(
             &resolved,
             args,
-            Duration::from_millis(
-                u64::try_from(timeout_milliseconds.max(0)).unwrap_or(0),
-            ),
+            Duration::from_millis(u64::try_from(timeout_milliseconds.max(0)).unwrap_or(0)),
         );
         return map_start_problem(program, outcome);
     }
@@ -165,14 +165,12 @@ impl RemoteMachineProgramRunner for CliRemoteMachineProgramRunner {
         on_line: &mut dyn FnMut(&str),
     ) -> CommandOutcome {
         let resolved: String = match &self.program_directory {
-            Some(directory) => directory
-                .join(program)
-                .to_string_lossy()
-                .into_owned(),
+            Some(directory) => directory.join(program).to_string_lossy().into_owned(),
             None => program.to_owned(),
         };
         let millis: u64 = u64::try_from(timeout_milliseconds.max(0)).unwrap_or(0);
-        let mut tail: LogTail = LogTail::new(crate::remote_machine_live_log_lines::log_directory_of(args));
+        let mut tail: LogTail =
+            LogTail::new(crate::remote_machine_live_log_lines::log_directory_of(args));
         let (sender, receiver): (Sender<CommandOutcome>, Receiver<CommandOutcome>) = channel();
         let program_name: String = program.to_owned();
         let args_owned: Vec<String> = args.to_vec();
@@ -213,15 +211,14 @@ fn map_start_problem(
         && !outcome.timed_out
         && let Some(problem) = outcome.problem.as_deref()
     {
-        let mapped: Option<&str> = if problem.contains("os error 2")
-            || problem.contains("No such file or directory")
-        {
-            Some("ENOENT")
-        } else if problem.contains("os error 13") || problem.contains("Permission denied") {
-            Some("EACCES")
-        } else {
-            None
-        };
+        let mapped: Option<&str> =
+            if problem.contains("os error 2") || problem.contains("No such file or directory") {
+                Some("ENOENT")
+            } else if problem.contains("os error 13") || problem.contains("Permission denied") {
+                Some("EACCES")
+            } else {
+                None
+            };
         if let Some(code) = mapped {
             outcome.problem = Some(format!("spawn {program} {code}"));
         }
@@ -239,10 +236,7 @@ pub fn run_step_command_with_runner<R: RemoteMachineProgramRunner>(
         request.argument_words.as_slice(),
         request.timeout_milliseconds,
     );
-    let log_path: String = join_posix(&[
-        request.log_directory.clone(),
-        request.log.clone(),
-    ]);
+    let log_path: String = join_posix(&[request.log_directory.clone(), request.log.clone()]);
     let mut file = OpenOptions::new()
         .write(true)
         .create(true)

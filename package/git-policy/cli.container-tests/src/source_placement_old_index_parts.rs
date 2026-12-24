@@ -23,8 +23,7 @@ pub const MARKER_LINES: [&str; 2] = [
 
 /// The marker's words with single spaces,
 /// as the linter compares them.
-pub const MARKER_WORDS: &str =
-    "Files in this folder, each using only files listed before it:";
+pub const MARKER_WORDS: &str = "Files in this folder, each using only files listed before it:";
 
 /// The fence opening with a plain apostrophe.
 pub const FENCE_OPENING: &str = "In TS you'd write (pseudocode):";

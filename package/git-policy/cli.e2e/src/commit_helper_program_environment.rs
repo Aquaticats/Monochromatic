@@ -175,12 +175,9 @@ impl HelperEnvironment {
     /// path.join(process.env.E2E_MARKER_DIR, name)
     /// ```
     pub fn marker_directory_or_error(&self) -> io::Result<&Path> {
-        return self
-            .marker_directory
-            .as_deref()
-            .ok_or_else(|| {
-                return io::Error::new(io::ErrorKind::InvalidInput, "E2E_MARKER_DIR is not set");
-            });
+        return self.marker_directory.as_deref().ok_or_else(|| {
+            return io::Error::new(io::ErrorKind::InvalidInput, "E2E_MARKER_DIR is not set");
+        });
     }
 
     /// What:
@@ -194,12 +191,9 @@ impl HelperEnvironment {
     /// path.join(process.env.E2E_LOG_DIR, 'hooks.jsonl')
     /// ```
     pub fn log_directory_or_error(&self) -> io::Result<&Path> {
-        return self
-            .log_directory
-            .as_deref()
-            .ok_or_else(|| {
-                return io::Error::new(io::ErrorKind::InvalidInput, "E2E_LOG_DIR is not set");
-            });
+        return self.log_directory.as_deref().ok_or_else(|| {
+            return io::Error::new(io::ErrorKind::InvalidInput, "E2E_LOG_DIR is not set");
+        });
     }
 
     /// What:
@@ -282,7 +276,10 @@ impl HelperEnvironment {
     /// ```ts
     /// path.resolve(process.cwd(), argument)
     /// ```
-    pub fn resolve_against_current_directory(&self, path: &Path) -> PathBuf {
+    pub fn resolve_against_current_directory(
+        &self,
+        path: &Path,
+    ) -> PathBuf {
         return self.current_directory.join(path);
     }
 }

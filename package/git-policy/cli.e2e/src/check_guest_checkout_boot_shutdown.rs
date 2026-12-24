@@ -140,7 +140,7 @@ use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 /// End the holder the arm started,
 /// wherever the run stopped.
 pub fn end_the_holder<Runner: ProgramRunner>(
-    guest: &mut CheckoutBootGuest<'_, Runner>,
+    guest: &mut CheckoutBootGuest<'_, Runner>
 ) -> Result<String, GuestScriptRefusal> {
     return guest.guest(
         end_holder_script().as_str(),
@@ -167,10 +167,7 @@ fn run_the_phase<Runner: ProgramRunner>(
     phase: &str,
 ) -> Result<String, GuestScriptRefusal> {
     let log: String = format!("guest-step19-stop-{phase}.log");
-    let hostname: String = guest
-        .target
-        .words
-        .hostname_of(guest.chosen.name.as_str());
+    let hostname: String = guest.target.words.hostname_of(guest.chosen.name.as_str());
     let pulled: String = guest.guest(
         stop_phase_script(hostname.as_str(), phase).as_str(),
         log.as_str(),
@@ -199,7 +196,7 @@ fn run_the_phase<Runner: ProgramRunner>(
 /// reboot,
 /// and read the previous boot's stop line.
 pub fn the_stops_pass_in_a_real_shutdown<Runner: ProgramRunner>(
-    guest: &mut CheckoutBootGuest<'_, Runner>,
+    guest: &mut CheckoutBootGuest<'_, Runner>
 ) -> Result<String, GuestScriptRefusal> {
     let outcome: Result<String, GuestScriptRefusal> = (|| {
         let _built: String = build_in_guest(guest, false)?;

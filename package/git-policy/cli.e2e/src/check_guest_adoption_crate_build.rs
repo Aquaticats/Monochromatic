@@ -275,9 +275,7 @@ pub fn build_in_guest<Runner: ProgramRunner>(
         ),
         format!("rm --recursive --force {directory_quote}"),
         format!("mkdir --parents {directory_quote}"),
-        format!(
-            "tar --extract --gzip --file /root/subject.tar.gz --directory {directory_quote}"
-        ),
+        format!("tar --extract --gzip --file /root/subject.tar.gz --directory {directory_quote}"),
         format!("cd {directory_quote}/package/git-policy/cli"),
     ];
     script_lines.extend(guest_rust_toolchain_lines_of(pins.rust.as_str()));

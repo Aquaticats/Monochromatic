@@ -182,7 +182,7 @@ pub async fn run_gate_command(request: GateChildCommandRequest) -> GateChildComm
 /// }
 /// ```
 pub async fn run_gate_command_or_throw(
-    request: GateChildCommandRequest,
+    request: GateChildCommandRequest
 ) -> Result<GateChildCommandOutcome, NativeGateError> {
     let step: String = step_name_of(request.program.as_str(), request.args.as_slice());
     let deadline: u64 = request.deadline_milliseconds;

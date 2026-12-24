@@ -57,7 +57,10 @@ impl GitContainerCampaignLines {
 /// Buffer complete lines from byte writes.
 impl Write for GitContainerCampaignLines {
     /// Append bytes and split completed lines.
-    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+    fn write(
+        &mut self,
+        bytes: &[u8],
+    ) -> std::io::Result<usize> {
         let text: String = String::from_utf8_lossy(bytes).into_owned();
         let pieces: Vec<&str> = text.split('\n').collect();
         for (index, piece) in pieces.iter().enumerate() {

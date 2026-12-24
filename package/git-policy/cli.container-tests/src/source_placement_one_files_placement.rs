@@ -29,13 +29,6 @@ use crate::source_placement::{
     TheFolderAFileStandsIn,
     TheSubjectFilesRow,
 };
-/// Import the subject-sidecar row reader.
-use crate::source_placement_the_row_of_a_sidecar::the_row_of_a_sidecar;
-/// Import the own-module row reader.
-use crate::source_placement_the_row_of_a_files_own_module::{
-    as_one_files_placement,
-    row_by_its_own_module,
-};
 /// Import the folder reader,
 /// index target choice and decided row reader.
 use crate::source_placement_reading_where_a_file_stands::{
@@ -57,6 +50,13 @@ use crate::source_placement_reading_where_a_file_stands::{
 /// import { isIndex } from './native-source-placement-the-names-of-a-file.ts';
 /// ```
 use crate::source_placement_the_names_of_a_file::is_index;
+/// Import the own-module row reader.
+use crate::source_placement_the_row_of_a_files_own_module::{
+    as_one_files_placement,
+    row_by_its_own_module,
+};
+/// Import the subject-sidecar row reader.
+use crate::source_placement_the_row_of_a_sidecar::the_row_of_a_sidecar;
 /// Import the reader that chooses an index file's target folder.
 ///
 /// What:

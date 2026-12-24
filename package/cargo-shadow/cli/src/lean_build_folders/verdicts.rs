@@ -99,7 +99,9 @@ impl FolderKeepCause {
             FolderKeepCause::WithinADay => "built within a day while there is room",
             FolderKeepCause::BuildLockHeld => "held by a build lock or a queued build",
             FolderKeepCause::RunningProgram => "a readable process uses it",
-            FolderKeepCause::Unreadable => "its timestamps or a profile directory could not be read",
+            FolderKeepCause::Unreadable => {
+                "its timestamps or a profile directory could not be read"
+            }
             FolderKeepCause::GoneBeforeJudged => "it was gone before it was judged",
             FolderKeepCause::ChangedSinceSurveyed => "it changed after it was surveyed",
             FolderKeepCause::ProcessTableUnread => "the process table could not be read",

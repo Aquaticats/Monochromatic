@@ -1,0 +1,38 @@
+{
+  "native/the_background_commit_helper/sweeping_up_after_the_services_of_removed_worktrees/service_journal_removal_of_what_was_judged.rs": {
+    "crate": "cli",
+    "folder": "sweeping_up_after_the_services_of_removed_worktrees",
+    "file": "service_journal_removal_of_what_was_judged",
+    "why": "It is how a journal is removed by the sweep and the cleaning of removed worktrees."
+  },
+  "native/the_background_commit_helper/sweeping_up_after_the_services_of_removed_worktrees/service_state_cleaning_pass.rs": {
+    "crate": "cli",
+    "folder": "sweeping_up_after_the_services_of_removed_worktrees",
+    "file": "service_state_cleaning_pass",
+    "why": "It is one pass of the cleaning of what removed worktrees left."
+  },
+  "native/the_background_commit_helper/sweeping_up_after_the_services_of_removed_worktrees/service_state_cleaning_pass_tests.rs": {
+    "crate": "cli",
+    "folder": "sweeping_up_after_the_services_of_removed_worktrees",
+    "file": "service_state_cleaning_pass_tests",
+    "why": "It holds the controls of the pass and the removal, so it stands beside them."
+  },
+  "native/the_background_commit_helper/sweeping_up_after_the_services_of_removed_worktrees/service_state_cleaning_place.rs": {
+    "crate": "cli",
+    "folder": "sweeping_up_after_the_services_of_removed_worktrees",
+    "file": "service_state_cleaning_place",
+    "why": "It keeps where the walk of the passes stands, which only the passes read."
+  },
+  "native/the_background_commit_helper/sweeping_up_after_the_services_of_removed_worktrees/service_state_cleaning_task.rs": {
+    "crate": "cli",
+    "folder": "sweeping_up_after_the_services_of_removed_worktrees",
+    "file": "service_state_cleaning_task",
+    "why": "It starts the passes beside a serving service."
+  },
+  "native/the_background_commit_helper/sweeping_up_after_the_services_of_removed_worktrees/service_state_cleaning_questions.rs": {
+    "crate": "cli",
+    "folder": "sweeping_up_after_the_services_of_removed_worktrees",
+    "file": "service_state_cleaning_questions",
+    "why": "It holds what a pass asks about one folder, which only the passes ask."
+  }
+}

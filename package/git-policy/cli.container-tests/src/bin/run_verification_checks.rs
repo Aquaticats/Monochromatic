@@ -13,46 +13,6 @@
 //! process.exitCode = await runGateMain({ main });
 //! ```
 
-/// Import `env` for arguments and working-directory reads.
-///
-/// What:
-///     `env::args` and `env::current_dir` read the process inputs.
-/// Why:
-///     the command takes its tasks and default checkout from the process.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// process.argv.slice(2); process.cwd();
-/// ```
-use std::env;
-/// Import `ExitCode` for the process exit status.
-///
-/// What:
-///     `ExitCode` is the typed process status;
-///     its sibling `process::exit` skips destructors and buffered output.
-/// Why:
-///     returning it lets output flush before the process ends.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// process.exitCode = status;
-/// ```
-use std::process::ExitCode;
-/// Import the shared gate exit path and line printer.
-///
-/// What:
-///     `print_line` writes product output and `run_gate_main` prints a refusal as status one.
-/// Why:
-///     the command keeps the same refusal and exit behavior as every gate command.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { printLine, runGateMain } from './native-gate-main.ts';
-/// ```
-use git_policy_cli_container_tests::gate_scope_gate_main::{
-    print_line,
-    run_gate_main,
-};
 /// Import the verification-checks command core.
 ///
 /// What:
@@ -67,6 +27,21 @@ use git_policy_cli_container_tests::gate_scope_gate_main::{
 use git_policy_cli_container_tests::bounded_check_command_cli_run::{
     VerificationChecksRunInput,
     run_verification_checks,
+};
+/// Import the shared gate exit path and line printer.
+///
+/// What:
+///     `print_line` writes product output and `run_gate_main` prints a refusal as status one.
+/// Why:
+///     the command keeps the same refusal and exit behavior as every gate command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { printLine, runGateMain } from './native-gate-main.ts';
+/// ```
+use git_policy_cli_container_tests::gate_scope_gate_main::{
+    print_line,
+    run_gate_main,
 };
 /// Import the process environment reader.
 ///
@@ -92,6 +67,31 @@ use git_policy_cli_container_tests::gate_scope_paths::process_environment;
 /// new Date()
 /// ```
 use git_policy_cli_container_tests::gate_scope_unit_name::local_moment_now;
+/// Import `env` for arguments and working-directory reads.
+///
+/// What:
+///     `env::args` and `env::current_dir` read the process inputs.
+/// Why:
+///     the command takes its tasks and default checkout from the process.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.argv.slice(2); process.cwd();
+/// ```
+use std::env;
+/// Import `ExitCode` for the process exit status.
+///
+/// What:
+///     `ExitCode` is the typed process status;
+///     its sibling `process::exit` skips destructors and buffered output.
+/// Why:
+///     returning it lets output flush before the process ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.exitCode = status;
+/// ```
+use std::process::ExitCode;
 
 /// Run the verification-checks command and return its process status.
 ///

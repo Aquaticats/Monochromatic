@@ -50,7 +50,7 @@ fn has_os_error(text: &str) -> bool {
 // Normalize one sentence the corpus capture documented.
 fn normalize_string(
     text: &str,
-    root: &str
+    root: &str,
 ) -> String {
     // The sentence with its disposable root replaced.
     let mut out: String = if root.is_empty() {
@@ -67,7 +67,7 @@ fn normalize_string(
 // Normalize every string inside one outcome record.
 fn normalize_value(
     value: &Value,
-    root: &str
+    root: &str,
 ) -> Value {
     return match value {
         Value::String(text) => Value::String(normalize_string(text.as_str(), root)),
@@ -92,7 +92,7 @@ fn normalize_value(
 fn outcome_of(
     operation: &str,
     request: &Value,
-    root: &Path
+    root: &Path,
 ) -> Value {
     return match operation {
         "programPackagesIn" => {
@@ -101,8 +101,8 @@ fn outcome_of(
                     .as_str()
                     .expect("manifest path is a string"),
             );
-            let text: String = fs::read_to_string(manifest_path.as_path())
-                .expect("manifest fixture is readable");
+            let text: String =
+                fs::read_to_string(manifest_path.as_path()).expect("manifest fixture is readable");
             let folded: Vec<String> = string_list(&request["folded"]);
             let answer = program_packages_in(text.as_str(), folded.as_slice());
             success_outcome(serde_json::to_value(&answer).expect("program packages serialize"))
@@ -113,14 +113,14 @@ fn outcome_of(
                     .as_str()
                     .expect("manifest path is a string"),
             );
-            let manifest_text: String = fs::read_to_string(manifest_path.as_path())
-                .expect("manifest fixture is readable");
+            let manifest_text: String =
+                fs::read_to_string(manifest_path.as_path()).expect("manifest fixture is readable");
             // Each text fixture keyed by its absolute path in sorted order.
             let mut texts: BTreeMap<PathBuf, String> = BTreeMap::new();
             for rel in string_list(&request["texts"]) {
                 let file: PathBuf = root.join(rel.as_str());
-                let text: String = fs::read_to_string(file.as_path())
-                    .expect("source fixture is readable");
+                let text: String =
+                    fs::read_to_string(file.as_path()).expect("source fixture is readable");
                 let _ = texts.insert(file, text);
             }
             let sibling_libraries: Vec<String> = string_list(&request["siblingLibraries"]);
@@ -128,9 +128,7 @@ fn outcome_of(
             let program_crate_path: Option<&str> = request["programCratePath"].as_str();
             let answer = what_a_lifted_package_holds(LiftedPackageHolds {
                 root,
-                library: request["library"]
-                    .as_str()
-                    .expect("library is a string"),
+                library: request["library"].as_str().expect("library is a string"),
                 manifest: manifest_text.as_str(),
                 manifest_stands: request["manifestStands"]
                     .as_bool()
@@ -143,9 +141,7 @@ fn outcome_of(
             success_outcome(serde_json::to_value(&answer).expect("package facts serialize"))
         }
         "packageSourceCountOf" => {
-            let library: &str = request["library"]
-                .as_str()
-                .expect("library is a string");
+            let library: &str = request["library"].as_str().expect("library is a string");
             match package_source_count_of(root, library) {
                 Ok(count) => success_outcome(Value::from(count as u64)),
                 Err(error) => error_outcome(error.name(), error.message().as_str()),

@@ -105,9 +105,9 @@ pub fn materialize_value(
     case_directory: &Path,
 ) -> Value {
     return match value {
-        Value::String(text) => Value::String(
-            text.replace("<case>", case_directory.to_string_lossy().as_ref()),
-        ),
+        Value::String(text) => {
+            Value::String(text.replace("<case>", case_directory.to_string_lossy().as_ref()))
+        }
         Value::Array(items) => {
             let mut replaced: Vec<Value> = Vec::new();
             for item in items {
@@ -140,7 +140,10 @@ pub fn normalize_text(
     let without_case: String =
         without_default.replace(case_directory.to_string_lossy().as_ref(), "<case>");
     let recipe_path: String = guest_recipe_path().to_string_lossy().into_owned();
-    return without_case.replace(recipe_path.as_str(), "/step-doctor-capture-inert/run-fixture.ts");
+    return without_case.replace(
+        recipe_path.as_str(),
+        "/step-doctor-capture-inert/run-fixture.ts",
+    );
 }
 
 /// Normalize every string leaf of one JSON value.
@@ -158,11 +161,7 @@ pub fn normalize_value(
         Value::Array(items) => {
             let mut normalized: Vec<Value> = Vec::new();
             for item in items {
-                normalized.push(normalize_value(
-                    item,
-                    case_directory,
-                    default_log_directory,
-                ));
+                normalized.push(normalize_value(item, case_directory, default_log_directory));
             }
             Value::Array(normalized)
         }

@@ -207,8 +207,8 @@ pub(crate) use self::pin_scan::{
 /// and the reading of rustup's own settings files.
 use self::pin_sources::{
     pins_in_remembered_workspaces,
-    pins_of_checkout,
     pins_in_workspaces_of,
+    pins_of_checkout,
     pins_of_settings,
 };
 

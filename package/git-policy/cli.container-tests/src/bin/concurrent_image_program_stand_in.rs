@@ -13,6 +13,22 @@
 //! // A throwaway Node script named node, podman or cargo.
 //! ```
 
+/// Import JSON values for reading responses and writing invocation lines.
+///
+/// What:
+///     `Value` and `serde_json::Map` represent the scripted answer document and one record;
+///     their sibling string concatenation could corrupt escaping.
+/// Why:
+///     responses are JSON and invocation lines are parsed as JSON.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.parse(readFileSync(...)); JSON.stringify(record);
+/// ```
+use serde_json::{
+    Map,
+    Value,
+};
 /// Import filesystem types for responses,
 /// recordings and build-context inspection.
 ///
@@ -70,22 +86,6 @@ use std::path::{
 /// process.exit(status);
 /// ```
 use std::process::ExitCode;
-/// Import JSON values for reading responses and writing invocation lines.
-///
-/// What:
-///     `Value` and `serde_json::Map` represent the scripted answer document and one record;
-///     their sibling string concatenation could corrupt escaping.
-/// Why:
-///     responses are JSON and invocation lines are parsed as JSON.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// JSON.parse(readFileSync(...)); JSON.stringify(record);
-/// ```
-use serde_json::{
-    Map,
-    Value,
-};
 
 /// Environment variable naming this stand-in's fixture folder.
 ///
@@ -300,10 +300,7 @@ fn invocation_record(
         .map(|path| return path.to_string_lossy().into_owned())
         .unwrap_or_default();
     record.insert(String::from("cwd"), Value::String(cwd));
-    record.insert(
-        String::from("TMPDIR"),
-        environment_value_or_null("TMPDIR"),
-    );
+    record.insert(String::from("TMPDIR"), environment_value_or_null("TMPDIR"));
     record.insert(
         String::from("CONTAINER_LIMIT_DISK_WEIGHT"),
         environment_value_or_null("CONTAINER_LIMIT_DISK_WEIGHT"),
@@ -378,7 +375,8 @@ fn cargo_vendor_mapping(arguments: &[String]) -> String {
         Some(value) => value.clone(),
         None => String::new(),
     };
-    let quoted: String = serde_json::to_string(vendor.as_str()).unwrap_or_else(|_error| return String::from("\"\""));
+    let quoted: String =
+        serde_json::to_string(vendor.as_str()).unwrap_or_else(|_error| return String::from("\"\""));
     return format!(
         "[source.crates-io]\nreplace-with = \"vendored-sources\"\n\n[source.vendored-sources]\ndirectory = {quoted}\n"
     );
@@ -436,7 +434,8 @@ fn run_standin() -> ExitCode {
         .and_then(|name| return name.to_str())
         .unwrap_or("")
         .to_owned();
-    let standin_directory_text: String = std::env::var(STANDIN_DIRECTORY_VARIABLE).unwrap_or_default();
+    let standin_directory_text: String =
+        std::env::var(STANDIN_DIRECTORY_VARIABLE).unwrap_or_default();
     let standin_directory: PathBuf = PathBuf::from(standin_directory_text);
     let responses_path: PathBuf = standin_directory.join("responses.json");
     let responses_text: String = match fs::read_to_string(responses_path.as_path()) {
@@ -470,10 +469,7 @@ fn run_standin() -> ExitCode {
         .and_then(Value::as_str)
         .unwrap_or("")
         .to_owned();
-    let status_number: i64 = response
-        .get("status")
-        .and_then(Value::as_i64)
-        .unwrap_or(0);
+    let status_number: i64 = response.get("status").and_then(Value::as_i64).unwrap_or(0);
     let _out = std::io::stdout().write_all(stdout_text.as_bytes());
     let _err = std::io::stderr().write_all(stderr_text.as_bytes());
     if status_number == 0 {

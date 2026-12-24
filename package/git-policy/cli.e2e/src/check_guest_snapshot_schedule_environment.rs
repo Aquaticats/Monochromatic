@@ -14,25 +14,6 @@
 //! const listed = await machineListing({ chosen, backend });
 //! ```
 
-/// Import the backend kind and virtual provider record readers.
-/// What:
-///     `GuestBackendKind` selects whether a provider record is read,
-///     `provider_records_folder` finds the record folder,
-///     and `recorded_provider_of` reads one machine's concrete provider;
-///     the sibling backend table already holds each backend's words.
-/// Why:
-///     A `local-beam-gcloud` guest's hostname depends on its provider record.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { providerRecordsFolder, recordedProviderOf } from './mvm-guest-backend.ts';
-/// ```
-use git_policy_cli_container_tests::guest_options_backend::{
-    GuestBackend,
-    GuestBackendKind,
-    provider_records_folder,
-    recorded_provider_of,
-};
 /// Import the provider-aware backend words builders.
 /// What:
 ///     `execution_backend_words_with_provider` converts a full backend record
@@ -76,24 +57,24 @@ use git_policy_cli_container_tests::guest_execution_program_runner::{
 /// import { readLog } from './mvm-guest-step-command.ts';
 /// ```
 use git_policy_cli_container_tests::guest_execution_step_commands::read_log;
-/// Import the two request records.
+/// Import the backend kind and virtual provider record readers.
 /// What:
-///     `GuestHostCommandRequest` holds a host query's program,
-///     argument words and bound;
-///     `GuestStepCommandRequest` holds a logged step's log folder,
-///     program,
-///     argument words,
-///     log and bound.
+///     `GuestBackendKind` selects whether a provider record is read,
+///     `provider_records_folder` finds the record folder,
+///     and `recorded_provider_of` reads one machine's concrete provider;
+///     the sibling backend table already holds each backend's words.
 /// Why:
-///     The module builds one for the host query adapter and one for the guest script runner.
+///     A `local-beam-gcloud` guest's hostname depends on its provider record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const request = { program, args, timeoutMilliseconds };
+/// import { providerRecordsFolder, recordedProviderOf } from './mvm-guest-backend.ts';
 /// ```
-use git_policy_cli_container_tests::guest_script_step_ending::{
-    GuestHostCommandRequest,
-    GuestStepCommandRequest,
+use git_policy_cli_container_tests::guest_options_backend::{
+    GuestBackend,
+    GuestBackendKind,
+    provider_records_folder,
+    recorded_provider_of,
 };
 /// Import the guest facts,
 /// chosen run,
@@ -199,6 +180,25 @@ use git_policy_cli_container_tests::guest_script_script_text::guest_command_line
 use git_policy_cli_container_tests::guest_script_single_command::{
     guest_exit_status,
     guest_step_argument_words,
+};
+/// Import the two request records.
+/// What:
+///     `GuestHostCommandRequest` holds a host query's program,
+///     argument words and bound;
+///     `GuestStepCommandRequest` holds a logged step's log folder,
+///     program,
+///     argument words,
+///     log and bound.
+/// Why:
+///     The module builds one for the host query adapter and one for the guest script runner.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const request = { program, args, timeoutMilliseconds };
+/// ```
+use git_policy_cli_container_tests::guest_script_step_ending::{
+    GuestHostCommandRequest,
+    GuestStepCommandRequest,
 };
 /// Import the remote machine runner trait and outcome type.
 /// What:

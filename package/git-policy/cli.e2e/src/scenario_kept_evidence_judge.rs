@@ -104,8 +104,7 @@ const UNLANDED_COMMIT_IS_KEPT: &str = "the-unlanded-commit-is-kept";
 /// ```ts
 /// 'the-kept-commit-carries-an-agents-token'
 /// ```
-const KEPT_COMMIT_CARRIES_AN_AGENTS_TOKEN: &str =
-    "the-kept-commit-carries-an-agents-token";
+const KEPT_COMMIT_CARRIES_AN_AGENTS_TOKEN: &str = "the-kept-commit-carries-an-agents-token";
 
 /// What:
 ///  Expectation name for the branch taking the commit after the branch move.
@@ -380,9 +379,7 @@ fn preserved_of(
 /// ```ts
 /// function judgeKeptReferences(input: KeptReferenceVerdictInput): readonly KeptReferenceExpectation[] { ... }
 /// ```
-pub fn judge_kept_references(
-    input: &KeptReferenceVerdictInput,
-) -> Vec<KeptReferenceExpectation> {
+pub fn judge_kept_references(input: &KeptReferenceVerdictInput) -> Vec<KeptReferenceExpectation> {
     // What: Keep the input slices named once for readable branches.
     // Why: The moved-branch and before-move branches both read the same fields.
     //
@@ -422,9 +419,8 @@ pub fn judge_kept_references(
         // ```ts
         // const none = duringRecovery.length === 0 && final.length === 0 && pruned.length === 0;
         // ```
-        let none: bool = during_recovery.is_empty()
-            && final_references.is_empty()
-            && pruned.is_empty();
+        let none: bool =
+            during_recovery.is_empty() && final_references.is_empty() && pruned.is_empty();
         // What: Build the two expectations for the moved-branch case.
         // Why: Both names report false when any kept state appeared.
         //
@@ -598,12 +594,7 @@ pub fn judge_kept_references(
     // ```ts
     // const preserved = preservedOf({ target, final, pruned, reachable });
     // ```
-    let preserved: Preserved = preserved_of(
-        target,
-        final_references,
-        pruned,
-        &input.reachable,
-    );
+    let preserved: Preserved = preserved_of(target, final_references, pruned, &input.reachable);
     // What: Return the preservation and token expectations.
     // Why: Callers append these two observations to their scenario expectations.
     //

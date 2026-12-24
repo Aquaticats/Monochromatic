@@ -265,7 +265,10 @@ pub fn print_ended_stage(
     ended: &EndedStage,
     console: &mut dyn RemoteGateConsole,
 ) -> bool {
-    console.stage_output(ended.answer.stdout.as_slice(), ended.answer.stderr.as_slice());
+    console.stage_output(
+        ended.answer.stdout.as_slice(),
+        ended.answer.stderr.as_slice(),
+    );
     let seconds: f64 = seconds_rounded(ended.answer.milliseconds as f64);
     let line: String = match &ended.answer.end {
         StageEnd::Status(status) => stage_line_of(&StepReport {

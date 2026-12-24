@@ -48,8 +48,7 @@ pub fn fixture_root() -> PathBuf {
 /// ```
 pub fn read_fixture_json(relative: &str) -> Value {
     let full: PathBuf = fixture_root().join(relative);
-    let text: String =
-        fs::read_to_string(full.as_path()).expect("fixture JSON file is readable");
+    let text: String = fs::read_to_string(full.as_path()).expect("fixture JSON file is readable");
     return serde_json::from_str(text.as_str()).expect("fixture JSON file is valid JSON");
 }
 
@@ -160,9 +159,7 @@ pub fn materialize_case(case_name: &str) -> MaterializedCase {
     // The folder that holds this case's request and overlay files.
     let case_dir: PathBuf = fixture_root().join("cases").join(case_name);
     // The parsed request and expected outcome.
-    let case_json: Value = read_fixture_json(
-        format!("cases/{case_name}/case.json").as_str(),
-    );
+    let case_json: Value = read_fixture_json(format!("cases/{case_name}/case.json").as_str());
     let temporary: tempfile::TempDir = disposable_dir();
     // The repository root the case reads.
     let root: PathBuf = temporary.path().join("tree");
@@ -232,11 +229,8 @@ pub fn restore_modes(
         };
         let target: PathBuf = root.join(relative);
         if target.is_file() {
-            fs::set_permissions(
-                target.as_path(),
-                fs::Permissions::from_mode(0o600),
-            )
-            .expect("fixture file mode is restored");
+            fs::set_permissions(target.as_path(), fs::Permissions::from_mode(0o600))
+                .expect("fixture file mode is restored");
         }
     }
 }

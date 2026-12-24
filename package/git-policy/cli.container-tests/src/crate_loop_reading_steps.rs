@@ -20,15 +20,26 @@ use crate::crate_loop_folders::{
     group_of,
 };
 /// Import graph construction.
-use crate::crate_loop_graph_sets::{Edge, Graph, graph_of};
+use crate::crate_loop_graph_sets::{
+    Edge,
+    Graph,
+    graph_of,
+};
 /// Import strongly-connected loop discovery.
 use crate::crate_loop_graphs::loops_of;
 /// Import the loop records.
-use crate::crate_loop_reading_shapes::{FileLoop, FolderLoop, GroupLoop};
+use crate::crate_loop_reading_shapes::{
+    FileLoop,
+    FolderLoop,
+    GroupLoop,
+};
 /// Import the use record.
 use crate::crate_loop_use_shapes::Use;
 /// Import ordered collections for deterministic results.
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{
+    BTreeMap,
+    BTreeSet,
+};
 
 /// One placement row:
 /// crate,
@@ -104,10 +115,7 @@ pub fn read_folders(
                 continue;
             }
         };
-        let _ = folder_of_file.insert(
-            file.clone(),
-            folder_id_of(&row.crate_name, &row.folder),
-        );
+        let _ = folder_of_file.insert(file.clone(), folder_id_of(&row.crate_name, &row.folder));
     }
     return ReadFoldersResult {
         folder_of_file,
@@ -135,7 +143,9 @@ pub fn count_uses(
             uses_naming_a_test_only_file += 1;
             continue;
         }
-        if !folder_of_file.contains_key(&use_item.from) || !folder_of_file.contains_key(&use_item.to) {
+        if !folder_of_file.contains_key(&use_item.from)
+            || !folder_of_file.contains_key(&use_item.to)
+        {
             uses_naming_an_unplaced_file += 1;
             continue;
         }
@@ -158,9 +168,11 @@ pub fn count_uses(
 pub fn file_loops_of(uses: &[Use]) -> Vec<FileLoop> {
     let edges: Vec<Edge> = uses
         .iter()
-        .map(|use_item| return Edge {
-            from: use_item.from.clone(),
-            to: use_item.to.clone(),
+        .map(|use_item| {
+            return Edge {
+                from: use_item.from.clone(),
+                to: use_item.to.clone(),
+            };
         })
         .collect();
     let graph: Graph = graph_of(&edges);

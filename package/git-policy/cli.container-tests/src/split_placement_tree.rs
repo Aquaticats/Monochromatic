@@ -32,9 +32,9 @@ pub use crate::split_placement_tree_placement_data_rows::{
 };
 /// Re-export the tree facts builder.
 pub use crate::split_placement_tree_tree_facts::placement_tree_of;
-/// Re-export the shared placement tree record.
-pub use crate::split_rust_source_paths_placement_facts::PlacementTree;
 /// Re-export the shared placement data with facts record.
 pub use crate::split_rust_source_paths_placement_facts::PlacementDataWithTheFacts;
+/// Re-export the shared placement tree record.
+pub use crate::split_rust_source_paths_placement_facts::PlacementTree;
 /// Re-export the shared mover reading record.
 pub use crate::split_rust_source_paths_placement_facts::TheMoversReading;

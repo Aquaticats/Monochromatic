@@ -11,6 +11,11 @@
 //! // for (const testCase of fixture.cases.filter((c) => c.operation === 'baseline')) compare(await definition.baselineProof(testCase), testCase.expected);
 //! ```
 
+/// Import the recording effects setup and workflow builder.
+use crate::run_git_container_campaign_case_workflow::{
+    build_case_workflow,
+    recording_effects,
+};
 /// Import fixture readers and comparison helpers.
 use crate::run_git_container_campaign_fixture_values::{
     assert_json_equal,
@@ -20,11 +25,6 @@ use crate::run_git_container_campaign_fixture_values::{
     strings,
     text,
 };
-/// Import the recording effects setup and workflow builder.
-use crate::run_git_container_campaign_case_workflow::{
-    build_case_workflow,
-    recording_effects,
-};
 /// Import JSON values and maps.
 use serde_json::{
     Map,
@@ -33,12 +33,20 @@ use serde_json::{
 
 /// Convert a text list to a JSON array value.
 fn strings_json(items: &[String]) -> Value {
-    return Value::Array(items.iter().map(|item| return Value::String(item.clone())).collect());
+    return Value::Array(
+        items
+            .iter()
+            .map(|item| return Value::String(item.clone()))
+            .collect(),
+    );
 }
 
 /// Build the captured value of one baseline proof result.
 fn result_value(
-    outcome: Result<Vec<String>, git_policy_cli_mutation::planted_evidence_error::PlantedEvidenceError>,
+    outcome: Result<
+        Vec<String>,
+        git_policy_cli_mutation::planted_evidence_error::PlantedEvidenceError,
+    >,
     lines: &[String],
     errors: &[String],
 ) -> Value {

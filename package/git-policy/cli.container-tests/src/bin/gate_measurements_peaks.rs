@@ -8,10 +8,10 @@
 //! node package/git-policy/cli/bin/native-gate-container-peaks.ts --log <gate log> --out <jsonl>
 //! ```
 
-/// Import `ExitCode` for the process exit status.
-use std::process::ExitCode;
 /// Import the command-line entry point.
 use git_policy_cli_container_tests::gate_measurements_peaks_cli::run_peaks_cli;
+/// Import `ExitCode` for the process exit status.
+use std::process::ExitCode;
 
 /// Run the peak recorder command,
 /// printing its closing line or its refusal.

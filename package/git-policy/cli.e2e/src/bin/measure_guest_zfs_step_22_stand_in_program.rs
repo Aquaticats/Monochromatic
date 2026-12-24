@@ -163,7 +163,11 @@ fn record_call(
     // ```ts
     // appendFileSync(callsPath, line);
     // ```
-    if let Ok(mut file) = OpenOptions::new().create(true).append(true).open(calls_path.as_str()) {
+    if let Ok(mut file) = OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(calls_path.as_str())
+    {
         let _written: Result<(), std::io::Error> = file.write_all(text.as_bytes());
     }
 }

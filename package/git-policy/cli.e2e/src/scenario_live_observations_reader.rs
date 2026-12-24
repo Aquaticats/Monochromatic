@@ -71,9 +71,7 @@ use std::sync::Arc;
 /// ```ts
 /// import type { ScenarioRepository } from './repository-fixture.ts';
 /// ```
-use crate::concurrent_observations_repository_reads::{
-    ScenarioRepository as ObservationScenarioRepository,
-};
+use crate::concurrent_observations_repository_reads::ScenarioRepository as ObservationScenarioRepository;
 
 /// Import the converter functions used by the trait implementation.
 /// What:
@@ -189,9 +187,8 @@ pub type SettleServiceWorkFuture<'a> =
 /// ```ts
 /// type SettleServiceWork = (gitDir: string) => Promise<readonly string[]>;
 /// ```
-pub type SettleServiceWorkFn = Arc<
-    dyn for<'a> Fn(&'a Path) -> SettleServiceWorkFuture<'a> + Send + Sync,
->;
+pub type SettleServiceWorkFn =
+    Arc<dyn for<'a> Fn(&'a Path) -> SettleServiceWorkFuture<'a> + Send + Sync>;
 
 /// What:
 ///  The live reader that performs every observation read on a real repository.
@@ -248,11 +245,9 @@ impl ObservationRepositoryReads for ScenarioLiveObservationReads {
         repository: &ObservationScenarioRepository,
     ) -> Result<Vec<HistoryCommit>, String> {
         let target = git_read_target(repository);
-        let commits = crate::concurrent_git_read_history::read_history(
-            &WatchedRealGitRunner,
-            &target,
-        )
-        .await?;
+        let commits =
+            crate::concurrent_git_read_history::read_history(&WatchedRealGitRunner, &target)
+                .await?;
         let mut converted: Vec<HistoryCommit> = Vec::new();
         for commit in commits {
             converted.push(HistoryCommit {
@@ -510,7 +505,10 @@ impl ObservationRepositoryReads for ScenarioLiveObservationReads {
     /// ```ts
     /// await readdir(commonDir, { recursive: true })
     /// ```
-    async fn read_common_entries(&self, common_dir: &Path) -> Result<Vec<String>, String> {
+    async fn read_common_entries(
+        &self,
+        common_dir: &Path,
+    ) -> Result<Vec<String>, String> {
         return read_relative_entries(common_dir);
     }
 
@@ -523,7 +521,10 @@ impl ObservationRepositoryReads for ScenarioLiveObservationReads {
     /// ```ts
     /// classifyLeftovers(entries)
     /// ```
-    fn classify_leftovers(&self, entries: &[String]) -> Vec<String> {
+    fn classify_leftovers(
+        &self,
+        entries: &[String],
+    ) -> Vec<String> {
         return crate::concurrent_leftovers::classify_leftovers(entries);
     }
 
@@ -558,7 +559,10 @@ impl ObservationRepositoryReads for ScenarioLiveObservationReads {
     /// ```ts
     /// await settleServiceWork(repository.gitDir)
     /// ```
-    async fn settle_service_work(&self, git_dir: &Path) -> Result<Vec<String>, String> {
+    async fn settle_service_work(
+        &self,
+        git_dir: &Path,
+    ) -> Result<Vec<String>, String> {
         let future = (self.settle_service_work)(git_dir);
         return future.await;
     }

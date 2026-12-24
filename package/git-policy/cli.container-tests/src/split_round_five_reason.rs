@@ -9,13 +9,13 @@
 //! // const reason = libraryFiles.length === 0 ? ... : ...;
 //! ```
 
-/// Import the found record.
-use crate::split_round_five_found::RoundFiveFound;
 /// Import count readout and total helpers.
 use crate::split_library_code_uses::{
     counted_by,
     total_of,
 };
+/// Import the found record.
+use crate::split_round_five_found::RoundFiveFound;
 /// Import the first few names formatter.
 use crate::split_syntax_in_code_lines::first_few;
 
@@ -29,7 +29,8 @@ use crate::split_syntax_in_code_lines::first_few;
 /// ```ts
 /// const SOURCE_PLACES = `${PACKAGE_FOLDER}/src or in a lifted library's package under package/<job>/${CORE_RUST_FOLDER}/src`;
 /// ```
-pub const SOURCE_PLACES: &str = "package/git-policy/cli/src or in a lifted library's package under package/<job>/core-rust/src";
+pub const SOURCE_PLACES: &str =
+    "package/git-policy/cli/src or in a lifted library's package under package/<job>/core-rust/src";
 
 /// What:
 ///  The sentence that states the stand-alone fact no file reading proves.
@@ -40,7 +41,8 @@ pub const SOURCE_PLACES: &str = "package/git-policy/cli/src or in a lifted libra
 /// ```ts
 /// const UNREAD_STAND_ALONE = 'it does not read whether a lifted package builds without the program';
 /// ```
-pub const UNREAD_STAND_ALONE: &str = "it does not read whether a lifted package builds without the program";
+pub const UNREAD_STAND_ALONE: &str =
+    "it does not read whether a lifted package builds without the program";
 
 /// What:
 ///  The reason sentence one found record prints.

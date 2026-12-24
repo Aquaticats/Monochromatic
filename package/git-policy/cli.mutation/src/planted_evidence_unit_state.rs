@@ -44,7 +44,10 @@ const RUNNING_STATES: [&str; 3] = ["active", "activating", "deactivating"];
 /// ```ts
 /// isInvocationRunning({ state, invocation })
 /// ```
-pub fn is_invocation_running(state: &UnitState, invocation: &str) -> bool {
+pub fn is_invocation_running(
+    state: &UnitState,
+    invocation: &str,
+) -> bool {
     if invocation.is_empty() {
         return false;
     }

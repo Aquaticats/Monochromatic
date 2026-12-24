@@ -236,8 +236,10 @@ pub fn run_the_stops_report_phase<Runner: ProgramRunner>(
     )?;
     // Copy the machine's log to the evidence name with the host's `cp`.
     let source: String = join_posix(&[chosen.log_dir.clone(), log_name.to_owned()]);
-    let destination: String =
-        join_posix(&[chosen.log_dir.clone(), String::from("forced-act-stops-report.log")]);
+    let destination: String = join_posix(&[
+        chosen.log_dir.clone(),
+        String::from("forced-act-stops-report.log"),
+    ]);
     let log_folder: GuestLogFolder = GuestLogFolder {
         log_dir: chosen.log_dir.clone(),
     };

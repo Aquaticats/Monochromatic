@@ -16,61 +16,15 @@
 //! // liftedLibraryReadingsOf in whether-a-library-has-left-the-library-readings.ts
 //! ```
 
+/// Import the data path level reader.
+use crate::split_file_placement::level_of_data_paths;
 /// Import the shared placement reading and tree facts builder.
 use crate::split_file_placement::{
     PlacementsInput,
     placements_in,
 };
-/// Import the builders of the placement data and its tree facts.
-///
-/// What:
-///     `placement_data_of` reads the plan's data from the crate's sources,
-///     and `placement_tree_of` builds the tree facts the placement rules need;
-///     their sibling a hand-built record would drift from the readers the mover uses.
-/// Why:
-///     a lifted library's owed paths are read from the same data the mover places with.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { placementDataOf, placementTreeOf } from './split-placement-tree.ts';
-/// ```
-use crate::split_placement_tree::{
-    placement_data_of,
-    placement_tree_of,
-};
-/// Import the shared reading inputs and constants.
-use crate::split_placement_inputs::{
-    CrateSources,
-    PACKAGE_FOLDER,
-    PLACEMENT_DATA,
-    PROGRAM_MANIFEST,
-    ReadingContext,
-    exists,
-    manifest_stands,
-};
-/// Import the source reader and tree namer.
-use crate::split_placement_inputs::read_text;
-/// Import the reader of the crate's source root folder.
-///
-/// What:
-///     `source_root_of` returns the folder under `src` the crate's sources stand in;
-///     its sibling `CrateSources` keeps the files without naming the root.
-/// Why:
-///     the tree facts name their source root beside the files they hold.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { sourceRootOf } from './split-placement-inputs.ts';
-/// ```
-use crate::split_placement_inputs::source_root_of;
-/// Import the lifted package contents readers.
-use crate::split_package_contents::{
-    LiftedPackageHolds,
-    package_source_count_of,
-    program_packages_in,
-    what_a_lifted_package_holds,
-    why_the_package_falls_short,
-};
+/// Import the program predicate.
+use crate::split_library_code_uses::is_the_program;
 /// Import the lifted library source reader.
 use crate::split_library_source_rounds::{
     LiftedLibrarySources,
@@ -82,15 +36,6 @@ use crate::split_lifted_crate_names_library_names::{
     library_manifest_path_of,
     library_package_folder_of,
 };
-/// Import the program predicate.
-use crate::split_library_code_uses::is_the_program;
-/// Import the program manifest and crate-name helpers.
-use crate::split_lifted_path_claims_manifest_names::{
-    manifest_names_library,
-    program_files_naming_of,
-};
-/// Import the data path level reader.
-use crate::split_file_placement::level_of_data_paths;
 /// Import the conversions and path readings.
 use crate::split_lifted_path_claims_conversions::{
     declared_files_by_path,
@@ -113,6 +58,11 @@ use crate::split_lifted_path_claims_conversions::{
 /// import { LiftPathClaimsError } from './split-lifted-path-claims-error.ts';
 /// ```
 use crate::split_lifted_path_claims_error::LiftPathClaimsError;
+/// Import the program manifest and crate-name helpers.
+use crate::split_lifted_path_claims_manifest_names::{
+    manifest_names_library,
+    program_files_naming_of,
+};
 /// Import the reader of the paths one lifted library owes.
 ///
 /// What:
@@ -171,6 +121,56 @@ use crate::split_lifted_path_claims_types::{
     GivenFile,
     LiftedLibraryReading,
     NamedRow,
+};
+/// Import the lifted package contents readers.
+use crate::split_package_contents::{
+    LiftedPackageHolds,
+    package_source_count_of,
+    program_packages_in,
+    what_a_lifted_package_holds,
+    why_the_package_falls_short,
+};
+/// Import the source reader and tree namer.
+use crate::split_placement_inputs::read_text;
+/// Import the reader of the crate's source root folder.
+///
+/// What:
+///     `source_root_of` returns the folder under `src` the crate's sources stand in;
+///     its sibling `CrateSources` keeps the files without naming the root.
+/// Why:
+///     the tree facts name their source root beside the files they hold.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { sourceRootOf } from './split-placement-inputs.ts';
+/// ```
+use crate::split_placement_inputs::source_root_of;
+/// Import the shared reading inputs and constants.
+use crate::split_placement_inputs::{
+    CrateSources,
+    PACKAGE_FOLDER,
+    PLACEMENT_DATA,
+    PROGRAM_MANIFEST,
+    ReadingContext,
+    exists,
+    manifest_stands,
+};
+/// Import the builders of the placement data and its tree facts.
+///
+/// What:
+///     `placement_data_of` reads the plan's data from the crate's sources,
+///     and `placement_tree_of` builds the tree facts the placement rules need;
+///     their sibling a hand-built record would drift from the readers the mover uses.
+/// Why:
+///     a lifted library's owed paths are read from the same data the mover places with.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { placementDataOf, placementTreeOf } from './split-placement-tree.ts';
+/// ```
+use crate::split_placement_tree::{
+    placement_data_of,
+    placement_tree_of,
 };
 /// Import the shared few-name formatter.
 use crate::split_syntax_in_code_lines::first_few;
@@ -287,10 +287,7 @@ pub fn lifted_library_readings_of(
     let manifest_path: PathBuf = input.root.join(PROGRAM_MANIFEST);
     let program_manifest_text: String = read_text(manifest_path.as_path())?;
     // The package names a lifted package may not depend on.
-    let forbidden = program_packages_in(
-        program_manifest_text.as_str(),
-        data.folded.as_slice(),
-    );
+    let forbidden = program_packages_in(program_manifest_text.as_str(), data.folded.as_slice());
     // One reading per requested library in asked order.
     let mut readings: Vec<LiftedLibraryReading> = Vec::new();
     for library in input.libraries {
@@ -325,8 +322,7 @@ pub fn lifted_library_readings_of(
             dependency_libraries.as_slice(),
         );
         // How many Rust sources the library's package holds.
-        let package_sources: usize =
-            package_source_count_of(input.root, library.as_str())?;
+        let package_sources: usize = package_source_count_of(input.root, library.as_str())?;
         // The library's own package sources and declarations.
         let own_package = packages.get(library.as_str());
         let mut package_declarations: Option<DeclaredFilesByFile> = None;
@@ -388,16 +384,13 @@ pub fn lifted_library_readings_of(
         let mut why: Vec<String> = Vec::new();
         if !stands {
             if there {
-                why.push(format!(
-                    "the manifest at {named} declares no package"
-                ));
+                why.push(format!("the manifest at {named} declares no package"));
             } else {
                 why.push(format!("no manifest stands at {named}"));
             }
         }
         if package_sources == 0 {
-            let package_folder =
-                library_package_folder_of(input.root, library.as_str());
+            let package_folder = library_package_folder_of(input.root, library.as_str());
             let folder = tree_name_of(input.root, package_folder.as_path());
             why.push(format!(
                 "its package at {folder} holds no Rust source of its own"
@@ -417,17 +410,13 @@ pub fn lifted_library_readings_of(
         }
         let package_stands_with_source: bool = stands && package_sources > 0;
         if package_stands_with_source
-            && let Some(sentence) = unplaced_files_sentence_of(
-                UnplacedFilesSentenceInput {
-                    library: library.as_str(),
-                    expected: &owed.expected,
-                    paths_no_file_stands_at: owed
-                        .paths_no_file_stands_at
-                        .as_slice(),
-                    shelf_readable: data.stands.is_some(),
-                    shelf_problem: data.stands_problem.as_deref(),
-                },
-            )
+            && let Some(sentence) = unplaced_files_sentence_of(UnplacedFilesSentenceInput {
+                library: library.as_str(),
+                expected: &owed.expected,
+                paths_no_file_stands_at: owed.paths_no_file_stands_at.as_slice(),
+                shelf_readable: data.stands.is_some(),
+                shelf_problem: data.stands_problem.as_deref(),
+            })
         {
             why.push(sentence);
         }

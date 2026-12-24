@@ -138,12 +138,7 @@ impl RoundFiveFound {
         let counts: &mut CountsByBeginning = counts_for_use_mut(&mut self.uses, one.use_kind);
         counts.add(LibraryPathBeginning::ManifestEntry, 1);
         // The manifest line this entry names.
-        let label: String = format!(
-            "{}: [{}] {}",
-            one.manifest,
-            one.table,
-            one.key
-        );
+        let label: String = format!("{}: [{}] {}", one.manifest, one.table, one.key);
         // The forbidden list this entry joins,
         // when its use is forbidden.
         let held: Option<&mut Vec<String>> = forbidden_list_mut(self, one.use_kind);
@@ -171,7 +166,10 @@ impl RoundFiveFound {
     ///   if (path.use === 'unplaced') found.unplaced.push(`${file.named}: ${path.written}`);
     /// }
     /// ```
-    pub fn add_file(&mut self, file: &NamedPaths) {
+    pub fn add_file(
+        &mut self,
+        file: &NamedPaths,
+    ) {
         self.library_files.push(file.named.clone());
         for path in &file.paths {
             self.add_path(file.named.as_str(), path);

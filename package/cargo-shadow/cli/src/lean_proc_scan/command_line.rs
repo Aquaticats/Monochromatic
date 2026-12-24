@@ -10,6 +10,11 @@
 //! export function argumentPathUnder(arg: Buffer, root: string): string | undefined
 //! export function noteCommandLine(report: ScanReport, pid: number, entry: string, roots: string[]): void
 //! ```
+/// The use and scan report types.
+use super::{
+    ProcessUse,
+    ScanReport,
+};
 /// The file system read of the command line.
 use std::fs;
 /// The argument bytes and borrowed path.
@@ -20,11 +25,6 @@ use std::{
         Path,
         PathBuf,
     },
-};
-/// The use and scan report types.
-use super::{
-    ProcessUse,
-    ScanReport,
 };
 
 /// What:

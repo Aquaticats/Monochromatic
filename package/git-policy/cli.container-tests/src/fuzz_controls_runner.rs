@@ -102,13 +102,8 @@ pub const GENERATOR_CONTROLS_PROGRAM: &str = "cargo";
 /// ```ts
 /// const args = ['nextest', 'run', '--lib', '--offline', '--locked'];
 /// ```
-pub const GENERATOR_CONTROLS_ARGUMENTS: &[&str] = &[
-    "nextest",
-    "run",
-    "--lib",
-    "--offline",
-    "--locked",
-];
+pub const GENERATOR_CONTROLS_ARGUMENTS: &[&str] =
+    &["nextest", "run", "--lib", "--offline", "--locked"];
 
 /// What:
 ///  `GeneratorControlsError` is the typed failure of starting or bounding one controls run.
@@ -199,10 +194,16 @@ impl fmt::Display for GeneratorControlsError {
         // return this.message;
         // ```
         match self {
-            GeneratorControlsError::CouldNotStart { message, .. } => {
+            GeneratorControlsError::CouldNotStart {
+                message,
+                ..
+            } => {
                 return formatter.write_str(message);
             }
-            GeneratorControlsError::DeadlineReached { message, .. } => {
+            GeneratorControlsError::DeadlineReached {
+                message,
+                ..
+            } => {
                 return formatter.write_str(message);
             }
         }
@@ -271,10 +272,7 @@ pub fn run_generator_controls_with_program(
     // ```ts
     // cwd: join(root, 'package/git-policy/cli.fuzz');
     // ```
-    let fuzz_folder: std::path::PathBuf = root
-        .join("package")
-        .join("git-policy")
-        .join("cli.fuzz");
+    let fuzz_folder: std::path::PathBuf = root.join("package").join("git-policy").join("cli.fuzz");
     command.current_dir(fuzz_folder);
     // What: Point Cargo's target folder inside the disposable copy or test root.
     // Why:  The TypeScript sets `CARGO_TARGET_DIR` for the child only.
@@ -390,9 +388,5 @@ pub fn run_generator_controls(
     // ```ts
     // return controls({ root });
     // ```
-    return run_generator_controls_with_program(
-        root,
-        GENERATOR_CONTROLS_PROGRAM,
-        deadline,
-    );
+    return run_generator_controls_with_program(root, GENERATOR_CONTROLS_PROGRAM, deadline);
 }

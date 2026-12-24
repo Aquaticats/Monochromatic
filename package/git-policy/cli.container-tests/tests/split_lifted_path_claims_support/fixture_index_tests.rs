@@ -15,10 +15,10 @@
 use git_policy_cli_container_tests::container_image_sha256::sha256_hex;
 /// Import JSON values for index checks.
 use serde_json::Value;
-/// Import filesystem operations.
-use std::fs;
 /// Import key and path types.
 use std::collections::BTreeSet;
+/// Import filesystem operations.
+use std::fs;
 use std::path::PathBuf;
 
 use super::fixture_tree::{
@@ -50,27 +50,16 @@ fn split_lifted_path_claims_fixture_index_digests_match() {
         .expect("fixture list is present");
     assert!(!fixtures.is_empty(), "fixture list holds files");
     for item in fixtures {
-        let relative: &str = item["path"]
-            .as_str()
-            .expect("fixture path is text");
-        let expected_sha: &str = item["sha256"]
-            .as_str()
-            .expect("fixture digest is text");
-        let expected_bytes: u64 = item["bytes"]
-            .as_u64()
-            .expect("fixture bytes are a number");
-        let content: Vec<u8> =
-            fs::read(root.join(relative)).expect("fixture file is readable");
+        let relative: &str = item["path"].as_str().expect("fixture path is text");
+        let expected_sha: &str = item["sha256"].as_str().expect("fixture digest is text");
+        let expected_bytes: u64 = item["bytes"].as_u64().expect("fixture bytes are a number");
+        let content: Vec<u8> = fs::read(root.join(relative)).expect("fixture file is readable");
         assert_eq!(
             sha256_hex(content.as_slice()).as_str(),
             expected_sha,
             "digest of {relative}"
         );
-        assert_eq!(
-            content.len() as u64,
-            expected_bytes,
-            "bytes of {relative}"
-        );
+        assert_eq!(content.len() as u64, expected_bytes, "bytes of {relative}");
     }
 }
 
@@ -88,7 +77,10 @@ fn split_lifted_path_claims_fixture_index_lists_every_input() {
     let root: PathBuf = fixture_root();
     let index: Value = index_value();
     let mut listed: Vec<String> = Vec::new();
-    for item in index["fixtures"].as_array().expect("fixture list is present") {
+    for item in index["fixtures"]
+        .as_array()
+        .expect("fixture list is present")
+    {
         listed.push(
             item["path"]
                 .as_str()
@@ -119,10 +111,11 @@ fn split_lifted_path_claims_fixture_index_lists_every_input() {
 #[test]
 fn split_lifted_path_claims_fixture_index_avoids_markdown_and_ignored_names() {
     let index: Value = index_value();
-    for item in index["fixtures"].as_array().expect("fixture list is present") {
-        let relative: &str = item["path"]
-            .as_str()
-            .expect("fixture path is text");
+    for item in index["fixtures"]
+        .as_array()
+        .expect("fixture list is present")
+    {
+        let relative: &str = item["path"].as_str().expect("fixture path is text");
         assert!(
             !relative.ends_with(".md"),
             "living Markdown hashed: {relative}"
@@ -161,8 +154,7 @@ fn split_lifted_path_claims_fixture_index_names_every_case() {
         })
         .collect();
     let mut found: BTreeSet<String> = BTreeSet::new();
-    for entry_result in
-        fs::read_dir(fixture_root().join("cases")).expect("case folder is readable")
+    for entry_result in fs::read_dir(fixture_root().join("cases")).expect("case folder is readable")
     {
         let entry = entry_result.expect("case entry is readable");
         let name: String = entry.file_name().to_string_lossy().into_owned();
@@ -203,10 +195,7 @@ fn split_lifted_path_claims_fixture_index_records_source_and_operations() {
         .expect("operations are a list")
         .iter()
         .map(|item| {
-            return item
-                .as_str()
-                .expect("operation name is text")
-                .to_string();
+            return item.as_str().expect("operation name is text").to_string();
         })
         .collect();
     for operation in [

@@ -13,25 +13,25 @@
 //! // missingListsSaid, fileLoopsOf, fileRuleListOf, folderRuleListOf
 //! ```
 
+/// Import the round refusal type.
+use crate::split_file_and_library_readings_error::SplitFileAndLibraryReadingsError;
 /// Import the standing lifted package reader and record.
 use crate::split_lifted_crate_names_standing_packages::{
     StandingLiftedPackage,
     standing_lifted_packages_of,
 };
+/// Import the file-loop entry constant.
+use crate::split_placement_inputs::FILE_USES_ENTRY;
 /// Import the file probe and text reader.
 use crate::split_placement_inputs::{
     exists,
     read_text,
 };
-/// Import the file-loop entry constant.
-use crate::split_placement_inputs::FILE_USES_ENTRY;
 /// Import the line and tree-name readers.
 use crate::split_syntax_in_code_lines::{
     entry_lines,
     name_in_tree,
 };
-/// Import the round refusal type.
-use crate::split_file_and_library_readings_error::SplitFileAndLibraryReadingsError;
 /// Import serialization for captured records.
 use serde::Serialize;
 /// Import borrowed and owned path types.

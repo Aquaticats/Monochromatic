@@ -17,96 +17,6 @@
 //! await step(chosen);
 //! ```
 
-/// Import the backend record and the backend resolution refusal.
-/// What:
-///     `GuestBackend` owns the selected backend,
-///     `GuestBackendChoiceError` carries the no-backend or unknown-backend sentence,
-///     and the driver's own option and step helpers build the rest;
-///     the sibling `GuestDriverError` is the refusal type for steps.
-/// Why:
-///     The run keeps backend failures distinct from guest step refusals.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const backend = guestBackend();
-/// ```
-use git_policy_cli_container_tests::guest_options_backend::GuestBackend;
-/// Import the backend resolution refusal record.
-/// What:
-///     `GuestBackendChoiceError` carries the no-backend or unknown-backend sentence beside its `Error` class name.
-/// Why:
-///     The run's failure enum keeps a backend refusal apart from a step refusal because the class names differ.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { GuestBackendChoiceError } from './mvm-guest-backend.ts';
-/// ```
-use git_policy_cli_container_tests::guest_options_backend_resolution::GuestBackendChoiceError;
-/// Import the guest driver options record and chosen/refusal records.
-/// What:
-///     `GuestDriverOptions` holds the parsed step,
-///     name,
-///     log folder and keep flag;
-///     `GuestChosen` holds the name and folder the steps use;
-///     `GuestScriptRefusal` carries step refusals,
-///     and `ProgramRunner` runs their commands.
-/// Why:
-///     The run converts parsed options into the records every step expects.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { GuestDriverOptions } from './mvm-guest-options.ts';
-/// ```
-use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunner;
-/// Import the shared parsed driver options record.
-/// What:
-///     `GuestDriverOptions` holds the parsed step,
-///     guest name,
-///     log folder and `--keep-guest` flag.
-/// Why:
-///     The run reads the step word and log folder from these options.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { GuestDriverOptions } from './mvm-guest-options.ts';
-/// ```
-use git_policy_cli_container_tests::guest_options_options::GuestDriverOptions;
-/// Import the chosen guest name and log folder record.
-/// What:
-///     `GuestChosen` holds the guest's name and its log folder.
-/// Why:
-///     The run builds one from the parsed options for the chosen step.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { GuestChosen } from './mvm-guest-guest-facts.ts';
-/// ```
-use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
-/// Import the typed refusal step helpers answer with.
-/// What:
-///     `GuestScriptRefusal` keeps the original error class,
-///     `GuestDriverError` or a plain `Error`,
-///     beside the exact sentence a person reads.
-/// Why:
-///     A refused step reaches the run's failure enum as one and the log-folder creation answers one as well.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// throw new Error(error.message);
-/// ```
-use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
-/// Import the shared folder mode constant.
-/// What:
-///     `FOLDER_MODE` is the owner-only `0700` mode a driver's folders use;
-///     the sibling `LOG_FILE_MODE` is the `0600` file mode.
-/// Why:
-///     The log folder is created owner-only like the TypeScript driver's.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { FOLDER_MODE } from './mvm-guest-bounds.ts';
-/// ```
-use git_policy_cli_container_tests::guest_options_bounds::FOLDER_MODE;
 /// Import the fixed default guest name and the driver's option/environment helpers.
 /// What:
 ///     `DEFAULT_GUEST_NAME` is the default guest name,
@@ -229,6 +139,96 @@ use crate::check_guest_snapshot_schedule_options::{
 /// process.stdout.write(line);
 /// ```
 use crate::check_guest_snapshot_schedule_stdout::CheckGuestSnapshotScheduleStdout;
+/// Import the guest driver options record and chosen/refusal records.
+/// What:
+///     `GuestDriverOptions` holds the parsed step,
+///     name,
+///     log folder and keep flag;
+///     `GuestChosen` holds the name and folder the steps use;
+///     `GuestScriptRefusal` carries step refusals,
+///     and `ProgramRunner` runs their commands.
+/// Why:
+///     The run converts parsed options into the records every step expects.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GuestDriverOptions } from './mvm-guest-options.ts';
+/// ```
+use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunner;
+/// Import the backend record and the backend resolution refusal.
+/// What:
+///     `GuestBackend` owns the selected backend,
+///     `GuestBackendChoiceError` carries the no-backend or unknown-backend sentence,
+///     and the driver's own option and step helpers build the rest;
+///     the sibling `GuestDriverError` is the refusal type for steps.
+/// Why:
+///     The run keeps backend failures distinct from guest step refusals.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const backend = guestBackend();
+/// ```
+use git_policy_cli_container_tests::guest_options_backend::GuestBackend;
+/// Import the backend resolution refusal record.
+/// What:
+///     `GuestBackendChoiceError` carries the no-backend or unknown-backend sentence beside its `Error` class name.
+/// Why:
+///     The run's failure enum keeps a backend refusal apart from a step refusal because the class names differ.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestBackendChoiceError } from './mvm-guest-backend.ts';
+/// ```
+use git_policy_cli_container_tests::guest_options_backend_resolution::GuestBackendChoiceError;
+/// Import the shared folder mode constant.
+/// What:
+///     `FOLDER_MODE` is the owner-only `0700` mode a driver's folders use;
+///     the sibling `LOG_FILE_MODE` is the `0600` file mode.
+/// Why:
+///     The log folder is created owner-only like the TypeScript driver's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FOLDER_MODE } from './mvm-guest-bounds.ts';
+/// ```
+use git_policy_cli_container_tests::guest_options_bounds::FOLDER_MODE;
+/// Import the shared parsed driver options record.
+/// What:
+///     `GuestDriverOptions` holds the parsed step,
+///     guest name,
+///     log folder and `--keep-guest` flag.
+/// Why:
+///     The run reads the step word and log folder from these options.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestDriverOptions } from './mvm-guest-options.ts';
+/// ```
+use git_policy_cli_container_tests::guest_options_options::GuestDriverOptions;
+/// Import the chosen guest name and log folder record.
+/// What:
+///     `GuestChosen` holds the guest's name and its log folder.
+/// Why:
+///     The run builds one from the parsed options for the chosen step.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestChosen } from './mvm-guest-guest-facts.ts';
+/// ```
+use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
+/// Import the typed refusal step helpers answer with.
+/// What:
+///     `GuestScriptRefusal` keeps the original error class,
+///     `GuestDriverError` or a plain `Error`,
+///     beside the exact sentence a person reads.
+/// Why:
+///     A refused step reaches the run's failure enum as one and the log-folder creation answers one as well.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new Error(error.message);
+/// ```
+use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 /// Import formatting for the typed failure's display and error traits.
 /// What:
 ///     `std::fmt` lets the failure print `name: message` like a JavaScript error;
@@ -603,21 +603,16 @@ pub fn run_check_guest_snapshot_schedule<
         CheckGuestSnapshotScheduleStep::Build => {
             run_check_guest_snapshot_schedule_build_step(runner, &context, &chosen)
         }
-        CheckGuestSnapshotScheduleStep::Arm => run_check_guest_snapshot_schedule_arm_step(
+        CheckGuestSnapshotScheduleStep::Arm => {
+            run_check_guest_snapshot_schedule_arm_step(runner, &context, &chosen, &shared_stdout)
+        }
+        CheckGuestSnapshotScheduleStep::Destroy => run_check_guest_snapshot_schedule_destroy_step(
             runner,
             &context,
             &chosen,
+            options.keep_guest,
             &shared_stdout,
         ),
-        CheckGuestSnapshotScheduleStep::Destroy => {
-            run_check_guest_snapshot_schedule_destroy_step(
-                runner,
-                &context,
-                &chosen,
-                options.keep_guest,
-                &shared_stdout,
-            )
-        }
         CheckGuestSnapshotScheduleStep::All => run_check_guest_snapshot_schedule_all_step(
             runner,
             &context,

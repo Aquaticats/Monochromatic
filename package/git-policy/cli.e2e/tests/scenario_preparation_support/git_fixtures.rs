@@ -39,6 +39,11 @@ use git_policy_cli_e2e::concurrent_repository_command::{
     run_checked,
 };
 
+use super::repository::{
+    base_environment,
+    create_layout,
+    path_text,
+};
 /// Import the real Git directory constant.
 /// What:
 ///     `SYSTEM_GIT_DIRECTORY` names the image's installed Git directory.
@@ -50,11 +55,6 @@ use git_policy_cli_e2e::concurrent_repository_command::{
 /// const SYSTEM_GIT_DIRECTORY = '/usr/bin';
 /// ```
 use git_policy_cli_e2e::concurrent_repository_fixture::SYSTEM_GIT_DIRECTORY;
-use super::repository::{
-    base_environment,
-    create_layout,
-    path_text,
-};
 use std::fs;
 use std::path::{
     Path,
@@ -148,18 +148,10 @@ pub async fn initialize_repository(
     create_layout(root);
     let worktree: PathBuf = root.join("repo");
     let remote: PathBuf = root.join("remote.git");
-    let mut bare_args: Vec<String> = words(&[
-        "init",
-        "--quiet",
-        "--bare",
-    ]);
+    let mut bare_args: Vec<String> = words(&["init", "--quiet", "--bare"]);
     bare_args.push(path_text(&remote));
     let _bare: String = run_git(root, &bare_args, root).await;
-    let mut init_args: Vec<String> = words(&[
-        "init",
-        "--quiet",
-        "--initial-branch=main",
-    ]);
+    let mut init_args: Vec<String> = words(&["init", "--quiet", "--initial-branch=main"]);
     init_args.push(path_text(&worktree));
     let _initialized: String = run_git(root, &init_args, root).await;
     let configs: [(&str, &str); 3] = [
@@ -168,22 +160,10 @@ pub async fn initialize_repository(
         ("core.autocrlf", "false"),
     ];
     for (key, value) in configs {
-        let _configured: String = run_git(
-            root,
-            &words(&[
-                "config",
-                key,
-                value,
-            ]),
-            worktree.as_path(),
-        )
-        .await;
+        let _configured: String =
+            run_git(root, &words(&["config", key, value]), worktree.as_path()).await;
     }
-    let mut remote_args: Vec<String> = words(&[
-        "remote",
-        "add",
-        "origin",
-    ]);
+    let mut remote_args: Vec<String> = words(&["remote", "add", "origin"]);
     remote_args.push(path_text(&remote));
     let _remote: String = run_git(root, &remote_args, worktree.as_path()).await;
     for (path, text) in files {
@@ -193,34 +173,20 @@ pub async fn initialize_repository(
         }
         fs::write(&absolute, text.as_bytes()).expect("a fixture file is written");
     }
-    let mut add_args: Vec<String> = words(&[
-        "add",
-        "--",
-    ]);
+    let mut add_args: Vec<String> = words(&["add", "--"]);
     for (path, _text) in files {
         add_args.push(path.clone());
     }
     let _added: String = run_git(root, &add_args, worktree.as_path()).await;
     let _committed: String = run_git(
         root,
-        &words(&[
-            "commit",
-            "--quiet",
-            "--message",
-            "e2e seed",
-        ]),
+        &words(&["commit", "--quiet", "--message", "e2e seed"]),
         worktree.as_path(),
     )
     .await;
     let _pushed: String = run_git(
         root,
-        &words(&[
-            "push",
-            "--quiet",
-            "--set-upstream",
-            "origin",
-            "main",
-        ]),
+        &words(&["push", "--quiet", "--set-upstream", "origin", "main"]),
         worktree.as_path(),
     )
     .await;
@@ -248,10 +214,7 @@ pub async fn committed_text(
 ) -> String {
     return run_git(
         root,
-        &words(&[
-            "show",
-            &format!("HEAD:{path}"),
-        ]),
+        &words(&["show", &format!("HEAD:{path}")]),
         root.join("repo").as_path(),
     )
     .await;
@@ -267,10 +230,7 @@ pub async fn staged_text(
 ) -> String {
     return run_git(
         root,
-        &words(&[
-            "show",
-            &format!(":{path}"),
-        ]),
+        &words(&["show", &format!(":{path}")]),
         root.join("repo").as_path(),
     )
     .await;
@@ -283,10 +243,7 @@ pub async fn staged_text(
 pub async fn tracked_files(root: &Path) -> Vec<String> {
     let output: String = run_git(
         root,
-        &words(&[
-            "ls-files",
-            "-z",
-        ]),
+        &words(&["ls-files", "-z"]),
         root.join("repo").as_path(),
     )
     .await;

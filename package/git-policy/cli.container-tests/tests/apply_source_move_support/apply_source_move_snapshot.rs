@@ -4,6 +4,8 @@
 //!  The captured outcomes hold file bytes,
 //!  directory entries and symlink targets with only the disposable root normalized.
 
+/// Import JSON values.
+use serde_json::Value;
 /// Import filesystem operations.
 use std::fs;
 /// Import path types.
@@ -11,8 +13,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-/// Import JSON values.
-use serde_json::Value;
 
 /// What:
 ///  Build one snapshot entry object with its kind and optional text or target field.

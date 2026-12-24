@@ -12,6 +12,8 @@
 //! // repositoryPath, emptiedFolders, stageEveryPath
 //! ```
 
+/// Import the lexical path resolution helper.
+use crate::release_smoke_paths::resolve_path;
 /// Import the shared Git command boundary and context.
 use crate::source_move_apply_commit_paths_git_boundary::commit_git;
 /// What:
@@ -38,15 +40,13 @@ use crate::source_move_apply_plan_types::{
     ApplyMovedPath,
     ApplyPlan,
 };
-/// Import the lexical path resolution helper.
-use crate::release_smoke_paths::resolve_path;
+/// Import the sorted set used to keep each touched path once.
+use std::collections::BTreeSet;
 /// Import borrowed and owned path types.
 use std::path::{
     Path,
     PathBuf,
 };
-/// Import the sorted set used to keep each touched path once.
-use std::collections::BTreeSet;
 
 /// What:
 ///  `repository_path` spells one crate-relative path from the repository root.
@@ -70,8 +70,8 @@ pub fn repository_path(
     // ```ts
     // const full = join(crateRoot, path);
     // ```
-    let full: PathBuf = resolve_path(crate_root.join(path).as_path())
-        .map_err(SourceMoveApplyError::from_io)?;
+    let full: PathBuf =
+        resolve_path(crate_root.join(path).as_path()).map_err(SourceMoveApplyError::from_io)?;
     return relative_path_spelling(repository_root, full.as_path());
 }
 
@@ -142,10 +142,7 @@ pub fn emptied_folders(
     // list.sort((left, right) => right.split('/').length - left.split('/').length);
     // ```
     folders.sort_by(|left, right| {
-        return right
-            .split('/')
-            .count()
-            .cmp(&left.split('/').count());
+        return right.split('/').count().cmp(&left.split('/').count());
     });
     return folders;
 }
@@ -221,7 +218,11 @@ pub fn stage_every_path(
     args.push("add".to_string());
     args.push("--".to_string());
     for path in paths {
-        args.push(repository_path(crate_root, context.repository_root.as_path(), path.as_str())?);
+        args.push(repository_path(
+            crate_root,
+            context.repository_root.as_path(),
+            path.as_str(),
+        )?);
     }
     commit_git(context, args.as_slice(), backend)?;
     return Ok(());

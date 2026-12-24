@@ -298,34 +298,18 @@ pub fn library_manifest_uses_of(
         for entry in &entries {
             // An entry whose inline table spans lines cannot be placed.
             if entry.spans_lines {
-                uses.push(use_record_of(
-                    Use::Unplaced,
-                    manifest.as_str(),
-                    entry,
-                ));
+                uses.push(use_record_of(Use::Unplaced, manifest.as_str(), entry));
                 continue;
             }
             // Which package use this entry makes.
-            let package_use: PackageUse = use_of_package(
-                entry.package.as_str(),
-                library.as_str(),
-                order,
-                folded,
-            );
+            let package_use: PackageUse =
+                use_of_package(entry.package.as_str(), library.as_str(), order, folded);
             match package_use {
                 PackageUse::Program => {
-                    uses.push(use_record_of(
-                        Use::Program,
-                        manifest.as_str(),
-                        entry,
-                    ));
+                    uses.push(use_record_of(Use::Program, manifest.as_str(), entry));
                 }
                 PackageUse::Below => {
-                    uses.push(use_record_of(
-                        Use::Below,
-                        manifest.as_str(),
-                        entry,
-                    ));
+                    uses.push(use_record_of(Use::Below, manifest.as_str(), entry));
                 }
                 PackageUse::Above | PackageUse::Own | PackageUse::Other => {}
             }

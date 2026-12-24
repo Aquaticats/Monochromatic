@@ -14,13 +14,28 @@
 //! ```
 
 /// Import the defining-file walk and its result.
-use crate::crate_loop_defining_file::{DefiningResult, defining_files_of};
+use crate::crate_loop_defining_file::{
+    DefiningResult,
+    defining_files_of,
+};
 /// Import the one-file scan record.
-use crate::crate_loop_file_scan::{NamedPath, OneFileScan, PathWritten};
+use crate::crate_loop_file_scan::{
+    NamedPath,
+    OneFileScan,
+    PathWritten,
+};
 /// Import the path resolver and its records.
-use crate::crate_loop_path_resolution::{Reached, ResolutionContext, reached_by_path};
+use crate::crate_loop_path_resolution::{
+    Reached,
+    ResolutionContext,
+    reached_by_path,
+};
 /// Import the use shapes.
-use crate::crate_loop_use_shapes::{Unfollowed, UnfollowedKind, Use};
+use crate::crate_loop_use_shapes::{
+    Unfollowed,
+    UnfollowedKind,
+    Use,
+};
 /// Import ordered maps for scan lookup.
 use std::collections::BTreeMap;
 

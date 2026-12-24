@@ -47,6 +47,16 @@ use crate::fuzz_options_paths::{
 /// ```
 use std::fmt;
 /// What:
+///  `PermissionsExt` exposes the Unix permission bits of a candidate file.
+/// Why:
+///  Executable discovery needs to reject a regular file without any execute bit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { access, constants } from 'node:fs';
+/// ```
+use std::os::unix::fs::PermissionsExt;
+/// What:
 ///  `Path` and `PathBuf` are borrowed and owned filesystem paths.
 /// Why:
 ///  The copy and discovery functions accept borrowed paths and return owned candidates.
@@ -59,16 +69,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-/// What:
-///  `PermissionsExt` exposes the Unix permission bits of a candidate file.
-/// Why:
-///  Executable discovery needs to reject a regular file without any execute bit.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { access, constants } from 'node:fs';
-/// ```
-use std::os::unix::fs::PermissionsExt;
 
 /// What:
 ///  `SnapshotEntry` is one file or folder copied from the wrapper snapshot into the build context.
@@ -117,13 +117,7 @@ pub struct InputSet {
 /// ```ts
 /// const names = ['Cargo.toml', 'Cargo.lock', 'src', 'fuzz_targets', 'seed'];
 /// ```
-pub const FUZZ_INPUT_NAMES: &[&str] = &[
-    "Cargo.toml",
-    "Cargo.lock",
-    "src",
-    "fuzz_targets",
-    "seed",
-];
+pub const FUZZ_INPUT_NAMES: &[&str] = &["Cargo.toml", "Cargo.lock", "src", "fuzz_targets", "seed"];
 
 /// What:
 ///  `FuzzInputsError` is the typed refusal of executable discovery or input copying.
@@ -198,12 +192,20 @@ impl FuzzInputsError {
         // return 'Error';
         // ```
         match self {
-            FuzzInputsError::ExecutableNotFound { .. }
-            | FuzzInputsError::SnapshotEntriesFailed { .. } => {
+            FuzzInputsError::ExecutableNotFound {
+                ..
+            }
+            | FuzzInputsError::SnapshotEntriesFailed {
+                ..
+            } => {
                 return "NativeVerificationError";
             }
-            FuzzInputsError::CopyFailed { .. }
-            | FuzzInputsError::CandidateUnreadable { .. } => {
+            FuzzInputsError::CopyFailed {
+                ..
+            }
+            | FuzzInputsError::CandidateUnreadable {
+                ..
+            } => {
                 return "Error";
             }
         }
@@ -243,20 +245,30 @@ impl fmt::Display for FuzzInputsError {
         // switch (error.kind) { ... }
         // ```
         match self {
-            FuzzInputsError::ExecutableNotFound { name } => {
+            FuzzInputsError::ExecutableNotFound {
+                name,
+            } => {
                 return write!(formatter, "Executable {name} was not found on PATH.");
             }
-            FuzzInputsError::SnapshotEntriesFailed { count, context } => {
+            FuzzInputsError::SnapshotEntriesFailed {
+                count,
+                context,
+            } => {
                 return write!(
                     formatter,
                     "Copying {count} snapshot entries into {} failed.",
                     path_text(context)
                 );
             }
-            FuzzInputsError::CopyFailed { message } => {
+            FuzzInputsError::CopyFailed {
+                message,
+            } => {
                 return formatter.write_str(message);
             }
-            FuzzInputsError::CandidateUnreadable { path, message } => {
+            FuzzInputsError::CandidateUnreadable {
+                path,
+                message,
+            } => {
                 return write!(formatter, "{message}: '{}'", path_text(path));
             }
         }
@@ -402,10 +414,8 @@ pub fn executable(
         // ```ts
         // const candidate = resolve(directory, name);
         // ```
-        let candidate: PathBuf = resolve_lexically(
-            working_directory,
-            &Path::new(directory).join(name),
-        );
+        let candidate: PathBuf =
+            resolve_lexically(working_directory, &Path::new(directory).join(name));
         // What: Match usableness and return the first executable candidate.
         // Why:  Only the first usable PATH entry wins.
         //
@@ -490,10 +500,7 @@ pub fn copy_inputs(
             // ```ts
             // const from = resolve(source, set.from, name);
             // ```
-            let from: PathBuf = resolve_lexically(
-                source,
-                &Path::new(set.from).join(name),
-            );
+            let from: PathBuf = resolve_lexically(source, &Path::new(set.from).join(name));
             // What: `to` is the destination below the build context.
             // Why:  The repository layout lets the copied manifests resolve path dependencies.
             //
@@ -519,7 +526,9 @@ pub fn copy_inputs(
                 // ```ts
                 // throw error;
                 // ```
-                return Err(FuzzInputsError::CopyFailed { message });
+                return Err(FuzzInputsError::CopyFailed {
+                    message,
+                });
             }
         }
     }

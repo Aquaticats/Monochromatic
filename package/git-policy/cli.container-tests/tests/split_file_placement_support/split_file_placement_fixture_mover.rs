@@ -36,9 +36,7 @@ fn group_of(value: &Value) -> TheGroupOfEachTargetFolder {
             Shelf {
                 kind,
                 purpose: str_field(held, "purpose").to_string(),
-                children: strings_of(
-                    held.get("children").expect("shelf children are present"),
-                ),
+                children: strings_of(held.get("children").expect("shelf children are present")),
             },
         );
     }
@@ -98,7 +96,9 @@ fn mover_data_of(value: &Value) -> MoverData {
     }
     return MoverData {
         placements: mover_rows_of(
-            value.get("placements").expect("mover placements are present"),
+            value
+                .get("placements")
+                .expect("mover placements are present"),
         ),
         folder_placement,
         new_target_folders: string_map_of(

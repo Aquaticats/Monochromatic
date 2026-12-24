@@ -229,14 +229,7 @@ fn send_script<Runner: ProgramRunner>(
     log: &str,
     timeout_milliseconds: i64,
 ) -> Result<(), GuestScriptRefusal> {
-    let _printed: String = guest_script(
-        runner,
-        target,
-        chosen,
-        script,
-        log,
-        timeout_milliseconds,
-    )?;
+    let _printed: String = guest_script(runner, target, chosen, script, log, timeout_milliseconds)?;
     return Ok(());
 }
 

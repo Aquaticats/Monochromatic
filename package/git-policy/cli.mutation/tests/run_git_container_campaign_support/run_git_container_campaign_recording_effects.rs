@@ -84,7 +84,10 @@ impl RecordingState {
     }
 
     /// Replace the unit answers used after the before-build step.
-    pub fn set_inspect(&self, inspect: BTreeMap<String, UnitState>) {
+    pub fn set_inspect(
+        &self,
+        inspect: BTreeMap<String, UnitState>,
+    ) {
         *self.inspect.lock().expect("inspect state lock") = inspect;
     }
 
@@ -138,7 +141,10 @@ impl GitContainerCampaignEffects for RecordingEffects {
     }
 
     /// Answer a configured unit state and record the inspection.
-    fn inspect_unit(&self, unit: &str) -> Result<UnitState, PlantedEvidenceError> {
+    fn inspect_unit(
+        &self,
+        unit: &str,
+    ) -> Result<UnitState, PlantedEvidenceError> {
         self.state
             .inspect_calls
             .lock()
@@ -184,7 +190,10 @@ impl GitContainerCampaignEffects for RecordingEffects {
     }
 
     /// Record one console line.
-    fn log_line(&self, line: &str) {
+    fn log_line(
+        &self,
+        line: &str,
+    ) {
         self.state
             .lines
             .lock()
@@ -193,7 +202,10 @@ impl GitContainerCampaignEffects for RecordingEffects {
     }
 
     /// Record one console error line.
-    fn error_line(&self, line: &str) {
+    fn error_line(
+        &self,
+        line: &str,
+    ) {
         self.state
             .errors
             .lock()

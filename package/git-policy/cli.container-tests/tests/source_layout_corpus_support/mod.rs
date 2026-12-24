@@ -23,10 +23,7 @@ pub(super) fn object_of(pairs: Vec<(&str, Value)>) -> Value {
 
 /// The captured success outcome object.
 pub(super) fn success_outcome(value: Value) -> Value {
-    return object_of(vec![
-        ("ok", Value::Bool(true)),
-        ("value", value),
-    ]);
+    return object_of(vec![("ok", Value::Bool(true)), ("value", value)]);
 }
 
 /// The captured error outcome object.
@@ -72,10 +69,7 @@ fn normalize_string(
 ) -> String {
     let root_text: String = root.to_string_lossy().into_owned();
     let mut normalized: String = text.replace(root_text.as_str(), "<root>");
-    normalized = normalized.replace(
-        "No such file or directory (os error 2)",
-        "<os-error>",
-    );
+    normalized = normalized.replace("No such file or directory (os error 2)", "<os-error>");
     let parse_prefix: &str = "The configuration cannot be read as JSON with comments: ";
     if let Some(at) = normalized.find(parse_prefix) {
         let head_end: usize = at + parse_prefix.len();
@@ -118,8 +112,8 @@ fn normalize_value(
 /// Run one captured case from the committed corpus.
 pub fn run_case(case_name: &str) {
     let case_dir: PathBuf = fixture_root().join("cases").join(case_name);
-    let case_text: String = fs::read_to_string(case_dir.join("case.json"))
-        .expect("case file is readable");
+    let case_text: String =
+        fs::read_to_string(case_dir.join("case.json")).expect("case file is readable");
     let case: Value = serde_json::from_str(case_text.as_str()).expect("case file is valid JSON");
     let request: &Value = &case["request"];
     let operation: &str = request["operation"]
@@ -144,12 +138,7 @@ pub fn run_case(case_name: &str) {
         copy_fixture_tree(overlay.as_path(), temp.path());
     }
     let actual: Value = normalize_value(
-        &outcome_of(
-            operation,
-            child,
-            temp.path(),
-            repository_root().as_path(),
-        ),
+        &outcome_of(operation, child, temp.path(), repository_root().as_path()),
         temp.path(),
     );
     let expected: &Value = &case["expected"];
@@ -161,8 +150,7 @@ pub fn run_case(case_name: &str) {
             serde_json::to_string_pretty(&actual).expect("actual serializes")
         );
         assert_eq!(
-            actual["value"]["testFiles"],
-            expected["value"]["testFiles"],
+            actual["value"]["testFiles"], expected["value"]["testFiles"],
             "case {case_name} testFiles differ"
         );
         return;

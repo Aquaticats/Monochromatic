@@ -59,9 +59,7 @@ pub fn parse_move_report(value: &Value) -> TestMoveReport {
             let mut lines: Vec<usize> = Vec::new();
             if let Some(numbers) = item.get("lines").and_then(Value::as_array) {
                 for number in numbers {
-                    lines.push(
-                        usize::try_from(number.as_u64().unwrap_or(0)).unwrap_or(0),
-                    );
+                    lines.push(usize::try_from(number.as_u64().unwrap_or(0)).unwrap_or(0));
                 }
             }
             rewritten.push(TestRewrittenFile {
@@ -150,8 +148,9 @@ pub fn parse_move_report(value: &Value) -> TestMoveReport {
     });
     let check: Option<TestCheck> = value.get("check").map(|entry| {
         // The captured exit code converted into a signed status.
-        let exit_code: i32 = i32::try_from(entry.get("exitCode").and_then(Value::as_i64).unwrap_or(0))
-            .unwrap_or(i32::MAX);
+        let exit_code: i32 =
+            i32::try_from(entry.get("exitCode").and_then(Value::as_i64).unwrap_or(0))
+                .unwrap_or(i32::MAX);
         return TestCheck {
             command: text_of(entry, "command"),
             exit_code,

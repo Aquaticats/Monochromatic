@@ -237,9 +237,7 @@ fn answers_of(
     // ```ts
     // let answers = []; try { answers = JSON.parse(readFileSync(path, 'utf8')); } catch {}
     // ```
-    let answers_path: PathBuf = case_dir
-        .join("standins")
-        .join(format!("{program}.json"));
+    let answers_path: PathBuf = case_dir.join("standins").join(format!("{program}.json"));
     let text: String = match read_to_string(answers_path.as_path()) {
         Ok(read) => read,
         Err(_missing) => return vec![Value::Null],
@@ -363,7 +361,10 @@ fn main() {
     // if (process.env.DESCENDANT_PID) { writeFileSync(pidFile, String(process.pid)); setTimeout(...); return; }
     // ```
     if let Ok(descendant_pid_path) = std::env::var("GUEST_EXECUTION_STANDIN_DESCENDANT_PID") {
-        let _written = write(descendant_pid_path.as_str(), getpid().as_raw_nonzero().to_string());
+        let _written = write(
+            descendant_pid_path.as_str(),
+            getpid().as_raw_nonzero().to_string(),
+        );
         std::thread::sleep(Duration::from_secs(10));
         exit(0);
     }
@@ -383,9 +384,17 @@ fn main() {
         .unwrap_or_else(|| return String::from("stand-in"));
     let argument_words: Vec<String> = argv.into_iter().skip(1).collect();
     let case_dir: PathBuf = case_directory();
-    record_call(case_dir.as_path(), program_name.as_str(), argument_words.as_slice());
+    record_call(
+        case_dir.as_path(),
+        program_name.as_str(),
+        argument_words.as_slice(),
+    );
     let answers: Vec<Value> = answers_of(case_dir.as_path(), program_name.as_str());
-    let answer: Value = next_answer(case_dir.as_path(), program_name.as_str(), answers.as_slice());
+    let answer: Value = next_answer(
+        case_dir.as_path(),
+        program_name.as_str(),
+        answers.as_slice(),
+    );
     // What: Holds the handle of a descendant whose standard streams are pipes,
     // so both pipe ends stay open while this stand-in sleeps.
     // Why: A step timeout must stop a descendant that holds an output pipe
@@ -437,7 +446,10 @@ fn main() {
             std::env::current_exe().expect("the stand-in has a program path"),
         )
         .env_clear()
-        .env("GUEST_EXECUTION_STANDIN_DESCENDANT_PID", descendant_pid_path)
+        .env(
+            "GUEST_EXECUTION_STANDIN_DESCENDANT_PID",
+            descendant_pid_path,
+        )
         .stdin(std::process::Stdio::null())
         .spawn();
     }
@@ -455,7 +467,10 @@ fn main() {
             std::env::current_exe().expect("the stand-in has a program path"),
         )
         .env_clear()
-        .env("GUEST_EXECUTION_STANDIN_DESCENDANT_PID", descendant_pid_path)
+        .env(
+            "GUEST_EXECUTION_STANDIN_DESCENDANT_PID",
+            descendant_pid_path,
+        )
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped())

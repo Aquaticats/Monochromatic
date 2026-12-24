@@ -470,8 +470,9 @@ fn read_tree(
                 // ```ts
                 // const checkout = recorded.checkout ?? search.checkouts.holding(recorded.manifest)
                 // ```
-                let checkout: Option<PathBuf> =
-                    search.checkouts.of_record(&recorded.manifest, recorded.checkout.as_deref());
+                let checkout: Option<PathBuf> = search
+                    .checkouts
+                    .of_record(&recorded.manifest, recorded.checkout.as_deref());
                 search.own(tree, &recorded.manifest, checkout.as_deref());
                 if recorded.checkout.is_none() && checkout.is_some() {
                     search.write_down(&key, &recorded.manifest, checkout.as_deref());
@@ -497,8 +498,9 @@ fn read_tree(
                 return;
             }
             // The ledger's own line first, then the checkout the root lies in.
-            let checkout: Option<PathBuf> =
-                search.checkouts.of_record(&root, ledger_checkout(tree, &root).as_deref());
+            let checkout: Option<PathBuf> = search
+                .checkouts
+                .of_record(&root, ledger_checkout(tree, &root).as_deref());
             search.own(tree, &root.join(MANIFEST), checkout.as_deref());
             ledger_roots.push(root);
         }
@@ -545,8 +547,9 @@ fn forget_names_of_nothing(
         // ```
         let forget: bool = match read_record(state, &name) {
             Some(recorded) => {
-                let checkout: Option<PathBuf> =
-                    search.checkouts.of_record(&recorded.manifest, recorded.checkout.as_deref());
+                let checkout: Option<PathBuf> = search
+                    .checkouts
+                    .of_record(&recorded.manifest, recorded.checkout.as_deref());
                 // What: `or(..)` takes the manifest's folder when there is no checkout; `match` asks the test of
                 // absence about whichever it is.
                 // Why: it is what the folder would stand with.

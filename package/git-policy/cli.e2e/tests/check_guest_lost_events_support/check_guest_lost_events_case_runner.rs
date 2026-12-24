@@ -1,12 +1,12 @@
 //! Runs one captured lost-event CLI or direct case and compares its outcome,
 //! commands and artifacts.
 
+use crate::case_folder::CaseFolder;
 use crate::direct_runner::{
     check_direct_outcome,
     run_direct,
 };
 use crate::probe;
-use crate::case_folder::CaseFolder;
 use crate::support::{
     RecordedArtifacts,
     ReferenceCase,

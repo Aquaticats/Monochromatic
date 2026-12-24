@@ -39,7 +39,9 @@ fn run_containers_fixture_cases_match() {
         let expected: &Value = &case["expected"];
         let tree = scratch_dir("run-containers-");
         let evidence: String = materialize_root(
-            input["evidenceDirectory"].as_str().expect("evidence directory"),
+            input["evidenceDirectory"]
+                .as_str()
+                .expect("evidence directory"),
             tree.path(),
         );
         let naming: FixtureNaming = naming_from_fixture(&input["naming"]);

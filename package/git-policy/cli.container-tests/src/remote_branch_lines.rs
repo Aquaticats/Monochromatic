@@ -14,13 +14,13 @@
 //! import { pythonListReprOf, redMessageOf, stepLineOf, timeTextOf, errorExcerptOf, landingSummaryOf } from './native-rented-branch-lines.ts';
 //! ```
 
+/// Import the clock formatter that turns the epoch second into the local parts the printed time line spells.
+use crate::gate_arguments_unit_name::local_parts_at_epoch_second;
 /// Import JavaScript UTF-16 slice helpers.
 use crate::module_index_text_units::{
     js_slice,
     utf16_len,
 };
-/// Import the clock formatter that turns the epoch second into the local parts the printed time line spells.
-use crate::gate_arguments_unit_name::local_parts_at_epoch_second;
 
 /// One red step,
 /// as the scratch script kept it.
@@ -243,7 +243,10 @@ pub fn step_line_of(line: &StepLine) -> String {
     let failed_known_text: String = if line.failed.is_empty() {
         String::new()
     } else {
-        format!("failed and known: {}", line.failed.len() - line.new_failed.len())
+        format!(
+            "failed and known: {}",
+            line.failed.len() - line.new_failed.len()
+        )
     };
     // What: `printed_failures` holds at most the first eight new failure names.
     // Why:  the scratch line cut the failure list at eight entries.
@@ -264,11 +267,7 @@ pub fn step_line_of(line: &StepLine) -> String {
     // ```ts
     // [time, machine, what, ...filterWords, '| exit', String(status), `after ${seconds} s |`, summaryText, failedKnownText, pythonListReprOf(newFailed.slice(0, 8))].join(' ')
     // ```
-    let mut fields: Vec<String> = vec![
-        line.time.clone(),
-        line.machine.clone(),
-        line.what.clone(),
-    ];
+    let mut fields: Vec<String> = vec![line.time.clone(), line.machine.clone(), line.what.clone()];
     for word in &line.filter_words {
         fields.push(word.clone());
     }

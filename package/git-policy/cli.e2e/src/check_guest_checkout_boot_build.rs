@@ -124,7 +124,7 @@ pub fn build_in_guest<Runner: ProgramRunner>(
 
 /// Build only the library test harness over the tree the last build left.
 pub fn harness_in_guest<Runner: ProgramRunner>(
-    guest: &mut CheckoutBootGuest<'_, Runner>,
+    guest: &mut CheckoutBootGuest<'_, Runner>
 ) -> Result<String, GuestScriptRefusal> {
     guest.push_snapshot()?;
     return guest.detached(
@@ -149,7 +149,7 @@ pub fn install_the_program<Runner: ProgramRunner>(
 
 /// Record the checkout with the wrapper's own root mode.
 pub fn record_the_checkout<Runner: ProgramRunner>(
-    guest: &mut CheckoutBootGuest<'_, Runner>,
+    guest: &mut CheckoutBootGuest<'_, Runner>
 ) -> Result<(), GuestScriptRefusal> {
     let _pulled: String = guest.guest(
         record_the_checkout_script().as_str(),
@@ -162,7 +162,7 @@ pub fn record_the_checkout<Runner: ProgramRunner>(
 /// Build,
 /// install the release and record the checkout.
 pub fn build_and_install<Runner: ProgramRunner>(
-    guest: &mut CheckoutBootGuest<'_, Runner>,
+    guest: &mut CheckoutBootGuest<'_, Runner>
 ) -> Result<(), GuestScriptRefusal> {
     let _built: String = build_in_guest(guest, true)?;
     let _installed: String = install_the_program(guest, RELEASE_BINARY)?;

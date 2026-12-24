@@ -9,6 +9,8 @@
 //! assert.deepEqual(runOperations(root, operations), expected);
 //! ```
 
+/// Import the placement data reader.
+use git_policy_cli_container_tests::split_placement_tree::placement_data_of;
 /// Import the public sidecar operations and shared types.
 use git_policy_cli_container_tests::split_sidecar_positions::{
     CrateSources as InputSources,
@@ -18,8 +20,6 @@ use git_policy_cli_container_tests::split_sidecar_positions::{
     read_crate_sources,
     round_seven,
 };
-/// Import the placement data reader.
-use git_policy_cli_container_tests::split_placement_tree::placement_data_of;
 /// Import JSON values and maps for the resulting object.
 use serde_json::{
     Map,
@@ -57,8 +57,7 @@ fn round_seven_envelope(
     };
     return match round_seven(&context, &sources) {
         Ok(reading) => {
-            let value: Value =
-                serde_json::to_value(&reading).expect("round reading serializes");
+            let value: Value = serde_json::to_value(&reading).expect("round reading serializes");
             success_envelope(&value, root_text)
         }
         Err(error) => error_envelope(
@@ -101,8 +100,7 @@ fn target_folders_envelope(
             );
         }
     };
-    let folders: std::collections::BTreeSet<String> =
-        leftover_target_folders_of(&data, stands);
+    let folders: std::collections::BTreeSet<String> = leftover_target_folders_of(&data, stands);
     let value: Value = serde_json::to_value(&folders).expect("folder set serializes");
     return success_envelope(&value, root_text);
 }

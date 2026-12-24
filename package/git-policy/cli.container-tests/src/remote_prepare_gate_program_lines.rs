@@ -25,7 +25,10 @@ const READY_PROGRAM_PLACE: &str = "../cli.container-tests/target/ready-built";
 ///
 /// `ready_copy` is where the machine finds the program built elsewhere,
 /// and `gate_log` the log that takes the line saying why it was not used.
-pub fn gate_program_lines_of(ready_copy: Option<&str>, gate_log: &str) -> Vec<String> {
+pub fn gate_program_lines_of(
+    ready_copy: Option<&str>,
+    gate_log: &str,
+) -> Vec<String> {
     let build: String = line_as_the_account(GATE_PROGRAM_BUILD_LINE);
     let built_here: String = format!(
         "gate_program={}",

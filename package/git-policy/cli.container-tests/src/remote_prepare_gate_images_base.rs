@@ -22,9 +22,7 @@ use crate::container_image_base_image::{
 /// imports the base lock and toolchain argument constant names.
 /// Why:
 /// the base image reads chromapm.lock.json and passes RUST_TOOLCHAIN.
-use crate::container_image_base_image_constants::{
-    LOCK_FILE_NAME,
-};
+use crate::container_image_base_image_constants::LOCK_FILE_NAME;
 /// What:
 /// imports the verification refusal type.
 /// Why:
@@ -34,7 +32,10 @@ use crate::remote_prepare_verification_error::NativeVerificationError;
 /// imports path types.
 /// Why:
 /// the lock path and repository root are filesystem paths.
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
 ///  `TestBase` is a derived base image and how it was reached.
@@ -69,7 +70,7 @@ pub struct TestBase {
 /// async function lockedRustToolchain(): Promise<string>
 /// ```
 pub(crate) fn locked_rust_toolchain(
-    repository_root: &Path,
+    repository_root: &Path
 ) -> Result<String, NativeVerificationError> {
     let lock_path: PathBuf = repository_root.join(LOCK_FILE_NAME);
     let text: String = match std::fs::read_to_string(lock_path.as_path()) {

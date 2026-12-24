@@ -228,9 +228,7 @@ fn every_control_replaces_text_that_occurs_exactly_once_and_names_a_test_that_ex
     // ```ts
     // const packageDirectory = join(import.meta.dirname, '..', 'cli');
     // ```
-    let package_directory: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("..")
-        .join("cli");
+    let package_directory: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("cli");
     // What: Run the stale check over the complete planted controls table.
     // Why:  It reports any missing file, match count or test name.
     //
@@ -238,11 +236,9 @@ fn every_control_replaces_text_that_occurs_exactly_once_and_names_a_test_that_ex
     // ```ts
     // const stale = await staleReasons(packageDirectory, plantedControls);
     // ```
-    let stale: Vec<String> = stale_reasons(
-        package_directory.as_path(),
-        planted_controls().as_slice(),
-    )
-    .expect("the wrapper source tree is readable");
+    let stale: Vec<String> =
+        stale_reasons(package_directory.as_path(), planted_controls().as_slice())
+            .expect("the wrapper source tree is readable");
     // What: Require no stale reason on this revision.
     // Why:  A stale target is a finding, not a skipped control.
     //

@@ -14,15 +14,6 @@
 //! // if (verb === 'run') { writeFileSync(cidFile, id); ... } else if (verb === 'images') ...
 //! ```
 
-/// Import filesystem writes for ID files.
-use std::fs;
-/// Import path types.
-use std::path::{
-    Path,
-    PathBuf,
-};
-/// Import exit statuses.
-use std::process::ExitCode;
 /// Import the serializer that writes each answer as JSON.
 ///
 /// What:
@@ -37,6 +28,15 @@ use std::process::ExitCode;
 /// JSON.stringify(answer);
 /// ```
 use serde::Serialize;
+/// Import filesystem writes for ID files.
+use std::fs;
+/// Import path types.
+use std::path::{
+    Path,
+    PathBuf,
+};
+/// Import exit statuses.
+use std::process::ExitCode;
 
 /// Import shared stand-in helpers.
 use crate::test_container_workflow_standin_common::{
@@ -78,8 +78,7 @@ fn emit_role(
     role_scenario: &serde_json::Value,
     role_name: &str,
 ) -> ExitCode {
-    let selected: Option<&serde_json::Value> =
-        role_scenario.get(role_name);
+    let selected: Option<&serde_json::Value> = role_scenario.get(role_name);
     let stdout: String = text_of(selected.and_then(|value| return value.get("stdout")));
     let stderr: String = text_of(selected.and_then(|value| return value.get("stderr")));
     let exit_code: i32 = status_of(selected.and_then(|value| return value.get("exit")));
@@ -123,14 +122,8 @@ fn run_container(
         let _written: std::io::Result<()> = fs::write(cid_path, format!("{id}\n"));
         write_marker("suite-run");
         if let Some(live) = scenario.get("suiteLive") {
-            write_live(
-                std::io::stdout(),
-                text_of(live.get("stdout")).as_str(),
-            );
-            write_live(
-                std::io::stderr(),
-                text_of(live.get("stderr")).as_str(),
-            );
+            write_live(std::io::stdout(), text_of(live.get("stdout")).as_str());
+            write_live(std::io::stderr(), text_of(live.get("stderr")).as_str());
         }
         if let Some(release) = scenario
             .get("suiteLiveReleaseFile")
@@ -185,8 +178,7 @@ fn run_container(
         return code;
     }
     log_call("podman", arguments);
-    if let Err(code) =
-        wait_for(|| return manifest_contains(manifest.as_path(), suite_id.as_str()))
+    if let Err(code) = wait_for(|| return manifest_contains(manifest.as_path(), suite_id.as_str()))
     {
         return code;
     }

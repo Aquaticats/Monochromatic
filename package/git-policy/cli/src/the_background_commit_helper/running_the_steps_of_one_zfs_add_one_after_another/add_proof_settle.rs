@@ -27,7 +27,10 @@ use super::add_proof_compare_clone_removal_cleanup::destroy_the_adds_origin_snap
 use super::add_proof_fallback::{
     FallbackEnd,
     finish_with_gits_own_checkout,
+    release_and_checkout_with_git,
+    remove_the_adds_records,
 };
+use super::add_proof_left_over_comparison_clone::hand_over_a_second_clone_that_will_not_go;
 use super::add_proof_objects::{
     keep_a_tree_the_add_did_not_write,
     remove_a_record,
@@ -87,6 +90,9 @@ use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_workt
 pub(crate) enum RetrySettleEnd {
     /// The clone and snapshot were settled for a new attempt.
     Retry,
+    /// A second clone of the comparison would not go,
+    /// so Git's own checkout made the worktree and left its lines.
+    FellBack(Vec<String>),
     /// The clone could not be put away and now stands as the filled worktree.
     Filled(Box<Option<PendingTrash>>),
 }
@@ -220,6 +226,15 @@ fn run_the_retry_settle(
             )
             .map_err(StepRefusal::refused)?;
     }
+    // A second clone that will not go depends on the origin snapshot, whose name the next attempt would
+    // take again, so the worktree is finished by Git's own checkout and the service removes both later.
+    if hand_over_a_second_clone_that_will_not_go(steps.device, record)
+        .map_err(StepRefusal::refused)?
+    {
+        let lines: Vec<String> = release_and_checkout_with_git(steps, record)?;
+        remove_the_adds_records(steps)?;
+        return Ok(RetrySettleEnd::FellBack(lines));
+    }
     if matches!(
         record.phase,
         Phase::Mounted | Phase::Cloned | Phase::Settling
@@ -289,6 +304,7 @@ pub(crate) fn resume_a_proof_settle(
                 marker.attempt,
             )? {
                 RetrySettleEnd::Retry => Ok(ResumedSettle::Nothing),
+                RetrySettleEnd::FellBack(lines) => Ok(ResumedSettle::FellBack(lines)),
                 RetrySettleEnd::Filled(trash) => Ok(ResumedSettle::Filled(*trash)),
             },
             SettleNext::Fallback => {

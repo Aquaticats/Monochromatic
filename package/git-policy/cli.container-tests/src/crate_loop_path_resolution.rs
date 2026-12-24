@@ -14,14 +14,18 @@
 //! // package/git-policy/cli/bin/the-crate-split-loops-path-resolution.ts
 //! ```
 
-/// Import the module tree record.
-use crate::crate_loop_module_tree::ModuleTree;
 /// Import the one-file scan record.
 use crate::crate_loop_file_scan::OneFileScan;
+/// Import the module tree record.
+use crate::crate_loop_module_tree::ModuleTree;
+/// Import serde's serializer for the reached records.
+use serde::ser::{
+    Serialize,
+    SerializeMap,
+    Serializer,
+};
 /// Import ordered maps for scan lookup.
 use std::collections::BTreeMap;
-/// Import serde's serializer for the reached records.
-use serde::ser::{Serialize, SerializeMap, Serializer};
 
 /// What a written path reaches before re-exports are followed.
 ///
@@ -83,8 +87,14 @@ impl Reached {
     /// ```
     pub fn item(&self) -> &str {
         return match self {
-            Reached::Module { item, .. } => item.as_str(),
-            Reached::Item { item, .. } => item.as_str(),
+            Reached::Module {
+                item,
+                ..
+            } => item.as_str(),
+            Reached::Item {
+                item,
+                ..
+            } => item.as_str(),
             _ => "",
         };
     }
@@ -113,19 +123,28 @@ impl Serialize for Reached {
     /// ```ts
     /// return this.kind === 'outside' ? { kind: 'outside' } : { kind: 'module', file, item };
     /// ```
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    fn serialize<S>(
+        &self,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error>
     where
         S: Serializer,
     {
         if matches!(self, Reached::Module { .. } | Reached::Item { .. }) {
             let mut map = serializer.serialize_map(None)?;
             match self {
-                Reached::Module { file, item } => {
+                Reached::Module {
+                    file,
+                    item,
+                } => {
                     map.serialize_entry("kind", "module")?;
                     map.serialize_entry("file", file)?;
                     map.serialize_entry("item", item)?;
                 }
-                Reached::Item { file, item } => {
+                Reached::Item {
+                    file,
+                    item,
+                } => {
                     map.serialize_entry("kind", "item")?;
                     map.serialize_entry("file", file)?;
                     map.serialize_entry("item", item)?;
@@ -203,7 +222,11 @@ struct Start {
 /// if (first === 'self') return { chain: own, rest: segments.slice(1), outside: false };
 /// ... super climbs ...
 /// ```
-fn start_of(segments: &[String], here: &str, context: &ResolutionContext<'_>) -> Start {
+fn start_of(
+    segments: &[String],
+    here: &str,
+    context: &ResolutionContext<'_>,
+) -> Start {
     let first: &str = match segments.first() {
         Some(value) => value.as_str(),
         None => {
@@ -259,7 +282,9 @@ fn start_of(segments: &[String], here: &str, context: &ResolutionContext<'_>) ->
             outside: true,
         };
     }
-    let climbs: Option<usize> = segments.iter().position(|segment| return segment != "super");
+    let climbs: Option<usize> = segments
+        .iter()
+        .position(|segment| return segment != "super");
     let climbed: usize = match climbs {
         Some(index) => index,
         None => segments.len(),
@@ -285,7 +310,11 @@ fn start_of(segments: &[String], here: &str, context: &ResolutionContext<'_>) ->
 /// ```ts
 /// for (const segment of rest) { if (tree.fileOfChain.has([...reached, segment].join('::'))) reached.push(segment); else return { kind: 'item', file: fileOf(reached), item: segment }; }
 /// ```
-fn walk_the_chain(chain: &[String], rest: &[String], context: &ResolutionContext<'_>) -> Reached {
+fn walk_the_chain(
+    chain: &[String],
+    rest: &[String],
+    context: &ResolutionContext<'_>,
+) -> Reached {
     let mut reached: Vec<String> = chain.to_vec();
     let mut item: String = String::new();
     let mut ends_on_module: bool = false;

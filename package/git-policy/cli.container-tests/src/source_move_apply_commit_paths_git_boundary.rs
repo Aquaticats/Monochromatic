@@ -9,13 +9,13 @@
 //! // git({ options, args });
 //! ```
 
+/// Import the shared failure type.
+use crate::source_move_apply_error::SourceMoveApplyError;
 /// Import the shared Git command function.
 use crate::source_move_apply_git_command::{
     GitBackend,
     git,
 };
-/// Import the shared failure type.
-use crate::source_move_apply_error::SourceMoveApplyError;
 /// Import the narrow Git context record.
 use crate::source_move_apply_options::GitContext;
 

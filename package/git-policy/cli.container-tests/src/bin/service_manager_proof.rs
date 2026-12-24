@@ -170,8 +170,8 @@ fn main() -> ExitCode {
             return ExitCode::from(1);
         }
     };
-    let candidate: String = env::var("GPC_CANDIDATE_WRAPPER")
-        .unwrap_or_else(|_| return default_candidate_wrapper());
+    let candidate: String =
+        env::var("GPC_CANDIDATE_WRAPPER").unwrap_or_else(|_| return default_candidate_wrapper());
     let scratch_base: PathBuf = match env::var_os("GPC_PROOF_SCRATCH") {
         Some(value) => PathBuf::from(value),
         None => default_scratch_base(),

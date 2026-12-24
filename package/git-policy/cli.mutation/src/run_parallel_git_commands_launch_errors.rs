@@ -10,10 +10,10 @@
 //! // error instanceof CargoMutantsToolingError ? error.message : `${error.name}: ${error.message}`
 //! ```
 
-/// Import the planted evidence refusal type.
-use crate::planted_evidence_error::PlantedEvidenceError;
 /// Import the launcher failure record.
 use crate::git_mutation_parallel_launch::GitMutationLauncherError;
+/// Import the planted evidence refusal type.
+use crate::planted_evidence_error::PlantedEvidenceError;
 /// Import the shared operational tooling refusal.
 use monochromatic_mutation_test_cli_cargo_mutants::mutation_arguments_error::CargoMutantsToolingError;
 /// Import the shared unit failure carrier.
@@ -47,7 +47,9 @@ pub(crate) fn units_error_to_launcher_error(error: MutationUnitsError) -> GitMut
 /// ```ts
 /// error instanceof CargoMutantsToolingError ? error : error
 /// ```
-pub(crate) fn planted_error_to_launcher_error(error: PlantedEvidenceError) -> GitMutationLauncherError {
+pub(crate) fn planted_error_to_launcher_error(
+    error: PlantedEvidenceError
+) -> GitMutationLauncherError {
     return match error {
         PlantedEvidenceError::Tooling {
             message,

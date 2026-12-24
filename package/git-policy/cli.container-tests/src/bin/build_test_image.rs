@@ -10,6 +10,20 @@
 //! // node package/git-policy/cli/bin/build-git-test-image.ts [--memory <size>] [--cpus <count>] [--pids-limit <count>]
 //! ```
 
+/// Import the CLI body from the library.
+///
+/// What:
+///     `run_build_test_image_cli` parses options,
+///     ensures the base and writes the evidence record;
+///     its sibling binary-only code could not be unit tested.
+/// Why:
+///     the binary is a thin wrapper around the reusable function.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runBuildTestImageCli } from './base-image-command-build-test-image.ts';
+/// ```
+use git_policy_cli_container_tests::base_image_command_build_test_image::run_build_test_image_cli;
 /// Import `env` for the command-line arguments and `current_dir` for the evidence root.
 ///
 /// What:
@@ -36,20 +50,6 @@ use std::env;
 /// process.exitCode = status;
 /// ```
 use std::process::ExitCode;
-/// Import the CLI body from the library.
-///
-/// What:
-///     `run_build_test_image_cli` parses options,
-///     ensures the base and writes the evidence record;
-///     its sibling binary-only code could not be unit tested.
-/// Why:
-///     the binary is a thin wrapper around the reusable function.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { runBuildTestImageCli } from './base-image-command-build-test-image.ts';
-/// ```
-use git_policy_cli_container_tests::base_image_command_build_test_image::run_build_test_image_cli;
 
 /// What:
 ///  Runs the base-test-image command and prints any refusal or deadline error.

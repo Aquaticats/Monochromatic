@@ -18,6 +18,8 @@ use crate::guest_options_backend::{
     GuestBackend,
     GuestBackendKind,
 };
+/// Quotes the remote's address and the commit for the container's shell.
+use crate::guest_script_script_text::shell_quote;
 /// The command as a person would type it,
 /// for a refusal that names it.
 use crate::guest_script_step_ending::step_text_of;
@@ -41,8 +43,6 @@ use crate::remote_machine_pins::rented_machine_pins;
 /// Starts `mvm`,
 /// or a test's stand-in for it.
 use crate::remote_machine_program_runner::RemoteMachineProgramRunner;
-/// Quotes the remote's address and the commit for the container's shell.
-use crate::guest_script_script_text::shell_quote;
 /// The pushed commit the container fetches.
 use crate::rented_commit_source::RentedFetchedCommit;
 
@@ -210,7 +210,9 @@ pub fn run_the_action_in_a_container<R: RemoteMachineProgramRunner>(
 ) -> Result<i32, RemoteMachineFailure> {
     let lock_path: String = format!("{root}/chromapm.lock.json");
     let pins = rented_machine_pins(Some(lock_path.as_str())).map_err(|failure| {
-        return RemoteMachineFailure::Refusal(RentedMachineError::new(failure.message().to_owned()));
+        return RemoteMachineFailure::Refusal(RentedMachineError::new(
+            failure.message().to_owned(),
+        ));
     })?;
     let line: String = container_line_of(action, fetched, pins.rust.as_str(), filter_words);
     let mut words: Vec<String> = backend.mvm_argument_words.clone();
@@ -234,11 +236,8 @@ pub fn run_the_action_in_a_container<R: RemoteMachineProgramRunner>(
         )
         .as_str(),
     );
-    let outcome: CommandOutcome = runner.run_command(
-        "mvm",
-        words.as_slice(),
-        CONTAINER_CALL_TIMEOUT_MILLISECONDS,
-    );
+    let outcome: CommandOutcome =
+        runner.run_command("mvm", words.as_slice(), CONTAINER_CALL_TIMEOUT_MILLISECONDS);
     write(outcome.stdout.as_str());
     if !outcome.stderr.is_empty() {
         report(outcome.stderr.trim_end());
@@ -248,11 +247,13 @@ pub fn run_the_action_in_a_container<R: RemoteMachineProgramRunner>(
             Some(problem) => problem,
             None => format!("it did not end in {CONTAINER_CALL_TIMEOUT_MILLISECONDS} ms"),
         };
-        return Err(RemoteMachineFailure::Refusal(RentedMachineError::new(format!(
-            "{} gave no answer: {cause}. List what it may have left with: mvm {} list",
-            step_text_of("mvm", words.as_slice()),
-            backend.mvm_argument_words.join(" ")
-        ))));
+        return Err(RemoteMachineFailure::Refusal(RentedMachineError::new(
+            format!(
+                "{} gave no answer: {cause}. List what it may have left with: mvm {} list",
+                step_text_of("mvm", words.as_slice()),
+                backend.mvm_argument_words.join(" ")
+            ),
+        )));
     }
     return Ok(outcome.status);
 }

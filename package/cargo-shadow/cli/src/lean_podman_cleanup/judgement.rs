@@ -28,13 +28,13 @@ use super::kept::{
     KeepCause,
     Kept,
 };
+/// Imports who is built on whom.
+use super::listing_tree::ListingTree;
 /// Imports one image row and one dangling volume.
 use super::podman_api::{
     Image,
     Volume,
 };
-/// Imports who is built on whom.
-use super::listing_tree::ListingTree;
 /// The bar an image with no name is weighed against.
 use crate::lean_policy::FOLDER_AGE_BAR_SECONDS;
 /// Imports the sets and tables the judgement builds.
@@ -225,7 +225,9 @@ pub fn judge_images(
     let mut young: Vec<&str> = Vec::new();
     for id in &order {
         match own[id] {
-            Own::Stays { .. } => staying.push(id),
+            Own::Stays {
+                ..
+            } => staying.push(id),
             Own::Young => young.push(id),
             Own::Removable => {}
         }
@@ -236,7 +238,10 @@ pub fn judge_images(
     for id in &order {
         let held: bool = nameless.contains(id) && under_staying.contains(id);
         match &own[id] {
-            Own::Stays { cause, why } => {
+            Own::Stays {
+                cause,
+                why,
+            } => {
                 judged.keep.push((id.to_string(), *cause, why.clone()));
             }
             Own::Young | Own::Removable if held => judged.keep.push((

@@ -26,9 +26,7 @@ pub(super) fn data_of(value: &Value) -> PlacementDataWithTheFacts {
         _ => None,
     };
     let test_targets: Option<BTreeSet<String>> = match value.get("testTargets") {
-        Some(held) if !held.is_null() => {
-            Some(strings_of(held).into_iter().collect())
-        }
+        Some(held) if !held.is_null() => Some(strings_of(held).into_iter().collect()),
         _ => None,
     };
     let tree: Option<PlacementTree> = tree_option_of(value);
@@ -37,9 +35,7 @@ pub(super) fn data_of(value: &Value) -> PlacementDataWithTheFacts {
         _ => None,
     };
     return PlacementDataWithTheFacts {
-        placements: split_rows_of(
-            value.get("placements").expect("placements are present"),
-        ),
+        placements: split_rows_of(value.get("placements").expect("placements are present")),
         folder_targets: string_lists_of(
             value
                 .get("folderTargets")
@@ -47,9 +43,7 @@ pub(super) fn data_of(value: &Value) -> PlacementDataWithTheFacts {
         ),
         stands,
         stands_problem: optional_str(value, "standsProblem"),
-        decided: split_rows_of(
-            value.get("decided").expect("decided rows are present"),
-        ),
+        decided: split_rows_of(value.get("decided").expect("decided rows are present")),
         test_targets,
         lifted: match value.get("lifted") {
             Some(held) if !held.is_null() => strings_of(held),

@@ -4,6 +4,8 @@
 //!  The corpus keeps inert `.fixture` bytes and symlink metadata,
 //!  so tests copy and rename them only inside a disposable folder under the package target.
 
+/// Import JSON value reading.
+use serde_json::Value;
 /// Import filesystem operations.
 use std::fs;
 /// Import symlink creation for fixture metadata.
@@ -13,8 +15,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-/// Import JSON value reading.
-use serde_json::Value;
 /// Import temporary directories.
 use tempfile::TempDir;
 
@@ -236,7 +236,8 @@ fn create_metadata(
     // ```ts
     // const text = readFileSync(metaPath, 'utf8');
     // ```
-    let text: String = fs::read_to_string(meta_path.as_path()).expect("fixture metadata is readable");
+    let text: String =
+        fs::read_to_string(meta_path.as_path()).expect("fixture metadata is readable");
     // What: The parsed metadata JSON value.
     // Why: The links and directories lists are read from this object.
     //
@@ -292,9 +293,7 @@ fn create_metadata(
             // ```ts
             // mkdirSync(join(root, directory), { recursive: true });
             // ```
-            let relative: &str = directory
-                .as_str()
-                .expect("fixture directory path is text");
+            let relative: &str = directory.as_str().expect("fixture directory path is text");
             fs::create_dir_all(root.join(relative)).expect("fixture directory is created");
         }
     }

@@ -9,9 +9,9 @@ fn run_token_is_a_32_character_lower_hex_word_without_hyphens() {
     assert_eq!(token.len(), 32);
     assert!(!token.contains('-'));
     assert!(
-        token
-            .chars()
-            .all(|character| return character.is_ascii_hexdigit() && !character.is_ascii_uppercase())
+        token.chars().all(
+            |character| return character.is_ascii_hexdigit() && !character.is_ascii_uppercase()
+        )
     );
 }
 

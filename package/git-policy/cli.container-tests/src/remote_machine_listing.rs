@@ -8,7 +8,10 @@ use crate::guest_options_bounds::HOST_COMMAND_TIMEOUT_MS;
 /// Import the guest facts record naming the machine a listing asks about.
 use crate::guest_options_guest_facts::GuestFacts;
 /// Import the listing readers that tell whether a guest name or a round prefix appears in the listing text.
-use crate::guest_options_listing::{holds_guest_name, names_of_the_prefix_in_a_listing};
+use crate::guest_options_listing::{
+    holds_guest_name,
+    names_of_the_prefix_in_a_listing,
+};
 /// Import the last-lines reader that turns failed command output into the sentences a refusal quotes.
 use crate::guest_script_step_ending::last_lines;
 /// Import the command outcome record whose status,
@@ -132,11 +135,8 @@ pub fn machine_listing<R: RemoteMachineProgramRunner>(
     words.push(String::from("list"));
     let mut args: Vec<String> = backend.mvm_argument_words.clone();
     args.push(String::from("list"));
-    let answer: CommandOutcome = runner.run_command(
-        "mvm",
-        args.as_slice(),
-        HOST_COMMAND_TIMEOUT_MS,
-    );
+    let answer: CommandOutcome =
+        runner.run_command("mvm", args.as_slice(), HOST_COMMAND_TIMEOUT_MS);
     if answer.status != 0 {
         return MachineListing::Unreadable(UnreadableListing {
             command: words.join(" "),
@@ -165,11 +165,8 @@ pub fn machines_of_the_prefix_listed<R: RemoteMachineProgramRunner>(
     args.push(String::from("list"));
     args.push(String::from("--prefix"));
     args.push(prefix.to_owned());
-    let answer: CommandOutcome = runner.run_command(
-        "mvm",
-        args.as_slice(),
-        HOST_COMMAND_TIMEOUT_MS,
-    );
+    let answer: CommandOutcome =
+        runner.run_command("mvm", args.as_slice(), HOST_COMMAND_TIMEOUT_MS);
     if answer.status != 0 {
         return MachinesOfThePrefixListing::Unreadable(UnreadableListing {
             command: words.join(" "),

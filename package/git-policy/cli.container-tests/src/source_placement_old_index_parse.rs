@@ -17,6 +17,15 @@
 
 /// Import the line and body readers.
 use crate::source_placement_old_index_body::read_body;
+/// Import doc-line helpers.
+use crate::source_placement_old_index_lines::{
+    backticked_name,
+    is_blank_doc_line,
+    is_continuation_line,
+    is_entry_line,
+    is_fence_opening,
+    paragraph_words,
+};
 /// Import the old-index part records and marker words.
 use crate::source_placement_old_index_parts::{
     LineFinding,
@@ -26,15 +35,6 @@ use crate::source_placement_old_index_parts::{
     Paragraph,
     ParsedOldIndex,
     UnsplitReason,
-};
-/// Import doc-line helpers.
-use crate::source_placement_old_index_lines::{
-    backticked_name,
-    is_blank_doc_line,
-    is_continuation_line,
-    is_entry_line,
-    is_fence_opening,
-    paragraph_words,
 };
 /// Import trailing-empty-aware line splitting.
 use crate::source_placement_text_lines::lines_without_trailing_empty;
@@ -107,8 +107,7 @@ fn read_entries(
         let mut body: Vec<String> = vec![line.to_string()];
         // The position after the entry's last continuation line.
         let mut after: usize = position + 1;
-        while after < to
-            && is_continuation_line(lines.get(after).map(String::as_str).unwrap_or(""))
+        while after < to && is_continuation_line(lines.get(after).map(String::as_str).unwrap_or(""))
         {
             body.push(lines.get(after).cloned().unwrap_or_default());
             after += 1;
@@ -116,9 +115,7 @@ fn read_entries(
         // The entry's line number, counting the file's first line as 1.
         let number: usize = position + 1;
         // The file name the entry writes, when it writes one.
-        let file: String = backticked_name(
-            line.strip_prefix(ENTRY_PREFIX).unwrap_or(line).trim(),
-        );
+        let file: String = backticked_name(line.strip_prefix(ENTRY_PREFIX).unwrap_or(line).trim());
         if file.is_empty() {
             entries.push(OldEntry {
                 line: number,
@@ -253,8 +250,7 @@ pub fn parse_old_index(text: &str) -> ParsedOldIndex {
     };
     let (entries, list_end) = read_entries(&lines, marker.end, list_end_limit);
     // The top-doc lines between the list and the fence, and after the fence.
-    let mut note_lines: Vec<String> =
-        lines[list_end..list_end_limit].to_vec();
+    let mut note_lines: Vec<String> = lines[list_end..list_end_limit].to_vec();
     let after_fence: usize = if fence_paragraph.start == NO_PARAGRAPH.start {
         body_start
     } else {

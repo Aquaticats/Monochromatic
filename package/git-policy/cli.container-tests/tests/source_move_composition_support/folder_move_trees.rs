@@ -30,11 +30,16 @@ pub(super) fn load_capture(name: &str) -> Value {
 
 /// Rebuild the complete tree before or after the operation.
 /// Checking for a removed entry prevents an accidental typo from turning into an empty change.
-pub(super) fn apply_changes(tree: &mut Value, changes: &Value) {
+pub(super) fn apply_changes(
+    tree: &mut Value,
+    changes: &Value,
+) {
     let entries: &mut Map<String, Value> = tree.as_object_mut().expect("tree is a path map");
     for (path, value) in changes.as_object().expect("changed paths") {
         if value.is_null() {
-            entries.remove(path).unwrap_or_else(|| panic!("nothing to remove at {path}"));
+            entries
+                .remove(path)
+                .unwrap_or_else(|| panic!("nothing to remove at {path}"));
         } else {
             entries.insert(path.clone(), value.clone());
         }
@@ -42,18 +47,28 @@ pub(super) fn apply_changes(tree: &mut Value, changes: &Value) {
 }
 
 /// Compare individual paths first so the first difference names the actual file.
-pub(super) fn check_tree(root: &Path, expected: &Value, phase: &str) {
+pub(super) fn check_tree(
+    root: &Path,
+    expected: &Value,
+    phase: &str,
+) {
     let actual: Value = snapshot_tree(root);
     for (path, entry) in expected.as_object().expect("expected tree") {
         assert_eq!(&actual[path], entry, "{phase} at {path}");
     }
     for path in actual.as_object().expect("observed tree").keys() {
-        assert!(expected.get(path).is_some(), "{phase} unexpected path {path}");
+        assert!(
+            expected.get(path).is_some(),
+            "{phase} unexpected path {path}"
+        );
     }
 }
 
 /// Build ordinary files before creating links so no write can follow a fixture link.
-pub(super) fn prepare_tree(root: &Path, run: &Value) -> Value {
+pub(super) fn prepare_tree(
+    root: &Path,
+    run: &Value,
+) -> Value {
     let mut tree: Value = if run["usesSharedCrate"].as_bool().expect("base choice") {
         load_capture("shared-crate")
     } else {
@@ -63,7 +78,11 @@ pub(super) fn prepare_tree(root: &Path, run: &Value) -> Value {
     let mut links: Vec<(PathBuf, &str)> = Vec::new();
     for (name, entry) in tree.as_object().expect("original tree") {
         let relative: &Path = Path::new(name);
-        assert!(relative.components().all(|part| return matches!(part, Component::Normal(_))));
+        assert!(
+            relative
+                .components()
+                .all(|part| return matches!(part, Component::Normal(_)))
+        );
         let path: PathBuf = root.join(relative);
         fs::create_dir_all(path.parent().expect("parent folder")).expect("parent exists");
         match entry["kind"].as_str().expect("entry type") {

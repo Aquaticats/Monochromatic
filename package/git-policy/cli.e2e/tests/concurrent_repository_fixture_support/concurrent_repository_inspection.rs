@@ -210,20 +210,59 @@ pub async fn captured_repository_view(
     // const repository = { root, worktree, commonDir, gitDir, ... };
     // ```
     let mut repository_entry: Map<String, Value> = Map::new();
-    repository_entry.insert("root".to_owned(), text_value(&normalized_path(&repository.root, root)));
-    repository_entry.insert("worktree".to_owned(), text_value(&normalized_path(&repository.worktree, root)));
-    repository_entry.insert("commonDir".to_owned(), text_value(&normalized_path(&repository.common_dir, root)));
-    repository_entry.insert("gitDir".to_owned(), text_value(&normalized_path(&repository.git_dir, root)));
-    repository_entry.insert("remote".to_owned(), text_value(&normalized_path(&repository.remote, root)));
+    repository_entry.insert(
+        "root".to_owned(),
+        text_value(&normalized_path(&repository.root, root)),
+    );
+    repository_entry.insert(
+        "worktree".to_owned(),
+        text_value(&normalized_path(&repository.worktree, root)),
+    );
+    repository_entry.insert(
+        "commonDir".to_owned(),
+        text_value(&normalized_path(&repository.common_dir, root)),
+    );
+    repository_entry.insert(
+        "gitDir".to_owned(),
+        text_value(&normalized_path(&repository.git_dir, root)),
+    );
+    repository_entry.insert(
+        "remote".to_owned(),
+        text_value(&normalized_path(&repository.remote, root)),
+    );
     repository_entry.insert("branch".to_owned(), text_value(&repository.branch));
-    repository_entry.insert("realGit".to_owned(), text_value(&normalized_path(&repository.real_git, root)));
-    repository_entry.insert("markerDir".to_owned(), text_value(&normalized_path(&repository.marker_dir, root)));
-    repository_entry.insert("logDir".to_owned(), text_value(&normalized_path(&repository.log_dir, root)));
-    repository_entry.insert("editorProgram".to_owned(), text_value(&normalized_path(&repository.editor_program, root)));
-    repository_entry.insert("scriptedEditorProgram".to_owned(), text_value(&normalized_path(&repository.scripted_editor_program, root)));
-    repository_entry.insert("serviceRuntime".to_owned(), text_value(&normalized_path(&repository.service.runtime, root)));
-    repository_entry.insert("wrapperEnv".to_owned(), normalized_environment(&repository.wrapper_env, root));
-    repository_entry.insert("realEnv".to_owned(), normalized_environment(&repository.real_env, root));
+    repository_entry.insert(
+        "realGit".to_owned(),
+        text_value(&normalized_path(&repository.real_git, root)),
+    );
+    repository_entry.insert(
+        "markerDir".to_owned(),
+        text_value(&normalized_path(&repository.marker_dir, root)),
+    );
+    repository_entry.insert(
+        "logDir".to_owned(),
+        text_value(&normalized_path(&repository.log_dir, root)),
+    );
+    repository_entry.insert(
+        "editorProgram".to_owned(),
+        text_value(&normalized_path(&repository.editor_program, root)),
+    );
+    repository_entry.insert(
+        "scriptedEditorProgram".to_owned(),
+        text_value(&normalized_path(&repository.scripted_editor_program, root)),
+    );
+    repository_entry.insert(
+        "serviceRuntime".to_owned(),
+        text_value(&normalized_path(&repository.service.runtime, root)),
+    );
+    repository_entry.insert(
+        "wrapperEnv".to_owned(),
+        normalized_environment(&repository.wrapper_env, root),
+    );
+    repository_entry.insert(
+        "realEnv".to_owned(),
+        normalized_environment(&repository.real_env, root),
+    );
     repository_entry.insert("options".to_owned(), options_value(&repository.options));
     // What: record the service bind calls normalized under the root.
     // Why:  the service must bind the worktree's own Git directory once.
@@ -236,7 +275,10 @@ pub async fn captured_repository_view(
         .iter()
         .map(|git_dir| {
             let mut call: Map<String, Value> = Map::new();
-            call.insert("gitDir".to_owned(), text_value(&normalized_path(git_dir, root)));
+            call.insert(
+                "gitDir".to_owned(),
+                text_value(&normalized_path(git_dir, root)),
+            );
             return Value::Object(call);
         })
         .collect();
@@ -291,10 +333,7 @@ pub async fn captured_repository_view(
                     "kind".to_owned(),
                     text_value(if metadata.is_file() { "file" } else { "other" }),
                 );
-                row.insert(
-                    "sizeNonZero".to_owned(),
-                    Value::Bool(metadata.len() > 0),
-                );
+                row.insert("sizeNonZero".to_owned(), Value::Bool(metadata.len() > 0));
                 Value::Object(row)
             }
             Err(_) => Value::Null,
@@ -397,7 +436,10 @@ pub async fn captured_repository_view(
         "worktreeFiles".to_owned(),
         Value::Array(walk_row_values(&worktree_rows)),
     );
-    document.insert("mainFiles".to_owned(), Value::Array(walk_row_values(&main_rows)));
+    document.insert(
+        "mainFiles".to_owned(),
+        Value::Array(walk_row_values(&main_rows)),
+    );
     document.insert("seedWorktreeFiles".to_owned(), Value::Array(seed_values));
     for (name, fact) in facts {
         document.insert(name, fact);

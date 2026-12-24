@@ -12,25 +12,6 @@
 //! ```
 
 /// What:
-///  `HelperEnvironment` is the snapshot of environment values one helper invocation reads:
-///  the token,
-///  the marker and log folders,
-///  the Git index and work tree,
-///  the hook mode,
-///  the editor trailer and maximum wait,
-///  and the current directory.
-///  Its sibling `HelperEnvironment::from_process` reads those values from this process.
-/// Why:
-///  `run_holding_editor_with_clock` below reads the token,
-///  the marker folder and the maximum wait word from this record,
-///  so a test can drive the editor without setting real environment variables.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { HelperEnvironment } from './commit-helper-program-environment.ts';
-/// ```
-use crate::commit_helper_program_environment::HelperEnvironment;
-/// What:
 ///  `write_marker` writes an empty marker file,
 ///  `release_path` and `hold_path` name a point's release and hold files,
 ///  `barrier_elapsed_milliseconds` reads the milliseconds since a monotonic start,
@@ -50,6 +31,25 @@ use crate::commit_helper_marker_barrier::{
     wait_until_released_or_deadline,
     write_marker,
 };
+/// What:
+///  `HelperEnvironment` is the snapshot of environment values one helper invocation reads:
+///  the token,
+///  the marker and log folders,
+///  the Git index and work tree,
+///  the hook mode,
+///  the editor trailer and maximum wait,
+///  and the current directory.
+///  Its sibling `HelperEnvironment::from_process` reads those values from this process.
+/// Why:
+///  `run_holding_editor_with_clock` below reads the token,
+///  the marker folder and the maximum wait word from this record,
+///  so a test can drive the editor without setting real environment variables.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { HelperEnvironment } from './commit-helper-program-environment.ts';
+/// ```
+use crate::commit_helper_program_environment::HelperEnvironment;
 /// What:
 ///  `trim_javascript_whitespace` removes from both ends of a string the whitespace
 ///  JavaScript's `String.prototype.trim` removes,
@@ -167,13 +167,13 @@ fn javascript_number(text: &str) -> f64 {
             return trimmed
                 .strip_prefix("0b")
                 .or_else(|| return trimmed.strip_prefix("0B"))
-                .map(|digits| return (digits, 2))
+                .map(|digits| return (digits, 2));
         })
         .or_else(|| {
             return trimmed
                 .strip_prefix("0o")
                 .or_else(|| return trimmed.strip_prefix("0O"))
-                .map(|digits| return (digits, 8))
+                .map(|digits| return (digits, 8));
         });
     if let Some((digits, radix)) = radix_prefixed {
         return match u128::from_str_radix(digits, radix) {
@@ -235,12 +235,7 @@ pub fn run_holding_editor_with_clock(
     let release: PathBuf = release_path(&markers, &token, HOLDING_EDITOR_MARKER_POINT);
     let maximum_word: String = environment.editor_max_milliseconds_word();
     let maximum_milliseconds: f64 = javascript_number(&maximum_word);
-    wait_until_released_or_deadline(
-        &release,
-        maximum_milliseconds,
-        now_milliseconds,
-        sleep,
-    );
+    wait_until_released_or_deadline(&release, maximum_milliseconds, now_milliseconds, sleep);
     let Some(resolved_message_file) = message_file else {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,

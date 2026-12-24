@@ -12,13 +12,6 @@
 //! export function look(env: PauseEnvironment, scope: Scope, deadline: Deadline): Look // throws the reason
 //! ```
 
-/// The environment,
-/// the scope and the path of a folder's pause file.
-use super::{
-    PauseEnvironment,
-    Scope,
-    runtime_folder_pause_file,
-};
 /// The judgement.
 use super::judgement::{
     Group,
@@ -28,6 +21,13 @@ use super::judgement::{
 use super::runtime_folders::named_by_a_pause_file;
 /// The reading of the table.
 use super::table::read_table;
+/// The environment,
+/// the scope and the path of a folder's pause file.
+use super::{
+    PauseEnvironment,
+    Scope,
+    runtime_folder_pause_file,
+};
 /// The run's deadline.
 use crate::lean_identity::Deadline;
 /// The owned path of the file that does not count.
@@ -94,7 +94,12 @@ pub(super) fn look(
         Scope::Every => None,
         Scope::OfARuntimeFolderBeingDeleted(folder) => Some(runtime_folder_pause_file(folder)),
     };
-    let named = named_by_a_pause_file(environment, &table.referred_to, ignored.as_deref(), deadline)?;
+    let named = named_by_a_pause_file(
+        environment,
+        &table.referred_to,
+        ignored.as_deref(),
+        deadline,
+    )?;
     // What: `if let` reads the file only when there is one to read; `ok()` turns a failure into "nothing".
     // Why: a folder without a readable number has no pause process of its own to end.
     let mut target: Option<i32> = None;

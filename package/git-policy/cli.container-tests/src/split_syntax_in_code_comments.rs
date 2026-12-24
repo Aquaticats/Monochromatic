@@ -14,6 +14,33 @@
 //! // import { commentHeldAt, isTheCommentsMargin, type CommentKind } from './the-crate-split-rounds-left-comments-of-a-text.ts';
 //! ```
 
+/// Import the shared UTF-16 length helper.
+/// What:
+///     `utf16_len` counts UTF-16 code units,
+/// the positions JavaScript strings use.
+///     Its sibling `str::len` counts UTF-8 bytes,
+/// which differs after any non-ASCII character.
+/// Why:
+///     every offset this module returns is a UTF-16 code-unit position.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// text.length;
+/// ```
+use crate::module_index_text_units::utf16_len;
+/// Import the shared ECMAScript trimming rule.
+/// What:
+///     `trim_javascript_whitespace` recognizes the ECMAScript whitespace set,
+///     including U+FEFF and excluding U+0085.
+///     The sibling `str::trim` uses Rust's set and would disagree on those two code points.
+/// Why:
+///     the captured line-comment continuation check and comment margin test call JavaScript `trim`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// gap.trim() === '';
+/// ```
+use crate::rented_options_javascript_text::trim_javascript_whitespace;
 /// Import the piece record,
 /// kind and line-feed code unit from the pieces module.
 /// What:
@@ -45,33 +72,6 @@ pub use crate::split_syntax_in_code_pieces::{
     block_comment_end_of,
     non_code_pieces_in,
 };
-/// Import the shared UTF-16 length helper.
-/// What:
-///     `utf16_len` counts UTF-16 code units,
-/// the positions JavaScript strings use.
-///     Its sibling `str::len` counts UTF-8 bytes,
-/// which differs after any non-ASCII character.
-/// Why:
-///     every offset this module returns is a UTF-16 code-unit position.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// text.length;
-/// ```
-use crate::module_index_text_units::utf16_len;
-/// Import the shared ECMAScript trimming rule.
-/// What:
-///     `trim_javascript_whitespace` recognizes the ECMAScript whitespace set,
-///     including U+FEFF and excluding U+0085.
-///     The sibling `str::trim` uses Rust's set and would disagree on those two code points.
-/// Why:
-///     the captured line-comment continuation check and comment margin test call JavaScript `trim`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// gap.trim() === '';
-/// ```
-use crate::rented_options_javascript_text::trim_javascript_whitespace;
 
 /// Code unit of an asterisk,
 /// the glob entry's character and a block comment's margin.

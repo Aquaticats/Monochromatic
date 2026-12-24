@@ -32,9 +32,7 @@ use serde_json::{
 };
 
 /// Import the materialization and normalization helpers.
-use crate::test_container_workflow_fixtures::{
-    string_list,
-};
+use crate::test_container_workflow_fixtures::string_list;
 use crate::test_container_workflow_materialize::{
     install_stand_ins,
     materialize_repository,
@@ -107,8 +105,7 @@ fn evidence_files_of(
     root: &Path,
     run_ids: &[String],
 ) -> (Value, bool) {
-    let verification: PathBuf = root
-        .join("package/git-policy/cli/target/verification");
+    let verification: PathBuf = root.join("package/git-policy/cli/target/verification");
     let mut evidence_directories: Vec<PathBuf> = Vec::new();
     if let Ok(entries) = fs::read_dir(verification.as_path()) {
         for entry_result in entries {
@@ -137,8 +134,7 @@ fn evidence_files_of(
             }
         }
     }
-    let monochromatic: PathBuf = root
-        .join("package/git-policy/cli/node_modules/.monochromatic");
+    let monochromatic: PathBuf = root.join("package/git-policy/cli/node_modules/.monochromatic");
     let mut remaining: bool = false;
     if let Ok(entries) = fs::read_dir(monochromatic.as_path()) {
         for entry_result in entries {
@@ -251,10 +247,7 @@ pub fn replay_case(case: &Value) -> Value {
         recorded_calls(log_path.as_path(), root, run_ids.as_slice()),
     );
     actual.insert("evidenceFiles".to_string(), evidence_files);
-    actual.insert(
-        "contextRemoved".to_string(),
-        Value::Bool(context_removed),
-    );
+    actual.insert("contextRemoved".to_string(), Value::Bool(context_removed));
     return Value::Object(actual);
 }
 

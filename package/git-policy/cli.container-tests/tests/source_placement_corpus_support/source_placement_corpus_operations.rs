@@ -1,8 +1,6 @@
 //! Operation dispatch for the committed source-placement fixture cases.
 
-use git_policy_cli_container_tests::source_placement::{
-    PlacementDataError,
-};
+use git_policy_cli_container_tests::source_placement::PlacementDataError;
 use git_policy_cli_container_tests::source_placement_old_index_parse::the_top_doc_without_the_list;
 use git_policy_cli_container_tests::source_placement_old_index_parts::DeclaredModulePlacement;
 use git_policy_cli_container_tests::source_placement_old_index_writing::one_index_per_target_folder;
@@ -31,9 +29,9 @@ use serde_json::Value;
 use std::path::Path;
 
 use super::error_outcome;
+use super::normalize_root;
 use super::object_of;
 use super::success_outcome;
-use super::normalize_root;
 
 /// Convert one data refusal to its captured outcome.
 fn data_error_outcome(
@@ -55,9 +53,7 @@ pub(super) fn outcome_of(
     let source_folder: &str = request["sourceFolder"]
         .as_str()
         .expect("sourceFolder is a string");
-    let folder: &str = request["folder"]
-        .as_str()
-        .expect("folder is a string");
+    let folder: &str = request["folder"].as_str().expect("folder is a string");
     match operation {
         "placeSourceFiles" => {
             let data = match read_placement_data(&dir.join("data.json")) {
@@ -144,14 +140,18 @@ pub(super) fn outcome_of(
             Err(error) => return data_error_outcome(&error, dir),
         },
         "pathDeclarationsIn" => {
-            let files_value: &Vec<Value> = request["files"]
-                .as_array()
-                .expect("files are a list");
+            let files_value: &Vec<Value> = request["files"].as_array().expect("files are a list");
             let mut files: Vec<(String, String)> = Vec::new();
             for entry in files_value {
                 files.push((
-                    entry["path"].as_str().expect("path is a string").to_string(),
-                    entry["text"].as_str().expect("text is a string").to_string(),
+                    entry["path"]
+                        .as_str()
+                        .expect("path is a string")
+                        .to_string(),
+                    entry["text"]
+                        .as_str()
+                        .expect("text is a string")
+                        .to_string(),
                 ));
             }
             let declarations = path_declarations_in(&files);
@@ -161,15 +161,9 @@ pub(super) fn outcome_of(
         }
         "pure-names" => {
             let inner: &Value = &request["request"];
-            let files: &Vec<Value> = inner["files"]
-                .as_array()
-                .expect("files are a list");
-            let modules: &Vec<Value> = inner["modules"]
-                .as_array()
-                .expect("modules are a list");
-            let paths: &Vec<Value> = inner["paths"]
-                .as_array()
-                .expect("paths are a list");
+            let files: &Vec<Value> = inner["files"].as_array().expect("files are a list");
+            let modules: &Vec<Value> = inner["modules"].as_array().expect("modules are a list");
+            let paths: &Vec<Value> = inner["paths"].as_array().expect("paths are a list");
             let mut module_names: Vec<Value> = Vec::new();
             let mut sidecars: Vec<Value> = Vec::new();
             for file in files {
@@ -261,14 +255,8 @@ pub(super) fn outcome_of(
             let inner: &Value = &request["request"];
             let text: &str = inner["text"].as_str().expect("text is a string");
             let (declared, inside_body) = mod_lines_of_an_index(text);
-            let declared_values: Vec<Value> = declared
-                .into_iter()
-                .map(Value::String)
-                .collect();
-            let body_values: Vec<Value> = inside_body
-                .into_iter()
-                .map(Value::String)
-                .collect();
+            let declared_values: Vec<Value> = declared.into_iter().map(Value::String).collect();
+            let body_values: Vec<Value> = inside_body.into_iter().map(Value::String).collect();
             return success_outcome(object_of(vec![
                 ("declared", Value::Array(declared_values)),
                 ("insideABody", Value::Array(body_values)),

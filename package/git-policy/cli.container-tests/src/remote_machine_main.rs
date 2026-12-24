@@ -11,7 +11,8 @@
 use crate::guest_options_backend::GuestBackend;
 /// Import the backend word reader and resolver that turn the call's `--backend` word and `MVM_BACKEND` into the backend record.
 use crate::guest_options_backend_resolution::{
-    guest_backend_word_of, resolve_guest_backend,
+    guest_backend_word_of,
+    resolve_guest_backend,
 };
 /// Import the owner-only folder mode the host log folder is created with.
 use crate::guest_options_bounds::FOLDER_MODE;
@@ -19,9 +20,6 @@ use crate::guest_options_bounds::FOLDER_MODE;
 use crate::guest_options_guest_facts::GuestFacts;
 /// Import the rented action type the step word maps to.
 use crate::remote_machine_action_words::RentedAction;
-/// The prefix every rented name begins with.
-/// Import the prefix cutter that tells which machines belong to the round of this call's machine.
-use crate::remote_machine_machines_of_a_round::prefix_of_the_machines_name;
 /// The check and Clippy actions run in a rented container where the backend offers one.
 /// Import the decision and runner that run an action inside a container when the backend's tests need one.
 use crate::remote_machine_container_action::{
@@ -30,23 +28,35 @@ use crate::remote_machine_container_action::{
 };
 /// Import the create step and its failure type that reuse the round's machine or make it.
 use crate::remote_machine_create::{
-    RemoteMachineCreateFailure, make_the_machine_when_none_is_listed,
+    RemoteMachineCreateFailure,
+    make_the_machine_when_none_is_listed,
 };
 /// Import the destroy step that ends every machine of the round's prefix.
 use crate::remote_machine_destroy::destroy_the_machines_of_the_round;
 /// Import the failure type this call answers with and the rented machine refusal it wraps.
-use crate::remote_machine_error::{RemoteMachineFailure, RentedMachineError};
+use crate::remote_machine_error::{
+    RemoteMachineFailure,
+    RentedMachineError,
+};
 /// Import the builder of a person's delete command so the interrupt notice can tell how to remove the machine.
 use crate::remote_machine_interrupt_notice::delete_request_of;
 /// Import the log name builders that name the action,
 /// prepare and call-token logs.
 use crate::remote_machine_log_names::{
-    action_log_of, call_token_of, prepare_log_of,
+    action_log_of,
+    call_token_of,
+    prepare_log_of,
 };
+/// The prefix every rented name begins with.
+/// Import the prefix cutter that tells which machines belong to the round of this call's machine.
+use crate::remote_machine_machines_of_a_round::prefix_of_the_machines_name;
 /// Import the step word record,
 /// its parser and the default host log folder.
 use crate::remote_machine_options::{
-    RentedOptions, RentedStep, default_log_dir, rented_options_of,
+    RentedOptions,
+    RentedStep,
+    default_log_dir,
+    rented_options_of,
 };
 /// Import the peak memory reader that reports the machine's highest reading for the closing line.
 use crate::remote_machine_peak_memory::peak_memory_of_the_machine;
@@ -54,13 +64,15 @@ use crate::remote_machine_peak_memory::peak_memory_of_the_machine;
 use crate::remote_machine_program_runner::RemoteMachineProgramRunner;
 /// Import the fetch and action steps that run inside the machine.
 use crate::remote_machine_steps::{
-    fetch_the_commit_in_the_machine, run_the_action,
+    fetch_the_commit_in_the_machine,
+    run_the_action,
 };
 /// Import the plain Git query that reads the commit and branch the call works on.
 use crate::rented_commit_git_query::PlainGit;
 /// Import the commit source reader that decides which commit the machine must fetch and reports a push reason.
 use crate::rented_commit_source::{
-    RentedCommitSource, commit_source_of,
+    RentedCommitSource,
+    commit_source_of,
 };
 /// Import the JavaScript-compatible number printer for the memory peak printed on the closing line.
 use crate::rented_options_javascript_text::javascript_number_to_string;
@@ -174,7 +186,10 @@ fn resolve_backend(argv: &[String]) -> Result<GuestBackend, RemoteMachineFailure
 /// ```ts
 /// function chosenFacts(options: RentedOptions, logDir?: string): GuestFacts { return { name: options.name, logDir: logDir ?? defaultLogDir() }; }
 /// ```
-fn chosen_facts(options: &RentedOptions, log_dir: Option<&str>) -> GuestFacts {
+fn chosen_facts(
+    options: &RentedOptions,
+    log_dir: Option<&str>,
+) -> GuestFacts {
     return GuestFacts {
         name: options.name.clone(),
         log_dir: match log_dir {
@@ -193,8 +208,14 @@ fn chosen_facts(options: &RentedOptions, log_dir: Option<&str>) -> GuestFacts {
 /// ```ts
 /// function pushReason(source: RentedCommitSource, report: (line: string) => void): void { ... }
 /// ```
-fn push_reason(source: &RentedCommitSource, report: &mut dyn FnMut(&str)) {
-    if let RentedCommitSource::Push { reason } = source {
+fn push_reason(
+    source: &RentedCommitSource,
+    report: &mut dyn FnMut(&str),
+) {
+    if let RentedCommitSource::Push {
+        reason,
+    } = source
+    {
         report(format!("git-policy rented machine: {reason}").as_str());
     }
 }
@@ -211,8 +232,7 @@ pub fn main<R: RemoteMachineProgramRunner, H: RemoteMachineHooks>(
     report: &mut dyn FnMut(&str),
     write: &mut dyn FnMut(&str),
 ) -> Result<i32, RemoteMachineFailure> {
-    let options: RentedOptions =
-        rented_options_of(argv).map_err(RemoteMachineFailure::Refusal)?;
+    let options: RentedOptions = rented_options_of(argv).map_err(RemoteMachineFailure::Refusal)?;
     let backend: GuestBackend = resolve_backend(argv)?;
     let chosen: GuestFacts = chosen_facts(&options, log_dir);
     make_log_folder(chosen.log_dir.as_str())?;
@@ -237,7 +257,12 @@ pub fn main<R: RemoteMachineProgramRunner, H: RemoteMachineHooks>(
     // ```ts
     // if (action !== undefined && 'fetched' in source && runsInAContainer(action, backend)) return await runTheActionInAContainer(...);
     // ```
-    if let (Some(action), RentedCommitSource::Fetch { fetched }) = (options.step.action(), &source)
+    if let (
+        Some(action),
+        RentedCommitSource::Fetch {
+            fetched,
+        },
+    ) = (options.step.action(), &source)
         && runs_in_a_container(action, &backend)
     {
         // What: refuse a name without a round's prefix, as a virtual machine's create does.
@@ -274,16 +299,12 @@ pub fn main<R: RemoteMachineProgramRunner, H: RemoteMachineHooks>(
         )
         .as_str(),
     );
-    hooks.prepare(
-        runner,
-        &chosen,
-        &backend,
-        token.as_str(),
-        None,
-        write,
-    )?;
+    hooks.prepare(runner, &chosen, &backend, token.as_str(), None, write)?;
     let mut prepared_source: RentedCommitSource = source.clone();
-    if let RentedCommitSource::Fetch { fetched } = &source {
+    if let RentedCommitSource::Fetch {
+        fetched,
+    } = &source
+    {
         report(
             format!(
                 "git-policy rented machine: checking out commit {} on '{}'",
@@ -311,8 +332,12 @@ pub fn main<R: RemoteMachineProgramRunner, H: RemoteMachineHooks>(
     }
     let fetched_for_action: Option<crate::rented_commit_source::RentedFetchedCommit> =
         match &prepared_source {
-            RentedCommitSource::Fetch { fetched } => Some(fetched.clone()),
-            RentedCommitSource::Push { .. } => None,
+            RentedCommitSource::Fetch {
+                fetched,
+            } => Some(fetched.clone()),
+            RentedCommitSource::Push {
+                ..
+            } => None,
         };
     if fetched_for_action.is_none() {
         report("git-policy rented machine: pushing the worktree snapshot");
@@ -343,7 +368,10 @@ pub fn main<R: RemoteMachineProgramRunner, H: RemoteMachineHooks>(
         write,
     )?;
     let peak: MemoryPeak = peak_memory_of_the_machine(runner, &chosen, &backend);
-    if let MemoryPeak::Found { peak_mib } = peak {
+    if let MemoryPeak::Found {
+        peak_mib,
+    } = peak
+    {
         report(
             format!(
                 "git-policy rented machine: '{}' had {} MiB in use at its highest, from its own /proc/meminfo, sampled once a second",

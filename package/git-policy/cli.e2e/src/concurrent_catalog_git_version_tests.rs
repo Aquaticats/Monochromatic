@@ -115,18 +115,16 @@ fn replay_plumbing_skip_matches_every_captured_case() {
         .as_array()
         .expect("skip rows are a list");
     for row in rows {
-        let dependency_word: &str = row["replayPlumbing"]
-            .as_str()
-            .expect("dependency is text");
-        let version: &str = row["gitVersion"]
-            .as_str()
-            .expect("git version is text");
-        let fits: bool = row["fits"]
-            .as_bool()
-            .expect("fits is a boolean");
+        let dependency_word: &str = row["replayPlumbing"].as_str().expect("dependency is text");
+        let version: &str = row["gitVersion"].as_str().expect("git version is text");
+        let fits: bool = row["fits"].as_bool().expect("fits is a boolean");
         let actual: ReplayPlumbingSkip = replay_plumbing_skip(dependency(dependency_word), version);
         if fits {
-            assert_eq!(actual, ReplayPlumbingSkip::Fits, "{dependency_word} on {version:?}");
+            assert_eq!(
+                actual,
+                ReplayPlumbingSkip::Fits,
+                "{dependency_word} on {version:?}"
+            );
         } else {
             let reason: &str = row["reason"].as_str().expect("skip reason is text");
             assert_eq!(

@@ -1075,24 +1075,39 @@ run the real Git unchanged.
   The same value means nobody wrote:
   the clone is destroyed at once,
   with no watch on its folders and no second clone.
-  Any other value,
+  ZFS raises the value on its own as well:
+  mounting a clone frees the files that were removed while a program held them open at the snapshot
+  ([why a fresh copy counts as written to](doc/why-a-fresh-copy-counts-as-written-to.md)).
+  So a higher value asks a second question,
+  in one walk of the mounted clone on several threads:
+  whether the change time of any entry is as new as the clone.
+  The walk puts a write watch on each folder before it reads that folder,
+  and the clone is destroyed with no second clone when no entry is that new
+  and the watch holds nothing after the unmount.
+  Anything else goes to the proof that follows,
+  and the add's timing record names the reason as `zfsCompareReason`:
+  a changed entry with its path,
   a read that fails,
-  and a clone with no such record (made by an older release,
-  or killed before the record was written) go to the proof that follows.
-  A mounted clone that already counts another value is not unmounted for this question.
+  a clone with no such record (made by an older release,
+  or killed before the record was written),
+  a computer restarted or its clock set back since the clone was made.
   A clone another mount namespace holds is handled as before.
   A clone whose mount a killed add asked for is mounted first,
   so the root handler cannot mount it behind the destroy.
-  Snapshots taken of an untouched clone since it was made (by a timer,
+  Snapshots taken of either clone of an add since it was made (by a timer,
   as sanoid does every hour) are destroyed with it,
+  once it is proven the add's own,
   because the pool answers busy to the destroy of a clone that has one.
-  A snapshot of any other clone still stops the destroy.
+  When a comparison found nothing and only the second clone will not go,
+  Git's own checkout finishes the worktree,
+  and the commit service removes that clone and the origin snapshot later.
   Before the add's origin snapshot is destroyed,
   a second clone that a killed comparison left of it is removed,
   also when the add's own clone is already gone.
   On a pool that records access times (`atime=on`),
   the frozen proof's own reads write into the clone,
-  so a retry after such a proof finds another value and compares.
+  which moves no change time,
+  so a retry after such a proof walks the change times.
   An unmounted clone that reaches the proof is mounted at its slot first,
   always;
   a slot folder holding anything other than an empty folder or the one expected `.git` pointer is refused by both the add and the root handler's sweep,
@@ -2087,16 +2102,21 @@ A landed worktree is removed provided all of these hold:
    which is the window Git's own removal takes for every write and lock in the tree it deletes;
 - the merge is running in a different worktree and the candidate has no personal lock.
 - every ignored file listed there stands with the same kind,
-   mode and bytes in the checkout of the branch the work landed on,
+   mode and bytes in the checkout compared with,
    whichever worktree the merge runs in.
-   That is the main checkout's branch when it holds the work,
+   That is the checkout of the branch the work landed on:
+   the main checkout's branch when it holds the work,
    else the branch an earlier sweep recorded for a worktree it kept,
    else the branch of the merge.
    Where no checkout has that branch,
+   it is the main checkout when its branch holds the landed commit,
+   else another checkout whose branch holds that commit and has gone past it,
+   first one the whole branch went on to;
+   where none does,
    a worktree with no such file goes,
    one with such a file stays and the reason names the branch and the files,
-   and one whose files cannot be listed stays;
-   otherwise the reason names the folder that was compared.
+   and one whose files cannot be listed stays.
+   The reason names the folder that was compared and why it was taken.
 - no merge,
    rebase,
    cherry-pick,
@@ -2267,7 +2287,7 @@ the registrations,
 the lock,
 the unfinished marks,
 the process table,
-the ignored files (compared again with the checkout of the branch the work landed on,
+the ignored files (compared again with a checkout found from the branch and commit
 which the landing record in the worktree's own Git directory names),
 the records its Git directory holds,
 the record that this program made the worktree,
@@ -3162,7 +3182,8 @@ and a journal that outlived both is mapped by a note of its claim watch,
 which names a Git directory only for the instance whose journal holds it.
 Every one of those texts counts only when it hashes to the instance.
 The command stops only an instance whose Git directory is missing and whose repository is proven gone:
-the nearest directory above the Git directory that exists proves it deleted when it is the root of a mounted filesystem or holds other entries,
+the nearest directory above the Git directory that exists proves it deleted when it is the root of a mounted filesystem or holds other entries
+and is not a folder that drives are mounted in (such as `/mnt` or `/run/media/<account>`),
 while an empty one may be a drive that is not mounted yet and proves nothing
 (the proof is the one the pushes waiting for a new try are read by,
 `src/what_the_wrapper_and_the_commit_helper_say_to_each_other/the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps/unreachable_git_dir_proven_gone.rs`),
@@ -3216,6 +3237,19 @@ running the command again tries it again.
 It starts nothing,
 nothing runs it by itself,
 and no unit it concerns is enabled for login.
+Nobody has to run it for the journals to go.
+A serving service also removes what gone worktrees left in the state folder,
+at most 500 folders in a pass and at least a minute between passes,
+in a background job at idle disk priority.
+It keeps a folder that still owes something (an unfinished batch,
+a push that will be tried again,
+a record it does not know) and says once in the journal which and why.
+The folder of a Git directory that is missing and not proven deleted,
+as on a drive that is not mounted,
+goes only when nothing would be lost if the drive came back and nothing in it was written for a day
+(see "What the state folder keeps,
+and when it goes" in `SPEC.md`).
+
 A service that finds its own worktree or repository gone stops its own socket and serves nothing,
 so those leftovers also go at the next sweep,
 without anyone running the command for that worktree.
@@ -6756,6 +6790,9 @@ no operation is in progress in it,
 no process works inside it,
 its branch still holds the tip the merge landed,
 its ignored files stand with the same bytes in the checkout of the branch it landed on,
+or,
+where that branch has none,
+in a checkout whose branch holds the landed work,
 no subvolume of its own stands below its root,
 and Git would remove it without `--force`.
 A worktree whose branch moved after the merge,
@@ -11605,6 +11642,81 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   the kernel tells its checks call,
   which destroys the second machine.
   A kill of every process of the call at once (a whole control group) leaves only those two ends.
+- A `gate` or `checks` call prepares its machine side by side,
+  and fetches its commit as soon as the machine has the Debian packages,
+  which bring a Git
+  (`gate_call_prepare_script_of` in `package/git-policy/cli.container-tests/src/remote_prepare_prepare_script.rs`).
+  Each step below needs only what it names,
+  and runs beside every step that does not need it:
+  - `packages`:
+    the network.
+    Every other step needs them,
+    so nothing runs beside it.
+  - `commit-fetch`:
+    `packages`.
+    It is over before the account is handed its files,
+    and on a machine without the dev tools image,
+    where it runs with the system's Git,
+    before that Git is replaced,
+    so there the `git` step's seconds include the wait for the fetch.
+  - `git-manual-pages`,
+    `pants`,
+    `openssh`,
+    `rust-toolchain` (with cargo-nextest,
+    which goes into the same folder),
+    `container-engine`,
+    `node` and `linter`:
+    `packages`.
+  - `btrfs-filesystem`,
+    `git`,
+    `git-lfs` (which needs `git`) and `pnpm`:
+    `packages`.
+    They run one after another in the script's own shell,
+    beside the steps above.
+  - The gate preparation (`container-engine-check`,
+    `node-check`,
+    `gate-pnpm`,
+    `linter-check`):
+    the whole preparation.
+    It finds what was installed there and asks each program once.
+    It installs no Pants and no launcher,
+    which the preparation already has:
+    `pants --version` as root downloads a second copy of Pants below `/root`
+    (15 s in an Ubuntu 24.04 container on this workstation on 2026-12-24).
+  - The call's own fetch step:
+    the preparation.
+    It finds the commit checked out and proves it by `HEAD` as before;
+    a fetch that failed beside the preparation is tried again there,
+    and ends or turns the call with the same words and status as before.
+  - `commit-checkout` (or `snapshot-unpack`):
+    the fetch or the pushed snapshot.
+  - `cargo-fetch` and `pnpm-install`:
+    the checked-out tree.
+    Neither needs the other,
+    so they run side by side.
+  - `launcher-build`:
+    `pnpm-install`.
+  - The checks and the gate's first stage:
+    `launcher-build` and `cargo-fetch`.
+
+  A step beside another writes into a file of its own,
+  which is printed whole when the script waits for the step,
+  so two steps never share a line.
+  Each step logs `RENTED-MACHINE: step <name> began at <epoch second>` and
+  `ended at <epoch second> with status <status>`,
+  a failed one says `step <name> failed with status <status>`,
+  and both marks are written into the timeline on the machine's own clock.
+  The report prints one line for each,
+  `step commit-fetch: 100 s, status 0, from second 2 to second 102`,
+  counted from the first step's beginning,
+  so overlapping stretches show what ran side by side.
+  A second machine's lines stand after `checks machine: `.
+  The four everyday rented actions prepare one step after another,
+  as they did.
+- Where the dev tools image's toolchain is another one than the locked one,
+  a `gate` or `checks` call copies the image's own rustup into the account's Cargo home
+  and downloads the toolchain only,
+  not the rustup installer.
 - At the end of a call,
   lines beginning `git-policy rented gate:` say how long following the gate script,
   copying the logs off and each destroy took.
@@ -11768,7 +11880,8 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   its status
   and the machine's highest memory in use;
   a stage a file cannot show is printed as not shown rather than as zero.
-  A `checks <machine>` call prints none of those lines,
+  A `checks <machine>` call prints none of those lines
+  (a checks call beside a gate prints the step lines of its own machine),
   because the log,
   the samples
   and the timeline on a machine a gate has run on are that run's,

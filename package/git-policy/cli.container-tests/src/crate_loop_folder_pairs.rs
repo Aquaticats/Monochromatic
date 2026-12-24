@@ -12,16 +12,30 @@
 //! // package/git-policy/cli/bin/the-crate-split-loops-folder-pairs.ts
 //! ```
 
-/// Import the folder cut over the pair's full use graph.
-use crate::crate_loop_folders_cut::{fewest_files_to_move, CutResult};
 /// Import folder lookups and the two directions between a pair.
 use crate::crate_loop_folders::uses_between;
+/// Import the folder cut over the pair's full use graph.
+use crate::crate_loop_folders_cut::{
+    CutResult,
+    fewest_files_to_move,
+};
 /// Import graph records and mutual-pair discovery.
-use crate::crate_loop_graph_sets::{Edge, Graph};
+use crate::crate_loop_graph_sets::{
+    Edge,
+    Graph,
+};
 /// Import mutual pair discovery and loop membership.
-use crate::crate_loop_graphs::{LoopMembers, mutual_pairs_of};
+use crate::crate_loop_graphs::{
+    LoopMembers,
+    mutual_pairs_of,
+};
 /// Import the pair record and its branch enums.
-use crate::crate_loop_reading_shapes::{FolderPair, MoveCounts, PairEnds, PairWhy};
+use crate::crate_loop_reading_shapes::{
+    FolderPair,
+    MoveCounts,
+    PairEnds,
+    PairWhy,
+};
 /// Import the use record.
 use crate::crate_loop_use_shapes::Use;
 /// Import ordered maps for folder lookups.
@@ -240,23 +254,20 @@ pub fn pairs_of(
             .iter()
             .filter(|use_item| {
                 let from_first: bool = first_files.contains(&use_item.from);
-                let to_first_or_second: bool = first_files.contains(&use_item.to)
-                    || second_files.contains(&use_item.to);
+                let to_first_or_second: bool =
+                    first_files.contains(&use_item.to) || second_files.contains(&use_item.to);
                 let from_second: bool = second_files.contains(&use_item.from);
-                let to_second_or_first: bool = second_files.contains(&use_item.to)
-                    || first_files.contains(&use_item.to);
-                return (from_first && to_first_or_second)
-                    || (from_second && to_second_or_first);
+                let to_second_or_first: bool =
+                    second_files.contains(&use_item.to) || first_files.contains(&use_item.to);
+                return (from_first && to_first_or_second) || (from_second && to_second_or_first);
             })
             .cloned()
             .collect();
         let moved: Vec<String> =
             fewest_files_that_end_the_pair(&first_files, &second_files, &among_pair);
-        let covers_first: bool = !first_files.is_empty()
-            && first_files.iter().all(|file| return moved.contains(file));
-        let covers_second: bool = second_files
-            .iter()
-            .all(|file| return moved.contains(file));
+        let covers_first: bool =
+            !first_files.is_empty() && first_files.iter().all(|file| return moved.contains(file));
+        let covers_second: bool = second_files.iter().all(|file| return moved.contains(file));
         if covers_first || covers_second {
             pairs.push(FolderPair {
                 first: pair.0,

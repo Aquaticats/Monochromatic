@@ -13,17 +13,17 @@
 /// Outcome,
 /// JSON and disposable-folder helpers.
 mod common;
-#[path = "source_move_allowlist_parse.rs"]
-/// Parsing helpers for the captured JSON requests.
-mod parse;
-#[path = "source_move_allowlist_dispatch_io.rs"]
-/// Dispatch of graph,
-/// reconciliation and planning requests.
-mod dispatch_io;
 #[path = "source_move_allowlist_dispatch.rs"]
 /// Dispatch of allow-list line,
 /// proof and folder requests.
 mod dispatch;
+#[path = "source_move_allowlist_dispatch_io.rs"]
+/// Dispatch of graph,
+/// reconciliation and planning requests.
+mod dispatch_io;
+#[path = "source_move_allowlist_parse.rs"]
+/// Parsing helpers for the captured JSON requests.
+mod parse;
 
 /// Import JSON values for fixture reading.
 use serde_json::Value;
@@ -37,8 +37,7 @@ use std::sync::OnceLock;
 
 /// The root holding the committed allow-list reference corpus.
 fn fixture_root() -> PathBuf {
-    return Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("fixtures/source-move-allowlist");
+    return Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/source-move-allowlist");
 }
 
 /// The parsed corpus,

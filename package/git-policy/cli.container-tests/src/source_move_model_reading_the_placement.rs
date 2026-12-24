@@ -13,34 +13,6 @@
 //! // import { readLayout, readPlacement, readPlacementWith, refuseRowsThatPlaceNothing } from './native-source-folder-move-reading-the-placement.ts';
 //! ```
 
-/// Import the placement records,
-/// answer and refusal.
-use crate::source_placement::PlacementAnswer;
-/// What:
-///  `PlacementData` is the plan's placement data as the placement step holds it.
-///  Its sibling `PlacementRow` is one row of that data.
-/// Why:
-///  the placement reader takes the rows already read and asks the rules about each file.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const data: PlacementData = readPlacementData({ path });
-/// ```
-use crate::source_placement::PlacementData;
-/// What:
-///  `PlacementRow` is one placement row:
-///  crate,
-///  module,
-///  target folder and rules.
-///  Its sibling `PlacementData` is the whole plan's rows.
-/// Why:
-///  the placement reader matches each source file's path to its row.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const row: PlacementRow = data.rows[0];
-/// ```
-use crate::source_placement::PlacementRow;
 /// Import the boundary traits and layout record.
 use crate::source_move_model_boundaries::MoveTargetChecks;
 /// What:
@@ -120,6 +92,36 @@ use crate::source_move_model_error::SourceMoveError;
 use crate::source_move_model_error::SourceMoveFailure;
 /// Import the Node path join and placement phases.
 use crate::source_move_model_node_paths::node_join;
+/// Import the placement records,
+/// answer and refusal.
+use crate::source_placement::PlacementAnswer;
+/// What:
+///  `PlacementData` is the plan's placement data as the placement step holds it.
+///  Its sibling `PlacementRow` is one row of that data.
+/// Why:
+///  the placement reader takes the rows already read and asks the rules about each file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const data: PlacementData = readPlacementData({ path });
+/// ```
+use crate::source_placement::PlacementData;
+/// What:
+///  `PlacementRow` is one placement row:
+///  crate,
+///  module,
+///  target folder and rules.
+///  Its sibling `PlacementData` is the whole plan's rows.
+/// Why:
+///  the placement reader matches each source file's path to its row.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const row: PlacementRow = data.rows[0];
+/// ```
+use crate::source_placement::PlacementRow;
+/// Import group record and sorted maps.
+use crate::source_placement_group_record::TheGroupOfEachTargetFolder;
 /// What:
 ///  `PlaceSourceFilesInput` is what placing every file of one source folder is given,
 ///  and `place_source_files` places them by the data and the rules.
@@ -198,8 +200,6 @@ use crate::source_placement_reading_the_source_tree::read_source_files;
 /// const files = await sourceTreeFiles({ folder });
 /// ```
 use crate::source_placement_reading_the_source_tree::source_tree_files;
-/// Import group record and sorted maps.
-use crate::source_placement_group_record::TheGroupOfEachTargetFolder;
 /// What:
 ///  `BTreeMap` is a sorted map from one path to its placement or text.
 ///  Its sibling `HashMap` would give those entries no stable order.
@@ -473,9 +473,7 @@ pub fn refuse_rows_that_place_nothing(
         for path in &candidates {
             looked = path.clone();
             // The candidate's text, read to ask whether it declares the item.
-            let text: String = std::fs::read_to_string(
-                Path::new(crate_root).join(path.as_str()),
-            )?;
+            let text: String = std::fs::read_to_string(Path::new(crate_root).join(path.as_str()))?;
             if declares_item(text.as_str(), item.as_str()) {
                 found = true;
                 break;
@@ -610,12 +608,13 @@ fn is_js_whitespace(character: char) -> bool {
             | '\u{0020}'
             | '\u{00A0}'
             | '\u{1680}'
-            | '\u{2000}'..='\u{200A}'
-            | '\u{2028}'
-            | '\u{2029}'
-            | '\u{202F}'
-            | '\u{205F}'
-            | '\u{3000}'
-            | '\u{FEFF}'
+            | '\u{2000}'
+            ..='\u{200A}'
+                | '\u{2028}'
+                | '\u{2029}'
+                | '\u{202F}'
+                | '\u{205F}'
+                | '\u{3000}'
+                | '\u{FEFF}'
     );
 }

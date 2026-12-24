@@ -34,7 +34,11 @@ fn lint_staged_hook_cases_match_captured_repositories() {
         fs::create_dir_all(&logs).expect("logs directory is made");
         real_git(&repo, &["init", "--quiet", "--initial-branch=main"], &root);
         real_git(&repo, &["config", "user.name", "e2e"], &root);
-        real_git(&repo, &["config", "user.email", "e2e@example.invalid"], &root);
+        real_git(
+            &repo,
+            &["config", "user.email", "e2e@example.invalid"],
+            &root,
+        );
         real_git(&repo, &["config", "core.autocrlf", "false"], &root);
         fs::write(repo.join("file.txt"), "base\n").expect("seed file is written");
         real_git(&repo, &["add", "--", "file.txt"], &root);
@@ -48,8 +52,7 @@ fn lint_staged_hook_cases_match_captured_repositories() {
             "partial-staging-reapplies-unstaged-diff" => {
                 fs::write(repo.join("file.txt"), "staged\n").expect("staged file is written");
                 real_git(&repo, &["add", "--", "file.txt"], &root);
-                fs::write(repo.join("file.txt"), "unstaged\n")
-                    .expect("unstaged file is written");
+                fs::write(repo.join("file.txt"), "unstaged\n").expect("unstaged file is written");
             }
             other => panic!("unexpected lint-staged case {other}"),
         }
@@ -140,9 +143,8 @@ fn lint_staged_hook_cases_match_captured_repositories() {
             Value::Null => assert!(patch_names.is_empty(), "case {name} has no patch"),
             Value::String(expected_patch) => {
                 assert_eq!(patch_names.len(), 1, "case {name} has one patch");
-                let actual_patch: String =
-                    read_text_optional(&logs.join(&patch_names[0]))
-                        .expect("the patch file is readable");
+                let actual_patch: String = read_text_optional(&logs.join(&patch_names[0]))
+                    .expect("the patch file is readable");
                 assert_eq!(&actual_patch, expected_patch, "case {name} patch");
             }
             other => panic!("unexpected patch shape {other}"),

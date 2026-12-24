@@ -145,10 +145,6 @@ mod the_views_of_a_run;
 /// export { correctTheRecordAndReadTheMounts } from './lean_mounts/the_record_corrected_then_read.ts'
 /// ```
 pub(crate) use self::the_record_corrected_then_read::correct_the_record_and_read_the_mounts;
-/// The words for a record that is not read.
-mod why_the_record_is_not_read;
-/// What the computer itself says it can mount.
-mod what_the_computer_declares;
 /// The walk over the folders above a path,
 /// which asks the three readings whether they name one of them.
 /// Why:
@@ -160,6 +156,10 @@ mod what_the_computer_declares;
 /// import { notMountedAtOrAbove } from './the_walk_over_the_folders_above_a_path.ts'
 /// ```
 mod the_walk_over_the_folders_above_a_path;
+/// What the computer itself says it can mount.
+mod what_the_computer_declares;
+/// The words for a record that is not read.
+mod why_the_record_is_not_read;
 /// Re-exports the question the deletion walk asks about a directory it would enter:
 /// whether a file system is mounted at that directory now,
 /// and so whether the walk must leave it and everything under it.

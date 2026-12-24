@@ -75,18 +75,9 @@ pub async fn stage_partially(
         Ok(value) => value,
         Err(error) => return Err(error.to_string()),
     };
-    write_worktree(
-        repository,
-        ledger,
-        path,
-        Some(staged.as_slice()),
-    )
-    .await?;
-    let add_arguments: Vec<String> = vec![
-        String::from("add"),
-        String::from("--"),
-        String::from(path),
-    ];
+    write_worktree(repository, ledger, path, Some(staged.as_slice())).await?;
+    let add_arguments: Vec<String> =
+        vec![String::from("add"), String::from("--"), String::from(path)];
     let label: String = format!("add {path}");
     let _outcome = run_wrapper(
         process,
@@ -99,21 +90,10 @@ pub async fn stage_partially(
     .await?;
     ledger.record_staged(path, true);
     let mut tail_source: SeededRandom = random.fork(format!("{path}:tail"));
-    let tail: Vec<u8> = match edit_text(
-        &mut tail_source,
-        staged.as_slice(),
-        2.0,
-        0.0,
-    ) {
+    let tail: Vec<u8> = match edit_text(&mut tail_source, staged.as_slice(), 2.0, 0.0) {
         Ok(value) => value,
         Err(error) => return Err(error.to_string()),
     };
-    write_worktree(
-        repository,
-        ledger,
-        path,
-        Some(tail.as_slice()),
-    )
-    .await?;
+    write_worktree(repository, ledger, path, Some(tail.as_slice())).await?;
     return Ok(());
 }

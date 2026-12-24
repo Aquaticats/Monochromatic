@@ -185,8 +185,12 @@ pub fn snapdir_script() -> String {
         String::from(
             "  echo \"SNAPDIR $value listed=$listed entered=$entered mounts-grown=$grown enter-answer=$(head --lines=1 /root/snapdir-enter.log 2>/dev/null || true)\"",
         ),
-        String::from("  # Entering a snapshot directory is what makes the kernel mount it, so the two answers must agree in every state."),
-        String::from("  test \"$entered\" = \"$grown\" || { echo \"SNAPDIR $value entered=$entered grown=$grown disagree\"; exit 1; }"),
+        String::from(
+            "  # Entering a snapshot directory is what makes the kernel mount it, so the two answers must agree in every state.",
+        ),
+        String::from(
+            "  test \"$entered\" = \"$grown\" || { echo \"SNAPDIR $value entered=$entered grown=$grown disagree\"; exit 1; }",
+        ),
         String::from("  snapdir_rows_cleanup"),
         String::from("done"),
         String::from(

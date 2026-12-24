@@ -70,7 +70,7 @@ pub struct RunningReleaseKernelSourceOptions<'a> {
 /// function runningReleaseKernelSourceLines(options): string[]
 /// ```
 pub fn running_release_kernel_source_lines(
-    options: &RunningReleaseKernelSourceOptions<'_>,
+    options: &RunningReleaseKernelSourceOptions<'_>
 ) -> Vec<String> {
     let label: &str = options.label;
     let hint: &str = options.hint_reference;
@@ -127,8 +127,12 @@ pub fn running_release_kernel_source_lines(
     ));
     lines.push(format!("if test -r {proc_dir}/config.gz; then"));
     lines.push(format!("  zcat {proc_dir}/config.gz > {source}/.config"));
-    lines.push(format!("elif test -r {boot_dir}/config-$KERNEL_RELEASE; then"));
-    lines.push(format!("  cp {boot_dir}/config-$KERNEL_RELEASE {source}/.config"));
+    lines.push(format!(
+        "elif test -r {boot_dir}/config-$KERNEL_RELEASE; then"
+    ));
+    lines.push(format!(
+        "  cp {boot_dir}/config-$KERNEL_RELEASE {source}/.config"
+    ));
     lines.push(String::from("else"));
     lines.push(format!(
         "  echo \"{label}: kernel $KERNEL_RELEASE exposes no configuration at {proc_dir}/config.gz or {boot_dir}/config-$KERNEL_RELEASE, so its {subject} cannot be built from the running configuration. {hint}\" >&2"
@@ -166,9 +170,7 @@ pub fn running_release_kernel_source_lines(
     }
     lines.push(String::from("make olddefconfig"));
     lines.push(String::from(": > Module.symvers"));
-    lines.push(String::from(
-        "make --jobs=\"$(nproc)\" modules_prepare",
-    ));
+    lines.push(String::from("make --jobs=\"$(nproc)\" modules_prepare"));
     return lines;
 }
 

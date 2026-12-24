@@ -13,24 +13,24 @@
 //! // import { rustSourceFileOfModule, type DeclaredModule } from './rust-source-file-of-module.ts';
 //! ```
 
-/// Import the shared Cargo target parser.
-use monochromatic_mutation_test_cli_cargo_mutants::rust_module_cargo_targets::parse_cargo_targets;
-/// Import the shared module scanner and its entry shape.
-use monochromatic_mutation_test_cli_cargo_mutants::rust_module_target_scan::scan_target_modules;
-/// Import the shared scanner error type.
-use monochromatic_mutation_test_cli_cargo_mutants::rust_module_error::CargoMutantsToolingError;
-/// Import the shared insertion-ordered reference root set.
-use monochromatic_mutation_test_cli_cargo_mutants::rust_module_string_set::StringSet;
-/// Import the shared Node path join.
-use monochromatic_mutation_test_cli_cargo_mutants::rust_module_paths::join_paths;
-/// Import serialization for captured module records.
-use serde::Serialize;
-/// Import formatting for refusal display.
-use std::fmt;
 /// Import the crate's module path relative calculator.
 use crate::source_layout_node_paths::relative_posix;
+/// Import the shared Cargo target parser.
+use monochromatic_mutation_test_cli_cargo_mutants::rust_module_cargo_targets::parse_cargo_targets;
+/// Import the shared scanner error type.
+use monochromatic_mutation_test_cli_cargo_mutants::rust_module_error::CargoMutantsToolingError;
+/// Import the shared Node path join.
+use monochromatic_mutation_test_cli_cargo_mutants::rust_module_paths::join_paths;
+/// Import the shared insertion-ordered reference root set.
+use monochromatic_mutation_test_cli_cargo_mutants::rust_module_string_set::StringSet;
+/// Import the shared module scanner and its entry shape.
+use monochromatic_mutation_test_cli_cargo_mutants::rust_module_target_scan::scan_target_modules;
+/// Import serialization for captured module records.
+use serde::Serialize;
 /// Import ordered maps for the per-crate remembered scan.
 use std::collections::HashMap;
+/// Import formatting for refusal display.
+use std::fmt;
 /// Import path types.
 use std::path::{
     Path,
@@ -217,7 +217,9 @@ impl RustModuleReadError {
     /// ```
     pub fn name(&self) -> &'static str {
         return match self {
-            RustModuleReadError::ManifestRead { .. } => "Error",
+            RustModuleReadError::ManifestRead {
+                ..
+            } => "Error",
             RustModuleReadError::Tooling(error) => error.name(),
             RustModuleReadError::ModuleFile(error) => error.name(),
         };
@@ -385,7 +387,10 @@ fn refusal_sentence(
     let mut places: Vec<(String, String)> = Vec::new();
     for entry in found {
         let module_path: String = entry.path.join("::");
-        match places.iter_mut().find(|(file, _)| return *file == entry.file) {
+        match places
+            .iter_mut()
+            .find(|(file, _)| return *file == entry.file)
+        {
             Some((_, held_path)) => *held_path = module_path,
             None => places.push((entry.file.clone(), module_path)),
         }

@@ -9,6 +9,29 @@
 //! // runTraceOperations with cursor, claims, staging queue and lane pool
 //! ```
 
+/// Import the trace operation executor and claim type.
+/// What:
+///     `run_operation` executes one planned operation and `TracePathClaim` is the shared claim record.
+/// Why:
+///     Each lane calls the executor with the shared claim map and ledger.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // runOperation and PathClaim
+/// ```
+use super::connection::RunningConnectionWait;
+/// What:
+/// `TracePathClaim` is the shared claim record of one traced repository path;
+/// its sibling a bare path string would lose the claim's blockers and signals.
+/// Why:
+/// each lane passes the shared claim map of this type to the executor.
+use super::trace_claims::TracePathClaim;
+/// What:
+/// `run_operation` executes one planned trace operation through the worker interfaces;
+/// its sibling the plan itself only describes what to change.
+/// Why:
+/// each lane calls this executor with the shared claims and ledger.
+use super::trace_execution::run_operation;
 /// Import the attempt record and mutable ledger.
 /// What:
 ///     `AttemptRecord` is one finished trace commit and `WorkloadLedger` records its writes and outcome.
@@ -46,6 +69,29 @@ use crate::concurrent_worker_process::ConcurrentWorkerProcess;
 /// Why:
 /// the runner passes this trait on to its executor for worktree and environment reads.
 use crate::concurrent_worker_repository::ConcurrentWorkerRepository;
+/// Import the staging turn queue and connection observer.
+/// What:
+///     `StagingQueue` serializes staging commands across lanes,
+///     and `RunningConnectionWait` observes each attempt's connection.
+/// Why:
+///     The lane pool shares one staging queue and one connection seam.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { StagingQueue } from './staging-one-at-a-time-fixture.ts';
+/// ```
+use crate::scenario_preparation_staging_queue::StagingQueue;
+/// Import the seeded random source.
+/// What:
+///     `SeededRandom` is shared read-only by lanes because change content forks by label.
+/// Why:
+///     Every lane forks independent children from this source without advancing the parent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { SeededRandom } from './seeded-random-fixture.ts';
+/// ```
+use crate::seeded_random::SeededRandom;
 /// Import the planned operation record.
 /// What:
 ///     `TraceOperation` carries label,
@@ -59,52 +105,6 @@ use crate::concurrent_worker_repository::ConcurrentWorkerRepository;
 /// import type { TraceOperation } from './trace-replay-fixture.ts';
 /// ```
 use crate::trace_replay_planning::TraceOperation;
-/// Import the seeded random source.
-/// What:
-///     `SeededRandom` is shared read-only by lanes because change content forks by label.
-/// Why:
-///     Every lane forks independent children from this source without advancing the parent.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { SeededRandom } from './seeded-random-fixture.ts';
-/// ```
-use crate::seeded_random::SeededRandom;
-/// Import the staging turn queue and connection observer.
-/// What:
-///     `StagingQueue` serializes staging commands across lanes,
-///     and `RunningConnectionWait` observes each attempt's connection.
-/// Why:
-///     The lane pool shares one staging queue and one connection seam.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { StagingQueue } from './staging-one-at-a-time-fixture.ts';
-/// ```
-use crate::scenario_preparation_staging_queue::StagingQueue;
-/// Import the trace operation executor and claim type.
-/// What:
-///     `run_operation` executes one planned operation and `TracePathClaim` is the shared claim record.
-/// Why:
-///     Each lane calls the executor with the shared claim map and ledger.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // runOperation and PathClaim
-/// ```
-use super::connection::RunningConnectionWait;
-/// What:
-/// `TracePathClaim` is the shared claim record of one traced repository path;
-/// its sibling a bare path string would lose the claim's blockers and signals.
-/// Why:
-/// each lane passes the shared claim map of this type to the executor.
-use super::trace_claims::TracePathClaim;
-/// What:
-/// `run_operation` executes one planned trace operation through the worker interfaces;
-/// its sibling the plan itself only describes what to change.
-/// Why:
-/// each lane calls this executor with the shared claims and ledger.
-use super::trace_execution::run_operation;
 /// Import the sorted map for shared claims.
 /// What:
 ///     `BTreeMap` maps repository paths to their latest in-flight claim.
@@ -116,20 +116,6 @@ use super::trace_execution::run_operation;
 /// type Claims = Map<string, PathClaim>;
 /// ```
 use std::collections::BTreeMap;
-/// Import the atomic cursor counter.
-/// What:
-///     `AtomicUsize` hands the next operation index to one lane at a time.
-/// Why:
-///     JavaScript increments `cursor.next` synchronously in the single event loop.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const cursor = { next: 0 };
-/// ```
-use std::sync::atomic::{
-    AtomicUsize,
-    Ordering,
-};
 /// Import future and polling types for dynamic joining.
 /// What:
 ///     `Future`,
@@ -149,6 +135,20 @@ use std::future::Future;
 /// Why:
 /// the runner polls a dynamic list of boxed lane futures.
 use std::pin::Pin;
+/// Import the atomic cursor counter.
+/// What:
+///     `AtomicUsize` hands the next operation index to one lane at a time.
+/// Why:
+///     JavaScript increments `cursor.next` synchronously in the single event loop.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const cursor = { next: 0 };
+/// ```
+use std::sync::atomic::{
+    AtomicUsize,
+    Ordering,
+};
 /// What:
 /// `Context` is the task context a poll receives
 /// and `Poll` is the ready-or-pending answer a poll returns;

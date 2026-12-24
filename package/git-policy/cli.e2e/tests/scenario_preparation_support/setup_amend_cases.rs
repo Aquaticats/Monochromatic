@@ -50,8 +50,8 @@ use super::setup_fixtures::{
     assert_invocations,
     assert_ledger,
     commit_message,
-    fixture,
     files_of,
+    fixture,
     head,
     parent_head,
     remote_head,
@@ -98,26 +98,16 @@ async fn commit_amend_base_cases_match_captured_corpus() {
         if expected["ok"].as_bool().expect("a case names ok") {
             let repository = repository_at(root, real_git_program());
             let runner = RecordingRunner::new();
-            let returned = commit_amend_base(
-                &runner,
-                &repository,
-                &mut ledger,
-                &random,
-                path,
-            )
-            .await
-            .expect("the captured amend base succeeds");
+            let returned = commit_amend_base(&runner, &repository, &mut ledger, &random, path)
+                .await
+                .expect("the captured amend base succeeds");
             assert_eq!(
                 returned,
                 expected["returned"].as_str().expect("returned"),
                 "{name} returned"
             );
             assert_ledger(name, &ledger, expected);
-            assert_invocations(
-                name,
-                runner.normalized_invocations(root),
-                expected,
-            );
+            assert_invocations(name, runner.normalized_invocations(root), expected);
             assert_eq!(
                 head(root).await,
                 expected["headAfter"].as_str().expect("headAfter"),
@@ -164,22 +154,15 @@ async fn commit_amend_base_cases_match_captured_corpus() {
                 .expect("error message");
             let runner = FixedOutcomeRunner::new(failure_outcome(message));
             let repository = repository_at(root, root.join("tools").join("git"));
-            let result = commit_amend_base(
-                &runner,
-                &repository,
-                &mut ledger,
-                &random,
-                path,
-            )
-            .await;
+            let result = commit_amend_base(&runner, &repository, &mut ledger, &random, path).await;
             let error = result.expect_err("the captured amend rejection fails");
-            assert_eq!(normalize_text(root, error.as_str()), message, "{name} error");
-            assert_ledger(name, &ledger, expected);
-            assert_invocations(
-                name,
-                runner.normalized_invocations(root),
-                expected,
+            assert_eq!(
+                normalize_text(root, error.as_str()),
+                message,
+                "{name} error"
             );
+            assert_ledger(name, &ledger, expected);
+            assert_invocations(name, runner.normalized_invocations(root), expected);
             assert_eq!(
                 head(root).await,
                 expected["headAfter"].as_str().expect("headAfter"),

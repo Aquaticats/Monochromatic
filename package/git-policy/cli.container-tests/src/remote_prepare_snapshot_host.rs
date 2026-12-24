@@ -187,10 +187,18 @@ impl SnapshotPushError {
     ///  Logs and fixtures compare the class name beside the sentence.
     pub fn name(&self) -> &'static str {
         return match self {
-            SnapshotPushError::NativeGate { .. } => "NativeGateError",
-            SnapshotPushError::RentedMachine { .. } => "RentedMachineError",
-            SnapshotPushError::GuestScript { refusal } => refusal.name(),
-            SnapshotPushError::Io { .. } => "Error",
+            SnapshotPushError::NativeGate {
+                ..
+            } => "NativeGateError",
+            SnapshotPushError::RentedMachine {
+                ..
+            } => "RentedMachineError",
+            SnapshotPushError::GuestScript {
+                refusal,
+            } => refusal.name(),
+            SnapshotPushError::Io {
+                ..
+            } => "Error",
         };
     }
 
@@ -200,10 +208,18 @@ impl SnapshotPushError {
     ///  Callers print the sentence without taking ownership.
     pub fn message(&self) -> String {
         return match self {
-            SnapshotPushError::NativeGate { error } => error.message().to_owned(),
-            SnapshotPushError::RentedMachine { error } => error.message().to_owned(),
-            SnapshotPushError::GuestScript { refusal } => refusal.message().to_owned(),
-            SnapshotPushError::Io { message } => message.clone(),
+            SnapshotPushError::NativeGate {
+                error,
+            } => error.message().to_owned(),
+            SnapshotPushError::RentedMachine {
+                error,
+            } => error.message().to_owned(),
+            SnapshotPushError::GuestScript {
+                refusal,
+            } => refusal.message().to_owned(),
+            SnapshotPushError::Io {
+                message,
+            } => message.clone(),
         };
     }
 }
@@ -250,10 +266,16 @@ pub fn write_snapshot_list(
         .open(list_path)
     {
         Ok(opened) => opened,
-        Err(error) => return Err(SnapshotPushError::Io { message: error.to_string() }),
+        Err(error) => {
+            return Err(SnapshotPushError::Io {
+                message: error.to_string(),
+            });
+        }
     };
     if let Err(error) = file.write_all(text.as_bytes()) {
-        return Err(SnapshotPushError::Io { message: error.to_string() });
+        return Err(SnapshotPushError::Io {
+            message: error.to_string(),
+        });
     }
     return Ok(());
 }
@@ -377,8 +399,8 @@ impl SnapshotHostCommands for RealSnapshotHostCommands {
         log: &str,
         timeout_milliseconds: Option<u64>,
     ) -> Result<(), GuestScriptRefusal> {
-        let deadline: u64 = timeout_milliseconds
-            .unwrap_or(u64::try_from(HOST_COMMAND_TIMEOUT_MS).unwrap_or(0));
+        let deadline: u64 =
+            timeout_milliseconds.unwrap_or(u64::try_from(HOST_COMMAND_TIMEOUT_MS).unwrap_or(0));
         let request: GateCommandRequest<'_> = GateCommandRequest {
             program: command,
             args,

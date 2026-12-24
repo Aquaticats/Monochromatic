@@ -15,10 +15,10 @@
 pub use crate::source_move_model_constants::DOC_LINE_TEXT_LIMIT;
 /// The sentinel a line every allow-list branch declined answers with.
 pub use crate::source_move_model_constants::NO_ALLOW_LINE_ANSWER;
-/// The sentinel a folder that keeps no file standing answers with.
-pub use crate::source_move_model_constants::NO_FILES_KEPT;
 /// The sentinel a read answers where no file of the crate stands.
 pub use crate::source_move_model_constants::NO_FILE_AT_THE_PATH;
+/// The sentinel a folder that keeps no file standing answers with.
+pub use crate::source_move_model_constants::NO_FILES_KEPT;
 /// The sentinel a step Git answered nothing for carries.
 pub use crate::source_move_model_constants::NO_GIT_ANSWER;
 /// The type of the sentinel a line every allow-list branch declined answers with,

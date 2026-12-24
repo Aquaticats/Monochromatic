@@ -14,26 +14,26 @@
 //! // programPathsOfTheLibrarysTestFiles({ root, library }) layout half
 //! ```
 
-/// Import path types.
-use std::path::{
-    Path,
-    PathBuf,
-};
-/// Import the repair placement reader.
-use crate::source_layout_repair_placement::repair_placement_of;
-/// Import the repair layout failure.
-use crate::source_layout_repair_error::RepairLayoutError;
+/// Import the module name helper for paths under a source root.
+use crate::crate_loop_placement_rows_helpers::module_of;
 /// Import lifted library sources.
 use crate::source_layout_lifted_library_sources::{
     lifted_library_files_of,
     read_lifted_library_sources,
 };
-/// Import the module name helper for paths under a source root.
-use crate::crate_loop_placement_rows_helpers::module_of;
 /// Import Node's relative path calculation.
 use crate::source_layout_node_paths::relative_posix;
+/// Import the repair layout failure.
+use crate::source_layout_repair_error::RepairLayoutError;
+/// Import the repair placement reader.
+use crate::source_layout_repair_placement::repair_placement_of;
 /// Import the sidecar predicate.
 use crate::source_placement_the_names_of_a_file::is_sidecar;
+/// Import path types.
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
 ///  One test file of a library,
@@ -139,10 +139,7 @@ pub fn library_test_files_of(
         });
     }
     // The module names in the same order.
-    let names: Vec<String> = files
-        .iter()
-        .map(|one| return one.module.clone())
-        .collect();
+    let names: Vec<String> = files.iter().map(|one| return one.module.clone()).collect();
     let test_files: usize = files.len();
     return Ok(LibraryTestFiles {
         test_files,

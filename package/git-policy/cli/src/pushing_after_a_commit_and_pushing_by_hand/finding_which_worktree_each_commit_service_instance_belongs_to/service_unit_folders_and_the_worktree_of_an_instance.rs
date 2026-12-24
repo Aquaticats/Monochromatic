@@ -94,22 +94,83 @@ pub fn worktree_is_gone(git_dir: &Path) -> bool {
     } else {
         Some(parent)
     };
+    // A linked worktree's place is the common Git directory, whose presence is enough. A main checkout's place is the folder
+    //  that held `.git`, which may be the mount point of a drive that is not mounted, so it has to hold something.
+    let linked: bool = parent.file_name() == Some(std::ffi::OsStr::new("worktrees"));
     if let Some(place) = anchor
         && place.is_dir()
+        && (linked || holds_an_entry(place))
     {
         return true;
     }
     // The place that held the Git directory is missing too: the whole repository may have been deleted, or it may be on a
     //  drive that is not mounted. The proof the retry plans use is what tells the two apart, and it reads no worktree of its
     //  own: a worktree that is still there is one whose Git directory moved, which the caller of the proof names where it knows it.
-    return matches!(
-        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::unreachable_git_dir_proven_gone::prove(
-            git_dir,
-            None,
-            &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::unreachable_git_dir_proven_gone::the_mounts()
-        ),
-        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::unreachable_git_dir_proven_gone::Proof::Gone(_)
-    );
+    // What: `match` takes the proof apart: `Proof::Gone(gone)` carries the folder the proof looked at.
+    // Why:  A folder drives are mounted in holds other entries while one drive is out, so it proves nothing unless it is
+    //       itself the root of a mounted filesystem.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return 'gone' in proof && (proof.gone.because === 'mounted-filesystem-root' || !isWhereDrivesAreMounted(proof.gone.nearest));
+    // ```
+    return match crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::unreachable_git_dir_proven_gone::prove(
+        git_dir,
+        None,
+        &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::unreachable_git_dir_proven_gone::the_mounts()
+    ) {
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::unreachable_git_dir_proven_gone::Proof::Gone(gone) => {
+            gone.because == crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::unreachable_git_dir_proven_gone::GoneBecause::MountedFilesystemRoot
+                || !is_where_drives_are_mounted(gone.nearest.as_path())
+        }
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::unreachable_git_dir_proven_gone::Proof::MayReturn(_) => false,
+    };
+}
+
+/// What:
+///  Whether a directory has at least one entry.
+/// Why:
+///   An empty directory may be a mount point waiting for its drive,
+///  and one that cannot be listed proves nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const holdsAnEntry = (dir: string): boolean => readdirSync(dir).length > 0;
+/// ```
+fn holds_an_entry(folder: &Path) -> bool {
+    return match std::fs::read_dir(folder) {
+        // `next().is_some()`: the listing has a first entry.
+        Ok(mut listing) => listing.next().is_some(),
+        Err(_unlisted) => false,
+    };
+}
+
+/// What:
+///  Whether a folder is one the system mounts drives in:
+///  the root,
+///  `/mnt`,
+///  `/run`,
+///  `/media` and `/run/media`,
+///  and the folder of one account in the last two.
+/// Why:
+///   A mount point under them is removed when its drive goes (`udisks` does this),
+///  so what is left above a repository on that drive looks like the folder of a deleted one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isWhereDrivesAreMounted = (dir: string): boolean => /^\/(mnt|run|(run\/)?media(\/[^/]+)?)?$/.test(dir);
+/// ```
+pub(crate) fn is_where_drives_are_mounted(folder: &Path) -> bool {
+    // `parent()` is `None` for the root alone; `matches!` asks whether a value fits one of the patterns after it.
+    let account_folder: bool = match folder.parent() {
+        Some(parent) => parent == Path::new("/media") || parent == Path::new("/run/media"),
+        None => false,
+    };
+    return account_folder
+        || matches!(
+            folder.to_str(),
+            Some("/" | "/mnt" | "/run" | "/media" | "/run/media")
+        );
 }
 
 /// What:

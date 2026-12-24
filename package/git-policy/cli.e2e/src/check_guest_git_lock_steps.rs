@@ -389,8 +389,7 @@ fn recorded_provider_for(
         .get("HOME")
         .map(String::as_str)
         .unwrap_or("");
-    let folder: std::path::PathBuf =
-        provider_records_folder(Path::new(home_text), override_value);
+    let folder: std::path::PathBuf = provider_records_folder(Path::new(home_text), override_value);
     return recorded_provider_of(name, folder.as_path());
 }
 
@@ -413,12 +412,8 @@ fn run_managed_script<R: ProgramRunner>(
     timeout_milliseconds: i64,
 ) -> Result<String, GuestScriptRefusal> {
     let words: GuestScriptBackendWords = backend_words_for(context, chosen.name.as_str());
-    let line: String = guest_command_line(
-        chosen.name.as_str(),
-        timeout_milliseconds,
-        script,
-        &words,
-    );
+    let line: String =
+        guest_command_line(chosen.name.as_str(), timeout_milliseconds, script, &words);
     let argument_words: Vec<String> =
         guest_step_argument_words(&words, chosen.name.as_str(), line.as_str());
     let request: GuestStepCommandRequest = GuestStepCommandRequest {

@@ -19,8 +19,8 @@ use crate::concurrent_report_ledger_model::{
     ProcessOutcome,
 };
 use crate::concurrent_worker_attempt_launch::{
-    start_attempt,
     run_wrapper,
+    start_attempt,
 };
 use crate::concurrent_worker_editor_attempt::editor_attempt_for_worker;
 use crate::concurrent_worker_recording_input::recording_process_from_input;
@@ -127,7 +127,10 @@ async fn launch_cases_match_captured_cases() {
                             assert!(!attempt.running().is_settled(), "{name} holds before kill");
                             attempt.kill().await.expect("the held attempt kills");
                         }
-                        let record = attempt.finish(&mut ledger).await.expect("the attempt settles");
+                        let record = attempt
+                            .finish(&mut ledger)
+                            .await
+                            .expect("the attempt settles");
                         if kind == "startAttemptKillAfterSettled" {
                             attempt.kill().await.expect("the settled kill is a no-op");
                         }
@@ -136,7 +139,9 @@ async fn launch_cases_match_captured_cases() {
                 }
             }
             "runWrapper" => {
-                let label = action["label"].as_str().expect("wrapper action names label");
+                let label = action["label"]
+                    .as_str()
+                    .expect("wrapper action names label");
                 let args: Vec<String> = serde_json::from_value(action["args"].clone())
                     .expect("wrapper action args are strings");
                 let must_succeed = action["mustSucceed"]
@@ -174,11 +179,19 @@ async fn launch_cases_match_captured_cases() {
         } else if kind == "runWrapper" {
             let expected: ProcessOutcome = serde_json::from_value(expected_value.clone())
                 .expect("the expected wrapper outcome parses");
-            assert_eq!(wrapper_outcome.expect("the wrapper outcome exists"), expected, "{name}");
+            assert_eq!(
+                wrapper_outcome.expect("the wrapper outcome exists"),
+                expected,
+                "{name}"
+            );
         } else {
             let expected: AttemptRecord = serde_json::from_value(expected_value.clone())
                 .expect("the expected attempt record parses");
-            assert_eq!(attempt_record.expect("the attempt record exists"), expected, "{name}");
+            assert_eq!(
+                attempt_record.expect("the attempt record exists"),
+                expected,
+                "{name}"
+            );
         }
         let expected_snapshot: ExpectedSnapshot =
             serde_json::from_value(case["result"]["ledger"].clone())
@@ -205,13 +218,27 @@ async fn launch_cases_match_captured_cases() {
         let real_git_expected: Vec<ExpectedInvocation> =
             serde_json::from_value(case["result"]["realGitInvocations"].clone())
                 .expect("expected real Git invocations parse");
-        assert_eq!(wrapper_actual, wrapper_expected, "{name} wrapper invocations");
-        assert_eq!(real_git_actual, real_git_expected, "{name} real Git invocations");
+        assert_eq!(
+            wrapper_actual, wrapper_expected,
+            "{name} wrapper invocations"
+        );
+        assert_eq!(
+            real_git_actual, real_git_expected,
+            "{name} real Git invocations"
+        );
         if kind == "startAttemptNewKill" {
-            assert_eq!(process.kill_calls.load(Ordering::SeqCst), 1, "{name} kill calls");
+            assert_eq!(
+                process.kill_calls.load(Ordering::SeqCst),
+                1,
+                "{name} kill calls"
+            );
         }
         if kind == "startAttemptKillAfterSettled" {
-            assert_eq!(process.kill_calls.load(Ordering::SeqCst), 0, "{name} kill calls");
+            assert_eq!(
+                process.kill_calls.load(Ordering::SeqCst),
+                0,
+                "{name} kill calls"
+            );
         }
     }
 }

@@ -11,8 +11,30 @@
 //! // import { theFilesAFolderKeeps, theSidecarsThatFollow } from './native-source-folder-move-the-files-a-folder-keeps.ts';
 //! ```
 
-/// Import serialization support for the leaving records.
-use serde::Serialize;
+/// What:
+///  `NO_FILES_KEPT` is the sentinel value a folder that keeps no file standing answers with.
+///  Its sibling `NoFilesKept` is the type that makes that sentinel distinct from a file list.
+/// Why:
+///  a folder whose every file leaves is told apart from one that keeps some files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const none = NO_FILES_KEPT;
+/// ```
+use crate::source_move_model_constants::NO_FILES_KEPT;
+/// Import the no-files-kept sentinel value and type.
+use crate::source_move_model_constants::NoFilesKept;
+/// What:
+///  `last_segment` is the final slash-separated segment of one path.
+///  Its sibling `dirname_of` is the folder part of that path instead.
+/// Why:
+///  the sidecar walk matches sidecar file names by their last segment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const name = path.slice(path.lastIndexOf('/') + 1);
+/// ```
+use crate::source_move_model_path_of_each_move::last_segment;
 /// Import the placement answer,
 /// file placement and source file records.
 use crate::source_placement::FilePlacement;
@@ -40,32 +62,10 @@ use crate::source_placement::PlacementAnswer;
 /// const file: SourceFile = tree.files[0];
 /// ```
 use crate::source_placement::SourceFile;
-/// Import the no-files-kept sentinel value and type.
-use crate::source_move_model_constants::NoFilesKept;
-/// What:
-///  `NO_FILES_KEPT` is the sentinel value a folder that keeps no file standing answers with.
-///  Its sibling `NoFilesKept` is the type that makes that sentinel distinct from a file list.
-/// Why:
-///  a folder whose every file leaves is told apart from one that keeps some files.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const none = NO_FILES_KEPT;
-/// ```
-use crate::source_move_model_constants::NO_FILES_KEPT;
 /// Import the Node dirname and last-segment helpers.
 use crate::source_placement_reading_where_a_file_stands::dirname_of;
-/// What:
-///  `last_segment` is the final slash-separated segment of one path.
-///  Its sibling `dirname_of` is the folder part of that path instead.
-/// Why:
-///  the sidecar walk matches sidecar file names by their last segment.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const name = path.slice(path.lastIndexOf('/') + 1);
-/// ```
-use crate::source_move_model_path_of_each_move::last_segment;
+/// Import serialization support for the leaving records.
+use serde::Serialize;
 /// Import the sidecar module name and test-target facts from each file record.
 use std::collections::BTreeSet;
 
@@ -229,8 +229,7 @@ pub fn staying_placement(
     // The folder's path without the source root's own level.
     let below_the_root: String = if folder_path == source_root {
         String::new()
-    } else if source_root.is_empty()
-        || !folder_path.starts_with(format!("{source_root}/").as_str())
+    } else if source_root.is_empty() || !folder_path.starts_with(format!("{source_root}/").as_str())
     {
         folder_path.clone()
     } else {

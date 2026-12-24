@@ -73,10 +73,7 @@ fn hook_config_names_and_argument_rows_match_captured_vectors() {
             .iter()
             .map(string_list)
             .collect();
-        assert_eq!(
-            config_hook_arguments(Path::new(program), &typed),
-            expected
-        );
+        assert_eq!(config_hook_arguments(Path::new(program), &typed), expected);
     }
     assert_eq!(
         HookEvent::ALL.map(HookEvent::word),
@@ -143,11 +140,7 @@ fn installed_program_names_modes_and_layout_match_capture() {
         .collect();
     assert_eq!(
         expected_names,
-        [
-            "e2e-hook.cjs",
-            "holding-editor.cjs",
-            "scripted-editor.cjs"
-        ]
+        ["e2e-hook.cjs", "holding-editor.cjs", "scripted-editor.cjs"]
     );
     let mut captured_mode: Option<u32> = None;
     for row in root["installed"].as_array().expect("installed files") {
@@ -171,7 +164,10 @@ fn installed_program_names_modes_and_layout_match_capture() {
     let tools: std::path::PathBuf = scratch.path().join("tools");
     let installed = install_binaries(&tools);
     assert_eq!(
-        installed.hook.file_name().and_then(|name| return name.to_str()),
+        installed
+            .hook
+            .file_name()
+            .and_then(|name| return name.to_str()),
         Some(HOOK_PROGRAM_FILE_NAME)
     );
     assert_eq!(

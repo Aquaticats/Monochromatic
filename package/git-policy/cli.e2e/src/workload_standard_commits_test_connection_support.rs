@@ -8,6 +8,12 @@
 //! // waitForConnection stand-ins
 //! ```
 /// What:
+/// `RunningConnectionWait` is the trait these two observers implement;
+/// its sibling the production observer waits on a live client socket.
+/// Why:
+/// the trace controls pass these observers where a running connection wait is expected.
+use super::super::connection::RunningConnectionWait;
+/// What:
 /// `ClaimSignal` is the gate a path claim waits on before it is released.
 /// Why:
 /// the gated connection observer queues one of these per connection wait.
@@ -50,12 +56,6 @@ use std::sync::{
 /// Why:
 /// tests read how many connection waits were reached through this channel.
 use tokio::sync::watch;
-/// What:
-/// `RunningConnectionWait` is the trait these two observers implement;
-/// its sibling the production observer waits on a live client socket.
-/// Why:
-/// the trace controls pass these observers where a running connection wait is expected.
-use super::super::connection::RunningConnectionWait;
 /// What:
 /// `ImmediateSettledConnection` is a connection observer that answers settled at once.
 /// Why:
@@ -147,7 +147,6 @@ impl GatedConnectionWait {
     pub(crate) fn calls(&self) -> usize {
         return *self.calls.borrow();
     }
-
 }
 
 /// What:
@@ -183,7 +182,10 @@ impl RunningConnectionWait for GatedConnectionWait {
             // const gate = gates.shift();
             // ```
             let gate: Option<Arc<ClaimSignal>> = {
-                let mut guard = self.gates.lock().expect("the connection gate lock is healthy");
+                let mut guard = self
+                    .gates
+                    .lock()
+                    .expect("the connection gate lock is healthy");
                 guard.pop_front().unwrap_or(None)
             };
             // What: Announce that this connection wait arrived.

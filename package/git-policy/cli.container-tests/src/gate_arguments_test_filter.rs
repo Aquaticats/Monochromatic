@@ -22,7 +22,8 @@ use crate::gate_arguments_error::NativeVerificationError;
 pub const TEST_FILTER_OPTION: &str = "--test-filter";
 /// Every option the gate task accepts,
 /// as its refusal names them.
-pub const ACCEPTED_GATE_OPTIONS: &str = "--memory <size>, --cpus <count>, --pids-limit <count> and --test-filter <name>";
+pub const ACCEPTED_GATE_OPTIONS: &str =
+    "--memory <size>, --cpus <count>, --pids-limit <count> and --test-filter <name>";
 /// The example filter the refusal sentences quote.
 const EXAMPLE_FILTER: &str = "--test-filter waits_logs_names_and_checksums_used_everywhere::keeping_a_line_the_wrapper_printed_in_the_journal::tests::one_control";
 
@@ -102,9 +103,7 @@ fn filter_value_of(pair: &OptionPair) -> Result<String, NativeVerificationError>
 /// ```ts
 /// function gateTestFilterOf({ options }): GateTestFilter
 /// ```
-pub fn gate_test_filter_of(
-    options: &[String]
-) -> Result<GateTestFilter, NativeVerificationError> {
+pub fn gate_test_filter_of(options: &[String]) -> Result<GateTestFilter, NativeVerificationError> {
     let pairs: Vec<OptionPair> = option_pairs_of(options);
     let mut filter: Option<String> = None;
     let mut unknown: Vec<String> = Vec::new();

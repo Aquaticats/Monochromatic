@@ -119,8 +119,7 @@ fn without_comments(text: &str) -> String {
         }
         if character == '/' && characters.get(at + 1) == Some(&'*') {
             while at < characters.len()
-                && !(characters[at] == '*'
-                    && characters.get(at + 1) == Some(&'/'))
+                && !(characters[at] == '*' && characters.get(at + 1) == Some(&'/'))
             {
                 at += 1;
             }

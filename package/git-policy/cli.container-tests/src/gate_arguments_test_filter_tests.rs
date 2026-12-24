@@ -52,12 +52,7 @@ fn refuses_missing_and_empty_filters() {
             .message()
             .contains("empty test name filter")
     );
-    let repeated: Vec<String> = words(&[
-        TEST_FILTER_OPTION,
-        "first",
-        TEST_FILTER_OPTION,
-        "",
-    ]);
+    let repeated: Vec<String> = words(&[TEST_FILTER_OPTION, "first", TEST_FILTER_OPTION, ""]);
     assert!(
         gate_test_filter_of(repeated.as_slice())
             .expect_err("earlier repeat checked")
@@ -79,12 +74,20 @@ fn unknown_option_refusal_names_the_grammar() {
 /// The suite command adds one filter word after the image run words.
 #[test]
 fn suite_command_adds_the_filter_as_one_word() {
-    assert!(suite_command_of(&SuiteCommandChoice { filter: None }).is_empty());
+    assert!(
+        suite_command_of(&SuiteCommandChoice {
+            filter: None
+        })
+        .is_empty()
+    );
     let filter_with_shell = "a control's \"name\"; $HOME\nsecond line";
     let words_out: Vec<String> = suite_command_of(&SuiteCommandChoice {
         filter: Some(filter_with_shell),
     });
-    assert_eq!(words_out.last().map(|word| return word.as_str()), Some(filter_with_shell));
+    assert_eq!(
+        words_out.last().map(|word| return word.as_str()),
+        Some(filter_with_shell)
+    );
     let prefix_len: usize = words_out.len() - 1;
     let run_words = crate::container_image_containerfile::RUN_ARGUMENTS;
     assert_eq!(prefix_len, run_words.len());

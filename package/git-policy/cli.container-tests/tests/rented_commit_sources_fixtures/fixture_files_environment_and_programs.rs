@@ -167,7 +167,8 @@ pub fn run_fixture_program(
     }
     command.env_remove("DBUS_SESSION_BUS_ADDRESS");
     let bound: Duration = Duration::from_secs(60);
-    return output_of_within_bound(&mut command, bound).expect("fixture program finishes within its bound");
+    return output_of_within_bound(&mut command, bound)
+        .expect("fixture program finishes within its bound");
 }
 
 /// Make a bare remote and a checkout with one commit and an optional origin remote.
@@ -185,20 +186,40 @@ pub fn make_repository(
     let bare_text: String = bare.to_string_lossy().into_owned();
     let checkout_text: String = checkout.to_string_lossy().into_owned();
     let initial_branch: String = format!("--initial-branch={branch}");
-    git_run(&git, scratch, &["init", "--quiet", "--bare", bare_text.as_str()]);
     git_run(
         &git,
         scratch,
-        &["init", "--quiet", initial_branch.as_str(), checkout_text.as_str()],
+        &["init", "--quiet", "--bare", bare_text.as_str()],
     );
-    git_run(&git, checkout.as_path(), &["config", "user.email", "test@example.invalid"]);
+    git_run(
+        &git,
+        scratch,
+        &[
+            "init",
+            "--quiet",
+            initial_branch.as_str(),
+            checkout_text.as_str(),
+        ],
+    );
+    git_run(
+        &git,
+        checkout.as_path(),
+        &["config", "user.email", "test@example.invalid"],
+    );
     git_run(&git, checkout.as_path(), &["config", "user.name", "Test"]);
     fs::write(checkout.join("tracked.txt"), "one\n").expect("tracked file is written");
     git_run(&git, checkout.as_path(), &["add", "--", "tracked.txt"]);
     git_run(
         &git,
         checkout.as_path(),
-        &["commit", "--quiet", "--message", "initial", "--", "tracked.txt"],
+        &[
+            "commit",
+            "--quiet",
+            "--message",
+            "initial",
+            "--",
+            "tracked.txt",
+        ],
     );
     let commit: String = git_stdout(&git, checkout.as_path(), &["rev-parse", "HEAD"]);
     if let Some(url) = origin_url {
@@ -208,7 +229,11 @@ pub fn make_repository(
             git_run(&git, checkout.as_path(), &["config", key.as_str(), url]);
         }
         if pushed {
-            git_run(&git, checkout.as_path(), &["push", "--quiet", "origin", branch]);
+            git_run(
+                &git,
+                checkout.as_path(),
+                &["push", "--quiet", "origin", branch],
+            );
         }
     }
     return RepositoryFixture {

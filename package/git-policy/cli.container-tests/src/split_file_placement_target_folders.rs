@@ -10,10 +10,10 @@
 //! // targetFoldersOf(data) in the-crate-split-rounds-left-placements-one-files-place.ts
 //! ```
 
-/// Import the shared placement data record.
-use crate::split_rust_source_paths::PlacementDataWithTheFacts;
 /// Import the target folder standing rule from the destination module.
 use crate::split_placement_destinations::target_folder_under_source;
+/// Import the shared placement data record.
+use crate::split_rust_source_paths::PlacementDataWithTheFacts;
 /// Import ordered maps for the target folder paths.
 use std::collections::BTreeMap;
 
@@ -50,10 +50,7 @@ pub fn target_folders_of(
         None => return found,
     };
     // Every row of the planning and decided maps, in data order.
-    let rows = data
-        .placements
-        .values()
-        .chain(data.decided.values());
+    let rows = data.placements.values().chain(data.decided.values());
     for row in rows {
         if row.folder.is_empty() {
             continue;

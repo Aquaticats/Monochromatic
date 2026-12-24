@@ -51,10 +51,7 @@ impl RecordingRunner {
                         .unwrap_or("boot id query failed\n");
                     return Ok(outcome(status, "", text));
                 }
-                let id: String = format!(
-                    "{:08}-0000-0000-0000-000000000000\n",
-                    self.boot_count()
-                );
+                let id: String = format!("{:08}-0000-0000-0000-000000000000\n", self.boot_count());
                 return Ok(outcome(0, id.as_str(), ""));
             }
             if line.ends_with("sh -ec 'systemctl reboot'") {
@@ -88,9 +85,8 @@ impl RecordingRunner {
                 return Ok(outcome(0, override_text, ""));
             }
             if let Some(path) = tail.get(2) {
-                let file: std::path::PathBuf = self
-                    .shared_dir()
-                    .join(basename_posix(path.as_str()));
+                let file: std::path::PathBuf =
+                    self.shared_dir().join(basename_posix(path.as_str()));
                 if !file.exists() {
                     return Ok(outcome(1, "", ""));
                 }

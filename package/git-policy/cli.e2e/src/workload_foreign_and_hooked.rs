@@ -279,8 +279,7 @@ fn hooked_seed_files(
     count: f64,
 ) -> Result<Vec<SeedFile>, String> {
     let paths = worker_paths("w", count);
-    return seed_texts(random, paths.as_slice())
-        .map_err(|error| return error.message().to_owned());
+    return seed_texts(random, paths.as_slice()).map_err(|error| return error.message().to_owned());
 }
 
 //endregion Repository options
@@ -324,14 +323,8 @@ pub async fn run(
             hooked_runs::run_lint_staged(process, repository, ledger, random, max_jitter_ms).await
         }
         FOREIGN_UNPROVEN_NAME => {
-            foreign_run::run_foreign_unproven(
-                process,
-                repository,
-                ledger,
-                random,
-                max_jitter_ms,
-            )
-            .await
+            foreign_run::run_foreign_unproven(process, repository, ledger, random, max_jitter_ms)
+                .await
         }
         _ => Err(format!("unknown foreign and hooked scenario: {name}")),
     };
@@ -339,6 +332,12 @@ pub async fn run(
 
 //endregion Workload
 
+/// Declare the scenario's bystander outcome tests.
+/// Why:
+///     the bystander tests check which exit statuses and failure codes the scenario accepts.
+#[cfg(test)]
+#[path = "workload_foreign_and_hooked_bystander_tests.rs"]
+mod bystander_tests;
 /// Declare the test sidecar with the fake process the replay tests start workers through.
 /// Why:
 ///     the replay tests read its recorded invocations and answers without a real commit service.
@@ -357,6 +356,12 @@ mod fake_worker;
 #[cfg(test)]
 #[path = "workload_foreign_and_hooked_option_check.rs"]
 mod option_check;
+/// Declare the scenario's captured-case replay tests.
+/// Why:
+///     the replay tests run each captured case against the fake process and captured options.
+#[cfg(test)]
+#[path = "workload_foreign_and_hooked_replay_tests.rs"]
+mod replay_tests;
 /// Declare the test sidecar that builds the scenario repository record.
 /// Why:
 ///     the replay tests run each captured case against the repository it builds.
@@ -375,15 +380,3 @@ mod test_support;
 #[cfg(test)]
 #[path = "workload_foreign_and_hooked_tests.rs"]
 mod tests;
-/// Declare the scenario's captured-case replay tests.
-/// Why:
-///     the replay tests run each captured case against the fake process and captured options.
-#[cfg(test)]
-#[path = "workload_foreign_and_hooked_replay_tests.rs"]
-mod replay_tests;
-/// Declare the scenario's bystander outcome tests.
-/// Why:
-///     the bystander tests check which exit statuses and failure codes the scenario accepts.
-#[cfg(test)]
-#[path = "workload_foreign_and_hooked_bystander_tests.rs"]
-mod bystander_tests;

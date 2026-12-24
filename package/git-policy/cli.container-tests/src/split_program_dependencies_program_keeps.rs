@@ -11,6 +11,10 @@
 //! // import { dependencyLinesTheProgramKeeps } from './the-crate-split-rounds-left-dependency-lines-the-program-keeps.ts';
 //! ```
 
+/// Import ordered maps for the lifted crate map.
+use crate::source_move_allow_collections::OrderedStringMap;
+/// Import the lifted crate name helper.
+use crate::split_lifted_crate_names_library_names::library_crate_name_of;
 /// Import the shared manifest dependency reader and line splitter.
 use crate::split_manifest_syntax::{
     dependency_lines_in,
@@ -24,17 +28,11 @@ use crate::split_placement_inputs::{
     read_crate_sources,
     read_text,
 };
-/// Import the lifted crate name helper.
-use crate::split_lifted_crate_names_library_names::library_crate_name_of;
-/// Import the source line splitter.
-use crate::split_syntax_in_code_lines::lines_of;
-/// Import the comment and literal blanker.
-use crate::split_syntax_in_code_scans::text_outside_its_comments_and_literals;
 /// Import the crate paths helper for library crate paths.
 use crate::split_program_dependencies_crate_paths::{
     library_crates_of,
-    written_crate_path_of_a_library,
     writes_crate_path,
+    written_crate_path_of_a_library,
 };
 /// Import the refusal type.
 use crate::split_program_dependencies_error::SplitProgramDependenciesError;
@@ -51,8 +49,10 @@ use crate::split_program_dependencies_types::{
     DependencyLinesReading,
     TwoSides,
 };
-/// Import ordered maps for the lifted crate map.
-use crate::source_move_allow_collections::OrderedStringMap;
+/// Import the source line splitter.
+use crate::split_syntax_in_code_lines::lines_of;
+/// Import the comment and literal blanker.
+use crate::split_syntax_in_code_scans::text_outside_its_comments_and_literals;
 /// Import owned path types for the manifest path.
 use std::path::PathBuf;
 
@@ -84,8 +84,7 @@ pub fn dependency_lines_the_program_keeps(
         }
     };
     // The files the placing gives the program and every lifted package's files.
-    let sides: TwoSides =
-        files_of_the_two_sides(context, crate_sources, folded)?;
+    let sides: TwoSides = files_of_the_two_sides(context, crate_sources, folded)?;
     // The program's manifest text,
     // read once for both questions asked of it.
     let manifest_path: PathBuf = context.root.join(PROGRAM_MANIFEST);

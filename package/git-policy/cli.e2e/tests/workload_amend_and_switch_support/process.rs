@@ -64,7 +64,10 @@ impl ReplayProcess {
         // ```ts
         // return { recorder, config };
         // ```
-        return Self { recorder, config };
+        return Self {
+            recorder,
+            config,
+        };
     }
 
     /// What:
@@ -416,15 +419,7 @@ impl ConcurrentWorkerProcess for ReplayProcess {
                 // ```
                 return Ok(format!("{}\n", self.config.base_oid));
             }
-            if spec.args
-                == [
-                    "ls-files",
-                    "--stage",
-                    "-z",
-                    "--",
-                    "partial.txt",
-                ]
-            {
+            if spec.args == ["ls-files", "--stage", "-z", "--", "partial.txt"] {
                 // What: Answer the index listing with one stage-zero entry.
                 // Why: Index capture splits mode,
                 // object ID and stage from this record.
@@ -493,10 +488,7 @@ impl ConcurrentWorkerProcess for ReplayProcess {
             // ```ts
             // throw new Error(`unexpected byte query: ${spec.args.join(' ')}`);
             // ```
-            return Err(format!(
-                "unexpected byte query: {}",
-                spec.args.join(" ")
-            ));
+            return Err(format!("unexpected byte query: {}", spec.args.join(" ")));
         });
     }
 }
