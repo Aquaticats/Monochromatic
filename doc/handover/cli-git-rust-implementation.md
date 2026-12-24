@@ -158,7 +158,7 @@ Still open:
   - a queued push says what it waits for,
     and names the running push of a service only when that service runs;
   - a landed worktree is compared where its work went on to.
-    Eight tests of this need a ZFS guest and have not run;
+    The eight tests that need a ZFS guest passed on one at 13:49;
   - the container tests,
     the end-to-end tests,
     the mutation and fuzz packages,
@@ -180,10 +180,6 @@ Still open:
     18,056 of 19,323 on a copy.
     The first cleaning of the real folder starts a minute after the release's service does
     and takes about 39 minutes.
-- **Running since 2026-12-24T13:03-05:00**,
-  before the last part is in:
-  the eight ZFS tests on `rk-eight-zfs`,
-  whose script destroys the machine.
 - **The rehearsal of the gate**,
   `rg-r23`,
   ended at 13:33 after 30.4 minutes:
@@ -202,8 +198,9 @@ Still open:
   A brief therefore opens with the folder that is the writer's own.
 - **Being written beside it**,
   needed by no release:
-  - `mvm sizes` reads the machine types kept for a day (`perf/mvm-cli-sizes-reads-the-machine-types-kept-for-a-day`);
-  - a failed build of a gate image shows what it printed (`fix/git-policy-cli-a-failed-gate-image-build-shows-what-it-printed`).
+  - a call to a machine at Google takes as long as its command (`perf/mvm-cli-a-call-to-a-machine-at-google-takes-as-long-as-its-command`).
+  - a failed build of an image on the rented machine says its first error,
+    and its whole output comes to this computer.
 - **Being written for it**:
   - an add that starts again still takes six to seven minutes (issue 7264):
     the repair of 0.6.1-alpha.139 did not take effect in the three real cases since,
