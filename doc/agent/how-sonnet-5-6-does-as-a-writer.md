@@ -1749,6 +1749,50 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### Android: a folder is called by its name, 2026-12-24
+
+- **Asked:**
+  to name a chosen folder as its provider names it,
+  in every place that names one,
+  and to read a file's stamp by the names of the columns.
+- **Time:**
+  39 minutes,
+  ended by itself.
+- **Done:**
+  both;
+  one place asks and keeps the answer,
+  and until there is one nobody sees an id.
+- **Report against diff:**
+  every claim that was checked held;
+  it listed what it had decided by itself.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### The facts of a million tracks in little memory, 2026-12-24
+
+- **Asked:**
+  to hold the same facts of a music folder in a fraction of the memory,
+  with nothing that asks them slower.
+- **Time:**
+  27 minutes,
+  ended by itself.
+- **Done:**
+  116 counted bytes a track instead of 536 at a million tracks,
+  by a store of its own with a table of four bytes a cell;
+  a look with nothing changed takes a sixth of the time.
+  One lookup alone became slower by a fifth of a microsecond.
+- **Report against diff:**
+  every claim that was checked held;
+  it named the two things that did not get better.
+- **Found by the session:**
+  nothing to send back;
+  the session read the two places where a mistake would have been silent,
+  and both were right.
+- **Rounds:**
+  one.
+
 ### Fifth Android emulator round, messages about folders, 2026-12-24
 
 - **Asked:**
