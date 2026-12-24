@@ -167,8 +167,7 @@ impl Cache {
     /// Update locks for an **entire unit** (never pass a single page,
     /// or `last` count flips).
     /// Rebuilds whole once stored locks would pass twice a fresh build,
-    /// when the unit is new under this name,
-    /// or when its lengths and times changed and no row is marked fresh.
+    /// or when the unit is new under this name.
     ///
     /// Each unit keeps one folder:
     /// a unit renamed by a changed file keeps its folder,
@@ -313,8 +312,9 @@ impl Cache {
         let mut store = self.open_lock_store(dir_id)?;
         let mut records_bytes = build_records(true);
         let existing_count = store.records(0);
+        // With no row marked fresh, as when a file is gone, the appended records are the root folder's alone:
+        // locks over the whole unit, without writing every folder's again.
         let full = existing_count == 0
-            || !any_fresh
             || !units.contains_key(&uk)
             || existing_count + (records_bytes.len() / cache_locks::REC_LEN) as u64 > 2 * fresh_total;
         if full {

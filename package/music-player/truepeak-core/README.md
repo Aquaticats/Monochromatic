@@ -569,7 +569,8 @@ which matters only if the keystore cannot open the cache in that time.
 Nothing is forced to the disk,
 since locks are made again from the secret.
 The table also keeps a digest of the unit's lengths and times,
-so a change is renewed even when no row is marked fresh.
+so a change is renewed even when no row is marked fresh,
+then by new locks for the root folder alone.
 
 A unit is not recognized once about a third of its files changed length or time between two renewals
 (`src/cache_flow/unit_folders.rs`):
