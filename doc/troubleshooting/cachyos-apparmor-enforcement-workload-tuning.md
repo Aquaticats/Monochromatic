@@ -7229,3 +7229,37 @@ Afterwards all four tests passed.
   and reload `sshd`,
   `sshd-session`,
   `git` and `ssh`.
+
+## Scripts a test hands to `git`, repositories in `/tmp` and the switch for block cloning, loaded 2026-12-24T09:30:12-05:00
+
+A writer that recreated a defect of Git met two refusals on 2026-12-24:
+`/bin/sh: bad interpreter: Permission denied` for a `--receive-pack` program written as a script in agent scratch,
+and `cannot mkdir destination.git: Permission denied` for `git init` under the `/tmp` of a container.
+`/var/log/audit/audit.log.1` held the records under `profile="git"`:
+`operation="exec"` with `requested_mask="x"` for the script,
+and `operation="mkdir"` with `requested_mask="c"` for the folders.
+`audit.log` itself had been rotated at 09:14 and showed neither:
+a search for an earlier refusal reads the numbered files as well.
+`audit.log` had a third one,
+the wrapper's read of `/sys/module/zfs/parameters/zfs_bclone_enabled` at 09:14:51.
+
+Under the owner's "And widen apparmor."
+of 2026-12-23 these lines were appended and the profile reloaded:
+
+```text
+# /etc/apparmor.d/local/git
+owner @{HOME}/temp/agent/** mix,
+owner /tmp/** rwlk -> /tmp/**,
+/sys/module/zfs/parameters/zfs_bclone_enabled r,
+```
+
+Afterwards a push with such a script ended with 0,
+`git init` in a new folder of `/tmp` did too,
+and no new denial of `git` was logged.
+
+- **What it opens:**
+  `git` run by this account may start this account's files in agent scratch,
+  which then run under the same profile,
+  and may read and write this account's files in `/tmp`.
+- **To undo it:**
+  put back `/etc/apparmor.d/local/git.before-scripts-in-scratch-2026-12-24` and reload `git`.

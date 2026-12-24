@@ -1,0 +1,341 @@
+// A list of tracks held as a few large arrays, in path order. A [Track] is made only when somebody asks for one.
+// Not used by the app yet: step 2 of package/music-player/design/plan-a-million-tracks-on-android.md.
+
+// What:     `package` names the folder of names these declarations belong to.
+// Why:      the app's other files of this package see them without an import.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Module identity comes from the file path.
+// ```
+package dev.monochromatic.musicplayer
+
+// What:     Android's address type, used for its percent-decoding and encoding.
+// Why:      an address looked for is taken apart the way rows were.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Built in: decodeURIComponent(tail)
+// ```
+import android.net.Uri
+
+/**
+ * What:     `: AbstractList<Track>()` makes this class a read-only `List<Track>`: Kotlin's base class supplies
+ *           iteration, `indexOf` and equality from `size` and `get`. Positions are the path order.
+ * Why:      code that reads a `List<Track>` keeps compiling and can move to the cheap calls one step at a time.
+ *           `indexOf`, `contains` and iteration make a `Track` for every row they pass: use [positionOfUri],
+ *           [pathAt] and [uriAt] instead.
+ *           Made by [PackedTracksBuilder]. Rows never change; only measured levels are set, through [setKnown].
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * class PackedTracks implements ReadonlyArray<Track> { at(index: number): Track; }
+ * ```
+ */
+internal class PackedTracks(private val rows: PackedRows, private val order: IntArray) : AbstractList<Track>() {
+    // What:     `override val size` supplies the member the base class asks for; `get() = ...` is a getter.
+    // Why:      one order entry per row.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // get length() { return this.order.length; }
+    // ```
+    /** How many tracks the list holds. */
+    override val size: Int get() = order.size
+
+    /** The record of the row at [index]; two new strings and one object at each call. */
+    override fun get(index: Int): Track = Track(uri = uriAt(index), displayPath = pathAt(index))
+
+    /** The display path at [position], without making the address. */
+    fun pathAt(position: Int): String = rows.path(order[position])
+
+    /** The address at [position]. */
+    fun uriAt(position: Int): String = rows.uri(order[position])
+
+    /** The file's own name at [position], as the provider gave it. */
+    fun nameAt(position: Int): String = rows.name(order[position])
+
+    /** The storage unit at [position]: a media volume name or a picked tree, as added. */
+    fun unitAt(position: Int): String = rows.unit(order[position])
+
+    // What:     `order[position]` is the row's place in the columns; `% ROWS_PER_BLOCK` its element in the block.
+    // Why:      the size the listing gave.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // sizeBytesAt(position: number): bigint
+    // ```
+    /** File size in bytes at [position]. */
+    fun sizeBytesAt(position: Int): Long = rows.block(order[position]).sizeBytes[order[position] % ROWS_PER_BLOCK]
+
+    /** Modification time in milliseconds at [position]. */
+    fun modifiedMsAt(position: Int): Long = rows.block(order[position]).modifiedMs[order[position] % ROWS_PER_BLOCK]
+
+    // What:     `KnownTrack?` is that record or `null`, TS's `| undefined`.
+    // Why:      what measuring knows of the row, or null when nothing was set.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // knownAt(position: number): KnownTrack | undefined
+    // ```
+    /** The measured levels at [position]. */
+    fun knownAt(position: Int): KnownTrack? {
+        /** The row's place. */
+        val place: Int = order[position]
+        /** Its block. */
+        val block: PackedRowBlock = rows.block(place)
+        /** Its element. */
+        val row: Int = place % ROWS_PER_BLOCK
+        // What:     `.toInt()` widens the byte; `null` is "nothing".
+        // Why:      a row nobody set levels for has none.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!block.known[row]) return undefined;
+        // ```
+        if (block.known[row].toInt() == 0) {
+            return null
+        }
+        // What:     `takeUnless { it.isNaN() }` gives the number, or null when it is not-a-number.
+        // Why:      the record's way of saying a level is not known.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // gain: Number.isNaN(gain) ? undefined : gain
+        // ```
+        return KnownTrack(
+            gain = block.gain[row].takeUnless { it.isNaN() },
+            kind = block.kind[row],
+            peak = block.peak[row].takeUnless { it.isNaN() },
+            seconds = block.seconds[row].takeUnless { it.isNaN() },
+        )
+    }
+
+    /**
+     * Sets or, with null, forgets the levels at [position]. A list made before or after this one by the same
+     * builder sees them too. Call from one thread.
+     */
+    fun setKnown(position: Int, known: KnownTrack?) {
+        /** The row's place. */
+        val place: Int = order[position]
+        /** Its block. */
+        val block: PackedRowBlock = rows.block(place)
+        /** Its element. */
+        val row: Int = place % ROWS_PER_BLOCK
+        if (known == null) {
+            block.known[row] = 0
+            return
+        }
+        // What:     `?:` gives the right side when the left is null, TS's `??`. `Float.NaN` is not-a-number.
+        // Why:      the columns hold numbers only.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // block.gain[row] = known.gain ?? NaN;
+        // ```
+        block.gain[row] = known.gain ?: Float.NaN
+        block.peak[row] = known.peak ?: Float.NaN
+        block.seconds[row] = known.seconds ?: Double.NaN
+        block.kind[row] = known.kind
+        block.known[row] = 1
+    }
+
+    /**
+     * The position of the track with this address, or -1. An address made from its path is found by binary
+     * search; any other is compared with what each row holds, making no row and no string.
+     */
+    fun positionOfUri(uri: String): Int {
+        // What:     `lastIndexOf('/') + 1` is where the last part begins; `substring` cuts as in TS.
+        // Why:      rows were taken apart at the same place.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const cut = uri.lastIndexOf("/") + 1;
+        // ```
+        /** Where the last part of the address begins. */
+        val cut: Int = uri.lastIndexOf('/') + 1
+        /** What the address begins with. */
+        val base: String = uri.substring(0, cut)
+        /** Its last part. */
+        val tail: String = uri.substring(cut)
+        // What:     `documentIdIn` returns `String?`, null when the address is not of the document shape.
+        // Why:      the id is what a path is found in.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const documentId: string | undefined = documentIdIn(base, tail);
+        // ```
+        /** The decoded document id, when the address has that shape. */
+        val documentId: String? = documentIdIn(base, tail)
+        if (documentId != null) {
+            for (stem in rows.allStems()) {
+                if (stem.base == base && documentId.startsWith(stem.idPrefix)) {
+                    /** Where a row made from its path would stand. */
+                    val found: Int = derivedPosition(uri, documentId.substring(stem.idPrefix.length))
+                    if (found >= 0) {
+                        return found
+                    }
+                }
+            }
+        }
+        return heldPosition(uri, base, tail, documentId)
+    }
+
+    /** The position of the row at [path] with this address, or -1. */
+    private fun derivedPosition(uri: String, path: String): Int {
+        /** The path looked for. */
+        val wanted = PackedPathSpan()
+        wanted.whole(packText(path))
+        /** The path of the row being looked at. */
+        val here = PackedPathSpan()
+        /** Binary search for the first row not before the path. */
+        var low = 0
+        /** End of the part still searched. */
+        var high: Int = order.size
+        while (low < high) {
+            /** Halfway; `ushr 1` halves. */
+            val middle: Int = (low + high) ushr 1
+            rows.fill(here, order[middle])
+            if (here.compareTo(wanted) < 0) {
+                low = middle + 1
+            } else {
+                high = middle
+            }
+        }
+        // Several rows may share a display path; each is asked for its address.
+        /** The row being asked. */
+        var position: Int = low
+        while (position < order.size) {
+            rows.fill(here, order[position])
+            if (here.compareTo(wanted) != 0) {
+                break
+            }
+            if (uriAt(position) == uri) {
+                return position
+            }
+            position += 1
+        }
+        return -1
+    }
+
+    /**
+     * The position of the first row holding this address as an id, a number or text, or -1. Rows are read in the
+     * order they were added, which is the order they lie in memory.
+     */
+    private fun heldPosition(uri: String, base: String, tail: String, documentId: String?): Int {
+        // What:     `?.let { ... }` runs the block only when the value is not null, the block's `it` being that value.
+        // Why:      the bytes a row holding this document id would have.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const idBytes = documentId === undefined ? undefined : packText(documentId);
+        // ```
+        /** The bytes a row holding this document id would have. */
+        val idBytes: ByteArray? = documentId?.let { packText(it) }
+        /** The number a row would hold, and what stands before it in the id; a media row has nothing there. */
+        val numbered: NumberedId? = numberedIdIn(documentId ?: tail)
+        /** The bytes a row holding the whole address would have. */
+        val uriBytes: ByteArray = packText(uri)
+        // What:     `ArrayList<Int>()` is a growable list of numbers.
+        // Why:      the places holding the address; normally one.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const matches: number[] = [];
+        // ```
+        /** Places holding the address. */
+        val matches = ArrayList<Int>()
+        for (place in order.indices) {
+            /** How its address is made. */
+            val form: Byte = rows.addressForm(place)
+            /** Whether this row's address is the one looked for. */
+            val same: Boolean = if (form == ADDRESS_HELD_WHOLE) {
+                rows.holds(place, uriBytes)
+            } else if (form == ADDRESS_FROM_NUMBER && numbered != null) {
+                rows.addressValue(place) == numbered.number && rows.stem(place).base == base &&
+                    rows.stem(place).idPrefix == numbered.idPrefix
+            } else if (form == ADDRESS_FROM_DOCUMENT_ID && idBytes != null) {
+                rows.holds(place, idBytes) && rows.stem(place).base == base
+            } else {
+                false
+            }
+            if (same) {
+                matches.add(place)
+            }
+        }
+        if (matches.isEmpty()) {
+            return -1
+        }
+        if (matches.size == 1) {
+            // What:     `indexOf` on an `IntArray` compares plain numbers.
+            // Why:      asking a list whether it holds each number would make an object for every row.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return order.indexOf(matches[0]);
+            // ```
+            return order.indexOf(matches[0])
+        }
+        // What:     `indexOfFirst { ... }` is `findIndex` with an arrow function; `it` is the element.
+        // Why:      several rows with one address: the first of them in the list's order, as `indexOf` would answer.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return order.findIndex((place) => matches.includes(place));
+        // ```
+        return order.indexOfFirst { it in matches }
+    }
+}
+
+/** What the address of one document of a provider ends its base with. */
+private const val DOCUMENT_SEGMENT: String = "/document/"
+
+/**
+ * What:     the document id of an address of the document shape, or null. `Uri.decode` undoes the percent-encoding.
+ * Why:      only an id that encodes back to the very same text may be stored decoded or derived; any other
+ *           address is held whole.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * function documentIdIn(base: string, tail: string): string | undefined
+ * ```
+ */
+internal fun documentIdIn(base: String, tail: String): String? {
+    if (!base.endsWith(DOCUMENT_SEGMENT)) {
+        return null
+    }
+    /** The decoded last part. */
+    val documentId: String = Uri.decode(tail)
+    return if (Uri.encode(documentId) == tail) documentId else null
+}
+
+/** A document id or row id that is a number behind a fixed beginning. */
+internal data class NumberedId(val idPrefix: String, val number: Int)
+
+/**
+ * What:     splits an id at its last `:` into what stands before and a number written the plain way, or gives null.
+ *           `toIntOrNull()` parses a 32-bit number or gives null.
+ * Why:      such an id costs a row four bytes and no text. `007` or `+7` would parse but not be written back the
+ *           same, so they are not numbers here.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * function numberedIdIn(id: string): { idPrefix: string; number: number } | undefined
+ * ```
+ */
+internal fun numberedIdIn(id: String): NumberedId? {
+    /** Where the digits begin. */
+    val cut: Int = id.lastIndexOf(':') + 1
+    /** What should be a number. */
+    val digits: String = id.substring(cut)
+    // What:     `?: return null` leaves the function when the left side is null.
+    // Why:      not a number at all.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (Number.isNaN(Number(digits))) return undefined;
+    // ```
+    /** The number an id ends in. */
+    val number: Int = digits.toIntOrNull() ?: return null
+    return if (number >= 0 && number.toString() == digits) NumberedId(id.substring(0, cut), number) else null
+}

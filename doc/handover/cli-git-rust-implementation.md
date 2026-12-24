@@ -170,9 +170,9 @@ Still open:
   and that was a defect of the wrapper:
   a typed push with a push option (`git push -o ci.skip`) was refused now and then without a reason.
   It is mended on `test/git-policy-cli-a-held-push-that-ended-says-what-it-said`,
-  which is checked by the whole suite here and by the gate `rg-r21` since 09:05.
+  which is checked by the whole suite here and by the gate `rg-r22` since 09:19.
   Release and install follow by themselves
-  (units `release-141-c-6360` and `install-141-c-6360`) when nothing is red.
+  (units `release-141-d-6360` and `install-141-d-6360`) when nothing is red.
 - **Being written for the release after it**:
   - a push whose commits change a large ordinary file starts no `git-lfs`
     (`fix/git-policy-cli-a-large-ordinary-file-starts-no-lfs-push`);
@@ -183,8 +183,19 @@ Still open:
     which is to explain the other 63;
   - the sources are formatted again and a check keeps them so
     (`style/git-policy-cli-the-wrappers-sources-are-formatted-again`);
-  - the page on the defect of Git behind the refused push
-    (`docs/troubleshooting-git-push-dry-run-with-push-options-ends-without-a-word`).
+  - the gate's own program is built here while its machine is made
+    (`feat/git-policy-cli-the-gate-machine-gets-its-program-ready-built`);
+    in `rg-r22` the machine compiled it for 2 min 34 s,
+    and the first container stage began 11 min 26 s after the start.
+    The other steps before that stage are measured in the task that follows it:
+    the checkout (100 s),
+    the packages and tools (155 s),
+    and the listing before the machine is made (74 s).
+
+  [The defect of Git behind the refused push](../troubleshooting/git-push-dry-run-with-push-options-ends-without-a-word.md)
+  has its page,
+  with a tested patch.
+  Whether to send it to the Git project waits in [questions for the owner](questions-for-the-owner.md).
 - **Podman pause processes and container images**:
   `cargo-shadow` `0.1.5-alpha.65` is installed since 2026-12-24T07:36-05:00.
   Its first pass left 280 of 816 images and 2 of 114 pause processes,

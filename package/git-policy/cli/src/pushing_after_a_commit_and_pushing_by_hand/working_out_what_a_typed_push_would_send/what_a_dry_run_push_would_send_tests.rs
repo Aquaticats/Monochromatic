@@ -330,13 +330,78 @@ fn a_failure_without_gits_words_stays_a_failure_of_the_probe() {
     remove(repo.parent().expect("root"));
 }
 
+/// The probe tells the destination that nothing comes and nothing after it,
+/// whether a push option is typed or configured:
+/// options sent after that word reach a destination that may be gone,
+/// and Git then ends without saying why.
+/// The destination here writes down what it is told.
+#[test]
+fn the_probe_sends_no_push_option() {
+    let (repo, origin, _base) = repository_with_origin("mp-probe-push-option");
+    git(
+        &origin,
+        &["config", "receive.advertisePushOptions", "true"],
+    );
+    git(
+        &repo,
+        &["commit", "--quiet", "--allow-empty", "--message=next"],
+    );
+    let root: &Path = repo.parent().expect("root");
+    let told: PathBuf = root.join("told-to-the-destination");
+    let destination: PathBuf = root.join("receive-pack-that-writes-down");
+    std::fs::write(
+        &destination,
+        format!(
+            "#!/bin/sh\n/usr/bin/tee --output-error=warn '{}' | /usr/bin/git receive-pack \"$@\"\n",
+            told.display()
+        ),
+    )
+    .expect("the destination's program");
+    std::fs::set_permissions(
+        &destination,
+        std::os::unix::fs::PermissionsExt::from_mode(0o755),
+    )
+    .expect("it may run");
+    git(
+        &repo,
+        &[
+            "config",
+            "remote.origin.receivepack",
+            destination.to_str().expect("utf-8"),
+        ],
+    );
+    for (global, typed) in [
+        (&[][..], &["--push-option=ci.skip", "origin", "main"][..]),
+        (&[][..], &["origin", "main", "-o", "ci.skip"][..]),
+        (
+            &["-c", "push.pushOption=ci.skip"][..],
+            &["origin", "main"][..],
+        ),
+    ] {
+        let updates = probe_manual_push_updates(&git_for(&repo), &post(global), &post(typed))
+            .expect("probes");
+        assert_eq!(updates.len(), 1, "{global:?} {typed:?}");
+        assert_eq!(
+            String::from_utf8_lossy(&std::fs::read(&told).expect("what it was told")),
+            "0000",
+            "{global:?} {typed:?}"
+        );
+    }
+    remove(root);
+}
+
 /// A `--` that is the value of an option is not the terminator,
 /// and `--end-of-options` ends the options as `--` does:
 /// the probe's own options go before the one Git reads,
 /// never between an option and its value or among the refs.
 #[test]
 fn probe_arguments_place_their_options_before_the_terminator_git_reads() {
-    let own: [&str; 3] = ["--no-quiet", "--dry-run", "--porcelain"];
+    let own: [&str; 4] = [
+        "--no-quiet",
+        "--no-push-option",
+        "--dry-run",
+        "--porcelain",
+    ];
     // The typed words, and how many of them come before the probe's options.
     for (typed, before) in [
         (&["--receive-pack", "--", "origin", "--", "main"][..], 3),
