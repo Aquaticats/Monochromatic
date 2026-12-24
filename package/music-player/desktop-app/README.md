@@ -38,7 +38,7 @@ a single watched Source Root and broad codec coverage.
    Nothing in a trash folder below the root is listed:
    `.Trash`,
    `.Trash-<user number>`,
-   `.Trashes` and `$RECYCLE.BIN` in either case,
+   `.Trashes` and `$RECYCLE.BIN` (this last one in any letter case),
    at any depth,
    on every system,
    because a drive travels between systems
@@ -47,8 +47,8 @@ a single watched Source Root and broad codec coverage.
    except the player's own `.monochromatic-music-player`.
    A root that itself lies in a trash folder lists its songs;
    a change inside a trash folder refreshes nothing,
-   and a song put back out of the trash is listed again;
-   opening a folder makes it the new Source Root.
+   and a song put back out of the trash is listed again.
+   Opening a folder makes it the new Source Root.
    The root is watched while the app runs,
    so files added,
    removed,
