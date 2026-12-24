@@ -246,3 +246,87 @@ and the player is paused.
 ```
 
 Tapping another track afterwards played it.
+
+## A folder that takes no writes, a full card, and access taken away
+
+### Access taken away in Android's settings: the app says the folder holds no audio
+
+**The app does not do what it should.**
+This is the most serious thing seen about a folder.
+
+Repeat it:
+
+1. Choose a folder with music and leave the app open behind.
+2. In Android's settings,
+   open App info,
+   Storage & cache,
+   and press `Clear access`.
+3. Come back to the app.
+
+The app says "No audio found in Card Album"
+and that the folder "was checked completely and contains no supported audio files".
+It also posts the notification "Track removed",
+"Long Drone.flac was removed from the folder.".
+Neither is true:
+the folder still held its 55 audio files.
+
+![After Clear access the app says the folder holds no audio](https://monochromatic-lfs.aquaticat.workers.dev/74afc124468dd6fff9489ab6028652a29d82d0394f2f8aadcbbc4aa5090e9204/doc/audit/music-player-android-folders-that-refuse-or-hang-and-the-mended-faults-2026-12-24/access-cleared-says-no-audio.png)
+
+```text
+# logcat
+12-24 02:10:53.671 I/MusicPlayer: first-run state=FOLDER_NO_AUDIO allowAccess=RequestPermission
+```
+
+After a force stop and a new start the app shows the first-start message,
+with nothing about the folder it had.
+
+### A folder that stopped taking files: one true message
+
+The provider was set to refuse writes after the app had written there,
+and a file was added.
+One notification said "The app can no longer add files to this folder.",
+and the list and levels stayed.
+A second start posted none again.
+After writes worked again,
+the read-only line was gone from Settings.
+
+![The list and levels of a folder that stopped taking files](https://monochromatic-lfs.aquaticat.workers.dev/6da3714d6a0b482b9caf64f3b1420c9ff8407205f0235e1fffde36c21bf7940b/doc/audit/music-player-android-folders-that-refuse-or-hang-and-the-mended-faults-2026-12-24/refusing-folder-list-stays.png)
+
+```text
+# logcat
+12-24 02:01:36.899 W/MusicPlayer: ... the music folder facts could not be written; they are kept in memory kind=PermissionDenied kept=1
+12-24 02:01:36.919 I/ReadOnlyFolder: read-only folder notification posted situation=FOLDER_COULD_BE_WRITTEN_BEFORE
+```
+
+### A full card: one true message, which stays after room is made
+
+With fifty new tracks and no byte free,
+the app posted "This drive is full."
+once,
+and coming back to the app posted nothing more.
+
+![The notification of a full card](https://monochromatic-lfs.aquaticat.workers.dev/9602cff735830f498b6755d71a78fb38c6bd5ea00e36777979e945b4beefbbf4/doc/audit/music-player-android-folders-that-refuse-or-hang-and-the-mended-faults-2026-12-24/full-card-notification.png)
+
+After room was made and the app came to the front,
+the levels were written to the card with no further step,
+and Settings showed no read-only line.
+**The notification stayed in the shade**,
+still saying the drive is full.
+
+![The full-drive notification still in the shade after room was made](https://monochromatic-lfs.aquaticat.workers.dev/71bd738dedc1d6f3e5b9ee1891d540cb1c89fd03f5ffe41b1da0f6e52a769ddd/doc/audit/music-player-android-folders-that-refuse-or-hang-and-the-mended-faults-2026-12-24/full-card-notification-stays-after-room.png)
+
+```text
+# logcat
+12-24 02:08:56.843 W/MusicPlayer: ... the music folder facts could not be written; they are kept in memory kind=StorageFull kept=50
+12-24 02:08:56.874 I/ReadOnlyFolder: read-only folder notification posted situation=FULL_DRIVE
+12-24 02:09:32.291 I/MusicPlayer: the app is in front; a rescan follows
+```
+
+A card with no byte free did not fail a write as long as the record still fitted its block,
+and then no message came,
+rightly.
+
+A read-only card,
+and a card that turns read-only while the app runs,
+were not tried:
+the emulator's image gives no root to remount it.
