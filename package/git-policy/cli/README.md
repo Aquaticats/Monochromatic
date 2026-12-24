@@ -1082,9 +1082,8 @@ run the real Git unchanged.
   in one walk of the mounted clone on several threads:
   whether the change time of any entry is as new as the clone.
   The walk puts a write watch on each folder before it reads that folder,
-  and the clone is destroyed with no second clone when no entry is that new,
-  the watch holds nothing after the unmount
-  and the written space did not move across the unmount.
+  and the clone is destroyed with no second clone when no entry is that new
+  and the watch holds nothing after the unmount.
   Anything else goes to the proof that follows,
   and the add's timing record names the reason as `zfsCompareReason`:
   a changed entry with its path,
@@ -1092,15 +1091,16 @@ run the real Git unchanged.
   a clone with no such record (made by an older release,
   or killed before the record was written),
   a computer restarted or its clock set back since the clone was made.
-  A write through a memory mapping raises no watch event;
-  one made while the walk runs is found only when it takes new space.
   A clone another mount namespace holds is handled as before.
   A clone whose mount a killed add asked for is mounted first,
   so the root handler cannot mount it behind the destroy.
-  Snapshots taken of an untouched clone since it was made (by a timer,
+  Snapshots taken of either clone of an add since it was made (by a timer,
   as sanoid does every hour) are destroyed with it,
+  once it is proven the add's own,
   because the pool answers busy to the destroy of a clone that has one.
-  A snapshot of any other clone still stops the destroy.
+  When a comparison found nothing and only the second clone will not go,
+  Git's own checkout finishes the worktree,
+  and the commit service removes that clone and the origin snapshot later.
   Before the add's origin snapshot is destroyed,
   a second clone that a killed comparison left of it is removed,
   also when the add's own clone is already gone.

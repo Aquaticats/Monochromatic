@@ -212,8 +212,7 @@ fn ask_and_unmount(
     {
         mounted = true;
     }
-    // What the copy has to count after its unmount, and the watch a walk of its change times left.
-    let mut counted: u64 = made_with;
+    // The watch a walk of the change times left, when one was needed.
     let mut watched: Option<WritesAfterTheComparison> = None;
     if mounted {
         // Pages written through `mmap` move their file's times and take their space only once written out.
@@ -222,10 +221,10 @@ fn ask_and_unmount(
         }
         // A read while mounted only spares a touched copy an unmount and a mount. It proves nothing by itself:
         // a writer may stand.
-        match written_now(place, record) {
-            Ok(now) => counted = now,
+        let counted: u64 = match written_now(place, record) {
+            Ok(now) => now,
             Err(reason) => return Ok((compare_after_all(place.slot, reason.as_str()), lines)),
-        }
+        };
         if counted != made_with {
             match no_entry_changed_since_it_was_made(place, record) {
                 Ok(watch) => watched = Some(watch),
@@ -241,29 +240,32 @@ fn ask_and_unmount(
         }
     }
     hold_at(HOLD_AFTER_THE_UNMOUNT_STEP)?;
-    // A write after the walk had passed its entry, one through a mapping included, takes space of its own.
-    match written_now(place, record) {
-        Ok(now) if now == counted => {}
-        Ok(now) => {
-            let reason: String = format!(
-                "the written space of the copy moved from {counted} to {now} bytes while it was being thrown away"
-            );
-            return Ok((compare_after_all(place.slot, reason.as_str()), lines));
+    // Where a walk read the change times, its watch holds every change made since, a write through a mapping
+    // included: the mapping's last release reports the file closed after writing. Elsewhere the value
+    // recorded when the copy was made has to stand.
+    match watched {
+        Some(watch) => {
+            let late: Option<LateChange> = watch
+                .what_changed_since_it_was_armed()
+                .map_err(StepRefusal::refused)?;
+            if let Some(change) = late {
+                let path: String = match change.path {
+                    Some(path) => String::from_utf8_lossy(path.as_slice()).into_owned(),
+                    None => String::from("the copy's own folder"),
+                };
+                let reason: String =
+                    format!("`{path}` was changed while the copy's change times were read");
+                return Ok((compare_after_all(place.slot, reason.as_str()), lines));
+            }
         }
-        Err(reason) => return Ok((compare_after_all(place.slot, reason.as_str()), lines)),
-    }
-    if let Some(watch) = watched {
-        let late: Option<LateChange> = watch
-            .what_changed_since_it_was_armed()
-            .map_err(StepRefusal::refused)?;
-        if let Some(change) = late {
-            let path: String = match change.path {
-                Some(path) => String::from_utf8_lossy(path.as_slice()).into_owned(),
-                None => String::from("the copy's own folder"),
-            };
-            let reason: String =
-                format!("`{path}` was changed while the copy's change times were read");
-            return Ok((compare_after_all(place.slot, reason.as_str()), lines));
+        None => {
+            if !the_copy_holds_what_it_was_made_with(place.device, place.slot, record, made_with) {
+                note(
+                    COMPARE_REASON_NOTE,
+                    "something was written into the copy while it was being thrown away",
+                );
+                return Ok((AsItWasMade::ProveIt, lines));
+            }
         }
     }
     return Ok((AsItWasMade::Untouched, lines));

@@ -652,3 +652,11 @@ and the comparison after it 180 to 269 s.
 An add that starts again therefore still takes the walk on top of an ordinary add's 30 to 48 s:
 tens of seconds,
 not a few.
+
+A second real add,
+started 2026-12-24T17:11:31Z with release `0.6.1-alpha.141`,
+left its two clones standing.
+Its first clone,
+read with `zfs get` and `find`,
+counted `532480` written since its origin against `8192` recorded,
+and held no entry whose change time was newer than that record.
