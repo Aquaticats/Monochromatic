@@ -170,6 +170,51 @@ What a review at a gate finds later is added to the run it belongs to.
   two,
   the second one 25 minutes.
 
+### A plain bake waits as long as its guest works, 2026-12-23
+
+- **Asked:**
+  the bake of a plain Linux template in `package/mvm/cli` ends when its guest has finished or failed,
+  and never because 120 seconds went by.
+- **Time:**
+  56 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked.
+  It looked into three throwaway guests and found that Fedora's guest agent starts confined and cannot report,
+  so a longer wait alone would not have repaired that bake.
+- **Report against diff:**
+  every claim that was checked held.
+  It said that an Alpine guest's agent had never answered in its own trial;
+  the session's Alpine guest answered at once,
+  twice.
+- **Found by the session:**
+  nothing to send back.
+  Four real bakes ended well;
+  Ubuntu's setup took 282 seconds,
+  which the old limit would have thrown away.
+- **Rounds:**
+  one.
+
+### A review is told where the whole change is, 2026-12-23
+
+- **Asked:**
+  the brief of a review in `package/pi-shared/subagent-driver` names the range and the file with its diff.
+- **Time:**
+  15 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  with a list of the files read that a program can compare.
+- **Report against diff:**
+  one remark did not hold:
+  it said that the Git wrapper had put a notice in front of a file's content.
+  The notice goes to standard error,
+  and the agent had written both streams into the file.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### Room is made by many hands, 2026-12-23
 
 - **Asked:**
