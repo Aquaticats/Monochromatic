@@ -1808,19 +1808,15 @@ which for a pull request is GitHub's test merge of the branch into its base,
 so without it neither the plan nor the forbidden-strings scan,
 which compares a request with `origin/main...HEAD`,
 can read one:
-on a fixture of that checkout the comparison ended "fatal:
-origin/main...HEAD:
-no merge base".
+on a fixture of that checkout the comparison ended
+`fatal: origin/main...HEAD: no merge base`.
 
 With no base,
 a base that is no commit identifier,
 or one that cannot be fetched,
 every check reads the whole tree,
-and Oxlint and the closure rule,
-which select packages by what changed,
-take every package.
-Read as an empty range,
-they would lint none.
+Oxlint and the closure rule take every package,
+and the run's log says why.
 
 `src/ci-push-checks-request-run.unit.test.ts` guards it on such a checkout over `file://`,
 for a pull request and for a merge group behind another one in the queue.
