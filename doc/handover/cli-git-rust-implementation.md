@@ -80,9 +80,6 @@ Still open:
 - **Two small leftovers of [issue 7138](https://github.com/Aquaticats/Monochromatic/issues/7138)** lose nothing:
   an add whose restore made or removed a folder is always kept,
   and the wait for a slot record in `add_proof_recovery_slot_cleanup.rs` takes 30 seconds when the root store cannot be read.
-- **[Issue 7183](https://github.com/Aquaticats/Monochromatic/issues/7183)** is in release `0.6.1-alpha.137`,
-  installed here since 2026-12-23.
-  It closes when a locked screen was seen to keep no landed worktree.
 - **The default images of `mvm` carry the dev tools**
   ([plan](../planning/mvm-default-images-carry-the-repositorys-dev-tools.md)).
   Every image is on `main`:
@@ -199,8 +196,26 @@ Still open:
   one wrote into the collection branch's worktree on 2026-12-24.
   A brief therefore opens with the folder that is the writer's own.
 - **Being written beside it**,
-  needed by no release:
-  - a call to a machine at Google takes as long as its command (`perf/mvm-cli-a-call-to-a-machine-at-google-takes-as-long-as-its-command`).
+  needed by no release (writers' ids in `keep/sonnet-writers.txt` of the session's scratch):
+  - a call to a machine at Google takes as long as its command (`perf/mvm-cli-a-call-to-a-machine-at-google-takes-as-long-as-its-command`);
+  - a stopped container goes seven days after its end (`feat/cargo-shadow-stopped-containers-go-seven-days-after-they-ended`);
+  - the test helpers carry no debug information of what they use (`perf/git-policy-cli-test-helpers-carry-no-debug-information-of-what-they-use`);
+  - everything for the report of Git's push-option defect except its text,
+    which the owner writes (`docs/troubleshooting-everything-for-the-report-to-git-except-its-text`);
+  - a `run-commit` ended early leaves no disk at Google (issue 7275,
+    `fix/mvm-cli-a-run-commit-ended-while-it-waits-leaves-no-disk`);
+  - a first Pi run starts without a runs folder (issue 7243,
+    `fix/pi-shared-subagent-driver-a-first-run-starts-without-a-runs-folder`);
+  - an empty scratch folder is said as that (issue 7247,
+    `fix/pi-shared-subagent-driver-an-empty-scratch-folder-is-said-as-that`);
+  - the `cargo fetch` that `cargo-shadow` advises works (issue 7213,
+    `fix/cargo-shadow-the-fetch-it-advises-may-rewrite-the-lock`).
+
+  The four answers the owner gave on 2026-12-24 stand in
+  [their record](../decision/owner-answers-of-2026-12-24-on-the-file-index-containers-test-builds-and-the-report-to-git.md).
+- **For `main` once the release of alpha.142 is out**:
+  `test/git-policy-cli-a-test-fills-the-pipe-it-measures`,
+  which mends tests only.
 - **The release of 0.6.1-alpha.142 runs since 2026-12-24T14:29-05:00** as a chain of user units,
   each writing `<name>.txt` and `<name>.exit` into the `keep/` folder of this session's scratch:
   - `int11-main`:
