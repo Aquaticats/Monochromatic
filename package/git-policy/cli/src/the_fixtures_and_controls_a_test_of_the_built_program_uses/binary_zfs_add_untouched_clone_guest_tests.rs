@@ -1152,7 +1152,7 @@ fn a_clone_zfs_itself_wrote_into_is_destroyed_without_comparing(asking: Asking) 
                 "zfsProofObjectsAskedUnmounted",
             ] {
                 let asked: usize = noted_number(timing.as_str(), key);
-                println!("MEASUREMENT zfs-add {key}={asked} entries_beside={MANY_ENTRIES}");
+                println!("MEASUREMENT zfs-add {key}={asked} entries_beside={}", many_entries());
                 assert!(asked > 0 && asked < MANY_ENTRIES / 2, "{timing}");
             }
         }
@@ -1495,6 +1495,18 @@ fn the_change_stands_under_the_first_name(slot: &Path) -> bool {
 /// in the control that counts the work.
 const MANY_ENTRIES: usize = 5_000;
 
+/// The variable a measurement sets to stand more files there,
+/// and read the two ways' times on a larger clone.
+const MANY_ENTRIES_VARIABLE: &str = "CLI_GIT_TEST_ZFS_MANY_ENTRIES";
+
+/// How many files this run stands beside what the pool is asked about.
+fn many_entries() -> usize {
+    return std::env::var(MANY_ENTRIES_VARIABLE)
+        .ok()
+        .and_then(|number| return number.parse().ok())
+        .unwrap_or(MANY_ENTRIES);
+}
+
 /// Files in the checkout's Git folder that nothing changes,
 /// removed when the control ends.
 struct ManyEntries(PathBuf);
@@ -1503,7 +1515,7 @@ impl ManyEntries {
     fn in_the_checkout(fixture: &Fixture) -> ManyEntries {
         let folder: PathBuf = fixture.common().join("many-entries");
         std::fs::create_dir_all(folder.as_path()).expect("the folder");
-        for number in 0..MANY_ENTRIES {
+        for number in 0..many_entries() {
             std::fs::write(folder.join(number.to_string()), b"entry\n").expect("one entry");
         }
         return ManyEntries(folder);
