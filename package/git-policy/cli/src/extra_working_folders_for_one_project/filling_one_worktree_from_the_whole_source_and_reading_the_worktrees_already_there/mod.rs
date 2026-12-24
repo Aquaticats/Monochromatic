@@ -36,9 +36,18 @@
 //!   and the words a person reads about the process that keeps a worktree.
 //! - `worktree_process_inside_deleted_suffix.rs`:
 //!   the suffix the kernel appends to a descriptor's target after the file is unlinked.
+//! - `worktree_process_inside_parents_and_children_of_this_command.rs`:
+//!   the programs that led to this command and those it started,
+//!   whose command lines keep no worktree.
 //! - `worktree_process_inside.rs`:
 //!   whether any process is working inside a folder,
 //!   which keeps a landed worktree.
+//! - `which_namespaces_the_service_stands_in.rs`:
+//!   which user namespace and which process namespace the commit service stands in.
+//! - `whether_this_service_sees_every_program.rs`:
+//!   whether the service may judge who works in a folder.
+//! - `worktree_waiting_removal_notices.rs`:
+//!   the notice of a removal that waits for such a service.
 //! - `worktree_landed_registrations.rs`:
 //!   the linked worktrees a repository registers,
 //!   with the branch each one has checked out.
@@ -101,6 +110,18 @@ pub mod worktree_kept_notices;
 /// The notice that the commit service removed a worktree whose branch landed,
 /// which the next command of the repository shows once.
 pub mod worktree_removed_notices;
+
+/// The notice that a removal waits for a commit service that sees every program,
+/// written once and shown once.
+pub(crate) mod worktree_waiting_removal_notices;
+
+/// Which user namespace and process namespace the commit service stands in,
+/// read from the process table it was given.
+pub mod which_namespaces_the_service_stands_in;
+
+/// Whether the commit service sees every program,
+/// which every removal it makes by itself asks first.
+pub(crate) mod whether_this_service_sees_every_program;
 
 /// The clone domain of a reflink:
 /// whether two paths share data blocks,
@@ -179,3 +200,5 @@ pub mod worktree_process_inside_answers;
 pub mod worktree_process_inside_deleted_suffix;
 
 pub mod worktree_process_inside;
+/// The programs that led to this command and those it started.
+pub(crate) mod worktree_process_inside_parents_and_children_of_this_command;

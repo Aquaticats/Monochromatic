@@ -383,14 +383,12 @@ fn sweep_selected(
             tip: tip.to_owned(),
             source_root: place.current_root.map(Path::to_path_buf),
         };
-        let mut past: Vec<String> = Vec::new();
         let examined: Examined = examine_and_remove(
             place,
             &told,
             one,
             registered.as_slice(),
             &LinuxOperations,
-            &mut past,
             Some(&candidate),
         );
         record_examined(
@@ -399,7 +397,6 @@ fn sweep_selected(
             OutcomeOfOne {
                 branch: branch.as_str(),
                 examined,
-                past,
             },
             &mut sweep,
         );

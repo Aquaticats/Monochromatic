@@ -211,6 +211,7 @@ use crate::remote_prepare_pid_control_words::running_as_root;
 /// ```
 use crate::remote_verification_program_command::{
     ProcessProgramOutput,
+    ProgramCommandOutcome,
     run_verification_program_command_with,
 };
 
@@ -543,5 +544,16 @@ impl RemoteVerificationProgramLayers {
         let mut output: ProcessProgramOutput = ProcessProgramOutput;
         let outcome = run_verification_program_command_with(request, environment, &mut output)?;
         return Ok(outcome.status.unwrap_or(-1));
+    }
+
+    /// Run one command directly and answer its status with what it printed.
+    pub fn run_command_for_answer(
+        &self,
+        request: &ProgramCommandRequest,
+    ) -> Result<ProgramCommandOutcome, RemoteVerdictError> {
+        let environment: Option<&[(String, String)]> =
+            self.command_environment.as_deref();
+        let mut output: ProcessProgramOutput = ProcessProgramOutput;
+        return run_verification_program_command_with(request, environment, &mut output);
     }
 }

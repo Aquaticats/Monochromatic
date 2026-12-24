@@ -278,8 +278,8 @@ async function namesIn(folder: string,): Promise<readonly string[]> {
 }
 
 /**
- Writes the scenario the stand-in `virsh` answers with: the template machine is
- already shut off when the bake waits for it.
+ Writes the scenario the stand-in `virsh` answers with: no domain stands before
+ the bake.
 
  @param state - state directory this case's stand-in reads and writes
 
@@ -300,12 +300,7 @@ async function writeScenario(state: string,): Promise<void> {
       'scenario.json',
     ),
     JSON.stringify({
-      domains: [
-        {
-          name: 'mvm-template-setup',
-          state: 'shut off',
-        },
-      ],
+      domains: [],
       execExitCodes: WINDOWS_INSTALL_COMMANDS_SUCCEED,
     },),
   );

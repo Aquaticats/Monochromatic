@@ -322,6 +322,9 @@ pub mod a11y_tree;
 /// Runs one control request now or as a timed sequence.
 pub mod control_run;
 
+/// Refuses a pointer command while no hosted window can receive it.
+pub mod pointer_refusal;
+
 /// Session settings the control socket reads and changes.
 pub mod control_session;
 

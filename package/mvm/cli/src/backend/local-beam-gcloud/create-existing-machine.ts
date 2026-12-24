@@ -20,6 +20,7 @@ import {
   providerLabel,
   type VirtualContext,
 } from './chain-types.ts';
+import { removeRecordsWithoutAMachine, } from './leftover-records.ts';
 
 //region Sentinels
 
@@ -147,6 +148,11 @@ export async function ensureNameIsFree({
   readonly name: string;
 },): Promise<void> {
   /**
+   Records that stood before the listing began, the only ones this create can prove are leftovers.
+   */
+  const before = await ctx.records
+    .list();
+  /**
    Listings of every provider, which decide whether the name is held.
    */
   const listings = await listAllProviders(ctx.providers,);
@@ -166,6 +172,11 @@ export async function ensureNameIsFree({
       `could not check whether ${name} is free on local, Beam and Google Cloud: ${failures}`,
     );
   }
+  await removeRecordsWithoutAMachine({
+    before,
+    ctx,
+    listings,
+  },);
   /**
    Matches of the name across the providers.
    */

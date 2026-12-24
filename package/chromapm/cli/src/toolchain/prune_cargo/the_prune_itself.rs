@@ -39,7 +39,6 @@ use super::super::cargo_installs::{
     CARGO_NAMESPACE,
     current_link,
     point_current_at,
-    running_version,
 };
 /// Imports `ToolchainError` from `super::super::error`.
 use super::super::error::ToolchainError;
@@ -62,6 +61,8 @@ use super::super::worktrees::{
 /// Imports the prefix that marks a crate this repository publishes.
 use crate::constants::OWN_CRATE_PREFIX;
 
+/// The `current` link and the empty crate directory the prune removes.
+mod the_current_link_and_the_empty_crate_directory;
 /// The hidden installs this prune removes,
 /// and the ones it names and leaves.
 mod the_hidden_installs_it_names;
@@ -71,6 +72,11 @@ mod the_release_archives;
 /// which the other routes and the `cargo` route both keep.
 mod the_versions_no_order_places_it_says;
 
+/// Imports the removal of a crate's dangling link and its empty directory.
+use self::the_current_link_and_the_empty_crate_directory::{
+    remove_crate_directory,
+    remove_current_link,
+};
 /// Imports that pass,
 /// which the prune runs after the versions and the release archives,
 /// on the tool directories listed before any lock was read.
@@ -115,11 +121,14 @@ use super::the_version_directories_under_the_toolchain_root::{
     the_copies_the_walk_judges,
     the_kept_copy_line,
 };
+/// Imports the downloaded archives a finished install left under `downloads/<tool>/<version>/`,
+/// and the removal of every one of them that no install is still writing.
+use super::the_version_downloads_a_finished_install_left::prune_version_downloads;
 /// Imports every version directory the scan found.
 use super::the_versions_on_disk::present_versions;
 /// Imports the words a failed run leaves behind.
 use super::what_a_failed_run_says_it_removed::{
-    after_removing,
+    after_removing_on,
     remove_a_version_directory,
 };
 /// Imports what the known locks name,
@@ -132,7 +141,7 @@ use super::what_the_known_locks_name::{
     named_by_all,
 };
 /// Imports the read of this account's processes,
-/// which keeps a version a running process holds or may hold.
+/// which keeps a version only on readable evidence that a process uses it.
 use super::what_the_running_processes_hold::{
     WhatTheRunningProcessesHold,
     what_the_running_processes_hold,
@@ -183,16 +192,34 @@ pub(super) fn tool_directories(
         if name.starts_with('.') || RESERVED_TOOL_DIRECTORIES.contains(&name.as_str()) {
             continue;
         }
-        let is_directory: bool = entry
-            .file_type()
-            .map(|kind| return kind.is_dir())
-            .unwrap_or(false);
+        let is_directory: bool = match entry.file_type() {
+            Ok(kind) => kind.is_dir(),
+            Err(_) => false,
+        };
         if is_directory {
             found.push((name, entry.path()));
         }
     }
     found.sort();
     return Ok(found);
+}
+
+/// What:
+/// What one cleanup pass removed,
+/// and how many bytes the versions no known lock names still take because a running process uses them.
+/// Why:
+/// A pass that deleted nothing although versions no lock names are there must say how much room they take,
+/// and the deletion sites are the only places that know which versions a process kept.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PruneReport = { removed: string[]; roomTheVersionsAProcessKeepsTake: number };
+/// ```
+pub(crate) struct PruneReport {
+    /// The paths this run removed or would remove.
+    pub(crate) removed: Vec<PathBuf>,
+    /// The total bytes the versions no known lock names take because a running process uses them.
+    pub(crate) room_the_versions_a_process_keeps_take: u64,
 }
 
 /// What:
@@ -214,6 +241,28 @@ pub fn prune_toolchain(
     extra_locks: &[PathBuf],
     dry_run: bool,
 ) -> Result<Vec<PathBuf>, ToolchainError> {
+    return match prune_toolchain_report(scope, runner, extra_locks, dry_run) {
+        Ok(report) => Ok(report.removed),
+        Err(error) => Err(error),
+    };
+}
+
+/// What:
+/// Runs one cleanup pass and answers with its removed paths and the room its process-kept versions take.
+/// Why:
+/// The command builds its report from the room as well as the paths,
+/// while the other callers ask only what went.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function pruneToolchainReport(scope: Scope, runner: Runner, extraLocks: string[], dryRun: boolean): PruneReport
+/// ```
+pub(crate) fn prune_toolchain_report(
+    scope: &Scope,
+    runner: &dyn Runner,
+    extra_locks: &[PathBuf],
+    dry_run: bool,
+) -> Result<PruneReport, ToolchainError> {
     // What:
     // the removals this run reports,
     // which begin with the marker an install left in this store.
@@ -229,12 +278,14 @@ pub fn prune_toolchain(
     // const removed: string[] = []; removeTheMarkerFirst(scope, dryRun, removed)
     // ```
     let mut removed: Vec<PathBuf> = Vec::new();
+    // What: the room the candidate versions a running process keeps take, summed as each site skips one.
+    // Why: a pass that deleted nothing although versions no lock names are there says how much room they take.
+    let mut held_back_room: u64 = 0;
     remove_the_marker_first(scope, dry_run, &mut removed)?;
     // What: the versions installed now are listed before any lock is read.
     // Why: a version that finishes installing after this point is not in this list, so this run cannot delete it.
     // Read after the locks, such a version would look like one no lock names, which is exactly what gets deleted.
-    let present = present_versions(&scope.toolchain_root)
-        .map_err(|error| return after_removing(error, &removed))?;
+    let present = after_removing_on(present_versions(&scope.toolchain_root), &removed)?;
     // What: the one read of this account's own processes that this pass makes,
     //  taken before any lock is read and before anything is deleted, and handed to every deletion site below.
     // Why: a kernel answers no question from a version directory to the processes holding it, and reading the table
@@ -263,8 +314,7 @@ pub fn prune_toolchain(
     // const listed = listedVersionDirectories(scope.toolchainRoot);  // before any lock is read
     // ```
     let listed: Vec<ListedVersionDirectories> =
-        listed_version_directories(&scope.toolchain_root)
-            .map_err(|error| return after_removing(error, &removed))?;
+        after_removing_on(listed_version_directories(&scope.toolchain_root), &removed)?;
     // What: every lock this decision reads, from one place, so the version cleanup and the manager retirement
     //  cannot come to read different sets of locks,
     //  and the read taken again before each deletion walks this same list.
@@ -401,7 +451,7 @@ pub fn prune_toolchain(
         // ```ts
         // if (running.keeps(directory)) continue;
         // ```
-        if running.keeps(&directory) {
+        if running.keeps_and_counts(&directory, &mut held_back_room) {
             continue;
         }
         planned.push((crate_name, version, directory));
@@ -426,28 +476,30 @@ pub fn prune_toolchain(
             // Why: the newest installed one may be one this run deletes, because the other toolchain root forwards
             // to an older one instead (see `across_roots.rs`), and a prune that succeeds must not leave `current`
             // naming a directory it removed.
-            let kept: Vec<&PresentVersion> = present[crate_name]
-                .iter()
-                .filter(|candidate| return stays(crate_name, candidate, &planned))
-                .collect();
+            let mut kept: Vec<&PresentVersion> = Vec::new();
+            for candidate in &present[crate_name] {
+                if stays(crate_name, candidate, &planned) {
+                    kept.push(candidate);
+                }
+            }
             // What: the versions of this crate the plan deletes, which the link must never be left on.
             // Why: a link naming one of them would dangle once the deletions run, so the guard that leaves a newer
             // link alone does not apply to them.
-            let deleted_here: Vec<&str> = planned
-                .iter()
-                .filter(|(crate_of_removal, _version, _directory)| {
-                    return crate_of_removal == crate_name;
-                })
-                .map(|(_crate, version, _directory)| return version.as_str())
-                .collect();
+            let mut deleted_here: Vec<&str> = Vec::new();
+            for (crate_of_removal, version, _directory) in &planned {
+                if crate_of_removal == crate_name {
+                    deleted_here.push(version.as_str());
+                }
+            }
             match newest_finished(&kept) {
                 Some(newest) => {
                     // What: a repoint that fails is restated with the links this pass already removed.
                     // Why: the links are gone whether or not the new one lands, and the report is the only place a
                     // person learns it.
-                    let pointed: bool =
-                        point_current_at(&scope.toolchain_root, crate_name, &newest, &deleted_here)
-                            .map_err(|error| return after_removing(error, &unlinked))?;
+                    let pointed: bool = after_removing_on(
+                        point_current_at(&scope.toolchain_root, crate_name, &newest, &deleted_here),
+                        &unlinked,
+                    )?;
                     if !pointed {
                         // The version this run keeps is not there any more, so the link was left alone:
                         // it must then not go on naming a version this run deletes.
@@ -508,8 +560,7 @@ pub fn prune_toolchain(
         removed.push(directory);
     }
     if !dry_run {
-        let after = present_versions(&scope.toolchain_root)
-            .map_err(|error| return after_removing(error, &removed))?;
+        let after = after_removing_on(present_versions(&scope.toolchain_root), &removed)?;
         for crate_name in present.keys() {
             let crate_dir: PathBuf = scope.toolchain_root.join(CARGO_NAMESPACE).join(crate_name);
             let remaining: bool = match after.get(crate_name) {
@@ -527,12 +578,19 @@ pub fn prune_toolchain(
             // `remove_dir` is what keeps a version installed after the scan above: an empty directory goes,
             // and a directory that is no longer empty stays with whatever another run put there.
             if !remaining && had_versions {
-                remove_crate_directory(&crate_dir)
-                    .map_err(|error| return after_removing(error, &removed))?;
+                after_removing_on(remove_crate_directory(&crate_dir), &removed)?;
             }
         }
     }
-    prune_archives(scope, &names, &locks, dry_run, &mut removed, &running)?;
+    prune_archives(
+        scope,
+        &names,
+        &locks,
+        dry_run,
+        &mut removed,
+        &running,
+        &mut held_back_room,
+    )?;
     prune_version_directories(
         &what_the_walk_judges.copies,
         &names,
@@ -540,92 +598,30 @@ pub fn prune_toolchain(
         dry_run,
         &mut removed,
         &running,
+        &mut held_back_room,
     )?;
     prune_hidden_siblings(&listed, &names, &locks, dry_run, &mut removed)?;
-    // What: the flat downloads a finished install left directly inside `<toolchain root>/downloads`,
-    //  removed (or listed) last, so the report names each file this run took.
-    // Why: the owner chose to reclaim completed flat downloads even when a later install might reuse them.
-    // The pass keeps files that the process scan found in use.
+    // What: the downloaded archives under `downloads/<tool>/<version>/`,
+    //  removed (or listed) whatever processes there are.
+    // Why: an archive that was downloaded and unpacked is no copy a program can be using.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // pruneFlatDownloads(scope.toolchainRoot, dryRun, removed, running);
+    // pruneVersionDownloads(scope.toolchainRoot, dryRun, removed);
+    // ```
+    prune_version_downloads(&scope.toolchain_root, dry_run, &mut removed, &running)?;
+    // What: the flat downloads a finished install left directly inside `<toolchain root>/downloads`,
+    //  removed (or listed) last, so the report names each file this run took.
+    // Why: the owner chose to reclaim completed flat downloads even when a later install might reuse them,
+    //  whatever processes there are.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // pruneFlatDownloads(scope.toolchainRoot, dryRun, removed);
     // ```
     prune_flat_downloads(&scope.toolchain_root, dry_run, &mut removed, &running)?;
-    return Ok(removed);
-}
-
-/// What:
-/// Removes a crate's `current` link when it names a version this run deletes or one that is already gone,
-/// and records the link in `unlinked`.
-/// Why:
-/// When no version of the crate remains,
-/// the link would name a directory this run deletes;
-/// removing it first leaves a run killed at any later point with no link rather than a dangling one.
-/// A link that names a version which still exists and is not one of the deletions belongs to another
-/// command's install,
-/// so it is left alone.
-/// The check is one `read_link` and one `metadata`:
-/// no lock,
-/// no wait,
-/// and the instant between the check and the unlink is the one window left.
-/// This pass runs before any version directory is removed,
-/// so `unlinked` is everything the run has deleted
-/// when a later crate's link cannot be removed.
-fn remove_current_link(
-    toolchain_root: &Path,
-    crate_name: &str,
-    removals: &[(String, String, PathBuf)],
-    unlinked: &mut Vec<PathBuf>,
-) -> Result<(), ToolchainError> {
-    let link: PathBuf = current_link(toolchain_root, crate_name);
-    let named: String = match running_version(toolchain_root, crate_name) {
-        Some(named) => named,
-        // No link to read, or one whose name this run cannot take: nothing here is this run's to remove.
-        None => return Ok(()),
-    };
-    let going: bool = removals
-        .iter()
-        .any(|(crate_of_removal, version, _directory)| {
-            return crate_of_removal == crate_name && version == &named;
-        });
-    if !going && fs::metadata(&link).is_ok() {
-        return Ok(());
-    }
-    return match fs::remove_file(&link) {
-        Ok(()) => {
-            unlinked.push(link);
-            Ok(())
-        }
-        Err(error) if error.kind() == ErrorKind::NotFound => Ok(()),
-        Err(error) => Err(after_removing(
-            ToolchainError::failure(format!(
-                "cannot remove {}: {error}",
-                shown_in_a_sentence(&link)
-            )),
-            unlinked,
-        )),
-    };
-}
-
-/// What:
-/// Removes a crate directory when it is empty.
-/// Why:
-/// `remove_dir_all` would carry away a version another run installed after the scan that decided this crate
-/// holds none,
-/// and that version may be one a lock names.
-/// A directory that is no longer empty is another run's work,
-/// so it stays and this is not a failure.
-fn remove_crate_directory(crate_dir: &Path) -> Result<(), ToolchainError> {
-    return match fs::remove_dir(crate_dir) {
-        Ok(()) => Ok(()),
-        // `ENOTEMPTY`: something arrived after the scan, and the directory is not this run's to remove.
-        Err(error) if error.kind() == ErrorKind::DirectoryNotEmpty => Ok(()),
-        // Already gone, so there is nothing left to remove.
-        Err(error) if error.kind() == ErrorKind::NotFound => Ok(()),
-        Err(error) => Err(ToolchainError::failure(format!(
-            "cannot remove {}: {error}",
-            shown_in_a_sentence(crate_dir)
-        ))),
-    };
+    return Ok(PruneReport {
+        removed,
+        room_the_versions_a_process_keeps_take: held_back_room,
+    });
 }

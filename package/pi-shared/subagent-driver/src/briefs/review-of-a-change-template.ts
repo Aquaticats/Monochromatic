@@ -16,7 +16,7 @@
 /**
  The part of the brief every review reads first: the rules file, the ban on synthetic host load, the commit the review starts at,
  the ban on a service manager, the folders whose answers are another reviewer's, the ban on changing the worktree and where the
- review's own scratch goes, the change under review with the files it reads, and the requirements it is judged by.
+ review's own scratch goes, the change under review with the file that holds its whole diff and the files it reads, and the requirements it is judged by.
  */
 const THE_OPENING_EVERY_REVIEW_READS: string = `Read \`@RULES@\` first and follow it.
 
@@ -30,7 +30,7 @@ Your review counts only if it is its own. Do not read anything under @EARLIER_RE
 
 Change no file in this worktree, and do not commit or push. Scratch goes under \`@SCRATCH_FOLDER@\`, and every command's working folder stays inside \`@SCRATCH_FOLDER@\` or this worktree, so work you leave running is still yours and the launcher resumes you when it ends. You may build and run the code, but only on disposable repositories under a disposable \`HOME\` and \`XDG_RUNTIME_DIR\`, in a command limited with \`systemd-run --user --scope\`. Never print the environment or read a credential file. If the model provider refuses or flags your content, stop and say so.
 
-Review @SUBJECT@.
+Review @SUBJECT@. The whole change is the file \`@DIFF_FILE@\`, the diff of @SPANS@. All of that file is the change, also when the last commit is a merge.
 Read each of these files in full before you answer:
 @FILES@
 It must meet these requirements: "never discard user data", "Commits should never fail.", and "nothing should ever wait forever or indefinitely".`;
@@ -47,14 +47,15 @@ const THE_BREAK_TO_PLANT_UNDER_EACH_CHANGED_TEST: string =
     + 'changed test file, what you broke and what the run answered.';
 
 /**
- The part of the brief every review reads last: how a defect is reported, what is left out, what to look hardest at, and the
- review file that must be written before anything else at the end.
+ The part of the brief every review reads last: how a defect is reported, what is left out, what to look hardest at, the list of
+ the diff's files the review read, and the review file that must be written before anything else at the end.
  */
 const THE_REPORTING_EVERY_REVIEW_READS: string = `A process can be killed at any instruction, and other commands run at the same time.
 Report only concrete defects. For each one give the file and line, the exact sequence of steps, and the wrong result, and say whether you reproduced it or found it by reading. Put each reproduction script in \`@REPRODUCTIONS_FOLDER@\`.
 Leave out style, naming, and anything you cannot state as a sequence and a wrong result. Finding nothing is a good result.
 Look hardest at: @FOCUS@
 
+End the review with the heading \`## Files of the diff read\`, then one line \`- <path>\` for each file of \`@DIFF_FILE@\` you read, the path as its \`diff --git\` line has it after \`b/\`, and nothing else on the line.
 Write your review to \`@REVIEW_FILE@\` as soon as your reading is done, marked at its top as not final, and replace it when the runs you started have finished; write your review file before anything else you do at the end. A review that ends with no file is lost, and nobody can read what it found.`;
 
 /**

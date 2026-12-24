@@ -5,10 +5,7 @@
  unattended Windows Server installation.
  */
 
-import {
-  mkdir,
-  writeFile,
-} from 'node:fs/promises';
+import { writeFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
@@ -16,7 +13,6 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { createAutounattendIso, } from './autounattend.ts';
 import {
   VM_PREFIX,
-  VMS_DIR,
   WINDOWS_DISK_SIZE,
   WINDOWS_TEMPLATE_AGENT_TIMEOUT_MS,
 } from './config.ts';
@@ -40,9 +36,10 @@ import {
 } from './template-bake-record.ts';
 import { windowsInstallTemplateDefinition, } from './template-definition.ts';
 import {
-  TEMPLATE_VM_NAME,
-  templateVmGuard,
-} from './template-shared.ts';
+  TEMPLATE_GUEST_HOSTNAME,
+  templateBakeImageOf,
+  templateBakeMachine,
+} from './template-bake-machine.ts';
 import { verifyVirtioBoot, } from './template-windows-virtio.ts';
 import { waitForGuestAgent, } from './virsh-wait.ts';
 import {
@@ -107,16 +104,19 @@ export async function ensureWindowsTemplate(spec: WindowsImageSpec,): Promise<st
   ],);
 
   /**
-   Per-VM scratch directory; holds the install disk and autounattend ISO during the bake.
+   This bake's own machine, stopped and removed on scope exit, even on early throws.
    */
-  const vmDir = join(
-    VMS_DIR,
-    TEMPLATE_VM_NAME,
-  );
-  await mkdir(
-    vmDir,
-    { recursive: true, },
-  );
+  await using machine = await templateBakeMachine({
+    image: templateBakeImageOf(spec.templateFileName,),
+    rl,
+  },);
+  /**
+   The bake machine's name, and the folder holding its install disk and autounattend ISO.
+   */
+  const {
+    folder: vmDir,
+    name,
+  } = machine;
 
   /**
    Path of the empty qcow2 created below; Windows installs onto it then it is converted to the final template.
@@ -130,11 +130,6 @@ export async function ensureWindowsTemplate(spec: WindowsImageSpec,): Promise<st
    one, otherwise the Server Core default.
    */
   const diskSize = spec.diskSize ?? WINDOWS_DISK_SIZE;
-
-  /**
-   Disposable guard that tears down the template VM on scope exit, even on early throws.
-   */
-  await using _cleanup = templateVmGuard({ rl, },);
 
   rl.info('creating empty disk for Windows installation...',);
   await qemuImg({
@@ -152,7 +147,7 @@ export async function ensureWindowsTemplate(spec: WindowsImageSpec,): Promise<st
    */
   const autounattendIso = createAutounattendIso({
     desktopExperience: spec.desktopExperience === true,
-    hostname: TEMPLATE_VM_NAME,
+    hostname: TEMPLATE_GUEST_HOSTNAME,
     imageIndex: spec.imageIndex,
   },);
   /**
@@ -173,6 +168,7 @@ export async function ensureWindowsTemplate(spec: WindowsImageSpec,): Promise<st
   const xml = windowsInstallTemplateDefinition({
     autounattendIsoPath,
     diskPath,
+    name,
     virtioWinIsoPath: virtioWinPath,
     windowsIsoPath,
   },);
@@ -181,11 +177,11 @@ export async function ensureWindowsTemplate(spec: WindowsImageSpec,): Promise<st
     vmDir,
     xml,
   },);
-  await startVm({ name: TEMPLATE_VM_NAME, },);
+  await startVm({ name, },);
 
   rl.info('Windows installation in progress (waiting for guest agent)...',);
   await waitForGuestAgent({
-    name: TEMPLATE_VM_NAME,
+    name,
     timeoutMs: WINDOWS_TEMPLATE_AGENT_TIMEOUT_MS,
   },);
 
@@ -193,6 +189,7 @@ export async function ensureWindowsTemplate(spec: WindowsImageSpec,): Promise<st
   // Cannot be done in autounattend FirstLogonCommands because the guest agent
   // starts at Order 2 and the template code shuts down the VM before later Orders complete.
   await installVirtioFs({
+    name,
     rl,
     winfspMsiPath,
   },);
@@ -202,6 +199,7 @@ export async function ensureWindowsTemplate(spec: WindowsImageSpec,): Promise<st
   await verifyVirtioBoot({
     vmDir,
     diskPath,
+    name,
     rl,
   },);
 
@@ -304,25 +302,29 @@ const VIRTIO_FS_SERVICE_AUTOSTART_COMMAND: string =
  exist yet during template creation.
  
  @param command - PowerShell command string
+
+ @param name - bake machine to run it in, without the mvm- prefix
  
  @returns Exit code from the guest process
  
  @example
  ```ts
- await guestExecWait({ command: 'Get-Service QEMU-GA' });
+ await guestExecWait({ command: 'Get-Service QEMU-GA', name });
  ```
  */
 async function guestExecWait({
   command,
+  name,
 }: {
   readonly command: string;
+  readonly name: string;
 },): Promise<number> {
   /**
    Result that belongs to this command; only its exit status is used.
    */
   const result = await runGuestCommand({
     command,
-    domain: `${VM_PREFIX}${TEMPLATE_VM_NAME}`,
+    domain: `${VM_PREFIX}${name}`,
     limits: {
       ...DEFAULT_GUEST_EXEC_LIMITS,
       pollIntervalMs: GUEST_EXEC_POLL_MS,
@@ -341,28 +343,35 @@ async function guestExecWait({
 
  @param command - PowerShell command sent to the guest
 
+ @param name - bake machine to run it in, without the mvm- prefix
+
  @param what - step named in the refusal
 
  @throws Error naming the step, the exit status and the guest log when the command failed
 
  @example
  ```ts
- await guestExecMustSucceed({ command: WINFSP_INSTALL_COMMAND, guestLog: 'C:\\winfsp-install.log', what: 'installing WinFsp' });
+ await guestExecMustSucceed({ command: WINFSP_INSTALL_COMMAND, guestLog: 'C:\\winfsp-install.log', name, what: 'installing WinFsp' });
  ```
  */
 async function guestExecMustSucceed({
   command,
   guestLog,
+  name,
   what,
 }: {
   readonly command: string;
   readonly guestLog?: string;
+  readonly name: string;
   readonly what: string;
 },): Promise<void> {
   /**
    Exit status the guest reported for this command.
    */
-  const exitCode = await guestExecWait({ command, },);
+  const exitCode = await guestExecWait({
+    command,
+    name,
+  },);
   if (INSTALLER_SUCCESS_CODES.has(exitCode,))
     return;
   throw new Error(
@@ -380,20 +389,24 @@ async function guestExecMustSucceed({
 
  @param hostPath - Source file path on the host
 
+ @param name - bake machine to push into, without the mvm- prefix
+
  @example
  ```ts
- await guestFilePush({ hostPath: '/tmp/winfsp.msi', guestPath: 'C:\\winfsp.msi' });
+ await guestFilePush({ hostPath: '/tmp/winfsp.msi', guestPath: 'C:\\winfsp.msi', name });
  ```
  */
 async function guestFilePush({
   guestPath,
   hostPath,
+  name,
 }: {
   readonly guestPath: string;
   readonly hostPath: string;
+  readonly name: string;
 },): Promise<void> {
   await pushThroughAgent({
-    domain: `${VM_PREFIX}${TEMPLATE_VM_NAME}`,
+    domain: `${VM_PREFIX}${name}`,
     guestPath,
     hostPath,
   },);
@@ -407,17 +420,21 @@ async function guestFilePush({
  
  @param rl - Tagged logger
  
+ @param name - bake machine to install into, without the mvm- prefix
+
  @param winfspMsiPath - Host path to the cached WinFsp MSI
  
  @example
  ```ts
- await installVirtioFs({ rl, winfspMsiPath: '/path/to/winfsp.msi' });
+ await installVirtioFs({ name, rl, winfspMsiPath: '/path/to/winfsp.msi' });
  ```
  */
 export async function installVirtioFs({
+  name,
   rl,
   winfspMsiPath,
 }: {
+  readonly name: string;
   readonly rl: { readonly info: (message: string,) => void; };
   readonly winfspMsiPath: string;
 },): Promise<void> {
@@ -426,6 +443,7 @@ export async function installVirtioFs({
   await guestFilePush({
     guestPath: String.raw`C:\winfsp.msi`,
     hostPath: winfspMsiPath,
+    name,
   },);
 
   // Install WinFsp (required by VirtioFsSvc for drive letter mapping)
@@ -434,6 +452,7 @@ export async function installVirtioFs({
     command: WINFSP_INSTALL_COMMAND,
     guestLog: String
       .raw`C:\winfsp-install.log`,
+    name,
     what: 'installing WinFsp',
   },);
 
@@ -443,6 +462,7 @@ export async function installVirtioFs({
     command: VIRTIO_GUEST_TOOLS_INSTALL_COMMAND,
     guestLog: String
       .raw`C:\gt-install.log`,
+    name,
     what: 'installing the VirtIO guest tools MSI for VirtioFsSvc',
   },);
 
@@ -450,6 +470,7 @@ export async function installVirtioFs({
   rl.info('configuring VirtioFsSvc for automatic startup...',);
   await guestExecMustSucceed({
     command: VIRTIO_FS_SERVICE_AUTOSTART_COMMAND,
+    name,
     what: 'configuring VirtioFsSvc for automatic startup',
   },);
 }

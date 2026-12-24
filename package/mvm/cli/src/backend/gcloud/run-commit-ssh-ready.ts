@@ -14,7 +14,7 @@
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
-import { GCLOUD_GUEST_ACCOUNT, } from './config.ts';
+import { gcloudGuestAccountOf, } from './cachyos-guest.ts';
 import { maskGcloudText, } from './masking.ts';
 import { runGcloud, } from './runner.ts';
 import {
@@ -75,7 +75,7 @@ export function gcloudSshReadyPollMs(): number {
 /**
  Longest one readiness `gcloud compute ssh` call may run.
  */
-const READY_PROBE_TIMEOUT_MS = 60_000;
+export const READY_PROBE_TIMEOUT_MS = 60_000;
 
 /**
  Lower-cased substrings that mean IAP or the guest is not ready yet and the
@@ -186,7 +186,8 @@ export async function waitForGcloudRunCommitSsh({
       args: [
         'compute',
         'ssh',
-        `${GCLOUD_GUEST_ACCOUNT}@${VM_PREFIX}${name}`,
+        `${gcloudGuestAccountOf(target.machine
+          .labels,)}@${VM_PREFIX}${name}`,
         ...targetSshArgs(target,),
         '--command=true',
       ],

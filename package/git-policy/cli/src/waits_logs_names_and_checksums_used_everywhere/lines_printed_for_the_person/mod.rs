@@ -6,6 +6,8 @@
 //!
 //! - `how_many_paths_a_message_names.rs`:
 //!   how many paths one message names before it says how many more there are.
+//! - `how_many_programs_a_message_names.rs`:
+//!   how many programs one message names before it says how many more there are.
 //! - `the_queue_and_its_thread.rs`:
 //!   the queue a line waits in and the thread that writes it:
 //!   the value both ends of one queue share,
@@ -63,6 +65,9 @@
 //! ```
 /// How many paths one message names before it says how many more there are.
 pub mod how_many_paths_a_message_names;
+
+/// How many programs one message names before it says how many more there are.
+pub(crate) mod how_many_programs_a_message_names;
 
 /// Line-oriented debug and warning diagnostics on standard error:
 /// the door that chooses a level and asks for its line to be written.

@@ -24,6 +24,9 @@
 //!   folder scans,
 //!   signatures,
 //!   target observations and local dates.
+//! - `folder_looks.rs`:
+//!   what is in a watched folder,
+//!   or at some places in it.
 //! - `runtime_lookup.rs`:
 //!   Windows sources for word resolution and match signers.
 //! - `watch.rs`:
@@ -85,6 +88,16 @@ pub mod eventlog;
 /// ```ts
 /// import * as pipe_connection from './pipe_connection';
 /// ```
+/// What:
+///     `mod folder_looks` looks at a watched folder on the disk.
+/// Why:
+///     The runtime starts it on a thread of its own and gets the findings back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // internal module `./folder_looks.ts`
+/// ```
+mod folder_looks;
 /// What:
 ///     `mod older_service_check` declares the installed service program check.
 /// Why:

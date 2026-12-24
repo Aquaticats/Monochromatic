@@ -148,26 +148,47 @@ fn identity_of(path: &Path) -> Result<(String, String), String> {
     use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_folder_identity::StagedFolderIdentity;
     let folder = match open_root(path) {
         Ok(found) => found,
-        Err(error) => return Err(format!("the directory {} cannot be opened ({error})", path.display())),
+        Err(error) => {
+            return Err(format!(
+                "the directory {} cannot be opened ({error})",
+                path.display()
+            ));
+        }
     };
     let facts = match StagedFolderIdentity::of(&folder) {
         Ok(found) => found,
-        Err(error) => return Err(format!("the identity of {} cannot be read ({error:?})", path.display())),
+        Err(error) => {
+            return Err(format!(
+                "the identity of {} cannot be read ({error:?})",
+                path.display()
+            ));
+        }
     };
     let mount = match rustix::fs::fstatfs(&folder) {
         Ok(found) => found,
-        Err(error) => return Err(format!("the filesystem of {} cannot be read ({error})", path.display())),
+        Err(error) => {
+            return Err(format!(
+                "the filesystem of {} cannot be read ({error})",
+                path.display()
+            ));
+        }
     };
     let filesystem = if classify_magic(mount.f_type as u64) == FilesystemKind::Zfs {
         let Some(dataset) = facts.filesystem_id else {
-            return Err(format!("the ZFS dataset of {} has no readable identity", path.display()));
+            return Err(format!(
+                "the ZFS dataset of {} has no readable identity",
+                path.display()
+            ));
         };
         format!("zfs-fsid_{dataset}")
     } else {
         facts.device.to_string()
     };
     let Some((seconds, nanos)) = facts.birth else {
-        return Err(format!("the creation time of {} cannot be read, so its identity cannot be proven", path.display()));
+        return Err(format!(
+            "the creation time of {} cannot be read, so its identity cannot be proven",
+            path.display()
+        ));
     };
     return Ok((
         format!("{filesystem}:{}:{seconds}:{nanos}", facts.inode),
@@ -221,7 +242,10 @@ pub(super) struct RemovalIdentity {
 
 impl RemovalIdentity {
     /// A missing or malformed legacy value never matches these exact bytes.
-    pub(super) fn matches(&self, recorded: &str) -> bool {
+    pub(super) fn matches(
+        &self,
+        recorded: &str,
+    ) -> bool {
         return recorded == self.current || recorded == self.previous;
     }
 }
@@ -308,7 +332,7 @@ pub(crate) fn record_what_the_service_compares(
 ///  Nothing is lost by keeping the first:
 ///  the command that wrote it proved every ignored file of the worktree against that checkout
 ///  (`worktree_removal_second_look.rs`,
-///  `why_the_worktree_stays_and_the_programs_it_went_past`),
+///  `why_the_worktree_stays`),
 ///  and a comparison whose checkout has gone since refuses the removal rather than guessing.
 ///
 /// In TS you'd write (pseudocode):

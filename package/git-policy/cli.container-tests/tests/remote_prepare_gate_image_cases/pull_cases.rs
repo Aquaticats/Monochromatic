@@ -10,7 +10,7 @@ use git_policy_cli_container_tests::remote_prepare_gate_images::{
     ensure_the_base_with,
     pull_the_base_with,
 };
-use git_policy_cli_container_tests::remote_prepare_gate_images_bounds::gate_bounds_for_this_run;
+use git_policy_cli_container_tests::remote_prepare_gate_images_bounds::gate_bounds_for_cpus;
 use std::fs;
 use crate::support::ScriptedRunner;
 use crate::support::make_repository_root;
@@ -97,7 +97,7 @@ fn ensure_test_base_reuses_or_builds_the_derived_base() {
         cachyos_image: String::from("docker.io/cachyos/cachyos-v4:latest"),
         cachyos_image_id: String::from("pulled-id"),
     };
-    let limits = gate_bounds_for_this_run().limits;
+    let limits = gate_bounds_for_cpus(4).limits;
     let lock_text: String = fs::read_to_string(root.path().join("browserslist-data.lock.json"))
         .expect("lock text");
     let download_text: String =

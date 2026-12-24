@@ -67,6 +67,11 @@ const { installVirtioFs, } = mvm;
  */
 const QUIET = { info: function info(): void {}, };
 
+/**
+ Name of the bake machine the install is handed; made up for this test.
+ */
+const BAKE_NAME = 'bake-under-test';
+
 //endregion Disposable home and stand-in virsh
 
 //region Fixtures
@@ -149,6 +154,7 @@ async function writeWinfspMsi(): Promise<string> {
 async function installError(winfspMsiPath: string,): Promise<unknown> {
   try {
     await installVirtioFs({
+      name: BAKE_NAME,
       rl: QUIET,
       winfspMsiPath,
     },);
@@ -264,6 +270,7 @@ await describe({
          */
         const msi = await writeWinfspMsi();
         await installVirtioFs({
+          name: BAKE_NAME,
           rl: QUIET,
           winfspMsiPath: msi,
         },);

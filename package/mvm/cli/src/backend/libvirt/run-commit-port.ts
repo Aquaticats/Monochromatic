@@ -32,11 +32,8 @@ import {
   type FileTransferRoute,
 } from '../../meta.ts';
 import { qemuImg as runQemuImg, } from '../../qemu-img.ts';
-import {
-  shutdownVm,
-  waitForShutdown,
-} from '../../virsh-wait.ts';
 import { machineDiskPath, } from '../../vm-folder.ts';
+import { GuestDidNotShutDownError, } from '../../wait-for-a-guest-to-shut-down.ts';
 import { writeCacheFileIntoPlace, } from '../../write-cache-file-into-place.ts';
 import { isLocalCapacityFailure, } from '../local-capacity-failure.ts';
 import type {
@@ -49,6 +46,7 @@ import type {
 } from '../types.ts';
 import { streamLocalRunCommitCommand, } from './run-commit-command-stream.ts';
 import { pullLocalRunCommitFile, } from './run-commit-pull-file.ts';
+import { stopRunCommitMachine, } from './run-commit-stop-machine.ts';
 import {
   linkRunCommitTemplate,
   listLocalRunCommitTemplates,
@@ -93,7 +91,10 @@ export type LibvirtRunCommitPortOptions = {
   readonly operations?: LibvirtRunCommitOperations;
   readonly templatesDirectory?: string;
   readonly diskPathOf?: (name: string,) => string;
-  readonly stopMachine?: (name: string,) => Promise<void>;
+  readonly stopMachine?: (input: {
+    readonly name: string;
+    readonly signal?: AbortSignal;
+  },) => Promise<void>;
   readonly fileTransferRouteFor?: (name: string,) => Promise<FileTransferRoute>;
   readonly qemuImg?: (args: readonly string[]) => Promise<string>;
 };
@@ -138,17 +139,6 @@ const DEFAULT_OPERATIONS: LibvirtRunCommitOperations = {
  */
 function diskPathOfDefault(name: string,): string {
   return machineDiskPath({ name, },);
-}
-
-/**
- Stops one guest gracefully through the guest agent and waits for libvirt to
- report it shut off, so its disk is consistent before it is converted.
-
- @param name - machine name without mvm's prefix
- */
-async function defaultStopMachine(name: string,): Promise<void> {
-  await shutdownVm({ name, },);
-  await waitForShutdown({ name, },);
 }
 
 /**
@@ -269,7 +259,7 @@ export function createLibvirtRunCommitPort({
   fileTransferRouteFor = defaultFileTransferRouteFor,
   operations = DEFAULT_OPERATIONS,
   qemuImg = defaultQemuImg,
-  stopMachine = defaultStopMachine,
+  stopMachine = stopRunCommitMachine,
   templatesDirectory = localRunCommitTemplatesDir(),
 }: LibvirtRunCommitPortOptions = {},): RunCommitPort {
   /**
@@ -322,7 +312,9 @@ export function createLibvirtRunCommitPort({
     },
     async createTemplate({
       machineName,
+      signal,
       templateName,
+      templatePresent,
     },): Promise<void> {
       /**
        State this run's create recorded.
@@ -334,7 +326,23 @@ export function createLibvirtRunCommitPort({
         );
       }
       rl.info(`saving the local run-commit template ${templateName} from the disk of ${machineName}`,);
-      await stopMachine(machineName,);
+      try {
+        await stopMachine({
+          name: machineName,
+          ...((signal === undefined) ? {} : { signal, }),
+        },);
+      }
+      catch (error: unknown) {
+        if (!(error instanceof GuestDidNotShutDownError))
+          throw error;
+
+        throw new Error(
+          `${error.message}. This run's disk is not saved as the template; the next run starts from ${
+            templatePresent ? 'the old template' : 'the base image, as this one did'
+          }.`,
+          { cause: error, },
+        );
+      }
       /**
        Path the template is published under.
        */

@@ -38,6 +38,7 @@ import {
   gcloudShell,
 } from './ssh.ts';
 import { gcloudUpdate, } from './update.ts';
+import { devToolsSystemFromEnvironment, } from '../../dev-tools-image.ts';
 
 /**
  Google Cloud backend implementing the full {@link Backend} contract.
@@ -87,7 +88,11 @@ export const gcloudBackend: Backend = {
         );
       },
     };
-    await bakeGcloudDevToolsImage({ signal: abort.signal, },);
+    // The create that started this unit names the system in the environment.
+    await bakeGcloudDevToolsImage({
+      signal: abort.signal,
+      system: devToolsSystemFromEnvironment(),
+    },);
   },
   destroy: gcloudDestroy,
   destroyAll: gcloudDestroyAll,

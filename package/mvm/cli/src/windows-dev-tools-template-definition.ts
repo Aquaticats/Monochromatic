@@ -27,7 +27,6 @@ import {
   type WindowsImageSpec,
   WINDOWS_PLAIN_IMAGES,
 } from './registry.ts';
-import { TEMPLATE_VM_NAME, } from './template-shared.ts';
 import { removeWindowsDevToolsReleaseRecord, } from './windows-dev-tools-release-record.ts';
 
 //region Constants
@@ -66,22 +65,26 @@ export const WINDOWS_DEV_TOOLS_BAKE_VCPUS: number = 4;
 
  @param diskPath - overlay disk the bake starts from the plain template
 
+ @param name - the bake's own machine name, without the mvm- prefix
+
  @returns complete libvirt domain XML for the layer bake's machine
 
  @example
  ```ts
- const xml = windowsDevToolsTemplateDefinition({ diskPath: '/vms/template-setup/disk.qcow2' });
+ const xml = windowsDevToolsTemplateDefinition({ diskPath, name: 'template-bake-windows-dev-tools-pid4321-1f2e3d4c' });
  ```
  */
 export function windowsDevToolsTemplateDefinition({
   diskPath,
+  name,
 }: {
   readonly diskPath: string;
+  readonly name: string;
 },): string {
   return domainXml({
     diskPath,
     memoryMiB: WINDOWS_DEV_TOOLS_BAKE_MEMORY_MIB,
-    name: TEMPLATE_VM_NAME,
+    name,
     osFamily: 'windows',
     vcpus: WINDOWS_DEV_TOOLS_BAKE_VCPUS,
   },);

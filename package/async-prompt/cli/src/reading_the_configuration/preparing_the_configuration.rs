@@ -119,11 +119,11 @@ use crate::reading_the_configuration::configuration_ready_to_use::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { compileRewriteForSegment, rewriteChangesNothing } from './compiling_a_rewrite.ts';
+/// import { compileRewriteForSegment, rewriteLeavesTheTextReadable } from './compiling_a_rewrite.ts';
 /// ```
 use crate::reading_the_configuration::compiling_a_rewrite::{
     compile_rewrite_for_segment,
-    rewrite_changes_nothing,
+    rewrite_leaves_the_text_readable,
 };
 
 /// Import the name of the shipped default.
@@ -394,7 +394,7 @@ pub fn prepare_configuration(
     // ```
     let mut prepared_segments: BTreeMap<String, SegmentSettings> = BTreeMap::new();
     let mut gcloud_account_rewrite: Option<CompiledRewrite> = None;
-    let mut gcloud_account_rewrite_changes_nothing: bool = false;
+    let mut gcloud_account_rewrite_hides_nothing: bool = false;
     let mut gcloud_unmasked: bool = false;
     let mut gcloud_rewrite_source: PathBuf = PathBuf::from(SHIPPED_DEFAULT_NAME);
     for (segment_name, segment_written) in segments {
@@ -474,11 +474,11 @@ pub fn prepare_configuration(
                 && compiled.value.as_deref() == Some(GCLOUD_ACCOUNT_VALUE)
             {
                 // What:
-                // `rewrite_changes_nothing(compiled)` tests whether the rewrite leaves every sample unchanged.
+                // `rewrite_leaves_the_text_readable(compiled)` tests whether every sample can still be read in its result.
                 // Why:
                 // Such a rewrite cannot mask, so the account falls back to stars with a notice.
-                if rewrite_changes_nothing(compiled) {
-                    gcloud_account_rewrite_changes_nothing = true;
+                if rewrite_leaves_the_text_readable(compiled) {
+                    gcloud_account_rewrite_hides_nothing = true;
                 } else {
                     gcloud_account_rewrite = Some(compiled.clone());
                 }
@@ -615,18 +615,18 @@ pub fn prepare_configuration(
         // return { kind: 'unmasked' };
         // ```
         AccountMasking::Unmasked
-    } else if gcloud_account_rewrite_changes_nothing {
+    } else if gcloud_account_rewrite_hides_nothing {
         notices.push(Notice {
             path: gcloud_rewrite_source,
             rule: Some(segment_rule("gcloud")),
             message: String::from(
-                "account masking cannot run: rewrite matches but changes nothing",
+                "account masking cannot run: the rewrite leaves the whole account readable",
             ),
         });
         // What:
         // `AccountMasking::FailClosed` is the variant that shows only stars.
         // Why:
-        // A rewrite that leaves the account unchanged would show the whole address.
+        // A rewrite that leaves the account readable would show the whole address.
         //
         // In TS you'd write (pseudocode):
         // ```ts

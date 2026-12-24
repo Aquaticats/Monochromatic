@@ -52,6 +52,10 @@ use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_wor
 use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::DiscardBaseline;
 /// `use` brings the names this file needs from the sibling modules that own them.
 use crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::the_output_a_captured_query_gives::MetadataOutput;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::repository_facts_abort_discard_query_arguments_and_readings::index_against_query;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::repository_facts_abort_discard_query_arguments_and_readings::paths_of_the_merge_query;
+use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::ApartFromTheMerge;
+use std::collections::HashSet;
 use std::ffi::{
     OsStr,
     OsString,
@@ -227,9 +231,41 @@ pub(crate) fn abort_discard(
         "the staged paths this command would discard",
     )?;
     let mut worktree_paths: Vec<Vec<u8>> = listed_paths(&first)?;
-    let index_paths: Vec<Vec<u8>> = listed_paths(&second)?;
+    let mut index_paths: Vec<Vec<u8>> = listed_paths(&second)?;
     // A merge abort asks the ignored- and untracked-file questions only about the paths it can write back.
     let mut written_paths: Option<Vec<Vec<u8>>> = None;
+    // A path the merge did not change, whose index entry is the restored commit's, is one the abort leaves alone:
+    //  `git reset --merge` updates only paths whose entry differs, as one committed while the merge waited no longer does.
+    let mut paths_of_the_merge: Option<HashSet<Vec<u8>>> = None;
+    if aborted == AbortOperation::Merge && ends == OperationEnd::Abort && baseline == DiscardBaseline::RecordedResult {
+        let of_the_merge: MetadataOutput = facts.query(
+            paths_of_the_merge_query(facts.global_prefix.as_slice()),
+            "the paths the merge changed from its start",
+        )?;
+        if of_the_merge.success {
+            let merged: HashSet<Vec<u8>> = listed_paths(&of_the_merge)?.into_iter().collect();
+            let against: MetadataOutput = facts.query(
+                index_against_query(facts.global_prefix.as_slice(), restored.as_os_str()),
+                "the staged paths that differ from the restored commit",
+            )?;
+            let differing: HashSet<Vec<u8>> = listed_paths(&against)?.into_iter().collect();
+            let mut kept_worktree: Vec<Vec<u8>> = Vec::new();
+            for path in worktree_paths {
+                if merged.contains(&path) || differing.contains(&path) {
+                    kept_worktree.push(path);
+                }
+            }
+            worktree_paths = kept_worktree;
+            let mut kept_index: Vec<Vec<u8>> = Vec::new();
+            for path in index_paths {
+                if merged.contains(&path) || differing.contains(&path) {
+                    kept_index.push(path);
+                }
+            }
+            index_paths = kept_index;
+            paths_of_the_merge = Some(merged);
+        }
+    }
     // What: for `git merge --abort`, a worktree path is judged only when the merge itself changed the path,
     //       or when the index holds content for it, which Git's reset discards.
     // Why:  Git's merge reset writes back only paths whose tree differs between `HEAD` and the merge's recorded result,
@@ -314,6 +350,27 @@ pub(crate) fn abort_discard(
         facts,
         index_paths.as_slice(),
     )?;
+    let mut apart_from_the_merge: ApartFromTheMerge = ApartFromTheMerge::default();
+    if let Some(merged) = &paths_of_the_merge
+        && !staged.is_empty()
+    {
+        // The paths whose file differs from what is staged.
+        let edited_answer: MetadataOutput = facts.query(
+            uncommitted_queries(facts.global_prefix.as_slice())[0].clone(),
+            "the files that differ from what is staged",
+        )?;
+        let edited: HashSet<Vec<u8>> = listed_paths(&edited_answer)?.into_iter().collect();
+        for path in &staged {
+            if merged.contains(path) {
+                continue;
+            }
+            if edited.contains(path) {
+                apart_from_the_merge.edited_since.push(path.clone());
+            } else {
+                apart_from_the_merge.as_staged.push(path.clone());
+            }
+        }
+    }
     return Ok(AbortDiscard::Waiting {
         in_progress: in_progress_operation(aborted, state),
         ends,
@@ -322,6 +379,7 @@ pub(crate) fn abort_discard(
         worktree: both_listings(worktree_paths, Vec::new()),
         staged,
         conflicted,
+        apart_from_the_merge,
         written_paths,
     });
 }

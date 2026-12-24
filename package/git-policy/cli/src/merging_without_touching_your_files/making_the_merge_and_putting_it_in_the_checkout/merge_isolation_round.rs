@@ -47,7 +47,13 @@ use crate::merging_without_touching_your_files::keeping_every_byte_of_the_person
 use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_marks_the_status_hides::paths_the_status_hides;
 /// The merge tree of an isolated merge,
 /// and the word-level second pass over its conflicts.
-use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_merge_tree::merge_tree;
+use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_merge_tree::{
+    TheCheckout,
+    merge_tree,
+};
+/// The stopped merge beside staged files,
+/// and its ending as the round's.
+use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::merge_isolation_round_stop_beside_staged_files::stop_as_git_does;
 /// The merge messages.
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_message::describe_merge_source;
 /// The merge another command left open in this checkout,
@@ -324,7 +330,8 @@ pub(crate) fn attempt_round(
         root,
         touched.as_slice(),
     )?);
-    let carrying: bool = !overlapping_paths(dirty.as_slice(), touched.as_slice()).is_empty();
+    let in_the_way: Vec<Vec<u8>> = overlapping_paths(dirty.as_slice(), touched.as_slice());
+    let carrying: bool = !in_the_way.is_empty();
     // A merge that would open an editor is native Git's while the checkout holds nothing the merge would write over:
     //  it performs the merge itself and then opens the editor. Over the person's own work it cannot run at all, because
     //  it refuses such a checkout before the editor opens (`doc/planning/cli-git-merge-with-staged-index.md`), so the
@@ -340,15 +347,30 @@ pub(crate) fn attempt_round(
     }
     // The merge tree and the word pass over its conflicts run at the top of the work tree too, so the same pair is
     //  carried there.
-    let (tree, second_pass_files): (String, Vec<Merged>) = merge_tree(
+    let computed: Result<(String, Vec<Merged>), Bail> = merge_tree(
         &session,
         &shape,
         (head, target, reference.as_str()),
         (common_dir, root, input.environment),
         repository.as_slice(),
-        !staged_work && !carrying && open_merge.is_none(),
-        main_checkout,
-    )?;
+        &TheCheckout {
+            clean_for_native: !staged_work && !carrying && open_merge.is_none(),
+            main_checkout,
+            in_the_way: in_the_way.as_slice(),
+            open_merge: open_merge.is_some(),
+        },
+    );
+    // A conflict beside staged files the merge does not write stops in the worktree as Git stops one.
+    if let Err(Bail::StopAsGitDoes(second_pass)) = computed {
+        return stop_as_git_does(
+            input,
+            &session.context,
+            (git_dir, root, common_dir),
+            (head, target, reference.as_str()),
+            second_pass,
+        );
+    }
+    let (tree, second_pass_files): (String, Vec<Merged>) = computed?;
     let tree_checks: TreeChecksAfterTheRises = tree_checks_after_the_rises(&TheTreeChecks {
         session: &session,
         root,

@@ -37,6 +37,20 @@ use crate::lean_podman_cleanup::clean_podman;
 use crate::lean_podman_real::RealPodman;
 /// Imports the number of the cleanup and where a profile directory sits.
 use crate::lean_policy::GRACE_SECONDS;
+/// What:
+///     `UnreadTable` says the process table was not read whole,
+///     and `unread_table_line` is the line a step prints for what it then kept.
+/// Why:
+///     The units step prints it once for all its profile directories.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type UnreadTable, unreadTableLine } from './lean-proc-scan.ts'
+/// ```
+use crate::lean_proc_scan::{
+    UnreadTable,
+    unread_table_line,
+};
 /// Imports the names this file uses from `crate::lean_removal`.
 use crate::lean_removal::allocated_bytes_of;
 /// Re-exports the toolchain step,
@@ -59,6 +73,7 @@ use crate::lean_sweep_plan::OlderCompilerSweep;
 use crate::lean_unit_removal::{
     ProfileOutcome,
     apply_removals,
+    table_unread_of,
 };
 
 /// What:
@@ -113,6 +128,8 @@ pub fn sweep_and_cap(
     let (mut age_without_a_use_file, mut age_withheld): (usize, usize) = (0, 0);
     let mut notes: Vec<String> = Vec::new();
     let mut busy: usize = 0;
+    // One refusal for each profile directory that kept something because the process table was not read.
+    let mut unread: Vec<UnreadTable> = Vec::new();
     let mut judged: usize = 0;
     // What: `standing` is whether an access time can decide anything here, and `recorded_since` the moment the bar counts from.
     // Why: the answer is about the whole build folder rather than one unit, and a mount that records no read keeps everything.
@@ -204,6 +221,19 @@ pub fn sweep_and_cap(
             &mut log,
         );
         judged += 1;
+        // What: `find_map` answers the first of the three passes that has a refusal, and `extend` adds it when there is one.
+        // Why: a directory counts once, however many of its passes met the unread table.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const refusal = [sweep, aged, capped].find((o) => o?.tableUnread)?.tableUnread; if (refusal) unread.push(refusal)
+        // ```
+        unread.extend(
+            [Some(&sweep), aged.as_ref(), Some(&capped)]
+                .into_iter()
+                .flatten()
+                .find_map(table_unread_of),
+        );
         sweep_units += sweep.units;
         sweep_incremental += sweep.incremental;
         sweep_bytes += sweep.bytes;
@@ -255,6 +285,10 @@ pub fn sweep_and_cap(
             "profile directories with a running or queued build, retried by the next run: {busy}"
         ),
     ];
+    lines.extend(unread_table_line(
+        &unread,
+        "profile director(ies) keep what was due in them",
+    ));
     lines.extend(
         crate::lean_run_report::unique_notes(notes)
             .into_iter()
@@ -354,14 +388,15 @@ pub fn run_podman(
     let mut lines: Vec<String> = Vec::new();
     if unasked.is_empty() {
         lines.push(format!(
-            "podman: {verb} {} images, {} working containers and {} volumes; {} images were gone with another one of this run; kept {} images, {} working containers and {} volumes; a volume's creation, never its last use, is the age it was judged on",
+            "podman: {verb} {} images, {} working containers and {} volumes; {} images were gone when this run came to them; kept {} images, {} working containers and {} volumes; podman listed {} images; a volume's creation, never its last use, is the age it was judged on",
             outcome.images.len(),
             outcome.containers.len(),
             outcome.volumes.len(),
-            outcome.gone_with_another.len(),
+            outcome.gone_images.len(),
             outcome.kept_images.len(),
             outcome.kept_containers.len(),
-            outcome.kept_volumes.len()
+            outcome.kept_volumes.len(),
+            outcome.listed_images
         ));
     } else {
         lines.push(format!(
@@ -369,14 +404,15 @@ pub fn run_podman(
             unasked.join(" and no ")
         ));
         let judged: String = format!(
-            "{verb} {} images, {} working containers and {} volumes; {} images were gone with another one of this run; kept {} images, {} working containers and {} volumes",
+            "{verb} {} images, {} working containers and {} volumes; {} images were gone when this run came to them; kept {} images, {} working containers and {} volumes; podman listed {} images",
             outcome.images.len(),
             outcome.containers.len(),
             outcome.volumes.len(),
-            outcome.gone_with_another.len(),
+            outcome.gone_images.len(),
             outcome.kept_images.len(),
             outcome.kept_containers.len(),
-            outcome.kept_volumes.len()
+            outcome.kept_volumes.len(),
+            outcome.listed_images
         );
         lines.push(format!("  what this pass did judge: {judged}"));
     }

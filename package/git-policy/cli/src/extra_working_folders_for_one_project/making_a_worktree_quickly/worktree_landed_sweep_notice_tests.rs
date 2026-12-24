@@ -42,7 +42,6 @@ fn a_sweep_that_removed() -> LandedSweep {
         removed: vec![RemovedWorktree {
             worktree: PathBuf::from("/a worktree/with a space"),
             branch: String::from("refs/heads/feature"),
-            past_programs: Vec::new(),
         }],
         ..LandedSweep::default()
     };
@@ -119,47 +118,6 @@ fn held_worktrees_are_one_line_with_their_count_and_doctor_command() {
 /// ```ts
 /// expect(landedSweepLines(aSweepThatHandedOneOver())[0]).toContain('handed the removal of the worktree');
 /// ```
-/// What:
-///  A removal that went on past a listed program says so in a line of its own,
-///  naming the program as the kernel shows it,
-///  and never says the program is outside the worktree.
-/// Why:
-///  The owner's answer of 2026-12-04:
-///  the notice names the program and says the removal went on past a listed program
-///  (issue 6321),
-///  and the answer of 2026-11-15 is that the gap is said in those words rather than by calling such a process outside.
-///  What the list gives up is in the same line,
-///  so a person whose program really worked there reads what it cost.
-#[test]
-fn a_removal_that_went_past_a_listed_program_names_it_and_says_so() {
-    let sweep: LandedSweep = LandedSweep {
-        landed_branch: String::from("main"),
-        removed: vec![RemovedWorktree {
-            worktree: PathBuf::from("/a worktree/locked"),
-            branch: String::from("refs/heads/feature"),
-            past_programs: vec![String::from("kscreenlocker_g")],
-        }],
-        ..LandedSweep::default()
-    };
-    let lines: Vec<String> = landed_sweep_lines(&sweep);
-    assert_eq!(lines.len(), 2, "{lines:?}");
-    let line: &str = lines[1].as_str();
-    assert!(line.contains("named `kscreenlocker_g`"), "{line}");
-    assert!(line.contains("/a worktree/locked"), "{line}");
-    assert!(
-        line.contains("went on past a listed program"),
-        "the line says what the removal did: {line}"
-    );
-    assert!(
-        line.contains("A listed program that really works there loses that folder"),
-        "the line says what the list costs: {line}"
-    );
-    assert!(
-        !line.contains("is outside"),
-        "the line never says the program is outside the worktree: {line}"
-    );
-}
-
 #[test]
 fn a_handed_over_removal_is_named_with_the_record_its_outcome_stands_in() {
     let sweep: LandedSweep = LandedSweep {
@@ -180,7 +138,6 @@ fn a_handed_over_removal_is_named_with_the_record_its_outcome_stands_in() {
                 tries: 0,
                 transport: false,
             },
-            past_programs: Vec::new(),
         }],
         ..LandedSweep::default()
     };
@@ -371,7 +328,6 @@ fn a_commit_a_removal_would_have_deleted_is_said_before_the_removal() {
         removed: vec![RemovedWorktree {
             worktree: PathBuf::from("/a worktree/held"),
             branch: String::from("refs/heads/feature"),
-            past_programs: Vec::new(),
         }],
         ..LandedSweep::default()
     };
@@ -404,11 +360,11 @@ fn a_sweep_with_nothing_to_say_prints_nothing() {
 }
 
 /// What:
-///  The line a sweep prints for a worktree it kept names every process that keeps it,
+///  The line a sweep prints for a worktree it kept names the processes that keep it up to the shared bound,
 ///  and still ends with the command that removes the worktree by hand.
 /// Why:
 ///  A person reads that line on standard error and decides what to do,
-///  and a worktree kept for several processes has to name all of them:
+///  and a worktree kept for two processes has to name both of them:
 ///  a line that named one made a person run the removal command once for each of them.
 ///  The line is the whole of what a merge's output says about that worktree,
 ///  so the command that removes it must still be read after the numbers,
@@ -425,10 +381,7 @@ fn a_kept_line_names_every_process_that_keeps_the_worktree() {
     // ```ts
     // const two = theReasonForProcessesThatHideTheirFolders([[304653, 'sshd'], [304949, 'native_binary-4']]);
     // ```
-    let two: String = the_reason_for_processes_that_hide_their_folders(&[
-        (304653, "sshd"),
-        (304949, "native_binary-4"),
-    ]);
+    let two: String = the_reason_for_processes_that_keep_the_worktree(&[304653, 304949]);
     // What: the one line the sweep prints for a worktree it kept for those two processes.
     // Why:  this is the line a person reads, whole, and the command at its end is the way to remove the worktree.
     //
@@ -468,13 +421,8 @@ fn a_kept_line_names_every_process_that_keeps_the_worktree() {
     // ```ts
     // const five = theReasonForProcessesThatHideTheirFolders([...five...]);
     // ```
-    let five: String = the_reason_for_processes_that_hide_their_folders(&[
-        (304653, "sshd"),
-        (304700, "sshd"),
-        (304949, "native_binary-4"),
-        (304981, "kscreenlocker_g"),
-        (305002, "git_policy_cli-"),
-    ]);
+    let five: String =
+        the_reason_for_processes_that_keep_the_worktree(&[304653, 304700, 304949, 304981, 305002]);
     // What: the one line the sweep prints for a worktree kept for those five processes.
     // Why:  every number of the five stands on it, and the sentence they share is said once.
     //
@@ -495,41 +443,25 @@ fn a_kept_line_names_every_process_that_keeps_the_worktree() {
 }
 
 /// What:
-///  The reason the walk's answer gives for processes of this account that hide their working folders.
+///  The reason the walk's answer gives for processes known to work in the worktree.
 /// Why:
 ///  A control of the sweep's line writes the reason the walk would answer,
 ///  so the line it reads is the product's own and not a sentence of the control's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// theReasonForProcessesThatHideTheirFolders([[304653, 'sshd']]) // the reason's words
+/// theReasonForProcessesThatKeepTheWorktree([304653]) // the reason's words
 /// ```
-fn the_reason_for_processes_that_hide_their_folders(given: &[(u32, &str)]) -> String {
-    // What: one process record for each number and name the control gives.
-    // Why:  the answer the reason is written from is a list of the records the walk makes.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const processes: WorkingProcess[] = [];
-    // ```
+fn the_reason_for_processes_that_keep_the_worktree(given: &[u32]) -> String {
     let mut processes: Vec<WorkingProcess> = Vec::new();
-    for (pid, name) in given {
+    for pid in given {
         processes.push(WorkingProcess {
             pid: *pid,
-            folder: WorkingFolder::Unreadable,
-            name: String::from(*name),
+            folder: WorkingFolder::Inside,
         });
     }
-    // What: the answer about those processes, read against a worktree whose making a record names.
-    // Why:  that is the usual state of a kept worktree, and it is the one the reason's clause names.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return { processes, madeTimeKnown: true }.why();
-    // ```
     return WorkingProcesses {
         processes,
-        made_time_known: true,
     }
     .why();
 }
@@ -561,10 +493,10 @@ fn a_sweep_that_kept(why: String) -> LandedSweep {
 ///  A control asserts the whole line,
 /// because the reason sits inside the sentence a person reads
 ///  and the command that removes the worktree comes after it.
-const TWO_PROCESS_LINE: &str = "monochromatic-git-policy-cli: left the worktree /a-fixture/linked in place, though its branch refs/heads/feature is now on main: process 304653 (sshd) and process 304949 (native_binary-4) belong to this account, and hide their working folders, so the kernel refuses this account every answer that would say where they stand: their working folders, their roots, the programs they run, the files they hold open and their mount namespaces. Nothing the kernel still answers about them shows them outside this worktree, and nothing shows they started before this worktree was made, so they may be working in it. What the kernel does answer is what they run and when they started, and `ps --pid 304653 --format lstart=,args=` and `ps --pid 304949 --format lstart=,args=` show both to a person. End those programs and run the command again; unlocking the screen ends the screen locker. Remove it with `git worktree remove -- /a-fixture/linked` when nothing there is yours.";
+const TWO_PROCESS_LINE: &str = "monochromatic-git-policy-cli: left the worktree /a-fixture/linked in place, though its branch refs/heads/feature is now on main: process 304653 and process 304949 are working in it; `ps --pid 304653,304949 --format lstart=,args=` shows their programs and when they started to a person. Remove it with `git worktree remove -- /a-fixture/linked` when nothing there is yours.";
 
 /// The whole line the sweep prints for a worktree it kept for five processes that hide their working folders.
 /// Why:
 ///  The length of the reason is what the shape has to survive,
 /// and a whole line is the only place to see it.
-const FIVE_PROCESS_LINE: &str = "monochromatic-git-policy-cli: left the worktree /a-fixture/linked in place, though its branch refs/heads/feature is now on main: process 304653 (sshd), process 304700 (sshd), process 304949 (native_binary-4), process 304981 (kscreenlocker_g) and process 305002 (git_policy_cli-) belong to this account, and hide their working folders, so the kernel refuses this account every answer that would say where they stand: their working folders, their roots, the programs they run, the files they hold open and their mount namespaces. Nothing the kernel still answers about them shows them outside this worktree, and nothing shows they started before this worktree was made, so they may be working in it. What the kernel does answer is what they run and when they started, and `ps --pid 304653 --format lstart=,args=`, `ps --pid 304700 --format lstart=,args=`, `ps --pid 304949 --format lstart=,args=`, `ps --pid 304981 --format lstart=,args=` and `ps --pid 305002 --format lstart=,args=` show both to a person. End those programs and run the command again; unlocking the screen ends the screen locker. Remove it with `git worktree remove -- /a-fixture/linked` when nothing there is yours.";
+const FIVE_PROCESS_LINE: &str = "monochromatic-git-policy-cli: left the worktree /a-fixture/linked in place, though its branch refs/heads/feature is now on main: process 304653, process 304700, process 304949, process 304981 and process 305002 are working in it; `ps --pid 304653,304700,304949,304981,305002 --format lstart=,args=` shows their programs and when they started to a person. Remove it with `git worktree remove -- /a-fixture/linked` when nothing there is yours.";

@@ -232,6 +232,8 @@ which `prepare` still installs and builds against;
 which `prepare` only asserts;
 `--vcpus <count>` and `--memory <gib>` are the two floors `mvm create` takes,
 forwarded for a backend that has no named catalogue size.
+`--delete-after <duration>` is forwarded to `mvm create`,
+which has Google Cloud delete the machine after that time and refuses it on other providers.
 `--kernel-release <release>` names the kernel the prepared guest must boot,
 and defaults to the release the guest answers with,
 printed before anything is built against it.

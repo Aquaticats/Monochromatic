@@ -428,6 +428,15 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
         //  written stays for the next command.
         let _written = notice.show(&mut notes);
     }
+    // A proof-refused clone whose worktree is gone is said once, with what is missing and what a person
+    //  can do, because the service runs with nobody watching and this is the command that shows it.
+    for notice in
+        &crate::the_background_commit_helper::settling_a_proof_refused_clone_whose_worktree_is_gone::settling_clone_notices::settling_clone_notices(common_dir.as_path())
+    {
+        // A closed terminal is not a reason to stop the command the person asked for, and a record whose words could not be
+        //  written stays for the next command.
+        let _written = notice.show(&mut notes);
+    }
     // A worktree the commit service removed after a merge has ended is named on the next command,
     //  as a worktree it kept is, because the merge returned before the examination finished.
     for notice in
@@ -450,6 +459,12 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
         let _written = notice.show(&mut notes);
     }
     // A leftover folder the service removed was removed with no person watching, so this is the command that says it went.
+    // Removals a commit service left because it cannot see every program.
+    for notice in
+        &crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_waiting_removal_notices::waiting_removal_notices(common_dir.as_path())
+    {
+        let _written = notice.show(&mut notes);
+    }
     for notice in
         &crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leftover_notices::leftover_removed_notices(
             common_dir.as_path(),

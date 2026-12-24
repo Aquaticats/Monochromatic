@@ -5149,3 +5149,388 @@ taken from those decisions and open to the owner's veto:
   The line in Settings stands for as long as the folder cannot be written,
   with the same link.
 - The two placements inside the apps are taken out again.
+
+### D148. Who caused a message decides where it appears (2026-12-23)
+
+There are two kinds of messages.
+
+**The person caused it and waits for an answer.**
+It appears in the app,
+where they are looking:
+
+- as a snackbar,
+  with Undo when the action can be undone;
+- over nearly the whole window when nothing else in it can be used,
+  as after opening the player without any tracks.
+  This is not a snackbar and shares nothing with one:
+  it does not go by itself,
+  cannot be dismissed,
+  does not wait behind another message,
+  and stays until there are tracks.
+
+**It came about by itself.**
+The person may be looking elsewhere,
+so in most cases it is a system notification:
+
+- persistent for a state that lasts:
+  it stays until the state is over,
+  and the app takes it away;
+- not persistent for something that happened once:
+  the person clears it,
+  and it does not come back.
+
+A new message is sorted this way before it is built.
+The rule stands behind D107,
+D122,
+D123,
+D131 and D147,
+which each moved one message out of the app.
+
+#### In the owner's words
+
+"There are only two types of warning messages.
+1. user triggered and is expecting - like for example,
+when deleting a track,
+we show a snackbar with undo.
+2. others - most should be a system notification,
+some persistent,
+some non-persistent."
+
+"In type 1,
+opening the player and there are no tracks counts as user triggered and is expecting,
+but due to in such situations most screenspace can't be used,
+we can and should display pseudo-fullscreen message."
+
+"And record the rule while smoothing out the language and logic."
+
+About the message over nearly the whole window:
+"say explicitly in this case it doesn't count as a 'snackbar'."
+
+#### Today's messages, sorted
+
+The sorting is the session's and open to the owner's veto.
+
+Snackbar:
+
+- a track moved to the trash,
+  with Undo,
+  and what goes wrong with it;
+- a file name copied or a file shown in the file manager,
+  and their failures;
+- a folder just chosen that cannot be opened or kept;
+- a track just tapped that cannot be played or finds no sound output.
+
+Nearly the whole window,
+looking as D150 says:
+
+- no folder chosen yet,
+  and no music where the player looked;
+- a folder without music in it;
+- a folder that is not there or does not answer yet;
+- no permission to read the music on Android.
+
+Persistent notification:
+
+- the progress of the measuring (D107);
+- no sound output on desktop;
+- a keyring or keystore that does not answer,
+  with Unlock on desktop,
+  and measuring again because of it.
+
+Notification that is not persistent:
+
+- the selected track's file removed from the folder;
+- the last track that could not be opened again;
+- files that cannot be played,
+  and files whose measuring failed (D122,
+  D123,
+  D131);
+- a sound output lost while nobody touched the app;
+- a folder that cannot be written (D147),
+  once for a folder and a situation.
+
+No message at all:
+a search without a result,
+which is the answer to the search and stands in it,
+the marks on the rows,
+and the lines in Settings.
+
+#### When a system does not keep a notification
+
+The owner:
+"Also be aware some OSes don't properly support persistent notifications (or they don't follow Android semantics).
+Deal with them in the best UX possible."
+
+A persistent notification can disappear while its cause goes on.
+[Since Android 14 a person can dismiss an ongoing one](https://developer.android.com/about/versions/14/behavior-changes-all).
+A Linux notification server keeps one only if it reports
+[the capability `persistence`](https://specifications.freedesktop.org/notification-spec/latest/protocol.html),
+and one that a desktop portal is asked to keep
+[is shown as that desktop decides](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.Notification.html).
+So a lasting state does not depend on it:
+
+- The app shows a lasting state where it matters for as long as it lasts:
+  a missing sound output at the playback controls,
+  a folder that cannot be written and a silent keyring in Settings.
+  That is a state and no message:
+  it covers nothing and asks for nothing.
+- The notification goes out once,
+  when the state begins.
+  The app asks the system what it can do and uses the most lasting form there is.
+- Whoever dismisses it has read it.
+  It comes again only when the state has ended and begun anew.
+- When the state ends the app withdraws it everywhere.
+- When a state stands in the way of what the person does,
+  such as Play without a sound output,
+  that is a message of the first kind and is answered on the spot.
+- Nothing takes the place of a notification that cannot appear at all.
+  The owner on 2026-12-24:
+  "consider running on a system that can't show a notification at all or notification denied user error
+  and let what's going to happen happen."
+  And why:
+  "It's the system standard interface for sending users things they might want to know about.
+  If a user denies or uses a system that doesn't have it,
+  then we can assume the user does not want to receive things they might want to know about.
+  Going around the system standard interface for sending users things they might want to know about,
+  even in the app,
+  can be considered a dark pattern."
+  D123 had decided the same for one message on 2026-10-14.
+  So the app also asks for the permission once and never again (D107).
+  On macOS and Windows the system can and the player cannot yet:
+  that is a gap of the player,
+  to be closed by notifications there and not by a message in the app.
+
+### D149. No huge layout change without need (2026-12-23)
+
+The owner,
+on pictures of a player without tracks that had lost its header or its playback controls:
+"I'm adding a new rule:
+Huge unnecessary layout changes are banned.
+'Today' doesn't violate this rule.
+Consider overall feel/transition(term used loosely)."
+
+And:
+"I wasn't telling you to drop the redo.
+I was only saying you have to not make the state worse and follow the new rule."
+
+A state is judged by the overall feel of passing into the next one,
+as when tracks,
+a folder or a sound output come or go,
+not by its picture alone.
+A change of layout between them that is huge and not needed is out;
+nothing may get worse than it was.
+"Today" is the layout of 2026-12-23,
+in which the header and the playback controls stand in the same place with and without tracks.
+The owner said that it does not break the rule,
+which does not make it the best one.
+The look without tracks was chosen afterwards (D150).
+
+The pictures were turned down for two more reasons.
+
+- Words and a button ran across the middle of the wide window.
+  E2 holds for this message on desktop too,
+  although D110 says that desktop windows have no crease.
+- The letters were unevenly spaced.
+  `slint-viewer` draws with another renderer than the app unless it is told
+  `--backend winit-femtovg`;
+  the app itself spaces them evenly.
+
+### D150. The player without tracks, no sound output, and no new text sizes (2026-12-24)
+
+Chosen by the owner among built variants
+(`questions/message-of-a-player-without-tracks-and-no-sound-output.html`).
+
+**Without tracks**:
+the first layout of the page,
+"lined up,
+with the words in the controls when there is no other room".
+
+- The header and the playback controls stand as they do with tracks;
+  the controls are switched off.
+- The headline and the sentence under it start at the left edge and at the height of the first track title,
+  so the list takes their place without a jump.
+- One button,
+  "Open a folder",
+  and none in the two states in which the folder opens by itself.
+  The settings are in the header.
+- A headline that needs two lines is broken so that both are about equally long.
+- When the window leaves no room for the message above the controls,
+  the headline and the sentence stand in the controls' title lines,
+  which are empty without a track.
+
+**No sound output**:
+"No sound output" with a struck-out loudspeaker in the line under the track title,
+after the track's place in the list,
+for as long as it lasts.
+Nothing moves when the output goes or comes back.
+The system notification of D148 does the telling.
+
+**No new text sizes.**
+The owner on the variant with a larger headline:
+"why am I not approving a larger headline?
+Because we have not gotten enough control/confidence of the UI/UX yet
+and introducing more font sizes now is a surefire move to dig ourselves into a hole later."
+So a new piece of the player takes a text size the player already has.
+
+Turned down:
+the larger headline;
+a player without playback controls until there are tracks;
+only the new starting point,
+which leaves the smallest window without a word;
+a strip above the controls and a mark beside the play buttons for the sound output.
+
+### D151. A permission is asked for once, and a refusal costs nothing else (2026-12-24)
+
+The owner:
+"I had to use many really bad Android apps that keep asking for permissions even after being denied.
+Some of them restrict core app functions even because of that.
+Some of them even uses algorithms and cloud to find out if we didn't really grant the permission
+but made it look like we granted it."
+
+And:
+"the problem with these apps:
+They don't require these permissions for core functionality."
+
+- The app never opens the prompt for the music of the device by itself,
+  also not at the first start.
+  Playing does not need it:
+  a chosen folder plays without any permission.
+  The first screen shows `Allow access` and `Open a folder` beside each other,
+  and only the press on the first one opens the prompt.
+  Until this day the app asked at the first start,
+  and by itself again at the next one after a refusal.
+- For notifications it asks once in its life,
+  at the first measuring (D107).
+- A refusal takes away what the permission is needed for and nothing else.
+  Without the music of the device a chosen folder plays everything;
+  without notifications nothing is told (D148).
+- The app takes a grant at its word.
+  When the music of the device comes back empty,
+  it says that no audio was found and offers a folder;
+  it does not look for the reason.
+- It holds no permission it does not need.
+  Two came in with libraries and are taken out:
+  "run at startup",
+  which only let the measuring go on after a restart of the phone before the player was opened,
+  and "view network connections",
+  which nothing used.
+  The app has no permission to use the internet.
+
+The owner chose the first start ("Only when pressed") and the startup permission ("Remove it")
+from options on the same day.
+
+### D152. Settings has a page "Permissions" (2026-12-24)
+
+The owner:
+"And put a 'permissions' page in settings so users who are missing out by accidentally denying can check."
+
+The page is there on every system.
+The owner:
+"Make 'Permissions' there on every system and leave it empty if a system needs none."
+So the row stands in Settings on Android,
+Linux,
+macOS and Windows alike,
+and where there is nothing to give or take the page holds its title and nothing else.
+
+macOS has something to show already today.
+The owner:
+"I know at least Mac has really messy permissions that can deny reading dirs."
+And:
+"Mac also interact weirdly with external drives."
+And on those drives:
+"it also enforces full disk access permissions sometimes."
+Read in the code on this day,
+not yet tried on a Mac:
+a denied folder inside the opened one counts as "nothing is there",
+so its tracks leave the list without a word;
+a denied opened folder counts as a drive that gives no answer.
+Neither names the cause.
+
+It is a row of the Settings list that opens a page of its own,
+as Text size and Memory do.
+For each permission a person can give or take it says what it is for,
+what goes without it,
+and whether it is allowed now.
+A press leads to where it is changed.
+On Android that is the system's prompt while the system still shows it,
+else the app's page in its settings;
+the permissions there are the music of the device and notifications (D151).
+
+The page is there to be found.
+Nothing points to it:
+no badge,
+no count of what is missing,
+no message,
+and a permission that is not allowed is shown as a state and not as a fault.
+
+### D153. The desktop player is to ship as a Flatpak too, and to work under AppArmor and SELinux (2026-12-24)
+
+The owner:
+"Please note we're planning to distribute it as a flatpak too,
+and it has to be compatible with apparmor and selinux."
+
+- The Flatpak comes beside the other packages and replaces none.
+- Work on the desktop player from now on takes both into account:
+  a new call to the system,
+  a new program it starts or a new place it writes to is checked against them before it is built.
+- On Linux the page "Permissions" (D152) can therefore have something to show.
+
+What the player reaches for today on Linux,
+read in the code on this day:
+the keyring,
+the notification service and Plasma's job view over the session bus,
+RealtimeKit,
+PipeWire,
+the file chooser through the desktop portal or `zenity`,
+`xdg-open`,
+`xdg-user-dir`,
+the trash,
+the mount table and `/sys/dev/block`,
+file watching,
+the hidden folder in the music folder,
+and a decoder program for some AAC files.
+What a sandbox changes for each of them is in
+`doc/planning/music-player-desktop-as-a-flatpak.md`,
+what the two policies do in
+`doc/planning/music-player-desktop-under-apparmor-and-selinux.md`:
+without changes a Flatpak has no notifications,
+no keyring,
+no sound,
+a trash of its own and no copying of names;
+AppArmor and SELinux leave the player alone on the usual systems,
+except for the decoder program where a profile for `ffmpeg` is loaded.
+
+The owner chose on the same day,
+from options and by message ("We plan to self-host flatpak."):
+
+- People get the Flatpak from a repository of our own,
+  so that updates come by themselves,
+  and also as a single file to download,
+  which brings none.
+  Not Flathub:
+  read on 2026-12-24,
+  its requirements want the extent of AI-generated code disclosed,
+  let reviewers reject an app for it,
+  and allow no AI in the build file or the submission.
+- The player holds the permission for the Music folder from the installation on,
+  so that the first start opens into the music.
+  Any other folder is chosen in the system's dialog.
+
+### D154. Parts that can stand on their own become packages of their own (2026-12-24)
+
+The owner:
+"And don't forget to untangle out libraries that can stand on their own as you go."
+Before that,
+about using `package/fs-id` to recognize drives:
+"We've got a mix of everything here in this repo,
+man.
+This is part of the reason I started this monorepo."
+
+- Something new that needs nothing of the player becomes a package of its own at once,
+  or goes into the package that already does this job.
+- What is tangled into the player today is taken out as work touches it.
+  Which parts those are,
+  who else in the repository needs them and in which order they come out is in
+  `doc/planning/music-player-parts-that-can-stand-on-their-own.md` once it is written.
+- When a part comes out,
+  the copies of the same job elsewhere in the repository move onto it.

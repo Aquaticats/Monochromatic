@@ -575,6 +575,20 @@ pub fn fires(point: Point) -> bool {
 pub(crate) mod listing_clock;
 
 /// What:
+/// `#[path = "failpoints_directory_listing.rs"] pub(crate) mod directory_listing;` declares the switch that fails one entry of one
+/// folder's listing,
+/// from the file beside this one.
+/// Why:
+/// The control of a listing that fails part of the way arms it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as directoryListing from './failpoints-directory-listing.ts';
+/// ```
+#[path = "failpoints_directory_listing.rs"]
+pub(crate) mod directory_listing;
+
+/// What:
 /// `#[path = "failpoints_retire_reads.rs"] pub(crate) mod retire_reads;` declares the switches of the last look at a run's
 /// scope from the file beside this one,
 /// which the `#[path]` names because a module declared here would otherwise be looked for in `src/failpoints/`.
@@ -587,17 +601,3 @@ pub(crate) mod listing_clock;
 /// ```
 #[path = "failpoints_retire_reads.rs"]
 pub(crate) mod retire_reads;
-
-/// What:
-/// `#[path = "failpoints_idle_tree_reads.rs"] pub(crate) mod idle_tree_reads;` declares the switches of the idle-trees pass's own
-/// reads from the file beside this one.
-/// Why:
-/// The idle tree pass has its own directory and removal observations.
-/// Keep those controls with the reads they replace.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // idle-tree-reads.failpoints.ts, imported by the module that declares this one
-/// ```
-#[path = "failpoints_idle_tree_reads.rs"]
-pub(crate) mod idle_tree_reads;

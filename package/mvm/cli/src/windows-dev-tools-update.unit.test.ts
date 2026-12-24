@@ -365,12 +365,7 @@ async function writeScenario({ name, }: { readonly name: string; },): Promise<st
       'scenario.json',
     ),
     JSON.stringify({
-      domains: [
-        {
-          name: 'mvm-template-setup',
-          state: 'shut off',
-        },
-      ],
+      domains: [],
       execExitCode: 0,
     },),
   );
