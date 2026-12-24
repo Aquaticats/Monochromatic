@@ -305,6 +305,7 @@ fn a_question_about_a_closed_folder_asks_the_drive_nothing_more() {
     let tree = TempTree::new("abandoned");
     let (answers, received) = std::sync::mpsc::channel::<Answer>();
     let reply = Reply {
+        known: None,
         answers,
         wake: std::thread::current(),
         abandoned: Arc::new(AtomicBool::new(true)),

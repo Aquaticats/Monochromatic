@@ -32,6 +32,7 @@ import {
   NO_RUN_COMMIT_TEMPLATE_DISK,
   templateDiskNameOf,
 } from './run-commit-templates.ts';
+import { runCommitHostMark, } from './run-commit-disk-owner.ts';
 import { readGcloudPublicKey, } from './ssh-key.ts';
 import {
   resolveGcloudProject,
@@ -56,6 +57,7 @@ export type GcloudRunCommitSetup = {
   readonly plan: GcloudCreatePlan;
   readonly keptDisk: GcloudDisk | typeof NO_RUN_COMMIT_TEMPLATE_DISK;
   readonly ordered: readonly GcloudCreateOption[];
+  readonly hostMark: string;
 };
 
 //endregion Shapes
@@ -192,6 +194,7 @@ export async function resolveGcloudRunCommitSetup({
     ];
   return {
     fullName,
+    hostMark: await runCommitHostMark(),
     keptDisk,
     ordered,
     plan,

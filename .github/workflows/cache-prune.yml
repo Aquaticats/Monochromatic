@@ -24,9 +24,7 @@ on:
         type: boolean
         default: true
 
-permissions:
-  actions: write
-  contents: read
+permissions: {}
 
 concurrency:
   group: cache-prune
@@ -35,6 +33,11 @@ concurrency:
 jobs:
   prune:
     runs-on: ubuntu-latest
+    # The longest of the 25 newest passed runs took 0.3 minutes on 2026-12-24.
+    timeout-minutes: 10
+    permissions:
+      actions: write
+      contents: read
     steps:
     - name: Delete superseded cache entries
       # Runner-provided Node runs this inline; the launcher stays CommonJS because Actions writes an extensionless file.
