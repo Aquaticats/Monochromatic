@@ -325,7 +325,9 @@ pub(crate) fn scan_streaming_below(
             }
             let waiting: usize = out.len() - reported;
             let due: bool = waiting >= batch
-                || (reported == 0 && waiting > 0 && started.elapsed() >= FIRST_BATCH_AFTER);
+                // As soon as the walk has run a while, and again whenever it has doubled what it reported,
+                // so that a slow drive's list grows while it is read.
+                || (waiting > 0 && waiting >= reported && started.elapsed() >= FIRST_BATCH_AFTER);
             if due {
                 tracing::debug!(
                     first = reported,

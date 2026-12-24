@@ -25,7 +25,6 @@ import {
   validateVirtualMachineNeeds,
   type MachineKind,
 } from '../machine-kind.ts';
-import type { ProviderName, } from '../provider-records.ts';
 import { kindOfContainerRouteFailure, } from '../route-failure.ts';
 import { localDateString, } from '../price-lists/price-list-types.ts';
 import type { CloudRunPriceListRead, } from '../price-lists/cloudrun-price-list.ts';
@@ -317,7 +316,7 @@ export async function createOverChain({
     /**
      Provider this offer would make the machine on.
      */
-    const provider: ProviderName = offer.provider;
+    const { provider, } = offer;
     /**
      What this priced offer's provider attempt answered.
      */
@@ -370,6 +369,7 @@ export async function createOverChain({
       ctx,
       name,
       nameTaken,
+      placedBy: offer.args,
       provider,
     },);
     if (!cleanup.gone) {

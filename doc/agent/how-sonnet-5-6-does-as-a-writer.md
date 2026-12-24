@@ -1749,6 +1749,173 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The open page on Android is made row by row, 2026-12-24
+
+- **Asked:**
+  opening a page costs the same with 100 and with a million songs in it,
+  and nobody sees a difference.
+- **Time:**
+  133 minutes,
+  ended by itself.
+- **Done:**
+  2.1 seconds became 1 millisecond at a million songs in one folder.
+  It met another step that landed while it ran and measured again on top of it.
+  Two faults beside the task:
+  another folder with the same titles was not seen as another page,
+  and a half letter in a folder's name ended a build.
+- **Report against diff:**
+  it lists six places that still grow with the page and are not part of opening it.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### Scan batches join one packed list, 2026-12-24
+
+- **Asked:**
+  one step of a plan that touches how the whole app holds its library.
+- **Time:**
+  79 minutes,
+  ended by itself.
+- **Done:**
+  the app holds one list,
+  and what it hands out is made when asked.
+  The count of a heap test is the same in ten runs on one machine.
+- **Report against diff:**
+  it said in its first sentence which point it did not meet:
+  a rescan still builds a second list.
+- **Found by the session:**
+  that point went to a fresh run.
+- **Rounds:**
+  one.
+
+### The new packages on the Windows laptop, 2026-12-24
+
+- **Asked:**
+  Clippy and the suites of eleven packages,
+  with a look at how Windows spells paths.
+- **Time:**
+  33 minutes,
+  ended by itself.
+- **Done:**
+  one fault in the code,
+  shown by a test first:
+  a song kept under one case of the drive letter was not found under the other.
+  The change that brought it had passed on Linux and on the Mac.
+- **Report against diff:**
+  it read in the source which tests can reach the real Recycle Bin instead of looking into it.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### The open folder picker builds only the names in view, 2026-12-24
+
+- **Asked:**
+  the open picker costs the same at any number of folders,
+  and nobody sees a difference.
+- **Time:**
+  87 minutes,
+  ended by itself.
+- **Done:**
+  818 milliseconds became 4 at 10,000 folders,
+  with 96 pairs of pictures compared pixel by pixel.
+- **Report against diff:**
+  it named two times it had not measured and one point it met otherwise than asked,
+  with the line of the toolkit that decides it.
+- **Found by the session:**
+  the two times were sent back.
+- **Rounds:**
+  two.
+
+### The first songs of a distant folder, 2026-12-24
+
+- **Asked:**
+  the first songs within about two seconds instead of 38,
+  after finding what fills the time.
+- **Time:**
+  79 minutes,
+  ended by itself.
+- **Done:**
+  38 seconds became 5.
+  The guess in its brief was wrong and it said so:
+  the walk had the songs all along and the window ignored them.
+  Seven guards,
+  each removed once and seen missing.
+- **Report against diff:**
+  it gave the goal it missed in its first sentence,
+  and two times on an ordinary drive that got worse in a single run,
+  as not shown to be noise.
+- **Found by the session:**
+  those two times are compared in turns before it is merged;
+  what is left went to two fresh runs.
+- **Rounds:**
+  one so far.
+
+### The packed list is built fast, 2026-12-24
+
+- **Asked:**
+  no slower than today at 10,000 songs,
+  clearly faster at a million.
+- **Time:**
+  61 minutes,
+  ended by itself.
+- **Done:**
+  four times faster than before at 10,000 and in path order at a million,
+  after splitting the time first.
+  It found why the heap counts of the suite swing:
+  the collector leaves dead space that the count takes for songs.
+- **Report against diff:**
+  it said in its first sentence which half of the goal is met only within noise.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### The new packages on the Mac, 2026-12-24
+
+- **Asked:**
+  Clippy and the suites of ten packages on a machine that belongs to somebody,
+  inside own folders only.
+- **Time:**
+  10 minutes,
+  ended by itself.
+- **Done:**
+  everything green after one mend in a test.
+- **Report against diff:**
+  it reported a breach of its limits by itself:
+  it had listed the person's trash folder to look for what a test left.
+  The transcript bears it out:
+  one listing,
+  nothing changed.
+- **Found by the session:**
+  the brief had said "only your own folders" and not named the trash,
+  which its own tests led it to;
+  briefs for such machines name it now.
+- **Rounds:**
+  one.
+
+### A broad search word in a million songs, 2026-12-24
+
+- **Asked:**
+  any query within a tenth of a second,
+  the answers unchanged.
+- **Time:**
+  47 minutes,
+  ended by itself.
+- **Done:**
+  the cause was the ordering of equal titles and not the search;
+  about 1.3 seconds became 0.03 to 0.1,
+  held by a count of memory requests and a comparison with the old matcher.
+- **Report against diff:**
+  it named the runs above the goal,
+  an idea it dropped because it could not tell its effect from noise,
+  and a test of the app that swings without its change.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### The folder walk on Android writes into the packed list, 2026-12-24
 
 - **Asked:**
@@ -4031,5 +4198,130 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Found by the session:**
   the premise of the brief was wrong,
   and it was the session that had read the log so.
+- **Rounds:**
+  one.
+
+### A landed worktree compared where its work went on to, 2026-12-24
+
+- **Asked:**
+  a landed worktree finds the checkout its work is in now,
+  also when the branch it landed on has gone on into another one.
+- **Time:**
+  34 minutes.
+- **Done:**
+  all of it,
+  as a rule with one answer that asks Git only where the first place has no checkout.
+  It saw by itself that two worktrees landed at one commit could each be compared with the other and both be removed,
+  and closed that with a test.
+- **Report against diff:**
+  every claim that was checked held.
+  It named eight red tests that need a ZFS guest,
+  and a case it left alone (the branch landed on is deleted).
+- **Found by the session:**
+  nothing.
+- **Rounds:**
+  one.
+
+### Listing machines at Google, 2026-12-24
+
+- **Asked:**
+  `mvm --backend gcloud list`,
+  and the same question inside a create,
+  take as long as Google's answer and no longer.
+- **Time:**
+  66 minutes,
+  and 20 for the second round.
+- **Done:**
+  a listing went from 26 to 36 seconds to 3 to 5.
+  The second round keeps the machine types for a day,
+  which takes 24 to 32 seconds from a create.
+  It found that a zone that did not answer had looked like an empty list,
+  and put that right.
+- **Report against diff:**
+  every claim that was checked held.
+  It said first of all which half of the goal it had not met,
+  and weighed the ways to meet it with measured times.
+  It also corrected a premise of the second brief:
+  a refused unknown type ended the create.
+- **Found by the session:**
+  nothing wrong in the code.
+  The first round let one silent zone stop creates everywhere;
+  it had named that itself as something to weigh.
+- **Rounds:**
+  two.
+
+### A push that waits for a running one, 2026-12-24
+
+- **Asked:**
+  what a command says about a queued push is true while the commit service is at work on another one.
+- **Time:**
+  92 minutes,
+  more than the hour a task may take.
+- **Done:**
+  all of it,
+  from records that were there already.
+  It found and mended a fault of its own on the way:
+  the line had said that a commit was not made when only no service could start.
+- **Report against diff:**
+  every claim that was checked held.
+  It said of one of its own proofs that the first try had proved nothing,
+  and tightened it.
+  It gave the cost in opens and stats for each state.
+- **Found by the session:**
+  nothing in the code.
+  The brief asked for five things at once,
+  which is why it took so long.
+- **Rounds:**
+  one.
+
+### The other Rust packages stay formatted, 2026-12-24
+
+- **Asked:**
+  five Rust packages beside the wrapper are laid out by the locked toolchain,
+  and a check that runs by itself keeps them so.
+- **Time:**
+  49 minutes.
+- **Done:**
+  all but one copy of a script,
+  which stood in a file it was not allowed to edit;
+  it named the three lines to change there.
+  It showed for each file that the commit holds exactly what the formatter writes,
+  and it mended the fuzz package,
+  which had not compiled on `main`.
+- **Report against diff:**
+  every claim that was checked held.
+  It named a hole in the check it had just built:
+  the formatter leaves a whole block of imports alone when one path in it is too long.
+- **Found by the session:**
+  nothing in the code.
+  The session had landed the change that broke the fuzz package,
+  because its own check before a landing did not build it.
+- **Rounds:**
+  one.
+
+### The gate machine prepares while it fetches, 2026-12-24
+
+- **Asked:**
+  the rented gate machine fetches its commit while its tools are set up,
+  and every step says how long it took.
+- **Time:**
+  136 minutes,
+  more than twice the hour a task may take.
+- **Done:**
+  all that can be done without a rented machine.
+  The scripts ran for real in a container up to the build of the gate program;
+  the gate itself and the checks script did not run there.
+- **Report against diff:**
+  every claim that was checked held.
+  It said that nothing is measured on a real gate yet,
+  and which guards it had not tried again after it made their tests stricter.
+  It left Clippy warnings open without knowing whether they were old;
+  they were,
+  and `main` had them mended already.
+- **Found by the session:**
+  nothing in the code.
+  The brief joined two deliverables,
+  the order of the steps and the report of their times,
+  which is why it took so long.
 - **Rounds:**
   one.

@@ -39,7 +39,7 @@ use music_player::keymap::{
 /// Imports the focus movement rules and the letter jump.
 use music_player::list_focus::{
     ListMove,
-    first_starting_with,
+    move_among,
     move_focus,
     start_focus,
 };
@@ -52,6 +52,8 @@ use crate::AppWindow;
 use crate::Focus;
 /// Imports the host through which actions leave the window.
 use crate::ui_host::Host;
+/// The data of the folder picker's list.
+use crate::ui_picker::PickerData;
 /// Imports the projection and the state accessors of the screen.
 use crate::ui_screen::{
     project,
@@ -59,10 +61,7 @@ use crate::ui_screen::{
     write_screen,
 };
 /// Imports the row types of the track list and the folder picker.
-use crate::ui_screen_rows::{
-    ListRow,
-    PickerName,
-};
+use crate::ui_screen_rows::ListRow;
 /// Imports the scroll geometry of the two rings:
 /// a row's height and where it starts.
 use crate::ui_screen_scroll::{
@@ -90,24 +89,6 @@ fn track_position_of(
 }
 
 /// What:
-/// `folder_position_of` finds the position of the folder name `ring` among the picker's name rows.
-/// Why:
-/// the folder ring is stored by name,
-/// like the picker's own current folder.
-fn folder_position_of(
-    names: &[PickerName],
-    ring: Option<&str>,
-) -> Option<usize> {
-    let wanted = ring?;
-    for (position, row) in names.iter().enumerate() {
-        if !row.section_start && row.name == wanted {
-            return Some(position);
-        }
-    }
-    return None;
-}
-
-/// What:
 /// `track_selectable` marks the rows that can hold the ring:
 /// tracks,
 /// not subfolder headers.
@@ -117,20 +98,6 @@ fn track_selectable(rows: &[ListRow]) -> Vec<bool> {
     let mut selectable: Vec<bool> = Vec::with_capacity(rows.len());
     for row in rows {
         selectable.push(row.kind == 0);
-    }
-    return selectable;
-}
-
-/// What:
-/// `folder_selectable` marks the name rows that can hold the ring:
-/// folder names,
-/// not headings.
-/// Why:
-/// `move_focus` skips the rest.
-fn folder_selectable(names: &[PickerName]) -> Vec<bool> {
-    let mut selectable: Vec<bool> = Vec::with_capacity(names.len());
-    for row in names {
-        selectable.push(!row.section_start);
     }
     return selectable;
 }
@@ -158,26 +125,35 @@ fn place_track_ring(
     tracing::debug!(index = row.index, position, "the track ring moved");
 }
 
+/// The ordinal of the folder under the ring,
+/// which is kept by name.
+fn ordinal_of_ring(
+    names: &PickerData,
+    ring: Option<&str>,
+) -> Option<usize> {
+    return names.ordinal_of(ring?);
+}
+
 /// What:
-/// `place_folder_ring` puts the folder ring on the name row at `position` and asks the picker to scroll to it.
+/// `place_folder_ring` puts the folder ring on the name with this ordinal and asks the picker to scroll to it.
 /// Why:
 /// the picker finds the row's place itself,
 /// so only the name and a tick cross.
 fn place_folder_ring(
     window: &AppWindow,
-    names: &[PickerName],
-    position: usize,
+    names: &PickerData,
+    ordinal: usize,
 ) {
-    let Some(row) = names.get(position) else {
+    let Some(name) = names.name_at(ordinal) else {
         return;
     };
     {
         let mut state = write_screen();
-        state.ring_folder = Some(row.name.clone());
+        state.ring_folder = Some(name.to_string());
     }
-    window.set_ring_folder(row.name.as_str().into());
+    window.set_ring_folder(name.into());
     window.set_folder_ring_tick(window.get_folder_ring_tick() + 1);
-    tracing::debug!(folder = %row.name, position, "the folder ring moved");
+    tracing::debug!(folder = %name, ordinal, "the folder ring moved");
 }
 
 /// What:
@@ -230,8 +206,8 @@ fn move_folder_ring(
         (state.shown_names.clone(), state.ring_folder.clone())
     };
     let page = usize::try_from(window.get_folder_page_rows()).unwrap_or(1);
-    let position = folder_position_of(&names, ring.as_deref());
-    if let Some(target) = move_focus(&folder_selectable(&names), position, movement, page) {
+    let position = ordinal_of_ring(&names, ring.as_deref());
+    if let Some(target) = move_among(names.name_count(), position, movement, page) {
         place_folder_ring(window, &names, target);
     }
     return true;
@@ -247,16 +223,8 @@ fn jump_to_letter(
     letter: char,
 ) -> bool {
     let names = read_screen().shown_names.clone();
-    let mut labels: Vec<Option<&str>> = Vec::with_capacity(names.len());
-    for row in names.iter() {
-        labels.push(if row.section_start {
-            None
-        } else {
-            Some(row.name.as_str())
-        });
-    }
-    match first_starting_with(&labels, letter) {
-        Some(position) => place_folder_ring(window, &names, position),
+    match names.first_starting_with(letter) {
+        Some(ordinal) => place_folder_ring(window, &names, ordinal),
         None => tracing::debug!(%letter, "no folder starts with the typed letter"),
     }
     return true;
@@ -388,13 +356,14 @@ pub(crate) fn list_focused(
                 state.shown_folder.clone(),
             )
         };
-        if let Some(position) = folder_position_of(&names, ring.as_deref()) {
-            place_folder_ring(window, &names, position);
+        if let Some(ordinal) = ordinal_of_ring(&names, ring.as_deref()) {
+            place_folder_ring(window, &names, ordinal);
             return;
         }
-        let preferred = folder_position_of(&names, Some(folder.as_str()));
-        if let Some(position) = start_focus(&folder_selectable(&names), preferred) {
-            place_folder_ring(window, &names, position);
+        // The current folder, or the first name.
+        let preferred = names.ordinal_of(&folder).unwrap_or(0);
+        if preferred < names.name_count() {
+            place_folder_ring(window, &names, preferred);
         }
     }
 }
@@ -417,7 +386,7 @@ pub(crate) fn sync_rings(window: &AppWindow) {
         }
         // A closed picker keeps its ring: its names are those of when it was last built.
         if picker_shown
-            && folder_position_of(&state.shown_names, state.ring_folder.as_deref()).is_none()
+            && ordinal_of_ring(&state.shown_names, state.ring_folder.as_deref()).is_none()
         {
             state.ring_folder = None;
         }

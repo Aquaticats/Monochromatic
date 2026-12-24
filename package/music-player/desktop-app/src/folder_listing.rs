@@ -232,6 +232,15 @@ pub(crate) fn read_folder_listing(
 ) -> FolderRead {
     #[cfg(test)]
     LISTED_FOLDERS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    // What:     `#[cfg(test)]` compiles the next line into test builds only.
+    // Why:      A test stands in for a distant share, which answers each listing after a while.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (isTest) await slowDrive.takeTheTimeOfAListing(dir);
+    // ```
+    #[cfg(test)]
+    crate::folder_question::hung_drive::take_the_time_of_a_listing(dir);
     let entries = match std::fs::read_dir(dir) {
         Ok(entries) => entries,
         Err(error) => {

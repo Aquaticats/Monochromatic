@@ -415,6 +415,51 @@ pub struct SearchIndexParts {
     pub(crate) merge_set_size: Option<usize>,
 }
 
+/// What:
+/// `matching_candidates` finds every track of the snapshot that matches the terms,
+/// as candidates at library positions,
+/// with the number of matching tracks.
+/// Why:
+/// finding is the first of the three steps of a search,
+/// and the broad-query measurement times it on its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function matchingCandidates(snapshot: IndexSnapshot, terms: string[], joined: string): [Ranked[], number]
+/// ```
+pub(crate) fn matching_candidates(
+    snapshot: &IndexSnapshot,
+    terms: &[String],
+    joined: &str,
+    parallel_from: usize,
+) -> (Vec<Ranked>, usize) {
+    // Read the held one-character answer, or scan every part through one rule and shift candidates to library positions.
+    return if let Some(character) = single_character_query(terms) {
+        // Read the loaded snapshot's held one-character answer without ranking the parts again.
+        snapshot.answer_candidates(character)
+    } else if snapshot.parts.len() == 1 {
+        // A one-part snapshot keeps the whole index's own scan rule for its single bucket.
+        let part: &Arc<Part> = &snapshot.parts[0];
+        part_candidates(part, terms, joined, parallel_from)
+    } else {
+        // Measure the chosen bucket work of each part; the parts together decide whether threads are used.
+        let mut work_per_part: Vec<usize> = Vec::with_capacity(snapshot.parts.len());
+        let mut total_work: usize = 0;
+        for part in &snapshot.parts {
+            let part_work: usize = candidate_member_count(&part.storage, terms);
+            work_per_part.push(part_work);
+            total_work += part_work;
+        }
+        if total_work >= parallel_from {
+            // Share the candidate work out among at most SCAN_THREADS threads.
+            scan_parts_in_parallel(&snapshot.parts, &work_per_part, terms, joined)
+        } else {
+            // The work together is below the threshold, so scan the parts one after another.
+            scan_parts_group(&snapshot.parts, terms, joined, usize::MAX)
+        }
+    };
+}
+
 /// Methods of `SearchIndexParts`.
 impl SearchIndexParts {
     /// What:
@@ -509,32 +554,9 @@ impl SearchIndexParts {
                 QueryStart::Finished(state) => return state,
                 QueryStart::Ready(terms, joined) => (terms, joined),
             };
-        // Read the held one-character answer, or scan every part through one rule and shift candidates to library positions.
+        // Find every matching track, or read the held one-character answer.
         let (candidates, track_total): (Vec<Ranked>, usize) =
-            if let Some(character) = single_character_query(&terms) {
-                // Read the loaded snapshot's held one-character answer without ranking the parts again.
-                snapshot.answer_candidates(character)
-            } else if snapshot.parts.len() == 1 {
-                // A one-part snapshot keeps the whole index's own scan rule for its single bucket.
-                let part: &Arc<Part> = &snapshot.parts[0];
-                part_candidates(part, &terms, &joined, parallel_from)
-            } else {
-                // Measure the chosen bucket work of each part; the parts together decide whether threads are used.
-                let mut work_per_part: Vec<usize> = Vec::with_capacity(snapshot.parts.len());
-                let mut total_work: usize = 0;
-                for part in &snapshot.parts {
-                    let part_work: usize = candidate_member_count(&part.storage, &terms);
-                    work_per_part.push(part_work);
-                    total_work += part_work;
-                }
-                if total_work >= parallel_from {
-                    // Share the candidate work out among at most SCAN_THREADS threads.
-                    scan_parts_in_parallel(&snapshot.parts, &work_per_part, &terms, &joined)
-                } else {
-                    // The work together is below the threshold, so scan the parts one after another.
-                    scan_parts_group(&snapshot.parts, &terms, &joined, usize::MAX)
-                }
-            };
+            matching_candidates(&snapshot, &terms, &joined, parallel_from);
         // Merge folders, select the best rows and build the state on the snapshot view.
         return finish_track_query(&**snapshot, query, &terms, &joined, candidates, track_total);
     }

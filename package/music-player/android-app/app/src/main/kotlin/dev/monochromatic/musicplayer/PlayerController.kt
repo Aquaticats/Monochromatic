@@ -86,6 +86,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import dev.monochromatic.musicplayer.core.BuiltLibrary
 import dev.monochromatic.musicplayer.core.Page
+import dev.monochromatic.musicplayer.core.PageEntries
+import dev.monochromatic.musicplayer.core.PageEntry
 
 // What:     `import dev.monochromatic.musicplayer.core.Queue` imports the ported `Queue`
 //           type (the play queue: ordered tracks plus a cursor, with shuffle/repeat).
@@ -1203,9 +1205,16 @@ class PlayerController(private val engine: AudioEngine) {
     // function pageIndices(page: number): readonly number[] { /* map entries */ }
     // ```
     /** Returns load-order indices for one displayed page, or an empty list. */
-    private fun pageIndices(page: Int): List<Int> =
-        pages.getOrNull(page)?.entries?.let { entries -> List(entries.size) { place -> entries.trackIndexAt(place) } }
-            ?: emptyList()
+    private fun pageIndices(page: Int): List<Int> {
+        /** The entries of the chosen page. */
+        val entries: List<PageEntry> = pages.getOrNull(page)?.entries ?: return emptyList()
+        // A page's own array is handed on, so that choosing a page copies and boxes no number for each track.
+        return if (entries is PageEntries) {
+            entries.loadOrderIndices()
+        } else {
+            List(entries.size) { place -> entries.trackIndexAt(place) }
+        }
+    }
 
     // What:     `fun currentSession(): Session { ... }` declares a public method returning a
     //           snapshot of the persistable state as a `core.Session`, expression body.
@@ -2571,6 +2580,7 @@ class PlayerController(private val engine: AudioEngine) {
     fun durationSec(): Double = engine.durationSec()
 
     // What:     `fun libraryTracks(): List<Track>` returns every library track in load order.
+    // Gotcha:   the answer holds no `Track`: [TracksAskedFor] makes one at each ask, over the lists held now.
     // Why:      Search and the template preview read the library as tracks, and each track's position in the list
     //           is its load-order index, which playback uses.
     //
@@ -2578,12 +2588,8 @@ class PlayerController(private val engine: AudioEngine) {
     // ```ts
     // libraryTracks(): Track[] { return libraryTracksFrom(this.uris, this.pages); }
     // ```
-    /** Returns every library track in load order, rebuilt from the stored URIs and the page entries. */
-    fun libraryTracks(): List<Track> {
-        /** Display path of every track as the pages show it. */
-        val paths: List<String> = queue.displayPaths()
-        return uris.mapIndexed { index, uri -> Track(uri = uri, displayPath = paths[index]) }
-    }
+    /** Returns every library track in load order, each made from the stored URI and shown path when asked for. */
+    fun libraryTracks(): List<Track> = TracksAskedFor(uris = uris, paths = queue.displayPaths())
 
     // What:     `fun uriAt(index: Int): String?` returns the URI of the track at one load-order index, or null
     //           when the index is outside the library.

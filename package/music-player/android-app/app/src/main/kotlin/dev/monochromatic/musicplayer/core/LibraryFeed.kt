@@ -13,8 +13,6 @@
 // ```
 package dev.monochromatic.musicplayer.core
 
-import dev.monochromatic.musicplayer.Track
-
 // What:     `class LibraryFeed(search: SearchService, generation: Long)` appends scanned tracks to one library.
 // Why:      The index keeps a track's number as the order in which it arrived, which never changes while the library is
 //           scanned, while the player's list is sorted again at every batch. The feed is where the two meet: it numbers
@@ -38,8 +36,8 @@ class LibraryFeed(
     /** Number of the library in the service; the service refuses a feed of a replaced library. */
     private val generation: Long,
 ) {
-    /** The first track fed, or null before it; its folders are the ones every path shares. */
-    private var first: Track? = null
+    /** Path of the first track fed, or null before it; its folders are the ones every path shares. */
+    private var first: String? = null
 
     /** Shared prefix of the raw paths found so far, created with the first track because its URI names the root. */
     private var prefix: CommonPrefix? = null
@@ -52,22 +50,24 @@ class LibraryFeed(
 
     /** Appends one batch to the index, and first lengthens the index's paths when the shared prefix shrank. */
     @Synchronized
-    fun accept(added: List<Track>) {
-        if (refused || added.isEmpty()) {
+    fun accept(added: PathsAndAddresses) {
+        if (refused || added.size == 0) {
             return
         }
         /** Shared prefix of this scan, cut at the library root named by the first track's source. */
-        val shared: CommonPrefix = prefix ?: CommonPrefix(displayRootOf(added.first().uri)).also { prefix = it }
-        added.forEach { track -> shared.add(track.displayPath) }
+        val shared: CommonPrefix = prefix ?: CommonPrefix(displayRootOf(added.uriAt(0))).also { prefix = it }
+        for (position in 0 until added.size) {
+            shared.add(added.pathAt(position))
+        }
         /** Segments that every path found so far shares, up to the library root. */
         val strip: Int = shared.count
-        /** The track fed first, when one was. */
-        val earlier: Track? = first
+        /** Path of the track fed first, when one was. */
+        val earlier: String? = first
         if (earlier != null && strip != stripped) {
             // A shared prefix only ever gets shorter as paths are added.
             check(strip < stripped) { "the shared prefix grew from $stripped to $strip segments" }
             /** The segments that the paths already in the index must get back. */
-            val restored: String = relativeOf(earlier.displayPath, strip)
+            val restored: String = relativeOf(earlier, strip)
                 .split('/')
                 .take(stripped - strip)
                 .joinToString("/")
@@ -80,7 +80,7 @@ class LibraryFeed(
             refused = true
             return
         }
-        first = earlier ?: added.first()
+        first = earlier ?: added.pathAt(0)
         stripped = strip
     }
 

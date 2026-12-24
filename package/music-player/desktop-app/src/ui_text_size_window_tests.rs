@@ -1387,8 +1387,8 @@ fn the_five_text_sites_read_the_global_and_hold_no_literal_size() {
     assert_eq!(count(&folders, "font-size: TextSize.group-heading;"), 1);
     assert_eq!(
         count(&folders, "font-size: TextSize.folder-name;"),
-        2,
-        "the width probe and the visible name use the same size"
+        1,
+        "the visible name reads the setting; the Rust side measures it at the same size (ui_picker/widths.rs)"
     );
     assert_eq!(count(&tracks, "font-size: TextSize.track-title;"), 1);
     for (file, text) in [

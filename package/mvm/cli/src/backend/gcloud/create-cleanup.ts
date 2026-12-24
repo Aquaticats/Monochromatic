@@ -17,8 +17,8 @@ import { VM_PREFIX, } from '../../config.ts';
 import { DELETE_TIMEOUT_MS, } from './config.ts';
 import { deleteGcloudInstance, } from './destroy-and-list.ts';
 import {
+  gcloudMachinesHolding,
   listGcloudDisks,
-  listGcloudMachines,
   waitUntilGcloudGone,
   type GcloudLog,
 } from './machine-presence.ts';
@@ -156,17 +156,24 @@ export async function discardFailedGcloudCreate({
    Whether any instance or disk of the name was found and removed.
    */
   const removed: boolean[] = [];
+  /**
+   Zones the wait for what was removed reads.
+   */
+  const waited = { zones, };
   try {
     /**
-     Machines the selected zones list under any name.
+     Machines of this name, also when an unrelated zone did not answer.
      */
-    const machines = await listGcloudMachines({
+    const {
+      found,
+      settleZones,
+    } = await gcloudMachinesHolding({
+      fullName,
       project,
       zones,
     },);
-    for (const machine of machines) {
-      if (machine.fullName !== fullName)
-        continue;
+    waited.zones = settleZones;
+    for (const machine of found) {
       rl.info(`removing ${fullName} in ${machine.zone} because its create did not finish`,);
       /**
        What the delete command answered.
@@ -246,7 +253,7 @@ export async function discardFailedGcloudCreate({
         name: fullName.slice(VM_PREFIX.length,),
         project,
         rl,
-        zones,
+        zones: waited.zones,
       },);
     }
     catch (error: unknown) {

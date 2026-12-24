@@ -11,6 +11,7 @@
  */
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
@@ -23,10 +24,12 @@ import {
   SETTLED_GONE_READS,
 } from './config.ts';
 import { readMachinesFromListAnswer, } from './instance-list-records.ts';
+import { disksFromListAnswer, } from './records.ts';
+import { sayGcloudZoneFailure, } from './zone-failures.ts';
 import {
-  disksFromListAnswer,
-  machineTypesFromListAnswer,
-} from './records.ts';
+  GCLOUD_KEEP_WARNINGS,
+  gcloudZonesArgument,
+} from './listing-arguments.ts';
 import {
   runGcloud,
   type GcloudProject,
@@ -34,7 +37,6 @@ import {
 import type {
   GcloudDisk,
   GcloudMachine,
-  GcloudMachineType,
 } from './types.ts';
 
 /**
@@ -46,6 +48,13 @@ export type GcloudLog = {
 };
 
 
+
+/**
+ Logger root for mvm after removing the package log shim.
+ */
+const l = tagged({ tag: 'mvm', },);
+
+export { listGcloudMachineTypes, } from './list-machine-types.ts';
 
 //region Reading the listings
 
@@ -73,22 +82,6 @@ function displayRowOfMachine(machine: GcloudMachine,): VmInfo {
     state: machine.status,
     ...((machine.terminatesAt === undefined) ? {} : { terminatesAt: machine.terminatesAt, }),
   };
-}
-
-/**
- The `--zones` argument naming the zones one listing command reads.
-
- @param zones - ordered zone names
-
- @returns `--zones=` followed by the comma-separated names
-
- @example
- ```ts
- zonesArgument(['us-central1-a', 'us-central1-b']); // '--zones=us-central1-a,us-central1-b'
- ```
- */
-function zonesArgument(zones: readonly string[],): string {
-  return `--zones=${zones.join(',',)}`;
 }
 
 /**
@@ -129,7 +122,8 @@ export async function readGcloudMachines({
       'instances',
       'list',
       ...project.projectArgs,
-      zonesArgument(zones,),
+      gcloudZonesArgument(zones,),
+      GCLOUD_KEEP_WARNINGS,
     ],
     deadlineMs,
   },);
@@ -171,32 +165,120 @@ export async function listGcloudMachines({
   readonly zones: readonly string[];
   readonly deadlineMs?: number;
 },): Promise<readonly GcloudMachine[]> {
-  /**
-   Readable machines and row failures of the listing.
-   */
-  const {
-    machines,
-    problems,
-  } = await readGcloudMachines({
+  return requireWholeGcloudListing(await readGcloudMachines({
     deadlineMs,
     project,
     zones,
-  },);
-  if (problems.length > 0) {
-    if (machines.length === 0) {
-      /**
-       First failing record when no owned machine was readable.
-       */
-      const [firstProblem,] = problems;
-      if (firstProblem !== undefined)
-        throw firstProblem;
-    }
-    throw new IncompleteListingError({
-      machines: machines.map(displayRowOfMachine,),
-      unavailable: INCOMPLETE_GCLOUD_MACHINE_LISTING_UNAVAILABLE,
+  },),);
+}
+
+/**
+ The machines of a listing read, only when nothing about it went unread.
+
+ @param machines - readable machines of one listing
+
+ @param problems - what went unread in that listing
+
+ @returns every machine
+
+ @throws Error when a failure stands and no owned machine could be read
+
+ @throws IncompleteListingError when readable machines stand beside a failure
+
+ @example
+ ```ts
+ const machines = requireWholeGcloudListing(await readGcloudMachines({ project, zones }));
+ ```
+ */
+export function requireWholeGcloudListing({
+  machines,
+  problems,
+}: Awaited<ReturnType<typeof readGcloudMachines>>,): readonly GcloudMachine[] {
+  /**
+   First failure, when the listing had any.
+   */
+  const [firstProblem,] = problems;
+  if (firstProblem === undefined)
+    return machines;
+  if (machines.length === 0)
+    throw firstProblem;
+  for (const problem of problems) {
+    sayGcloudZoneFailure({
+      failure: problem,
+      rl: l,
     },);
   }
-  return machines;
+  throw new IncompleteListingError({
+    machines: machines.map(displayRowOfMachine,),
+    unavailable: INCOMPLETE_GCLOUD_MACHINE_LISTING_UNAVAILABLE,
+  },);
+}
+
+/**
+ The machines holding one name, read for a command that acts on a machine it
+ finds: a zone that did not answer does not keep it from a machine another zone
+ showed, and is said. A name no answering zone holds, or a record that could not
+ be read, stops the command as any incomplete listing does.
+
+ @param fullName - full machine name looked for
+
+ @param project - project the command runs in
+
+ @param zones - zones to search
+
+ @returns the machines holding the name, whether a zone went unread, and the
+ zones to wait in for them to leave: every searched zone, or only theirs when one
+ went unread, which would otherwise keep a wait from ever reading a whole listing
+
+ @throws Error or IncompleteListingError from {@link requireWholeGcloudListing}
+
+ @example
+ ```ts
+ const { found } = await gcloudMachinesHolding({ fullName: 'mvm-dev', project, zones });
+ ```
+ */
+export async function gcloudMachinesHolding({
+  fullName,
+  project,
+  zones,
+}: {
+  readonly fullName: string;
+  readonly project: GcloudProject;
+  readonly zones: readonly string[];
+},): Promise<{
+  readonly found: readonly GcloudMachine[];
+  readonly settleZones: readonly string[];
+}> {
+  /**
+   Readable machines and failures of the listing.
+   */
+  const read = await readGcloudMachines({
+    project,
+    zones,
+  },);
+  /**
+   Readable machines of that name.
+   */
+  const found = read.machines
+    .filter(function sameName(machine,) {
+      return machine.fullName === fullName;
+    },);
+  if ((found.length === 0) || (!read.onlyZonesUnread))
+    requireWholeGcloudListing(read,);
+  for (const problem of read.problems) {
+    sayGcloudZoneFailure({
+      failure: problem,
+      rl: l,
+    },);
+  }
+  return {
+    found,
+    settleZones: (read.onlyZonesUnread && (found.length > 0))
+      ? found.map(function zoneOf(machine,) {
+        return machine.zone;
+      },)
+      : zones,
+  };
 }
 
 /**
@@ -237,59 +319,11 @@ export async function listGcloudDisks({
       'disks',
       'list',
       ...project.projectArgs,
-      zonesArgument(zones,),
+      gcloudZonesArgument(zones,),
     ],
     deadlineMs,
   },);
   return disksFromListAnswer({
-    answer,
-    project: project.id,
-  },);
-}
-
-/**
- Every machine type offered in the selected zones, read from one `gcloud compute
- machine-types list` call.
-
- @param project - the project the command runs in
-
- @param zones - zones to search
-
- @param deadlineMs - milliseconds the listing command may take
-
- @returns every offered machine type, in the order gcloud listed them
-
- @throws Error when the command fails, does not answer in time, or prints
- something other than the JSON list mvm reads
-
- @example
- ```ts
- const types = await listGcloudMachineTypes({ project, zones });
- ```
- */
-export async function listGcloudMachineTypes({
-  project,
-  zones,
-  deadlineMs = LIST_TIMEOUT_MS,
-}: {
-  readonly project: GcloudProject;
-  readonly zones: readonly string[];
-  readonly deadlineMs?: number;
-},): Promise<readonly GcloudMachineType[]> {
-  /**
-   What the machine-types listing answered.
-   */
-  const answer = await runGcloud({
-    args: [
-      'compute',
-      'machine-types',
-      'list',
-      ...project.projectArgs,
-      zonesArgument(zones,),
-    ],
-    deadlineMs,
-  },);
-  return machineTypesFromListAnswer({
     answer,
     project: project.id,
   },);

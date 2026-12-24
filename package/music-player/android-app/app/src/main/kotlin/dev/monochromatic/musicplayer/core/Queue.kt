@@ -649,7 +649,11 @@ class Queue private constructor(private val rng: Random) {
     /** Updates the displayed-page scope without moving the current track. */
     fun setPageScope(indices: List<Int>) {
         /** Valid page indices in display order. */
-        val valid: IntArray = keptNumbers(indices.toIntArray()) { index -> index in tracks.indices }
+        // A [LoadOrderIndices] is taken as it is, sharing its array, which no code writes into.
+        val given: IntArray = if (indices is LoadOrderIndices) indices.numbers else indices.toIntArray()
+        /** Page indices that name a track of the queue. */
+        val valid: IntArray =
+            if (given.all { index -> index in tracks.indices }) given else keptNumbers(given) { it in tracks.indices }
         // `contentEquals` compares the numbers; `==` on arrays compares which object it is.
         if (valid.contentEquals(pageScope.numbers)) return
         pageScope = LoadOrderIndices(valid)

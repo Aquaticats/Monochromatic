@@ -54,6 +54,9 @@ import {
   type BeamPriceListRead,
   type ProviderRecord,
   type VmInfo,
+  GcloudZoneFailureError,
+  sayGcloudZoneFailure,
+  UnreadPlacesListingError,
 } from '../../../dist/final/node/index.mjs';
 import {
   fixtureBeamPriceListRead,
@@ -2026,3 +2029,219 @@ await describe({
 },);
 
 //endregion Price-ordered choice
+
+//region A zone that does not answer
+
+/**
+ What the Google Cloud listing throws when one zone did not answer.
+
+ @param names - machines the answering zones showed
+
+ @param places - zones that did not answer, omitted when they cannot be told
+
+ @returns the failure
+ */
+function zoneUnread({
+  names = [],
+  places,
+}: {
+  readonly names?: readonly string[];
+  readonly places?: readonly string[];
+} = {},): UnreadPlacesListingError {
+  return new UnreadPlacesListingError({
+    machines: names.map(function row(name,) {
+      return {
+        name,
+        state: 'running',
+      };
+    },),
+    ...(places === undefined ? {} : { places, }),
+    unavailable: 'every instance record in the selected zones',
+  },);
+}
+
+/**
+ A ready record of a Google Cloud machine in one zone.
+
+ @param world - the case's world
+
+ @param name - machine name
+
+ @param zone - zone it is recorded in
+ */
+async function recordOnGcloud({
+  world,
+  name,
+  zone,
+}: {
+  readonly world: World;
+  readonly name: string;
+  readonly zone: string;
+},): Promise<void> {
+  await world.records.writeReplacing({
+    attempt: 'earlier-attempt',
+    createdAt: '2026-12-19T17:00:00-05:00',
+    name,
+    pid: 999,
+    processStart: 'dead-start',
+    provider: 'gcloud',
+    state: 'ready',
+    version: 1,
+    zone,
+  },);
+}
+
+await describe({
+  name: 'a Google Cloud zone that does not answer',
+  concurrency: 1,
+  children: [
+    it({
+      name: 'does not stop a create that lands on another provider',
+      fn: async () => {
+        await using world = await buildWorld({ probe: thresholdProbe(), },);
+        world.gcloud.scenario.listError = zoneUnread({ places: ['far-zone-a',], },);
+        expect((await world.backend.create({ name: 'dev-01', needs: ['own-kernel',], },)).provider,).toBe('beam',);
+      },
+    },),
+    it({
+      name: 'does not stop a create that lands on Google Cloud',
+      fn: async () => {
+        await using world = await buildWorld({ probe: thresholdProbe(), },);
+        world.gcloud.scenario.listError = zoneUnread({ places: ['far-zone-a',], },);
+        expect((await world.backend.create({
+          name: 'dev-01',
+          needs: ['own-kernel',],
+          serverType: 'n4-highcpu-4',
+        },)).provider,).toBe('gcloud',);
+      },
+    },),
+    it({
+      name: 'still refuses a name an answering zone holds',
+      fn: async () => {
+        await using world = await buildWorld({ probe: thresholdProbe(), },);
+        world.gcloud.scenario.listError = zoneUnread({
+          names: ['dev-01',],
+          places: ['far-zone-a',],
+        },);
+        expect(await thrownBy(() => world.backend.create({ name: 'dev-01', needs: ['own-kernel',], },),),)
+          .toContain('already held',);
+      },
+    },),
+    it({
+      name: 'refuses a name this computer records in the unread zone, and keeps the record',
+      fn: async () => {
+        await using world = await buildWorld({ probe: thresholdProbe(), },);
+        await recordOnGcloud({
+          name: 'dev-01',
+          world,
+          zone: 'far-zone-a',
+        },);
+        world.gcloud.scenario.listError = zoneUnread({ places: ['far-zone-a',], },);
+        expect(await thrownBy(() => world.backend.create({ name: 'dev-01', needs: ['own-kernel',], },),),)
+          .toContain('this computer records',);
+        expect(recordOf(await world.records.read('dev-01',),).zone,).toBe('far-zone-a',);
+      },
+    },),
+    it({
+      name: 'takes a name whose recorded zone answered and holds nothing',
+      fn: async () => {
+        await using world = await buildWorld({ probe: thresholdProbe(), },);
+        await recordOnGcloud({
+          name: 'dev-01',
+          world,
+          zone: 'near-zone-a',
+        },);
+        world.gcloud.scenario.listError = zoneUnread({ places: ['far-zone-a',], },);
+        expect((await world.backend.create({ name: 'dev-01', needs: ['own-kernel',], },)).provider,).toBe('beam',);
+      },
+    },),
+    it({
+      name: 'goes past a refused Google Cloud attempt in a zone that answered',
+      fn: async () => {
+        await using world = await buildWorld({ probe: thresholdProbe(), },);
+        world.gcloud.scenario.listError = zoneUnread({ places: ['far-zone-a',], },);
+        world.gcloud.scenario.createError = new Error('the stand-in refuses this create',);
+        expect(await thrownBy(() => world.backend.create({
+          name: 'dev-01',
+          needs: ['own-kernel',],
+          serverType: 'n4-highcpu-4',
+        },),),).not.toContain('could not read',);
+      },
+    },),
+    it({
+      name: 'says a machine may stand when the unread zones cannot be told',
+      fn: async () => {
+        await using world = await buildWorld({ probe: thresholdProbe(), },);
+        world.gcloud.scenario.listError = zoneUnread();
+        world.gcloud.scenario.createError = new Error('the stand-in refuses this create',);
+        expect(await thrownBy(() => world.backend.create({
+          name: 'dev-01',
+          needs: ['own-kernel',],
+          serverType: 'n4-highcpu-4',
+        },),),).toContain('could not read',);
+      },
+    },),
+    it({
+      name: 'still refuses when a listing cannot be read at all',
+      fn: async () => {
+        await using world = await buildWorld({ probe: thresholdProbe(), },);
+        world.gcloud.scenario.listError = new Error('the stand-in cannot list',);
+        expect(await thrownBy(() => world.backend.create({ name: 'dev-01', needs: ['own-kernel',], },),),)
+          .toContain('could not check',);
+      },
+    },),
+    it({
+      name: 'reaches and clones a machine an answering zone showed, and not one none showed',
+      fn: async () => {
+        await using world = await buildWorld({ probe: thresholdProbe(), },);
+        world.gcloud.scenario.listError = zoneUnread({
+          names: ['dev-01',],
+          places: ['far-zone-a',],
+        },);
+        await world.backend.clone({
+          destination: 'dev-02',
+          source: 'dev-01',
+        },);
+        expect(world.gcloud.calls.clone,).toHaveLength(1,);
+        expect(await thrownBy(() => world.backend.exec({ name: 'absent', words: ['true',], },),),)
+          .toContain('which provider holds it is unknown',);
+      },
+    },),
+    it({
+      name: 'is said once in one create however many listings meet it',
+      fn: async () => {
+        /**
+         Warnings the create's reads made.
+         */
+        const warnings: string[] = [];
+        /**
+         The same failure, met by two reads.
+         */
+        const failure = new GcloudZoneFailureError({
+          message: 'far-zone-a did not answer',
+          said: ['far-zone-a did not answer',],
+        },);
+        await using world = await buildWorld({
+          gcloudOffers: async function offersMeetingTheFailureTwice() {
+            for (let read = 0; read < 2; read += 1) {
+              sayGcloudZoneFailure({
+                failure,
+                rl: {
+                  warn(message: string,) {
+                    warnings.push(message,);
+                  },
+                },
+              },);
+            }
+            return [];
+          },
+          probe: thresholdProbe(),
+        },);
+        await world.backend.create({ name: 'dev-01', needs: ['own-kernel',], },);
+        expect(warnings,).toHaveLength(1,);
+      },
+    },),
+  ],
+},);
+
+//endregion A zone that does not answer

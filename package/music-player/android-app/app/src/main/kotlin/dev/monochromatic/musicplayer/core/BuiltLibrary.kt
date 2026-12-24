@@ -12,6 +12,10 @@
 // ```
 package dev.monochromatic.musicplayer.core
 
+import dev.monochromatic.musicplayer.PackedBacked
+import dev.monochromatic.musicplayer.PackedPaths
+import dev.monochromatic.musicplayer.PackedTracks
+import dev.monochromatic.musicplayer.PackedUris
 import dev.monochromatic.musicplayer.Track
 
 // What:     `class BuiltLibrary(...)` is a library in the forms the player reads.
@@ -56,16 +60,23 @@ class BuiltLibrary(
  * When [locate] is given, the build also finds its position in the library, which would cost the main thread a scan.
  */
 fun buildLibrary(tracks: List<Track>, locate: String? = null): BuiltLibrary {
+    /** The packed list behind [tracks], when they are a view of one; its lists then make no track and hold none. */
+    val packed: PackedTracks? = (tracks as? PackedBacked)?.packed
     /** Raw display path of each track. */
-    val rawPaths: List<String> = tracks.map { track -> track.displayPath }
+    val rawPaths: List<String> = if (packed == null) tracks.map { track -> track.displayPath } else PackedPaths(packed)
+    /** URI of each track. */
+    val uris: List<String> = if (packed == null) tracks.map { track -> track.uri } else PackedUris(packed)
     /** Segments of the library root that the paths are relative to, from the source of the first track. */
-    val root: List<String>? = tracks.firstOrNull()?.let { track -> displayRootOf(track.uri) }
-    /** Relative display path of each track, cut at the library root. */
-    val displayPaths: List<String> = relativeDisplayPaths(rawPaths, root)
+    val root: List<String>? = uris.firstOrNull()?.let { uri -> displayRootOf(uri) }
+    /** Relative display path of each track, cut at the library root; cut again at each ask over a packed list. */
+    val displayPaths: List<String> =
+        if (packed == null) relativeDisplayPaths(rawPaths, root) else relativeDisplayPathsWhenAsked(rawPaths, root)
     /** Pages built from the relative paths. */
     val pages: List<Page> = paginate(displayPaths)
-    /** URI of each track. */
-    val uris: List<String> = tracks.map { track -> track.uri }
+    // Laid out here, on the worker that builds the library, so that opening a page finds its rows' places made.
+    for (page in pages) {
+        (page.entries as? PageEntries)?.layout
+    }
     return BuiltLibrary(
         tracks = tracks,
         uris = uris,

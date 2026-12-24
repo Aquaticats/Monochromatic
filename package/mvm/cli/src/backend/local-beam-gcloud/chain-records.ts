@@ -14,6 +14,8 @@ import type {
 } from '../provider-records.ts';
 import {
   listProvider,
+  listsName,
+  provesAbsence,
 } from './chain-listings.ts';
 import {
   providerLabel,
@@ -338,6 +340,9 @@ export async function withGcloudPlacement<Answer>({
 
  @param nameTaken - whether the refusal said another caller holds the name
 
+ @param placedBy - arguments the attempt was made with, whose location is the zone or region it asked for, when it
+ named one
+
  @returns whether the machine is confirmed gone and whether the record went
 
  @example
@@ -349,11 +354,13 @@ export async function discardFailedAttempt({
   ctx,
   name,
   nameTaken,
+  placedBy,
   provider,
 }: {
   readonly ctx: VirtualContext;
   readonly name: string;
   readonly nameTaken: boolean;
+  readonly placedBy?: { readonly location?: string; };
   readonly provider: ProviderName;
 },): Promise<AttemptCleanup> {
   if (nameTaken) {
@@ -376,20 +383,23 @@ export async function discardFailedAttempt({
     backend,
     provider,
   },);
-  if (listing.failure !== '') {
+  /**
+   Whether the failed create left a machine of this name that a row shows.
+   */
+  const left = listsName({
+    listing,
+    name,
+  },);
+  if ((!left) && (!provesAbsence({
+    listing,
+    ...(placedBy?.location === undefined ? {} : { place: placedBy.location, }),
+  },))) {
     return {
       failure: `could not read ${providerLabel(provider,)} listing to confirm the failed create left nothing: ${listing.failure}`,
       gone: false,
       removed: false,
     };
   }
-  /**
-   Whether the failed create left a machine of this name.
-   */
-  const left = listing.machines
-    .some(function same(vm,) {
-      return vm.name === name;
-    },);
   if (!left) {
     await ctx.records
       .remove(name,);
@@ -416,19 +426,22 @@ export async function discardFailedAttempt({
     backend,
     provider,
   },);
-  if (after.failure !== '') {
+  if (listsName({
+    listing: after,
+    name,
+  },)) {
     return {
-      failure: `could not confirm ${providerLabel(provider,)} let the machine go: ${after.failure}`,
+      failure: `${providerLabel(provider,)} still lists ${VM_PREFIX}${name} after its destroy`,
       gone: false,
       removed: false,
     };
   }
-  if (after.machines
-    .some(function still(vm,) {
-      return vm.name === name;
-    },)) {
+  if (!provesAbsence({
+    listing: after,
+    ...(placedBy?.location === undefined ? {} : { place: placedBy.location, }),
+  },)) {
     return {
-      failure: `${providerLabel(provider,)} still lists ${VM_PREFIX}${name} after its destroy`,
+      failure: `could not confirm ${providerLabel(provider,)} let the machine go: ${after.failure}`,
       gone: false,
       removed: false,
     };

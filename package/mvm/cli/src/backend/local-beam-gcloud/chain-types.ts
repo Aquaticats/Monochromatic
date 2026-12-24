@@ -110,6 +110,11 @@ export type ProviderListing = {
    Keep it separate from the rows used for routing and destruction.
    */
   readonly partialMachines?: readonly VmInfo[];
+  /**
+   Present when the only gap of the listing is places that did not answer, with
+   those places when they can be told.
+   */
+  readonly unread?: { readonly places?: readonly string[]; };
   readonly provider: ProviderName;
   readonly machines: readonly VmInfo[];
   readonly failure: string;

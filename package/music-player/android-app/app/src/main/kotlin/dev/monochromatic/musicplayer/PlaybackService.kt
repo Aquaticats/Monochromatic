@@ -677,14 +677,7 @@ class PlaybackService : MediaSessionService() {
             // ```
             /** Result of the unseen folder walk, or null when it threw before returning. */
             val walk: FolderWalkResult? = try {
-                // What:     `.withPlainLists()` makes every row of the walk's packed list once, off the main thread.
-                // Why:      the lines below read the rows several times, some of them on the main thread.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // walk = await withPlainLists(await SafTreeSource.query(contentResolver, treeUri));
-                // ```
-                SafTreeSource.query(contentResolver, treeUri).withPlainLists()
+                SafTreeSource.query(contentResolver, treeUri)
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (expectedFailure: Exception) {
@@ -1952,8 +1945,13 @@ class PlaybackService : MediaSessionService() {
             /** Whether the picked folder's walk listed every folder. */
             val complete: Boolean = outcome.complete
             /** Previous tracks that belonged to this same picked folder, kept when its walk is incomplete. */
-            val previousInFolder: List<Track> = controller.libraryTracks().filter { track ->
-                TrackCacheMetadata.of(track.uri)?.unit == treeUri.toString()
+            val previousInFolder: List<Track> = if (complete) {
+                // A whole walk keeps none of them, so none is gathered.
+                emptyList()
+            } else {
+                controller.libraryTracks().filter { track ->
+                    TrackCacheMetadata.of(track.uri)?.unit == treeUri.toString()
+                }
             }
             /** The picked folder's tracks, with unlisted folders kept while the walk is incomplete. */
             val tracks: List<Track> = tracksAfterWalk(
