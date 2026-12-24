@@ -37,6 +37,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     ExpectedUnmount,
     RemovalIntent,
     RemovalUnmount,
+    RunsOnceTheIntentStands,
     UnmountAnswer,
     verify_the_answer,
 };
@@ -169,6 +170,29 @@ impl ChecksTheUnmountAnswer<AddedCloneUnmount> for TheCompareCloneAnswerCheck<'_
     }
 }
 
+/// What:
+///  What one comparison clone's request does once it is written:
+///  it asks the run's seams about the point `request-written`.
+///  `'a` says the struct borrows the seams and cannot outlive them,
+///  and `&dyn` is a borrowed value of any type that carries out the interface.
+/// Why:
+///  A test stops the cleanup here,
+///  with the plan standing and the handler not yet waited for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stopOnceWritten = { run: () => seams.stopAt('request-written') };
+/// ```
+struct TheStopOnceTheRequestIsWritten<'a> {
+    seams: &'a dyn TheCompareCloneRun,
+}
+
+impl RunsOnceTheIntentStands for TheStopOnceTheRequestIsWritten<'_> {
+    fn run(&self) -> Result<(), String> {
+        return self.seams.stop_at(CompareCloneSeam::RequestWritten);
+    }
+}
+
 /// Whether the handler refused because another mount namespace holds the clone.
 fn is_the_handler_naming_another_mount(stop: &RemovalStop) -> bool {
     return matches!(
@@ -227,7 +251,10 @@ pub(super) fn unmount_the_compare_clone(
                 destination: the.destination,
                 clone_dataset: the.clone_dataset,
             },
-            || return seams.stop_at(CompareCloneSeam::RequestWritten),
+            // `&` lends the value for this call only.
+            &TheStopOnceTheRequestIsWritten {
+                seams,
+            },
         );
     match &asked {
         Ok(answer) => {
