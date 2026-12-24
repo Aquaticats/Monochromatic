@@ -61,7 +61,6 @@ impl Controller {
         &mut self,
     ) -> Option<MusicFolderLibrary> {
         self.music_folder_start.look = None;
-        self.replace_known_facts(std::collections::HashMap::new());
         // `take()` moves the handle out and leaves nothing behind.
         return self.music_folder_start.library.take();
     }

@@ -122,7 +122,6 @@ impl Controller {
         self.music_folder_start.measurement_wanted = false;
         self.music_folder_start.deferred_peak_path = None;
         self.music_folder_start.kept_in_private.clear();
-        self.replace_known_facts(std::collections::HashMap::new());
         self.music_folder_start.sweep_started = false;
         self.music_folder_start.cache_folder = None;
     }

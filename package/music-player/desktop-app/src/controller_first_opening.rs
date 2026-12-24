@@ -41,7 +41,6 @@ impl Controller {
         answer: &OpenAnswer,
     ) {
         let root: PathBuf = pending.root;
-        self.replace_known_facts(std::collections::HashMap::new());
         self.begin_opening_without_the_cache(&root);
         let then: (Option<PathBuf>, bool) = match pending.kind {
             PendingOpenKind::Restore {
@@ -95,7 +94,6 @@ impl Controller {
     ) {
         // No library in the folder can hold the levels, so the private cache does.
         self.peaks.wake_up();
-        self.replace_known_facts(std::collections::HashMap::new());
         self.begin_opening_without_the_cache(&root);
         // The walk runs on a thread of its own; `install_plain_open` takes its answer.
         self.ask_plain_open(root, Some((select, play)));
@@ -123,6 +121,10 @@ impl Controller {
         if let Some((observed, gaps)) = look {
             self.submit_plain_look(&root, observed, gaps);
         }
+        // Until here the list of the folder that was left could still be pressed and played,
+        // and its facts answered for it: the table holds only as many levels as fit.
+        // This list has no facts of a device cache file, so the map is emptied.
+        self.replace_known_facts(std::collections::HashMap::new());
         // Names and pages are relative to the new folder from the moment its list is installed.
         self.queue.set_display_root(Some(root.clone()));
         // `take` empties the `Option` and hands out what was in it.
