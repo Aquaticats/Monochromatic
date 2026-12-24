@@ -290,9 +290,9 @@ internal class BackgroundSweepRun(
         val done: MutableList<Pair<String, Long>> = ArrayList()
         /** Planned tracks that could not be decoded, with their signatures. */
         val failures: MutableList<Pair<String, Long>> = ArrayList()
-        /** Outcome tally of this run's planned tracks. */
-        // Whether a track was passed over, which leaves this look unfinished.
+        /** Whether a track was passed over, which leaves this look unfinished. */
         var passedOver = false
+        /** Outcome tally of this run's planned tracks. */
         val tally = sweepTracksInParallel(
             items = planned,
             workers = 1,

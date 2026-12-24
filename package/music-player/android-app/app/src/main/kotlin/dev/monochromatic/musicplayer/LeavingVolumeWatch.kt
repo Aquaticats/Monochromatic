@@ -144,7 +144,8 @@ private fun mountFolderOf(volume: StorageVolume): String? {
     if (volume.isPrimary) {
         return null
     }
-    // What:     `?.let { }` runs the block only when the value is there, else answers null; `"$a/$b"` is a template string.
+    // What:     `?.let { }` runs the block only when the value is there, else answers null; `"$a/$b"` is a template
+    //           string.
     // Why:      a volume without a name has no mount folder to match.
     //
     // In TS you'd write (pseudocode):

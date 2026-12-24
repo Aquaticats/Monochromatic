@@ -25,7 +25,8 @@ private const val RETURN_TAG: String = "LeavingVolume"
  */
 internal val PROVIDER_WAITS_MS: List<Long> = listOf(100L, 200L, 400L, 800L, 1_600L, 3_200L, 6_400L)
 
-// What:     a class whose constructor parameters are `private val` fields; `suspend (A) -> B` is an async function type.
+// What:     a class whose constructor parameters are `private val` fields; `suspend (A) -> B` is an async function
+//           type.
 // Why:      each outside effect is passed in, so a test replaces it.
 //
 // In TS you'd write (pseudocode):

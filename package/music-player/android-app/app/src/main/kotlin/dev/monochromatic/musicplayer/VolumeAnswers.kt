@@ -39,7 +39,8 @@ internal fun volumeAnswers(context: Context, folder: String, track: String?): Bo
     }
     return try {
         // The same call a load makes; `use` closes the file again at the end of the block.
-        // What:     asks the provider for an open file; `?.use` closes it after the block; `?: false` answers false for no file.
+        // What:     asks the provider for an open file; `?.use` closes it after the block; `?: false` answers false
+        //           for no file.
         // Why:      only an open that works proves a load will.
         //
         // In TS you'd write (pseudocode):

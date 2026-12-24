@@ -71,7 +71,8 @@ internal object LeavingVolumes {
     /** Who is told; a list that may change while it is walked. */
     private val listeners: CopyOnWriteArrayList<LeavingVolumeListener> = CopyOnWriteArrayList()
 
-    // What:     a changeable field holding a function from a folder to a count; `@Volatile` makes a change visible to other threads.
+    // What:     a changeable field holding a function from a folder to a count; `@Volatile` makes a change visible to
+    //           other threads.
     // Why:      a test counts the calls instead of running native code.
     //
     // In TS you'd write (pseudocode):
@@ -92,7 +93,8 @@ internal object LeavingVolumes {
         listeners.remove(listener)
     }
 
-    // What:     `fun` is a function; `: Int` is a 32-bit whole number it answers (not `Long`, which the native side does not return).
+    // What:     `fun` is a function; `: Int` is a 32-bit whole number it answers (not `Long`, which the native side
+    //           does not return).
     // Why:      one entry both announcements go through, so the listeners hear it once.
     //
     // In TS you'd write (pseudocode):
@@ -109,7 +111,8 @@ internal object LeavingVolumes {
         // `putIfAbsent` stores only when nothing is there and answers what was there, so two threads cannot both
         // be first.
         if (away.putIfAbsent(folder, false) == null) {
-            // What:     `merge` adds 1 to the stored count, or stores 1; `Long::plus` names the adding function, `1L` is a 64-bit 1.
+            // What:     `merge` adds 1 to the stored count, or stores 1; `Long::plus` names the adding function, `1L`
+            //           is a 64-bit 1.
             // Why:      the count is compared around a measuring.
             //
             // In TS you'd write (pseudocode):
