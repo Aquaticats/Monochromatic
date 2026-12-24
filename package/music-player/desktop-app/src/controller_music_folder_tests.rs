@@ -669,24 +669,35 @@ fn two_starts_of_an_unchanged_library_write_nothing_and_open_no_music_file() {
 
 #[test]
 fn the_watcher_ignores_the_hidden_cache_folder_and_its_files() {
-    use notify_debouncer_mini::notify::{
-        Event,
-        EventKind,
-        event::{
-            CreateKind,
-            RemoveKind,
+    let tree = TempTree::new("mf-hidden-watch");
+    let patience = std::time::Duration::from_secs(10);
+    let (sender, changes) = std::sync::mpsc::channel::<monochromatic_debounced_folder_watch::Change>();
+    let mut watcher = monochromatic_debounced_folder_watch::FolderWatcher::new(
+        crate::folders_the_watcher_ignores::IGNORED_BY_THE_WATCHER,
+        move |change| {
+            let _sent = sender.send(change);
         },
-    };
-    let hidden = PathBuf::from("/lib/.monochromatic-music-player");
-    let created = Event::new(EventKind::Create(CreateKind::Folder)).add_path(hidden.clone());
+    )
+    .expect("the watcher starts");
+    watcher.watch(&tree.root);
+    assert!(watcher.wait_until_registered(1, patience), "the watch is registered");
     assert_eq!(
-        crate::change_set::Change::of_event(&Ok(created)),
-        None,
-        "making the hidden folder is no library change"
+        changes.recv_timeout(patience),
+        Ok(monochromatic_debounced_folder_watch::Change::Everything),
+        "the catch-up of a new watch"
     );
-    let inside = hidden.join("facts-0000000000000001-0000000000000001");
-    let renamed = Event::new(EventKind::Remove(RemoveKind::File)).add_path(inside);
-    assert_eq!(crate::change_set::Change::of_event(&Ok(renamed)), None);
+    let hidden = crate::music_folder_cache::CACHE_FOLDER_NAME;
+    tree.write(&format!("{hidden}/facts-0000000000000001-0000000000000001"), "a name only");
+    // Longer than the watcher's quiet time, so a change that was going to be told has been told.
+    let silence = changes.recv_timeout(std::time::Duration::from_secs(2));
+    assert!(silence.is_err(), "making and writing the hidden folder is no library change: {silence:?}");
+    // The write that must be told shows the watcher could tell anything at all.
+    let song = tree.write("song.flac", "a name only");
+    let change = changes.recv_timeout(patience).expect("a new song is told");
+    let monochromatic_debounced_folder_watch::Change::Paths(dirty) = change else {
+        panic!("expected named paths, got everything");
+    };
+    assert!(dirty.sorted().iter().any(|(path, _structural)| return *path == song));
 }
 
 #[test]
@@ -1048,8 +1059,8 @@ fn a_change_during_the_look_restarts_it_and_keeps_the_new_file() {
     );
     put_fixture(&root.join("new.flac"), "tone.mp3");
     crate::folder_listing::reset_listing_counts();
-    controller.handle_source_changed(crate::change_set::Change::Paths(
-        crate::change_set::DirtyPaths::single(root.join("new.flac"), false),
+    controller.handle_source_changed(monochromatic_debounced_folder_watch::Change::Paths(
+        monochromatic_debounced_folder_watch::DirtyPaths::single(root.join("new.flac"), false),
     ));
     let (lock, wake) = &*gate;
     *lock.lock().expect("gate lock") = true;

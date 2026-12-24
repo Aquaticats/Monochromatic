@@ -206,11 +206,11 @@ fn dispatch(
         controller.handle_command(Command::Rescan);
         return;
     }
-    let mut dirty = crate::change_set::DirtyPaths::default();
+    let mut dirty = monochromatic_debounced_folder_watch::DirtyPaths::default();
     for path in paths {
         dirty.insert(path.clone(), structural);
     }
-    controller.handle_command(Command::SourceChanged(crate::change_set::Change::Paths(
+    controller.handle_command(Command::SourceChanged(monochromatic_debounced_folder_watch::Change::Paths(
         dirty,
     )));
 }

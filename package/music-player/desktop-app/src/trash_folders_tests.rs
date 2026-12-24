@@ -68,7 +68,7 @@ use std::path::PathBuf;
 /// ```ts
 /// import { Change } from './changeSet';
 /// ```
-use crate::change_set::Change;
+use monochromatic_debounced_folder_watch::Change;
 /// Import the questions the refresh asks the disk.
 /// What:
 ///     `Disk` is the trait (interface) with `kind`,
@@ -118,15 +118,15 @@ use crate::disk_view::RealDisk;
 use crate::refresh_test_support::TempTree;
 /// Import the file watcher.
 /// What:
-///     `SourceWatcher` watches one folder and calls back with each change.
+///     `FolderWatcher` watches one folder and calls back with each change.
 /// Why:
 ///     A change inside the trash must call back with nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { SourceWatcher } from './watch';
+/// import { FolderWatcher } from 'monochromatic-debounced-folder-watch';
 /// ```
-use crate::watch::SourceWatcher;
+use monochromatic_debounced_folder_watch::FolderWatcher;
 
 /// Trash folders of every system,
 /// at the top of the folder and deeper.
@@ -237,7 +237,7 @@ fn the_watcher_is_silent_about_a_trash_folder_and_names_a_song_put_back() {
     // `mpsc::channel` makes the sending and receiving ends.
     let (sender, changes) = mpsc::channel::<Change>();
     // `move |change|` is an arrow function that takes ownership of the sending end.
-    let mut watcher = SourceWatcher::new(move |change| {
+    let mut watcher = FolderWatcher::new(crate::folders_the_watcher_ignores::IGNORED_BY_THE_WATCHER, move |change| {
         let _sent = sender.send(change);
     })
     .expect("the watcher starts");

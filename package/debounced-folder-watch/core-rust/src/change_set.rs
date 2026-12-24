@@ -1,4 +1,4 @@
-//! What the file watcher saw change,
+//! What the folder watcher saw change,
 //! as a set of paths or as "everything".
 //!
 //! What:
@@ -7,12 +7,9 @@
 //! `DirtyPaths` is the set,
 //! with a flag per path that tells an entry appearing or disappearing from an entry that was only written.
 //! Why:
-//! D113 refreshes only what changed.
-//! The debounced watcher events name the changed paths,
-//! so the refresh can look
-//! at those paths and fall back to a whole-library sweep only when the watcher reports lost events (an overflow of the
-//! kernel queue,
-//! an error) or when a person opens a folder.
+//! A program that keeps a picture of a folder looks again only at what changed.
+//! It looks at the whole folder only when the watcher reports lost events (an overflow of the kernel queue,
+//! an error) or after a watch was registered.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -27,13 +24,40 @@
 /// Why:
 /// the set of named paths needs a lookup by path with a value per path,
 /// in constant time;
-/// sorted order is not needed here because `sorted` sorts a copy when the planner asks.
+/// sorted order is not needed here because `sorted` sorts a copy when a caller asks.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // Map is global in TypeScript; nothing to import.
 /// ```
 use std::collections::HashMap;
+/// What:
+/// `use std::ffi::OsStr;` imports the borrowed type of one file or folder name.
+/// Siblings:
+/// `str` must be valid UTF-8,
+/// and `OsString` owns its bytes.
+/// Why:
+/// a program is asked about each folder name,
+/// and a file name need not be valid UTF-8.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Names are strings, so there is nothing to import.
+/// ```
+use std::ffi::OsStr;
+/// What:
+/// `use std::path::Path;` imports the borrowed,
+/// read-only path type.
+/// Siblings:
+/// `PathBuf` owns its path.
+/// Why:
+/// the watched folder and the named paths are only looked at.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Paths are plain strings in TypeScript.
+/// ```
+use std::path::Path;
 /// What:
 /// `use std::path::PathBuf;` imports the owned,
 /// growable path type.
@@ -78,9 +102,9 @@ use notify_debouncer_mini::notify::{
 };
 
 /// What:
-/// `pub(crate) const MAX_DIRTY_PATHS: usize = 100_000;` is a compile-time constant.
-/// `pub(crate)` makes it visible inside this crate only (siblings:
-/// plain `pub` reaches other crates,
+/// `pub const MAX_DIRTY_PATHS: usize = 100_000;` is a compile-time constant.
+/// `pub` shows it to other crates (siblings:
+/// `pub(crate)` stops at this crate,
 /// and no keyword is private to the file).
 /// `usize` is the unsigned integer wide enough to index memory (siblings:
 /// `u32`,
@@ -89,8 +113,8 @@ use notify_debouncer_mini::notify::{
 /// `100_000` is the number with a readability underscore,
 /// which Rust ignores.
 /// Why:
-/// past a tenth of the largest supported library (a copy of a hundred thousand files),
-/// looking at each named path costs as much as walking the library once,
+/// past a tenth of the largest folder the desktop music player supports (a copy of a hundred thousand files),
+/// looking at each named path costs as much as walking the whole folder once,
 /// and the memory of the set must stay bounded in a storm of events.
 /// It is a `usize`,
 /// not a `u32`,
@@ -101,7 +125,7 @@ use notify_debouncer_mini::notify::{
 /// ```ts
 /// export const MAX_DIRTY_PATHS = 100_000;
 /// ```
-pub(crate) const MAX_DIRTY_PATHS: usize = 100_000;
+pub const MAX_DIRTY_PATHS: usize = 100_000;
 
 /// What:
 /// `pub struct DirtyPaths { entries }` is a record type with one field.
@@ -161,23 +185,18 @@ pub struct DirtyPaths {
 /// ```
 impl DirtyPaths {
     /// What:
-    /// `pub(crate) fn single(path: PathBuf, structural: bool) -> DirtyPaths` builds a set of one path.
-    /// The attribute `#[cfg(test)]` makes the compiler include the function only when building tests.
+    /// `pub fn single(path: PathBuf, structural: bool) -> DirtyPaths` builds a set of one path.
     /// The parameters are taken by value:
     /// `path` is moved in,
     /// so the caller cannot use it afterwards.
     /// Why:
-    /// tests and the controller build small sets by hand.
-    /// Gotcha:
-    /// this function does not exist in the production build,
-    /// so non-test code cannot call it.
+    /// a caller's tests build the change a watcher would report.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// static single(path: string, structural: boolean): DirtyPaths { const set = new DirtyPaths(); set.insert(path, structural); return set; }
     /// ```
-    #[cfg(test)]
-    pub(crate) fn single(
+    pub fn single(
         path: PathBuf,
         structural: bool,
     ) -> DirtyPaths {
@@ -210,7 +229,7 @@ impl DirtyPaths {
     }
 
     /// What:
-    /// `pub(crate) fn insert(&mut self, path: PathBuf, structural: bool)` adds a path;
+    /// `pub fn insert(&mut self, path: PathBuf, structural: bool)` adds a path;
     /// a path named twice stays structural if either naming was.
     /// `&mut self` is an exclusive borrow of the set:
     /// the method may change it,
@@ -223,7 +242,7 @@ impl DirtyPaths {
     /// ```ts
     /// insert(path: string, structural: boolean): void { this.entries.set(path, (this.entries.get(path) ?? false) || structural); }
     /// ```
-    pub(crate) fn insert(
+    pub fn insert(
         &mut self,
         path: PathBuf,
         structural: bool,
@@ -252,7 +271,7 @@ impl DirtyPaths {
     }
 
     /// What:
-    /// `pub(crate) fn len(&self) -> usize` counts the distinct paths named.
+    /// `pub fn len(&self) -> usize` counts the distinct paths named.
     /// `&self` is a read-only borrow.
     /// Why:
     /// the cap on a change set and the tests read it.
@@ -262,7 +281,7 @@ impl DirtyPaths {
     /// ```ts
     /// len(): number { return this.entries.size; }
     /// ```
-    pub(crate) fn len(&self) -> usize {
+    pub fn len(&self) -> usize {
         // What:     `return self.entries.len();` answers the map's own length.
         // Why:      The map already knows its size.
         //
@@ -274,7 +293,7 @@ impl DirtyPaths {
     }
 
     /// What:
-    /// `pub(crate) fn is_empty(&self) -> bool` says whether no path is named.
+    /// `pub fn is_empty(&self) -> bool` says whether no path is named.
     /// Why:
     /// an empty set means there is nothing to refresh.
     ///
@@ -282,7 +301,7 @@ impl DirtyPaths {
     /// ```ts
     /// isEmpty(): boolean { return this.entries.size === 0; }
     /// ```
-    pub(crate) fn is_empty(&self) -> bool {
+    pub fn is_empty(&self) -> bool {
         // What:     `return self.entries.is_empty();` answers the map's own emptiness test.
         // Why:      The map already knows whether it holds anything.
         //
@@ -294,7 +313,7 @@ impl DirtyPaths {
     }
 
     /// What:
-    /// `pub(crate) fn sorted(&self) -> Vec<(PathBuf, bool)>` lists the paths in path order,
+    /// `pub fn sorted(&self) -> Vec<(PathBuf, bool)>` lists the paths in path order,
     /// so a folder comes before everything inside it.
     /// `Vec<T>` is an owned,
     /// growable list (siblings:
@@ -303,7 +322,7 @@ impl DirtyPaths {
     /// `(PathBuf, bool)` is a tuple,
     /// a fixed pair like TypeScript's `[string, boolean]`.
     /// Why:
-    /// the planner handles a folder first and skips what its walk already covered.
+    /// a caller can handle a folder first and skip what its walk already covered.
     /// A `Vec` is returned,
     /// not a slice,
     /// because the list is built here and the caller keeps it.
@@ -312,11 +331,11 @@ impl DirtyPaths {
     /// ```ts
     /// sorted(): [string, boolean][] { return [...this.entries].sort(byPath); }
     /// ```
-    pub(crate) fn sorted(&self) -> Vec<(PathBuf, bool)> {
+    pub fn sorted(&self) -> Vec<(PathBuf, bool)> {
         // What:     `let mut all: Vec<(PathBuf, bool)> = Vec::with_capacity(..);` and the loop below copy the map
         //           into a list of pairs: each entry's path is cloned and its flag copied through its borrow with
         //           `*structural`.
-        // Why:      A map has no order, and the planner needs one, so the entries are copied out and sorted without
+        // Why:      A map has no order, and a caller needs one, so the entries are copied out and sorted without
         //           disturbing the set.
         //
         // In TS you'd write (pseudocode):
@@ -329,7 +348,7 @@ impl DirtyPaths {
         }
         // What:     `all.sort();` sorts the list in place by the natural order of its pairs: first by path, then by flag.
         //           Tuples compare field by field from the left.
-        // Why:      Path order puts a folder before everything inside it, which is what the planner needs.
+        // Why:      Path order puts a folder before everything inside it.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -397,7 +416,7 @@ impl DirtyPaths {
 /// print and `==` abilities.
 /// Why:
 /// lost events cannot be turned into paths;
-/// they are the one case that needs the whole library looked at again.
+/// they are the one case that needs the whole folder looked at again.
 /// Gotcha:
 /// `Paths(DirtyPaths)` is a tuple variant:
 /// the data sits in the variant,
@@ -425,7 +444,7 @@ pub enum Change {
     /// What:
     /// `Everything,` is the case that carries no data.
     /// Why:
-    /// the watcher lost events or the library was just opened,
+    /// the watcher lost events or a watch was just registered,
     /// so only a full look is safe.
     ///
     /// In TS you'd write (pseudocode):
@@ -469,7 +488,7 @@ pub(crate) fn event_is_a_plain_write(kind: &EventKind) -> bool {
 /// or a modified file),
 /// so the folder event adds nothing and,
 /// left in,
-/// makes every refresh request another one.
+/// makes every look at the folder ask for another one.
 /// Elsewhere it is false.
 pub(crate) fn folder_was_only_read_or_touched(
     kind: &EventKind,
@@ -478,38 +497,155 @@ pub(crate) fn folder_was_only_read_or_touched(
     return cfg!(windows) && matches!(kind, EventKind::Modify(ModifyKind::Any)) && path.is_dir();
 }
 
-/// Say whether a path lies in the cache's hidden folder or below it.
-/// Why:
-/// writing the cache must never wake a refresh or a rescan.
-/// Tell whether one path component names the hidden cache folder.
-fn component_is_hidden_cache(component: std::path::Component<'_>) -> bool {
-    return component.as_os_str() == crate::music_folder_cache::CACHE_FOLDER_NAME;
-}
-
-/// Tell whether any path component names the hidden cache folder.
-fn is_in_hidden_cache_folder(path: &std::path::Path) -> bool {
-    return path.components().any(component_is_hidden_cache);
-}
-
 /// What:
-///     `pub(crate) fn outside_trash(change: Change, opened: &Path) -> Option<Change>` drops from a change every path in a
-///     trash folder below the opened folder;
-///     `None` means nothing is left to tell.
-///     "Everything" passes as it is.
+///     `pub struct IgnoredFolders { .. }` is a record of two questions about a folder's name.
+///     `fn(&OsStr) -> bool` is the type of a plain function that takes a borrowed name and answers yes or no.
+///     `OsStr` is a name as the operating system holds it;
+///     its sibling `str` must be valid UTF-8,
+///     and a file name need
+///     not be.
+///     A plain function pointer is used,
+///     not a boxed closure (`Box<dyn Fn>`),
+///     because the answer depends on
+///     nothing but the name,
+///     so the record can be copied to the watcher's thread.
+///     `#[derive(Clone, Copy, Debug)]` lets the record be copied by assignment and printed.
 /// Why:
-///     a change inside a drive's trash must wake nothing.
+///     Which folders are a program's own,
+///     and which are a drive's trash,
+///     the program knows and the watcher does not.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function outsideTrash(change: Change, opened: string): Change | null
+/// type IgnoredFolders = { anywhere: (name: string) => boolean; belowTheWatchedFolder: (name: string) => boolean };
 /// ```
-pub(crate) fn outside_trash(
+#[derive(Clone, Copy, Debug)]
+pub struct IgnoredFolders {
+    /// A path is not told when a folder of such a name stands anywhere in it,
+    /// above the watched folder too.
+    pub anywhere: fn(&OsStr) -> bool,
+    /// A path is not told when a folder of such a name stands in the part below the watched folder.
+    /// A folder of that name that is opened on purpose is watched like any other.
+    pub below_the_watched_folder: fn(&OsStr) -> bool,
+}
+
+/// What:
+///     `fn no_name(_name: &OsStr) -> bool` answers no to every name;
+///     the leading `_` says the argument is not read.
+/// Why:
+///     It is the question of a program that ignores nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const noName = (_name: string): boolean => false;
+/// ```
+fn no_name(_name: &OsStr) -> bool {
+    return false;
+}
+
+/// The values of [`IgnoredFolders`] that need no program of their own.
+impl IgnoredFolders {
+    /// What:
+    ///     `pub const NONE: IgnoredFolders` is a ready-made record,
+    ///     built while the program is compiled.
+    /// Why:
+    ///     A program that wants every change told passes this.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static readonly NONE: IgnoredFolders = { anywhere: noName, belowTheWatchedFolder: noName };
+    /// ```
+    pub const NONE: IgnoredFolders = IgnoredFolders {
+        anywhere: no_name,
+        below_the_watched_folder: no_name,
+    };
+}
+
+/// What:
+///     `pub fn lies_in_a_folder_below(path: &Path, top: &Path, is_named: fn(&OsStr) -> bool) -> bool` says whether
+///     `path`,
+///     in its part below `top`,
+///     is a folder whose name `is_named` accepts,
+///     or lies in one.
+///     A path that does not start with `top` as written answers no.
+/// Why:
+///     The watcher asks it of each named path,
+///     and a program that walks the folder can ask the same.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const liesInAFolderBelow = (path: string, top: string, isNamed: (name: string) => boolean): boolean =>
+///   path.startsWith(top) && relative(top, path).split(sep).some(isNamed);
+/// ```
+pub fn lies_in_a_folder_below(
+    path: &Path,
+    top: &Path,
+    is_named: fn(&OsStr) -> bool,
+) -> bool {
+    // What:     `strip_prefix` answers the part of `path` after `top`, as `Ok`, or `Err` when it does not start so.
+    //           `let Ok(below) = .. else { .. };` takes the value out, or leaves the function.
+    // Why:      A name above `top` must not count.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!path.startsWith(top)) return false;
+    // ```
+    let Ok(below) = path.strip_prefix(top) else {
+        return false;
+    };
+    // `components()` hands out the path's names one by one, and `as_os_str()` lends one as a name.
+    for component in below.components() {
+        if is_named(component.as_os_str()) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// What:
+///     `fn is_ignored(path: &Path, watched: &Path, ignored: IgnoredFolders) -> bool` puts the two questions to one path.
+/// Why:
+///     A path is left out when either says so.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isIgnored(path: string, watched: string, ignored: IgnoredFolders): boolean
+/// ```
+fn is_ignored(
+    path: &Path,
+    watched: &Path,
+    ignored: IgnoredFolders,
+) -> bool {
+    // `components()` hands out every name of the path, from the top of the file system down.
+    for component in path.components() {
+        // `(ignored.anywhere)(..)` calls the function stored in the field; the parentheses pick the field first.
+        if (ignored.anywhere)(component.as_os_str()) {
+            return true;
+        }
+    }
+    return lies_in_a_folder_below(path, watched, ignored.below_the_watched_folder);
+}
+
+/// What:
+///     `pub(crate) fn without_ignored(change, watched, ignored) -> Option<Change>` drops from a change every path in an
+///     ignored folder;
+///     `None` means nothing is left to tell. "Everything" passes as it is.
+///     `pub(crate)` shows it to this crate only.
+/// Why:
+///     A change inside an ignored folder must wake nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function withoutIgnored(change: Change, watched: string, ignored: IgnoredFolders): Change | null
+/// ```
+pub(crate) fn without_ignored(
     change: Change,
-    opened: &std::path::Path,
+    watched: &Path,
+    ignored: IgnoredFolders,
 ) -> Option<Change> {
-    // What:     `let Change::Paths(dirty) = change else { return Some(change); };` takes the set of paths out; the other
-    //           case is answered unchanged. `Some` is the "there is one" case of `Option`.
-    // Why:      Only named paths can be told to lie in a trash.
+    // What:     `let Change::Paths(dirty) = change else { .. };` takes the set of paths out; the other case is answered
+    //           unchanged. `Some` is the "there is one" case of `Option`.
+    // Why:      Only named paths can be told to lie in a folder.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -520,20 +656,20 @@ pub(crate) fn outside_trash(
     };
     // What:     `DirtyPaths::default()` is a new, empty set; `mut` lets it change. The loop consumes the old set, handing
     //           out each path and its flag, and `!` is "not". `&path` lends the path to the question.
-    // Why:      The paths in a trash go, the rest stay with their flags.
+    // Why:      The ignored paths go, the rest stay with their flags.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const kept = new Map([...dirty].filter(([path]) => !liesInATrashFolder(path, opened)));
+    // const kept = new Map([...dirty].filter(([path]) => !isIgnored(path, watched, ignored)));
     // ```
     let mut kept: DirtyPaths = DirtyPaths::default();
     for (path, structural) in dirty.entries {
-        if !crate::trash_folders::lies_in_a_trash_folder(&path, opened) {
+        if !is_ignored(&path, watched, ignored) {
             kept.insert(path, structural);
         }
     }
     // What:     `None` is the "there is none" case of `Option`.
-    // Why:      A change that named only trash paths is no change at all.
+    // Why:      A change that named only ignored paths is no change at all.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -566,10 +702,10 @@ impl Change {
     /// `Option<Change>` is Rust's `Change | null`:
     /// `Some(change)` or `None`.
     /// Why:
-    /// the rescan's own walk reads every directory,
-    /// and reads must never count as changes or each refresh would request another;
+    /// a program's own walk of the folder reads every directory,
+    /// and reads must never count as changes or each look would ask for another;
     /// an overflow or an error means events were lost,
-    /// and the error is logged so a full rescan has a reason in the log.
+    /// and the error is logged so a full look has a reason in the log.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -582,7 +718,7 @@ impl Change {
         //           takes the answer apart. `Ok(event)` binds the event and the arm's value is that same event; `Err(error)`
         //           binds the backend's error, logs it, and leaves the function early with `Some(Change::Everything)`.
         // Why:      A watcher error means events may have been lost, so the only safe meaning is "everything";
-        //           the warning names the error so a full rescan is explained in the log.
+        //           the warning names the error so a full look is explained in the log.
         // Gotcha:   `match` must cover every case; `Result` has exactly `Ok` and `Err`, and both are present.
         //
         // In TS you'd write (pseudocode):
@@ -602,7 +738,7 @@ impl Change {
         };
         // What:     `if event.kind.is_access() { return None; }` leaves with `None` when the event was only a read.
         //           `None` is the absent case of `Option`.
-        // Why:      The refresh's own walk reads every directory; counting reads would make each refresh ask for another.
+        // Why:      A program's own walk reads every directory; counting reads would make each look ask for another.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -650,15 +786,10 @@ impl Change {
         // for (const path of event.paths) {
         // ```
         for path in &event.paths {
-            // What:     Skip every path inside the hidden cache folder.
-            // Why:      making or writing the cache must never start a rescan.
-            if is_in_hidden_cache_folder(path) {
-                continue;
-            }
             // What:     `if folder_was_only_read_or_touched(&event.kind, path) { continue; }` skips a folder that was merely
             //           touched, here and only on Windows.
             // Why:      Reading a folder's entries makes Windows report that folder as modified (its last-access time moved),
-            //           so each refresh, whose walk reads every folder, would request the next one without end. The entries
+            //           so each look, whose walk reads every folder, would ask for the next one without end. The entries
             //           of a folder that really changed arrive as events of their own.
             if folder_was_only_read_or_touched(&event.kind, path) {
                 continue;
@@ -702,7 +833,7 @@ impl Change {
     }
 
     /// What:
-    /// `pub(crate) fn merge(self, other: Change) -> Change` is the union of two changes;
+    /// `pub fn merge(self, other: Change) -> Change` is the union of two changes;
     /// "everything" absorbs paths,
     /// and a set past the cap becomes "everything".
     /// `self` (with no `&`) takes the first change by value,
@@ -710,7 +841,7 @@ impl Change {
     /// `other` is taken by value too.
     /// Why:
     /// a storm of events must end in a bounded set,
-    /// and a request that arrives while a refresh runs joins the one
+    /// and a change that arrives while a caller is busy joins the one
     /// that follows it.
     /// Gotcha:
     /// after `a.merge(b)` neither `a` nor `b` can be used;
@@ -720,7 +851,7 @@ impl Change {
     /// ```ts
     /// merge(other: Change): Change { if (either is everything) return everything; absorb; if (size > MAX) return everything; return paths; }
     /// ```
-    pub(crate) fn merge(
+    pub fn merge(
         self,
         other: Change,
     ) -> Change {
@@ -763,11 +894,11 @@ impl Change {
                     //
                     // In TS you'd write (pseudocode):
                     // ```ts
-                    // logger.info({ paths: left.len() }, "too many changed paths; the whole library is looked at instead");
+                    // logger.info({ paths: left.len() }, "too many changed paths; the whole folder is looked at instead");
                     // ```
                     tracing::info!(
                         paths = left.len(),
-                        "too many changed paths; the whole library is looked at instead"
+                        "too many changed paths; the whole folder is looked at instead"
                     );
                     // What:     `return Change::Everything;` leaves the whole function (not just the block) with the case
                     //           that carries no data.

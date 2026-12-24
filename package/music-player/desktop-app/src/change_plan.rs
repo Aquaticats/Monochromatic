@@ -61,17 +61,15 @@ use std::path::{
 };
 
 /// What:
-/// `use crate::change_set::DirtyPaths;` imports the record of paths the watcher named,
-/// from `src/change_set.rs`.
-/// `crate::` means "from the root of this crate".
+/// `use monochromatic_debounced_folder_watch::DirtyPaths;` imports from the folder watcher's crate (`package/debounced-folder-watch/core-rust`).
 /// Why:
-/// it is the input of the plan.
+/// the record of the paths the watcher named is the input of the plan.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { type DirtyPaths } from "./change_set";
+/// import { DirtyPaths } from "monochromatic-debounced-folder-watch";
 /// ```
-use crate::change_set::DirtyPaths;
+use monochromatic_debounced_folder_watch::DirtyPaths;
 /// What:
 /// `use crate::disk_view::{Disk, EntryKind};` imports the trait (an interface) that answers questions about the disk,
 /// and the enum of what a path can be there.
