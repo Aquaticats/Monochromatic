@@ -486,7 +486,11 @@ pub(crate) struct Controller {
     pub(crate) analysis_generation: u64,
     /// Files taken by every sweep of this controller,
     /// kept across queue loads so that a newer sweep reads nothing an earlier one read.
-    pub(crate) sweep_taken: Arc<crate::measure::tracks_taken_by_sweeps::TracksTaken>,
+    pub(crate) shared_by_sweeps: Arc<crate::measure::shared_by_sweeps::SharedBySweeps>,
+    /// Holds the sign up from an opening or a seek until the sound ring is full,
+    /// so that no
+    /// background reader asks the drive for more until then.
+    pub(crate) heard_until_sound: Option<crate::what_is_heard_goes_first::Heard>,
     /// The last failed version of each file.
     /// A replacement or a successful decode allows a new report.
     pub(crate) reported_unplayable: Mutex<HashMap<PathBuf, Option<u64>>>,
@@ -652,7 +656,8 @@ impl Controller {
             staged: None,
             sweep_sink: noop_sink(),
             analysis_generation: 0,
-            sweep_taken: Arc::default(),
+            shared_by_sweeps: Arc::default(),
+            heard_until_sound: None,
             reported_unplayable: Mutex::new(HashMap::new()),
             loaded_file: None,
             refresh: crate::refresh_coalescer::RefreshCoalescer::default(),
@@ -993,6 +998,10 @@ impl Controller {
         // ```
         let was_playing: bool = self.playing;
         self.playing = on;
+        // Nothing is waited for when playback stops.
+        if !on {
+            self.heard_until_sound = None;
+        }
         if was_playing && !on {
             self.flush_listening_state_now();
         }

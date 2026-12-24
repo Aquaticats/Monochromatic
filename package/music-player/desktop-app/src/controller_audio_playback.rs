@@ -190,6 +190,8 @@ impl Controller {
         &mut self,
         secs: f64,
     ) {
+        // What is to be heard goes first: background readers wait from here until the sound ring is full.
+        self.heard_until_sound = Some(self.shared_by_sweeps.turns.heard.raise());
         // What:     `let spec: AudioSpec = if self.staged.is_some() { ... } else { ... };`
         //           picks the stream format while seeking and returns the level to what was heard:
         //           in the staged case it reopens and seeks the audible track before committing the
@@ -480,6 +482,8 @@ impl Controller {
         // if (!this.playing) return false;
         // ```
         if !self.playing {
+            // No sound is coming, so nothing holds the background readers back.
+            self.heard_until_sound = None;
             return false;
         }
         // What:     `if self.clock.is_draining() { return false; }`. The decoder already reached the end
@@ -537,6 +541,10 @@ impl Controller {
             // this.pendingPos += pushed;
             // ```
             self.pending_pos += pushed;
+            // A ring that takes no more is full.
+            if self.pending_pos < self.pending.len() {
+                self.heard_until_sound = None;
+            }
             // What:     `if self.pending_pos >= self.pending.len() { self.pending.clear(); self.pending_pos = 0; }`.
             //           Fully drained -> reset the buffer.
             // Why:      Ready to decode next time.
@@ -624,6 +632,7 @@ impl Controller {
         // if (chunk.length === 0) { this.beginTrackEnd(); return true; }
         // ```
         if chunk.is_empty() {
+            self.heard_until_sound = None;
             self.begin_track_end();
             return true;
         }
@@ -679,6 +688,8 @@ impl Controller {
         // if (pushed < chunk.length) { this.pending = chunk; this.pendingPos = pushed; }
         // ```
         if pushed < chunk.len() {
+            // The ring is full.
+            self.heard_until_sound = None;
             self.pending = chunk;
             self.pending_pos = pushed;
         }

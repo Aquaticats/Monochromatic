@@ -75,7 +75,7 @@ impl Controller {
             sink: Arc::clone(&self.sweep_sink),
             generation: self.analysis_generation,
             gate: SweepGate::shared(),
-            taken: Arc::clone(&self.sweep_taken),
+            sweeps: Arc::clone(&self.shared_by_sweeps),
             quiet: false,
             listed: false,
             announce: Vec::new(),

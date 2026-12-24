@@ -192,7 +192,7 @@ pub fn noop_sink() -> SweepSink {
 }
 
 /// What:
-///      `pub(crate) struct SweepJob { tracks, current, cache, sink, generation, gate, taken, quiet, listed, announce, pages, refresh_id }`.
+///      `pub(crate) struct SweepJob { tracks, current, cache, sink, generation, gate, sweeps, quiet, listed, announce, pages, refresh_id }`.
 ///  Everything one sweep needs to start.
 /// Why:
 ///       One value keeps the spawn call small,
@@ -200,7 +200,7 @@ pub fn noop_sink() -> SweepSink {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type SweepJob = { tracks: string[]; current: string | null; cache: CacheHandle; sink: SweepSink; generation: number; gate: SweepGate; taken: TracksTaken; quiet: boolean; listed: boolean; announce: string[]; pages: number[][]; refreshId: number | null };
+/// type SweepJob = { tracks: string[]; current: string | null; cache: CacheHandle; sink: SweepSink; generation: number; gate: SweepGate; sweeps: SharedBySweeps; quiet: boolean; listed: boolean; announce: string[]; pages: number[][]; refreshId: number | null };
 /// ```
 pub(crate) struct SweepJob {
     /// Every track of the queue in queue order,
@@ -220,7 +220,7 @@ pub(crate) struct SweepJob {
     /// The files every sweep of this controller has taken and which sweep is the newest.
     /// A worker reads a file only when it is the first to take its fingerprint,
     /// and takes no further track once a newer sweep has started.
-    pub(crate) taken: Arc<crate::measure::tracks_taken_by_sweeps::TracksTaken>,
+    pub(crate) sweeps: Arc<crate::measure::shared_by_sweeps::SharedBySweeps>,
     /// True for a refresh sweep (D113):
     /// it sends no peeked measures and no progress,
     /// only what it newly measures or fails.

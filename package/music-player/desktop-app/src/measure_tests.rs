@@ -47,7 +47,7 @@ fn sweep_job(
         sink: crate::sweep_report::noop_sink(),
         generation: 1,
         gate: Arc::new(SweepGate::new()),
-        taken: Arc::default(),
+        sweeps: Arc::default(),
         quiet: false,
         listed: false,
         announce: Vec::new(),
@@ -306,7 +306,7 @@ fn a_paused_sweep_claims_no_track_until_it_is_resumed() {
         sink,
         generation: 1,
         gate: Arc::clone(&gate),
-        taken: Arc::default(),
+        sweeps: Arc::default(),
         quiet: false,
         listed: false,
         announce: Vec::new(),
@@ -364,7 +364,7 @@ fn closing_the_gate_while_paused_ends_the_sweep_without_hanging() {
         sink,
         generation: 1,
         gate: Arc::clone(&gate),
-        taken: Arc::default(),
+        sweeps: Arc::default(),
         quiet: false,
         listed: false,
         announce: Vec::new(),
@@ -432,7 +432,7 @@ fn two_sweeps_of_one_load_decode_a_track_only_once() {
     let cache = CacheHandle::open_at(path.clone());
     let tracks = three_fixture_tracks();
     let (sink, reports) = collecting_sink();
-    let taken: Arc<tracks_taken_by_sweeps::TracksTaken> = Arc::default();
+    let sweeps: Arc<shared_by_sweeps::SharedBySweeps> = Arc::default();
     for quiet in [false, true] {
         spawn_queue_measurement(SweepJob {
             tracks: tracks.clone(),
@@ -441,7 +441,7 @@ fn two_sweeps_of_one_load_decode_a_track_only_once() {
             sink: Arc::clone(&sink),
             generation: 1,
             gate: Arc::new(SweepGate::new()),
-            taken: Arc::clone(&taken),
+            sweeps: Arc::clone(&sweeps),
             quiet,
             listed: false,
             announce: Vec::new(),
@@ -489,7 +489,7 @@ fn a_file_that_cannot_be_decoded_is_tried_again_by_the_next_sweep_of_the_same_lo
         .join(format!("music-player-broken-{}.flac", std::process::id()));
     std::fs::write(&broken, b"this is not audio").expect("the broken file is written");
     let (sink, reports) = collecting_sink();
-    let taken: Arc<tracks_taken_by_sweeps::TracksTaken> = Arc::default();
+    let sweeps: Arc<shared_by_sweeps::SharedBySweeps> = Arc::default();
     let unreadable = |log: &Arc<Mutex<Vec<SweepReport>>>| {
         return log
             .lock()
@@ -506,7 +506,7 @@ fn a_file_that_cannot_be_decoded_is_tried_again_by_the_next_sweep_of_the_same_lo
             sink: Arc::clone(&sink),
             generation: 1,
             gate: Arc::new(SweepGate::new()),
-            taken: Arc::clone(&taken),
+            sweeps: Arc::clone(&sweeps),
             quiet,
             listed: false,
             announce: Vec::new(),
@@ -588,7 +588,9 @@ fn shared_for_poison_test(sink: SweepSink) -> SweepShared {
         sink,
         generation: 1,
         gate: Arc::new(SweepGate::new()),
-        taken: Arc::default(),
+        sweeps: Arc::default(),
+        number: 1,
+        ended: std::sync::atomic::AtomicBool::new(false),
         failed: Mutex::new(Vec::new()),
         quiet: false,
         on_measured: None,
@@ -599,18 +601,18 @@ fn shared_for_poison_test(sink: SweepSink) -> SweepShared {
 #[test]
 fn claim_and_release_survive_a_poisoned_claims_lock() {
     let shared = shared_for_poison_test(crate::sweep_report::noop_sink());
-    poison(&shared.taken.files);
+    poison(&shared.sweeps.taken.files);
     assert!(
-        matches!(shared.taken.claim(42, 1), Claim::Read),
+        matches!(shared.sweeps.taken.claim(42, 1), Claim::Read),
         "the first claim takes the key"
     );
     assert!(
-        matches!(shared.taken.claim(42, 1), Claim::Leave),
+        matches!(shared.sweeps.taken.claim(42, 1), Claim::Leave),
         "a second claim sees the key"
     );
-    shared.taken.release(42);
+    shared.sweeps.taken.release(42);
     assert!(
-        matches!(shared.taken.claim(42, 1), Claim::Read),
+        matches!(shared.sweeps.taken.claim(42, 1), Claim::Read),
         "the recovered claim lock releases the key"
     );
 }
@@ -657,7 +659,7 @@ fn a_failed_decode_is_remembered_under_a_poisoned_failure_lock() {
     std::fs::write(&broken, b"this is not audio").expect("the broken file is written");
     let shared = shared_for_poison_test(crate::sweep_report::noop_sink());
     poison(&shared.failed);
-    measure_one(&broken, &shared);
+    measure_one(&broken, &shared, &shared.sweeps.turns.take(1));
     let failed = shared
         .failed
         .lock()
