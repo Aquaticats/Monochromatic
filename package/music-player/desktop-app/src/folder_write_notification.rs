@@ -44,10 +44,10 @@ use std::sync::Arc;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { NotifierThread } from "./notification_server_line";
+/// import { NotifierThread } from "monochromatic-desktop-notification";
 /// ```
 #[cfg(target_os = "linux")]
-use crate::notification_server_line::NotifierThread;
+use monochromatic_desktop_notification::notifier_thread::NotifierThread;
 
 /// What:
 /// `Connection` is the D-Bus session connection the notification travels over.
@@ -125,7 +125,7 @@ impl FolderWriteNotificationConfig {
         return FolderWriteNotificationConfig {
             identity,
             #[cfg(target_os = "linux")]
-            connect: Box::new(crate::analysis_notification::connect_session),
+            connect: Box::new(monochromatic_desktop_notification::dbus_step_bound::connect_session),
             #[cfg(target_os = "linux")]
             open_help: Arc::new(open_help_page),
         };

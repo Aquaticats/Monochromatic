@@ -921,6 +921,41 @@ pub enum Update {
         answering: bool,
     },
     /// What:
+    ///      `FolderGone { name, unmarked }` the open folder or its drive went away while the player ran.
+    ///  `Vec<PathBuf>` is an owned growable list of owned paths.
+    /// Why:
+    ///       The line under the title says so,
+    ///      and rows marked as unplayable only because their files left are unmarked.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "folderGone"; name: string; unmarked: string[] }
+    /// ```
+    FolderGone {
+        /// Name of the folder.
+        name: String,
+        /// Files whose mark is taken back.
+        unmarked: Vec<PathBuf>,
+    },
+    /// The folder that went away is back,
+    /// or another one is being opened.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "folderBack" }
+    /// ```
+    FolderBack,
+    /// The person asked for a track that is in the folder that is away.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "tapFolderGone"; name: string }
+    /// ```
+    TapFolderGone {
+        /// Name of the folder.
+        name: String,
+    },
+    /// What:
     ///      `FolderDenied { name }` the folder to open is there and the system does not let the player read it.
     /// Why:
     ///       The window says so in its own words,

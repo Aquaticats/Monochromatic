@@ -1,13 +1,13 @@
 //! Decoding bus signals and forwarding them from their own thread.
 //!
 //! What:
-//! `decode_signal` turns one bus message into the `BusSignal` the indicator acts on,
+//! `decode_signal` turns one bus message into the `BusSignal` a notifier acts on,
 //! `read_signals` forwards each decoded signal until the stream or the receiver stops,
 //! and `spawn_listener` starts the thread that runs it on a bounded queue.
 //! Why:
-//! a signal stream and the indicator's channel cannot be waited on together,
+//! a signal stream and a notifier's channel cannot be waited on together,
 //! so listening has a thread of its own,
-//! split from `src/analysis_notification_wire.rs` to stay within the line budget.
+//! split from `freedesktop.rs`.
 
 /// What:
 ///      `use std::num::NonZeroUsize` brings the positive size type that bounds a signal subscription's queue.
@@ -94,9 +94,9 @@ use zbus::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Backend, BusSignal, JOB_VIEW_INTERFACE, NOTIFICATIONS_INTERFACE } from "./analysis_notification_wire";
+/// import { Backend, BusSignal, JOB_VIEW_INTERFACE, NOTIFICATIONS_INTERFACE } from "./freedesktop";
 /// ```
-use super::{
+use crate::freedesktop::{
     Backend,
     BusSignal,
     JOB_VIEW_INTERFACE,
@@ -118,7 +118,7 @@ use crate::dbus_step_bound::step;
 /// `decode_signal` turns a bus message into a `BusSignal`,
 /// or `None` for anything else.
 /// Why:
-/// the listener forwards only the four signals the indicator acts on.
+/// the listener forwards only the four signals a notifier acts on.
 fn decode_signal(message: &zbus::Message) -> Option<BusSignal> {
     let header = message.header();
     let sender = header.sender().map(ToString::to_string).unwrap_or_default();
@@ -156,7 +156,7 @@ fn decode_signal(message: &zbus::Message) -> Option<BusSignal> {
 /// What:
 /// `SIGNAL_QUEUE` is how many signals a listener's subscription holds before it drops the oldest.
 /// Why:
-/// the indicator gets a button press or a dismissal now and then,
+/// a notification gets a button press or a dismissal now and then,
 /// so a short queue is never full.
 const SIGNAL_QUEUE: usize = 64;
 
@@ -178,7 +178,7 @@ async fn read_signals<F>(
         let message = match received {
             Ok(message) => message,
             Err(error) => {
-                tracing::info!(error = %error, interface, "analysis signal stream ended with an error");
+                tracing::info!(error = %error, interface, "notification signal stream ended with an error");
                 return;
             }
         };
@@ -188,7 +188,7 @@ async fn read_signals<F>(
             return;
         }
     }
-    tracing::debug!(interface, "analysis signal stream ended");
+    tracing::debug!(interface, "notification signal stream ended");
 }
 
 /// What:
@@ -263,7 +263,7 @@ where
         // The freedesktop notification service's interface.
         Backend::Notification => NOTIFICATIONS_INTERFACE,
     };
-    tracing::debug!(interface, "analysis indicator listening for signals");
+    tracing::debug!(interface, "listening for signals");
     // What:     `Builder::spawn` starts the listener thread; `?` returns a thread-start failure.
     // Why:      the caller keeps the handle to stop or observe it.
     //
@@ -272,11 +272,11 @@ where
     // const handle = spawnThread(() => blockOn(readSignals(stream, interface, forward)));
     // ```
     let handle = std::thread::Builder::new()
-        .name(format!("analysis-signals-{interface}"))
+        .name(format!("notification-signals-{interface}"))
         .spawn(move || {
             // The read waits for senders and ends with the stream, so it carries no bound of its own.
             zbus::block_on(read_signals(stream, interface, forward));
-            tracing::debug!(interface, "analysis signal listener stopped");
+            tracing::debug!(interface, "notification signal listener stopped");
         })?;
     return Ok(handle);
 }
@@ -286,7 +286,7 @@ where
 /// Why:
 /// a signal stream cannot be waited on together with a channel,
 /// so signals get their own thread.
-/// The thread ends when `forward` returns false (the indicator's thread is gone),
+/// The thread ends when `forward` returns false (the notifier's thread is gone),
 /// when the stream ends,
 /// or when the connection closes.
 /// It subscribes before the first request,

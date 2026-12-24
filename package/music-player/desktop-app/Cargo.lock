@@ -3189,6 +3189,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-desktop-notification"
+version = "0.1.0"
+dependencies = [
+ "futures-util",
+ "tracing",
+ "zbus 6.8.0",
+ "zruntime",
+]
+
+[[package]]
 name = "monochromatic-file-read-ahead"
 version = "0.1.0"
 dependencies = [
@@ -3256,6 +3266,7 @@ dependencies = [
  "i-slint-core",
  "icu_provider",
  "libc",
+ "monochromatic-desktop-notification",
  "monochromatic-file-read-ahead",
  "monochromatic-fs-id",
  "monochromatic-mounted-volumes",
@@ -3279,7 +3290,6 @@ dependencies = [
  "windows 0.101.0",
  "winresource",
  "zbus 6.8.0",
- "zruntime",
 ]
 
 [[package]]

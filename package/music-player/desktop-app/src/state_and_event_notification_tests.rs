@@ -77,10 +77,9 @@ struct Rig {
 
 impl Rig {
     fn new(
-        label: &str,
         capabilities: &[&str],
     ) -> Rig {
-        let bus = PrivateBus::start(label);
+        let bus = PrivateBus::start();
         let (service, calls, closed) = bus.serve_recording_closes(
             Behavior {
                 delay: Duration::ZERO,
@@ -146,7 +145,7 @@ fn wait_until(holds: impl Fn() -> bool) {
 
 #[test]
 fn a_state_is_posted_once_when_it_begins_and_taken_back_when_it_ends() {
-    let rig = Rig::new("state_once", &["actions", "persistence"]);
+    let rig = Rig::new(&["actions", "persistence"]);
     rig.notifier.began(LastingState::NoSoundOutput, words("No sound output", false));
     rig.notifier.began(LastingState::NoSoundOutput, words("No sound output", false));
     rig.notifier.ended(LastingState::NoSoundOutput);
@@ -165,7 +164,7 @@ fn a_state_is_posted_once_when_it_begins_and_taken_back_when_it_ends() {
 
 #[test]
 fn a_server_without_persistence_or_actions_gets_a_normal_one_without_a_button() {
-    let rig = Rig::new("state_plain", &["body"]);
+    let rig = Rig::new(&["body"]);
     rig.notifier.began(LastingState::KeyringWaiting, words("Waiting", true));
     let (calls, closed) = rig.finish();
     assert_eq!(calls.len(), 1);
@@ -177,7 +176,7 @@ fn a_server_without_persistence_or_actions_gets_a_normal_one_without_a_button() 
 
 #[test]
 fn a_dismissed_state_stays_away_until_it_ended_and_began_anew() {
-    let rig = Rig::new("state_dismissed", &["actions", "persistence"]);
+    let rig = Rig::new(&["actions", "persistence"]);
     rig.notifier.began(LastingState::MeasuringAgain, words("Measuring again", false));
     wait_until(|| return rig.calls.lock().expect("not poisoned").len() == 1);
     rig.emit("NotificationClosed", &(1_u32, 2_u32));
@@ -190,7 +189,7 @@ fn a_dismissed_state_stays_away_until_it_ended_and_began_anew() {
 
 #[test]
 fn an_event_is_posted_each_time_it_happens_and_never_taken_back() {
-    let rig = Rig::new("event", &["actions", "persistence"]);
+    let rig = Rig::new(&["actions", "persistence"]);
     rig.notifier.happened(words("Track removed", false));
     let (calls, closed) = rig.finish();
     assert_eq!(calls.len(), 1);
@@ -202,7 +201,7 @@ fn an_event_is_posted_each_time_it_happens_and_never_taken_back() {
 
 #[test]
 fn the_unlock_button_unlocks_and_foreign_signals_do_not() {
-    let rig = Rig::new("unlock", &["actions", "persistence"]);
+    let rig = Rig::new(&["actions", "persistence"]);
     rig.notifier.began(LastingState::KeyringWaiting, words("Waiting", true));
     wait_until(|| return rig.calls.lock().expect("not poisoned").len() == 1);
     assert_eq!(
@@ -220,7 +219,7 @@ fn the_unlock_button_unlocks_and_foreign_signals_do_not() {
 
 #[test]
 fn without_a_notification_server_nothing_breaks_and_one_warning_is_logged() {
-    let bus = PrivateBus::start("state_no_server");
+    let bus = PrivateBus::start();
     let pressed = Arc::new(AtomicUsize::new(0));
     let notifier = notifier_on(&bus, &pressed);
     notifier.began(LastingState::NoSoundOutput, words("No sound output", false));
@@ -231,7 +230,7 @@ fn without_a_notification_server_nothing_breaks_and_one_warning_is_logged() {
 
 #[test]
 fn a_silent_server_holds_neither_the_caller_nor_the_quit() {
-    let bus = PrivateBus::start("state_silent");
+    let bus = PrivateBus::start();
     // It owns the name and never reads a call.
     let _silent = crate::dbus_step_bound::connect(
         zbus::connection::Builder::address(bus.address.as_str())

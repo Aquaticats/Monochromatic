@@ -128,7 +128,8 @@ impl Controller {
     /// Work the controller does on its own thread between worker messages.
     pub(crate) fn poll_music_folder_work(&mut self) {
         self.music_folder_start.record_measured();
-        if self.music_folder_start.flush_wanted {
+        // A write wanted while the folder is away waits for its return.
+        if self.music_folder_start.flush_wanted && !self.music_folder_start.folder_gone {
             self.music_folder_start.flush_wanted = false;
             if let Some(library) = self.music_folder_start.library.as_ref()
                 && let Err(error) = library.flush_facts()
@@ -241,6 +242,11 @@ impl Controller {
         &mut self,
         result: &crate::music_folder_library_service::FlushResult,
     ) {
+        // A write that failed because the folder left is no fault of the folder's, and is told as that instead.
+        if self.music_folder_start.folder_gone && result.failure.is_some() {
+            self.music_folder_start.flush_wanted = true;
+            return;
+        }
         let was_writable: Option<bool> = self.music_folder_start.folder_writable;
         let Some(failure) = result.failure.as_ref() else {
             if !result.written.is_empty() {

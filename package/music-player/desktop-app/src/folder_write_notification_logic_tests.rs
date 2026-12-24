@@ -81,19 +81,6 @@ fn each_situation_has_its_own_stored_code() {
 }
 
 #[test]
-fn actions_are_offered_only_when_the_server_lists_the_actions_capability() {
-    let with = vec!["actions".to_string(), "body".to_string()];
-    let without = vec!["body".to_string()];
-    assert!(supports_actions(&with));
-    assert!(!supports_actions(&without));
-    assert_eq!(
-        notification_actions(true),
-        vec![ACTION_LEARN_MORE, ACTION_LABEL_LEARN_MORE]
-    );
-    assert!(notification_actions(false).is_empty());
-}
-
-#[test]
 fn the_same_folder_and_situation_makes_one_notice_and_a_changed_situation_does_make_one() {
     let mut ledger = Ledger::new();
     let full = notice(FolderWriteFailureSituation::FullDrive);

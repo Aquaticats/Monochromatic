@@ -70,42 +70,28 @@ const COMPLETE_PERCENT: u32 = 100;
 
 /// What:
 /// `IndicatorView` is everything the indicator shows:
-/// the percent,
-/// the count text and the paused flag.
+/// the crate's `ProgressView`,
+/// under the name these rules use.
 /// Why:
-/// comparing two views is the "nothing changed" test,
-/// so the paused flag is part of it and a pause change is never mistaken for a repeat.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct IndicatorView {
-    /// Whole percent from 0 to 100.
-    pub percent: u32,
-    /// The count line,
-    /// for example `412 of 1,218`.
-    pub text: String,
-    /// True while the user has paused the analysis.
-    pub paused: bool,
-}
+/// comparing two views is the "nothing changed" test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { ProgressView as IndicatorView } from "monochromatic-desktop-notification";
+/// ```
+pub use monochromatic_desktop_notification::progress_view::ProgressView as IndicatorView;
 
 /// What:
-/// `Outcome` says why the indicator is being closed.
+/// `Outcome` says why the indicator closes:
+/// the crate's `ProgressEnd`.
 /// Why:
-/// a Plasma job is ended with a different code for success,
-/// a stop and a failure,
-/// and only a failure shows text.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Outcome {
-    /// Every track was visited.
-    Finished,
-    /// The app stopped the indicator before the sweep ended (shutdown);
-    /// nothing is reported to the user.
-    Stopped,
-    /// The engine failed;
-    /// the message is shown to the user.
-    Failed(
-        /// The plain sentence that tells the user what failed.
-        String,
-    ),
-}
+/// the desktop shows only a failure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { ProgressEnd as Outcome } from "monochromatic-desktop-notification";
+/// ```
+pub use monochromatic_desktop_notification::progress_view::ProgressEnd as Outcome;
 
 /// What:
 /// `Effect` is one thing the bus layer must do,
