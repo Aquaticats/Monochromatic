@@ -318,6 +318,32 @@ fn folder_rules_merge_across_parts_like_one_whole_index() {
     }
 }
 
+// What: A tie of far more songs than the result limit, large enough to be ordered on several threads.
+// Why:  Every title has one length and one tier, so only the collation and the path order them;
+//       the rows must be the oracle's, which sorts every match.
+#[test]
+fn a_tie_too_large_for_one_thread_orders_as_the_oracle() {
+    // Titles that differ in case and accent collate as equal, so their paths decide between them.
+    let words: [&str; 4] = ["Track", "TRACK", "Tráck", "track"];
+    let mut names: Vec<String> = Vec::new();
+    for number in 0..40_000_usize {
+        // The scramble makes the library order differ from the result order; the folders repeat titles.
+        let title: usize = number.wrapping_mul(7_919) % 3_000;
+        names.push(format!(
+            "Folder {:03}/{} {title:04}.flac",
+            number % 97,
+            words[number % words.len()]
+        ));
+    }
+    let tracks: Vec<Track> = tracks_of(&names);
+    let whole: SearchIndex = whole_index_of(&names);
+    let parts: SearchIndexParts = SearchIndexParts::new(1);
+    fill_parts(&parts, &names, &[10_000]);
+    for query in ["track", "tr", "t", "track 0001"] {
+        assert_parts_equal(&parts, &whole, &tracks, query, "a large tie");
+    }
+}
+
 // What: More matches than the result limit are cut in the same order across parts as on one whole index.
 // Why: Truncation and the exact best five hundred must be equal when matches spread over parts and later parts hold stronger rows.
 #[test]

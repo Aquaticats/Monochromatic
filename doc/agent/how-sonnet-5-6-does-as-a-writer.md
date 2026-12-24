@@ -1749,6 +1749,88 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The packed list is built fast, 2026-12-24
+
+- **Asked:**
+  no slower than today at 10,000 songs,
+  clearly faster at a million.
+- **Time:**
+  61 minutes,
+  ended by itself.
+- **Done:**
+  four times faster than before at 10,000 and in path order at a million,
+  after splitting the time first.
+  It found why the heap counts of the suite swing:
+  the collector leaves dead space that the count takes for songs.
+- **Report against diff:**
+  it said in its first sentence which half of the goal is met only within noise.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### The new packages on the Mac, 2026-12-24
+
+- **Asked:**
+  Clippy and the suites of ten packages on a machine that belongs to somebody,
+  inside own folders only.
+- **Time:**
+  10 minutes,
+  ended by itself.
+- **Done:**
+  everything green after one mend in a test.
+- **Report against diff:**
+  it reported a breach of its limits by itself:
+  it had listed the person's trash folder to look for what a test left.
+  The transcript bears it out:
+  one listing,
+  nothing changed.
+- **Found by the session:**
+  the brief had said "only your own folders" and not named the trash,
+  which its own tests led it to;
+  briefs for such machines name it now.
+- **Rounds:**
+  one.
+
+### A broad search word in a million songs, 2026-12-24
+
+- **Asked:**
+  any query within a tenth of a second,
+  the answers unchanged.
+- **Time:**
+  47 minutes,
+  ended by itself.
+- **Done:**
+  the cause was the ordering of equal titles and not the search;
+  about 1.3 seconds became 0.03 to 0.1,
+  held by a count of memory requests and a comparison with the old matcher.
+- **Report against diff:**
+  it named the runs above the goal,
+  an idea it dropped because it could not tell its effect from noise,
+  and a test of the app that swings without its change.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### The folder walk on Android writes into the packed list, 2026-12-24
+
+- **Asked:**
+  one step of a plan,
+  the app unchanged for a person.
+- **Time:**
+  31 minutes,
+  ended by itself.
+- **Done:**
+  the walk's answer takes 87 to 91 bytes a song instead of 157.
+- **Report against diff:**
+  it said in its first lines that the ceiling the plan wanted lowered counts nothing of this step,
+  and that a scan holds more until a later step.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### The search on Android takes its tracks in batches, 2026-12-24
 
 - **Asked:**
@@ -4013,5 +4095,26 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Found by the session:**
   the premise of the brief was wrong,
   and it was the session that had read the log so.
+- **Rounds:**
+  one.
+
+### A landed worktree compared where its work went on to, 2026-12-24
+
+- **Asked:**
+  a landed worktree finds the checkout its work is in now,
+  also when the branch it landed on has gone on into another one.
+- **Time:**
+  34 minutes.
+- **Done:**
+  all of it,
+  as a rule with one answer that asks Git only where the first place has no checkout.
+  It saw by itself that two worktrees landed at one commit could each be compared with the other and both be removed,
+  and closed that with a test.
+- **Report against diff:**
+  every claim that was checked held.
+  It named eight red tests that need a ZFS guest,
+  and a case it left alone (the branch landed on is deleted).
+- **Found by the session:**
+  nothing.
 - **Rounds:**
   one.

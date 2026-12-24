@@ -225,7 +225,7 @@ fn result_for<V: ResultView + ?Sized>(
 /// ```ts
 /// function finishTrackQuery(view, query, terms, joined, candidates, trackTotal): SearchState { /* folders, best 500, rows */ }
 /// ```
-pub(crate) fn finish_track_query<V: ResultView + ?Sized>(
+pub(crate) fn finish_track_query<V: ResultView + Sync + ?Sized>(
     view: &V,
     query: &str,
     terms: &[String],
