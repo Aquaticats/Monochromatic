@@ -279,6 +279,19 @@ fn a_checkout_that_holds_the_commit_answers_when_none_holds_the_branch() {
     remove(scene.root.as_path());
 }
 
+/// With no branch checked out anywhere,
+/// nothing is asked about references,
+/// which without a name would list every one.
+#[test]
+fn no_reference_is_asked_about_when_no_checkout_has_a_branch() {
+    let scene: Scene = scene("compared-detached");
+    git(scene.repo.as_path(), &["switch", "--quiet", "--detach"]);
+    let (found, reads) = ask(&scene);
+    assert_eq!(found.folder, None, "{}", found.named);
+    assert_eq!(reads, 0);
+    remove(scene.root.as_path());
+}
+
 /// A linked checkout whose branch is the landed commit itself,
 /// and checkouts without the commit,
 /// are no place to compare with.
