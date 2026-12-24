@@ -244,7 +244,7 @@ impl SettlingStop {
                 snapshot,
                 said,
             } => format!(
-                "the origin snapshot `{snapshot}` was not destroyed ({said}), so every record stays and nothing else was changed. Ways forward: `zfs holds -- {quoted}` and `zfs get -H -o value clones -- {quoted}` show what keeps it; release that, then run this command again, which finishes from here.",
+                "the origin snapshot `{snapshot}` stays, so every record stays and nothing else was changed: {said}. Ways forward: `zfs holds -- {quoted}` and `zfs get -H -o value clones -- {quoted}` show what keeps it; release that, then run this command again, which finishes from here.",
                 quoted = shell_quote(snapshot.as_bytes())
             ),
             SettlingStop::TheNameHoldsAnother {
