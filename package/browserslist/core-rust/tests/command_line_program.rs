@@ -355,6 +355,7 @@ fn start_program(
     // What:     `output()` starts the program,
     //           waits for its end and collects both streams.
     //           `.expect` ends the test with the program's name when it cannot be started.
+    // Why:      Every test needs the status and both streams, so it waits for the end.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -428,6 +429,7 @@ fn packed(entries: &[(&str, &str)]) -> Vec<u8> {
         flate2::Compression::fast(),
     ));
     // What:     `for (path, contents) in entries` takes each pair apart into two names.
+    // Why:      Each member needs both its path and its text.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -448,9 +450,16 @@ fn packed(entries: &[(&str, &str)]) -> Vec<u8> {
         let mut header = tar::Header::new_gnu();
         header.set_size(contents.len() as u64);
         header.set_mode(0o644);
+        // `::` reaches the "ordinary file" kind among the kinds a tar member can have.
         header.set_entry_type(tar::EntryType::Regular);
         // What:     `&mut header` lends the header to be completed,
         //           and `as_bytes()` lends the text as bytes.
+        // Why:      The archive writes the path and a checksum into the header, so it needs the right to change it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // builder.append(header /* changed by the call */, path, Buffer.from(contents));
+        // ```
         builder
             .append_data(&mut header, path, contents.as_bytes())
             .expect("add a member to the tarball");
@@ -486,6 +495,12 @@ fn two_hex_digits(byte: &u8) -> String {
     //           `{byte:02x}` is "in hexadecimal,
     //           at least two digits,
     //           zero filled".
+    // Why:      A digest is written two digits to a byte, and a small byte must keep its leading zero.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return byte.toString(16).padStart(2, '0');
+    // ```
     return format!("{byte:02x}");
 }
 
@@ -512,6 +527,7 @@ fn cached_path(
     //           `.iter()` walks the digest byte by byte,
     //           `.map(two_hex_digits)` turns each into text,
     //           and `.collect()` joins the pieces into the `String` named on the left.
+    // Why:      The cache finds a tarball by this text.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -540,6 +556,12 @@ fn pinned(
 ) -> PinnedPackage {
     // What:     `STANDARD.encode(...)` writes the digest in base64,
     //           and `as_slice()` lends the digest as a run of bytes.
+    // Why:      The lock states the digest in this form, and the program compares the cached bytes with it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const digest = createHash('sha512').update(tarball).digest('base64');
+    // ```
     let digest = STANDARD.encode(Sha512::digest(tarball).as_slice());
     // What:     `PinnedPackage { ... }` fills the record.
     //           `to_string()` copies borrowed text into the owned text the record keeps.
@@ -550,8 +572,11 @@ fn pinned(
     // return { name, version, integrity: `sha512-${digest}` };
     // ```
     return PinnedPackage {
+        // `to_string()` makes the record its own copy of the name.
         name: name.to_string(),
+        // `to_string()` again, for the version.
         version: version.to_string(),
+        // `format!` puts the algorithm's name in front of the digest.
         integrity: format!("sha512-{digest}"),
     };
 }
@@ -570,18 +595,21 @@ fn pinned(
 fn repository_case() -> RepositoryCase {
     // What:     `serde_json::from_str(...)` parses JSON text,
     //           and `: Value` asks for a value of any shape.
+    // Why:      The expected answer and the data revision are read out of the recorded file.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const recorded = JSON.parse(EXPECTED);
     // ```
     let recorded: Value = serde_json::from_str(EXPECTED).expect("parse expected.json");
-    // What:     `&recorded["cases"][0]` lends the first recorded case without copying it.
+    // `&recorded["cases"][0]` lends the first recorded case without copying it.
     let case = &recorded["cases"][0];
+    // `assert_eq!`: the case read is the one for the file this repository uses.
     assert_eq!(case["name"], "repository file");
     // What:     `as_str()` gives the text of a JSON string,
     //           or nothing when the value is not a string,
     //           and `.expect` ends the test in that case.
+    // Why:      The lock names the revision the answers were recorded on.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -590,6 +618,7 @@ fn repository_case() -> RepositoryCase {
     let caniuse_version = recorded["caniuseLite"]
         .as_str()
         .expect("caniuseLite version");
+    // `as_str()` and `.expect`, as for the `caniuse-lite` version.
     let node_version = recorded["nodeReleases"]
         .as_str()
         .expect("nodeReleases version");
@@ -618,17 +647,22 @@ fn repository_case() -> RepositoryCase {
         ("package/data/browsers.js", BROWSERS_JS),
         ("package/data/browserVersions.js", BROWSER_VERSIONS_JS),
     ]);
+    // `&[...]` lends a list of one pair: the `node-releases` package holds one file that is read.
     let node_releases = packed(&[("package/data/processed/envs.json", ENVS_JSON)]);
     // What:     `DataLock { ... }.to_json()` fills the lock record and writes it as the lock file's text.
     //           `&caniuse_lite` lends the tarball to be hashed.
+    // Why:      The program reads its versions and digests from this file only.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const lock = toJson({ caniuseLite: pinned(/* */), nodeReleases: pinned(/* */), firefoxEsr });
     // ```
     let lock = DataLock {
+        // `&caniuse_lite` lends the tarball to be hashed.
         caniuse_lite: pinned("caniuse-lite", caniuse_version, &caniuse_lite),
+        // `&node_releases` lends the second tarball.
         node_releases: pinned("node-releases", node_version, &node_releases),
+        // `format!` shapes the major version as an ESR version number.
         firefox_esr: format!("{major}.0.0esr"),
     }
     .to_json();
@@ -637,15 +671,19 @@ fn repository_case() -> RepositoryCase {
     //           which goes away when this function ends.
     //           npm's answer is the one recorded with Node.js pre-releases removed,
     //           the difference the README names.
+    // Why:      The tests take the config, the lock, the tarballs and the answer from one value.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // return { config: case_.config, wanted: case_.npmPrereleaseFiltered.result /* and the rest */ };
     // ```
     return RepositoryCase {
+        // `as_str()`, `.expect` and `to_string()` take the config out of the parsed file as owned text.
         config: case["config"].as_str().expect("config text").to_string(),
+        // `clone()` copies the recorded targets.
         wanted: case["npmPrereleaseFiltered"]["result"].clone(),
         lock,
+        // `to_string()` copies the version text, which is borrowed from the parsed file.
         caniuse_version: caniuse_version.to_string(),
         caniuse_lite,
         node_releases,
@@ -689,7 +727,14 @@ fn resolve(
 ) -> Output {
     // What:     `fs::write` creates a file with the given text.
     //           `&case.lock` lends the text.
+    // Why:      The program reads both from the folder it runs in.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // fs.writeFileSync(join(folder, 'lock.json'), case_.lock);
+    // ```
     fs::write(folder.join("lock.json"), &case.lock).expect("write the lock");
+    // `&case.config` lends the config text to the second write.
     fs::write(folder.join(".browserslistrc"), &case.config).expect("write the config");
     // Paths are given relative to the folder the program runs in,
     // as a person at a shell gives them.
@@ -724,28 +769,33 @@ fn resolve(
 #[test]
 fn a_word_it_does_not_know_is_a_command_line_error() {
     let folder = fresh_folder();
-    // What:     `folder.path()` lends the path and `&["frobnicate"]` lends a list of one.
+    // `folder.path()` lends the path and `&["frobnicate"]` lends a list of one.
     let output = start_program(folder.path(), &["frobnicate"]);
+    // `&output.stderr` lends the bytes to be read as text.
     let errors = text_of(&output.stderr);
     // What:     `assert_eq!` ends the test when its two sides differ.
     //           `Some(FAILED)` is "there is a status, and it is that one":
     //           `code()` gives `None` for a program that a signal ended.
     //           `"{errors}"` is shown on failure.
+    // Why:      A script tells success from failure by this status.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // assert.equal(output.status, FAILED, errors);
     // ```
     assert_eq!(output.status.code(), Some(FAILED), "{errors}");
+    // `&output.stdout`: nothing is on standard output.
     assert_eq!(text_of(&output.stdout), "");
     // What:     `assert!` ends the test when its condition is false;
     //           `starts_with` and `contains` look for text at the front and anywhere.
+    // Why:      The message has to say that the command line was at fault and which word it was.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // assert.ok(errors.startsWith('error: command line:'), errors);
     // ```
     assert!(errors.starts_with("error: command line:"), "{errors}");
+    // `assert!`: the refused word is named, in quotes.
     assert!(errors.contains("\"frobnicate\""), "{errors}");
 }
 
@@ -762,26 +812,25 @@ fn a_word_it_does_not_know_is_a_command_line_error() {
 fn resolve_answers_from_a_filled_cache_what_npm_browserslist_answered() {
     let folder = fresh_folder();
     let case = repository_case();
+    // `join` builds the path of the cache folder that `fresh_folder` made.
     let cache = folder.path().join("cache");
-    // What:     `for tarball in [&case.caniuse_lite, &case.node_releases]` lends each tarball in turn.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const tarball of [case_.caniuseLite, case_.nodeReleases]) {}
-    // ```
+    // `&case.caniuse_lite` and `&case.node_releases` lend each tarball in turn.
     for tarball in [&case.caniuse_lite, &case.node_releases] {
         // `&cache` lends the cache folder to the helper.
         fs::write(cached_path(&cache, tarball), tarball).expect("fill the cache");
     }
     // `&case` lends the case.
     let output = resolve(folder.path(), &case);
+    // `&output.stderr` lends the bytes to be read as text.
     let errors = text_of(&output.stderr);
+    // `Some(0)`: there is a status, and it is success.
     assert_eq!(output.status.code(), Some(0), "{errors}");
+    // `assert_eq!`: success is silent on standard error.
     assert_eq!(errors, "");
-    // What:     `&text_of(...)` lends the printed text to the JSON parser.
-    // Why:      The answer is compared as a list of targets,
-    //           so a change of spacing alone does not fail the test.
+    // `&text_of(...)` lends the printed text to the parser.
+    // The answer is compared as a list of targets, so a change of spacing alone does not fail the test.
     let answer: Value = serde_json::from_str(&text_of(&output.stdout)).expect("the answer is JSON");
+    // `assert_eq!` compares the two JSON values member by member.
     assert_eq!(answer, case.wanted);
 }
 
@@ -799,22 +848,20 @@ fn resolve_answers_from_a_filled_cache_what_npm_browserslist_answered() {
 fn resolve_with_an_empty_cache_fails_and_names_the_tarball_it_lacks() {
     let folder = fresh_folder();
     let case = repository_case();
+    // `&case` lends the case, whose tarballs stay out of the cache.
     let output = resolve(folder.path(), &case);
+    // `&output.stderr` lends the message to be read as text.
     let errors = text_of(&output.stderr);
+    // `Some(FAILED)`: there is a status, and it is a failure.
     assert_eq!(output.status.code(), Some(FAILED), "{errors}");
+    // `&output.stdout`: nothing is on standard output.
     assert_eq!(text_of(&output.stdout), "");
-    // What:     `format!` builds the address from the registry and the version.
-    //           `case.caniuse_version` is read,
-    //           not moved.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const asked = `${REFUSED_REGISTRY}/caniuse-lite/-/caniuse-lite-${version}.tgz`;
-    // ```
+    // `format!` builds the address from the registry and the version that `case` holds.
     let asked = format!(
         "{REFUSED_REGISTRY}/caniuse-lite/-/caniuse-lite-{}.tgz",
         case.caniuse_version
     );
+    // `assert!`: the message is printed the way `main` prints every error.
     assert!(errors.starts_with("error: "), "{errors}");
     // `&asked` lends the text to the search.
     assert!(errors.contains(&asked), "{errors}");

@@ -194,6 +194,12 @@ fn answer_to(input: &str) -> Output {
     // What:     `create_dir_all` makes the folder if it is not there,
     //           `&home` lends the path,
     //           and `.expect("...")` ends the test with this message when it fails.
+    // Why:      The program is started inside it, and two tests may make it at the same time.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // mkdirSync(home, { recursive: true });
+    // ```
     fs::create_dir_all(&home).expect("make the home folder");
     // What:     `Command::new(...)` begins the description of a program to start.
     //           `env!("CARGO_BIN_EXE_wfwc-popup")` is the path of the program Cargo built for this run.
@@ -237,6 +243,7 @@ fn answer_to(input: &str) -> Output {
         .write_all(input.as_bytes())
         .expect("write to the program's standard input");
     // What:     `wait_with_output()` waits for the end and collects both streams.
+    // Why:      Every test needs the status and both streams.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -304,6 +311,7 @@ fn a_line_that_is_no_question_is_refused_with_the_bad_question_status() {
     //           `&with_unknown_member` lends the owned text.
     //           `to_string()` makes an owned copy of a fixed sentence,
     //           so that the three entries have one type.
+    // Why:      Each input is refused for its own reason, and the test expects that reason.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -327,6 +335,7 @@ fn a_line_that_is_no_question_is_refused_with_the_bad_question_status() {
         //           `Some(BAD_QUESTION)` is "there is a status, and it is that one":
         //           `code()` gives `None` for a program that a signal ended.
         //           `"{input}: {errors}"` is shown on failure.
+        // Why:      The service tells a bad question from a window that failed by this status.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -337,11 +346,13 @@ fn a_line_that_is_no_question_is_refused_with_the_bad_question_status() {
             Some(BAD_QUESTION),
             "{input}: {errors}"
         );
+        // `&output.stdout`: nothing that the service could take for an answer.
         assert_eq!(text_of(&output.stdout), "", "{input}");
         // What:     `stderr_line` puts the program's name in front,
         //           `&said` lends the sentence to it,
         //           `starts_with` looks at the front of the text,
         //           and `assert!` ends the test when that is false.
+        // Why:      The message has to say what was wrong with the input.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -372,18 +383,20 @@ fn a_question_is_answered_with_windows_only_on_other_systems() {
     // What:     `format!` builds an owned `String` from a pattern,
     //           here the question followed by a line ending,
     //           and `&` lends it to the helper.
-    let output = answer_to(&format!("{QUESTION}\n"));
-    let errors = text_of(&output.stderr);
-    // `Some(...)`: there is a status, and it is that of a window that could not start.
-    assert_eq!(output.status.code(), Some(WINDOW_FAILED), "{errors}");
-    assert_eq!(text_of(&output.stdout), "");
-    // What:     `windows_only_message()` is the sentence and `stderr_line` puts the program's name in front.
-    //           `{}\n` adds the line ending the program prints.
+    // Why:      The service ends its line this way, and the program gets the same.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // assert.equal(errors, `${popUpText.stderrLine(popUpText.windowsOnlyMessage())}\n`);
+    // const output = answerTo(`${QUESTION}\n`);
     // ```
+    let output = answer_to(&format!("{QUESTION}\n"));
+    // `&output.stderr` lends the bytes to be read as text.
+    let errors = text_of(&output.stderr);
+    // `Some(...)`: there is a status, and it is that of a window that could not start.
+    assert_eq!(output.status.code(), Some(WINDOW_FAILED), "{errors}");
+    // `&output.stdout`: no answer line.
+    assert_eq!(text_of(&output.stdout), "");
+    // `format!` adds the line ending to the sentence with the program's name in front.
     assert_eq!(
         errors,
         format!(

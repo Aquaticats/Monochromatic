@@ -222,6 +222,7 @@ fn start_program(
     // What:     `output()` starts the program,
     //           waits for its end and collects both streams.
     //           `.expect` ends the test with the program's name when it cannot be started.
+    // Why:      Every test needs the status and both streams, so it waits for the end.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -272,17 +273,17 @@ fn text_of(bytes: &[u8]) -> String {
 #[test]
 fn a_temperature_and_off_are_stored_for_the_service() {
     let folder = fresh_folder();
+    // `join` builds the path of the runtime folder that `fresh_folder` made.
     let runtime = folder.path().join("runtime");
     // What:     `for value in [...]` runs the body once for each entry of the list.
+    // Why:      Both uses the README shows are checked the same way.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // for (const value of [WANTED_CELSIUS, 'off']) {}
     // ```
     for value in [WANTED_CELSIUS, "off"] {
-        // What:     `folder.path()`,
-        //           `&runtime` and `&[value]` lend the folder,
-        //           the path and a list of one.
+        // `folder.path()`, `&runtime` and `&[value]` lend the folder, the path and a list of one.
         let output = start_program(folder.path(), &runtime, &[value]);
         // What:     `assert_eq!` ends the test when its two sides differ.
         //           `Some(0)` is "there is a status, and it is 0":
@@ -303,6 +304,7 @@ fn a_temperature_and_off_are_stored_for_the_service() {
         );
         // Success is silent on both streams.
         assert_eq!(text_of(&output.stdout), "", "{value}");
+        // The same for `&output.stderr`: nothing on standard error.
         assert_eq!(text_of(&output.stderr), "", "{value}");
         // What:     `fs::read_to_string` reads a whole file as text.
         // Why:      This file is what the running service reads its target from.
@@ -312,6 +314,7 @@ fn a_temperature_and_off_are_stored_for_the_service() {
         // const stored = fs.readFileSync(join(runtime, 'target'), 'utf8');
         // ```
         let stored = fs::read_to_string(runtime.join("target")).expect("read the stored target");
+        // `assert_eq!`: the stored word is the one that was asked for.
         assert_eq!(stored, value);
     }
 }
@@ -330,25 +333,32 @@ fn a_temperature_and_off_are_stored_for_the_service() {
 #[test]
 fn zero_and_no_value_are_refused_and_keep_the_stored_target() {
     let folder = fresh_folder();
+    // `join` builds the path of the runtime folder.
     let runtime = folder.path().join("runtime");
     // Store a target first, so a refused start has something it could damage.
     let first = start_program(folder.path(), &runtime, &[WANTED_CELSIUS]);
+    // `Some(0)`: there is a status, and it is success.
     assert_eq!(first.status.code(), Some(0), "{}", text_of(&first.stderr));
 
+    // `&runtime` and `&["0"]` lend the path and a list of one.
     let zero = start_program(folder.path(), &runtime, &["0"]);
     // `Some(...)`: there is a status, and it is the refusal's.
     assert_eq!(zero.status.code(), Some(REFUSED_ARGUMENTS));
+    // `&zero.stdout` and `&zero.stderr` lend the bytes to be read as text.
     assert_eq!(text_of(&zero.stdout), "");
+    // `&zero.stderr` lends the message to be read as text.
     let zero_errors = text_of(&zero.stderr);
     // What:     `assert!` ends the test when its condition is false,
     //           and `contains` asks whether the text holds the other text.
     //           `"{zero_errors}"` puts the variable's text into the failure message.
+    // Why:      The message has to say what was wrong with the value.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // assert.ok(zeroErrors.includes("invalid value '0'"), zeroErrors);
     // ```
     assert!(zero_errors.contains("invalid value '0'"), "{zero_errors}");
+    // `assert!`: the program's own reason is in the message.
     assert!(
         zero_errors.contains("expected a positive whole Celsius temperature or off"),
         "{zero_errors}"
@@ -356,14 +366,20 @@ fn zero_and_no_value_are_refused_and_keep_the_stored_target() {
 
     // `&[]` lends an empty list: nothing follows the runtime folder.
     let nothing = start_program(folder.path(), &runtime, &[]);
+    // `Some(...)` and `&nothing.stdout`: the same status and the same empty standard output.
     assert_eq!(nothing.status.code(), Some(REFUSED_ARGUMENTS));
+    // `&nothing.stdout`: standard output stays empty.
     assert_eq!(text_of(&nothing.stdout), "");
+    // `&nothing.stderr` lends the message to be read as text.
     let nothing_errors = text_of(&nothing.stderr);
     // The message says that a value is required and names it.
     assert!(nothing_errors.contains("required"), "{nothing_errors}");
+    // `assert!`: the value that is missing is named.
     assert!(nothing_errors.contains("<CELSIUS|off>"), "{nothing_errors}");
 
+    // `read_to_string` and `join`: the target file still holds the first temperature.
     let stored = fs::read_to_string(runtime.join("target")).expect("read the stored target");
+    // `assert_eq!`: neither refused start changed the word in the file.
     assert_eq!(stored, WANTED_CELSIUS);
 }
 
@@ -383,10 +399,15 @@ fn zero_and_no_value_are_refused_and_keep_the_stored_target() {
 #[test]
 fn a_missing_runtime_folder_is_reported_with_what_to_do() {
     let folder = fresh_folder();
+    // `join`: a path below the disposable folder that nothing has made.
     let absent = folder.path().join("never-started");
+    // `&absent` and `&[WANTED_CELSIUS]` lend the path and a list of one.
     let output = start_program(folder.path(), &absent, &[WANTED_CELSIUS]);
+    // `&output.stderr` lends the message to be read as text.
     let errors = text_of(&output.stderr);
+    // `Some(FAILED)`: there is a status, and it is a failure.
     assert_eq!(output.status.code(), Some(FAILED), "{errors}");
+    // `&output.stdout`: nothing is on standard output.
     assert_eq!(text_of(&output.stdout), "");
     // What:     `format!` builds an owned `String` from a pattern,
     //           and `absent.display()` makes a path printable.
@@ -399,6 +420,7 @@ fn a_missing_runtime_folder_is_reported_with_what_to_do() {
     let start = format!("setMaxCpuTemp: set target in {}: ", absent.display());
     // `&start` lends the text to the comparison.
     assert!(errors.starts_with(&start), "{errors}");
+    // `assert!`: the message also says what to do.
     assert!(
         errors.contains("Start set-max-cpu-temp.service"),
         "{errors}"
