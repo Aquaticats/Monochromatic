@@ -188,3 +188,61 @@ Android's volume service ends the process that still holds a file on the card op
 The same log shows the `ejecting` broadcast 650 ms before the interrupt.
 That the app can close the file in that time is an inference that was not tried,
 and a card pulled by hand on a phone was not tried.
+
+## A folder whose app hangs, errors or answers late
+
+The folder was served by [the test documents provider](../../package/music-player/android-app/tools/test-documents-provider/README.md).
+For this run a scratch build of it could also answer a hanging call with an exception,
+or answer it after 60 s.
+
+### Listing never answers, answers after a minute, or fails: the list and levels stay
+
+With each of the three,
+a fresh start showed the list with its levels,
+a tap started a track,
+and Back closed the app.
+`am start -W` reported 1.3 to 1.6 s.
+With the one-minute answer the track was at 1:08 and playing with the list unchanged.
+
+![The list and levels of a folder whose listing hangs, a track at 1:08](https://monochromatic-lfs.aquaticat.workers.dev/dc4b46f5559330027a49a8ddb12f3e2c988456d07ac819adac9c74a6c4c78073/doc/audit/music-player-android-folders-that-refuse-or-hang-and-the-mended-faults-2026-12-24/hanging-listing-list-levels-and-music-stay.png)
+
+```text
+# logcat
+12-24 01:57:07.617 I/MusicPlayer: PlaybackService streamed 3 tracks (RestoredSavedSession)
+12-24 01:57:12.847 I/RustEngine: track start gain source=table gain=1.0
+```
+
+The load average of the computer was above 50,
+so the start times are context only.
+
+### A file that never opens: the tap is answered after 8 s, with two faults
+
+**The app does not do what it should.**
+
+Repeat it:
+
+1. Play a long track of the folder.
+2. Set the provider to hang on opening `track-blocked.flac`.
+3. Tap `track-blocked`.
+
+After 8 s a message says the track could not be played,
+and the player is paused.
+
+- The music does not go on:
+  the player stops on the track that never opened.
+- The player shows `0:26 / 10:00` under `track-blocked`.
+  The time is that of the track that was playing,
+  which the media session kept counting during the 8 s.
+  Whether it could be heard during them was not established.
+- The second line of the message is cut off:
+  "The music library did not answer in tim…".
+
+![The message is cut off and the player shows 0:26 under a track that never opened](https://monochromatic-lfs.aquaticat.workers.dev/7fabce73e2ff8edd10eeae905a74e3de8d8c6a5e9b123ce180b128e873ff7f14/doc/audit/music-player-android-folders-that-refuse-or-hang-and-the-mended-faults-2026-12-24/tap-on-a-file-that-never-opens.png)
+
+```text
+# logcat
+12-24 02:00:18.908 I/RustEngine: RustEngine.load hang%2Ftrack-blocked.flac play=true
+12-24 02:00:26.912 W/MusicPlayer: track could not be opened reason=TIMED_OUT origin=TAP
+```
+
+Tapping another track afterwards played it.
