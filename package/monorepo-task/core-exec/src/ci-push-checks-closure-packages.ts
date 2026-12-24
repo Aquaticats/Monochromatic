@@ -21,6 +21,11 @@ import {
   PROCESSING_FAILURE_CODE,
   WARNING_SEVERITY,
 } from './ci-push-checks-lint-findings.ts';
+import {
+  fetchLockedPackage,
+  type CargoProgramAnswer,
+  type CargoProgramRunner,
+} from './cargo-fetch-locked-package.ts';
 import { closureShardFoldersOf, } from './ci-push-checks-closure-shards.ts';
 import type { OxlintShard, } from './ci-push-checks-oxlint-shards.ts';
 import {
@@ -40,11 +45,6 @@ export const CLOSURE_RULE_CODE = 'rust/avoidable-closure';
  */
 const LINTER_PROGRAM = 'monochromatic-lint';
 
-/**
- The Cargo program, whose rustup proxy the job gives the locked toolchain.
- */
-const CARGO_PROGRAM = 'cargo';
-
 //endregion The words the check reads
 
 //region What the check runs
@@ -52,31 +52,14 @@ const CARGO_PROGRAM = 'cargo';
 /**
  What one program this check starts answered.
  */
-export type ClosureProgramAnswer = {
-  /**
-   The exit status the program ended with.
-   */
-  readonly status: number;
-  /**
-   Everything the program wrote to standard output.
-   */
-  readonly stdout: string;
-  /**
-   Everything the program wrote to standard error.
-   */
-  readonly stderr: string;
-};
+export type ClosureProgramAnswer = CargoProgramAnswer;
 
 /**
  What runs one program for this check.
 
  Injection is how the tests reach the check without a checkout, a Cargo cache or a linter.
  */
-export type ClosureProgramRunner = (request: {
-  readonly file: string;
-  readonly args: readonly string[];
-  readonly cwd: string;
-}) => Promise<ClosureProgramAnswer>;
+export type ClosureProgramRunner = CargoProgramRunner;
 
 /**
  Where the step's lines go.
@@ -364,43 +347,6 @@ function sayLinterOutput({
 //region Checking the selected packages
 
 /**
- One package's Cargo dependencies fetched before its closure check runs.
-
- @param folder - the package folder
-
- @param cwd - the checkout root
-
- @param run - what runs Cargo
-
- @returns Cargo's answer
-
- @example
- ```ts
- const answer = await fetchPackage({ folder: 'package/wg/cli-quicker-exempt', cwd, run });
- ```
- */
-function fetchPackage({
-  folder,
-  cwd,
-  run,
-}: {
-  readonly folder: string;
-  readonly cwd: string;
-  readonly run: ClosureProgramRunner;
-},): Promise<ClosureProgramAnswer> {
-  return run({
-    file: CARGO_PROGRAM,
-    args: [
-      'fetch',
-      '--locked',
-      '--manifest-path',
-      `${folder}/Cargo.toml`,
-    ],
-    cwd,
-  },);
-}
-
-/**
  Fetches and checks each selected Rust package, one at a time, and judges every run.
 
  @param packages - the plan's space-separated package list
@@ -467,7 +413,7 @@ export async function closureChangedPackages({
     /**
      What fetching this package's locked Cargo dependencies left.
      */
-    const fetched = await fetchPackage({
+    const fetched = await fetchLockedPackage({
       folder,
       cwd,
       run,
