@@ -505,6 +505,10 @@ fn clean_one(
     {
         // Standing, or out of reach for now: only finished records no client can ask about go.
         let _pruned: usize = prune_done(journal, DONE_RETAINED, &ClaimTime::read());
+        // A Git directory that is not there and is not proven gone keeps its folder, which the log says.
+        if std::fs::symlink_metadata(git_dir).is_err_and(|error| return error.kind() == std::io::ErrorKind::NotFound) {
+            say_once(journal, instance, format!("its Git directory {} is missing and nothing proves it deleted: the folder above it may be where a drive that is not mounted goes", git_dir.display()).as_str(), pass);
+        }
         return;
     }
     if matches!(mapped, UnitWorktree::Known(_)) {

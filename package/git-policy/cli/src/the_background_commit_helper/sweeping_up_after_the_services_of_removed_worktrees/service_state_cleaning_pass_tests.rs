@@ -183,6 +183,9 @@ fn a_repository_on_a_drive_that_is_not_mounted_keeps_its_folder() {
         let pass: Pass = a_pass(&machine);
         assert!(pass.removed.is_empty(), "{}: {pass:?}", git_dir.display());
         assert!(journal.join("1.done").exists(), "{}", git_dir.display());
+        assert_eq!(pass.said.len(), 1, "the log says why it stays: {pass:?}");
+        let again: Pass = a_pass(&machine);
+        assert!(again.said.is_empty(), "and says it once: {again:?}");
     }
     remove(machine.root.as_path());
 }
