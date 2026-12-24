@@ -124,20 +124,43 @@ use std::path::PathBuf;
 /// process.exit(code);
 /// ```
 use std::process::exit;
-/// Import the span of time the stand-in sleeps for a scripted delay.
+/// The small steps every answer is made of.
 ///
 /// What:
-///     `Duration` is a span of time,
-///     used with `std::thread::sleep`;
-///     its sibling `Instant` is a point on the monotonic clock.
+///     `mod` declares a module,
+///     and `#[path]` names its file in a folder beside this binary,
+///     where Cargo does not take it for a binary of its own.
 /// Why:
-///     a scripted answer may make the stand-in wait before it writes its output.
+///     the answers below read the case config and act on it through these.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// await new Promise((resolve) => setTimeout(resolve, milliseconds));
+/// import * as steps from './check_guest_forced_act_stand_in/case_config_values_sleeps_and_file_writes.ts';
 /// ```
-use std::time::Duration;
+#[path = "check_guest_forced_act_stand_in/case_config_values_sleeps_and_file_writes.rs"]
+mod case_steps;
+
+/// Import the small steps by name.
+///
+/// What:
+///     each name is one function of the module declared above.
+/// Why:
+///     the answers call them as they would call functions of this file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { basenameOf, configValue, integerField } from './case-steps.ts';
+/// import { sleepMilliseconds, statusOf, stringField, writeFile } from './case-steps.ts';
+/// ```
+use case_steps::{
+    basename_of,
+    config_value,
+    integer_field,
+    sleep_milliseconds,
+    status_of,
+    string_field,
+    write_file,
+};
 
 /// One recorded program invocation.
 #[derive(Serialize)]
@@ -146,77 +169,6 @@ struct CallRecord<'args> {
     program: &'args str,
     /// Its complete argument array.
     args: &'args [String],
-}
-
-/// Read one optional object from the case config.
-fn config_value<'value>(
-    config: &'value Value,
-    key: &str,
-) -> Option<&'value Value> {
-    return config.get(key);
-}
-
-/// Read one optional string field from a config object.
-fn string_field<'value>(
-    value: Option<&'value Value>,
-    key: &str,
-) -> Option<&'value str> {
-    return value
-        .and_then(|object| return object.get(key))
-        .and_then(Value::as_str);
-}
-
-/// Read one optional integer field from a config object.
-fn integer_field(
-    value: Option<&Value>,
-    key: &str,
-) -> Option<i64> {
-    return value
-        .and_then(|object| return object.get(key))
-        .and_then(Value::as_i64);
-}
-
-/// Read one status value with a default.
-fn status_of(
-    value: Option<&Value>,
-    key: &str,
-    fallback: i32,
-) -> i32 {
-    return match integer_field(value, key) {
-        Some(found) => found as i32,
-        None => fallback,
-    };
-}
-
-/// Sleep for a configured duration when positive.
-fn sleep_milliseconds(milliseconds: i64) {
-    if milliseconds > 0 {
-        std::thread::sleep(Duration::from_millis(milliseconds as u64));
-    }
-}
-
-/// Write one text to a file after making its parent folder.
-fn write_file(
-    path: &str,
-    text: &str,
-) -> Result<(), String> {
-    let target: &Path = Path::new(path);
-    if let Some(parent) = target.parent()
-        && !parent.as_os_str().is_empty()
-    {
-        fs::create_dir_all(parent).map_err(|error| return error.to_string())?;
-    }
-    fs::write(target, text.as_bytes()).map_err(|error| return error.to_string())?;
-    return Ok(());
-}
-
-/// The base name of one path.
-fn basename_of(value: &str) -> String {
-    let trimmed: &str = value.trim_end_matches('/');
-    return match trimmed.rsplit_once('/') {
-        Some((_folder, name)) => name.to_owned(),
-        None => trimmed.to_owned(),
-    };
 }
 
 /// Append one call record to the case's JSONL file.
