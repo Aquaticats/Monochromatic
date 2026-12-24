@@ -23,5 +23,5 @@ moved verbatim on 2026-11-23:
   such
   as `isErrnoException` and the absence marker,
   is what the new package is for;
-  that reading is the session's and is open to correction.
+  that reading is the session's (**Written by an agent**) and is open to correction.
   No such package exists yet.

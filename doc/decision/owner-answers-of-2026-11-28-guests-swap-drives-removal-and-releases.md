@@ -33,7 +33,7 @@ and by nothing else the question offered.
 Ten guests is a level that failed that night.
 At 2026-11-28T01:24-05:00 nine were alive while memory had recovered,
 so the session tells a round to create its guest only when fewer than nine are alive;
-that figure is the session's pick,
+that figure is the session's pick (**Written by an agent**),
 with the veto open,
 until the search in `doc/handover/agents-at-once-on-this-machine.md` finds the level.
 Since 2026-11-28T05:44-05:00 the figure is six,
@@ -342,7 +342,7 @@ while the forced arm's waits have no measured value.
 ### One force
 
 The owner left one force to the session.
-The session's pick,
+The session's pick (**Written by an agent**),
 with the veto open:
 one `--force` goes through a destruction plan it cannot read and through a clone at the staging folder,
 where the clone is proven by the record's GUID against the pool;
@@ -920,7 +920,7 @@ The owner chose "It does not count (Recommended)":
 A manifest line that named a count would need its own answer.
 
 ### The form, which is the session's pick with the veto open
-
+**Written by an agent.**
 The proposal's fourth question,
 which of six forms the profile takes,
 was not put as a question of its own.
@@ -1211,7 +1211,7 @@ which reads the answer as covering the three guards and nothing more:
 which stay refusals because force has nothing to pass there."
 
 ### The three waits, which are the session's picks with the veto open
-
+**Written by an agent.**
 Not asked.
 The design's eighth to tenth decisions carry step 22's proposals:
 2000 ms between `SIGTERM` and `SIGKILL`,
@@ -1556,7 +1556,7 @@ and answered without a veto:
   outside the format task (decision 7).
 
 Not stated in the question,
-and the session's picks with the veto open:
+and the session's picks (**Written by an agent**) with the veto open:
 the join keeps the host line's bound (decision 3,
 already released),
 and the first repair covers the whole tree in one round (decision 8).
