@@ -1,11 +1,27 @@
 //! Break a short headline into lines of about equal length (D150).
-//! Slint breaks greedily and can leave one word alone
-//! under a full line.
+//! Slint breaks greedily and can leave one word alone under a full line.
 //! The widths come from the caller,
 //! so nothing here touches a font or a window.
 
 /// Most letters a word may have and still count as too short to end a line with.
 const SHORT_WORD_LETTERS: usize = 2;
+
+/// What:
+///      `pub trait TextWidth` is anything that can measure a piece of text;
+///      `&mut self` lets it keep a shaping cache.
+/// Why:
+///      The break rule needs widths only,
+///      so the app measures with its font and the tests count characters.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface TextWidth { width(text: string): number }
+/// ```
+pub trait TextWidth {
+    /// Width of `text` drawn on one line,
+    /// trailing space included.
+    fn width(&mut self, text: &str) -> f32;
+}
 
 /// What:
 ///      `fn ends_short(word: &str) -> usize` answers 1 for a word of one or two letters,
@@ -19,8 +35,13 @@ const SHORT_WORD_LETTERS: usize = 2;
 /// const endsShort = (word: string): number => [1, 2].includes(letters(word).length) ? 1 : 0;
 /// ```
 fn ends_short(word: &str) -> usize {
-    // `.filter(..).count()` counts the letters only, so quotes and full stops do not lengthen a word.
-    let letters = word.chars().filter(|one| return one.is_alphabetic()).count();
+    // Only letters count, so quotes and full stops do not lengthen a word.
+    let mut letters = 0;
+    for one in word.chars() {
+        if one.is_alphabetic() {
+            letters += 1;
+        }
+    }
     return usize::from(letters > 0 && letters <= SHORT_WORD_LETTERS);
 }
 
@@ -55,7 +76,7 @@ fn greedy_lines(
 
 /// What:
 ///      `pub fn even_break` returns `paragraph` with newlines between lines that are about equally long.
-///      `impl Fn(&str) -> f32` accepts any function that measures a piece of text.
+///      `&mut impl TextWidth` borrows any measurer for the length of the call.
 /// Why:
 ///      Among the breaks into the fewest lines that fit,
 ///      it takes the one with the fewest short words at a line's end,
@@ -65,27 +86,30 @@ fn greedy_lines(
 ///      (Slint then breaks inside it),
 ///      comes back unchanged.
 ///      Headlines are a sentence around one folder name,
-///      so the
-///      work,
+///      so the work,
 ///      which grows with the square of the word count,
 ///      stays small.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function evenBreak(paragraph: string, room: number, measure: (text: string) => number): string;
+/// function evenBreak(paragraph: string, room: number, measure: TextWidth): string;
 /// ```
 pub fn even_break(
     paragraph: &str,
     room: f32,
-    measure: impl Fn(&str) -> f32,
+    measure: &mut impl TextWidth,
 ) -> String {
     // `.collect()` gathers the words into a list; `split(' ')` keeps runs of spaces as empty words, so none is lost.
     let words: Vec<&str> = paragraph.split(' ').collect();
-    let widths: Vec<f32> = words.iter().map(|word| return measure(word)).collect();
-    let space = measure(" ");
-    if widths.iter().any(|&width| return width > room) {
-        return paragraph.to_owned();
+    let mut widths: Vec<f32> = Vec::with_capacity(words.len());
+    for word in &words {
+        let width = measure.width(word);
+        if width > room {
+            return paragraph.to_owned();
+        }
+        widths.push(width);
     }
+    let space = measure.width(" ");
     let lines = greedy_lines(&widths, space, room);
     if lines == 1 {
         return paragraph.to_owned();
@@ -110,14 +134,12 @@ pub fn even_break(
                     }
                     Some((0, width, end))
                 } else {
-                    // `rows[line - 1]` holds the answers with one line fewer; `and_then` skips a start with none.
-                    rows[line - 1]
-                        .get(end)
-                        .copied()
-                        .flatten()
-                        .map(|(short, longest, _)| {
-                            return (short + ends_short(words[end - 1]), width.max(longest), end);
-                        })
+                    // `rows[line - 1]` holds the answers with one line fewer; a start with none has no candidate.
+                    if let Some(&Some((short, longest, _))) = rows[line - 1].get(end) {
+                        Some((short + ends_short(words[end - 1]), width.max(longest), end))
+                    } else {
+                        None
+                    }
                 };
                 let Some(found) = candidate else {
                     continue;
