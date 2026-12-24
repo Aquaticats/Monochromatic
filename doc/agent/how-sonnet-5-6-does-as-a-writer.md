@@ -1749,6 +1749,49 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### One added song in a million holds nothing up, 2026-12-24
+
+- **Asked:**
+  a fault the session had read out of a test that failed.
+- **Time:**
+  about 80 minutes,
+  with a stop by the usage limit between.
+- **Done:**
+  there was no fault:
+  the test had timed the wrong thread.
+  It changed the test and not the player,
+  and gave the bars a run on a release build in which they count.
+- **Report against diff:**
+  it contradicted its brief with numbers,
+  and says what it did not measure.
+- **Found by the session:**
+  nothing to send back.
+  The session had told the owner of a freeze that did not exist and took it back.
+- **Rounds:**
+  one.
+
+### A quit that is quick, 2026-12-24
+
+- **Asked:**
+  the window gone at once,
+  and nothing lost that a person would miss.
+- **Time:**
+  about two hours in two rounds,
+  with a stop by the usage limit between.
+- **Done:**
+  the window goes after 30 ms on a distant share,
+  570 before;
+  it found that the toolkit hides a window only once its loop has ended.
+- **Report against diff:**
+  the first round had built a second place for levels.
+  The session took it out,
+  because another run had made it needless.
+- **Found by the session:**
+  once,
+  by a decision of the session and not for a fault.
+- **Rounds:**
+  two.
+
 ### The message about the last track only when it is true, 2026-12-24
 
 - **Asked:**
