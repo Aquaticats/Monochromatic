@@ -380,11 +380,9 @@ impl Session {
     /// and the wait starts when the write ends,
     /// so no second write queues behind it.
     fn write_if_due(&mut self) -> Option<Report> {
-        // `.map` runs the function only when a write was made.
-        return self
-            .library
-            .flush_facts_if_due()
-            .map(|result| return self.answer_a_write(result));
+        // `?` leaves with `None` when no write was made.
+        let result: FlushResult = self.library.flush_facts_if_due()?;
+        return Some(self.answer_a_write(result));
     }
 
     /// Build the answer about one facts write,

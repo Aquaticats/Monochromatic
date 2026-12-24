@@ -306,6 +306,12 @@ impl InMemoryCache {
         faults.fail_with_enospc(fault);
     }
 
+    /// Refuses from now on every addition to a file,
+    /// and every read through a handle a new file is written by.
+    pub(crate) fn take_no_additions(&self) {
+        self.state.lock().expect("cache state").takes_no_additions = true;
+    }
+
     /// What:
     /// `fn clear_faults(&self)` disarms every waiting fault of this cache folder.
     /// Why:
@@ -315,12 +321,6 @@ impl InMemoryCache {
     /// ```ts
     /// clearFaults(): void { this.state.faults.clear(); }
     /// ```
-    /// Refuses from now on every addition to a file,
-    /// and every read through a handle a new file is written by.
-    pub(crate) fn take_no_additions(&self) {
-        self.state.lock().expect("cache state").takes_no_additions = true;
-    }
-
     pub(crate) fn clear_faults(&self) {
         // What:     Clone the fault queue's handle out of the cache state and clear the queue.
         // Why:      the queue is its own mutex, so clearing it needs only that lock.

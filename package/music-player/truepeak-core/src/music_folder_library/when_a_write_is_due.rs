@@ -62,13 +62,13 @@ pub fn wait_between_writes(file_bytes: u64) -> Duration {
     // const micros = (fileBytes * 8n * WAIT_PER_UPLOAD_TIME * 1_000_000n) / ASSUMED_LINK_BITS_PER_SECOND;
     // ```
     let micros: u64 = file_bytes.saturating_mul(8 * WAIT_PER_UPLOAD_TIME * 1_000_000) / ASSUMED_LINK_BITS_PER_SECOND;
-    // What:     A tail expression without `;` is the return value.
+    // What:     `return` hands the value back to the caller.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // return micros / 1000;
     // ```
-    Duration::from_micros(micros)
+    return Duration::from_micros(micros);
 }
 
 /// What:

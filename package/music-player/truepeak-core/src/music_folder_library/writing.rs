@@ -202,8 +202,8 @@ fn says_the_operation_is_not_possible(error: &io::Error) -> bool {
     // ```ts
     // return ["PermissionDenied", "Unsupported"].includes(error.kind) || [1, 5, 29].includes(error.errno);
     // ```
-    matches!(error.kind(), io::ErrorKind::PermissionDenied | io::ErrorKind::Unsupported)
-        || matches!(error.raw_os_error(), Some(1 | 5 | 29))
+    return matches!(error.kind(), io::ErrorKind::PermissionDenied | io::ErrorKind::Unsupported)
+        || matches!(error.raw_os_error(), Some(1 | 5 | 29));
 }
 
 /// Record the written position and drop the note of the intended one.

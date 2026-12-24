@@ -101,6 +101,8 @@ pub(crate) struct WritePace {
 /// Why:
 ///     The library starts with the system's clock and no write behind it.
 impl Default for WritePace {
+    /// The system's clock,
+    /// nothing written and nothing counted.
     fn default() -> WritePace {
         // What:     A tail expression is the return value; `Box::new(Instant::now)` puts the function in a box.
         //
@@ -108,16 +110,17 @@ impl Default for WritePace {
         // ```ts
         // return { clock: () => performance.now(), triedAt: undefined, failed: false, counted: 0, waitingBytes: 0 };
         // ```
-        WritePace {
+        return WritePace {
             clock: Box::new(Instant::now),
             tried_at: None,
             failed: false,
             counted: 0,
             waiting_bytes: 0,
-        }
+        };
     }
 }
 
+/// The methods that time the facts writes.
 impl MusicFolderLibrary {
     /// What:
     ///     `&mut self` borrows the library to change it.
@@ -184,7 +187,7 @@ impl MusicFolderLibrary {
         // ```ts
         // return this.flushFacts();
         // ```
-        Some(self.flush_facts())
+        return Some(self.flush_facts());
     }
 
     /// What:

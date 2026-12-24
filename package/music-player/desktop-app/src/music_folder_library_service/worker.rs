@@ -84,7 +84,10 @@ pub(crate) enum Request {
     FlushFacts,
     /// Replaces the clock the pace of writes is measured by.
     #[cfg(test)]
-    SetClock(Box<dyn Fn() -> std::time::Instant + Send>),
+    SetClock(
+        /// The clock to take.
+        Box<dyn Fn() -> std::time::Instant + Send>,
+    ),
     /// Write one last track and position.
     WriteListening {
 /// What:

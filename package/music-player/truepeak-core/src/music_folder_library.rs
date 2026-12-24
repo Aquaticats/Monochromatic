@@ -23,6 +23,8 @@ pub mod traits;
 pub mod state;
 /// Opening the own two files of one installation.
 pub mod opening;
+/// The slot of one own numbered file.
+mod own_file_slot;
 
 /// What:
 ///     `mod both_own_files;` declares the sibling file that reads this installation's two files at once.
@@ -52,6 +54,8 @@ pub mod writing;
 /// export * from "./when_a_write_is_due"; import "./write_while_measuring";
 /// ```
 pub mod when_a_write_is_due;
+/// The write made while measuring runs,
+/// and the pace it keeps.
 mod write_while_measuring;
 /// Counting the bytes one write adds.
 pub mod bytes_of_a_write;
@@ -538,6 +542,7 @@ mod power_loss_tests;
 #[path = "music_folder_library_failed_write_tests.rs"]
 mod failed_write_tests;
 
+/// The tests of a folder whose files take no additions.
 #[cfg(test)]
 #[path = "music_folder_library_no_additions_tests.rs"]
 mod no_additions_tests;
