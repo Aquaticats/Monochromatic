@@ -211,6 +211,11 @@ Still open:
   - an ordinary worktree add takes less time:
     41 s at the median over 63 adds of 2026-12-24,
     15 of them for setting folders aside (`perf/git-policy-cli-an-ordinary-worktree-add-sets-folders-aside-quickly`);
+  - why a write cycle of the pool now and then takes half a minute,
+    so that an add on 2026-12-24 at 17:08 took 204 s
+    (an investigation on Pi,
+    `docs/git-policy-cli-why-a-worktree-add-waits-half-a-minute-for-the-pool`;
+    the guess to test is the service's filling of build folders with block clones);
   - an add that starts again reads the change times in a fraction of today's 46 s (issue 7264,
     `perf/git-policy-cli-a-restarted-add-reads-change-times-side-by-side`);
   - lock-holder records of a boot that is over go (issue 7276,
