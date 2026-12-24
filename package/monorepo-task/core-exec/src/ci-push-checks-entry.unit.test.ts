@@ -695,7 +695,7 @@ await describe({
             // No push run starts a macOS or Windows job, so no run holds a pass for one.
             for (const id of ['fs-id-macos', 'fs-id-windows', 'semantic-bridge-macos', 'semantic-bridge-windows',]) {
               expect(answerOf({ output: run.output, name: `check-${id}-fail`, },),).toBe('false',);
-              expect(answerOf({ output: run.output, name: `check-${id}-reason`, },),).toContain('it has no record',);
+              expect(answerOf({ output: run.output, name: `check-${id}-reason`, },),).toContain('macOS and Windows jobs run on the daily schedule only',);
             }
             // A check no newer run lists was added after the unread run, so that run cannot hold a pass for it either.
             expect(answerOf({ output: run.output, name: 'check-build-p-map-fail', },),).toBe('false',);

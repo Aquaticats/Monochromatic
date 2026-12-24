@@ -31,6 +31,11 @@ on 2026-12-24:
 Each entry says what is wrong,
 what shows it,
 and where it stands.
+The reviews behind many of them are kept as they were written:
+[releases that ship untested](../audit/ci-review-of-2026-12-24-releases-that-ship-untested.md),
+[checks that stay green](../audit/ci-review-of-2026-12-24-checks-that-stay-green.md),
+[test tasks that test nothing](../audit/ci-review-of-2026-12-24-test-tasks-that-test-nothing.md)
+and [which missing tests are real](../audit/ci-review-of-2026-12-24-which-missing-tests-are-real.md).
 Only confirmed defects are listed.
 An entry leaves this page when its fix is on `main` and a run there shows it.
 
@@ -45,40 +50,76 @@ each with one writer and its own worktree under `.claude/worktrees/ci-*`:
   this page.
 - `feat/monorepo-task-core-exec-push-checks-test-every-changed-package`:
   `test.unit` of every TypeScript package.
-- `feat/ci-the-android-app-is-tested-on-every-change`:
-  the Android app's host checks.
 - `refactor/cargo-publish-every-crate-shares-the-same-jobs`,
-  `refactor/ide-release-steps-are-tested-programs`,
   `refactor/music-player-release-steps-are-tested-programs`,
   `refactor/pants-setup-steps-are-tested-programs`:
   shell into tested programs.
-- `test/claude-code-plugin-every-shipped-bundle-answers-a-real-event`:
-  a test that starts each shipped plugin bundle.
+- `feat/monorepo-task-core-exec-push-checks-test-every-changed-rust-crate`,
+  `feat/monorepo-task-core-exec-push-checks-lint-every-changed-rust-crate`,
+  `feat/monorepo-task-core-exec-push-checks-test-the-windows-firewall-on-windows`:
+  the Rust crates,
+  all three on top of the TypeScript branch,
+  so they land after it.
+- `feat/monorepo-task-core-exec-a-package-without-its-tests-fails`:
+  a check that fails for a package without the tests its kind needs.
+- `test/multi-two-window-programs-are-started-by-a-test`:
+  the terminal and the file manager.
+  No job runs their `test.wayland` tasks yet.
+- Worktrees `ci-pnpr-tests-before-publish`,
+  `ci-a-red-check-says-what-failed` and `ci-growth-tests-for-two-readers`:
+  what their names say.
+- `docs/handover-slint-apps-are-tested-in-our-nested-wayland-session`:
+  the guide for testing Slint apps.
+
+- `feat/monorepo-task-core-exec-push-checks-type-check-every-changed-package`:
+  `lint.types` of every TypeScript package.
+- `feat/linter-kotlin-tests-run-on-every-change`:
+  the Kotlin linter's tests in the push checks.
+- `feat/monorepo-task-core-exec-a-pants-command-that-would-run-nothing-is-refused`:
+  [the owner's decision](../decision/a-pants-command-that-would-run-nothing-is-refused.md).
+
+Briefed and waiting for one of the sixteen places for writers:
+
+- `feat/ssg-aquati.cat-is-tested-before-it-is-published`.
+- `feat/monorepo-task-core-exec-npm-packages-are-tested-before-they-are-published`,
+  which also takes the inline scripts of `cache-prune.yml` and `kotlin-linter-publish.yml`.
+
+Being investigated:
+how the packages get speed tests,
+and what fills the Gradle cache of the Android tests.
 
 Next,
 not begun:
-the Rust crates' tests and Clippy (on the shared code of the TypeScript branch),
-`lint.types` of every package,
-the Kotlin linter's tests,
-tests before each publish,
-the missing kinds of tests,
-and a check that fails for a package without the checks its kind needs.
+tests before a crate is published
+(after `cargo-publish.yml` has landed),
+a job that runs the `test.wayland` tasks
+(after the Rust tests have landed),
+and the Flatpak in the music player's release files
+(after `music-player-release.yml` has landed;
+[what its entry needs](../audit/music-player-desktop-as-a-flatpak-in-gnome-and-plasma-on-wayland-2026-12-24.md),
+section "What a release entry for this Flatpak needs").
+
+GitHub's machines are what the work waits for most:
+one run at a time for each writer,
+and none for a commit that is no longer the head.
 
 ## Main is red and does not say why
 
-- **Oxlint kept `main` red.**
-  Runs 51653311382,
-  51655306195 and 51657487373 failed on a regex in
-  `package/monorepo-task/core-exec/src/music-player-release-selection.unit.test.ts`;
-  the check also counts warnings,
-  and `cargo-fmt-of-the-locked-toolchain.ts` had one.
-  Fixed in `63814517937`;
-  waiting for a green run.
+- **The container start sites test is red on `main`.**
+  Seven files that start containers are missing from its list and one shows no limits,
+  all in `package/git-policy/cli.container-tests` and `package/podman/lean`.
+  It is a push check,
+  so `main` stays red until it passes.
+  In work by the session that owns the files.
+- **The `cargo-shadow` suite was red although all its tests passed**:
+  the task's clean-up crashed on a folder a test had closed.
+  Fixed on `main` on 2026-12-24T18:16-05:00;
+  waiting for a run that shows it.
 - **Most red runs name no failing step.**
   Of the 34 red push runs between 2026-12-23T22:20Z and 2026-12-24T21:46Z,
   21 show only the last job red,
   because the checks run with `continue-on-error`.
-  Under review.
+  In work.
 - **Four of 38 finished push runs passed** in that window (360 more were replaced while waiting,
   which is intended:
   [push runs on main finish](../planning/push-runs-on-main-finish.md)).
@@ -86,23 +127,34 @@ and a check that fails for a package without the checks its kind needs.
 ## Packages that CI does not test
 
 Counted on 2026-12-24 over 309 package folders,
-by comparing each `BUILD` file with the tasks the workflows and the push-checks catalogue name.
+by comparing each `BUILD` file with the tasks the workflows and the push-checks catalogue name
+([the counts](../audit/ci-package-and-job-counts-of-2026-12-24.md)).
 
 - **257 packages have test tasks that no workflow runs.**
   At most 20 have any test in CI.
   TypeScript in work.
 - **65 of 71 Rust crates are never tested in CI**,
-  and no check runs `lint.clippy` (61 crates declare it) or `format.rust.check` (27).
-  Open;
+  and no check runs `lint.clippy` (62 crates declare it) or `format.rust.check` (27).
+  In work;
   issue 1023.
 - **257 of 262 `lint.types` tasks never run in CI**,
   so a type error reaches `main` unseen.
   Open.
-- **The Android app's checks never run**,
-  though its release does.
-  In work;
-  issue 1024.
-- **The Kotlin linter is published without its tests ever running in CI.**
+- **The Android app's device tests did not compile**
+  (`PeakSweepWorkerTest.kt:271`),
+  which its new job in the push checks found on its first run.
+  Fixed on `main` (`ef12cd658fc`);
+  waiting for a run that shows the job green.
+- **That job downloads what only the tests need on every run.**
+  Saved with the rest,
+  the Gradle cache entry is about 1.2 GB,
+  against the 650 MB that [the caching decision](../decision/ci-caching.md) allows for one.
+  To measure:
+  what fills it,
+  and what the downloads cost;
+  then the owner decides.
+  Issue 1024.
+- **The Kotlin linter's tests run before a publish and not on a push.**
   Open.
 - **`core-exec`'s own tests never run in CI**,
   and they are what pins the workflows.
@@ -112,12 +164,12 @@ by comparing each `BUILD` file with the tasks the workflows and the push-checks 
   `lint.clippy` of `package/windows-firewall/command-app` checks the host target;
   the same holds for `service-app` and `windows-access-rust`.
   Reported by the session that develops them.
-  Open.
+  In work.
 - **Twelve tasks are named by hand** in `ci-push-checks-catalogue.data.ts`,
   which is why coverage did not grow with the repository.
   In work.
 - **Nothing fails when a new package has no checks.**
-  Open.
+  In work.
 
 ## Packages without the right kinds of tests
 
@@ -127,11 +179,13 @@ so each gap is confirmed before a test is written.
 263 packages need tests;
 13 have every kind.
 
-- **19 packages have no unit test**,
-  10 of them Claude Code plugins whose logic is tested elsewhere and whose shipped bundle is not.
-  Plugins in work.
-- **24 commands have no test that starts the command.**
-  Open.
+- **Packages without a unit test,
+  and commands no test starts.**
+  The plugins' shipped bundles,
+  three Rust commands,
+  five Node commands and the structured-clone shim are tested on `main`.
+  The terminal and the file manager are in work.
+  The review of missing tests says which others are real gaps.
 - **249 packages have no speed test** (rule `HFM` in `AGENTS.md`).
   Open.
 - **Four packages that read text have no growth or fuzz test**:
@@ -139,17 +193,13 @@ so each gap is confirmed before a test is written.
   `done/variant-postcss`,
   `linter/kotlin`,
   `linter/monochromatic-lint-closure`.
-  Open.
+  In work for the two the review confirmed.
 
 ## Security
 
-- **`sops` was installed without a checksum.**
-  `push-checks.yml` fetched the program that decrypts secrets with `curl` from a hard-coded address,
-  while `chromapm.lock.json` holds its archive and SHA-256.
-  In work.
 - **29 checkouts left their token for every later step.**
   12 of them are in the small workflows,
-  and 11 of those are changed on the branch;
+  and 11 of those are changed;
   `npm-release.yml` keeps its token because it pushes.
   17 are in `cargo-publish.yml`,
   in work.
@@ -163,7 +213,9 @@ so each gap is confirmed before a test is written.
   In work.
 - **CodeQL reads no Rust**,
   though the repository holds 71 crates.
-  Open.
+  The first trial (run 51677196341) lost its runner after 15 minutes,
+  while the crates were still being read;
+  a second attempt runs.
 
 ## Workflows that break the repository's own rules
 
@@ -173,13 +225,13 @@ so each gap is confirmed before a test is written.
   15 in the small workflows,
   6 in `music-player-release.yml`,
   3 in `ide-release.yml`.
-  The small ones are changed on the branch,
+  The small ones and `ide-release.yml` have limits now,
   sized from measured runs;
   the rest in work.
-- **128 shell steps are over two lines**
+- **111 shell steps are over two lines**
   ([the limit](../planning/workflow-shell-line-limit.md)):
   86 in `cargo-publish.yml`,
-  17 each in `ide-release.yml` and `music-player-release.yml`,
+  17 in `music-player-release.yml`,
   7 in `pants-setup`,
   1 in `kotlin-linter-publish.yml`.
   In work,
@@ -212,10 +264,7 @@ Found by a review on 2026-12-24 and confirmed at the source.
   Open.
 - **The pnpr registry gets every package version after a build alone**
   (`package/config/pnpr/src/publish-planned-package.ts`).
-  Open.
-- **The Playwright image is pushed without being started once**,
-  and its tag is never replaced.
-  Open.
+  In work.
 - **The music player's Linux and Android files ship without their suites**;
   Windows,
   macOS and Alpine run theirs.
@@ -244,24 +293,16 @@ Found by a review on 2026-12-24 and confirmed at the source.
 
 Found by a review on 2026-12-24 and confirmed at the source or by the session that owns the package.
 
-- **The Android app's 298 Kotlin test files are run by no complete task.**
-  Its `test.unit` finds TypeScript files only.
-  In work.
+- **`test.unit` of the Android app runs its TypeScript tests only.**
+  `test.unit.app` runs the Kotlin ones.
+  To join them,
+  whatever runs every package's `test.unit` must first be able to install the Android toolchain or leave this package out.
+  Open.
 - **`test.hetzner`,
   `test.gcloud` and `test.ovh` of `package/mvm/cli` pass when the credential is missing.**
   In work by the session that owns them.
 - **Five test files of `package/pi-shared/subagent-driver` pass without a user manager or Podman.**
   In work by the session that owns them.
-- **`package/ide/app:test.bin` leaves out one of 40 test files**,
-  because its list is kept by hand.
-  Open.
-- **`test.unit` ends with success when every test file of a package is an `.expensive.` one**
-  (`root-unit-test-discovery.ts`).
-  No package is in that state today.
-  Open.
-- **`package/config/tofu:test.external-caches` checks nothing when its files are gone.**
-  They are there today.
-  Open.
 
 Not a defect:
 `test.push-check` of `package/cargo-shadow/cli` leaves tests out and ends with success by the owner's decision of 2026-11-15,
@@ -273,12 +314,19 @@ and names each one it left out.
   `//package/monorepo-task/core-exec:lint.oxlint` is one:
   it printed "No codegen files/targets matched" and passed while two findings stood.
   No workflow step names such a target today.
-  Under review.
+  [Such a command will be refused](../decision/a-pants-command-that-would-run-nothing-is-refused.md).
 - **The push lint reads only changed files**,
   so a rule that starts to apply to an unchanged file shows up in the daily run alone.
-  Under review.
+  Open.
 
 ## Left over
+
+- **Maven Central refuses GitHub's runners now and then** (HTTP 429),
+  which failed a Kotlin run on 2026-12-24;
+  a rerun passed.
+  [What is known](../troubleshooting/gradle-compose-plugin-rate-limit.md).
+  Google's mirror of it is not tried on a runner yet.
+  Open.
 
 - **Six workflows that no longer exist on `main` are still active on GitHub**:
   `can-a-github-runner-boot-a-virtual-machine.yml`,
@@ -292,4 +340,4 @@ and names each one it left out.
   (`ci-push-checks-closure-rust.unit.test.ts`,
   lines 383 to 385 and 430).
   Reported by another session.
-  Open.
+  In work.

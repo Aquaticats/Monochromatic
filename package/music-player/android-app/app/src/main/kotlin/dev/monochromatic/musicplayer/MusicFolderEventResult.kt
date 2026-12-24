@@ -44,6 +44,10 @@ class MusicFolderEventResult {
     @JvmField var paths: Array<String> = emptyArray()
     /** Length in seconds aligned with [paths], NaN when unknown. */
     @JvmField var durations: DoubleArray = doubleArrayOf()
+    /** Size in bytes aligned with [paths], as the last look found it. */
+    @JvmField var sizes: LongArray = longArrayOf()
+    /** Modification time in nanoseconds aligned with [paths]. */
+    @JvmField var timesNanos: LongArray = longArrayOf()
     /** Gains aligned with [paths], NaN when the track has no level. */
     @JvmField var gains: FloatArray = floatArrayOf()
     /** Level kinds aligned with [paths]: 0 estimate, 1 short track whole, 2 exact whole. */

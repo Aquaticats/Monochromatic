@@ -393,7 +393,7 @@ await describe({
           name: 'quotes a word a shell would otherwise read as more than one word or as a command',
           fn: async () => {
             expect(commandLineOfTask({ words: ['//package/logger/core:build', '--', '--name=a;b\'$(c)',], },),).toBe(
-              String.raw`usage_name='a;b'\''$(c)' pants --no-pantsd export-codegen //package/logger/core:build`,
+              String.raw`usage_name=a\;b\'\$\(c\) pants --no-pantsd export-codegen //package/logger/core:build`,
             );
           },
         },),

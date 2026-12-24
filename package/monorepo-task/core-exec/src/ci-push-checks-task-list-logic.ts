@@ -23,6 +23,7 @@ import {
   PANTS_PROGRAM,
   pantsTaskInvocationOf,
 } from './pants-task-invocation.ts';
+import { shellWordAsPrintfQ, } from './shell-word-as-printf-q.ts';
 
 //region The lines
 
@@ -81,52 +82,6 @@ export function taskLinesOf({ text, }: { readonly text: string; },): readonly (r
 //region Repeating one
 
 /**
- The characters a POSIX shell reads as themselves, so a word made of them alone needs no quotes.
- */
-const PLAIN_SHELL_CHARACTERS: ReadonlySet<string> = new Set('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_%+,./:=@-',);
-
-/**
- Whether a POSIX shell reads a word back unchanged without quotes.
-
- @param word - the word as the program receives it
-
- @returns whether it holds only characters a shell reads as themselves, and at least one
-
- @example
- ```ts
- isPlainShellWord('--budget'); // true
- ```
- */
-function isPlainShellWord(word: string,): boolean {
-  if (word === '') return false;
-  for (const character of word) {
-    if (!PLAIN_SHELL_CHARACTERS.has(character,)) return false;
-  }
-  return true;
-}
-
-/**
- One word as a person pastes it into a POSIX shell.
-
- @param word - the word as the program receives it
-
- @returns the word, in single quotes when a shell would read it as anything else
-
- @example
- ```ts
- shellWordOf("it's"); // 'it'\\''s' inside single quotes
- ```
- */
-function shellWordOf(word: string,): string {
-  return isPlainShellWord(word,)
-    ? word
-    : `'${word.replaceAll(
-      "'",
-      String.raw`'\''`,
-    )}'`;
-}
-
-/**
  The command line that runs one task line again at the repository root, as this program runs it.
 
  @param words - one task line's words, whose first is the task reference
@@ -153,11 +108,13 @@ export function commandLineOfTask({ words, }: { readonly words: readonly string[
         string,
         string
       ],): string {
-        return `${name}=${shellWordOf(value,)}`;
+        return `${name}=${shellWordAsPrintfQ(value,)}`;
       },),
     PANTS_PROGRAM,
     ...invocation.args
-      .map(shellWordOf,),
+      .map(function quotedOf(word: string,): string {
+        return shellWordAsPrintfQ(word,);
+      },),
   ].join(' ',);
 }
 

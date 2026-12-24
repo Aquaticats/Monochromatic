@@ -658,6 +658,7 @@ await describe({
               'fs-id-windows',
               'heavy-linux',
               'host-evidence-linux',
+              'music-player-android-app',
               'oxlint-packages',
               'semantic-bridge-macos',
               'semantic-bridge-windows',

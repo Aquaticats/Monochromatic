@@ -13,9 +13,9 @@
  */
 
 import { CHECK_CATALOGUE, } from './ci-push-checks-catalogue.ts';
-import { annotationDataOf, } from './ci-push-checks-lint-exemptions.ts';
 import { repeatCommandsOf, } from './ci-push-checks-repeat-commands.ts';
 import type { PushCheck, } from './ci-push-checks-types.ts';
+import { annotationDataOf, } from './github-actions-step-support.ts';
 
 //region The words the runner writes
 

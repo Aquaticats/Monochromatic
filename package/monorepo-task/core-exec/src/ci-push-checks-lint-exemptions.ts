@@ -30,6 +30,7 @@ import {
   LintOutputError,
   PROCESSING_FAILURE_CODE,
 } from './ci-push-checks-lint-findings.ts';
+import { annotationDataOf, } from './github-actions-step-support.ts';
 
 export {
   findingsOf,
@@ -373,38 +374,6 @@ function namedOf({ findings, }: { readonly findings: readonly LintFinding[]; },)
     },)
     .join('; ',);
   return findings.length > named.length ? `${namedText}; and ${String(findings.length - named.length,)} more` : namedText;
-}
-
-/**
- Escapes text for the data of a GitHub Actions command, so no value can end the command or start another line.
-
- A workflow command ends at a line break, and GitHub reads `%`, a carriage return and a line feed in its data as `%25`,
- `%0D` and `%0A`. A finding's file name is the linter's own text, so a name holding either character must not reach the
- log as two lines.
-
- @param text - text to place inside an `::error::` command
-
- @returns the text with those three sequences encoded
-
- @example
- ```ts
- const data = annotationDataOf({ text: 'a\nb' }); // 'a%0Ab'
- ```
- */
-export function annotationDataOf({ text, }: { readonly text: string; },): string {
-  return text
-    .replaceAll(
-    '%',
-    '%25',
-    )
-    .replaceAll(
-    '\r',
-    '%0D',
-    )
-    .replaceAll(
-    '\n',
-    '%0A',
-    );
 }
 
 /**

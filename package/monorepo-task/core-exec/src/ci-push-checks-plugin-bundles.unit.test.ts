@@ -739,7 +739,7 @@ await describe({
           },
         },),
         it({
-          name: 'builds when the range changes a plugin source or a root build input, and says so when no build is tracked',
+          name: 'builds when the range changes a plugin source or a root build input, and fails when no build is tracked',
           fn: async () => {
             /**
              What the check answered for a range that changed the guardrail source.
@@ -756,9 +756,10 @@ await describe({
             const none = await runCheck({
               listing: `${GUARDRAIL}/src/index.ts\0${UNRELATED_PACKAGE}/src/x.ts\0`,
             },);
-            expect(none.status,).toBe(OK_STATUS,);
+            // Finding nothing to compare proves nothing about any bundle: a moved build folder would end green.
+            expect(none.status,).toBe(FAILED_STATUS,);
             expect(none.buildRequests,).toStrictEqual([],);
-            expect(none.printed.join('\n',),).toContain('No committed plugin bundle is tracked',);
+            expect(none.errors.join('\n',),).toContain('No committed plugin bundle is tracked',);
           },
         },),
         it({

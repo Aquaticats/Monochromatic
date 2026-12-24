@@ -128,6 +128,10 @@ export const WRITTEN_REPEAT_COMMANDS: ReadonlyMap<string, string> = new Map([
     RUN_SEMANTIC_BRIDGE,
   ],
   [
+    'music-player-android-app',
+    `${RUN_OWN_PROGRAM}ci-push-checks-android-app-checks.ts`,
+  ],
+  [
     'oxlint-packages',
     'pants --no-pantsd export-codegen //package/<category>/<name>:lint.oxlint (for each package the log of the check step names)',
   ],

@@ -33,7 +33,7 @@ import {
 } from './github-actions-step-support.ts';
 
 /**
- The number of failures that is no failure at all.
+ The number of failures that is no failure at all, and of tasks that is no task at all.
  */
 const NO_FAILURES = 0;
 
@@ -77,7 +77,7 @@ async function runOneTask({
 /**
  Runs this check's tasks for the step.
 
- @throws {@link StepExitError} With status 1 when any task failed
+ @throws {@link StepExitError} With status 1 when any task failed, or when `TASKS` names none
 
  @example
  ```ts
@@ -89,6 +89,11 @@ async function runCheckTasks(): Promise<void> {
    The tasks the workflow gave this check.
    */
   const tasks = taskLinesOf({ text: requiredEnvironment('TASKS',), },);
+  if (tasks.length === NO_FAILURES) {
+    sayOnStandardError('::error::TASKS names no task, so this check would pass having run nothing. Name its tasks in the '
+      + 'env block of the workflow step, one Pants task to a line.',);
+    throw new StepExitError(1,);
+  }
   /**
    What each of them gave.
    */
