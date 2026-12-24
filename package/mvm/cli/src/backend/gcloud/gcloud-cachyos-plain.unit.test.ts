@@ -38,41 +38,30 @@ import {
   CACHYOS_HELPER_MAX_RUN_SECONDS,
   CACHYOS_IMAGE_LABEL_VALUE,
   CACHYOS_IMAGE_NAME_PREFIX,
-  cachyosImageLabels,
-  GCLOUD_IMAGE_WAIT_POLL_ENV,
-  storedImageLabels,
   STORED_IMAGE_LIFETIME_MS,
 } from '../../../dist/final/node/index.mjs';
 import {
   createSandbox,
-  runCli,
   type Sandbox,
 } from '../../fixture.cli-harness.ts';
 import {
+  callsOf,
+  cachyosImageOfAge,
+  devToolsImageOfAge,
+  HOUR_MS,
+  mvm,
+  POLL_MS,
+  prepared,
+  STAND_IN_PUBLIC_KEY,
+  worldWith,
+  ZONE,
+} from './fixture.gcloud-cachyos.ts';
+import {
   gcloudCalls,
-  gcloudEnv,
-  prepareGcloudWorld,
   readGcloudWorld,
-  type GcloudWorld,
-  type WorldImage,
 } from './fixture.gcloud-world.ts';
 
 //region Fixtures
-
-/**
- The stand-in host public key line; material made up for the stand-in, not a key.
- */
-const STAND_IN_PUBLIC_KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMVMstandinkey mvm-stand-in';
-
-/**
- A digest made up for stored images.
- */
-const DIGEST = '0123456789abcdef0123456789abcdef';
-
-/**
- Zone every case creates in.
- */
-const ZONE = 'northamerica-northeast1-a';
 
 /**
  Name of the raw image in a release folder.
@@ -80,226 +69,9 @@ const ZONE = 'northamerica-northeast1-a';
 const RAW_FILE_NAME = 'cachyos-server-x86-64.raw.zst';
 
 /**
- Time between two looks at the stand-in's state.
- */
-const POLL_MS = 20;
-
-/**
  Longest a case waits for something another process does.
  */
 const LAST_RESORT_MS = 60_000;
-
-/**
- One hour in milliseconds.
- */
-const HOUR_MS = 3_600_000;
-
-/**
- World every create case starts from.
-
- @param extra - records and scenario of the case
-
- @returns the world
- */
-function worldWith(extra: GcloudWorld,): GcloudWorld {
-  return {
-    machineTypes: [
-      {
-        guestCpus: 2,
-        memoryMb: 4_096,
-        name: 'e2-medium',
-        zone: ZONE,
-      },
-      {
-        guestCpus: 4,
-        memoryMb: 8_192,
-        name: 'n4-highcpu-4',
-        zone: ZONE,
-      },
-    ],
-    project: 'blue-example-project',
-    zones: [
-      {
-        name: ZONE,
-        region: 'northamerica-northeast1',
-        status: 'UP',
-      },
-    ],
-    ...extra,
-  };
-}
-
-/**
- Label list of an image as the stand-in's record holds it.
-
- @param list - comma-separated `key=value` pairs
-
- @returns the labels
- */
-function labelsOfList(list: string,): Record<string, string> {
-  return Object.fromEntries(list.split(',',)
-    .map(function pair(text,) {
-      /**
-       Where the key ends.
-       */
-      const at = text.indexOf('=',);
-      return [
-        text.slice(
-          0,
-          at,
-        ),
-        text.slice(at + 1,),
-      ];
-    },),);
-}
-
-/**
- A stored plain CachyOS image of one age.
-
- @param ageMs - milliseconds since the image was made
-
- @param name - image name
-
- @returns the record
- */
-function cachyosImageOfAge({
-  ageMs,
-  name,
-}: {
-  readonly ageMs: number;
-  readonly name: string;
-},): WorldImage {
-  return {
-    diskSizeGb: CACHYOS_DISK_SIZE_GB,
-    labels: labelsOfList(cachyosImageLabels({
-      digest: DIGEST,
-      madeAtMs: Date.now() - ageMs,
-    },),),
-    name,
-  };
-}
-
-/**
- A stored dev-tools image of one age.
-
- @param ageMs - milliseconds since the image was made
-
- @param name - image name
-
- @returns the record
- */
-function devToolsImageOfAge({
-  ageMs,
-  name,
-}: {
-  readonly ageMs: number;
-  readonly name: string;
-},): WorldImage {
-  return {
-    diskSizeGb: 50,
-    labels: labelsOfList(storedImageLabels({
-      digest: DIGEST,
-      madeAtMs: Date.now() - ageMs,
-    },),),
-    name,
-  };
-}
-
-/**
- Writes a world and a host keypair, and answers the variables a command needs.
-
- @param sandbox - sandbox of the case
-
- @param world - world of the case
-
- @returns the state directory, the backend's data folder and the variables
- */
-async function prepared({
-  sandbox,
-  world,
-}: {
-  readonly sandbox: Sandbox;
-  readonly world: GcloudWorld;
-},): Promise<{
-  readonly state: string;
-  readonly data: string;
-  readonly env: Readonly<Record<string, string>>;
-}> {
-  /**
-   State directory of the stand-in.
-   */
-  const state = await prepareGcloudWorld({
-    sandbox,
-    world,
-  },);
-  /**
-   Folder holding the keypair and the bake lock.
-   */
-  const data = join(
-    sandbox.state,
-    'gcloud-host',
-  );
-  await mkdir(
-    data,
-    { recursive: true, },
-  );
-  await writeFile(
-    join(
-      data,
-      'id_ed25519',
-    ),
-    'stand-in private key; no ssh reads it in this case\n',
-    { mode: 0o600, },
-  );
-  await writeFile(
-    join(
-      data,
-      'id_ed25519.pub',
-    ),
-    `${STAND_IN_PUBLIC_KEY}\n`,
-  );
-  return {
-    data,
-    env: {
-      ...gcloudEnv({ state, }),
-      MVM_GCLOUD_DATA_DIR: data,
-      MVM_GCLOUD_NETWORK: 'external-ip',
-      [GCLOUD_IMAGE_WAIT_POLL_ENV]: String(POLL_MS,),
-    },
-    state,
-  };
-}
-
-/**
- Runs the built `mvm` on the gcloud backend.
-
- @param args - words after the backend words
-
- @param env - variables of the case
-
- @param sandbox - sandbox of the case
-
- @returns the exit status and both streams
- */
-async function mvm({
-  args,
-  env,
-  sandbox,
-}: {
-  readonly args: readonly string[];
-  readonly env: Readonly<Record<string, string>>;
-  readonly sandbox: Sandbox;
-},) {
-  return await runCli({
-    args,
-    backendWords: [
-      '--backend',
-      'gcloud',
-    ],
-    env,
-    sandbox,
-  },);
-}
 
 /**
  The words of a create of one CachyOS machine.
@@ -312,32 +84,6 @@ const CREATE_CACHYOS: readonly string[] = [
   '--location',
   ZONE,
 ];
-
-/**
- Calls of the stand-in that start with some words.
-
- @param calls - recorded calls
-
- @param words - leading words
-
- @returns the matching calls
- */
-function callsOf({
-  calls,
-  words,
-}: {
-  readonly calls: readonly (readonly string[])[];
-  readonly words: readonly string[];
-},): readonly (readonly string[])[] {
-  return calls.filter(function starts(call,) {
-    return words.every(function same(
-      word,
-      index,
-    ) {
-      return call[index] === word;
-    },);
-  },);
-}
 
 /**
  Waits until the stand-in has recorded a call.
@@ -932,24 +678,6 @@ await describe({
       timeout: LAST_RESORT_MS,
     },),
     it({
-      name: 'refuses --image cachyos with what works today and asks Google Cloud nothing',
-      fn: async () => {
-        await using sandbox = await createSandbox({},);
-        const { env, state, } = await prepared({
-          sandbox,
-          world: worldWith({},),
-        },);
-        const result = await mvm({
-          args: ['create', 'dev', '--image', 'cachyos',],
-          env,
-          sandbox,
-        },);
-        expect(result.exitCode,).not.toBe(0,);
-        expect(`${result.stdout}${result.stderr}`,).toContain('ask for the plain CachyOS Server Edition machine with --image cachyos-plain',);
-        expect(await gcloudCalls({ state, },),).toHaveLength(0,);
-      },
-    },),
-    it({
       name: 'never boots a newer CachyOS image for a create that asked for Ubuntu',
       fn: async () => {
         await using sandbox = await createSandbox({},);
@@ -1083,7 +811,7 @@ await describe({
           calls: await gcloudCalls({ state, },),
           words: ['compute', 'images', 'list',],
         },);
-        expect(listing,).toContain(`--filter=labels.mvm=true OR labels.mvm=${CACHYOS_IMAGE_LABEL_VALUE}`,);
+        expect((listing ?? []).join(' ',),).toContain(`labels.mvm=true OR labels.mvm=${CACHYOS_IMAGE_LABEL_VALUE}`,);
         const removed = await mvm({
           args: ['remove-image', 'mvm-cachyos-plain-fresh',],
           env,

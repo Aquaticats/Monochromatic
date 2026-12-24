@@ -36,9 +36,14 @@ export {
   type GcloudStoredImageBakeOutcome,
   type GcloudStoredImageBakeOptions,
 } from './stored-image-bake.ts';
-export { MACHINE_CLEARING_SCRIPT, } from './stored-image-guest-steps.ts';
+export {
+  CACHYOS_MACHINE_CLEARING_SCRIPT,
+  MACHINE_CLEARING_SCRIPT,
+} from './stored-image-guest-steps.ts';
+export { CACHYOS_DEV_TOOLS_BAKE_LOCK_NAME, } from './stored-image-bake.ts';
 export {
   GCLOUD_BAKE_UNIT,
+  GCLOUD_CACHYOS_BAKE_UNIT,
   startGcloudDevToolsImageBake,
 } from './stored-image-bake-start.ts';
 export {
@@ -70,11 +75,14 @@ export { gcloudRemoveStoredImage, } from './remove-image.ts';
 export { CACHYOS_DISK_WRITE_SCRIPT, } from './cachyos-disk-write-script.ts';
 export {
   CACHYOS_BAKE_LOCK_NAME,
-  CACHYOS_DISK_SIZE_GB,
   CACHYOS_HELPER_MAX_RUN_SECONDS,
 } from './cachyos-image-bake.ts';
+export { CACHYOS_DISK_SIZE_GB, } from './cachyos-image-disk.ts';
 export { GCLOUD_IMAGE_WAIT_POLL_ENV, } from './cachyos-image-for-create.ts';
 export {
+  cachyosDevToolsImageLabels,
+  CACHYOS_DEV_TOOLS_IMAGE_LABEL_VALUE,
+  CACHYOS_DEV_TOOLS_IMAGE_NAME_PREFIX,
   cachyosImageLabels,
   CACHYOS_IMAGE_LABEL_VALUE,
   CACHYOS_IMAGE_NAME_PREFIX,

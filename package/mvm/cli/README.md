@@ -1047,7 +1047,7 @@ When no predefined type meets the floors,
 a custom E2 type is made at the floors and the line names its published 5% premium.
 
 A create with no `--image` also reads one
-`gcloud compute images list --no-standard-images --filter="labels.mvm=true OR labels.mvm=cachyos-plain"` call
+`gcloud compute images list --no-standard-images --filter="labels.mvm=true OR labels.mvm=cachyos-plain OR labels.mvm=cachyos-devtools"` call
 started beside its machine-type plan,
 and boots the newest mvm-labelled dev-tools image under 24 hours old when its
 disk fits the 50 GiB boot disk;
@@ -1114,9 +1114,31 @@ It carries the label `mvm=cachyos-plain`,
 so no create takes it for the Ubuntu dev-tools image,
 and `leftovers`,
 `update` and `remove-image` handle it like the others.
-`--image cachyos`,
-the one with the dev tools,
-is refused on Google Cloud.
+`mvm --backend gcloud create <name> --image cachyos` starts a CachyOS machine with the repository's dev tools,
+logged into as `cachyos`.
+On 2026-12-23 a real bake took 16 minutes,
+and a machine from its image was ready after 42 seconds.
+It boots the newest stored CachyOS dev-tools image under 24 hours old,
+preferring one of the recipe this checkout's `chromapm.lock.json` makes.
+An image of another recipe is booted too,
+the create says so,
+and a bake starts beside it.
+When no such image is stored,
+the create boots plain CachyOS at once (making the plain image first when none is stored),
+says the machine has no dev tools,
+and starts a bake in the user unit `mvm-gcloud-stored-image-bake-cachyos`,
+so the next create has them.
+Where no `chromapm.lock.json` is found,
+a standing image is booted,
+and without one the machine is plain and no bake starts.
+The baked image carries the label `mvm=cachyos-devtools`,
+so no create takes it for another image,
+and `leftovers`,
+`update` and `remove-image` handle it like the others.
+How it is baked is in
+[what a baked dev-tools image in Google Cloud is](doc/what-a-baked-dev-tools-image-in-google-cloud-is.md#the-cachyos-image).
+A bake can be run by hand as
+`MVM_DEV_TOOLS_SYSTEM=cachyos mvm --backend gcloud bake-stored-image`.
 
 `mvm --backend gcloud list` reads `gcloud compute instances list --format=json`,
 prints each `mvm-` machine with its state,
@@ -1313,10 +1335,10 @@ Today:
    `beam-container` and `gcloud`;
    `beam` and `gcloud-run` are left out.
 - **`--image cachyos`** (with the dev tools):
-   made by `libvirt` and `podman`;
+   made by `libvirt`,
+   `podman` and `gcloud`;
    `beam`,
-   `beam-container`,
-   `gcloud` and `gcloud-run` are left out.
+   `beam-container` and `gcloud-run` are left out.
 - **Any other image**:
    only `beam-container` is left out,
    which takes no image reference.

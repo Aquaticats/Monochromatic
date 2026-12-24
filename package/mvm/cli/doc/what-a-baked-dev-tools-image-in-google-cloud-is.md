@@ -407,6 +407,115 @@ the 24-hour rule is mvm's own,
 and mvm deletes expired images with
 `gcloud compute images delete`.
 
+## The CachyOS image
+
+Status:
+checked with the unit tests' stand-in for `gcloud`,
+and on real machines on 2026-12-23.
+The first create had a plain machine ready after 47 seconds and started the bake beside it.
+The bake took 16 minutes on its `e2-medium` machine,
+which kept its termination time until it was deleted.
+A machine from the baked image was ready after 42 seconds:
+no failed unit,
+Node.js,
+Cargo,
+Git,
+Podman and Pants answered,
+`pacman` installed a package with a keyring of the machine's own,
+and a container ran without root.
+
+The image is made from the other CachyOS image:
+`mvm --backend gcloud bake-stored-image`
+with `MVM_DEV_TOOLS_SYSTEM=cachyos` in its environment,
+which a create sets for the unit `mvm-gcloud-stored-image-bake-cachyos`,
+starts its machine from the stored plain CachyOS image,
+made first when none under 24 hours old is stored.
+It holds its own lock
+(`stored-image-bake-gcloud-cachyos-devtools.lock`).
+The steps are those of "The life of an image",
+with these differences:
+
+- The bake machine is `mvm-cachyos-bake-<digest8>-<nowMs>`,
+  logged into as `cachyos`,
+  whose key cloud-init takes from the `ssh-keys` metadata.
+- The recipe is the CachyOS one (`devToolsRecipeOf({ root, system: 'cachyos' })`),
+  which upgrades the whole system with pacman.
+- The image is `mvm-cachyos-devtools-<ms>-<digest12>`,
+  labelled `mvm=cachyos-devtools`,
+  `mvm-image-made-at` and the whole recipe digest as `mvm-image-digest`,
+  with the plain image's guest OS features (`UEFI_COMPATIBLE,GVNIC`) and `X86_64`.
+
+### What a create does about it
+
+It does what the default Ubuntu create does:
+boots the newest fresh image,
+or a plain one while a bake runs beside it.
+It differs in the recipe digest,
+which the Ubuntu create does not read:
+of two fresh images the one of this checkout's recipe wins,
+and booting another one starts a bake.
+
+### What the clearing step takes on CachyOS
+
+The sources are CachyOS/Server-Edition
+(its `mkosi.conf`,
+`mkosi.profiles/cloud`,
+`mkosi.postinst.chroot` and `cachyos-pacman-init.service`,
+at its commit of 2026-11-30)
+and the recipe's `machineTracesRemovalScript()`,
+which the libvirt CachyOS bake runs.
+
+- Machine ID:
+  `/etc/machine-id`,
+  emptied,
+  and `/var/lib/dbus/machine-id`,
+  by the recipe's script as on Ubuntu.
+- SSH host keys:
+  `/etc/ssh/ssh_host_*`,
+  by the recipe's script.
+- cloud-init's state:
+  `/var/lib/cloud` and its logs,
+  by the recipe's script and `cloud-init clean --logs --seed`.
+  The Server Edition cloud image installs `cloud-init`.
+- The account's keys:
+  `/home/cachyos/.ssh`,
+  taken by the recipe's removal of every account's `.ssh` folder.
+- Google's guest agent state:
+  not there.
+  Neither package list of Server Edition has a Google guest agent.
+- pacman's keyring,
+  which Ubuntu has no counterpart of:
+  `/etc/pacman.d/gnupg` holds a private master key that `pacman-key --init` made at the bake machine's first boot.
+  It is removed,
+  as Server Edition's own image build removes it,
+  and `cachyos-pacman-init.service` makes a new one at the next start,
+  since it runs when `trustdb.gpg` is missing.
+  The script checks first that the service is enabled and fails the bake when it is not.
+  The libvirt CachyOS template keeps its keyring.
+
+The halt is the Ubuntu one.
+The Server Edition image puts the serial console on `ttyS0`,
+where the kernel's `reboot: System halted` goes.
+
+### The disk and what a day of the image costs
+
+The bake machine's boot disk,
+and so the smallest boot disk the image starts on,
+is 10 GB,
+the plain image's size and the smallest balanced Persistent Disk.
+The libvirt CachyOS dev-tools template of 2026-12-23 takes 5.5 GB,
+and mvm's domain definition asks for no discard,
+so by inference that figure counts blocks the bake freed again.
+A real bake on the 10 GB disk ended well on 2026-12-23,
+and a machine from its image had 4.3 GB in use.
+A create asks for 50 GB,
+and cloud-init grows the root partition to it.
+At US$0.000068493 per gibibyte hour of image storage
+("What image storage costs"),
+a day of an image costs at most US$0.016,
+had it to hold the whole disk,
+and about US$0.008 for 5.5 GB.
+
 ## Using the image
 
 `mvm --backend gcloud create <name>` boots the newest stored dev-tools image

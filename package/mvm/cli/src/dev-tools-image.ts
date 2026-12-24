@@ -63,6 +63,30 @@ export const NO_LOCK_PLAIN_CACHYOS_TEMPLATE_NOTE =
 //region Choosing
 
 /**
+ The system a background bake names in its environment, Ubuntu when unset.
+
+ @returns the dev-tools system the bake prepares
+
+ @throws Error when the variable names no system this recipe prepares
+
+ @example
+ ```ts
+ const system = devToolsSystemFromEnvironment();
+ ```
+ */
+export function devToolsSystemFromEnvironment(): DevToolsSystem {
+  /**
+   System word the starting create passed, empty when unset.
+   */
+  const value = process.env[DEV_TOOLS_SYSTEM_ENV] ?? '';
+  if (value === '')
+    return 'ubuntu';
+  if ((value === 'ubuntu') || (value === 'cachyos'))
+    return value;
+  throw new Error(`${DEV_TOOLS_SYSTEM_ENV} names no system a dev-tools bake prepares: "${value}"`,);
+}
+
+/**
  The folder holding the repository's lock file for a dev-tools bake, or the
  absent sentinel when none is found.
 
