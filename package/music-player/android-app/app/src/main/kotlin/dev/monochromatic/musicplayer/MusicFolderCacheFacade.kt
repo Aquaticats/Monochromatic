@@ -165,7 +165,6 @@ internal fun answerOf(event: MusicFolderEventResult): MusicFolderAnswer {
     )
 }
 
-/** Pairs each path with its length, leaving out the "not a number" of a track without one. */
 /** Size and time of each path; the native answer gives nanoseconds, a walk gives milliseconds. */
 private fun factsByPath(paths: Array<String>, sizes: LongArray, timesNanos: LongArray): Map<String, FileFacts> =
     paths.indices
@@ -182,6 +181,7 @@ private fun factsByPath(paths: Array<String>, sizes: LongArray, timesNanos: Long
 /** Nanoseconds in a millisecond. */
 private const val NANOS_PER_MILLISECOND: Long = 1_000_000L
 
+/** Pairs each path with its length, leaving out the "not a number" of a track without one. */
 private fun secondsByPath(paths: Array<String>, seconds: DoubleArray): Map<String, Double> =
     paths.indices
         .mapNotNull { index ->

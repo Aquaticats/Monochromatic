@@ -1630,8 +1630,8 @@ class PlaybackService : MediaSessionService() {
                         )
                         Log.i(
                             LOG_TAG,
-                            "first list of the folder: fromFile=${first.fromFile} tracks=${first.listing.tracks.size} " +
-                                "ms=${SystemClock.elapsedRealtime() - askedAt}",
+                            "first list of the folder: fromFile=${first.fromFile} " +
+                                "tracks=${first.listing.tracks.size} ms=${SystemClock.elapsedRealtime() - askedAt}",
                         )
                         if (first.fromFile) {
                             fromFile = first.listing.tracks
