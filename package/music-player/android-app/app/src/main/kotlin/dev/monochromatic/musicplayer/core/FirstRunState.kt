@@ -39,7 +39,7 @@ const val OPEN_FOLDER_LABEL: String = "Open a folder"
 const val SETTINGS_LABEL: String = "Settings"
 
 // What:     `const val ANALYSIS_EXPLANATION: String` holds the true-peak sentence shown under the
-//           declined state's actions.
+//           actions of the two states without access (not asked, declined).
 // Why:      D84 makes analysis automatic, so the explanation states that it runs without offering a choice.
 //
 // In TS you'd write (pseudocode):
@@ -51,16 +51,27 @@ const val ANALYSIS_EXPLANATION: String =
     "True peak is measured automatically for every audio file. " +
         "Analysis uses CPU and battery; playback remains available while it runs."
 
-// What:     `enum class FirstRunState` declares the three first-run screens.
-// Why:      Each screen explains an open source that cannot be read or has no audio, and the set is closed.
+// What:     `enum class FirstRunState` declares the first-run screens.
+// Why:      Each screen explains why the open source shows no track, and the set is closed.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// type FirstRunState = "DECLINED" | "SYSTEM_NO_AUDIO" | "FOLDER_NO_AUDIO";
+// type FirstRunState = "NOT_ASKED" | "DECLINED" | "SYSTEM_NO_AUDIO" | "LIBRARY_UNAVAILABLE" | "FOLDER_NO_AUDIO";
 // ```
 /** Names the first-run screens shown when the open library cannot be read or holds no audio. */
 enum class FirstRunState {
-    // What:     `DECLINED` is the first entry of the enum.
+    // What:     `NOT_ASKED` is the entry for a person who has not been asked for access yet.
+    // Why:      The app never opens the permission prompt by itself (D151), so before the first press nothing was
+    //           refused and the screen must not say so.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // NOT_ASKED = "NOT_ASKED",
+    // ```
+    /** Access to music on this device was never asked for, and no folder is held. */
+    NOT_ASKED,
+
+    // What:     `DECLINED` is the entry for refused access.
     // Why:      Access refused to the device library, which stays open as the library.
     //
     // In TS you'd write (pseudocode):
@@ -139,7 +150,7 @@ data class FirstRunCopy(
     /** Label of the filled action, or null when the state draws no filled action. */
     val primaryAction: String?,
     // What:     `val secondaryActions: List<String>` lists the outlined button labels in display order.
-    // Why:      Declined access draws Open a folder before Settings, and no-audio states draw Settings alone.
+    // Why:      The states without access draw Open a folder before Settings, and no-audio states draw Settings alone.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -148,7 +159,8 @@ data class FirstRunCopy(
     /** Labels of the outlined actions, in the order they are drawn. */
     val secondaryActions: List<String>,
     // What:     `val explainsAnalysis: Boolean` says whether the true-peak explanation is drawn.
-    // Why:      Only the declined state carries the explanation, as D101 approves.
+    // Why:      The two screens without access carry the explanation, as D10 asks of the screen before anything is
+    //           open.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -198,6 +210,21 @@ private fun nonBlankFolderName(folderName: String?): String {
  * @throws IllegalArgumentException when the folder no-audio state has no non-blank folder name
  */
 fun firstRunCopy(state: FirstRunState, folderName: String?): FirstRunCopy = when (state) {
+    // What:     The not-asked branch offers the same actions as the declined one, without speaking of a refusal.
+    // Why:      The person learns that the device's library needs a permission and a folder needs none, and picks
+    //           one (D151). The words are PROPOSED: the owner has not decided them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // case "NOT_ASKED": return { title: "Choose your music", body, primaryAction: "Allow access", ... };
+    // ```
+    FirstRunState.NOT_ASKED -> FirstRunCopy(
+        title = "Choose your music",
+        body = "The music library on this device needs your permission. A folder needs none.",
+        primaryAction = ALLOW_ACCESS_LABEL,
+        secondaryActions = listOf(OPEN_FOLDER_LABEL, SETTINGS_LABEL),
+        explainsAnalysis = true,
+    )
     // What:     The declined branch returns the approved copy with Allow access as the filled action.
     // Why:      D101 approves this order, and D100 keeps the library open even when unreadable.
     //

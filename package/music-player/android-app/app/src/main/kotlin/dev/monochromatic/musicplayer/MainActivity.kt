@@ -25,9 +25,9 @@
 //
 // The composables, folded from their old KDocs:
 //   - `appRoot`: the first-run decision + library trigger over a bound
-//     controller. Requests audio access once when no folder is held, signals the
-//     service to load once a source can be read, and shows `playerScreen`, which
-//     draws the first-run pane over the player when the open source needs it.
+//     controller. Never asks for audio access by itself (only the Allow access
+//     button does, D151), signals the service to load once a source can be read, and
+//     shows `playerScreen`, which draws the first-run pane over the player when the open source needs it.
 //   - `playerScreen`: the desktop's narrow layout with responsive progress/transport
 //     and volume/end-of-track pairs, source actions, settings, and tracks.
 //     Each playback pair shares one line when it fits and wraps as a complete group when
@@ -150,17 +150,6 @@ import android.view.accessibility.AccessibilityManager
 // import { ComponentActivity } from "androidx/activity";
 // ```
 import androidx.activity.ComponentActivity
-
-// What:     `import androidx.activity.compose.rememberLauncherForActivityResult` pulls in
-//           the Compose helper that registers an activity-result launcher INSIDE a
-//           composition (the permission prompt below uses it).
-// Why:      `appRoot` requests the audio permission via this launcher.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { rememberLauncherForActivityResult } from "androidx/activity/compose";
-// ```
-import androidx.activity.compose.rememberLauncherForActivityResult
 
 // What:     `import androidx.activity.compose.setContent` pulls in `setContent`, the
 //           bridge that sets an activity's UI to a Compose tree.
@@ -430,7 +419,7 @@ import dev.monochromatic.musicplayer.core.libraryDisplayName
 // What:     `import androidx.compose.runtime.LaunchedEffect` pulls in `LaunchedEffect`,
 //           the composable that runs a `suspend` side-effect block tied to a key (re-runs
 //           when the key changes; cancels on leave).
-// Why:      `appRoot` and `playerScreen` use `LaunchedEffect` for permission requests and
+// Why:      `appRoot` and `playerScreen` use `LaunchedEffect` for the library load and
 //           position polling.
 //
 // In TS you'd write (pseudocode):
@@ -439,38 +428,10 @@ import dev.monochromatic.musicplayer.core.libraryDisplayName
 // ```
 import androidx.compose.runtime.LaunchedEffect
 
-// What:     `import androidx.compose.runtime.DisposableEffect` runs the resume observer for the screen's lifetime.
-// Why:      The observer is added when the screen appears and removed when it leaves, so no stale callback remains.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { useEffect } from "react";
-// ```
-import androidx.compose.runtime.DisposableEffect
-
-// What:     `import androidx.lifecycle.Lifecycle` names the resume event that rechecks the audio permission.
-// Why:      Android's settings page can grant access while the app is in the background, so the screen rechecks on
-//           resume.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { Lifecycle } from "androidx/lifecycle";
-// ```
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import androidx.lifecycle.Lifecycle
-
-// What:     `import androidx.lifecycle.LifecycleEventObserver` is the observer type that receives lifecycle events.
-// Why:      The observer is registered on the activity's lifecycle to recheck access on resume.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { LifecycleEventObserver } from "androidx/lifecycle";
-// ```
-import androidx.lifecycle.LifecycleEventObserver
-
 // What:     `import androidx.compose.runtime.getValue` imports the `getValue` OPERATOR
 //           used to READ a `by`-delegated state property (the `var x by remember { ... }`
 //           lines).
@@ -495,7 +456,7 @@ import androidx.compose.runtime.mutableDoubleStateOf
 
 // What:     `import androidx.compose.runtime.mutableStateOf` imports `mutableStateOf(x)`,
 //           the general observable state holder.
-// Why:      `boundController` and `appRoot`'s `hasAudioAccess` use it.
+// Why:      `boundController` and the held folder name use it.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -562,16 +523,6 @@ import androidx.compose.ui.Modifier
 // ```
 import androidx.compose.ui.geometry.Offset
 
-// What:     `import androidx.compose.ui.platform.LocalContext` pulls in `LocalContext`, a
-//           Compose CompositionLocal whose `.current` gives the current Android `Context`.
-// Why:      `appRoot` reads `LocalContext.current` to check the permission.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { LocalContext } from "androidx/compose/ui/platform";
-// ```
-import androidx.compose.ui.platform.LocalContext
-
 // What:     `import androidx.compose.ui.text.font.FontWeight` supplies named text weights.
 // Why:      Hardware legends use the supplied design's semibold printed ink.
 //
@@ -605,14 +556,14 @@ import androidx.compose.ui.unit.dp
 // ```
 import dev.monochromatic.musicplayer.core.PageEntry
 
-// What:     `import dev.monochromatic.musicplayer.core.AllowAccessAction` and the first-run decision types.
-// Why:      The first-run decision picks the screen and the Allow access action from the facts this screen reads.
+// What:     `import dev.monochromatic.musicplayer.core.FirstRunDecision` and the two names after it are the first-run
+//           decision, its inputs and the function that decides.
+// Why:      The decision picks the screen and the Allow access action from the facts this screen reads.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { AllowAccessAction, FirstRunDecision, FirstRunInputs, firstRunDecisionFor } from "./core/FirstRunDecision";
+// import { FirstRunDecision, FirstRunInputs, firstRunDecisionFor } from "./core/FirstRunDecision";
 // ```
-import dev.monochromatic.musicplayer.core.AllowAccessAction
 import dev.monochromatic.musicplayer.core.FirstRunDecision
 import dev.monochromatic.musicplayer.core.FirstRunInputs
 import dev.monochromatic.musicplayer.core.firstRunDecisionFor
@@ -1581,8 +1532,8 @@ class MainActivity : ComponentActivity() {
 // ```
 @Composable
 // What:     `private fun appRoot(...)` declares the composable that draws the player over the bound controller.
-// Why:      The first-run decision, the audio permission, and the library trigger share one set of states here, so
-//           the pane and the load agree on which source is open.
+// Why:      The first-run decision and the library trigger read the same access facts here, so the pane and the load
+//           agree on which source is open.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -1595,8 +1546,8 @@ class MainActivity : ComponentActivity() {
 // }) { ... }
 // ```
 /**
- * Draws the player over the bound controller, asks for audio access when no folder is held, starts the library
- * load once a source can be read, and draws the first-run pane when the open source needs it.
+ * Draws the player over the bound controller, starts the library load once a source can be read, and draws the
+ * first-run pane when the open source needs it. Only a press on Allow access asks for audio access.
  *
  * @param controller bound controller that owns the library and playback
  * @param onAudioGranted starts the library load and the initial true-peak analysis once a source can be read
@@ -1611,148 +1562,24 @@ private fun appRoot(
     feedback: FeedbackHostState,
     folderName: String?,
 ) {
-    // What:     `val context = LocalContext.current` reads the Android context from the composition.
-    // Why:      The permission check, the saved request flag, and the settings intent all need it.
+    // What:     `val access = rememberAudioAccess()` reads the facts about music access (FirstRunAccess.kt).
+    // Why:      The decision below needs them; asking happens only through `access.allowAccess` (D151).
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const context = useContext(LocalContext);
+    // const access = useAudioAccess();
     // ```
-    /** Android context that the permission check, the saved request flag, and the settings intent use. */
-    val context = LocalContext.current
-    // What:     `checkNotNull(context as? ComponentActivity)` narrows the context to the activity.
-    // Why:      The rationale rule and the lifecycle observer exist only on an activity, and the screen always runs
-    //           inside one, so anything else is a programming error that fails loudly.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const activity = context instanceof ComponentActivity ? context : throwUnreachable();
-    // ```
-    /** Activity that hosts this screen, which reports the permission rationale and the lifecycle. */
-    val activity: ComponentActivity = checkNotNull(context as? ComponentActivity) {
-        "The first-run screen must run inside a ComponentActivity."
-    }
-    // What:     `var hasAudioAccess by remember { mutableStateOf(hasAudioPermission(context)) }` holds the grant.
-    // Why:      It is seeded from the system and rechecked when the screen resumes, so a grant made in Android's
-    //           settings takes effect without a restart.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const [hasAudioAccess, setHasAudioAccess] = useState(hasAudioPermission(context));
-    // ```
-    /** Whether Android grants access to music on this device, rechecked when the screen resumes. */
-    var hasAudioAccess by remember { mutableStateOf(hasAudioPermission(context)) }
-    // What:     `var canPrompt by remember { mutableStateOf(canPromptAudioAccess(activity)) }` holds the prompt rule.
-    // Why:      Once Android stops showing its prompt, the Allow access button can only open the app's settings page.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const [canPrompt, setCanPrompt] = useState(canPromptAudioAccess(activity));
-    // ```
-    /** Whether Android still shows its permission prompt, recomputed after each answer and each resume. */
-    var canPrompt by remember { mutableStateOf(canPromptAudioAccess(activity)) }
-    // What:     `val permissionLauncher = rememberLauncherForActivityResult(...)` registers the permission prompt.
-    // Why:      The answer updates the grant and the prompt rule, so the first-run decision follows the user's choice.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const permissionLauncher = useActivityResult(RequestPermission, (granted) => { ... });
-    // ```
-    /**
-     * Whether the permission prompt is open and unanswered. It starts true when the launch will open the prompt, so
-     * no error shows for the frame before the prompt appears or while it is up.
-     */
-    var promptShowing by remember { mutableStateOf(!hasAudioAccess && folderName == null && canPrompt) }
-    /** Launcher for the audio permission prompt, whose answer updates the grant and the prompt rule. */
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) { granted ->
-        Log.i(LOG_TAG, "audio permission granted=$granted")
-        hasAudioAccess = granted
-        canPrompt = canPromptAudioAccess(activity)
-        promptShowing = false
-    }
-    // What:     `fun requestAudioAccess()` records the request and then opens the permission prompt.
-    // Why:      The request flag is saved first, so the rule can tell a first refusal from a permanent one later.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const requestAudioAccess = () => { saveRequested(); permissionLauncher.launch(AUDIO_PERMISSION); };
-    // ```
-    /** Records that this app asked for music access, then opens Android's permission prompt. */
-    fun requestAudioAccess() {
-        SessionStore.saveAudioAccessRequested(context, requested = true)
-        promptShowing = true
-        permissionLauncher.launch(audioPermission())
-    }
-    // What:     `fun runAllowAccess(action: AllowAccessAction)` performs the action that the decision chose.
-    // Why:      The decision picks the prompt while Android still shows it and the app's settings page after that.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const runAllowAccess = (action) => action === "requestPermission" ? requestAudioAccess() : openSettings();
-    // ```
-    /** Performs the Allow access action: the permission prompt, or the app's page in Android's settings. */
-    fun runAllowAccess(action: AllowAccessAction) {
-        when (action) {
-            AllowAccessAction.RequestPermission -> requestAudioAccess()
-            AllowAccessAction.OpenAppSettings -> {
-                Log.i(LOG_TAG, "opening app settings for audio access")
-                context.startActivity(appDetailsSettingsIntent(context.packageName))
-            }
-        }
-    }
-    // What:     `DisposableEffect(activity) { ... }` observes the lifecycle while this screen is shown.
-    // Why:      On each resume the grant and the prompt rule are read again, because Android's settings page can
-    //           change them while the app is in the background.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // useEffect(() => { const off = onResume(recheck); return off; }, [activity]);
-    // ```
-    DisposableEffect(activity) {
-        // What:     `val observer = LifecycleEventObserver { ... }` reacts to lifecycle events.
-        // Why:      Only the resume event needs a recheck, so other events are ignored.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const observer = (event) => { if (event === "resume") recheck(); };
-        // ```
-        /** Observer that rechecks the grant and the prompt rule when the activity resumes. */
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                Log.i(LOG_TAG, "audio access rechecked after resume")
-                hasAudioAccess = hasAudioPermission(context)
-                canPrompt = canPromptAudioAccess(activity)
-            }
-        }
-        activity.lifecycle.addObserver(observer)
-        onDispose {
-            activity.lifecycle.removeObserver(observer)
-        }
-    }
-    // What:     `LaunchedEffect(Unit)` asks for access once when the screen first appears.
-    // Why:      The first launch asks as before, but not when a folder is held (no permission is needed to read it) or
-    //           when Android no longer shows the prompt.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // useEffect(() => { if (!hasAudioAccess && !folderName && canPrompt) requestAudioAccess(); }, []);
-    // ```
-    LaunchedEffect(Unit) {
-        if (!hasAudioAccess && folderName == null && canPrompt) {
-            requestAudioAccess()
-        }
-    }
-    // What:     `LaunchedEffect(hasAudioAccess, folderName)` starts the library load once a source can be read.
+    /** What the app knows about access to the device's music. */
+    val access: AudioAccess = rememberAudioAccess()
+    // What:     `LaunchedEffect(access.granted, folderName)` starts the library load once a source can be read.
     // Why:      A grant or a held folder makes the device library or the folder readable, and the load is idempotent.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // useEffect(() => { if (hasAudioAccess || folderName) onAudioGranted(); }, [hasAudioAccess, folderName]);
+    // useEffect(() => { if (access.granted || folderName) onAudioGranted(); }, [access.granted, folderName]);
     // ```
-    LaunchedEffect(hasAudioAccess, folderName) {
-        if (hasAudioAccess || folderName != null) {
+    LaunchedEffect(access.granted, folderName) {
+        if (access.granted || folderName != null) {
             onAudioGranted()
         }
     }
@@ -1762,16 +1589,16 @@ private fun appRoot(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const inputs = { permissionGranted: hasAudioAccess, heldFolderName: folderName, ... };
+    // const inputs = { permissionGranted: access.granted, heldFolderName: folderName, ... };
     // ```
     /** Facts the first-run decision reads this frame, taken from the controller snapshot and the access states. */
     val inputs: FirstRunInputs = FirstRunInputs(
-        permissionGranted = hasAudioAccess,
+        permissionGranted = access.granted,
         heldFolderName = folderName,
         loading = controller.uiState.loading,
         trackCount = controller.uiState.queueSize,
-        canPromptForPermission = canPrompt,
-        promptShowing = promptShowing,
+        canPromptForPermission = access.canPrompt,
+        askedBefore = access.askedBefore,
         libraryUnavailable = controller.uiState.libraryUnavailable,
     )
     /** First-run screen to draw, or null when the player shows, with the Allow access action. */
@@ -1794,18 +1621,13 @@ private fun appRoot(
     // const firstRunContent = decision.state ? firstRunPaneContent(decision.state, ...) : null;
     // ```
     /** Pane content for the decided state, or null when the player shows. */
-    val firstRunContent: (@Composable (onSettings: () -> Unit) -> Unit)? = if (decision.awaitingAnswer) {
-        // Until the user answers the permission prompt nothing is known about the library, so the screen stays blank.
-        { _ -> Box(modifier = Modifier.fillMaxSize()) }
-    } else {
-        decision.state?.let { shown ->
-            firstRunPaneContent(
-                state = shown,
-                folderName = folderName,
-                onAllowAccess = { runAllowAccess(decision.allowAccess) },
-                onOpenFolder = onChooseFolder,
-            )
-        }
+    val firstRunContent: (@Composable (onSettings: () -> Unit) -> Unit)? = decision.state?.let { shown ->
+        firstRunPaneContent(
+            state = shown,
+            folderName = folderName,
+            onAllowAccess = { access.allowAccess(decision.allowAccess) },
+            onOpenFolder = onChooseFolder,
+        )
     }
     playerScreen(
         controller = controller,
