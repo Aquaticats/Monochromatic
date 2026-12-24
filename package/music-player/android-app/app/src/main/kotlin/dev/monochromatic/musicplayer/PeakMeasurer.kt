@@ -260,15 +260,7 @@ internal fun warmTrackBlocking(context: Context, uri: Uri, meta: TrackFingerprin
         ?: throw FileNotFoundException("could not open $uri for true-peak warm")
     /** Gain resolved by the native warm call for this track. */
     val gain = descriptor.use {
-        NativeBridge.nativeWarmTrack(
-            TruePeakGain.handle(context),
-            it.fd,
-            meta.unit,
-            meta.folder,
-            meta.name,
-            meta.size,
-            meta.mtimeNs,
-        )
+        PrivateCacheCalls.warm(context, it.fd, meta)
     }
     TruePeakGain.noteCacheAccess(context)
     return gain

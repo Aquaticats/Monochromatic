@@ -34,6 +34,12 @@ private const val REPLY_PEAK: Int = 2
 /** Place of the length in the reply. */
 private const val REPLY_SECONDS: Int = 3
 
+/** Place of the content identity's highest part in the reply. */
+private const val REPLY_IDENTITY: Int = 4
+
+/** Bits of one part of the content identity in the reply. */
+private const val IDENTITY_PART_BITS: Int = 32
+
 /** Name, size and time of a file as its provider gave them just before it was read. */
 internal data class FileStamp(val name: String, val sizeBytes: Long, val modifiedMs: Long)
 
@@ -48,6 +54,9 @@ internal object MusicFolderMeasuring {
 
     /** Measures the file of one document; null when it cannot be decoded. */
     var measureFile: (Context, Uri, FileStamp, Boolean) -> DoubleArray? = ::nativeMeasure
+
+    /** Measures an open descriptor natively: name, size, and whether the whole file is wanted. */
+    var measureDescriptor: (Int, String, Long, Boolean) -> DoubleArray? = NativeBridge::nativeMeasureTrack
 
     /** Puts a level the folder refused into the private cache. */
     var keepPrivately: (Context, Uri, MusicFolderMeasuredLevel) -> Unit = ::storePrivately
@@ -98,6 +107,7 @@ internal object MusicFolderMeasuring {
             gain = reply[REPLY_GAIN].toFloat(),
             measuredPeak = reply[REPLY_PEAK].toFloat(),
             kind = reply[REPLY_KIND].toInt().toByte(),
+            content = identityIn(reply),
         )
         unwritten[level.trackUri] = level
         /** The process's owner of the folder. */
@@ -129,6 +139,7 @@ internal object MusicFolderMeasuring {
     fun resetForTests() {
         stampOf = ::documentStamp
         measureFile = ::nativeMeasure
+        measureDescriptor = NativeBridge::nativeMeasureTrack
         keepPrivately = ::storePrivately
         unwritten.clear()
     }
@@ -201,34 +212,37 @@ private fun documentStamp(context: Context, uri: Uri): FileStamp? =
 private fun nativeMeasure(context: Context, uri: Uri, stamp: FileStamp, full: Boolean): DoubleArray? =
     try {
         context.contentResolver.openFileDescriptor(uri, "r")?.use { descriptor: ParcelFileDescriptor ->
-            NativeBridge.nativeMeasureTrack(descriptor.fd, stamp.name, stamp.sizeBytes, full)
+            MusicFolderMeasuring.measureDescriptor(descriptor.fd, stamp.name, stamp.sizeBytes, full)
         }
     } catch (expectedFailure: Exception) {
         Log.w(MEASURING_LOG_TAG, "a track could not be opened to measure it", expectedFailure)
         null
     }
 
-/** Reads the file again to name it by its content, as the private cache does, and stores the level there. */
+/** The content identity a measuring reply carries, or null when it carries none. */
+private fun identityIn(reply: DoubleArray): ContentIdentity? {
+    if (reply.size < REPLY_IDENTITY + 4 || reply[REPLY_IDENTITY].isNaN()) {
+        return null
+    }
+    /** The two halves, each made of two parts. */
+    val high: Long = (reply[REPLY_IDENTITY].toLong() shl IDENTITY_PART_BITS) or reply[REPLY_IDENTITY + 1].toLong()
+    /** Lower half. */
+    val low: Long = (reply[REPLY_IDENTITY + 2].toLong() shl IDENTITY_PART_BITS) or reply[REPLY_IDENTITY + 3].toLong()
+    return ContentIdentity(high, low)
+}
+
+/** Stores the level in the private cache under the content identity its measuring read; no file is opened. */
 private fun storePrivately(context: Context, uri: Uri, level: MusicFolderMeasuredLevel) {
+    /** Name of the file's content, without which the private cache cannot hold the level. */
+    val content: ContentIdentity = level.content ?: run {
+        Log.w(MEASURING_LOG_TAG, "a measured file has no content identity; it is measured again")
+        return
+    }
     try {
         // `runBlocking` waits for the suspend call; this runs on a thread of its own.
         /** Name, size and time as the private cache knows the file. */
         val meta: TrackFingerprint.CacheMeta = runBlocking { TrackFingerprint.metaOf(context, uri) } ?: return
-        context.contentResolver.openFileDescriptor(uri, "r")?.use { descriptor ->
-            NativeBridge.nativeStoreMeasured(
-                TruePeakGain.handle(context),
-                descriptor.fd,
-                meta.unit,
-                meta.folder,
-                meta.name,
-                meta.size,
-                meta.mtimeNs,
-                level.gain,
-                level.kind,
-                level.measuredPeak,
-                level.durationSeconds,
-            )
-        }
+        PrivateCacheCalls.store(context, content, meta, level)
     } catch (expectedFailure: Exception) {
         Log.w(MEASURING_LOG_TAG, "a level could not be kept privately; it is measured again", expectedFailure)
     }
