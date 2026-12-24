@@ -39,7 +39,7 @@ fn saved_library(label: &str) -> PathBuf {
     }
     .save()
     .expect("the session before is written");
-    root
+    return root
 }
 
 #[test]
