@@ -430,7 +430,8 @@ impl PushProgram {
         for file in &self.files {
             // What: `let _written = ...` drops a failure on purpose.
             // Why:  The record then still says `starting`, which keeps the lease.
-            let _written = replace_private_file_unsynced(file.as_path(), program.token().as_bytes());
+            let _written =
+                replace_private_file_unsynced(file.as_path(), program.token().as_bytes());
         }
     }
 }
@@ -543,7 +544,11 @@ fn claimant_in(folder: &Path) -> Claimant {
         };
         // What: `to_string_lossy` reads a file name as text, replacing bytes that are not text.
         // Why:  Only names this module wrote begin with the prefix.
-        if !found.file_name().to_string_lossy().starts_with(PROGRAM_PREFIX) {
+        if !found
+            .file_name()
+            .to_string_lossy()
+            .starts_with(PROGRAM_PREFIX)
+        {
             continue;
         }
         let program: Option<bool> = match read_plain_text(found.path().as_path()) {

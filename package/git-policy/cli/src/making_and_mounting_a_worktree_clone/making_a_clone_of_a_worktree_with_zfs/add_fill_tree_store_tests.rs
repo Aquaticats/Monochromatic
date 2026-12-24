@@ -90,11 +90,12 @@ fn the_origin_proof_record_names_the_snapshot_and_a_legacy_digest_stays_legacy()
         .expect("the origin proof publishes");
     assert_eq!(
         read_fill_tree_proof(home.as_path(), "topic", &ours).expect("the proof reads"),
-        Some(FillTreeProof::OriginSnapshot(String::from("tank/checkout@origin")))
+        Some(FillTreeProof::OriginSnapshot(String::from(
+            "tank/checkout@origin"
+        )))
     );
     assert_eq!(
-        read_fill_tree_proof(home.as_path(), "topic", &theirs)
-            .expect("another add reads nothing"),
+        read_fill_tree_proof(home.as_path(), "topic", &theirs).expect("another add reads nothing"),
         None
     );
     publish_fill_tree(home.as_path(), "topic", &ours, "abc123").expect("a legacy record");
@@ -112,16 +113,16 @@ fn the_origin_proof_record_names_the_snapshot_and_a_legacy_digest_stays_legacy()
         .as_bytes(),
     )
     .expect("both proof forms");
-    let damaged: String = read_fill_tree_proof(home.as_path(), "topic", &ours)
-        .expect_err("both forms are refused");
+    let damaged: String =
+        read_fill_tree_proof(home.as_path(), "topic", &ours).expect_err("both forms are refused");
     assert!(damaged.contains("both"), "{damaged}");
     std::fs::write(
         path.as_path(),
         format!("nonce={}\nproof=origin-snapshot\n", ours.as_str()).as_bytes(),
     )
     .expect("no snapshot");
-    let missing: String = read_fill_tree_proof(home.as_path(), "topic", &ours)
-        .expect_err("no snapshot is refused");
+    let missing: String =
+        read_fill_tree_proof(home.as_path(), "topic", &ours).expect_err("no snapshot is refused");
     assert!(missing.contains("names no origin snapshot"), "{missing}");
     remove(root.as_path());
 }

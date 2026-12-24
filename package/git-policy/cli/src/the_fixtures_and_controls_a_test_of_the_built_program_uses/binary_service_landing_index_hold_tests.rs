@@ -257,7 +257,9 @@ fn counted(
             counts.of_the_machine += 1;
             continue;
         }
-        if call.starts_with("openat") || call.starts_with("statx(") || call.starts_with("newfstatat(")
+        if call.starts_with("openat")
+            || call.starts_with("statx(")
+            || call.starts_with("newfstatat(")
         {
             counts.opens_and_stats += 1;
             if call.contains("/repo/many/") || call.contains("/linked/many/") {
@@ -419,9 +421,8 @@ fn counts_for(
     } else {
         main.clone()
     };
-    let git_dir: PathBuf = PathBuf::from(
-        git_text(&fixture, &repo, &["rev-parse", "--absolute-git-dir"]).trim(),
-    );
+    let git_dir: PathBuf =
+        PathBuf::from(git_text(&fixture, &repo, &["rev-parse", "--absolute-git-dir"]).trim());
     std::fs::write(repo.join("many/0/0.txt"), "committed\n").expect("a change");
     let counts: UnderTheLock = counts_of_a_commit(
         &fixture,

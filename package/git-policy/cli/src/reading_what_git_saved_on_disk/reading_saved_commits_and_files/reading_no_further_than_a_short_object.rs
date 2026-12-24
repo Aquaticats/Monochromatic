@@ -1,0 +1,236 @@
+//! What:
+//!  Reading an object only when it is short:
+//!  an object longer than a stated length is answered by its kind alone,
+//!  from the header of its loose file,
+//!  of its pack entry,
+//!  or of its delta.
+//! Why:
+//!  A large file pointer is short,
+//!  so whoever looks for pointers needs no byte of a long blob.
+//!  Reading a long blob whole cost the push that looked for pointers:
+//!  one that compresses past the inflater's input limit could not be read at all,
+//!  and the push then ran `git-lfs` over the whole history.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! const found = database.readNoLongerThan(name, 1023); // { whole: object } | { longer: kind } | undefined
+//! ```
+
+#![cfg(unix)]
+
+/// The base of a `REF_DELTA` is looked up through the database.
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_object_database::{
+    BaseOneDeeper,
+    ObjectDatabase,
+};
+/// The pack and the header of one of its entries.
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::reading_a_pack_file::Pack;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_entries_of_one_pack::{
+    DELTA_DEPTH_LIMIT,
+    EntryForm,
+    PackEntry,
+};
+/// The shared pieces of the object formats:
+/// kinds,
+/// names and the zlib step.
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::object_shapes_and_zlib::{
+    OBJECT_SIZE_LIMIT,
+    ObjectKind,
+    RawObject,
+    inflate_start,
+    loose_header,
+    name_length,
+    note_bytes_read,
+    parse_loose,
+    to_hex,
+};
+/// A file is opened and read without waiting for a writer of a named pipe.
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::{
+    open_regular_file,
+    read_regular_file,
+};
+/// The first NUL ends a loose object's header.
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::finding_bytes_in_a_slice::first_index_of_byte;
+use std::path::{
+    Path,
+    PathBuf,
+};
+
+/// Room for a loose object's header:
+/// the longest kind word,
+/// a space,
+/// twenty digits and the NUL.
+const LOOSE_HEADER_ROOM: usize = 32;
+
+/// What:
+///  What a bounded read found:
+///  the object,
+///  or only that it is longer than asked,
+///  with its kind.
+/// Why:
+///   A long blob is an answer for the caller,
+///  which is not the same as an object that could not be read (`None`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ShortObject = { whole: RawObject } | { longer: ObjectKind };
+/// ```
+#[derive(Debug, Eq, PartialEq)]
+pub(crate) enum ShortObject {
+    /// No longer than asked,
+    /// read and checked as [`ObjectDatabase::read`] does.
+    Whole(RawObject),
+    /// Longer than asked;
+    /// only its headers were read.
+    Longer(ObjectKind),
+}
+
+/// What:
+///  The kind and length the loose file at `path` states,
+///  inflating only its header.
+/// Why:
+///   The header is at the front of the stream,
+///  so a long object costs one chunk of its file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function statedByLoose(path: string): [ObjectKind, number] | undefined;
+/// ```
+fn stated_by_loose(path: &Path) -> Option<(ObjectKind, usize)> {
+    // `.ok()?` turns a file that cannot be opened into an early `None`. The opener never waits, as it would for a
+    //  named pipe.
+    let mut file: std::fs::File = open_regular_file(path).ok()?;
+    let mut start: [u8; LOOSE_HEADER_ROOM] = [0; LOOSE_HEADER_ROOM];
+    // `&mut file` lends the file to be read from; `&mut start` lends the buffer to be filled.
+    let filled: usize = inflate_start(&mut file, &mut start)?;
+    let end: usize = first_index_of_byte(&start[..filled], 0)?;
+    return loose_header(&start[..end]);
+}
+
+impl ObjectDatabase {
+    /// What:
+    ///  The object named `name` when it is at most `most` bytes long;
+    ///  only its kind when it is longer;
+    ///  `None` when it is missing or what was read of it is damaged.
+    ///  Packs are asked before loose files,
+    ///  and a pack entry that cannot be answered leaves the loose copy to answer,
+    ///  as [`ObjectDatabase::read`] does.
+    /// Why:
+    ///   A long object's content is not read,
+    ///  so damage inside that content is not seen here;
+    ///  Git meets it when it packs the object.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// readNoLongerThan(name: Uint8Array, most: number): ShortObject | undefined;
+    /// ```
+    pub(crate) fn read_no_longer_than(
+        &self,
+        name: &[u8],
+        most: usize,
+    ) -> Option<ShortObject> {
+        if name.len() != name_length(self.format) {
+            return None;
+        }
+        for pack in &self.packs {
+            // `if let Some(x) = ...` runs the block only when there is a value, and names it.
+            if let Some(offset) = pack.find(name) {
+                if let Some(found) = self.short_from_pack(pack, offset, most) {
+                    return Some(found);
+                }
+                break;
+            }
+        }
+        let hex: String = to_hex(name);
+        for root in &self.roots {
+            // `&hex[..2]` borrows the first two characters, the folder's name.
+            let path: PathBuf = root.join(&hex[..2]).join(&hex[2..]);
+            // `let ... else` takes the value out, or runs the block that leaves this round of the loop.
+            let Ok(metadata) = std::fs::symlink_metadata(&path) else {
+                continue;
+            };
+            if !metadata.is_file() {
+                return None;
+            }
+            let (kind, length): (ObjectKind, usize) = stated_by_loose(&path)?;
+            if length > most {
+                return Some(ShortObject::Longer(kind));
+            }
+            // The reader refuses a file above the limit.
+            let bytes: Vec<u8> = read_regular_file(&path, OBJECT_SIZE_LIMIT as u64).ok()?;
+            note_bytes_read(bytes.len());
+            // `.map(...)` wraps the object when there is one and keeps `None` as it is.
+            return parse_loose(&bytes).map(ShortObject::Whole);
+        }
+        return None;
+    }
+
+    /// The bounded read of the entry at `offset` of `pack`:
+    /// a whole entry states its length,
+    /// a delta states its result's length in its first bytes.
+    fn short_from_pack(
+        &self,
+        pack: &Pack,
+        offset: u64,
+        most: usize,
+    ) -> Option<ShortObject> {
+        let entry: PackEntry = pack.entry(offset)?;
+        let length: usize = match entry.form {
+            EntryForm::Whole(_) => entry.size,
+            // `|` matches either kind of delta.
+            EntryForm::DeltaOfTheEntryAt(_) | EntryForm::DeltaOfTheObject(_) => {
+                pack.delta_result_length(entry.start)?
+            }
+        };
+        if length > most {
+            return Some(ShortObject::Longer(self.kind_under(pack, entry)?));
+        }
+        // What:     `BaseOneDeeper { ... }` is what the pack asks for a base it knows only by name.
+        // Why:      A short object is rebuilt whole, as an unbounded read rebuilds it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const byName = new BaseOneDeeper(this, 0);
+        // ```
+        let by_name: BaseOneDeeper<'_> = BaseOneDeeper {
+            database: self,
+            depth: 0,
+        };
+        return pack.read(offset, &by_name, 0).map(ShortObject::Whole);
+    }
+
+    /// The kind of the object `entry` of `pack` holds:
+    /// a delta has its base's kind,
+    /// found by following headers only,
+    /// to the same depth a rebuild follows.
+    fn kind_under(
+        &self,
+        pack: &Pack,
+        entry: PackEntry,
+    ) -> Option<ObjectKind> {
+        let mut holder: &Pack = pack;
+        // `mut`: the variable is given the base's entry on every round.
+        let mut current: PackEntry = entry;
+        // `0..=N` counts from 0 to N, both included.
+        for _ in 0..=DELTA_DEPTH_LIMIT {
+            match current.form {
+                EntryForm::Whole(kind) => return Some(kind),
+                EntryForm::DeltaOfTheEntryAt(offset) => current = holder.entry(offset)?,
+                EntryForm::DeltaOfTheObject(name) => {
+                    let mut packed: Option<(&Pack, u64)> = None;
+                    for candidate in &self.packs {
+                        if let Some(offset) = candidate.find(&name) {
+                            packed = Some((candidate, offset));
+                            break;
+                        }
+                    }
+                    // Git completes every pack it keeps, so a base outside every pack is left to the caller's fallback.
+                    let (found, offset): (&Pack, u64) = packed?;
+                    holder = found;
+                    current = found.entry(offset)?;
+                }
+            }
+        }
+        return None;
+    }
+}

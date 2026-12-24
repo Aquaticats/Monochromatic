@@ -243,8 +243,7 @@ impl RepositoryLinterConfigurations {
         }
         let key: PathBuf = top_level.to_path_buf();
         if !self.blocks.contains_key(&key) {
-            let loaded: Result<Option<Vec<ConfigBlock>>, String> =
-                repository_blocks(top_level);
+            let loaded: Result<Option<Vec<ConfigBlock>>, String> = repository_blocks(top_level);
             self.blocks.insert(key.clone(), loaded);
         }
         let loaded: Result<Option<Vec<ConfigBlock>>, String> = match self.blocks.get(&key) {
@@ -499,11 +498,7 @@ pub(crate) fn one_rule_configuration_honouring_repository(
         return Ok(one_rule_configuration(rules, exclude));
     }
     let blocks: Option<Vec<ConfigBlock>> = repository_blocks(top_level)?;
-    return Ok(configuration_from_blocks(
-        rules,
-        exclude,
-        blocks.as_deref(),
-    ));
+    return Ok(configuration_from_blocks(rules, exclude, blocks.as_deref()));
 }
 
 /// Document controls stay out of the release executable.

@@ -387,7 +387,14 @@ pub(crate) fn after_git_removed(
     // try { keepWhatStands(record, target); } catch (reason) { warn(reason); }
     // ```
     if let Err(reason) = keep_what_stands(handed.record.as_path(), handed.target.as_path()) {
-        warn(TAG, format!("what stands in {} could not be listed: {reason}", handed.target.display()).as_str());
+        warn(
+            TAG,
+            format!(
+                "what stands in {} could not be listed: {reason}",
+                handed.target.display()
+            )
+            .as_str(),
+        );
     }
     return delete_the_rest(common_dir, handed);
 }
@@ -408,7 +415,8 @@ pub(crate) fn a_registration_still_names(
     common_dir: &Path,
     target: &Path,
 ) -> bool {
-    return registered_worktree(common_dir, target).is_ok() || a_registration_names(common_dir, target);
+    return registered_worktree(common_dir, target).is_ok()
+        || a_registration_names(common_dir, target);
 }
 
 /// What:
@@ -481,13 +489,14 @@ pub(crate) fn delete_the_rest(
     let Ok(parent) = open_root(parent_path) else {
         return WhatGitLeft::Nothing;
     };
-    let left: WhatGitLeft = match remove_tree_beneath(parent_path, &parent, name, Some(handed.folder)) {
-        Ok(_removed_or_absent) => WhatGitLeft::Finished,
-        Err(reason) => {
-            hand_to_leftover_folders(common_dir, target);
-            WhatGitLeft::Stays(what_stays_report(target, reason.as_str()))
-        }
-    };
+    let left: WhatGitLeft =
+        match remove_tree_beneath(parent_path, &parent, name, Some(handed.folder)) {
+            Ok(_removed_or_absent) => WhatGitLeft::Finished,
+            Err(reason) => {
+                hand_to_leftover_folders(common_dir, target);
+                WhatGitLeft::Stays(what_stays_report(target, reason.as_str()))
+            }
+        };
     forget(handed);
     return left;
 }

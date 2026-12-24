@@ -44,7 +44,11 @@ pub(super) fn address_query(
     }
     let (_, rest) = arguments.split_first()?;
     let (first, others) = rest.split_first()?;
-    let remote: &OsStr = if first == "--set-upstream" { others.first()? } else { first };
+    let remote: &OsStr = if first == "--set-upstream" {
+        others.first()?
+    } else {
+        first
+    };
     if remote.is_empty() || remote.as_encoded_bytes().starts_with(b"-") {
         return None;
     }
@@ -110,7 +114,10 @@ pub(super) fn outside(
     }
     let root = location.common_dir.parent()?;
     let overlay = [
-        (OsString::from("GIT_DIR"), location.common_dir.clone().into_os_string()),
+        (
+            OsString::from("GIT_DIR"),
+            location.common_dir.clone().into_os_string(),
+        ),
         (OsString::from("GIT_WORK_TREE"), root.as_os_str().to_owned()),
     ];
     return Some(PushGit {
@@ -128,10 +135,13 @@ fn independent_program(value: &str) -> bool {
     if value.is_empty() {
         return true;
     }
-    if value.contains(['\n', '\r', '\t', ' ', '\'', '"', '\\', ';', '|', '$', '&', '`', '<', '>', '(', ')']) {
+    if value.contains([
+        '\n', '\r', '\t', ' ', '\'', '"', '\\', ';', '|', '$', '&', '`', '<', '>', '(', ')',
+    ]) {
         return false;
     }
-    return Path::new(value).is_absolute() || (!value.contains('/') && !matches!(value, "." | ".."));
+    return Path::new(value).is_absolute()
+        || (!value.contains('/') && !matches!(value, "." | ".."));
 }
 
 /// Git resolves a named helper through its own program search.
@@ -139,10 +149,15 @@ fn independent_program(value: &str) -> bool {
 /// An unknown command line can read a file relative to the checkout.
 fn independent_helper(value: &str) -> bool {
     if let Some(command) = value.strip_prefix('!') {
-        let program = command.strip_suffix(" auth git-credential").unwrap_or(command);
+        let program = command
+            .strip_suffix(" auth git-credential")
+            .unwrap_or(command);
         return Path::new(program).is_absolute() && independent_program(program);
     }
-    if let Some(file) = value.strip_prefix("store --file ").or(value.strip_prefix("store --file=")) {
+    if let Some(file) = value
+        .strip_prefix("store --file ")
+        .or(value.strip_prefix("store --file="))
+    {
         return Path::new(file).is_absolute() && independent_program(file);
     }
     return independent_program(value);
@@ -163,13 +178,17 @@ fn independent_environment(environment: &[(OsString, OsString)]) -> bool {
         let Some(key) = name.to_str() else {
             return false;
         };
-        if matches!(key, "GIT_SSH" | "GIT_SSH_COMMAND" | "GIT_PROXY_COMMAND" | "GIT_ASKPASS" | "SSH_ASKPASS")
-            && !value.to_str().is_some_and(independent_program)
+        if matches!(
+            key,
+            "GIT_SSH" | "GIT_SSH_COMMAND" | "GIT_PROXY_COMMAND" | "GIT_ASKPASS" | "SSH_ASKPASS"
+        ) && !value.to_str().is_some_and(independent_program)
         {
             return false;
         }
-        if matches!(key, "GIT_SSL_CAINFO" | "GIT_SSL_CAPATH" | "GIT_SSL_CERT" | "GIT_SSL_KEY")
-            && !Path::new(value).is_absolute()
+        if matches!(
+            key,
+            "GIT_SSL_CAINFO" | "GIT_SSL_CAPATH" | "GIT_SSL_CERT" | "GIT_SSL_KEY"
+        ) && !Path::new(value).is_absolute()
         {
             return false;
         }
@@ -201,8 +220,10 @@ fn independent_setting(entry: &str) -> bool {
     if name.starts_with("credential.") && field == "helper" {
         return independent_helper(value);
     }
-    if matches!(name, "core.sshcommand" | "core.askpass" | "core.gitproxy" | "core.fsmonitor")
-        || (name.starts_with("gpg.") && field == "program")
+    if matches!(
+        name,
+        "core.sshcommand" | "core.askpass" | "core.gitproxy" | "core.fsmonitor"
+    ) || (name.starts_with("gpg.") && field == "program")
         || (name.starts_with("remote.") && matches!(field, "receivepack" | "uploadpack" | "vcs"))
         || (name.starts_with("lfs.customtransfer.") && field == "path")
     {
@@ -211,9 +232,20 @@ fn independent_setting(entry: &str) -> bool {
     if name.starts_with("lfs.customtransfer.") && field == "args" {
         return !value.contains('/') && independent_program(value);
     }
-    if name == "lfs.storage" || (name.starts_with("http.") && matches!(field,
-        "sslcert" | "sslkey" | "sslcainfo" | "sslcapath" | "cookiefile" | "pinnedpubkey"
-            | "proxysslcert" | "proxysslkey" | "proxysslcainfo"))
+    if name == "lfs.storage"
+        || (name.starts_with("http.")
+            && matches!(
+                field,
+                "sslcert"
+                    | "sslkey"
+                    | "sslcainfo"
+                    | "sslcapath"
+                    | "cookiefile"
+                    | "pinnedpubkey"
+                    | "proxysslcert"
+                    | "proxysslkey"
+                    | "proxysslcainfo"
+            ))
     {
         return Path::new(value).is_absolute();
     }
@@ -222,7 +254,10 @@ fn independent_setting(entry: &str) -> bool {
 
 /// Compare effective settings rather than assuming a linked worktree has no config.worktree or conditional include.
 /// Never print or store the contents.
-fn same_settings(own: &QueryOutput, shared: &QueryOutput) -> bool {
+fn same_settings(
+    own: &QueryOutput,
+    shared: &QueryOutput,
+) -> bool {
     if own.code != Some(0) || shared.code != Some(0) || own.stdout != shared.stdout {
         return false;
     }
@@ -234,7 +269,10 @@ fn same_settings(own: &QueryOutput, shared: &QueryOutput) -> bool {
 
 /// Worktree selection affects which conditional includes Git uses.
 fn settings_query() -> Vec<OsString> {
-    return ["config", "--null", "--list", "--includes"].into_iter().map(OsString::from).collect();
+    return ["config", "--null", "--list", "--includes"]
+        .into_iter()
+        .map(OsString::from)
+        .collect();
 }
 
 /// Use the same durable repository from the first LFS upload through the last Git command.
@@ -263,7 +301,10 @@ pub(super) async fn verified_transfer_awaiting(
     let answer = run_query_awaiting(git, &addresses).await.ok()?;
     let candidate = outside(git, location, Some(&answer))?;
     let keys = settings_query();
-    let (own, shared) = tokio::join!(run_query_awaiting(git, &keys), run_query_awaiting(&candidate, &keys));
+    let (own, shared) = tokio::join!(
+        run_query_awaiting(git, &keys),
+        run_query_awaiting(&candidate, &keys)
+    );
     return same_settings(&own.ok()?, &shared.ok()?).then_some(candidate);
 }
 

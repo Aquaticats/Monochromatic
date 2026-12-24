@@ -2379,15 +2379,28 @@ fn a_dead_merge_settled_before_another_merge_has_its_push_handed_over() {
         &["remote", "add", "origin", remote.to_str().expect("UTF-8")],
     );
     let branch: String = git_text(repo.as_path(), &["symbolic-ref", "HEAD"]);
-    git(repo.as_path(), &["push", "--quiet", "--set-upstream", "origin", "HEAD"]);
+    git(
+        repo.as_path(),
+        &["push", "--quiet", "--set-upstream", "origin", "HEAD"],
+    );
     let old_oid: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
     let tree: String = git_text(repo.as_path(), &["rev-parse", "HEAD^{tree}"]);
     let new_oid: String = git_text(
         repo.as_path(),
-        &["commit-tree", tree.as_str(), "-p", old_oid.as_str(), "-m", "merged"],
+        &[
+            "commit-tree",
+            tree.as_str(),
+            "-p",
+            old_oid.as_str(),
+            "-m",
+            "merged",
+        ],
     );
     // A record whose owner has died, of a merge whose commit the branch already names.
-    git(repo.as_path(), &["update-ref", branch.as_str(), new_oid.as_str()]);
+    git(
+        repo.as_path(),
+        &["update-ref", branch.as_str(), new_oid.as_str()],
+    );
     let mut owner = current_transaction_owner(
         "33333333-0000-4000-8000-000000000003",
         "2026-12-24T00:00:00.000Z",
@@ -2429,7 +2442,9 @@ fn a_dead_merge_settled_before_another_merge_has_its_push_handed_over() {
         },
     );
     assert!(
-        queued.iter().any(|name| return name.starts_with(&format!("push-{new_oid}"))),
+        queued
+            .iter()
+            .any(|name| return name.starts_with(&format!("push-{new_oid}"))),
         "the settled merge's push is queued: {queued:?}"
     );
     remove(parent.as_path());
@@ -2451,11 +2466,20 @@ fn a_push_is_owed_for_a_branch_the_worktree_no_longer_has_checked_out() {
         &["remote", "add", "origin", remote.to_str().expect("UTF-8")],
     );
     let branch: String = git_text(repo.as_path(), &["symbolic-ref", "HEAD"]);
-    git(repo.as_path(), &["push", "--quiet", "--set-upstream", "origin", "HEAD"]);
+    git(
+        repo.as_path(),
+        &["push", "--quiet", "--set-upstream", "origin", "HEAD"],
+    );
     let old_oid: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
-    git(repo.as_path(), &["commit", "--quiet", "--allow-empty", "--message=merged"]);
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--allow-empty", "--message=merged"],
+    );
     let new_oid: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
-    git(repo.as_path(), &["switch", "--quiet", "--create", "elsewhere"]);
+    git(
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "elsewhere"],
+    );
     let git_dir: PathBuf = repo.join(".git");
     let intent: MergeIntent = MergeIntent {
         owner: current_transaction_owner(
@@ -2474,13 +2498,16 @@ fn a_push_is_owed_for_a_branch_the_worktree_no_longer_has_checked_out() {
     };
     owe_the_push_of_a_merge(&git_context(), git_dir.as_path(), &intent, new_oid.as_str())
         .expect("the push is queued");
-    let queued: Vec<String> = std::fs::read_dir(git_dir.join("monochromatic-git-policy-cli/work/pending"))
-        .expect("the queue")
-        .flatten()
-        .map(|entry| return entry.file_name().to_string_lossy().into_owned())
-        .collect();
+    let queued: Vec<String> =
+        std::fs::read_dir(git_dir.join("monochromatic-git-policy-cli/work/pending"))
+            .expect("the queue")
+            .flatten()
+            .map(|entry| return entry.file_name().to_string_lossy().into_owned())
+            .collect();
     assert!(
-        queued.iter().any(|name| return name.starts_with(&format!("push-{new_oid}"))),
+        queued
+            .iter()
+            .any(|name| return name.starts_with(&format!("push-{new_oid}"))),
         "{queued:?}"
     );
     remove(parent.as_path());

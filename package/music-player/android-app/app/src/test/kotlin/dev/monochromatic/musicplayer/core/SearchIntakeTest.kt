@@ -167,6 +167,45 @@ class SearchIntakeTest {
         }
     }
 
+    /**
+     * Songs with one path and several addresses, found in different batches of a scan: after it, each hit still
+     * carries the address of the song found at its place in the index, which the player opens it by.
+     */
+    @Test
+    fun eachTwinOfAScanOpensItsOwnSong() {
+        val twin = "Music/Twin/song.flac"
+        val batches: List<List<Track>> = listOf(
+            listOf(Track("content://first/1", twin), Track("content://first/a", "Music/Zed/last.flac")),
+            listOf(Track("content://second/2", twin)),
+            listOf(Track("content://third/a", "Music/Abba/early.flac"), Track("content://third/3", twin)),
+        )
+        val found: List<Track> = batches.flatten()
+        val answers = LinkedBlockingQueue<SearchAnswer>()
+        SearchService(deliver = { answers.put(it) }).use { service ->
+            val executor = Executors.newSingleThreadScheduledExecutor()
+            val ingest = LibraryIngest(
+                feed = LibraryFeed(service, service.replaceLibrary(AppendedPathsAndAddresses())),
+                install = { true },
+                executor = executor,
+                minIntervalNanos = 0L,
+            )
+            var accepted = 0
+            for (batch in batches) {
+                ingest.accept(batch)
+                accepted += batch.size
+                waitUntilBlocking("the batch to be shown", TimeUnit.SECONDS.toMillis(WAIT_SECONDS)) {
+                    ingest.shown == accepted && service.trackCount == accepted
+                }
+            }
+            ingest.complete(ingest.finish())
+            val rows = service.answerTo(answers, "song").trackRows()
+            assertEquals(3, rows.size)
+            for (row in rows) {
+                assertEquals("hit at ${row.indexInLibrary}", found[row.indexInLibrary!!].uri, row.trackUri)
+            }
+        }
+    }
+
     /** Equal paths keep the order found, which is how the sorted list holds them. */
     @Test
     fun placesFollowPathOrderAndTheOrderFoundForEqualPaths() {

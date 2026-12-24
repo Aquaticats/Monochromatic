@@ -160,6 +160,7 @@ fn replay_run_script(
             &backend,
             Some(token.as_str()),
             None,
+            None,
         )
         .expect("gate run returns")
     } else {

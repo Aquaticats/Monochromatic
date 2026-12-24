@@ -332,7 +332,10 @@ fn a_look_from_a_linked_worktree_compares_with_the_main_checkout_and_names_it() 
     // What: `.display()` views a path as printable text.
     // Why:  the reason prints the path this way.
     let named: String = format!("{}, the checkout of main,", scene.repo.display());
-    assert!(said.contains(named.as_str()), "the reason names the place: {said}");
+    assert!(
+        said.contains(named.as_str()),
+        "the reason names the place: {said}"
+    );
     remove(&scene.fixture);
 }
 

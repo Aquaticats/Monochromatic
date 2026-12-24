@@ -43,7 +43,8 @@ pub(super) fn file_the_scan_of_a_refusal(
     stopped: &HolderScan,
     records_root: &Path,
 ) -> Result<(), String> {
-    let filed: HolderScan = the_scan_with_users_beside_their_namespaces(scan, stopped, records_root);
+    let filed: HolderScan =
+        the_scan_with_users_beside_their_namespaces(scan, stopped, records_root);
     if filed != *scan
         && let Err(error) = scan_file.publish_the_scan_file(&filed)
     {

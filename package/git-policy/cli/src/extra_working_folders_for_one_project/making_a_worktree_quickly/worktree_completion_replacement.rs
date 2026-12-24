@@ -108,13 +108,8 @@ pub(crate) fn replace_worktree_file_with_original(
     };
     let directory: &Path = destination.parent().unwrap_or(destination);
     let prepared: PathBuf = directory.join(format!(".cli-git-added-{unique}"));
-    let outcome: Result<bool, RecoveryError> = replace_through(
-        prepared.as_path(),
-        destination,
-        bytes,
-        identity,
-        original,
-    );
+    let outcome: Result<bool, RecoveryError> =
+        replace_through(prepared.as_path(), destination, bytes, identity, original);
     match &outcome {
         // The replacement steps removed their own temporary file, or deliberately left one holding later bytes.
         Ok(_) => {}
@@ -162,11 +157,7 @@ fn replace_through(
         Ok(Some(found)) => found,
         Ok(None) => return Ok(false),
         Err(error) => {
-            return Err(io_failure(
-                "reading the worktree file",
-                destination,
-                &error,
-            ));
+            return Err(io_failure("reading the worktree file", destination, &error));
         }
     };
     // What: Write the replacement with the original's mode, owner, group and extended attributes.
@@ -178,9 +169,7 @@ fn replace_through(
     // ```
     match write_new(prepared, bytes, &kept) {
         Ok(()) => {}
-        Err(WriteFailure::Io(error))
-            if error.kind() == std::io::ErrorKind::NotFound =>
-        {
+        Err(WriteFailure::Io(error)) if error.kind() == std::io::ErrorKind::NotFound => {
             return Err(io_failure(
                 "preparing the worktree replacement",
                 prepared,

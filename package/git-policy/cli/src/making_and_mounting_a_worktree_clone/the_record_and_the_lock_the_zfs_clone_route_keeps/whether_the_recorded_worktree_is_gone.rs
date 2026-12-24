@@ -307,7 +307,10 @@ pub(crate) fn the_ways_forward(
     } else {
         ""
     };
-    return format!("{before}{}", the_next_step_for_a_settling_clone(slot, record, live));
+    return format!(
+        "{before}{}",
+        the_next_step_for_a_settling_clone(slot, record, live)
+    );
 }
 
 /// Controls stay out of the release executable.

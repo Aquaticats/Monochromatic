@@ -92,7 +92,7 @@ pub(crate) fn prepare_the_recovery_slot(
     record: &BindingRecord,
     slot_path: &Path,
     temp_slot: &str,
-) -> Result<(PathBuf, crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId), String> {
+) -> Result<(PathBuf, crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId), String>{
     let worktrees_parent: PathBuf = match slot_path.parent() {
         Some(parent) => parent.to_path_buf(),
         None => return Err(String::from("the slot path has no parent folder")),
@@ -183,9 +183,7 @@ pub(crate) fn prepare_the_recovery_slot(
         ));
     }
     for name in own_staging.iter() {
-        if let Err(error) =
-            remove_at(&folder, name.as_os_str(), false)
-        {
+        if let Err(error) = remove_at(&folder, name.as_os_str(), false) {
             return Err(format!(
                 "the recovery slot's staging file {} cannot be removed ({error})",
                 temp_path.join(name).display()
@@ -193,33 +191,32 @@ pub(crate) fn prepare_the_recovery_slot(
         }
     }
     let pointer_path: PathBuf = temp_path.join(GIT_POINTER_NAME);
-    let existing: Option<Vec<u8>> =
-        match entry_metadata_at(&folder, OsStr::new(GIT_POINTER_NAME)) {
-            Ok(metadata) => {
-                if !metadata.is_file() {
-                    return Err(format!(
-                        "the recovery slot's .git {} is not one regular pointer file",
-                        pointer_path.display()
-                    ));
-                }
-                match read_plain_file_at(&folder, Path::new(GIT_POINTER_NAME), GIT_FILE_LIMIT) {
-                    Ok(found) => Some(found),
-                    Err(failure) => {
-                        return Err(format!(
-                            "the recovery slot's .git {} cannot be read ({failure})",
-                            pointer_path.display()
-                        ));
-                    }
-                }
-            }
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
-            Err(error) => {
+    let existing: Option<Vec<u8>> = match entry_metadata_at(&folder, OsStr::new(GIT_POINTER_NAME)) {
+        Ok(metadata) => {
+            if !metadata.is_file() {
                 return Err(format!(
-                    "the recovery slot's .git {} cannot be examined ({error})",
+                    "the recovery slot's .git {} is not one regular pointer file",
                     pointer_path.display()
                 ));
             }
-        };
+            match read_plain_file_at(&folder, Path::new(GIT_POINTER_NAME), GIT_FILE_LIMIT) {
+                Ok(found) => Some(found),
+                Err(failure) => {
+                    return Err(format!(
+                        "the recovery slot's .git {} cannot be read ({failure})",
+                        pointer_path.display()
+                    ));
+                }
+            }
+        }
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
+        Err(error) => {
+            return Err(format!(
+                "the recovery slot's .git {} cannot be examined ({error})",
+                pointer_path.display()
+            ));
+        }
+    };
     let needs_writing: bool = match existing.as_deref() {
         Some(found) if found == pointer.as_bytes() => false,
         // What: a shorter prefix is a kill during an earlier plain write that truncated the file.

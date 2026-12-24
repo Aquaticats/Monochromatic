@@ -266,12 +266,9 @@ impl ThePreflightTheUnmountTurnMakes<'_> {
         // whether it only keeps a copy or its namespace could not be read,
         // so the scan the wrapper verifies before each delete must not name that holder.
         // Where the removal does stop, the processes root saw using the clone are filed beside their namespaces.
-        if let Err(said) = file_the_scan_of_a_refusal(
-            &self.scan_file,
-            &scan,
-            &stopped,
-            self.proc_root.as_path(),
-        ) {
+        if let Err(said) =
+            file_the_scan_of_a_refusal(&self.scan_file, &scan, &stopped, self.proc_root.as_path())
+        {
             return Some(blind_to_the_scan_file(said, at));
         }
         if stopped.holders.is_empty() {

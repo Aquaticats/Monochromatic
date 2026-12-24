@@ -122,7 +122,12 @@ fn a_fill_never_replaces_lost_or_damaged_evidence_with_a_new_draft() {
     publish_fill_tree(&home, "topic", &other, &live).expect("a record under another nonce");
     checkpoint().expect_err("another add cannot supply the first Git digest");
     check().expect_err("wrong nonce must keep the tree");
-    for damaged in ["damaged", "copied-git:incomplete", "copied-git::", "copied-git:wrong:shape"] {
+    for damaged in [
+        "damaged",
+        "copied-git:incomplete",
+        "copied-git::",
+        "copied-git:wrong:shape",
+    ] {
         publish_fill_tree(&home, "topic", &record.nonce, damaged).expect("a damaged record");
         checkpoint().expect_err("a damaged record cannot establish the first Git digest");
         check().expect_err("damaged evidence must keep the tree");
@@ -171,15 +176,34 @@ fn the_new_proof_settles_a_legacy_digest_as_before() {
     let slot = root.join("topic");
     let admin = slot.join(".git");
     std::fs::create_dir_all(&admin).expect("the copied Git folder");
-    let record = the_record(Phase::Mounted, slot.as_path(), root.join("worktrees/topic").as_path());
+    let record = the_record(
+        Phase::Mounted,
+        slot.as_path(),
+        root.join("worktrees/topic").as_path(),
+    );
     let digest = digest_of_the_tree(&slot).expect("the original format");
-    settle_a_legacy_fill_digest(root.join("home").as_path(), "topic", &record, slot.as_path(), digest.as_str())
-        .expect("untouched legacy tree");
+    settle_a_legacy_fill_digest(
+        root.join("home").as_path(),
+        "topic",
+        &record,
+        slot.as_path(),
+        digest.as_str(),
+    )
+    .expect("untouched legacy tree");
     std::fs::write(admin.join("draft"), b"new").expect("a draft");
-    let refused = settle_a_legacy_fill_digest(root.join("home").as_path(), "topic", &record, slot.as_path(), digest.as_str())
-        .expect_err("a draft differs from the old digest");
+    let refused = settle_a_legacy_fill_digest(
+        root.join("home").as_path(),
+        "topic",
+        &record,
+        slot.as_path(),
+        digest.as_str(),
+    )
+    .expect_err("a draft differs from the old digest");
     assert!(refused.contains("tree differs"), "{refused}");
-    assert_eq!(std::fs::read(admin.join("draft")).expect("draft stays"), b"new");
+    assert_eq!(
+        std::fs::read(admin.join("draft")).expect("draft stays"),
+        b"new"
+    );
     remove(&root);
 }
 

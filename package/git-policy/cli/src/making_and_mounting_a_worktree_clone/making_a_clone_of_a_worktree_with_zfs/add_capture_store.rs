@@ -308,8 +308,7 @@ pub fn remove_capture(
     let _marker: std::io::Result<()> = std::fs::remove_file(home.join(marker_name(slot)));
     let _capture: std::io::Result<()> = std::fs::remove_file(home.join(capture_name(slot)));
     super::add_fill_tree_store::remove_the_fill_tree(home, slot);
-    let _written: std::io::Result<()> =
-        std::fs::remove_file(home.join(clone_written_name(slot)));
+    let _written: std::io::Result<()> = std::fs::remove_file(home.join(clone_written_name(slot)));
 }
 
 /// What:

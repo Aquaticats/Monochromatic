@@ -301,8 +301,7 @@ impl CloneAttachStep for WalkingAttach {
                 mount: mounted(),
             },
             Err(refusal) => {
-                let (step, errno): (&str, Option<String>) =
-                    the_step_of_a_walk_refusal(&refusal);
+                let (step, errno): (&str, Option<String>) = the_step_of_a_walk_refusal(&refusal);
                 AttachStepOutcome::Refused {
                     step: String::from(step),
                     errno,
@@ -3640,7 +3639,8 @@ fn a_slot_holding_foreign_entries_is_refused_with_a_receipt_with_and_without_its
     }
     for kind in ["file", "link", "empty-folder"] {
         for with_record in [true, false] {
-            let fixture: Fixture = Fixture::build(format!("foreign-slot-{kind}-{with_record}").as_str());
+            let fixture: Fixture =
+                Fixture::build(format!("foreign-slot-{kind}-{with_record}").as_str());
             let outside: PathBuf = fixture.checkout.parent().expect("root").join("outside.txt");
             std::fs::write(outside.as_path(), b"outside\n").expect("the link's target");
             let entry: PathBuf = fixture
@@ -3650,10 +3650,14 @@ fn a_slot_holding_foreign_entries_is_refused_with_a_receipt_with_and_without_its
                 .join("one")
                 .join("person-entry");
             match kind {
-                "file" => std::fs::write(entry.as_path(), b"my notes\n").expect("the person's file"),
+                "file" => {
+                    std::fs::write(entry.as_path(), b"my notes\n").expect("the person's file")
+                }
                 "link" => std::os::unix::fs::symlink(outside.as_path(), entry.as_path())
                     .expect("the person's link"),
-                "empty-folder" => std::fs::create_dir(entry.as_path()).expect("the person's empty folder"),
+                "empty-folder" => {
+                    std::fs::create_dir(entry.as_path()).expect("the person's empty folder")
+                }
                 _ => panic!("unknown shape"),
             }
             if with_record {
@@ -3664,7 +3668,8 @@ fn a_slot_holding_foreign_entries_is_refused_with_a_receipt_with_and_without_its
                 .join(".claude")
                 .join("worktrees")
                 .join("one");
-            let record_before: Option<CloneFolderIdentity> = fixture.opened_store().slot("one").ok();
+            let record_before: Option<CloneFolderIdentity> =
+                fixture.opened_store().slot("one").ok();
             let reader: ScriptedReader = reader_with(Some(request_nonce().as_str()), CLONE);
             let walking: WalkingAttach = WalkingAttach {
                 asked: Cell::new(0),
@@ -3675,11 +3680,7 @@ fn a_slot_holding_foreign_entries_is_refused_with_a_receipt_with_and_without_its
                 },
                 asked: Cell::new(0),
             };
-            let attach: &dyn CloneAttachStep = if with_record {
-                &walking
-            } else {
-                &scripted
-            };
+            let attach: &dyn CloneAttachStep = if with_record { &walking } else { &scripted };
             let receipts: ReceiptsFolder = fixture.opened_receipts();
             let claims: SlotClaimDirectory = fixture.opened_claims();
             let outcome: CloneOutcome = sweep_one_clone(
@@ -3701,9 +3702,18 @@ fn a_slot_holding_foreign_entries_is_refused_with_a_receipt_with_and_without_its
                 "a recorded slot is walked and refused before any mount; an unrecorded one is refused by its first observation"
             );
             let line: String = outcome.line();
-            assert!(line.contains("slot=one"), "the report names the slot: {line}");
-            assert!(line.contains("person-entry"), "the report names the entry: {line}");
-            assert!(line.contains("Ways forward"), "the report names the way forward: {line}");
+            assert!(
+                line.contains("slot=one"),
+                "the report names the slot: {line}"
+            );
+            assert!(
+                line.contains("person-entry"),
+                "the report names the entry: {line}"
+            );
+            assert!(
+                line.contains("Ways forward"),
+                "the report names the way forward: {line}"
+            );
             let receipt: CloneMountReceipt = receipts
                 .read(DatasetGuid::parse(GUID.to_string().as_str()).expect("canonical"))
                 .expect("the receipts folder reads")
@@ -3712,7 +3722,10 @@ fn a_slot_holding_foreign_entries_is_refused_with_a_receipt_with_and_without_its
             assert_eq!(receipt.failed_step.as_deref(), Some(SLOT_ENTRIES_STEP));
             assert_eq!(receipt.nonce.as_str(), MOUNT_NONCE);
             assert!(
-                receipt.said.as_deref().is_some_and(|said| return said.contains("person-entry")),
+                receipt
+                    .said
+                    .as_deref()
+                    .is_some_and(|said| return said.contains("person-entry")),
                 "the receipt carries the sentence naming the entry: {:?}",
                 receipt.said
             );
@@ -3728,7 +3741,10 @@ fn a_slot_holding_foreign_entries_is_refused_with_a_receipt_with_and_without_its
                 );
             } else {
                 assert!(
-                    matches!(fixture.opened_store().slot("one"), Err(StoreRefusal::NoSlotRecord { .. })),
+                    matches!(
+                        fixture.opened_store().slot("one"),
+                        Err(StoreRefusal::NoSlotRecord { .. })
+                    ),
                     "no slot record is published for a refused slot"
                 );
             }

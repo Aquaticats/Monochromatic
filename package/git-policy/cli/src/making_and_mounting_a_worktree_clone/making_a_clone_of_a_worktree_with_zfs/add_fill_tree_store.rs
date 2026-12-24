@@ -205,7 +205,12 @@ pub(crate) fn read_fill_tree_proof(
     };
     let text: String = match String::from_utf8(bytes) {
         Ok(text) => text,
-        Err(_not_text) => return Err(format!("the fill tree record {} is not text", path.display())),
+        Err(_not_text) => {
+            return Err(format!(
+                "the fill tree record {} is not text",
+                path.display()
+            ));
+        }
     };
     let mut record_nonce: Option<String> = None;
     let mut tree: Option<String> = None;

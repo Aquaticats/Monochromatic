@@ -548,7 +548,8 @@ pub(super) fn wait_for_the_hook(
         };
         let late: bool = began.elapsed() >= std::time::Duration::from_secs(60);
         if (ended || late) && !started.exists() {
-            let group: libc::pid_t = libc::pid_t::try_from(held.id()).expect("a pid fits the pid type");
+            let group: libc::pid_t =
+                libc::pid_t::try_from(held.id()).expect("a pid fits the pid type");
             let answer: Answer = wait_under_bound(held, Some(group), line_bound_of(command), b"");
             panic!(
                 "the origin's hook never took the push, which ended with {} after {} ms: {}{}",

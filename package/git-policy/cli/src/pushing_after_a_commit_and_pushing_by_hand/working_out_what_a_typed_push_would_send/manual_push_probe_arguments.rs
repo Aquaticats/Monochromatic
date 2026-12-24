@@ -41,10 +41,8 @@ use std::ffi::OsString;
 /// It also leaves out every push option (`--push-option`,
 /// `push.pushOption`),
 /// typed or configured:
-/// Git's dry run tells the destination that nothing comes and then sends the options all the same
-/// (`send-pack.c`,
-/// `send_pack`,
-/// in 2.56.1 and 2.98.0),
+/// Git's dry run tells the destination that nothing comes and then writes the options and a closing packet all the same
+/// (`doc/troubleshooting/git-push-dry-run-with-push-options-ends-without-a-word.md`),
 /// so a destination that has already gone ends Git by a broken pipe without a word,
 /// and the person's push was refused for it.
 /// What the options ask is answered by the push itself.
