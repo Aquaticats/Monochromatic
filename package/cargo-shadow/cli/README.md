@@ -2935,10 +2935,12 @@ Six mechanisms
   (`src/lean_remembered_workspaces.rs`).
   Every entry is on the disk before the first folder goes,
   so a run killed at any instruction has the ledger or the entry.
-  A folder whose ledger cannot be read,
-  or whose workspace cannot be written down,
-  stays at any age,
-  and the run names it.
+  Neither a ledger that cannot be read nor a record that cannot be written holds a folder:
+  the step is there for a full drive,
+  where no record can be written.
+  It says in one line how many workspaces it could not remember and why,
+  and what is lost is at most a nightly that only such a workspace pins,
+  which is downloaded again.
   The step forgets an entry whose workspace is confirmed gone,
   by the same test of absence every removal here rests on
   (`doc/how-a-pass-tells-a-file-system-that-is-not-mounted.md`):

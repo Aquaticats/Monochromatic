@@ -2307,69 +2307,89 @@ fn a_remembered_workspace_that_may_be_on_a_drive_that_is_not_there_is_not_forgot
     assert!(nightly.is_dir());
 }
 
-/// A workspace whose path cannot be written down keeps its build folder,
-/// which is then the only record of it,
-/// and the record that cannot be read keeps every nightly.
-/// This also holds the order of the two:
-/// the path is on the disk before the folder is set aside.
+/// The lines of one run that tell of workspaces nobody could write down.
+fn lines_about_the_unremembered(printed: &str) -> Vec<&str> {
+    return printed
+        .lines()
+        .filter(|line| return line.contains("could not be remembered"))
+        .collect();
+}
+
+/// A workspace whose path cannot be written down does not keep its build folder:
+/// the folder goes,
+/// one line counts the workspaces for the whole step,
+/// and the list that cannot be read keeps every nightly.
 #[test]
-fn a_build_folder_stays_when_its_workspace_cannot_be_remembered() {
+fn a_build_folder_goes_although_its_workspace_cannot_be_written_down() {
     let (world, nightly, _workspace, tree) = a_world_whose_only_pin_is_behind_a_build_folder();
+    let other: PathBuf = add_keyed_tree(&world, &world.root().join("elsewhere").join("another"));
+    std::fs::create_dir_all(world.root().join("elsewhere").join("another")).expect("it is there");
     std::fs::write(world.state_directory().join(REMEMBERED_FOLDER), b"")
         .expect("a file where the records go");
     let printed: String = run_the_steps(&world, "trees,toolchains");
-    assert!(tree.exists(), "the folder stays: {printed}");
+    assert!(!tree.exists() && !other.exists(), "the folders go: {printed}");
+    let lines: Vec<&str> = lines_about_the_unremembered(&printed);
+    assert_eq!(lines.len(), 1, "{printed}");
     assert!(
-        printed.contains("its workspace could not be written down"),
-        "one line says why the folder stays: {printed}"
+        lines[0].contains("2 whose record could not be written"),
+        "{printed}"
     );
     assert!(!started(&world).contains("toolchain uninstall"), "{printed}");
     assert!(nightly.is_dir());
-}
-
-/// An entry of the list that cannot be read may name any workspace,
-/// so it keeps every nightly;
-/// what a killed write left is neither an entry nor kept.
-#[test]
-fn an_entry_that_names_nothing_keeps_every_nightly_and_a_leftover_of_a_killed_write_goes() {
-    let world: World = make_mount_world();
-    let nightly: PathBuf = add_installed_nightly(&world);
-    // A base that is there and holds something, so no other folder keeps the nightly.
-    std::fs::create_dir_all(base_of(&world).join("toolchain")).expect("the build base");
-    let folder: PathBuf = world.state_directory().join(REMEMBERED_FOLDER);
-    std::fs::create_dir_all(&folder).expect("the list");
-    let leftover: PathBuf = folder.join("cut.1-0.new");
-    std::fs::write(&leftover, b"").expect("a write that was never renamed");
-    // A dry run removes nothing, and reads no entry from a write that was never renamed.
-    let dry: Output = run(
-        &world,
-        &world.repository,
-        &["lean", "run", "--dry-run", "--only", "toolchains"],
-    );
-    let read: String = everything(&dry);
-    assert!(read.contains("would retire 1"), "{read}");
-    assert!(leftover.exists());
-    std::fs::write(folder.join("broken"), b"").expect("an entry that names nothing");
-    let printed: String = run_the_steps(&world, "trees,toolchains");
-    assert!(!leftover.exists(), "{printed}");
-    assert!(!started(&world).contains("toolchain uninstall"), "{printed}");
-    assert!(nightly.is_dir());
-    std::fs::remove_file(folder.join("broken")).expect("a person removes it");
-    let after: String = run_the_steps(&world, "trees,toolchains");
-    assert!(started(&world).contains("toolchain uninstall"), "{after}");
 }
 
 /// A ledger that is there and cannot be read hides which workspace to remember,
-/// so its folder stays and the nightlies are kept for it in this run and the next.
+/// and keeps its folder no more than any other:
+/// the folder goes and one line says so.
 #[test]
-fn a_build_folder_whose_ledger_cannot_be_read_stays() {
-    let (world, nightly, _workspace, tree) = a_world_whose_only_pin_is_behind_a_build_folder();
+fn a_build_folder_whose_ledger_cannot_be_read_goes() {
+    let (world, _nightly, _workspace, tree) = a_world_whose_only_pin_is_behind_a_build_folder();
     std::fs::write(tree.join(".cargo-shadow-workspace"), b"").expect("an empty ledger");
-    let printed: String = run_the_steps(&world, "trees,toolchains");
-    assert!(tree.exists(), "the folder stays: {printed}");
-    let later: String = run_the_steps(&world, "trees,toolchains");
-    assert!(!started(&world).contains("toolchain uninstall"), "{later}");
-    assert!(nightly.is_dir());
+    age_everything(&tree, TEN_DAYS);
+    let printed: String = run_the_steps(&world, "trees");
+    assert!(!tree.exists(), "the folder goes: {printed}");
+    let lines: Vec<&str> = lines_about_the_unremembered(&printed);
+    assert_eq!(lines.len(), 1, "{printed}");
+    assert!(
+        lines[0].contains("1 whose ledger could not be read"),
+        "{printed}"
+    );
+}
+
+/// The drive is full while the records are written:
+/// the run is started with a file size limit of nothing,
+/// and with the signal for passing it ignored,
+/// so every write of bytes into any file fails as it does on a full drive,
+/// while names can still be made,
+/// renamed and removed.
+/// The folders go all the same.
+#[test]
+fn the_build_folders_go_while_the_drive_is_full_and_no_record_can_be_written() {
+    let (world, _nightly, _workspace, tree) = a_world_whose_only_pin_is_behind_a_build_folder();
+    let other: PathBuf = add_keyed_tree(&world, &world.root().join("elsewhere").join("another"));
+    std::fs::create_dir_all(world.root().join("elsewhere").join("another")).expect("it is there");
+    let output: Output = Command::new("sh")
+        .args(["-c", "trap '' XFSZ; ulimit -f 0; exec \"$0\" \"$@\""])
+        .arg(built_executable())
+        .args(["lean", "run", "--only", "trees"])
+        .current_dir(&world.repository)
+        .env("CARGO_HOME", &world.cargo_home)
+        .env("HOME", world.root())
+        .env("RUSTUP_HOME", &world.rustup_home)
+        .env("XDG_STATE_HOME", &world.state_home)
+        .output()
+        .expect("start the binary under the limit");
+    let printed: String = everything(&output);
+    assert_eq!(output.status.code(), Some(0), "{printed}");
+    assert!(!tree.exists() && !other.exists(), "the folders go: {printed}");
+    let lines: Vec<&str> = lines_about_the_unremembered(&printed);
+    assert_eq!(lines.len(), 1, "{printed}");
+    assert!(
+        lines[0].contains("2 whose record could not be written")
+            && lines[0].contains("File too large"),
+        "{printed}"
+    );
+    assert_eq!(remembered_workspaces(&world), Vec::<String>::new());
 }
 
 //endregion

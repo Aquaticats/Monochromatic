@@ -16,14 +16,14 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! export const REMEMBERED_FOLDER = 'lean-remembered-workspaces'
-//! export function rememberBeforeRemoval(state: string | undefined, trees: Tree[], deadline: Deadline): HeldBack
+//! export function rememberBeforeRemoval(state: string | undefined, trees: Tree[], deadline: Deadline): NotRemembered
 //! export function readRemembered(state: string | undefined): Remembered
 //! ```
 
 /// What:
 /// `Tree` is one build folder of the base as the listing answers it.
 /// Why:
-/// The list of folders the step may take is filtered here.
+/// The workspace of each listed folder is written down here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -117,6 +117,7 @@ use sha2::{
 /// import { readdirSync, unlinkSync, fsyncSync } from 'node:fs'
 /// ```
 use std::{
+    collections::HashSet,
     fs,
     io,
     path::{
@@ -442,38 +443,115 @@ fn sync_list(
 }
 
 /// What:
-/// The build folders the step must leave:
-/// each folder and why.
+/// The workspaces this run could not write down:
+/// one reason for each folder whose ledger could not be read,
+/// and one for each workspace whose entry could not be written.
+/// `Vec<String>` is an owned growable list of owned texts.
 /// Why:
-/// The step takes every other folder,
-/// and names these.
+/// Their folders go all the same,
+/// so the run has to say how many there were and why.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type HeldBack = [folder: string, why: string][]
+/// type NotRemembered = { unread: string[]; unwritten: string[] }
 /// ```
-pub(crate) type HeldBack = Vec<(PathBuf, String)>;
+#[derive(Default)]
+pub(crate) struct NotRemembered {
+    /// Reasons of ledgers that could not be read.
+    unread: Vec<String>,
+    /// Reasons of entries that could not be written.
+    unwritten: Vec<String>,
+}
+
+/// What:
+/// `impl` adds functions to the struct above;
+/// this one is the line the folder step prints.
+/// Why:
+/// A full drive fails every workspace at once,
+/// so the step says one line rather than one for each folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// note(): string | undefined
+/// ```
+impl NotRemembered {
+    /// The one line about what was not written down,
+    /// or nothing when everything was.
+    pub(crate) fn note(&self) -> Option<String> {
+        // What: `usize` is the unsigned type every length has (not `u32` or `i64`).
+        // Why: two lengths are added.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const count = this.unread.length + this.unwritten.length; if (count === 0) return undefined
+        // ```
+        let count: usize = self.unread.len() + self.unwritten.len();
+        if count == 0 {
+            // What: `None` is the empty case of `Option`, TS `undefined`.
+            // Why: there is nothing to say.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return undefined
+            // ```
+            return None;
+        }
+        let mut causes: Vec<String> = Vec::new();
+        // What: `.first()` answers `Some(item)`, or `None` for an empty list; `if let` runs only for `Some`.
+        // Why: one example of each cause is enough to act on.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.unread[0] !== undefined) causes.push(`...`)
+        // ```
+        if let Some(first) = self.unread.first() {
+            causes.push(format!(
+                "{} whose ledger could not be read (first: {first})",
+                self.unread.len()
+            ));
+        }
+        if let Some(first) = self.unwritten.first() {
+            causes.push(format!(
+                "{} whose record could not be written (first: {first})",
+                self.unwritten.len()
+            ));
+        }
+        // What: `Some(..)` is the filled case of `Option`, and with no `;` it is the answer of the function.
+        // Why: the caller adds the line to its report.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return `...${causes.join('; ')}`
+        // ```
+        Some(format!(
+            "  {count} workspace(s) could not be remembered, and their build folders go all the same, so a nightly only one of them pins may be retired and downloaded again: {}",
+            causes.join("; ")
+        ))
+    }
+}
 
 /// What:
 /// Forgets the workspaces that are gone,
-/// then writes down the workspace of every listed build folder.
-/// It takes out of `trees` the folders that may not be taken,
-/// and answers them:
-/// those whose ledger could not be read and those whose workspace could not be written.
-/// A folder the deadline left unasked is in that answer too.
+/// then writes down the workspace of every listed build folder,
+/// and answers what it could not write down.
+/// `&[Tree]` lends the list to be read only,
+/// so no folder can be taken off it here.
 /// Why:
 /// All of it is on the disk before the step takes its first folder,
 /// so a run killed at any instruction has either the ledger or the entry.
+/// No failure here keeps a folder:
+/// the step exists for a full drive,
+/// where nothing can be written.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function rememberBeforeRemoval(state: string | undefined, trees: Tree[], deadline: Deadline): HeldBack // edits trees
+/// function rememberBeforeRemoval(state: string | undefined, trees: readonly Tree[], deadline: Deadline): NotRemembered
 /// ```
 pub(crate) fn remember_before_removal(
     state: Option<&Path>,
-    trees: &mut Vec<Tree>,
+    trees: &[Tree],
     deadline: &Deadline,
-) -> HeldBack {
+) -> NotRemembered {
     if let Some(directory) = state {
         forget_gone(directory, deadline);
     }
@@ -485,50 +563,54 @@ pub(crate) fn remember_before_removal(
     // const folder = state === undefined ? undefined : listIn(state)
     // ```
     let folder: Option<PathBuf> = state.map(list_in);
-    let mut held: HeldBack = Vec::new();
-    // The folders whose entry this run wrote, held back if the write does not reach the disk.
-    let mut written: Vec<Tree> = Vec::new();
-    // What: `std::mem::take(trees)` moves the list out and leaves an empty one, which is filled with the trees that may go.
-    // Why: each tree is then moved to exactly one of the two answers.
+    let mut missed: NotRemembered = NotRemembered::default();
+    // What: `HashSet` is the TS `Set`.
+    // Why: many folders name one workspace, which is written, and counted when it fails, once.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const listed = trees.splice(0)
+    // const asked = new Set<string>()
     // ```
-    for tree in std::mem::take(trees) {
+    let mut asked: HashSet<PathBuf> = HashSet::new();
+    // The workspaces whose entry this run wrote, not remembered if the write does not reach the disk.
+    let mut written: Vec<PathBuf> = Vec::new();
+    for tree in trees {
+        // What: `break` leaves the loop.
+        // Why: a step past its deadline takes no folder, so the rest wait for the next run.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (deadline.passed()) break
+        // ```
         if deadline.passed() {
-            held.push((
-                tree.path,
-                String::from("the deadline passed before its workspace was written down"),
-            ));
-            continue;
+            break;
         }
         // What: `match` takes the three answers of the ledger apart.
         // Why: no ledger names nothing to write, and an unread one may name a workspace nobody can write.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (answer === 'absent') continue; if (answer.unread) { held.push([tree, answer.why]); continue }
+        // if (answer === 'absent') continue; if (answer.unread) { missed.unread.push(answer.why); continue }
         // ```
         let workspace: PathBuf = match read_ledger_answer(&tree.path) {
-            Ledger::Absent => {
-                trees.push(tree);
-                continue;
-            }
+            Ledger::Absent => continue,
             Ledger::Unread {
+                file,
                 why,
-                ..
             } => {
-                held.push((
-                    tree.path,
-                    format!("its ledger could not be read, so its workspace could not be written down: {why}"),
-                ));
+                missed.unread.push(format!("{}: {why}", file.display()));
                 continue;
             }
             Ledger::Named(named) => named,
         };
-        if confirmed_gone(&workspace) {
-            trees.push(tree);
+        // What: `insert` answers false when the set already held the value; `.clone()` copies the path for the set to own.
+        // Why: a workspace already asked about is done, and a gone one needs no entry.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (asked.has(workspace) || confirmedGone(workspace)) continue
+        // ```
+        if !asked.insert(workspace.clone()) || confirmed_gone(&workspace) {
             continue;
         }
         let answer: Result<bool, String> = match &folder {
@@ -536,35 +618,30 @@ pub(crate) fn remember_before_removal(
             None => Err(String::from("there is no state directory")),
         };
         match answer {
-            Ok(true) => written.push(tree),
-            Ok(false) => trees.push(tree),
-            Err(why) => held.push((
-                tree.path,
-                format!("its workspace could not be written down: {why}"),
-            )),
+            Ok(true) => written.push(workspace),
+            Ok(false) => {}
+            Err(why) => missed
+                .unwritten
+                .push(format!("{}: {why}", workspace.display())),
         }
     }
     // What: `(state, &folder)` is a pair, and the pattern matches only when both are there.
-    // Why: entries written now go to the disk before their folders are offered for removal.
+    // Why: entries written now have to be on the disk before their folders go.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (written.length) try { syncList(folder, state); trees.push(...written) } catch (e) { held.push(...written) }
+    // if (written.length) try { syncList(folder, state) } catch (e) { missed.unwritten.push(...written) }
     // ```
     let synced: io::Result<()> = match (state, &folder) {
         (Some(directory), Some(found)) if !written.is_empty() => sync_list(found, directory),
         _ => Ok(()),
     };
-    match synced {
-        Ok(()) => trees.append(&mut written),
-        Err(error) => {
-            for tree in written {
-                held.push((
-                    tree.path,
-                    format!("its workspace could not be written down: {error}"),
-                ));
-            }
+    if let Err(error) = synced {
+        for workspace in written {
+            missed
+                .unwritten
+                .push(format!("{}: {error}", workspace.display()));
         }
     }
-    return held;
+    return missed;
 }

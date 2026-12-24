@@ -1251,9 +1251,10 @@ controls (host runs through the shadow;
   (`src/lean_remembered_workspaces.rs`).
   A workspace confirmed gone is forgotten;
   one that may be on a file system that is not mounted is not.
-  A folder whose ledger cannot be read,
-  or whose workspace cannot be written down,
-  stays.
+  Neither a ledger that cannot be read nor a record that cannot be written holds a folder,
+  since a full drive fails every write;
+  the step says in one line how many workspaces it could not remember,
+  and at most a nightly is downloaded again.
 - Frees here:
   every old host folder once not built for a day,
   and the least-recently-built folders while the drive is below the free-room bound;

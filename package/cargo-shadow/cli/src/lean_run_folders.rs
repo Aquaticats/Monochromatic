@@ -44,7 +44,7 @@ use crate::lean_policy::{
 };
 /// The workspaces written down before their folders go.
 use crate::lean_remembered_workspaces::{
-    HeldBack,
+    NotRemembered,
     remember_before_removal,
 };
 /// The run's report type and options.
@@ -60,11 +60,8 @@ use crate::lean_run_report::{
     total_bytes,
 };
 /// The base path type.
-/// The borrowed and owned path types of the base and of a held folder.
-use std::path::{
-    Path,
-    PathBuf,
-};
+/// The base path type.
+use std::path::Path;
 
 /// What:
 /// `fn free_text(bytes: Option<u64>) -> String` writes a free-room reading or says it was not readable.
@@ -132,37 +129,6 @@ fn folder_note(outcome: &FolderOutcome) -> Option<String> {
         }
         FolderVerdict::Removed { .. } | FolderVerdict::Keep(_) => None,
     };
-}
-
-/// What:
-/// `fn held_note(lines, held)` names the build folders that stay because their workspace was not written down.
-/// Why:
-/// A folder that stays for this would otherwise stay with no line.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function heldNote(lines: string[], held: [string, string][]): void
-/// ```
-fn held_note(
-    lines: &mut Vec<String>,
-    held: &[(PathBuf, String)],
-) {
-    for (folder, why) in held.iter().take(FOLDER_EXAMPLES) {
-        lines.push(format!("  kept {}: {why}", folder.display()));
-    }
-    // What: `held.len()` is the length, a `usize` as every length is.
-    // Why: the folders past the examples are counted rather than named.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (held.length > FOLDER_EXAMPLES) lines.push(`  and ${held.length - FOLDER_EXAMPLES} more`)
-    // ```
-    if held.len() > FOLDER_EXAMPLES {
-        lines.push(format!(
-            "  and {} more build folder(s) kept for the same kind of reason",
-            held.len() - FOLDER_EXAMPLES
-        ));
-    }
 }
 
 /// What:
@@ -313,7 +279,7 @@ pub(crate) fn folder_report(
     now: i64,
     deleter: Option<FolderClaimDeleter>,
 ) -> MechanismReport {
-    let mut listing = match list_trees_with_the_folders_not_listed(base, deadline) {
+    let listing = match list_trees_with_the_folders_not_listed(base, deadline) {
         Some(found) => found,
         None => {
             return MechanismReport {
@@ -324,20 +290,20 @@ pub(crate) fn folder_report(
             };
         }
     };
-    // What: `held` is each listed folder the step may not take, with why; the call also takes those folders out of
-    // `listing.trees`, which it is lent with `&mut`. A dry run takes nothing, so it writes nothing.
-    // Why: the ledger in a folder is the only record of a workspace that is no checkout, and its pin must outlive the folder.
+    // What: `missed` is what could not be written down of the workspaces the listed folders' ledgers name. The list is
+    // lent with `&`, so it stays whole. A dry run takes nothing, so it writes nothing: `default()` is the empty answer.
+    // Why: the ledger in a folder is the only record of a workspace that is no checkout, and its pin should outlive the folder.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const held = options.dryRun ? [] : rememberBeforeRemoval(stateDirectory(), listing.trees, deadline)
+    // const missed = options.dryRun ? nothing : rememberBeforeRemoval(stateDirectory(), listing.trees, deadline)
     // ```
-    let held: HeldBack = if options.dry_run {
-        Vec::new()
+    let missed: NotRemembered = if options.dry_run {
+        NotRemembered::default()
     } else {
         remember_before_removal(
             crate::lean_progress::state_directory().as_deref(),
-            &mut listing.trees,
+            &listing.trees,
             deadline,
         )
     };
@@ -378,7 +344,14 @@ pub(crate) fn folder_report(
             started.early.set_aside
         )]
     };
-    held_note(&mut lines, &held);
+    // What: `extend` appends every item of `missed.note()`, an `Option` holding one line or none.
+    // Why: the one line, when there is one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (note !== undefined) lines.push(note)
+    // ```
+    lines.extend(missed.note());
     listing_note(
         &mut lines,
         &listing.folders_not_listed,
