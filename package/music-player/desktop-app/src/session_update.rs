@@ -22,10 +22,10 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! const sessionLock = new Mutex();
-//! function update(change: (session: Session) => void): void {
+//! function update<State>(state: State, change: (session: Session, state: State) => void): void {
 //!   using _ = sessionLock.lock();
 //!   const session = readForUpdate();
-//!   change(session);
+//!   change(session, state);
 //!   replaceFile(session);
 //! }
 //! ```
@@ -170,6 +170,19 @@ fn start_writer() -> Option<Sender<Job>> {
     }
 }
 
+/// One save of the saving thread,
+/// which has nobody to hand a failure to but the log.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function saveAndLog<State>(what: string, state: State, change: (session: Session, state: State) => void): void
+/// ```
+fn save_and_log<State>(what: &'static str, state: State, change: fn(&mut Session, State)) {
+    if let Err(error) = Session::update(state, change) {
+        tracing::warn!(?error, what, "failed to save the session");
+    }
+}
+
 /// The reading and changing of the session file.
 impl Session {
     /// Read the file at `path` without changing it.
@@ -229,7 +242,10 @@ impl Session {
     /// and replace the file.
     /// Nobody else reads for writing or writes in between.
     /// The file is left alone when `change` changes nothing.
-    /// `change` must not call `update`,
+    /// `change` is given `state`,
+    /// what it needs from the caller,
+    /// and captures nothing.
+    /// It must not call `update`,
     /// which would wait for itself.
     ///
     /// # Errors
@@ -240,14 +256,14 @@ impl Session {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// function update(change: (session: Session) => void): void
+    /// function update<State>(state: State, change: (session: Session, state: State) => void): void
     /// ```
-    pub fn update(change: impl FnOnce(&mut Session)) -> std::io::Result<()> {
+    pub fn update<State>(state: State, change: fn(&mut Session, State)) -> std::io::Result<()> {
         // A profile without a config directory has nowhere to store anything.
         let Some(path) = super::session_path() else {
             return Ok(());
         };
-        return Session::update_at(&path, change);
+        return Session::update_at(&path, state, change);
     }
 
     /// `update` for the session file at `path`,
@@ -255,9 +271,13 @@ impl Session {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// function updateAt(path: string, change: (session: Session) => void): void
+    /// function updateAt<State>(path: string, state: State, change: (session: Session, state: State) => void): void
     /// ```
-    pub(super) fn update_at(path: &Path, change: impl FnOnce(&mut Session)) -> std::io::Result<()> {
+    pub(super) fn update_at<State>(
+        path: &Path,
+        state: State,
+        change: fn(&mut Session, State),
+    ) -> std::io::Result<()> {
         // What:     `lock` waits for the turn and `_guard` keeps it until the function ends.
         //           `into_inner` takes the turn also after a writer that failed while it held it.
         // Why:      The reading and the replacing are one step for every other writer.
@@ -271,7 +291,7 @@ impl Session {
         // `?` leaves with the error: a file that cannot be read is not written over.
         let stored: Stored = Session::read_stored(path)?;
         let mut next: Session = stored.session.clone();
-        change(&mut next);
+        change(&mut next, state);
         if next == stored.session && !stored.former_shape {
             return Ok(());
         }
@@ -292,21 +312,22 @@ impl Session {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// function updateLater(what: string, change: (session: Session) => void): void
+    /// function updateLater<State>(what: string, state: State, change: (session: Session, state: State) => void): void
     /// ```
-    pub fn update_later(what: &'static str, change: impl FnOnce(&mut Session) + Send + 'static) {
-        // `move` gives the function its own `what` and `change`, to take to the other thread.
-        let save = move || {
-            if let Err(error) = Session::update(change) {
-                tracing::warn!(?error, what, "failed to save the session");
-            }
-        };
+    pub fn update_later<State: Send + 'static>(what: &'static str, state: State, change: fn(&mut Session, State)) {
         // `get_or_init` starts the thread the first time.
         let Some(writer) = WRITER.get_or_init(start_writer) else {
-            return save();
+            return save_and_log(what, state, change);
         };
+        // What:     `Box::new(move || ...)` puts on the heap a function that owns `what`, `state` and `change`.
+        // Why:      The queue takes it to the other thread.
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // writer.write(() => saveAndLog(what, state, change));
+        // ```
+        let sent = writer.send(Box::new(move || save_and_log(what, state, change)));
         // A send fails only when the thread is gone, and gives the job back to be done here.
-        if let Err(std::sync::mpsc::SendError(job)) = writer.send(Box::new(save)) {
+        if let Err(std::sync::mpsc::SendError(job)) = sent {
             job();
         }
     }
@@ -331,11 +352,11 @@ impl Session {
         // const { promise, resolve } = Promise.withResolvers<void>(); writer.write(resolve);
         // ```
         let (reached, answer) = std::sync::mpsc::channel::<()>();
-        let marker: Job = Box::new(move || {
+        let sent = writer.send(Box::new(move || {
             // `let _` drops the answer of a send nobody waits for any more.
             let _ = reached.send(());
-        });
-        if writer.send(marker).is_err() {
+        }));
+        if sent.is_err() {
             return true;
         }
         return answer.recv_timeout(patience).is_ok();

@@ -44,6 +44,24 @@ pub(crate) fn now_ns_u64() -> u64 {
     return elapsed.as_nanos().min(u128::from(u64::MAX)) as u64;
 }
 
+/// Put a listening state's place into the stored session.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function keepThePlace(session: Session, [root, sealedName, lastPlace]: [string, string?, PlaceByHash]): void
+/// ```
+fn keep_the_place(
+    session: &mut crate::session::Session,
+    (root, sealed_name, last_place): (std::path::PathBuf, Option<String>, crate::session::PlaceByHash),
+) {
+    session.source_root = Some(root);
+    session.selected = None;
+    session.selected_sealed = sealed_name;
+    session.position_secs = last_place.position_secs;
+    session.position_written_at_nanos = Some(last_place.written_at_nanos);
+    session.last_place = Some(last_place);
+}
+
 /// Methods of `Controller` that keep the app-folder and music-folder listening state.
 impl Controller {
     /// The timestamp a new listening record carries.
@@ -240,28 +258,20 @@ impl Controller {
                 None
             }
         };
-        let written_at_nanos: u64 = u64::try_from(state.written_at_nanos).unwrap_or(u64::MAX);
         // Also by hash, which brings the track back should the folder's own record never arrive.
         let last_place = crate::session::PlaceByHash {
             track: crate::session::hash_of_a_track(&state.path),
             position_secs: state.position_secs,
-            written_at_nanos,
+            written_at_nanos: u64::try_from(state.written_at_nanos).unwrap_or(u64::MAX),
         };
-        // What:     `update` changes the session file with no other writer in between; `|session|` is the function
-        //           that sets the fields this writer owns.
+        // What:     `update` changes the session file with no other writer in between, giving the named
+        //           function the record and, as one tuple, the fields this writer owns.
         // Why:      A setting the window saves meanwhile stays.
         // In TS you'd write (pseudocode):
         // ```ts
-        // Session.update((session) => { Object.assign(session, place); });
+        // Session.update([root, sealedName, lastPlace], keepThePlace);
         // ```
-        let saved = crate::session::Session::update(|session| {
-            session.source_root = Some(root);
-            session.selected = None;
-            session.selected_sealed = sealed_name;
-            session.last_place = Some(last_place);
-            session.position_secs = state.position_secs;
-            session.position_written_at_nanos = Some(written_at_nanos);
-        });
+        let saved = crate::session::Session::update((root, sealed_name, last_place), keep_the_place);
         if let Err(error) = saved {
             tracing::warn!(?error, "could not keep the listening state in the session file");
         }

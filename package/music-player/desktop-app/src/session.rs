@@ -153,6 +153,15 @@ pub(crate) fn place_by_hash_of(session: &Session) -> Option<PlaceByHash> {
     });
 }
 
+/// The change of a rewrite that only brings a file to today's shape:
+/// none.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const keepAsRead = () => {};
+/// ```
+fn keep_as_read(_session: &mut Session, _nothing: ()) {}
+
 /// Loads,
 ///  migrates,
 ///  and saves sessions.
@@ -296,7 +305,7 @@ impl Session {
         {
             // Another writer may have replaced the file since it was read above.
             drop(guard);
-            if let Err(error) = Session::update_at(path, |_as_it_is| {}) {
+            if let Err(error) = Session::update_at(path, (), keep_as_read) {
                 tracing::warn!(?error, "failed to rewrite migrated playback session");
             }
         }
@@ -326,7 +335,7 @@ impl Session {
     ) -> std::io::Result<()> {
         let track_rows: Option<String> = track_rows.map(str::to_string);
         let playing: Option<String> = playing.map(str::to_string);
-        Session::update_later("the template texts", move |session| {
+        Session::update_later("the template texts", (track_rows, playing), |session, (track_rows, playing)| {
             session.track_rows_template = track_rows;
             session.playing_template = playing;
         });
@@ -353,7 +362,7 @@ impl Session {
     /// The save happens on the saving thread,
     /// which logs a failure.
     pub fn save_auto_play_on_select(enabled: bool) -> std::io::Result<()> {
-        Session::update_later("the Auto-play on select setting", move |session| {
+        Session::update_later("the Auto-play on select setting", enabled, |session, enabled| {
             session.auto_play_on_select = enabled;
         });
         return Ok(());
@@ -378,7 +387,7 @@ impl Session {
     /// The save happens on the saving thread,
     /// which logs a failure.
     pub fn save_text_sizes(sizes: TextSizes) -> std::io::Result<()> {
-        Session::update_later("the Text size setting", move |session| {
+        Session::update_later("the Text size setting", sizes, |session, sizes| {
             session.text_sizes = sizes;
         });
         return Ok(());
@@ -409,7 +418,7 @@ impl Session {
     /// The save happens on the saving thread,
     /// which logs a failure.
     pub fn save_memory_limit(chosen: Option<usize>) -> std::io::Result<()> {
-        Session::update_later("the memory limit setting", move |session| {
+        Session::update_later("the memory limit setting", chosen, |session, chosen| {
             session.memory_limit_mb = chosen;
         });
         return Ok(());

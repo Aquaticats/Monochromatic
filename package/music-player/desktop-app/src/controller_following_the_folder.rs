@@ -65,6 +65,18 @@ use crate::session::Session;
 /// ```
 use std::path::PathBuf;
 
+/// Give a stored session that names the folder's old path the new one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function renameTheFolder(session: Session, [before, now]: [string, string]): void
+/// ```
+fn rename_the_folder(session: &mut Session, (before, now): (&std::path::Path, &std::path::Path)) {
+    if session.source_root.as_deref() == Some(before) {
+        session.source_root = Some(now.to_path_buf());
+    }
+}
+
 /// The methods for a folder found under another path.
 impl Controller {
     /// Take the folder that went away back into use when it is at its path again,
@@ -122,13 +134,9 @@ impl Controller {
         // Why:      Only a session that still names the old path is given the new one.
         // In TS you'd write (pseudocode):
         // ```ts
-        // Session.update((session) => { if (session.sourceRoot === before) session.sourceRoot = now; });
+        // Session.update([before, now], renameTheFolder);
         // ```
-        let saved = Session::update(|session| {
-            if session.source_root.as_deref() == Some(before) {
-                session.source_root = Some(now.to_path_buf());
-            }
-        });
+        let saved = Session::update((before, now), rename_the_folder);
         if let Err(error) = saved {
             tracing::warn!(?error, "the new path of the music folder was not saved");
         }

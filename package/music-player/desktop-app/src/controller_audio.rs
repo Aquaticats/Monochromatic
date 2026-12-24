@@ -288,6 +288,22 @@ impl Controller {
         };
     }
 
+    /// Put the playback state into the stored session,
+    /// keeping what the player does not know better.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// putThePlayback(session: Session): void
+    /// ```
+    fn put_the_playback(session: &mut Session, controller: &mut Controller) {
+        // `clone()` duplicates the stored record, one copy for each of the two calls.
+        let stored: Session = session.clone();
+        // The next session is made first, because making it may take a sealed name into the controller.
+        let next: Session = controller.session_over(stored.clone());
+        // `*session = ...` writes into the borrowed record.
+        *session = controller.keeping_what_is_not_known(stored, next);
+    }
+
     /// What:
     ///      `pub(crate) fn save_session(&self)`.
     ///  Write the current session to disk,
@@ -302,23 +318,16 @@ impl Controller {
     /// ```
     pub(crate) fn save_session(&mut self) {
         self.flush_listening_state_now();
-        // What:     `Session::update` reads the saved session, lets the function between `|` bars change it and
-        //           writes it back. `session` is a borrowed record that can be changed.
+        // What:     `Session::update` reads the saved session, hands it and `self` to the named function and
+        //           writes the session back.
         // Why:      The templates and settings belong to the window: they are taken from the file as it is now,
         //           with no other writer able to change it until the playback snapshot is in it.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // Session.update((session) => { Object.assign(session, this.keepingWhatIsNotKnown(session, this.sessionOver(session))); });
+        // Session.update(this, putThePlayback);
         // ```
-        let saved = Session::update(|session| {
-            // `clone()` duplicates the stored record, one copy for each of the two calls.
-            let stored: Session = session.clone();
-            // The next session is made first, because making it may take a sealed name into the controller.
-            let next: Session = self.session_over(stored.clone());
-            // `*session = ...` writes into the borrowed record.
-            *session = self.keeping_what_is_not_known(stored, next);
-        });
+        let saved = Session::update(self, Controller::put_the_playback);
         if let Err(e) = saved {
             tracing::warn!(error = %e, "session save failed");
         }

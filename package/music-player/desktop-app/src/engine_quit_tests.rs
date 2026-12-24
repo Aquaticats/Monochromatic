@@ -65,7 +65,7 @@ fn a_quit_waits_for_the_setting_the_window_saved_last() {
     let made = std::process::Command::new("mkfifo").arg(&path).status().expect("mkfifo runs");
     assert!(made.success(), "the named pipe is made");
     // Handed over on a thread of its own, so that a save done on the calling thread fails here instead of hanging.
-    let window = std::thread::spawn(|| Session::update_later("the volume", |session| session.volume = 0.25));
+    let window = std::thread::spawn(|| Session::update_later("the volume", (), |session, ()| session.volume = 0.25));
     let mut pipe = std::fs::OpenOptions::new().write(true).open(&path).expect("the pipe opens");
     let release = std::thread::spawn(move || {
         // The disk answers after the quit has begun.

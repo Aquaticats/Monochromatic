@@ -192,12 +192,12 @@ fn auto_play_on_select_round_trips_through_json_and_a_file() {
         Session::load_at(&path).auto_play_on_select,
         "no file reads on"
     );
-    Session::update_at(&path, |session| session.auto_play_on_select = false).expect("the setting is saved off");
+    Session::update_at(&path, (), |session, ()| session.auto_play_on_select = false).expect("the setting is saved off");
     assert!(
         !Session::load_at(&path).auto_play_on_select,
         "the saved off reads off"
     );
-    Session::update_at(&path, |session| session.auto_play_on_select = true).expect("the setting is saved again");
+    Session::update_at(&path, (), |session, ()| session.auto_play_on_select = true).expect("the setting is saved again");
     assert!(
         Session::load_at(&path).auto_play_on_select,
         "the saved on reads on"
@@ -213,7 +213,7 @@ fn saving_the_setting_keeps_the_rest_of_an_existing_file() {
         r#"{"source_root":"/music","selected":"/music/a.flac","position_secs":9.5,"volume":0.25,"playback_mode":"repeat","track_rows_template":"$mi(title)$","playing_template":"$mi(track)$"}"#,
     )
     .expect("the old file is written");
-    Session::update_at(&path, |session| session.auto_play_on_select = false).expect("the setting is saved");
+    Session::update_at(&path, (), |session, ()| session.auto_play_on_select = false).expect("the setting is saved");
     let after = Session::load_at(&path);
     assert!(!after.auto_play_on_select);
     assert_eq!(after.source_root, Some(PathBuf::from("/music")));
@@ -527,9 +527,9 @@ fn text_sizes_round_trip_through_a_file() {
     let sizes = TextSizes::default()
         .with(TextElement::FolderName, 17)
         .with(TextElement::TrackTitle, 22);
-    Session::update_at(&path, |session| session.text_sizes = sizes).expect("the sizes are saved");
+    Session::update_at(&path, sizes, |session, sizes| session.text_sizes = sizes).expect("the sizes are saved");
     assert_eq!(Session::load_at(&path).text_sizes, sizes);
-    Session::update_at(&path, |session| session.text_sizes = TextSizes::default()).expect("the defaults are saved");
+    Session::update_at(&path, (), |session, ()| session.text_sizes = TextSizes::default()).expect("the defaults are saved");
     assert!(Session::load_at(&path).text_sizes.is_default());
 }
 
@@ -544,7 +544,7 @@ fn saving_the_text_sizes_keeps_the_rest_of_an_existing_file() {
     )
     .expect("the old file is written");
     let sizes = TextSizes::default().with(TextElement::PaneTitle, 24);
-    Session::update_at(&path, |session| session.text_sizes = sizes).expect("the sizes are saved");
+    Session::update_at(&path, sizes, |session, sizes| session.text_sizes = sizes).expect("the sizes are saved");
     let after = Session::load_at(&path);
     assert_eq!(after.text_sizes, sizes);
     assert_eq!(after.source_root, Some(PathBuf::from("/music")));
@@ -563,8 +563,8 @@ fn saving_the_text_sizes_keeps_the_rest_of_an_existing_file() {
 fn saving_another_setting_keeps_the_text_sizes() {
     let path = scratch_file("other_setting_keeps_sizes");
     let sizes = TextSizes::default().with(TextElement::GroupHeading, 28);
-    Session::update_at(&path, |session| session.text_sizes = sizes).expect("the sizes are saved");
-    Session::update_at(&path, |session| session.auto_play_on_select = true).expect("the other setting is saved");
+    Session::update_at(&path, sizes, |session, sizes| session.text_sizes = sizes).expect("the sizes are saved");
+    Session::update_at(&path, (), |session, ()| session.auto_play_on_select = true).expect("the other setting is saved");
     assert_eq!(Session::load_at(&path).text_sizes, sizes);
 }
 
@@ -690,7 +690,7 @@ fn theme_inversion_defaults_to_following_the_system_and_survives_other_saves() {
         ..Session::default()
     };
     stored.save_at(&file).expect("save inversion");
-    Session::update_at(&file, |session| session.auto_play_on_select = false).expect("save playback");
+    Session::update_at(&file, (), |session, ()| session.auto_play_on_select = false).expect("save playback");
     let restored = Session::load_at(&file);
     assert!(restored.invert_theme);
     assert!(!restored.auto_play_on_select);
@@ -730,16 +730,16 @@ fn the_memory_limit_round_trips_through_a_file_and_other_saves_keep_it() {
     }
     .save_at(&path)
     .expect("the base session writes");
-    Session::update_at(&path, |session| session.memory_limit_mb = Some(128)).expect("the memory limit saves");
+    Session::update_at(&path, (), |session, ()| session.memory_limit_mb = Some(128)).expect("the memory limit saves");
     let after = Session::load_at(&path);
     assert_eq!(after.memory_limit_mb, Some(128));
     assert!((after.position_secs - 6.0).abs() < f64::EPSILON);
-    Session::update_at(&path, |session| {
+    Session::update_at(&path, (), |session, ()| {
         session.text_sizes = TextSizes::default().with(TextElement::TrackTitle, 18);
     })
     .expect("another setting saves");
     assert_eq!(Session::load_at(&path).memory_limit_mb, Some(128));
-    Session::update_at(&path, |session| session.memory_limit_mb = None).expect("Automatic saves");
+    Session::update_at(&path, (), |session, ()| session.memory_limit_mb = None).expect("Automatic saves");
     assert_eq!(Session::load_at(&path).memory_limit_mb, None);
     assert_eq!(
         Session::load_at(&path).text_sizes.get(TextElement::TrackTitle),

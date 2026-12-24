@@ -2986,8 +2986,7 @@ or renamed since the last run self-correct without a stale entry surviving.
 A command-line path takes precedence over a saved session.
 
 Every change of `session.json` reads the file,
-sets its own part and replaces the file
-with no other writer of the same player in between,
+sets its own part and replaces the file with no other writer of the same player in between,
 so a setting and the last track saved at the same moment are both kept.
 The window hands its changes to a thread of its own,
 which saves them in the order they were made,
