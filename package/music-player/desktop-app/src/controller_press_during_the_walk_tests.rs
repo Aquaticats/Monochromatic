@@ -222,3 +222,125 @@ fn a_saved_track_is_ready_before_a_locked_keyring_answers() {
 fn a_saved_track_is_ready_before_a_missing_keyring_answers() {
     a_saved_track_after_a_restart("saved-missing", Keyring::Missing);
 }
+
+/// The turn of a press on the second row while the walk has shown `rows` rows:
+/// the files the turn walked and the time it took.
+/// Only the rows the press loads exist on the drive;
+/// the others are paths.
+fn the_turn_of_a_press(tag: &str, rows: usize) -> (u64, Duration) {
+    let mut rig = Rig::new(tag, Keyring::Missing);
+    let root = rig.tree.path("music");
+    rig.controller.source_root = Some(root.clone());
+    let mut paths: Vec<PathBuf> = NAMES.iter().map(|name| return rig.track(name)).collect();
+    for row in paths.len()..rows {
+        paths.push(root.join(format!("b{row:07}.flac")));
+    }
+    for (batch, chunk) in paths.chunks(crate::scan_stream::STREAM_BATCH).enumerate() {
+        rig.controller.note_walked_rows(batch * crate::scan_stream::STREAM_BATCH, chunk.to_vec());
+    }
+    let _ = crate::walked::taken();
+    let started = Instant::now();
+    rig.controller.handle_command(Command::SelectIndex(1));
+    let took = started.elapsed();
+    let walked = crate::walked::taken();
+    assert_eq!(rig.controller.queue.current_path(), Some(&rig.track("a2.flac")), "the pressed row is chosen");
+    assert!(rig.controller.source.is_some(), "the pressed row is loaded at once");
+    return (walked, took);
+}
+
+/// The controller's thread also feeds the sound,
+/// so a press must not cost what the rows walked so far cost.
+/// Preparing a list of a million rows on that thread takes seconds,
+/// so the bound leaves a busy computer room.
+#[test]
+fn a_press_costs_the_same_however_many_rows_the_walk_has_shown() {
+    let (walked_few, _) = the_turn_of_a_press("press-turn-few", 1_000);
+    let (walked_many, took) = the_turn_of_a_press("press-turn-many", 1_000_000);
+    assert_eq!(walked_many, walked_few, "the press walked more rows in a larger library");
+    assert!(took < Duration::from_millis(500), "the press took {took:?} with a million rows walked");
+}
+
+/// The figures behind the test of a press's turn,
+/// printed.
+#[test]
+#[ignore = "prints the turn of a press at two sizes"]
+fn measure_the_turn_of_a_press() {
+    for rows in [100_000, 1_000_000] {
+        let (walked, took) = the_turn_of_a_press("press-turn-measure", rows);
+        println!("PRESS rows {rows}: turn {} us, walked {walked}", took.as_micros());
+    }
+}
+
+/// A controller whose walk has shown the three rows,
+/// with the walk itself left out,
+/// so that only the press's own list can arrive.
+fn three_walked_rows(tag: &str) -> Rig {
+    let mut rig = Rig::new(tag, Keyring::Missing);
+    rig.controller.source_root = Some(rig.tree.path("music"));
+    let paths: Vec<PathBuf> = NAMES.iter().map(|name| return rig.track(name)).collect();
+    rig.controller.note_walked_rows(0, paths);
+    return rig;
+}
+
+impl Rig {
+    fn wait_for_the_list_of_the_press(&mut self) {
+        self.poll_until("the list of the press did not come", |seen| return seen.controller.queue.len() == NAMES.len());
+    }
+
+    /// The row the window was last told is playing.
+    fn row_told(&self) -> Option<usize> {
+        let updates = self.updates.lock().expect("the sink is not poisoned");
+        return updates
+            .iter()
+            .rev()
+            .find_map(|update| {
+                return match update {
+                    Update::NowPlaying { index, .. } => Some(*index),
+                    _ => None,
+                };
+            })
+            .flatten();
+    }
+}
+
+#[test]
+fn a_pressed_walked_row_is_the_row_the_window_is_told_and_stays_it_in_the_list() {
+    let mut rig = three_walked_rows("press-row-told");
+    rig.press_second_row();
+    assert_eq!(rig.row_told(), Some(1), "the window marks the pressed row, not the first");
+    assert!(rig.heard("a2.flac"), "heard before the list is made");
+    rig.wait_for_the_list_of_the_press();
+    assert_eq!(rig.controller.queue.current_index(), Some(1));
+    assert!(rig.heard("a2.flac"), "the list leaves it playing");
+}
+
+#[test]
+fn next_pressed_before_the_list_of_a_press_is_made_goes_to_the_next_row_shown() {
+    let mut rig = three_walked_rows("press-next-early");
+    rig.press_second_row();
+    rig.controller.handle_command(Command::Next);
+    rig.wait_for_the_list_of_the_press();
+    assert!(rig.heard("a3.flac"), "Next is answered once there is a list");
+    assert_eq!(rig.row_told(), Some(2));
+}
+
+#[test]
+fn a_track_that_ends_before_the_list_of_a_press_is_made_is_followed_by_the_next_row() {
+    let mut rig = three_walked_rows("press-ended-early");
+    rig.press_second_row();
+    rig.controller.on_track_end();
+    assert!(rig.heard("a2.flac"), "nothing is known to follow yet");
+    rig.wait_for_the_list_of_the_press();
+    assert!(rig.heard("a3.flac"), "the end of the track is answered once there is a list");
+}
+
+#[test]
+fn a_second_press_takes_the_place_of_the_first_before_its_list_is_made() {
+    let mut rig = three_walked_rows("press-twice");
+    rig.press_second_row();
+    rig.controller.handle_command(Command::Next);
+    rig.controller.handle_command(Command::SelectIndex(0));
+    rig.controller.handle_command(Command::Play);
+    rig.wait_for_the_list_of_the_press();
+    assert!(rig.heard("a1.flac"), "the Next pressed before the second press is passed by");
+}

@@ -55,6 +55,10 @@ impl Controller {
         // ```ts
         // switch (command.kind) { ... }
         // ```
+        // What only the whole list can answer waits for the list of a press that is still being made.
+        let Some(command) = self.hold_for_the_list(command) else {
+            return;
+        };
         match command {
             // What:     `Command::OpenRoot { root, select, play } => { ... }`. STRUCT-variant
             //           pattern: destructure `root`, `select` and `play`. Set `root` as

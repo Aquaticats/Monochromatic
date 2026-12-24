@@ -196,6 +196,8 @@ impl Controller {
         let current: Option<PathBuf> = self.queue.current_path().cloned();
         self.folder_questions.pressed = None;
         self.forget_walked_rows();
+        // Taken before the whole list takes the stand-in's place, and answered once it has.
+        let held = self.take_what_was_held();
         self.queue.install(list);
         if run.early {
             if run.loaded {
@@ -221,9 +223,11 @@ impl Controller {
                 }
                 self.emit_reconciled();
                 self.start_queue_measurement();
+                self.answer_what_was_held(held);
                 return;
             }
             self.finish_restore_from_full_queue(run.position, run.selected_for_restore);
+            self.answer_what_was_held(held);
             return;
         }
         let opening: bool = run.selected_plain.is_none();
