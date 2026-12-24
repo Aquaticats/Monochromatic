@@ -400,9 +400,10 @@ pub(crate) fn app_identity() -> Identity {
         windows_app_user_model_id: music_player::identity::WINDOWS_APP_USER_MODEL_ID.to_string(),
         // The Windows registration names its own icon file (`windows_notification_registration.rs`).
         icon_file: None,
-        desktop_entry: music_player::identity::APP_ID.to_string(),
+        desktop_entry: music_player::identity::app_id().to_string(),
         app_name: music_player::identity::APP_NAME.to_string(),
-        app_icon: env!("CARGO_PKG_NAME").to_string(),
+        // Inside a Flatpak the icon is installed under the Flatpak's ID, outside under the package's name.
+        app_icon: music_player::identity::flatpak_id().unwrap_or(env!("CARGO_PKG_NAME")).to_string(),
     };
 }
 

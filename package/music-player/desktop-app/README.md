@@ -298,6 +298,8 @@ a single watched Source Root and broad codec coverage.
 ## A drive that is slow, hangs or is away
 
 The saved folder is never replaced by another one unless one is chosen.
+A chosen folder is saved at once,
+so a player that is ended before it can quit opens it again.
 While it is not there,
 the window says
 "The folder “Music” is not there right now.
@@ -443,10 +445,16 @@ into the unsigned repository folder `dist/flatpak/repo`
 and `dist/flatpak/dev.monochromatic.musicplayer.flatpak` (the single file),
 with the license notices inside.
 Uncommitted changes are not built.
+A second build adds a commit to the repository folder already there and keeps the earlier ones,
+which is what an installation updates from;
+the single file is replaced and holds only the newest.
+Remove `dist/flatpak/repo` to start a repository over.
 It needs `flatpak`,
 `flatpak-builder`,
 `git` and a network for the runtime and the crates of `Cargo.lock`;
 compiling has no network.
+One crate is patched while it builds:
+[zbus and older D-Bus proxies](../../../doc/troubleshooting/zbus-6-inside-a-flatpak-with-xdg-dbus-proxy-before-0-1-6.md).
 The runtime and SDK go into `target/flatpak/installation` (about 5.5 GB),
 not into the person's own installation.
 The manifest and what each permission is for:
