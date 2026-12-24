@@ -144,3 +144,14 @@ another release for each tool and missing packages.
   and starting `cargo nextest` for the four controls were not captured.
   Their deterministic inputs and generated text are covered;
   side effects are covered by Rust tests with disposable files and typed stand-ins.
+
+## The controls' own fixture folder
+
+On 2026-12-24 the recorded program words of `pid-namespace-controls.json` were edited as text,
+not recaptured:
+each `CLI_GIT_TEST_ROOT` names the folder `pid-namespace-controls` below the rented btrfs root,
+because the controls came to run while the suite's container,
+which mounts that root,
+is running.
+The expected summary line of the four passed controls no longer ends by saying that they passed
+before the suite's container started.

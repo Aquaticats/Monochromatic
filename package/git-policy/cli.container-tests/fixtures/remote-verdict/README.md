@@ -39,8 +39,10 @@ machine-step and bounds modules that those six modules read.
   status words,
   deadline formatting and `gateVerdictOf` truth table.
 - `step`:
-  `stageLineOf`,
-  `secondsRounded` and `stepOf` with an injected clock and output sink.
+  `stageLineOf` and
+  `secondsRounded`.
+  The captured `stepOf` cases were removed with `step_of` on 2026-12-24,
+  when the gate's stages began to run beside each other and each came to measure its own length.
 - `program`:
   `scratchFolderOf` folder shape and base refusals,
   plus the source guard that no quoted `node_modules` path appears in the program module.

@@ -3262,7 +3262,7 @@
       "expected": {
         "ran": true,
         "lines": [
-          "pid-namespace controls: 4 of 4 passed outside the containers on the machine, before the suite's container started"
+          "pid-namespace controls: 4 of 4 passed outside the containers on the machine"
         ]
       }
     },
@@ -3352,7 +3352,7 @@
       "expected": {
         "ran": true,
         "lines": [
-          "pid-namespace controls: 4 of 4 passed outside the containers on the machine, before the suite's container started"
+          "pid-namespace controls: 4 of 4 passed outside the containers on the machine"
         ]
       }
     },
@@ -3367,7 +3367,7 @@
       "expected": {
         "ran": true,
         "lines": [
-          "pid-namespace controls: 4 of 4 passed outside the containers on the machine, before the suite's container started"
+          "pid-namespace controls: 4 of 4 passed outside the containers on the machine"
         ]
       }
     },
@@ -3382,7 +3382,7 @@
       "expected": {
         "ran": true,
         "lines": [
-          "pid-namespace controls: 4 of 4 passed outside the containers on the machine, before the suite's container started"
+          "pid-namespace controls: 4 of 4 passed outside the containers on the machine"
         ]
       }
     },
@@ -3397,7 +3397,7 @@
       "expected": {
         "ran": true,
         "lines": [
-          "pid-namespace controls: 4 of 4 passed outside the containers on the machine, before the suite's container started"
+          "pid-namespace controls: 4 of 4 passed outside the containers on the machine"
         ]
       }
     },
@@ -3412,7 +3412,7 @@
       "expected": {
         "ran": true,
         "lines": [
-          "pid-namespace controls: 4 of 4 passed outside the containers on the machine, before the suite's container started"
+          "pid-namespace controls: 4 of 4 passed outside the containers on the machine"
         ]
       }
     },
@@ -3457,7 +3457,7 @@
       "expected": {
         "ran": true,
         "lines": [
-          "pid-namespace controls: 4 of 4 passed outside the containers on the machine, before the suite's container started"
+          "pid-namespace controls: 4 of 4 passed outside the containers on the machine"
         ]
       }
     },
@@ -3472,7 +3472,7 @@
       "expected": {
         "ran": true,
         "lines": [
-          "pid-namespace controls: 4 of 4 passed outside the containers on the machine, before the suite's container started"
+          "pid-namespace controls: 4 of 4 passed outside the containers on the machine"
         ]
       }
     },

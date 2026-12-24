@@ -59,18 +59,18 @@ fn program_success_runs_every_stage_and_prints_stage_lines() {
     assert_eq!(
         calls.order,
         vec![
+            String::from("pid-controls-job"),
             String::from("pull-base"),
             String::from("syscall-profile"),
             String::from("ensure-base"),
             String::from("build-image"),
             String::from("git-question"),
-            String::from("pid-controls"),
             String::from("disk-weight-arguments"),
             String::from("run-command"),
             String::from("container-bounds"),
-            String::from("run-command"),
             String::from("clippy-toolchain"),
-            String::from("run-command"),
+            String::from("suite-job"),
+            String::from("clippy-job"),
         ]
     );
     let evidence: PathBuf = calls.syscall_evidence[0].clone();
@@ -165,7 +165,7 @@ fn program_success_runs_every_stage_and_prints_stage_lines() {
 }
 
 #[test]
-fn program_stops_before_its_suite_when_a_pid_namespace_control_fails() {
+fn a_red_pid_namespace_control_makes_the_gate_red_and_the_containers_still_run() {
     let scratch = scratch_dir("program-pid-fail");
     let program = FakeProgram {
         pid_status: 1,
@@ -173,11 +173,11 @@ fn program_stops_before_its_suite_when_a_pid_namespace_control_fails() {
     };
     let (status, console) = run_program(&program, scratch.path());
     assert_eq!(status, 1);
-    let calls = program.calls.borrow();
-    assert_eq!(calls.order.last().map(String::as_str), Some("pid-controls"));
-    assert!(calls.commands.is_empty());
+    assert!(console.stdout.contains(&String::from("stage pid-namespace controls: 1 s, status 1")));
+    assert!(console.stdout.contains(&String::from("stage suite: 1 s, status 0")));
+    assert!(console.stdout.contains(&String::from("stage clippy: 1 s, status 0")));
     assert!(console.stdout.contains(&String::from(
-        "the four PID-namespace controls did not all pass, so the gate fails before its suite container starts"
+        "the four PID-namespace controls did not all pass, so this gate is not green"
     )));
 }
 
@@ -193,7 +193,13 @@ fn program_stops_after_a_failed_image_build() {
     let calls = program.calls.borrow();
     assert_eq!(calls.order.last().map(String::as_str), Some("build-image"));
     assert!(calls.commands.is_empty());
-    assert!(!console.stdout.iter().any(|line| return line.starts_with("stage suite:")));
+    assert!(console.stdout.contains(&String::from("stage pid-namespace controls: 1 s, status 0")));
+    for name in ["suite", "clippy"] {
+        let line: String = format!(
+            "stage {name}: never began, so this gate is not green: the test image was not built"
+        );
+        assert!(console.stdout.contains(&line), "{:?}", console.stdout);
+    }
 }
 
 #[test]

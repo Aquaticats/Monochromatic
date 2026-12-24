@@ -13,6 +13,10 @@ use git_policy_cli_container_tests::remote_verdict_program::{
 };
 use git_policy_cli_container_tests::remote_verdict_script_constants::RENTED_MACHINE_ROOT;
 use git_policy_cli_container_tests::remote_verdict_program_operations::RemoteGateProgramOperations;
+use git_policy_cli_container_tests::remote_verdict_stages::{
+    StageAnswer,
+    StageEnd,
+};
 use serde_json::Value;
 
 use crate::fixture_support::{
@@ -52,11 +56,14 @@ fn replay_pid_controls(
         None,
         true,
     );
-    let status: i32 = fixture
-        .operations
-        .pid_namespace_controls()
-        .expect("controls return");
-    let lines: Vec<String> = fixture.lines.borrow().clone();
+    let answer: StageAnswer = (fixture.operations.pid_namespace_controls_job())();
+    let StageEnd::Status(status) = answer.end else {
+        panic!("the controls ended with no status: {:?}", answer.end);
+    };
+    let lines: Vec<String> = String::from_utf8_lossy(answer.stdout.as_slice())
+        .lines()
+        .map(String::from)
+        .collect();
     let line_values: Vec<Value> = lines
         .iter()
         .map(|line| return Value::String(line.clone()))

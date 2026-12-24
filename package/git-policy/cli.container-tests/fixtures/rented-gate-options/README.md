@@ -137,3 +137,10 @@ On 2026-12-22 the default went from 900 to 2,700 seconds,
 because the checks compile Rust on the rented machine now.
 A script changed the default in every case that names none.
 The case `deadline-900` names 900 itself and keeps it.
+
+## The line about the process controls
+
+On 2026-12-24 one expected summary line was edited as text,
+not recaptured:
+it no longer ends by saying that the controls passed before the suite's container started,
+because they came to run beside the build and the suite.

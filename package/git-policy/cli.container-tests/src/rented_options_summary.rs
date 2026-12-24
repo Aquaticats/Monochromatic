@@ -477,7 +477,7 @@ pub fn pid_namespace_control_lines_of(gate_text: &str) -> Vec<String> {
                 )
             } else {
                 format!(
-                    "pid-namespace controls: {count} of {expected} passed outside the containers on the machine, before the suite's container started"
+                    "pid-namespace controls: {count} of {expected} passed outside the containers on the machine"
                 )
             }
         }
