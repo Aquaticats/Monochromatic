@@ -115,6 +115,10 @@
 //!   destroying the clone and origin snapshot an add itself recorded.
 //! - `add_proof_change_times_since_made.rs`:
 //!   whether any entry of a mounted clone changed since it was made.
+//! - `add_proof_asking_the_pool_which_objects_changed.rs`:
+//!   the requests that list a clone's rewritten objects and say when each changed.
+//! - `add_proof_no_object_changed_since_it_was_made.rs`:
+//!   judging those objects against the clone's making.
 //! - `add_proof_untouched_clone.rs`:
 //!   telling a copy nobody wrote into from its written space and change times since it was made.
 //! - `add_route_steps_waiting.rs`:
@@ -258,6 +262,12 @@ pub(crate) mod add_proof_shared_by_the_settle_and_the_comparison;
 
 /// Whether any entry of a mounted clone changed since it was made.
 pub(crate) mod add_proof_change_times_since_made;
+
+/// The requests that list a clone's rewritten objects and say when each changed.
+pub(crate) mod add_proof_asking_the_pool_which_objects_changed;
+
+/// Judging the rewritten objects of a clone against the time it was made.
+pub(crate) mod add_proof_no_object_changed_since_it_was_made;
 
 /// Handing a second clone that will not go to the service,
 /// and removing what was handed over.

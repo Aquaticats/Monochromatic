@@ -61,6 +61,17 @@ use super::add_proof_when_a_clone_was_made::{
 /// import { WritesAfterTheComparison } from './add_proof_writes_after_the_comparison';
 /// ```
 use super::add_proof_writes_after_the_comparison::WritesAfterTheComparison;
+/// Import the type of a change time.
+/// What:
+///  `ChangeTime` is seconds and nanoseconds since 1970.
+/// Why:
+///  The time of the copy's making is answered in the form the change times have.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ChangeTime } from './add_proof_watching_every_folder';
+/// ```
+use super::add_proof_watching_every_folder::ChangeTime;
 /// Import the add's binding record.
 /// What:
 ///  `BindingRecord` is what the add wrote down about its clone.
@@ -88,19 +99,17 @@ use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_workt
 };
 
 /// What:
-///  Walk the mounted copy for an entry changed since it was made,
-///  and answer the watch the walk left on its folders when there is none.
+///  The time from which a change in the copy counts,
+///  when the recorded clocks still allow comparing change times with it.
 /// Why:
-///  The written space rose,
-///  and ZFS raises it too for files nobody can see.
-///  The watch holds every change made while the walk runs and until the unmount.
+///  The walk and the question to the pool both compare with this one time.
 ///
 /// # Errors
-/// The sentence saying why the change times cannot show the copy untouched.
-pub(crate) fn no_entry_changed_since_it_was_made(
+/// The sentence saying why change times cannot be compared with the copy's making.
+pub(crate) fn the_time_a_change_counts_from(
     place: TheProofPlace<'_>,
     record: &BindingRecord,
-) -> Result<WritesAfterTheComparison, String> {
+) -> Result<ChangeTime, String> {
     let Some(made) = when_the_copy_was_made(place.home, place.slot, record) else {
         return Err(String::from(
             "the copy counts more written space than when it was made, and its record does not say when that was",
@@ -121,11 +130,29 @@ pub(crate) fn no_entry_changed_since_it_was_made(
             "the recorded time of the copy is out of range",
         ));
     };
+    return Ok((seconds, nanoseconds));
+}
+
+/// What:
+///  Walk the mounted copy for an entry changed since it was made,
+///  and answer the watch the walk left on its folders when there is none.
+/// Why:
+///  The written space rose,
+///  and ZFS raises it too for files nobody can see.
+///  The watch holds every change made while the walk runs and until the unmount.
+///
+/// # Errors
+/// The sentence saying why the change times cannot show the copy untouched.
+pub(crate) fn no_entry_changed_since_it_was_made(
+    place: TheProofPlace<'_>,
+    record: &BindingRecord,
+) -> Result<WritesAfterTheComparison, String> {
+    let since: ChangeTime = the_time_a_change_counts_from(place, record)?;
     let entered: bool = begin_step("zfsProofChangeTimes");
     let walked: Result<(WritesAfterTheComparison, Option<Vec<u8>>), String> =
         WritesAfterTheComparison::watch_every_folder_reading_change_times(
             place.destination,
-            (seconds, nanoseconds),
+            since,
         );
     end_step(entered);
     let (watch, changed) = walked?;
