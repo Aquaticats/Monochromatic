@@ -71,6 +71,10 @@ const TOLERANCE_PX: f32 = 0.5;
 /// which is the look these messages keep.
 const TWO_LINE_BOX_IN_FONT_SIZES: f32 = 2.5;
 
+/// The room the card keeps to the right of its dismiss control,
+/// its right padding.
+const DISMISS_INSET_PX: f32 = 8.0;
+
 /// A file name far longer than any line of a message.
 const LONG_NAME: &str = "Camellia - Quaoar (Extended Edition, remastered from the original tapes) feat. a very long list of guest performers.flac";
 
@@ -91,6 +95,7 @@ enum Kind {
 struct Drawn {
     card: (f32, f32, f32, f32),
     text: (f32, f32, f32, f32),
+    dismiss: (f32, f32, f32, f32),
     /// The top of the playback buttons and the columns they take.
     play: (f32, f32, f32, f32),
     /// The height the words take at the drawn width.
@@ -135,6 +140,7 @@ fn draw(
         }
         rendered.wait(FADE_IN_MS);
         let card = box_of(&only_element(app, "FeedbackOverlay::card"));
+        let dismiss = box_of(&only_element(app, "FeedbackOverlay::dismiss-target"));
         let text = box_of(&only_element(app, "FeedbackOverlay::message-text"));
         let play = ElementHandle::find_by_accessible_label(app, "Play")
             .next()
@@ -151,6 +157,7 @@ fn draw(
         let needed = probe.get_needed();
         return Drawn {
             card,
+            dismiss,
             text,
             play,
             needed,
@@ -235,6 +242,14 @@ fn a_long_message_is_drawn_whole_and_clear_of_the_playback_buttons() {
                 }
                 if text.1 + TOLERANCE_PX < card.1 || text.1 + text.3 > card.1 + card.3 + TOLERANCE_PX {
                     failures.push(format!("{case}: the text {text:?} leaves the card {card:?}"));
+                }
+                // The dismiss control keeps the card's right padding, so no text pushed it aside.
+                let dismiss_end = drawn.dismiss.0 + drawn.dismiss.2;
+                if dismiss_end + DISMISS_INSET_PX > card.0 + card.2 + TOLERANCE_PX {
+                    failures.push(format!(
+                        "{case}: the dismiss control ends at {dismiss_end} px in a card that ends at {} px",
+                        card.0 + card.2
+                    ));
                 }
                 if card.1 < 0.0 {
                     failures.push(format!("{case}: the card starts at {} px, above the window", card.1));

@@ -156,6 +156,9 @@ export component FeedbackOverlay inherits Rectangle {
                     padding-bottom: (Theme.touch-target - Theme.body-medium * 2.5) / 2;
                     message-text := Text {
                         horizontal-stretch: 1;
+                        // A name with no place to break breaks inside itself; without this its width is the least the row
+                        // may take, and the controls are pushed out of the card.
+                        min-width: 0px;
                         text: item.text;
                         color: card.content;
                         font-size: Theme.body-medium;
