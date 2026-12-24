@@ -432,9 +432,11 @@ internal class MusicFolderOwner(
         val rows = PackedTracksBuilder()
         for (path in answer.paths) {
             // `?: continue` skips a path that no address is known for yet.
+            /** Address of this path's track. */
             val uri: String = current.facade.trackUriOf(path) ?: continue
             addresses[path] = uri
             // `val held: FileFacts?` is the file's size and time, or null when the answer has none.
+            /** Size and time of the file, when the answer has them. */
             val held: FileFacts? = answer.facts[path]
             rows.add(
                 uri = uri,
