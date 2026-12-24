@@ -221,15 +221,26 @@ pub(crate) fn watch_the_drive(path: &Path, wake: Thread) -> DriveWatch {
 fn as_the_player_hears_it(
     notice: monochromatic_drive_unmount_notice::Notice,
 ) -> Option<DriveNotice> {
-    // What: `use` shortens the long name inside this function.
+    /// What:
+    ///     `use` shortens the long name inside this function.
     use monochromatic_drive_unmount_notice::Notice;
     tracing::info!(?notice, "a notice about the drive of the opened folder");
     return match notice {
         // What: `Some` says there is a value.
-        Notice::UnmountRequested { answer, .. } => Some(DriveNotice::UnmountRequested {
-            asked: Instant::now(),
-            answer: Box::new(move || return answer.closed()),
-        }),
+        Notice::UnmountRequested { answer, .. } => {
+            #[cfg_attr(
+                dylint_lib = "monochromatic_lint_closure",
+                expect(
+                    avoidable_closure,
+                    reason = "the answer is moved to the thread that gives it, so the function must hold it"
+                )
+            )]
+            let answer_once: Box<dyn FnOnce() + Send> = Box::new(move || return answer.closed());
+            Some(DriveNotice::UnmountRequested {
+                asked: Instant::now(),
+                answer: answer_once,
+            })
+        }
         Notice::RemovalCancelled { .. } => Some(DriveNotice::RemovalCancelled),
         Notice::Removed { .. } => Some(DriveNotice::Removed),
         Notice::Mounted { .. } => Some(DriveNotice::Mounted),

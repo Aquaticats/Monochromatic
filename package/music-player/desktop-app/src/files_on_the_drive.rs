@@ -83,7 +83,11 @@ static REFUSED: AtomicU64 = AtomicU64::new(0);
 /// ```ts
 /// class OpenOnTheDrive implements Disposable {}
 /// ```
-pub(crate) struct OpenOnTheDrive(());
+pub(crate) struct OpenOnTheDrive(
+    /// Nothing:
+    /// the field keeps others from making one.
+    (),
+);
 
 /// Counting in.
 impl OpenOnTheDrive {

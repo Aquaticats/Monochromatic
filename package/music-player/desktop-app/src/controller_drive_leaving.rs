@@ -108,14 +108,29 @@ pub(crate) struct DriveState {
 
 /// Methods for an ejected drive.
 impl Controller {
+    /// Watch drives from now on,
+    /// waking `engine` for each notice.
+    pub(crate) fn watch_drives_and_wake(&mut self, engine: std::thread::Thread) {
+        #[cfg_attr(
+            dylint_lib = "monochromatic_lint_closure",
+            expect(
+                avoidable_closure,
+                reason = "the stored function outlives this call and needs the thread it wakes"
+            )
+        )]
+        let start: StartWatch = Box::new(move |root| {
+            return crate::drive_watch::watch_the_drive(root, engine.clone());
+        });
+        self.drive.start = Some(start);
+    }
+
     /// Whether `path` lies in the folder whose drive is leaving.
     pub(crate) fn is_leaving(&self, path: &Path) -> bool {
-        // What: `as_ref` borrows the value inside the `Option`; `is_some_and` asks a question of it.
-        return self
-            .drive
-            .leaving
-            .as_ref()
-            .is_some_and(|root| return path.starts_with(root));
+        // What: `as_ref` borrows the value inside the `Option`; `let ... else` leaves when there is none.
+        let Some(root) = self.drive.leaving.as_ref() else {
+            return false;
+        };
+        return path.starts_with(root);
     }
 
     /// Whether any eject is going on.
@@ -130,7 +145,10 @@ impl Controller {
         // What: `&mut` lends the function so that it can be called, which may change it.
         if let Some(start) = &mut self.drive.start {
             // What: `as_deref` views the owned path as a borrowed one.
-            let watched: Option<&Path> = self.drive.watch.as_ref().map(|watch| return watch.path.as_path());
+            let watched: Option<&Path> = match self.drive.watch.as_ref() {
+                Some(watch) => Some(watch.path.as_path()),
+                None => None,
+            };
             if watched != self.source_root.as_deref() {
                 self.drive.watch = self.source_root.as_deref().map(start);
             }
@@ -214,11 +232,11 @@ impl Controller {
         }
         let audible_is_whole: bool = self.read_ahead.holds_whole(&path);
         // The next track may already be decoding while the end of this one still sounds.
-        // What: `is_some_and` asks a question of the staged track, if there is one.
-        let next_reads_the_drive: bool = self
-            .staged
-            .as_ref()
-            .is_some_and(|staged| return !self.read_ahead.holds_whole(&staged.path));
+        // What: `match` asks the staged track, if there is one.
+        let next_reads_the_drive: bool = match self.staged.as_ref() {
+            Some(staged) => !self.read_ahead.holds_whole(&staged.path),
+            None => false,
+        };
         if audible_is_whole && self.staged.is_some() && (next_reads_the_drive || self.source_reads_the_file()) {
             self.seek(self.audible_secs());
         }
@@ -243,10 +261,10 @@ impl Controller {
 
     /// Whether the loaded decoder reads the drive itself instead of memory.
     fn source_reads_the_file(&self) -> bool {
-        return self
-            .source
-            .as_ref()
-            .is_some_and(|source| return source.reads_the_file_itself());
+        return match self.source.as_ref() {
+            Some(source) => source.reads_the_file_itself(),
+            None => false,
+        };
     }
 
     /// Answer from a thread of its own,
@@ -328,6 +346,7 @@ impl Controller {
     }
 }
 
+/// Played notices of an eject.
 #[cfg(test)]
 #[path = "controller_drive_leaving_tests.rs"]
 mod tests;

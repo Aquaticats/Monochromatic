@@ -259,10 +259,13 @@ impl Source for FfmpegSource {
     }
 
     /// Reads the next chunk and finishes the stream at a clean pipe EOF.
+    /// FFmpeg reads the file for as long as it runs.
     fn reads_the_file_itself(&self) -> bool {
         return true;
     }
 
+    /// The next decoded samples;
+    /// ends FFmpeg when the drive leaves.
     fn next_chunk(&mut self) -> Result<Vec<f32>, PlayerError> {
         if let Err(error) = crate::files_on_the_drive::refuse_while_the_drive_leaves() {
             // Dropping the stream ends FFmpeg.

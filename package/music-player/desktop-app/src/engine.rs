@@ -1095,10 +1095,7 @@ fn run(
     // const meterReporter = new MeterReporter();
     // ```
     // Only the engine watches the drive: the watch thread wakes this one for each notice.
-    let engine_thread: Thread = thread::current();
-    controller.drive.start = Some(Box::new(move |root| {
-        return crate::drive_watch::watch_the_drive(root, engine_thread.clone());
-    }));
+    controller.watch_drives_and_wake(thread::current());
 
     let mut meter_reporter = MeterReporter::new();
     loop {
@@ -1214,8 +1211,7 @@ fn run(
         let folder_wait_worked = controller.poll_folder_wait();
         // The watch over the open folder, which tells when it or its drive has gone.
         let folder_gone_now = controller.poll_folder_presence();
-        let drive_worked = controller.tend_drive_watch();
-        let restore_worked = drive_worked || restore_events_worked || music_folder_worked || folder_wait_worked || folder_gone_now;
+        let restore_worked = controller.tend_drive_watch() || restore_events_worked || music_folder_worked || folder_wait_worked || folder_gone_now;
 
         // What:     `if let Some((before, open)) = pending_audio_setup.take()` runs once.
         // Why:      The first output is looked for after the first queued commands were handled.

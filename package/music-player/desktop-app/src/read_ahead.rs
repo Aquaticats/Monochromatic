@@ -146,13 +146,12 @@ impl Read for HeldMedia {
         &mut self,
         into: &mut [u8],
     ) -> std::io::Result<usize> {
-        // What: `map_err` changes only the failure. Why: a reading ended by the eject must not be kept.
-        return self.0.read(into).map_err(|error| {
-            if crate::sweep_gate::SweepGate::shared().is_drive_leaving() {
-                crate::files_on_the_drive::note_a_refusal();
-            }
-            return error;
-        });
+        // Why: a reading ended by the eject must not be kept.
+        let read: std::io::Result<usize> = self.0.read(into);
+        if read.is_err() && crate::sweep_gate::SweepGate::shared().is_drive_leaving() {
+            crate::files_on_the_drive::note_a_refusal();
+        }
+        return read;
     }
 }
 
@@ -441,12 +440,13 @@ impl ReadAhead {
     /// also one another decoder holds,
     /// so that its file on the drive is closed.
     pub(crate) fn let_go_of_unfinished(&mut self) {
-        // What: `is_some_and` asks a question of the kept file, if any.
-        if self.playing.as_ref().is_some_and(|kept| return !kept.file.is_whole()) {
-            self.playing = None;
-        }
-        if self.next.as_ref().is_some_and(|kept| return !kept.file.is_whole()) {
-            self.next = None;
+        for slot in [&mut self.playing, &mut self.next] {
+            // What: `if let ... && let` looks only when the slot holds a file.
+            if let Some(kept) = slot.as_ref()
+                && !kept.file.is_whole()
+            {
+                *slot = None;
+            }
         }
         let held = HELD.lock().unwrap_or_else(PoisonError::into_inner);
         // What: `(_, weak)` takes the pair apart; `upgrade` gives the file while someone still holds it.
@@ -459,6 +459,7 @@ impl ReadAhead {
         }
     }
 
+    /// Drop both files.
     pub(crate) fn clear(&mut self) {
         self.playing = None;
         self.next = None;
@@ -495,6 +496,7 @@ impl monochromatic_file_read_ahead::Drive for crate::files_on_the_drive::Counted
     }
 }
 
+/// The tests of reading ahead.
 #[cfg(test)]
 #[path = "read_ahead_tests.rs"]
 mod tests;
