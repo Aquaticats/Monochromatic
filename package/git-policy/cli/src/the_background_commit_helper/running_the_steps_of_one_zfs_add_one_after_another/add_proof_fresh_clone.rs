@@ -40,6 +40,10 @@ use super::add_proof_origin_changes::{
     compare_and_keep_path,
 };
 use super::add_proof_writes_after_the_comparison::WritesAfterTheComparison;
+use super::add_proof_shared_by_the_settle_and_the_comparison::{
+    COMPARE_REASON_NOTE,
+    sync_the_folder,
+};
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_plan::Stops;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::{
     FillTreeProof,
@@ -52,6 +56,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::{
     begin_step,
     end_step,
+    note,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file;
 use std::path::{
@@ -114,30 +119,6 @@ pub(crate) fn proof_names_the_adds_origin(
         )),
         FillTreeProof::Legacy(_) => Ok(()),
     };
-}
-
-/// Sync the file system that holds one open folder.
-fn sync_the_folder(folder: &Path) -> Result<(), String> {
-    let held: std::fs::File = match crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(folder) {
-        Ok(file) => file,
-        Err(error) => {
-            return Err(format!(
-                "the clone folder {} cannot be opened for its sync ({error})",
-                folder.display()
-            ));
-        }
-    };
-    use std::os::fd::AsRawFd as _;
-    // SAFETY: the descriptor is open for the folder on the mount being synced.
-    let answer: libc::c_int = unsafe { libc::syncfs(held.as_raw_fd()) };
-    if answer != 0 {
-        return Err(format!(
-            "the clone folder {} could not be synced ({})",
-            folder.display(),
-            std::io::Error::last_os_error()
-        ));
-    }
-    return Ok(());
 }
 
 /// Wait for the second clone's mount without writing a notice.
@@ -310,6 +291,13 @@ pub(crate) fn the_clone_holds_only_the_adds_changes_with_cleanup<C: CleansUpTheC
             hold_when_asked(HOLD_AFTER_THE_COMPARISON_STEP)?;
             return Ok(writes);
         }
+    }
+    // The add's timing record says why the trees are compared; a reason the settle noted before stays.
+    if compare_always {
+        note(
+            COMPARE_REASON_NOTE,
+            "no record of this add's mount stands, so the trees are compared",
+        );
     }
     let temp_slot: String = recovery_slot(slot);
     let (temp_path, folder_identity) =

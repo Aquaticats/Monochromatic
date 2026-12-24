@@ -6615,16 +6615,41 @@ the clone is unmounted,
 so no writer is left,
 the pool is synced,
 and the space written since the origin snapshot equals the recorded value.
-A mounted clone that already answers another value is left mounted for the proof.
+A higher value does not say that somebody wrote,
+because a mount frees the files that were removed while a program held them open at the snapshot.
+The settle then asks the change times of the mounted clone,
+syncing the clone's file system first:
+one walk on several threads puts a write watch on each folder,
+reads that folder's facts and every entry's,
+and looks for a change time at or after the time recorded beside the written space.
+That time is the kernel's coarse real-time clock,
+read with the boot identity and the clock that counts since boot,
+so another boot or a clock set back by more than 50 ms sends the clone to the proof.
+The clone is thrown away without a proof when no entry is that new
+and the watch holds no event after the unmount.
+A write through a memory mapping made while the walk runs is such an event,
+raised when the mapping is released.
+A mounted clone with a changed entry is left mounted for the proof.
+An unmounted clone whose value differs from the recorded one goes to the proof.
+Before either clone of an add is destroyed,
+it is proven the add's own (the recorded identity where one is recorded,
+and the origin snapshot only this add made),
+and its own snapshots,
+a timer's for one,
+are destroyed with it.
+When the comparison found nothing and only the removal of the second clone fails,
+the add finishes the worktree with Git's own checkout,
+and keeps the binding and the second clone's record under `left-over-comparisons/<nonce>`
+for the commit service to remove the clone and the origin snapshot later.
+Each reason for going on to the proof is said on standard error
+and noted in the add's timing record as `zfsCompareReason`.
+A service settling a clone whose worktree is gone asks only for the recorded written space
+and proves every other clone.
 A clone whose mount a killed add asked for is mounted before that question,
 so the root handler cannot mount it behind the destroy.
-Only an untouched clone has the snapshots taken of it since it was made destroyed with it,
-a timer's for one,
-because the pool answers busy to the destroy of a clone that has a snapshot;
-a snapshot of any other clone stops the destroy.
 A clone another mount namespace holds is handled as a held clone,
 not by this rule.
-Every other value,
+Every other answer,
 a read that fails and a record that is missing or about another add or clone go to the proof of the tree:
 an older release wrote no such record,
 and a command killed between making the clone and writing it leaves none.
