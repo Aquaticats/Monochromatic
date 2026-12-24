@@ -267,7 +267,7 @@ internal object MusicFolderMeasuring {
                     Log.w(MEASURING_LOG_TAG, "a track to be played was not reached to measure it", unreached)
                     null
                 }
-                // A played track's measuring ends here, unless the service runs and writes in batches.
+                // A played track's measuring ends here, unless the service runs, whose end writes too.
                 if (AnalysisControl.activeTotal.value == 0) {
                     MusicFolderProcessOwner.of(context).flush()
                 }

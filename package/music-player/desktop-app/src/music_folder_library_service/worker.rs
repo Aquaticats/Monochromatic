@@ -82,6 +82,12 @@ pub(crate) enum Request {
     },
     /// Write every held fact change.
     FlushFacts,
+    /// Replaces the clock the pace of writes is measured by.
+    #[cfg(test)]
+    SetClock(
+        /// The clock to take.
+        Box<dyn Fn() -> std::time::Instant + Send>,
+    ),
     /// Write one last track and position.
     WriteListening {
 /// What:
@@ -126,6 +132,8 @@ impl Request {
                 ..
             } => "barrier",
             Request::FlushFacts => "flush_facts",
+            #[cfg(test)]
+            Request::SetClock(..) => "set_clock",
             Request::WriteListening {
                 ..
             } => "write_listening_state",

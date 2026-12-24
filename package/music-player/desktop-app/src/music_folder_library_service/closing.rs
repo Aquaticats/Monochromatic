@@ -25,11 +25,36 @@ impl MusicFolderLibrary {
 
     /// Close the handle and wait at most `wait` for the worker to write what was asked of it.
     /// A quit gives it longer than a change of folder does.
+    /// The thread is not waited for while it frees the library it held,
+    /// which takes long for a large one and which the end of the process does anyway.
     pub(crate) fn close_within(
         mut self,
         wait: Duration,
     ) {
-        self.stop_within(wait);
+        self.sender.take();
+        // What:     `take` moves the thread's handle out, so dropping `self` waits for nothing.
+        //           `recv_timeout` waits at most `wait`; the channel closing is the worker's word.
+        let _detached = self.join.take();
+        if self.served.recv_timeout(wait) == Err(std::sync::mpsc::RecvTimeoutError::Timeout) {
+            self.say_left_running(wait);
+        }
+    }
+
+    /// Log that the worker is left running,
+    /// and at what.
+    fn say_left_running(
+        &self,
+        wait: Duration,
+    ) {
+        let work: &'static str = match self.current_work.lock() {
+            Ok(guard) => *guard,
+            Err(_) => "unknown",
+        };
+        tracing::warn!(
+            left_operation = work,
+            wait_ms = wait.as_millis(),
+            "music-folder worker did not stop in time; leaving it running"
+        );
     }
 
     /// Ask the worker to end and wait at most `wait`,
@@ -51,15 +76,7 @@ impl MusicFolderLibrary {
             let _ = join.join();
             return;
         }
-        let work: &'static str = match self.current_work.lock() {
-            Ok(guard) => *guard,
-            Err(_) => "unknown",
-        };
-        tracing::warn!(
-            left_operation = work,
-            wait_ms = wait.as_millis(),
-            "music-folder worker did not stop in time; leaving it running"
-        );
+        self.say_left_running(wait);
     }
 }
 

@@ -11,7 +11,6 @@
  */
 
 import {
-  readdir,
   readFile,
   rename,
   writeFile,
@@ -46,6 +45,7 @@ import { runCommandWithChildProcess, } from './run-command.ts';
 import { SUMMARY_FILE_NAME, } from './runs-that-ended-since.ts';
 import { usageWasAsked, } from './usage-of-a-command.ts';
 import { wordCountOf, } from './words-of-a-text.ts';
+import { entriesOrNothingIn, } from './newest-finished-run-of-a-name.ts';
 
 /**
  The command's own name, which the recursion guard reads and the help names.
@@ -215,7 +215,7 @@ const runsFolder = optionIn({
 /**
  The entries of the runs folder.
  */
-const entries = await readdir(runsFolder,);
+const entries = await entriesOrNothingIn(runsFolder,);
 
 /**
  The entry of the round to resume, which every batch list names once and once only.

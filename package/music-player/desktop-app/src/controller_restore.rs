@@ -291,7 +291,8 @@ impl Controller {
 
     /// Reports the first album folder the restore walk listed to the notice decision.
     /// What:
-    ///     `on_restore_first_album_listed` emits `FirstAlbumListed` when the event belongs to the active restore.
+    ///     `on_restore_first_album_listed` settles the last-track notice when the event belongs to the active restore,
+    ///     or leaves that to the keystore's answer.
     /// Why:
     ///     the last-track notice is timed against the first album listing of the launch's reopened folder.
     ///
@@ -304,11 +305,38 @@ impl Controller {
             None => false,
         };
         if ready {
-            self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FirstAlbumListed));
+            self.tell_a_last_track_that_stayed_sealed();
             return;
         }
         if let Some(run) = self.restore_run.as_mut() {
             run.pending_first_album_listed = true;
+        }
+    }
+
+    /// Says that the launch's last track did not come back.
+    ///
+    /// What:
+    ///     `tell_a_last_track_that_stayed_sealed` sends `LastTrackStayedSealed` when the restore relied on a sealed
+    ///     name,
+    ///     the keystore's answer opened no name,
+    ///     and nothing else has a track chosen.
+    /// Why:
+    ///     A track that came back by the folder's own record or by its hash,
+    ///     one the person chose meanwhile,
+    ///     and a folder the person opened are no lost track.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// if (run?.sealed && !run.early && !queue.current) emit({ kind: "lastTrackStayedSealed" });
+    /// ```
+    fn tell_a_last_track_that_stayed_sealed(&mut self) {
+        // `as_ref` lends the run without taking it; `None` means no restore is going on.
+        let stayed_sealed: bool = match self.restore_run.as_ref() {
+            Some(run) => run.sealed && !run.early,
+            None => false,
+        };
+        if stayed_sealed && self.queue.current_path().is_none() {
+            self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::LastTrackStayedSealed));
         }
     }
 
@@ -328,7 +356,7 @@ impl Controller {
             // ```ts
             // if (!this.restoreMatches(id)) { this.restoreNoticeAnswered(id); return; }
             // ```
-            self.restore_notice_answered(id);
+            self.restore_notice_answered(id, selected.is_some());
             return;
         }
         self.apply_restore_secret(id, opened, selected);
@@ -342,7 +370,7 @@ impl Controller {
             None => false,
         };
         if pending {
-            self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FirstAlbumListed));
+            self.tell_a_last_track_that_stayed_sealed();
         }
         // A sealed song the keyring did not open leaves the walk's rows to be listed now.
         self.list_the_walked_rows();

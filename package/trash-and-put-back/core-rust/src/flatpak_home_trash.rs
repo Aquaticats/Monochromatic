@@ -4,7 +4,10 @@
 //! This is the second way,
 //! for a file the portal does not take:
 //! one of a folder the person chose in the system's dialog,
-//! which the sandbox sees below the document portal.
+//! which the sandbox sees below the document portal,
+//! or one a permission of the Flatpak shows at the path it has outside
+//! (the Music folder,
+//! which xdg-desktop-portal 1.20.4 refuses).
 //! The order is the note first (`info/<name>.trashinfo`,
 //! made only when the name is free),
 //! then the file under a temporary name in `files/`,
@@ -143,7 +146,9 @@ pub(crate) fn host_path(path: &Path) -> Option<PathBuf> {
     return Some(PathBuf::from(OsString::from_vec(value)));
 }
 
-/// Whether `trash` is a folder the person keeps,
+/// Whether `trash`,
+/// a folder or a file,
+/// is one the person keeps,
 /// not one of the sandbox's own.
 /// A sandbox may write anywhere in its home,
 /// and all of it is gone when the program ends unless a folder of the person's was given:
@@ -157,6 +162,65 @@ pub(crate) fn is_the_persons(
         return false;
     };
     return std::os::unix::fs::MetadataExt::dev(&there) != std::os::unix::fs::MetadataExt::dev(&own);
+}
+
+/// What:
+///     Folders where a sandbox shows something other than the person's system does under the same name:
+///     its own files and temporary files,
+///     the program's and the runtime's,
+///     and the sockets and document folders below `/run`.
+///     `&[&str]` is a fixed list of fixed texts;
+///     `Vec<String>` would be a list built while the program runs,
+///     which nothing here needs.
+/// Why:
+///     A note that records such a path would name a place where the file never was.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SANDBOX_ONLY: readonly string[] = ['/app', '/etc', /* ... */];
+/// ```
+const SANDBOX_ONLY: &[&str] = &["/app", "/etc", "/run", "/tmp", "/usr", "/var"];
+
+/// The folders below one of `SANDBOX_ONLY` that are the person's after all,
+/// under the same name in and outside:
+/// removable drives,
+/// and the home and mount folders of systems whose `/home` and `/mnt` are links into `/var`
+/// (Fedora Silverblue).
+const SHARED_BELOW_THEM: &[&str] = &["/run/media", "/var/home", "/var/media", "/var/mnt", "/var/run/media"];
+
+/// Whether a file at `path`,
+/// which holds no link,
+/// has this very path outside the sandbox too.
+pub(crate) fn has_the_same_path_outside(path: &Path) -> bool {
+    // `iter().any` asks whether one item of the list passes the test, as TS's `some`; `starts_with` on a path
+    // compares whole names, so `/runner` does not start with `/run`.
+    let shadowed = SANDBOX_ONLY.iter().any(|folder| return path.starts_with(folder));
+    let shared = SHARED_BELOW_THEM.iter().any(|folder| return path.starts_with(folder));
+    return shared || !shadowed;
+}
+
+/// Where a file a permission shows really is:
+/// its own path with no link in it;
+/// none when that is not a path of the person's system.
+/// A file on the sandbox's own file system is in no folder of the person's.
+pub(crate) fn path_outside(
+    path: &Path,
+    sandbox_root: &Path,
+) -> Option<PathBuf> {
+    // What:     `canonicalize` follows every link and answers the one real path; `ok()?` ends with "none" when the
+    //           system cannot.
+    // Why:      A link is followed outside the sandbox from where the note says, so the note records the real path.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const real = await fs.realpath(path);
+    // ```
+    let real = std::fs::canonicalize(path).ok()?;
+    if !has_the_same_path_outside(&real) || !is_the_persons(&real, sandbox_root) {
+        return None;
+    }
+    // `Some(..)`: here is the path.
+    return Some(real);
 }
 
 /// Why writing into the trash failed.

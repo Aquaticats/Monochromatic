@@ -46,8 +46,16 @@ Practical consequences that now apply to all future work:
    Screen-reader labels,
    focus order and reduced motion have never been designed and are not covered by "MD3 gives it for free."
 
-Every entry in this file was decided by the user,
-in most cases by choosing between built candidates.
+An entry in this file was decided by the user,
+in most cases by choosing between built candidates,
+unless a tag says otherwise.
+**Written by Claude.**
+marks what Claude decided,
+**Written by an agent.**
+marks what an agent decided where no record says which model it was:
+an entry when the tag stands under its heading,
+or the part that follows it.
+The user can overrule either at any time.
 Each has the decision,
 why it was chosen,
 what was rejected,
@@ -1913,6 +1921,7 @@ Preserve the integrated header,
 query,
 actual left browser and complete deck without presenting their stale content as freshly verified.
 
+**Written by an agent.**
 These D69 to D71 directions were derived from the existing decisions,
 production source selection and sanitized native fixture review.
 They are recorded with a correction/veto path rather than another ceremonial preference question,
@@ -1980,6 +1989,7 @@ fuzzy matcher selection or new IME experiment is authorized.
 
 ### D75. Search opens with query accessibility focus (2026-09-29)
 
+**Written by an agent.**
 Adopted as an evidence-led recommendation under the user's instruction
 to record strongly determined defaults with a correction/veto path,
 not as a separately answered questionnaire.
@@ -2305,6 +2315,7 @@ What follows from it:
   Those fields were removed from the published records under `questions/evidence/` on this date,
   and each record says so in `pageDigestsRemoved`.
 
+**Written by an agent.**
 A narrower reading the agent adopted,
 not the human's words,
 and open to veto:
@@ -2421,6 +2432,7 @@ the human answered:
 you choose,
 but for extremely obscure features (for a music player) like regex lean on no.
 
+**Written by an agent.**
 The agent's picks,
 each open to the human's veto:
 
@@ -3261,6 +3273,7 @@ in `~/temp/agent/agent-tursofts/`):
   In 0.8.2 a plain `ORDER BY ... LIMIT n` over
   an FTS-matched table returns wrong rows unless written `LIMIT n OFFSET 0`.
 
+**Written by an agent.**
 Decision (the orchestrator's,
 on the human's standing instruction to decide,
 open to the human's veto):
@@ -3335,6 +3348,7 @@ Decided by the human:
 
 ### D115. Readings made while fixing the list defects (2026-10-12)
 
+**Written by an agent.**
 The orchestrator's readings of earlier decisions,
 adopted from the desktop lists work and open to the human's veto:
 
@@ -3371,6 +3385,7 @@ adopted from the desktop lists work and open to the human's veto:
 
 ### D116. No bundled Hangul font, and no optimized test profile (2026-10-12)
 
+**Written by an agent.**
 Two questions left open by earlier work,
 decided by the orchestrator on the human's standing instruction to decide,
 open to the human's veto:
@@ -4145,6 +4160,7 @@ Search results follow the same rule as the track rows.
   which no longer describes the action.
   It is now "Select track" on both platforms;
   the current track keeps "Pause track" while it plays and "Play track" while it is paused.
+  **Written by an agent.**
   This follows from the ruling and is the implementer's reading,
   open to a veto.
 - Code:
@@ -4212,6 +4228,7 @@ desktop behaves like Android when the file of a clicked row cannot be opened.
 
 The human asked for "a setting to auto play on select,
 default to off".
+**Written by an agent.**
 The meaning,
 the Settings row and the stored form below are the implementer's reading of that one line,
 open to a veto.
@@ -4406,6 +4423,7 @@ every failed load,
 however it started,
 set the one in-app "Could not play" message and stopped.
 The human's rulings are applied here;
+**Written by an agent.**
 D131's readings are the implementer's,
 open to a veto.
 
@@ -4488,6 +4506,7 @@ It adds a row to a page whose rows D87,
 D97,
 D99 and D129 name,
 so it is recorded here as the next row of the page.
+**Written by an agent.**
 D132's readings are the implementer's,
 open to a veto.
 
@@ -4506,6 +4525,7 @@ open to a veto.
   size 24),
   from the same pinned commit as the other Settings icons,
   on both platforms.
+  **Written by an agent.**
   The first builds drew `license` on desktop and `description` on Android;
   the agent unified them on `license` on 2026-10-18,
   which the human has not been asked about and may veto.
@@ -4989,6 +5009,7 @@ The human delegated the layout,
 answering the form `design/questions/readme-presentation.html`:
 "I'm delegating the full creative options to you,
 and don't omit anything."
+**Written by an agent.**
 The session's picks,
 each keeping every view and both colour schemes in sight:
 the hero is the desktop window beside the Fold's cover display,
@@ -5035,6 +5056,7 @@ Asked how people set it,
 the human chose:
 "Minus and plus buttons,
 plus allow putting in a number."
+**Written by Claude.**
 What follows is the implementer's reading of those two lines,
 open to a veto.
 
@@ -5083,6 +5105,7 @@ open to a veto.
 The human asked,
 right after choosing buttons and a typed number for the memory setting:
 "And the fonts - allow putting in a number too."
+**Written by Claude.**
 What follows is the implementer's reading,
 open to a veto.
 
@@ -5125,6 +5148,7 @@ and answered:
 This continues D107,
 D122 and D123.
 
+**Written by Claude.**
 The details are the session's,
 taken from those decisions and open to the owner's veto:
 
@@ -5211,6 +5235,7 @@ About the message over nearly the whole window:
 
 #### Today's messages, sorted
 
+**Written by Claude.**
 The sorting is the session's and open to the owner's veto.
 
 Snackbar:
@@ -5540,13 +5565,13 @@ This is part of the reason I started this monorepo."
 
 ### D155. What the review before the merge of 2026-12-24 settled (2026-12-24)
 
+**Written by Claude.**
+The owner has not decided this and can overrule each point.
+
 An overall review in eight parts,
 and two rounds on Android emulators after it,
 found faults that were mended the same night.
 Some mends needed a choice.
-None of these choices is the owner's:
-the session and the writers it ran made them,
-and the owner can overrule each.
 
 On every system:
 
@@ -5598,14 +5623,14 @@ Known and left:
 
 ### D156. What the desktop window builds of a large library (2026-12-24)
 
+**Written by Claude.**
+The owner has not decided this and can overrule each point.
+
 A library of a million tracks can hold 100,000 folders,
 and the window stood still while the folder picker was built for all of them:
 818 milliseconds at 10,000 folders,
 measured on a rented machine.
 The mends needed choices.
-None of these choices is the owner's:
-the session and the writers it ran made them,
-and the owner can overrule each.
 
 - The folder picker builds only the names in view,
   as the track list does.
@@ -5627,13 +5652,13 @@ and the owner can overrule each.
 
 ### D157. What the desktop window shows while a folder is walked for the first time (2026-12-24)
 
+**Written by Claude.**
+The owner has not decided this and can overrule each point.
+
 On a distant share the first songs came 37.7 seconds after the start,
 because the window waited for the end of the whole walk,
 and the walk waited for the player's own files in the folder.
 The mends needed choices.
-None of these choices is the owner's:
-the session and the writers it ran made them,
-and the owner can overrule each.
 
 - The songs found so far are listed as soon as the walk reports them,
   and again each time their number has doubled.
@@ -5646,12 +5671,60 @@ and the owner can overrule each.
   If it cannot be made,
   the private cache is used and the place is kept on this computer.
 - A start with a saved song but no kept list still shows only that song and its folder until the walk ends.
-- What is written for a new folder in its first seconds is lost from the folder if the player quits before the cache is made.
-  By the code the place is kept on this computer then;
-  no test shows it.
+- What is written for a new folder in its first seconds does not reach the folder if the player quits
+  before the cache is made.
+  The place is kept on this computer,
+  and the next start makes the rest again (D158).
 
 Measured on the imitated distant share,
 from the start of the app to the first rows:
 2.7,
 2.8 and 6.5 seconds.
 Nobody knows yet why the last one took so long.
+
+### D158. What a quit leaves behind on the desktop (2026-12-24)
+
+**Written by Claude.**
+The owner has not decided this and can overrule each point.
+
+A quit waits for no drive that does not answer.
+What follows was chosen for the least code.
+
+- On a drive that answers,
+  every measured level is in the music folder after a quit.
+- On a slow or silent one,
+  the levels measured since the last write of the folder can be lost,
+  as when the player is killed.
+  The next start measures them again by itself.
+  No second place on this computer holds them.
+- The place,
+  the volume and the other settings are in the session file of this computer.
+  The start after finds them,
+  and its own writes bring the place into the folder.
+- The mark of a new folder and the facts about its files are made again by the next start.
+- A quit does not wait for the library's worker to free what it held.
+
+### D159. When measured levels are written into the music folder (2026-12-24)
+
+**Written by Claude.**
+The owner has not decided this and can overrule each point.
+
+A desktop player that was killed while it measured lost the levels of the whole run,
+because they were written only at its end.
+The phone wrote after every batch,
+which on a drive that knows only whole files comes to more than a terabyte for a million songs.
+
+- Both apps write while they measure,
+  and wait the longer between two writes the larger the file is:
+  ten times as long as a link of 10 Mbit/s needs for the whole file.
+  That is 22 seconds at 10,000 songs and 36 minutes at a million.
+- What a killed player loses is what it measured since the last write.
+  The next start measures it again.
+  There is no second place for levels on this computer:
+  one was built and taken out again,
+  because it would save so little.
+- A folder whose files take no additions gets the file written anew,
+  and the private cache is used only where that fails too.
+
+The numbers and the ways that were not taken are in
+[the facts file on a cloud drive](plan-the-levels-file-on-a-cloud-drive.md).

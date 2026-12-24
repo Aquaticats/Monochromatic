@@ -59,27 +59,27 @@ const THE_END_S_WAIT_AT_MOST_TIMES_ITS_BOUND: u32 = 8;
 const AN_UNTAKEN_LINE_S_WAIT_AT_MOST_TIMES_ITS_BOUND: u32 = 5;
 
 /// What:
-///  The capacity of one pipe this process makes,
+///  The capacity of the pipe this write end belongs to,
 ///  as the kernel reports it.
 /// Why:
 ///   The control fills the stream before it hands it over,
 /// and how much fills it belongs to the kernel rather than to a number in this file.
+///  It is asked of the very pipe that is filled:
+/// an account that holds many pipes (`/proc/sys/fs/pipe-user-pages-soft`) gets a small one next,
+/// so two pipes made one after the other can hold different amounts.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const capacity = fcntlGetPipeSize(pipe);
+/// const capacity = fcntlGetPipeSize(writer);
 /// ```
 #[cfg(target_os = "linux")]
-fn one_pipe_s_holding() -> usize {
-    let (reader, writer) = std::io::pipe().expect("a pipe");
-    // SAFETY: `fcntl` takes a descriptor this process owns and an integer command, and writes no memory here.
+fn what_this_pipe_holds(writer: &std::io::PipeWriter) -> usize {
+    // SAFETY: `fcntl` takes a descriptor the caller owns and an integer command, and writes no memory here.
     let capacity: std::ffi::c_int =
-        unsafe { libc::fcntl(std::os::fd::AsRawFd::as_raw_fd(&reader), libc::F_GETPIPE_SZ) };
-    drop(writer);
-    drop(reader);
+        unsafe { libc::fcntl(std::os::fd::AsRawFd::as_raw_fd(writer), libc::F_GETPIPE_SZ) };
     assert!(
         capacity > 0,
-        "the kernel did not report what one pipe holds: {capacity}"
+        "the kernel did not report what the pipe holds: {capacity}"
     );
     return usize::try_from(capacity).expect("a positive capacity");
 }
@@ -107,8 +107,8 @@ fn a_stream_nobody_drains_holds_no_caller() {
         module_path!(),
         "a_stream_nobody_drains_holds_no_caller",
         || {
-            let capacity: usize = one_pipe_s_holding();
             let (reader, writer) = std::io::pipe().expect("a pipe");
+            let capacity: usize = what_this_pipe_holds(&writer);
             // The stream is full before the thread is given it, so the thread's first write is the one that waits.
             let mut filled: Box<dyn Write + Send> =
                 Box::new(writer.try_clone().expect("a second write end"));
@@ -203,8 +203,8 @@ fn a_line_handed_before_the_end_waits_and_reaches_the_stream() {
             );
 
             // The arm that proves the bound: a stream already full, and a line the thread takes and stands in.
-            let capacity: usize = one_pipe_s_holding();
             let (unread_end, write_end) = std::io::pipe().expect("a pipe");
+            let capacity: usize = what_this_pipe_holds(&write_end);
             let mut filled: Box<dyn Write + Send> =
                 Box::new(write_end.try_clone().expect("a second write end"));
             filled
@@ -338,8 +338,8 @@ fn a_line_a_stream_has_no_room_for_is_written_when_the_room_appears() {
         module_path!(),
         "a_line_a_stream_has_no_room_for_is_written_when_the_room_appears",
         || {
-            let capacity: usize = one_pipe_s_holding();
             let (mut reader, writer) = std::io::pipe().expect("a pipe");
+            let capacity: usize = what_this_pipe_holds(&writer);
             let mut filling: std::io::PipeWriter = writer.try_clone().expect("a second write end");
             // The empty pipe takes exactly what the kernel says it holds, which leaves no room for one more byte.
             filling
@@ -397,8 +397,8 @@ fn a_line_no_stream_will_take_is_not_reported_written() {
         module_path!(),
         "a_line_no_stream_will_take_is_not_reported_written",
         || {
-            let capacity: usize = one_pipe_s_holding();
             let (_reader, writer) = std::io::pipe().expect("a pipe");
+            let capacity: usize = what_this_pipe_holds(&writer);
             let mut filling: std::io::PipeWriter = writer.try_clone().expect("a second write end");
             filling
                 .write_all(vec![b'.'; capacity].as_slice())
@@ -503,8 +503,8 @@ fn a_line_longer_than_the_room_is_written_whole_before_the_next_begins() {
         module_path!(),
         "a_line_longer_than_the_room_is_written_whole_before_the_next_begins",
         || {
-            let capacity: usize = one_pipe_s_holding();
             let (mut reader, writer) = std::io::pipe().expect("a pipe");
+            let capacity: usize = what_this_pipe_holds(&writer);
             make_nonblocking(&writer, "write end");
             give_the_thread(Box::new(writer));
             // One byte more than the pipe holds, so that the write of this one line has to end short.

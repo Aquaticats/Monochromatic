@@ -7,5 +7,5 @@
 # Each of them therefore takes every test thread, so nextest runs nothing beside it.
 # No time limit is changed and nothing is repeated.
 [[profile.default.overrides]]
-filter = "test(=search_scale_tests::search_index_scale_100k) | test(=search_scale_tests::search_index_scale_1m) | test(=refresh_scale_tests::one_added_and_one_deleted_file_in_a_million_tracks_edit_the_list_in_place)"
+filter = "test(=search_scale_tests::search_index_scale_100k) | test(=search_scale_tests::search_index_scale_1m) | test(=refresh_scale_tests::one_added_and_one_deleted_file_in_a_million_tracks_edit_the_list_in_place) | test(=refresh_scale_tests::no_change_in_a_million_tracks_holds_the_engines_thread)"
 threads-required = "num-test-threads"

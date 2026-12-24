@@ -95,6 +95,7 @@ impl Controller {
         let place: SessionPlace = SessionPlace::load();
         request.saved_folder = place.source_root.clone();
         self.restore_run = None;
+        self.restore_notice_wait = None;
         self.restore_generation = self.restore_generation.wrapping_add(1);
         self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FolderOpened));
         self.source_root = Some(root.to_path_buf());

@@ -18,13 +18,15 @@
 
 import {
   readFile,
-  readdir,
   stat,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { birthTimeOf, } from './a-session-file-this-run-may-rewrite.ts';
 import { errorCodeOf, } from './error-code-of.ts';
-import { SUMMARY_FILE_NAME, } from './newest-finished-run-of-a-name.ts';
+import {
+  direntsOrNothingIn,
+  SUMMARY_FILE_NAME,
+} from './newest-finished-run-of-a-name.ts';
 import {
   type FirstAnswers,
   type ReadingOfARun,
@@ -369,10 +371,7 @@ export async function firstAnswersOfRunsStartedSince({
   const leftOut: RunLeftOut[] = [];
   /* oxlint-disable eslint/no-await-in-loop -- one run folder after another, each feed read before the next, so a feed that could not
      be read names its own run. See doc/lint/sequential-awaits.md. */
-  for (const entry of await readdir(
-    runsFolder,
-    { withFileTypes: true, },
-  )) {
+  for (const entry of await direntsOrNothingIn(runsFolder,)) {
     if ((!entry.isDirectory()) && (!entry.isSymbolicLink())) {
       leftOut.push({
         folder: entry.name,

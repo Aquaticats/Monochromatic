@@ -2263,7 +2263,7 @@ copy that folder over the plugin's `dist`.
   That was so before the rebuild and is not routed yet.
 
 ## The old VM image is moved out of the checkout into the builder's cache folder: the session's pick, veto open
-
+**Written by an agent.**
 Recorded 2026-11-30T02:57:14-05:00.
 Unapproved and non-final;
 the session wrote it.
@@ -3365,7 +3365,7 @@ with the note:
   The 39 rounds that compile Rust there were frozen at 13:10:26 and are resumed by that search from 13:33:18.
   The symptom that fails a level is the owner's of that day,
   memory full for long;
-  its numbers are the session's picks,
+  its numbers are the session's picks (**Written by an agent**),
   open to a veto:
   memory available under 8 GiB in more than one sample in twenty,
   or the kernel's one-minute memory stall at 10 or more in any sample,
@@ -3376,7 +3376,7 @@ with the note:
   `GPW` (open every gate that waits for a person before work runs unattended),
   `OSW` (answer an OpenSnitch deny with an allow rule for the program its log names)
   and `OSQ` (where OpenSnitch records a deny).
-- The size a round's build machine takes is the session's pick,
+- The size a round's build machine takes is the session's pick (**Written by an agent**),
   open to a veto,
   under the owner's "Wherever results in fewest total minutes overall to build and release features.":
   `c3-16-flex`,
@@ -5692,7 +5692,7 @@ that bullet called it decided that an incomplete scan is reported and does not r
 and a refusal for four kinds of unfinished read reached `main` an hour after it was written (`ea0a741cd1`).
 
 ### Four Low findings of the forced removal: what the session takes after a gate read, with the owner's veto open
-
+**Written by an agent.**
 Unapproved and non-final.
 Written at 2026-12-01T11:43:52-05:00 by the coordinating session.
 None of this is an answer of the owner's.
@@ -6284,7 +6284,7 @@ The owner chose the option labelled `Both, judged by the first` and wrote:
 > the wrapper should say what it did and still successfully do what the user asked.
 
 The reading taken,
-which is the session's and not the owner's words:
+which is the session's (**Written by an agent**) and not the owner's words:
 every limit is judged by the ratio to the checkout a declined add runs,
 and every page that measures a limit reports the ratio to plain Git beside it;
 and an add whose clone is declined is an add that succeeded,
@@ -6466,7 +6466,7 @@ with about a third of the bound left.
 Written at 2026-12-02T00:35:06-05:00.
 
 The reading taken,
-which is the session's and not the owner's words:
+which is the session's (**Written by an agent**) and not the owner's words:
 the bound is on the package's Rust code as `tokei` counts code,
 test files left out,
 and it is a ceiling and not a goal to grow towards.
@@ -6857,7 +6857,7 @@ of the same shape as the exception of 2026-11-10,
 "Stop with a named reason (Recommended)".
 
 ### Three issues the session settled on 2026-12-02 without a question
-
+**Written by an agent.**
 These are the coordinating session's own choices and not answers of the owner.
 The session made them under the owner's standing word for this session,
 "Please make any non-destructive options (when they are the ones I would likely have picked) yourself
@@ -6944,7 +6944,7 @@ Each stays open to the owner's veto.
 The decision itself is the owner's and older:
 "Remove systemd as a hard dependency."
 (`doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md`).
-What the session chose is the route.
+What the session chose (**Written by an agent**) is the route.
 A read-only survey of 2026-12-02 found the unmerged branch 116 commits ahead of `main`,
 with 121 conflicted paths against it,
 and seven of its states already on `main` under other names;

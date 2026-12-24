@@ -7006,7 +7006,7 @@ What was measured on `main` that evening:
 - The measuring round's report is
   `package/git-policy/cli/doc/where-each-step-of-the-crate-split-and-source-layout-stands-measured-2026-12-07.md`.
 
-What the session decided:
+What the session decided (**Written by an agent**):
 
 - Round 7 is one branch with one commit for each source folder,
   bottom first,
@@ -7086,7 +7086,7 @@ which the rule never saw,
 becomes a use between two folders.
 No file uses anything it did not use before.
 
-What the session decided:
+What the session decided (**Written by an agent**):
 
 - The list takes every line a move writes for a use that stood in the tree before the move.
   The proof is by file:
@@ -7309,7 +7309,7 @@ What the owner decided:
 - The test helpers become a library of their own,
   and the libraries live under `package/<job>/core-rust` with their names kept.
 
-What the session decided,
+What the session decided (**Written by an agent**),
 under the owner's "Make decisions yourself until after the split.",
 with the owner's veto open:
 
@@ -7768,7 +7768,7 @@ and leaves open which file owns the clone-and-settle path.
 A read-only round wrote the lift's brief by that record and said what it gives up:
 the clone.
 
-The session decided otherwise.
+The session decided otherwise (**Written by an agent**).
 The program hands the repair the copy of one file on its request,
 as it already hands the start directory and the three ceilings:
 a function that takes the source and the destination and answers the operating system's own error.
@@ -8325,7 +8325,7 @@ and 49 of 63 pairs of folders that use each other hold no two files of one file 
 So most of the folder loop comes from how files are put into folders,
 and a part of it is a loop in the code.
 
-What the session decided:
+What the session decided (**Written by an agent**):
 
 - The loop is untangled,
   and round 9's measure stays an empty allow list.

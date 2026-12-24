@@ -8,8 +8,8 @@
  @module
  */
 
-import { readdir, } from 'node:fs/promises';
 import { join, } from 'node:path';
+import { entriesOrNothingIn, } from './newest-finished-run-of-a-name.ts';
 
 /**
  The character between a run's name and the number of one attempt.
@@ -92,9 +92,9 @@ function attemptNumberIn({
 
  @param runName - the run's name, which is the unit's name without its prefix and suffix
 
- @returns the highest-numbered attempt's folder, or {@link NO_RUN_FOLDER}
+ @returns the highest-numbered attempt's folder, or {@link NO_RUN_FOLDER}, which a runs folder that is not there answers too
 
- @throws the error a read gave, such as a missing runs folder
+ @throws the error a read gave, other than a runs folder that is not there
 
  @example
  ```ts
@@ -111,7 +111,7 @@ export async function latestRunFolderOf({
   /**
    The attempts of this run already in the folder.
    */
-  const attempts = (await readdir(runsFolder,))
+  const attempts = (await entriesOrNothingIn(runsFolder,))
     .map(function numberOf(entry,) {
       return attemptNumberIn({
         entry,
