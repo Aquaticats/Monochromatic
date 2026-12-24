@@ -30,10 +30,4 @@ impl MusicFolderLibrary {
             files,
         });
     }
-
-    /// Gives the worker a test's clock for the pace of its writes.
-    #[cfg(test)]
-    pub(crate) fn set_clock(&self, clock: Box<dyn Fn() -> std::time::Instant + Send>) -> io::Result<()> {
-        return self.send(Request::SetClock(clock));
-    }
 }

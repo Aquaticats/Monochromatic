@@ -1,6 +1,14 @@
 //! The desktop worker writes measured levels into the folder while measuring runs.
 
 use super::*;
+use std::io;
+
+impl MusicFolderLibrary {
+    /// Gives the worker a test's clock for the pace of its writes.
+    fn set_clock(&self, clock: Box<dyn Fn() -> Instant + Send>) -> io::Result<()> {
+        return self.send(crate::music_folder_library_service::worker::Request::SetClock(clock));
+    }
+}
 
 /// Songs in the measured library.
 const SONGS: u64 = 1_000;
