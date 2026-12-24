@@ -77,6 +77,13 @@ pub(super) fn measure_one(
         shared.sweeps.taken.release(key);
         return false;
     }
+    // A request that was silent for long and then failed says nothing about the file:
+    // it is left for a later sweep and nobody is told.
+    if measured.is_err() && turn.is_silent() {
+        tracing::debug!(path = %path.display(), "skip: the drive was silent");
+        shared.sweeps.taken.release(key);
+        return true;
+    }
     let decision = match measured {
         Ok(decision) => decision,
         Err(failure) => {

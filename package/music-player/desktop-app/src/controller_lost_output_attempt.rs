@@ -33,6 +33,20 @@ pub(super) struct Ring {
     pub(super) channels: u16,
 }
 
+/// Where the read end is now.
+impl Ring {
+    /// Whether an output still holds the read end.
+    /// Its lock is held only to take the read end or to put it back,
+    /// never while an output closes.
+    pub(super) fn is_lent(&self) -> bool {
+        // A poisoned lock counts as not lent: the opening then says what is wrong.
+        return match self.home.lock() {
+            Ok(slot) => slot.is_none(),
+            Err(_poisoned) => false,
+        };
+    }
+}
+
 /// One attempt's answer:
 /// the output,
 /// or why there is none,
