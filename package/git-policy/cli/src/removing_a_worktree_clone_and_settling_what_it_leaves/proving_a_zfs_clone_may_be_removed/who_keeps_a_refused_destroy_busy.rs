@@ -165,7 +165,7 @@ const OVERLAY: &str = "overlay";
 /// ```ts
 /// const SEARCH_BOUND_MS = 10_000;
 /// ```
-pub const SEARCH_BOUND: Duration = Duration::from_secs(10);
+pub(super) const SEARCH_BOUND: Duration = Duration::from_secs(10);
 
 /// What:
 ///  What one search is asked:
@@ -181,16 +181,16 @@ pub const SEARCH_BOUND: Duration = Duration::from_secs(10);
 /// ```ts
 /// type Search = { procRoot: string; dataset: string; places: string[]; boundMs: number };
 /// ```
-pub struct TheRefusedDestroySearch<'a> {
+pub(super) struct TheRefusedDestroySearch<'a> {
     /// `/proc`,
     /// or a control's stand-in for it.
-    pub proc_root: &'a Path,
+    pub(super) proc_root: &'a Path,
     /// The dataset the pool would not destroy.
-    pub dataset: &'a str,
+    pub(super) dataset: &'a str,
     /// The worktree's folders.
-    pub places: &'a [PathBuf],
+    pub(super) places: &'a [PathBuf],
     /// The bound of this search.
-    pub bound: Duration,
+    pub(super) bound: Duration,
 }
 
 /// What:
@@ -244,22 +244,22 @@ pub enum AWayOfKeeping {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct AKeeper {
     /// The process number.
-    pub pid: u32,
+    pub(super) pid: u32,
     /// Its number,
     /// program and start,
     /// as every report says them.
-    pub words: String,
+    pub(super) words: String,
     /// Every way found.
-    pub ways: Vec<AWayOfKeeping>,
+    pub(super) ways: Vec<AWayOfKeeping>,
     /// Its mount namespace,
     /// and nothing where that could not be read.
-    pub namespace: Option<String>,
+    pub(super) namespace: Option<String>,
     /// Whether its mount namespace is the searching command's own.
-    pub in_our_mount_namespace: bool,
+    pub(super) in_our_mount_namespace: bool,
     /// Whether its user namespace is another than the searching command's.
-    pub in_another_user_namespace: bool,
+    pub(super) in_another_user_namespace: bool,
     /// How many other processes share its mount namespace.
-    pub others_in_the_namespace: usize,
+    pub(super) others_in_the_namespace: usize,
 }
 
 /// What:
@@ -275,22 +275,22 @@ pub struct AKeeper {
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct WhoKeepsItBusy {
     /// The processes found.
-    pub keepers: Vec<AKeeper>,
+    pub(super) keepers: Vec<AKeeper>,
     /// Processes whose working folder,
     /// root,
     /// program or open files could not be read.
-    pub unread_processes: usize,
+    pub(super) unread_processes: usize,
     /// Mount namespaces whose table no process gave.
-    pub unread_tables: usize,
+    pub(super) unread_tables: usize,
     /// Rows of a table that could not be read as rows,
     /// or were cut short.
-    pub cut_rows: usize,
+    pub(super) cut_rows: usize,
     /// Processes the search never reached because its bound or its list ran out.
-    pub not_looked_at: usize,
+    pub(super) not_looked_at: usize,
     /// Why the processes could not be listed at all.
-    pub listing_refused: Option<String>,
+    pub(super) listing_refused: Option<String>,
     /// Whether the bound of time ended the search.
-    pub bound_ended: Option<Duration>,
+    pub(super) bound_ended: Option<Duration>,
 }
 
 /// What:
@@ -511,7 +511,7 @@ fn the_process_numbers(proc_root: &Path) -> Result<Vec<u32>, std::io::Error> {
 /// ```ts
 /// function whoKeepsItBusy(search: Search): Found
 /// ```
-pub fn who_keeps_it_busy(search: &TheRefusedDestroySearch<'_>) -> WhoKeepsItBusy {
+pub(super) fn who_keeps_it_busy(search: &TheRefusedDestroySearch<'_>) -> WhoKeepsItBusy {
     let started: Instant = Instant::now();
     // What: `default()` is the value with every count zero and every list empty.
     // Why:  the search adds to it.

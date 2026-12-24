@@ -27,6 +27,8 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_words_about_who_keeps_a_dataset_busy::the_lines_about;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use std::os::unix::fs::{
     PermissionsExt,
     symlink,
@@ -212,11 +214,12 @@ fn a_process_folder_that_cannot_be_listed_is_said() {
 #[test]
 fn a_child_standing_in_a_folder_is_found_among_this_machines_processes() {
     let place: PathBuf = std::fs::canonicalize(fixture("who-keeps-live")).expect("the folder");
-    let mut child = std::process::Command::new("sleep")
-        .arg("30")
-        .current_dir(&place)
-        .spawn()
-        .expect("the child starts");
+    let mut child = spawn_owned(
+        std::process::Command::new("sleep")
+            .arg("30")
+            .current_dir(&place),
+    )
+    .expect("the child starts");
     let started: std::time::Instant = std::time::Instant::now();
     let found: WhoKeepsItBusy = search(
         Path::new("/proc"),
@@ -224,15 +227,16 @@ fn a_child_standing_in_a_folder_is_found_among_this_machines_processes() {
         SEARCH_BOUND,
     );
     let took: Duration = started.elapsed();
+    let child_number: u32 = child.id();
     child.kill().expect("the child is ended");
-    child.wait().expect("the child is reaped");
+    let _status = wait_within(child, Duration::from_secs(10)).expect("the child is reaped");
     println!(
         "one search of this machine took {took:?}, {} unread processes, {} unread tables",
         found.unread_processes, found.unread_tables
     );
     let mut seen: bool = false;
     for keeper in &found.keepers {
-        seen |= keeper.pid == child.id();
+        seen |= keeper.pid == child_number;
     }
     assert!(seen, "{found:?}");
 }

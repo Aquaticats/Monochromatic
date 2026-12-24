@@ -13117,3 +13117,9 @@ the_background_commit_helper::settling_a_proof_refused_clone_whose_worktree_is_g
 # `LandedSweep` with `..LandedSweep::default()`, which another crate may only do while every field is `pub`.
 extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records field LandedSweep::landed_earlier_on
 extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records field LandedSweep::tried_again
+
+# The answer of the search for who keeps a refused dataset busy, published because the public fresh-scan trait
+# answers with it (`fix(git-policy-cli): a destroy refused as busy is tried again and names who keeps the dataset`):
+removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::who_keeps_a_refused_destroy_busy enum AWayOfKeeping
+removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::who_keeps_a_refused_destroy_busy struct AKeeper
+removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::who_keeps_a_refused_destroy_busy struct WhoKeepsItBusy
