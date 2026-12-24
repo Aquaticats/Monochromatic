@@ -194,13 +194,22 @@ pub fn groups(view: &[Listed]) -> Vec<(Vec<String>, Vec<usize>)> {
 }
 
 /// Read and decrypt the sealed `units` table.
+/// A missing table,
+/// one a power loss tore and one in another form count as empty.
+///
+/// # Errors
+/// A table that is there and cannot be read,
+/// so that no folder it names is taken for unnamed.
 pub(super) fn read_units(
     root: &Path,
     lib: &Key,
 ) -> io::Result<HashMap<[u8; 16], UnitEntry>> {
     let out: HashMap<[u8; 16], UnitEntry> = HashMap::new();
-    let Ok(bytes) = fs::read(root.join("units")) else {
-        return Ok(out);
+    // `match` on the read: the bytes, "no such file", or any other error, which goes to the caller.
+    let bytes = match fs::read(root.join("units")) {
+        Ok(bytes) => bytes,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(out),
+        Err(error) => return Err(error),
     };
     if bytes.len() < 12 {
         return Ok(out);
@@ -216,12 +225,12 @@ pub(super) fn read_units(
     return Ok(parse_units(&plain));
 }
 
-/// First bytes of a table with a digest and a sample for each unit.
-/// A table without them is from before and holds 32 bytes a unit.
+/// First bytes of the table's form.
 const UNITS_HEAD: &[u8; 8] = b"units\0\0\x02";
 
 /// The entries of an opened table.
-/// A table cut short answers the whole entries before the cut.
+/// A table in another form answers none,
+/// and one cut short the whole entries before the cut.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -229,19 +238,8 @@ const UNITS_HEAD: &[u8; 8] = b"units\0\0\x02";
 /// ```
 fn parse_units(plain: &[u8]) -> HashMap<[u8; 16], UnitEntry> {
     let mut out: HashMap<[u8; 16], UnitEntry> = HashMap::new();
-    // `let Some(..) = .. else`: without the head this is a table from before.
+    // `let Some(..) = .. else`: without the head nothing is read.
     let Some(mut rest) = plain.strip_prefix(UNITS_HEAD) else {
-        // `as_chunks::<32>` splits into pieces of exactly 32 bytes: name, folder number, file count.
-        let (entries, _) = plain.as_chunks::<32>();
-        for entry in entries {
-            let mut uk: [u8; 16] = [0_u8; 16];
-            uk.copy_from_slice(&entry[..16]);
-            out.insert(uk, UnitEntry {
-                dir_id: number_at(&entry[16..24]),
-                digest: None,
-                sketch: Vec::new(),
-            });
-        }
         return out;
     };
     // Each entry: name 16, folder number 8, digest 16, sample length 8, sample.
@@ -260,7 +258,7 @@ fn parse_units(plain: &[u8]) -> HashMap<[u8; 16], UnitEntry> {
         let sketch: Vec<u64> = rest[48..end].as_chunks::<8>().0.iter().copied().map(u64::from_le_bytes).collect();
         out.insert(uk, UnitEntry {
             dir_id,
-            digest: Some(digest),
+            digest,
             sketch,
         });
         rest = &rest[end..];
@@ -286,8 +284,7 @@ pub(super) fn write_units(
     for (uk, entry) in units {
         plain.extend_from_slice(uk);
         plain.extend_from_slice(&entry.dir_id.to_le_bytes());
-        // An entry from before that no renewal has replaced keeps an all-zero digest, which matches no listing.
-        plain.extend_from_slice(&entry.digest.unwrap_or([0_u8; 16]));
+        plain.extend_from_slice(&entry.digest);
         plain.extend_from_slice(&(entry.sketch.len() as u64).to_le_bytes());
         for value in &entry.sketch {
             plain.extend_from_slice(&value.to_le_bytes());

@@ -190,65 +190,118 @@ fn another_units_folder_stays() {
     assert!(opens(&scratch.0, &view) && opens(&scratch.0, &other));
 }
 
-/// A folder left beside the unit's own,
-/// as earlier renewals left them,
-/// goes at the next renewal.
-/// The table names it no longer,
-/// which is also how a kill leaves a folder the table lost.
-#[test]
-fn a_folder_left_from_before_goes() {
-    let scratch = Scratch::new("left");
-    let view = unit(1000);
-    let mut cache = open(&scratch.0);
-    renew(&mut cache, &view, &[]).expect("first renewal");
-    let own = folders(&scratch.0).into_iter().next().expect("one folder");
-    let left = scratch.0.join("locks").join("00000000000000aa");
+/// Put a copy of the one folder there is under another name,
+/// which no table names.
+fn add_unnamed_folder(root: &Path) -> PathBuf {
+    let own = folders(root).into_iter().next().expect("one folder");
+    let left = root.join("locks").join("00000000000000aa");
     fs::create_dir_all(&left).expect("left folder");
-    copy_folder(&scratch.0.join("locks").join(&own), &left);
-    let mut changed_view = view.clone();
-    let changed = change(&mut changed_view, 1);
-    renew(&mut open(&scratch.0), &changed_view, &[changed]).expect("renewal");
-    assert_eq!(folders(&scratch.0), BTreeSet::from([own]));
+    copy_folder(&root.join("locks").join(own), &left);
+    return left;
 }
 
-/// A table written before units had samples is read,
-/// and its folders of this unit become one.
+/// A folder no entry of the table names goes once the next renewal has written the table.
 #[test]
-fn folders_of_an_old_table_become_one() {
-    let scratch = Scratch::new("old-table");
+fn a_folder_the_table_does_not_name_goes() {
+    let scratch = Scratch::new("unnamed");
     let mut view = unit(1000);
     let mut cache = open(&scratch.0);
     renew(&mut cache, &view, &[]).expect("first renewal");
-    // Forgetting the table leaves the folder as an earlier renewal under another name would.
-    fs::remove_file(scratch.0.join("units")).expect("table removed");
+    let own = folders(&scratch.0);
+    add_unnamed_folder(&scratch.0);
     let changed = change(&mut view, 1);
     renew(&mut open(&scratch.0), &view, &[changed]).expect("renewal");
-    assert_eq!(folders(&scratch.0).len(), 1, "the folder is taken over, not doubled");
-    assert!(opens(&scratch.0, &view));
+    assert_eq!(folders(&scratch.0), own);
 }
 
-/// Two views of the same files with different times,
-/// each with Opus locks from the same contents,
-/// keep a folder each also when the table is lost.
+/// A table in another form counts as empty:
+/// the folders it named go,
+/// also another unit's,
+/// which is opened by its locks again only once it is renewed.
 #[test]
-fn another_views_folder_of_the_same_contents_stays() {
-    let scratch = Scratch::new("views");
-    let mut first = unit(1000);
-    for row in &mut first {
-        row.name = row.name.replace(".flac", ".opus");
-    }
-    let mut second = first.clone();
-    for row in &mut second {
-        row.mtime_ns += 5_000_000_000;
-    }
-    let contents: Vec<Option<u128>> = (0..first.len()).map(|index| return Some(index as u128 + 1)).collect();
-    let marks: Vec<bool> = vec![true; first.len()];
+fn a_table_in_another_form_counts_as_empty() {
+    let scratch = Scratch::new("other-form");
+    let view = unit(1000);
+    let other = unit(9000);
     let mut cache = open(&scratch.0);
-    cache.relock(&first, &marks, &contents).expect("first view");
-    fs::remove_file(scratch.0.join("units")).expect("table removed");
-    open(&scratch.0).relock(&second, &marks, &contents).expect("second view");
-    assert!(opens(&scratch.0, &first), "the first view's time locks stay");
-    assert!(opens(&scratch.0, &second));
+    renew(&mut cache, &view, &[]).expect("first unit");
+    renew(&mut cache, &other, &[]).expect("other unit");
+    let before = folders(&scratch.0);
+    // Bytes no key opens stand for any other form.
+    fs::write(scratch.0.join("units"), [7_u8; 92]).expect("table replaced");
+    renew(&mut open(&scratch.0), &view, &[]).expect("renewal");
+    let after = folders(&scratch.0);
+    assert_eq!(after.len(), 1, "one folder for the unit renewed");
+    assert!(after.is_disjoint(&before), "a new folder, the named ones are gone");
+    assert!(opens(&scratch.0, &view));
+    assert!(!opens(&scratch.0, &other), "the other unit's locks are missing");
+    renew(&mut open(&scratch.0), &other, &[]).expect("the other unit again");
+    assert!(opens(&scratch.0, &other) && opens(&scratch.0, &view));
+}
+
+/// A table that cannot be read removes nothing,
+/// and is read again at the next renewal.
+#[test]
+fn a_table_that_cannot_be_read_removes_nothing() {
+    let scratch = Scratch::new("unread");
+    let mut view = unit(1000);
+    let other = unit(9000);
+    let mut cache = open(&scratch.0);
+    renew(&mut cache, &view, &[]).expect("first unit");
+    renew(&mut cache, &other, &[]).expect("other unit");
+    let before = folders(&scratch.0);
+    let table = scratch.0.join("units");
+    let aside = scratch.0.join("units.aside");
+    let mut reopened = open(&scratch.0);
+    // Reading a folder as a file is an input/output error other than "not found".
+    fs::rename(&table, &aside).expect("table set aside");
+    fs::create_dir(&table).expect("a folder in its place");
+    let changed = change(&mut view, 1);
+    renew(&mut reopened, &view, &[changed]).expect_err("the renewal is refused");
+    assert_eq!(folders(&scratch.0), before);
+    fs::remove_dir(&table).expect("folder removed");
+    fs::rename(&aside, &table).expect("table back");
+    renew(&mut reopened, &view, &[changed]).expect("next renewal");
+    assert_eq!(folders(&scratch.0), before, "both units keep their folders");
+    assert!(opens(&scratch.0, &view) && opens(&scratch.0, &other));
+}
+
+/// A table that cannot be written removes nothing.
+#[test]
+fn a_table_that_cannot_be_written_removes_nothing() {
+    let scratch = Scratch::new("unwritten");
+    let mut view = unit(1000);
+    let mut cache = open(&scratch.0);
+    renew(&mut cache, &view, &[]).expect("first renewal");
+    let left = add_unnamed_folder(&scratch.0);
+    // The table is written to this name first.
+    let in_the_way = scratch.0.join("units.tmp");
+    fs::create_dir(&in_the_way).expect("a folder in the way");
+    let changed = change(&mut view, 1);
+    renew(&mut cache, &view, &[changed]).expect_err("the table is not written");
+    assert!(left.is_dir(), "nothing is removed");
+    fs::remove_dir(&in_the_way).expect("folder removed");
+    renew(&mut cache, &view, &[changed]).expect("next renewal");
+    assert!(!left.is_dir(), "removed once the table is written");
+}
+
+/// The folder a stopped run wrote for a new unit,
+/// before its table,
+/// goes at the next renewal.
+#[test]
+fn a_folder_of_a_run_stopped_before_its_table_goes() {
+    let scratch = Scratch::new("stopped-new");
+    let view = unit(1000);
+    let mut stopped = open(&scratch.0);
+    stopped.stop_after = Some(StopAfter::Written);
+    renew(&mut stopped, &view, &[]).expect_err("the renewal stops");
+    let left = folders(&scratch.0);
+    assert_eq!(left.len(), 1);
+    renew(&mut open(&scratch.0), &view, &[]).expect("next renewal");
+    let after = folders(&scratch.0);
+    assert_eq!(after.len(), 1, "the stopped run's folder is gone");
+    assert!(after.is_disjoint(&left));
+    assert!(opens(&scratch.0, &view));
 }
 
 /// Stopped between any two steps,
@@ -256,16 +309,13 @@ fn another_views_folder_of_the_same_contents_stays() {
 /// and the next renewal finishes the work.
 #[test]
 fn a_renewal_stopped_between_steps_leaves_a_folder_that_opens() {
-    for stop in [StopAfter::Written, StopAfter::Removed] {
+    for stop in [StopAfter::Written, StopAfter::Tabled] {
         let scratch = Scratch::new(&format!("stopped-{stop:?}"));
         let mut view = unit(1000);
         let mut cache = open(&scratch.0);
         renew(&mut cache, &view, &[]).expect("first renewal");
-        // A folder from before, so there is something to remove.
-        let own = folders(&scratch.0).into_iter().next().expect("one folder");
-        let left = scratch.0.join("locks").join("00000000000000aa");
-        fs::create_dir_all(&left).expect("left folder");
-        copy_folder(&scratch.0.join("locks").join(&own), &left);
+        // A folder no table names, so there is something to remove.
+        add_unnamed_folder(&scratch.0);
         let changed = change(&mut view, 1);
         let mut stopped = open(&scratch.0);
         stopped.stop_after = Some(stop);

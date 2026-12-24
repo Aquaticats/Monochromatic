@@ -240,6 +240,11 @@ mod actor_listing;
 /// Sliced lock rebuilding from the actor's listings and the cache's records.
 #[path = "peakcache_service/actor_relock.rs"]
 mod actor_relock;
+/// The cost of one renewal in a large listing,
+/// measured by name.
+#[cfg(test)]
+#[path = "peakcache_service/relock_scale_tests.rs"]
+mod relock_scale_tests;
 /// Quiet keystore retries and answer handling.
 #[path = "peakcache_service/actor_keystore_retry.rs"]
 mod actor_keystore_retry;

@@ -282,7 +282,9 @@ pub struct Cache {
     /// Transient sorting budget handed to the measurement store.
     transient: usize,
     /// Sealed unit table mapping a unit key to its lock directory and what recognizes the unit.
-    units: HashMap<[u8; 16], unit_folders::UnitEntry>,
+    /// `None` until a renewal reads it,
+    /// and again after one that did not write it.
+    units: Option<HashMap<[u8; 16], unit_folders::UnitEntry>>,
     /// Where the next renewal stops,
     /// as a killed process would.
     #[cfg(test)]
@@ -329,7 +331,7 @@ impl Cache {
             identity,
             split: cache_budget::split(cap),
             transient,
-            units: HashMap::new(),
+            units: None,
             #[cfg(test)]
             stop_after: None,
             lock_stores: HashMap::new(),
