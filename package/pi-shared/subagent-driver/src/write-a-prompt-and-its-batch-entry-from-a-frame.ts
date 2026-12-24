@@ -10,6 +10,7 @@
  */
 
 import {
+  mkdir,
   readFile,
   rename,
   writeFile,
@@ -365,6 +366,11 @@ const dottedPrompt = join(
   `.${promptFile}`,
 );
 
+// A computer that has started no run yet has no runs folder.
+await mkdir(
+  runsFolder,
+  { recursive: true, },
+);
 await writeFile(
   dottedPrompt,
   prompt,

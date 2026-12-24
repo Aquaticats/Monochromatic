@@ -363,20 +363,60 @@ const A_LAUNCHER_THAT_FAILS = [
 ].join('\n',);
 
 /**
- The stand-in launcher that goes slow for a brief named `slow` and fast for every other.
+ The longest a slow stand-in launcher waits for its event, which only a command that starts nothing beside a slow start reaches: long
+ enough for a start on a busy computer, and shorter than the test's own bound.
  */
-const A_LAUNCHER_SLOW_FOR_SLOW = [
-  `import { appendFileSync } from 'node:fs';`,
-  `const [folder] = process.argv.slice(2);`,
-  `const name = folder.split('/').pop();`,
-  `const log = process.env.START_LOG;`,
-  `appendFileSync(log, 'start ' + name + ' ' + Date.now() + '\\n');`,
-  `if (name.includes('slow')) {`,
-  `  await new Promise((resolve) => setTimeout(resolve, 400));`,
-  `}`,
-  `appendFileSync(log, 'end ' + name + ' ' + Date.now() + '\\n');`,
-  `console.log('the stand-in launcher ended for ' + name);`,
-].join('\n',);
+const SLOW_LAUNCHER_BOUND_MILLISECONDS = 10_000;
+
+/**
+ The stand-in launcher that ends at once for every brief but one named `slow`, whose start goes on until an event of another start.
+ So a slow start lasts as long as the other one needs, on an idle computer and on a busy one.
+
+ @param until - the lines of a function's body that says whether the event has happened; `log` is the path of the log of starts
+
+ @returns the launcher's program text
+
+ @example
+ ```ts
+ const launcherBody = launcherSlowUntil([`return existsSync(log);`,],);
+ ```
+ */
+function launcherSlowUntil(until: readonly string[],): string {
+  return [
+    `import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';`,
+    `const [folder] = process.argv.slice(2);`,
+    `const name = folder.split('/').pop();`,
+    `const log = process.env.START_LOG;`,
+    `writeFileSync(log + '.' + name + '.pid', String(process.pid));`,
+    `appendFileSync(log, 'start ' + name + ' ' + Date.now() + '\\n');`,
+    `function itHappened() {`,
+    ...until,
+    `}`,
+    `if (name.includes('slow')) {`,
+    `  const bound = Date.now() + ${String(SLOW_LAUNCHER_BOUND_MILLISECONDS,)};`,
+    `  while ((!itHappened()) && (Date.now() < bound)) await new Promise((resolve) => setTimeout(resolve, 10));`,
+    `}`,
+    `appendFileSync(log, 'end ' + name + ' ' + Date.now() + '\\n');`,
+    `console.log('the stand-in launcher ended for ' + name);`,
+  ].join('\n',);
+}
+
+/**
+ The launcher whose slow start goes on until the process that started `fast-brief` has been there and is gone.
+ */
+const A_LAUNCHER_SLOW_UNTIL_THE_FAST_ONE_IS_OVER = launcherSlowUntil([
+  `  const pidFile = log + '.fast-brief.pid';`,
+  `  if (!existsSync(pidFile)) return false;`,
+  `  try { process.kill(Number(readFileSync(pidFile, 'utf8')), 0); return false; }`,
+  `  catch { return true; }`,
+],);
+
+/**
+ The launcher whose slow starts go on until a second one has begun.
+ */
+const A_LAUNCHER_SLOW_UNTIL_A_SECOND_START = launcherSlowUntil([
+  `  return readFileSync(log, 'utf8').split('\\n').filter((line) => line.startsWith('start ')).length > 1;`,
+],);
 
 await describe({
   name: '',
@@ -513,7 +553,7 @@ await describe({
               agentLines: Array.from({ length: MANY_AGENTS_RUNNING, }, function agent(_, index,) {
                 return `pi-busy-${String(index + 1,)}.service loaded active running a brief`;
               },),
-              launcherBody: A_LAUNCHER_SLOW_FOR_SLOW,
+              launcherBody: A_LAUNCHER_SLOW_UNTIL_A_SECOND_START,
             },);
             /**
              What the command printed.
@@ -533,14 +573,15 @@ await describe({
              */
             const events = await eventsOf({ folder, },);
             /**
-             The first moment a launcher ended.
+             Where the first end stands in the log, whose lines stand in the order they were written: two events of one millisecond carry the
+             same time.
              */
-            const firstEnd = events.find(function isAnEnd(event,) {
+            const firstEnd = events.findIndex(function isAnEnd(event,) {
               return event.kind === 'end';
             },);
-            expect(firstEnd,).toBeDefined();
-            expect(events.filter(function isAStart(event,) {
-              return (event.kind === 'start') && (event.at < (firstEnd?.at ?? 0));
+            expect(firstEnd,).toBeGreaterThan((-1),);
+            expect(events.slice(0, firstEnd,).filter(function isAStart(event,) {
+              return event.kind === 'start';
             },).length,).toBeGreaterThan(1,);
             expect(events.filter(function isAStart(event,) {
               return event.kind === 'start';
@@ -600,7 +641,7 @@ await describe({
             await using folder = await makeFolder({
               queue: ['/w/slow-brief', '/w/fast-brief',],
               agentLines: [],
-              launcherBody: A_LAUNCHER_SLOW_FOR_SLOW,
+              launcherBody: A_LAUNCHER_SLOW_UNTIL_THE_FAST_ONE_IS_OVER,
             },);
             /**
              What the command printed.
