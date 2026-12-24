@@ -108,9 +108,9 @@ impl Worker {
         if self.opened_prefix.is_empty() {
             return Some(path.to_vec());
         }
-        let mut trimmed: &[u8] = path.strip_prefix(self.opened_prefix.as_slice())?;
-        trimmed = trimmed.strip_prefix(b"/").unwrap_or(trimmed);
-        return Some(trimmed.to_vec());
+        // The separator has to follow: `Musicbox/b.flac` starts with `Music` and lies beside that folder.
+        let below: &[u8] = path.strip_prefix(self.opened_prefix.as_slice())?.strip_prefix(b"/")?;
+        return Some(below.to_vec());
     }
 
     /// Translate one observed file from opened-folder paths to cache-root paths.

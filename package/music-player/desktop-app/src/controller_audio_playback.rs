@@ -173,8 +173,9 @@ impl Controller {
         // ```ts
         // this.emit({ kind: "nowPlaying", index, name, duration: durationSecs });
         // ```
+        // A pressed row whose list is still being made lies first in the queue and elsewhere in the window.
         self.emit(Update::NowPlaying {
-            index,
+            index: self.shown_row(),
             name,
             duration: duration_secs,
         });

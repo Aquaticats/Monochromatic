@@ -81,6 +81,11 @@ impl Controller {
         // ```ts
         // const moved = this.queue.advance(true);
         // ```
+        // A pressed row whose list is still being made has nothing to go on in yet.
+        if self.a_press_waits_for_its_list() {
+            self.hold_the_end_of_the_track();
+            return;
+        }
         let before = self.queue.current_index();
         let moved = self.queue.advance(true);
         // Nobody asked for the next track: should the folder be why it does not open, nobody is answered.
@@ -116,7 +121,7 @@ impl Controller {
     /// so that a change of track waits for no drive.
     pub(crate) fn fetch_next_ahead(&mut self) {
         // A folder that is away is not asked for what follows at every turn.
-        if self.music_folder_start.folder_gone || self.a_drive_is_leaving() {
+        if self.music_folder_start.folder_gone || self.a_drive_is_leaving() || self.a_press_waits_for_its_list() {
             return;
         }
         // `let ... else` leaves when there is no next track.
@@ -310,7 +315,8 @@ impl Controller {
     /// stageNextTrack(): boolean { ... }
     /// ```
     pub(crate) fn stage_next_track(&mut self) -> bool {
-        if self.clock.has_boundary() || self.producer.is_none() {
+        // The one file that stands in for a list still being made has no next.
+        if self.clock.has_boundary() || self.producer.is_none() || self.a_press_waits_for_its_list() {
             return false;
         }
         let Some(previous_spec) = self.spec else {

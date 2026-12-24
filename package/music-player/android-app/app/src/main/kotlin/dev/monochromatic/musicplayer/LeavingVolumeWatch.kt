@@ -159,10 +159,12 @@ private fun mountFolderOf(volume: StorageVolume): String? {
 private fun announced(handler: Handler, storage: StorageManager, folder: String) {
     /** Whether this announcement is the first one for the volume. */
     val first: Boolean = !LeavingVolumes.isLeaving(folder)
-    Log.i(WATCH_TAG, "a volume is leaving; files being closed=${LeavingVolumes.leaving(folder)}")
     if (!first) {
+        LeavingVolumes.leaving(folder)
         return
     }
+    // The later passes are queued before the first one, so their delays run from the announcement and not from the
+    // end of its wait for the main thread.
     // What:     a loop over the delays; each posts an arrow function to run later.
     // Why:      a file opened just after the first pass is closed by a later one.
     //
@@ -177,6 +179,7 @@ private fun announced(handler: Handler, storage: StorageManager, folder: String)
             }
         }, delay)
     }
+    Log.i(WATCH_TAG, "a volume is leaving; files being closed=${LeavingVolumes.leaving(folder)}")
     for (delay in STILL_THERE_MS) {
         handler.postDelayed({
             if (LeavingVolumes.isLeaving(folder) && stillMounted(storage, folder)) {

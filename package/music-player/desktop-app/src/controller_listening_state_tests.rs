@@ -999,3 +999,12 @@ fn a_restart_takes_the_session_place_while_the_folders_write_is_on_its_way() {
 fn reopening_the_folder_takes_the_session_place_while_the_folders_write_is_on_its_way() {
     the_last_place_comes_back_while_its_write_is_still_on_the_way("place-write-held-open", false);
 }
+
+#[path = "controller_refused_sealing_tests.rs"]
+mod refused_sealing;
+
+#[path = "controller_leaving_a_folder_tests.rs"]
+mod leaving_a_folder;
+
+#[path = "controller_write_warning_tests.rs"]
+mod write_warnings;

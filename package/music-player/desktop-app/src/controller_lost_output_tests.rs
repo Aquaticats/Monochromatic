@@ -55,6 +55,12 @@ struct Room {
     /// How many times an output was asked for.
     asked: usize,
     /// While set,
+    /// closing the output that holds the read end blocks until the test sends.
+    slow_close: Option<mpsc::Receiver<()>>,
+    /// Set for a test that holds a close back itself,
+    /// so that the turns do not wait for it.
+    close_is_held_back: bool,
+    /// While set,
     /// asking for an output blocks until the test sends.
     hang: Option<mpsc::Receiver<()>>,
     /// How an open stream stands,
@@ -85,7 +91,10 @@ impl SoundOutput for Speaker {
         _capacity_frames: usize,
     ) -> Result<(), PlayerError> {
         let mut room = self.room.lock().expect("the room is not poisoned");
-        room.playing_on = None;
+        // Its own stream only: another output's stream is closed by that output.
+        if room.playing_on.as_ref().is_some_and(|(_, stream)| return *stream == self.stream) {
+            room.playing_on = None;
+        }
         let Some(lent) = LentRing::borrow(ring) else {
             return Err(PlayerError::Audio("the ring is away".to_string()));
         };
@@ -119,6 +128,16 @@ impl SoundOutput for Speaker {
 
 impl Drop for Speaker {
     fn drop(&mut self) {
+        let slow = {
+            let mut room = self.room.lock().expect("the room is not poisoned");
+            match room.playing_on.as_ref() {
+                Some((_, stream)) if *stream == self.stream => room.slow_close.take(),
+                _ => None,
+            }
+        };
+        if let Some(gate) = slow {
+            gate.recv().ok();
+        }
         let mut room = self.room.lock().expect("the room is not poisoned");
         if room.playing_on.as_ref().is_some_and(|(_, stream)| return *stream == self.stream) {
             room.playing_on = None;
@@ -222,12 +241,33 @@ impl Rig {
         &mut self,
         now: Instant,
     ) {
+        self.wait_for_the_close();
         self.controller.tend_sound_output(now);
         let deadline = Instant::now() + Duration::from_secs(10);
         while self.controller.keeper.is_opening() {
             assert!(Instant::now() < deadline, "the attempt answers");
             std::thread::sleep(Duration::from_millis(1));
             self.controller.tend_sound_output(now);
+        }
+    }
+
+    /// Waits for a lost output that is closing on its thread:
+    /// the points in time are handed in,
+    /// so the thread gets no time of its own between two turns.
+    fn wait_for_the_close(&self) {
+        if self.controller.output.is_some() {
+            return;
+        }
+        let deadline = Instant::now() + Duration::from_secs(10);
+        loop {
+            let room = self.room.lock().expect("the room is not poisoned");
+            let closing = room.playing_on.as_ref().is_some_and(|(_, stream)| return *stream <= room.lost_up_to);
+            if !closing || room.close_is_held_back {
+                return;
+            }
+            drop(room);
+            assert!(Instant::now() < deadline, "the lost output closes");
+            std::thread::sleep(Duration::from_millis(1));
         }
     }
 
@@ -513,4 +553,40 @@ fn a_paused_player_asks_seldom_up_to_once_a_minute_and_a_press_asks_at_once() {
     // The press hands in the real time, which is when its attempt is due.
     rig.answered(Instant::now());
     assert_eq!(rig.asked(), asked + 1, "a press asks at once");
+}
+
+/// Closing a dead device can take long,
+/// and the read end of the ring comes home only once it is closed.
+#[test]
+fn a_lost_output_that_is_slow_to_close_lengthens_no_wait() {
+    let mut rig = Rig::new("slow-close", true);
+    let start = Instant::now();
+    rig.start(start);
+    rig.play();
+    rig.told.lock().expect("the sink is not poisoned").clear();
+    let (release, gate) = mpsc::channel::<()>();
+    {
+        let mut room = rig.room.lock().expect("the room is not poisoned");
+        room.slow_close = Some(gate);
+        room.close_is_held_back = true;
+    }
+    rig.unplug(true);
+    let lost_at = start + Duration::from_secs(60);
+    rig.controller.tend_sound_output(lost_at);
+    // Turns while the output is still closing, past the settle time and short of the telling.
+    let mut now = lost_at + SETTLE_AFTER_LOSS;
+    while now < lost_at + TELL_AFTER - Duration::from_millis(100) {
+        rig.answered(now);
+        now += Duration::from_millis(100);
+    }
+    assert_eq!(rig.told(), ["lost"]);
+    release.send(()).expect("the output is closing");
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while rig.room.lock().expect("the room is not poisoned").playing_on.is_some() {
+        assert!(Instant::now() < deadline, "the output closes");
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    // The first turn after the ring is home.
+    rig.answered(now);
+    assert_eq!(rig.told(), ["lost", "back"]);
 }
