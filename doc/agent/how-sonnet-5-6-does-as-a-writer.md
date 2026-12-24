@@ -84,7 +84,8 @@ What a review at a gate finds later is added to the run it belongs to.
   every claim that was checked held.
   It listed sixteen guards with the test that fails without each,
   and said which case it had never seen
-  (a person who cancels a job that still waits for a machine) and what it only knew from memory.
+  (a person who cancels a job that still waits for a machine)
+  and what it only knew from memory.
 - **Found by the session:**
   nothing to send back.
 - **Rounds:**
@@ -230,7 +231,8 @@ What a review at a gate finds later is added to the run it belongs to.
   and stays.
 - **Report against diff:**
   every claim that was checked held.
-  It names the guard it overrode (a restore of files `cargo fmt` had changed) and the 6 GB folder it could not remove.
+  It names the guard it overrode (a restore of files `cargo fmt` had changed)
+  and the 6 GB folder it could not remove.
 - **Found by the session:**
   nothing to send back.
 - **Rounds:**
@@ -1385,7 +1387,8 @@ What a review at a gate finds later is added to the run it belongs to.
 ### The imitated storage code without a linter error, 2026-12-24
 
 - **Asked:**
-  about 126 linter errors gone from `package/music-player/desktop-e2e` without moving a measured moment.
+  about 126 linter errors gone from `package/music-player/desktop-e2e`
+  without moving a measured moment.
 - **Time:**
   19 minutes,
   ended by itself.
