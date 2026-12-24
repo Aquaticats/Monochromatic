@@ -2393,3 +2393,80 @@ fn the_build_folders_go_while_the_drive_is_full_and_no_record_can_be_written() {
 }
 
 //endregion
+
+//region One run forgets a dead mount point and judges without it (issue 7267)
+
+/// A world with an installed nightly,
+/// a record naming a mount point that is gone for good
+/// (nothing declares it and its folder holds files of its own),
+/// and a remembered workspace below that mount point which is not there.
+/// While the line stands,
+/// the workspace may be on a drive that is away,
+/// so its pin files cannot be read and every dated nightly stays.
+fn a_world_whose_only_hold_is_behind_a_dead_mount_point() -> (World, PathBuf, PathBuf) {
+    let world: World = make_mount_world();
+    add_installed_nightly(&world);
+    // A build base that holds nothing would freeze retirement for a reason of its own.
+    std::fs::create_dir_all(base_of(&world)).expect("the build base");
+    std::fs::write(base_of(&world).join("a-neighbour"), b"").expect("the base holds something");
+    let drive: PathBuf = world.root().join("an-old-drive");
+    std::fs::create_dir_all(&drive).expect("the folder the drive left");
+    std::fs::write(drive.join("a-file-of-its-own"), b"x").expect("a file of its own");
+    record_mount_points(&world, &[&drive]);
+    let workspace: PathBuf = drive.join("a-clone");
+    let list: PathBuf = world.state_directory().join(REMEMBERED_FOLDER);
+    std::fs::create_dir_all(&list).expect("the list of remembered workspaces");
+    std::fs::write(list.join("entry"), workspace.display().to_string()).expect("an entry");
+    return (world, drive, workspace);
+}
+
+/// One run is enough:
+/// the line goes,
+/// the workspace below it is forgotten,
+/// and the nightly only that workspace held is retired.
+#[test]
+fn one_run_forgets_a_dead_mount_point_its_workspace_and_the_nightly_it_held() {
+    let (world, drive, _workspace) = a_world_whose_only_hold_is_behind_a_dead_mount_point();
+    let printed: String = run_the_steps(&world, "trees,toolchains");
+    assert!(
+        printed.contains(&format!("mount record: forgot {drive:?}")),
+        "{printed}"
+    );
+    assert!(!recorded_mount_points(&world).contains(&drive.display().to_string()), "{printed}");
+    assert_eq!(remembered_workspaces(&world), Vec::<String>::new(), "{printed}");
+    assert!(
+        started(&world).contains(&format!("rustup toolchain uninstall {THE_INSTALLED_NIGHTLY}")),
+        "the nightly is retired in the same run: {printed}"
+    );
+    assert!(!printed.contains("next pass"), "{printed}");
+}
+
+/// A dry run answers what that real run does,
+/// says that it judged without the line,
+/// and leaves the line,
+/// the workspace's entry and the nightly where they are.
+#[test]
+fn a_dry_run_judges_as_if_the_dead_mount_point_were_forgotten_and_changes_nothing_of_it() {
+    let (world, drive, workspace) = a_world_whose_only_hold_is_behind_a_dead_mount_point();
+    let output: Output = run(
+        &world,
+        &world.repository,
+        &["lean", "run", "--dry-run", "--only", "trees,toolchains"],
+    );
+    let printed: String = everything(&output);
+    assert_eq!(output.status.code(), Some(0), "{printed}");
+    assert!(
+        printed.contains(&format!("mount record: would forget {drive:?}"))
+            && printed.contains("this dry run judges as if it were forgotten"),
+        "{printed}"
+    );
+    assert!(printed.contains("would retire 1"), "{printed}");
+    assert!(recorded_mount_points(&world).contains(&drive.display().to_string()), "{printed}");
+    assert_eq!(
+        remembered_workspaces(&world),
+        vec![workspace.display().to_string()]
+    );
+    assert!(!started(&world).contains("toolchain uninstall"), "{printed}");
+}
+
+//endregion
