@@ -1973,6 +1973,8 @@ What a review at a gate finds later is added to the run it belongs to.
   and it named two places where its refusal is wider than needed.
 - **Found by the session:**
   nothing.
+- **Found by the release review:**
+  two sentences that claim more than is true.
 - **Rounds:**
   two;
   the first had answered the question and the second built it.
@@ -2025,6 +2027,10 @@ What a review at a gate finds later is added to the run it belongs to.
   One of them could lose work,
   a late finish that deletes what was written after a kill,
   and became the second round.
+- **Found by the release review:**
+  a removal whose service dies while Git still deletes is told as done although the worktree is registered,
+  which the session had read and missed,
+  and four smaller faults worth mending.
 - **What to watch:**
   it ran a linter's repair over two shared documents and committed them,
   noticed it and put them back;
