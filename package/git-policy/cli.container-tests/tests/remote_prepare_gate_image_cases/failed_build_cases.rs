@@ -128,7 +128,7 @@ fn assert_says_why_and_keeps_all(
     for part in [
         format!("in stage {stage}"),
         String::from("status 101"),
-        String::from("error[E0308]: mismatched types"),
+        String::from("\n  | error[E0308]: mismatched types"),
         String::from("--> src/marker.rs:7:5"),
         String::from("stderr before 199"),
         String::from("stderr after 0"),
