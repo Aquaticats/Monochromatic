@@ -42,6 +42,11 @@ use crate::lean_policy::{
     GIB,
     SMALL_DRIVE_BOUND_MULTIPLE,
 };
+/// The workspaces written down before their folders go.
+use crate::lean_remembered_workspaces::{
+    NotRemembered,
+    remember_before_removal,
+};
 /// The run's report type and options.
 use crate::lean_run::{
     MechanismReport,
@@ -54,6 +59,7 @@ use crate::lean_run_report::{
     gib,
     total_bytes,
 };
+/// The base path type.
 /// The base path type.
 use std::path::Path;
 
@@ -327,6 +333,23 @@ pub(crate) fn folder_report(
             };
         }
     };
+    // What: `missed` is what could not be written down of the workspaces the listed folders' ledgers name. The list is
+    // lent with `&`, so it stays whole. A dry run takes nothing, so it writes nothing: `default()` is the empty answer.
+    // Why: the ledger in a folder is the only record of a workspace that is no checkout, and its pin should outlive the folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const missed = options.dryRun ? nothing : rememberBeforeRemoval(stateDirectory(), listing.trees, deadline)
+    // ```
+    let missed: NotRemembered = if options.dry_run {
+        NotRemembered::default()
+    } else {
+        remember_before_removal(
+            crate::lean_progress::state_directory().as_deref(),
+            &listing.trees,
+            deadline,
+        )
+    };
     let drive_total: u64 = total_bytes(base).unwrap_or(0);
     let base_for_room: std::path::PathBuf = base.to_path_buf();
     let free_reader: Box<dyn FnMut() -> Option<u64> + Send> = Box::new(move || {
@@ -364,6 +387,14 @@ pub(crate) fn folder_report(
             started.early.set_aside
         )]
     };
+    // What: `extend` appends every item of `missed.note()`, an `Option` holding one line or none.
+    // Why: the one line, when there is one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (note !== undefined) lines.push(note)
+    // ```
+    lines.extend(missed.note());
     listing_note(
         &mut lines,
         &listing.folders_not_listed,

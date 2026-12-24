@@ -1343,6 +1343,8 @@ fn a_registered_checkouts_member_directory_is_read_without_a_keyed_folder() {
 /// and the nightly they name is retired.
 #[test]
 fn a_checkout_that_is_not_confirmed_gone_keeps_every_dated_nightly_with_a_line_that_names_it() {
+    // The pin read asks for the state directory, where the remembered workspaces are.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     crate::lean_mounts::install(crate::lean_test_support::no_mount_named());
     let root = scratch();
     let empty: PathBuf = root.path().join("a-file-system-that-is-away");
@@ -1403,6 +1405,8 @@ fn a_pin_file_that_is_not_confirmed_gone_is_a_file_that_could_not_be_read() {
 /// so the folder the ledgers live in is answered by no reading at all.
 #[test]
 fn a_build_base_whose_record_could_not_be_read_keeps_every_dated_nightly() {
+    // The pin read asks for the state directory, where the remembered workspaces are.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("a-build-base");
     fs::create_dir_all(base.join("toolchain"))
@@ -1440,6 +1444,8 @@ fn a_build_base_whose_record_could_not_be_read_keeps_every_dated_nightly() {
 /// and the pass adds no line about the base.
 #[test]
 fn a_build_base_a_file_system_is_mounted_at_is_judged_as_before() {
+    // The pin read asks for the state directory, where the remembered workspaces are.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("a-build-base");
     fs::create_dir_all(base.join("toolchain")).expect("what a build writes into a mounted base");
@@ -1463,6 +1469,8 @@ fn a_build_base_a_file_system_is_mounted_at_is_judged_as_before() {
 
 #[test]
 fn a_build_base_that_is_not_confirmed_gone_keeps_every_dated_nightly() {
+    // The pin read asks for the state directory, where the remembered workspaces are.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     crate::lean_mounts::install(crate::lean_test_support::no_mount_named());
     let root = scratch();
     let base: PathBuf = root.path().join("a-build-base");

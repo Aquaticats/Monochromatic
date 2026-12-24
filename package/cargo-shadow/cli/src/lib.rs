@@ -692,6 +692,10 @@ pub mod lean_checkouts;
 /// The removal of dated nightly toolchains no checkout pins.
 pub mod lean_rustup_toolchains;
 
+/// The workspaces written down before their build folder goes,
+/// so their pins are still read.
+pub mod lean_remembered_workspaces;
+
 /// The words of the repository's sources that can name an image or a volume.
 pub mod lean_container_references;
 

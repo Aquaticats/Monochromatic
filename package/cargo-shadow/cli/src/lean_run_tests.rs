@@ -1119,6 +1119,8 @@ const CARGOS_CACHEDIR_TAG: &str = "Signature: 8a477f597d28d172789f06886806bc55\n
 #[test]
 fn a_directory_that_holds_nothing_of_cargos_is_left_alone_and_named_in_both_layouts_while_the_folder_beside_it_goes()
  {
+    // The pin read asks for the state directory, where the remembered workspaces are.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let shards: [&str; 2] = ["ab", "toolchain/nightly-x/cd"];
@@ -1157,6 +1159,8 @@ fn a_directory_that_holds_nothing_of_cargos_is_left_alone_and_named_in_both_layo
 
 #[test]
 fn only_a_cachedir_tag_beginning_with_the_specifications_signature_makes_a_directory_a_build_folder() {
+    // The pin read asks for the state directory, where the remembered workspaces are.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let persons: PathBuf = base.join("ab").join("notes-of-mine");
@@ -1177,6 +1181,8 @@ fn only_a_cachedir_tag_beginning_with_the_specifications_signature_makes_a_direc
 
 #[test]
 fn a_cachedir_tag_that_is_a_symbolic_link_counts_as_no_tag() {
+    // The pin read asks for the state directory, where the remembered workspaces are.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let target: PathBuf = root.path().join("a-file-that-begins-with-the-header");

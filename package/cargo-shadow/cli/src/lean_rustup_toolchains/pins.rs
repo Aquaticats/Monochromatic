@@ -209,6 +209,7 @@ use self::pin_sources::{
     pins_in,
     pins_in_ancestors_of,
     pins_in_member_directories,
+    pins_in_remembered_workspaces,
     pins_in_workspaces_of,
     pins_of_settings,
 };
@@ -713,12 +714,36 @@ pub(crate) fn pins_and_blocked_folders(
     // ```ts
     // if (base !== undefined) pinsInWorkspacesOf(base, pins);
     // ```
+    // What: `seen` is the set of workspace roots already read, shared by the two sources of workspaces below.
+    // Why: one workspace's files are read once, however many ledgers and entries name it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const seen = new Set<string>()
+    // ```
+    let mut seen: HashSet<PathBuf> = HashSet::new();
     if let Some(found) = base {
         if pins.out_of_time() {
             return pins.finish();
         }
-        pins_in_workspaces_of(found, &mut pins);
+        pins_in_workspaces_of(found, &mut seen, &mut pins);
     }
+    // What: the workspaces written down before their build folder was taken, from this tool's state directory.
+    // Why: their ledgers are gone. They are read after the ledgers, because an entry is on the disk before its ledger goes,
+    // so a run that takes folders beside this one cannot hide a workspace from both readings.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // pinsInRememberedWorkspaces(stateDirectory(), seen, pins)
+    // ```
+    if pins.out_of_time() {
+        return pins.finish();
+    }
+    pins_in_remembered_workspaces(
+        crate::lean_progress::state_directory().as_deref(),
+        &mut seen,
+        &mut pins,
+    );
     // What: every registered checkout's ancestors are read for the pin files rustup's walk reaches above it.
     // Why: a pin in a folder above a checkout selects the toolchain for every build inside that folder,
     // and this pass read the checkout's root alone (Medium 1 of the alpha.23 read).

@@ -2923,6 +2923,30 @@ Six mechanisms
   A younger folder stays while free room is at or above the bound,
   and the oldest young folder is removed next while room is below it.
   A folder held by a Cargo build lock or used by a readable process stays at any age.
+
+  Before the step takes any folder it writes down the workspace each listed folder's ledger names,
+  because that ledger is the only record of a workspace that is no registered checkout,
+  and the toolchain step reads pins through it.
+  The list is the folder `lean-remembered-workspaces` in the state directory
+  (`$XDG_STATE_HOME/cargo-shadow`,
+  or `~/.local/state/cargo-shadow`):
+  one file for each workspace,
+  holding its path and named by the SHA-256 of that path
+  (`src/lean_remembered_workspaces.rs`).
+  Every entry is on the disk before the first folder goes,
+  so a run killed at any instruction has the ledger or the entry.
+  Neither a ledger that cannot be read nor a record that cannot be written holds a folder:
+  the step is there for a full drive,
+  where no record can be written.
+  It says in one line how many workspaces it could not remember and why,
+  and what is lost is at most a nightly that only such a workspace pins,
+  which is downloaded again.
+  The step forgets an entry whose workspace is confirmed gone,
+  by the same test of absence every removal here rests on
+  (`doc/how-a-pass-tells-a-file-system-that-is-not-mounted.md`):
+  a workspace whose file system may not be mounted stays written down.
+  A dry run writes and forgets nothing.
+
   The old ledger workspace kinds and existence,
   dependency-information prerequisites and leads,
   toolchain retirement as a keep rule,
@@ -3260,6 +3284,9 @@ as far as a pass can see it:
 the root of every registered checkout,
 every folder above every registered checkout,
 the workspace every keyed folder's ledger names,
+every workspace written down in `lean-remembered-workspaces` before its folder went
+(read after the ledgers,
+and not read when it is confirmed gone),
 with the same four kinds of pin file a registered checkout has
 (its toolchain lock,
 under both of its names,
@@ -3322,6 +3349,12 @@ and the line that keeps them names the file,
 its size,
 the bound it passed and why:
 what the pass could not prove unwanted is kept.
+An entry of `lean-remembered-workspaces` that cannot be read keeps every dated nightly the same way.
+So does a written-down workspace whose absence is not confirmed,
+such as one deleted out of a folder that now holds nothing:
+if that workspace is known to be gone,
+remove its entry
+(`grep -rl <path> <state directory>/lean-remembered-workspaces` names the file).
 A ledger that is there and could not be read is the same case for the same reason,
 because the pin files of its workspace are read through it,
 and the line names the ledger and says it is one
