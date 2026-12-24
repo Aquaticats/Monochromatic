@@ -16,7 +16,7 @@ package dev.monochromatic.musicplayer.wiring
 // ```ts
 // import { createComposeRule, onNodeWithText, onNodeWithTag, requestFocus } from "compose/ui/test";
 // ```
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performMouseInput
@@ -175,11 +175,11 @@ class FeedbackPillHoldWiringTest {
             feedback.queue.nextExpiryMs(),
         )
         composeTestRule.onNodeWithText(TRASH_UNDO_ACTION_LABEL).requestFocus()
-        composeTestRule.waitForIdle()
-        assertNull(
+        // The hold follows the focus in an effect of its own, which one idle wait can come before.
+        composeTestRule.waitUntil(
             "a pill whose Undo control holds focus schedules no expiry",
-            feedback.queue.nextExpiryMs(),
-        )
+            WAIT_LIMIT_MS,
+        ) { feedback.queue.nextExpiryMs() == null }
         assertEquals(FeedbackKind.UNDO, feedback.queue.visible().single().kind)
         nowMs = START_MS + FEEDBACK_UNDO_DURATION_MS
         assertEquals(

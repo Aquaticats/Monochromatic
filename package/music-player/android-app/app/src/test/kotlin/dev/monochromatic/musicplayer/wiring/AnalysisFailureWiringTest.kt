@@ -17,7 +17,7 @@ import android.app.NotificationManager
 import android.content.Context
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.AnalysisFailures
 import dev.monochromatic.musicplayer.FakeAudioEngine
