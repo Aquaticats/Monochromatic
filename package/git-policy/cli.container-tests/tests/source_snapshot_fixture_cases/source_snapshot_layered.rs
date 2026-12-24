@@ -345,6 +345,18 @@ fn dependency_stubs_alone_let_cargo_check_the_crate() {
         .arg("--manifest-path")
         .arg(stub.join("Cargo.toml"));
     check.env_remove("CARGO_TARGET_DIR");
+    // What: Cargo builds in a folder of this test's own scratch.
+    // Why:  Cargo locks its build folder, and the one the caller of the tests names is shared with other builds:
+    //       the check would wait there until those end. It also leaves nothing in the account's build cache.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const env = { ...process.env, CARGO_BUILD_BUILD_DIR: join(root.path, 'build-folder-of-the-check') };
+    // ```
+    check.env(
+        "CARGO_BUILD_BUILD_DIR",
+        root.join("build-folder-of-the-check"),
+    );
     check.current_dir(root.as_path());
     check.stdin(std::process::Stdio::null());
     let checked =
