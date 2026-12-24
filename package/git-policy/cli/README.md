@@ -14239,8 +14239,12 @@ each prefixed `monochromatic-git-policy-cli-service:` on standard error and iden
   (the address holds no repository,
   or nothing keeps a plan),
   or `sent nothing on try <n> and is not tried again`.
-  Where the record of an ending could not be written,
-  the line says `its plan stays for a later look`.
+  Where the record of a try that sent nothing,
+  or of an address that holds no repository,
+  could not be written,
+  the line says `its plan stays for a later look`;
+  after a `needs you` line whose record could not be written,
+  the `push will be tried again` line follows.
   A try that did not land has the line at `warning`,
   except one that sent nothing,
   and a failure's cause follows the fields after a colon.
