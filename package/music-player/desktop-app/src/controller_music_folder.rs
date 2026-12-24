@@ -168,6 +168,21 @@ impl SessionPlace {
     }
 }
 
+/// The methods of a pending open.
+impl PendingOpenKind {
+    /// Whether no name,
+    /// plain or sealed,
+    /// says which track to choose and only the hash of the last place does.
+    pub(crate) fn knows_its_track_by_hash_alone(&self) -> bool {
+        // `match` takes the two kinds apart and hands out the name each would choose by, with its place.
+        let (named, place): (bool, &SessionPlace) = match self {
+            PendingOpenKind::Restore { selected, place, .. } => (selected.is_some(), place),
+            PendingOpenKind::OpenRoot { select, place, .. } => (select.is_some(), place),
+        };
+        return !named && !place.holds_sealed_track && place.last_place.is_some();
+    }
+}
+
 /// One pending open that waits for the device's own cache answer.
 pub(crate) enum PendingOpenKind {
     /// A session restore with its saved place and settings.
@@ -301,6 +316,9 @@ pub(crate) struct MusicFolderStart {
     /// Whether the last facts write said the folder can be written;
     /// None until the first answer.
     pub(crate) folder_writable: Option<bool>,
+    /// Whether the warning on screen was raised by a listening write,
+    /// so that only such a warning is taken back by the next listening write that works.
+    pub(crate) warned_by_listening: bool,
     /// Shared flag telling measuring threads whether levels belong in the private cache.
     pub(crate) private_levels: Arc<std::sync::atomic::AtomicBool>,
     /// Whether a measurement start waits for the first facts write answer.
@@ -392,6 +410,7 @@ impl MusicFolderStart {
             flush_wanted: false,
             folder_gone: false,
             folder_writable: None,
+            warned_by_listening: false,
             private_levels: Arc::new(std::sync::atomic::AtomicBool::new(true)),
             measurement_wanted: false,
             deferred_peak_path: None,

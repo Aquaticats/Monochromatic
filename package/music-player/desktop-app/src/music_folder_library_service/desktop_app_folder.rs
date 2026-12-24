@@ -42,19 +42,53 @@ pub(crate) struct DesktopAppFolder {
 /// the methods of `impl DesktopAppFolder` used while desktop app folder runs.
 impl DesktopAppFolder {
     /// What:
-    /// `fn note_path(&self, key: &str) -> PathBuf` names one note's file in the app folder.
+    /// `fn note_path(&self, key: &str) -> PathBuf` names one note's file of this running copy in the app folder.
     /// Why:
-    /// reusing the existing deterministic state path keeps notes out of the music folder.
+    /// two copies hold two numbers and write two files,
+    /// so a note about one of them must not stand where the other reads its own.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// const notePath = (appFolder, libraryKey, key) => ownWriteStatePath(appFolder, libraryKey, key);
+    /// const notePath = (key) => ownWriteStatePath(appFolder, libraryKey, `${writerNumber}-${key}`);
     /// ```
     fn note_path(
         &self,
         key: &str,
     ) -> PathBuf {
-        return own_write_state_path(&self.app_folder, &self.library_key, key);
+        let number: u64 = self.held.number();
+        let numbered: String = format!("{number:016x}-{key}");
+        return own_write_state_path(&self.app_folder, &self.library_key, &numbered);
+    }
+
+    /// Where a note written without a number lies:
+    /// under the library's mark,
+    /// or under the folder's path when the library had no mark yet.
+    fn unnumbered_paths(
+        &self,
+        key: &str,
+    ) -> [PathBuf; 2] {
+        return [
+            own_write_state_path(&self.app_folder, &self.library_key, key),
+            own_write_state_path(&self.app_folder, &self.path_key, key),
+        ];
+    }
+
+    /// Where a note of this copy may lie,
+    /// the one to believe first.
+    fn note_paths(
+        &self,
+        key: &str,
+    ) -> [PathBuf; 4] {
+        let number: u64 = self.held.number();
+        let numbered: String = format!("{number:016x}-{key}");
+        let [under_the_mark, under_the_path] = self.unnumbered_paths(key);
+        // A library first opened empty had no mark, and its note lies under its path until the next write.
+        return [
+            self.note_path(key),
+            own_write_state_path(&self.app_folder, &self.path_key, &numbered),
+            under_the_mark,
+            under_the_path,
+        ];
     }
 }
 
@@ -64,10 +98,7 @@ impl AppFolder for DesktopAppFolder {
     /// Read one note,
     /// answering absent when its file does not exist.
     fn read_note(&self, key: &str) -> io::Result<Option<Vec<u8>>> {
-        let path = self.note_path(key);
-        // A library first opened empty had no mark, and its note lies under its path until the next write.
-        let under_the_path = own_write_state_path(&self.app_folder, &self.path_key, key);
-        for note in [path, under_the_path] {
+        for note in self.note_paths(key) {
             // `match` picks by the outcome: the bytes, "no such file", or a real failure.
             match std::fs::read(&note) {
                 Ok(bytes) => return Ok(Some(bytes)),
@@ -88,9 +119,8 @@ impl AppFolder for DesktopAppFolder {
     /// Remove one note,
     /// accepting an already absent note.
     fn delete_note(&self, key: &str) -> io::Result<()> {
-        let path = self.note_path(key);
-        let under_the_path = own_write_state_path(&self.app_folder, &self.path_key, key);
-        for note in [path, under_the_path] {
+        // A note left without a number would be read again once the numbered one is gone.
+        for note in self.note_paths(key) {
             match std::fs::remove_file(&note) {
                 Ok(()) => {}
                 Err(error) if error.kind() == io::ErrorKind::NotFound => {}

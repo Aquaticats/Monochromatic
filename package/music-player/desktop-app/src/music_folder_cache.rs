@@ -1044,7 +1044,11 @@ pub fn hold_writer_number(
             let lock_file = match OpenOptions::new().read(true).write(true).open(&lock_path) {
                 Ok(file) => file,
                 Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
-                Err(error) => return Err(error),
+                // A file restored read-only or left by another account costs this number alone.
+                Err(error) => {
+                    tracing::warn!(?error, path = %lock_path.display(), "a writer number's lock file cannot be opened; taking another");
+                    continue;
+                }
             };
             // What:     `lock_file.try_lock()` asks the operating system for an exclusive, non-blocking lock on this number's file.
             // Why:      a lock is needed here because two processes that both write with one number would interleave
