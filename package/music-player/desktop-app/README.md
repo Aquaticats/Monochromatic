@@ -436,6 +436,26 @@ or macOS privacy protection).
 
 These words are proposed and not decided.
 
+## Flatpak
+
+`pants --no-pantsd export-codegen //package/music-player/desktop-app:build.flatpak` builds the commit checked out
+into the unsigned repository folder `dist/flatpak/repo`
+and `dist/flatpak/dev.monochromatic.musicplayer.flatpak` (the single file),
+with the license notices inside.
+Uncommitted changes are not built.
+It needs `flatpak`,
+`flatpak-builder`,
+`git` and a network for the runtime and the crates of `Cargo.lock`;
+compiling has no network.
+The runtime and SDK go into `target/flatpak/installation` (about 5.5 GB),
+not into the person's own installation.
+The manifest and what each permission is for:
+[`flatpak/dev.monochromatic.musicplayer.yml`](flatpak/dev.monochromatic.musicplayer.yml).
+What the sandbox changes:
+[the study](../../../doc/planning/music-player-desktop-as-a-flatpak.md).
+A track moved to the trash from the Music folder goes into `.Trash-<user number>` inside that folder,
+not into the person's own trash folder.
+
 ## Alpine Linux
 
 The player builds and runs on Alpine Linux (musl libc),
@@ -2847,6 +2867,19 @@ and it stands open until the owner has checked it against the running app.
 
 ## Session
 
+The session file also keeps `last_place`:
+the newest track and place the player knows,
+with the track by a hash of its path below the folder and no readable name.
+It is written at exit and whenever a place is written or cannot be.
+At a start and when the saved folder is opened again,
+it wins over the music folder's record when it is newer,
+which happens when the player was closed before that record reached a slow stick or share,
+since closing does not wait for the drive.
+The track is then chosen from the list the folder keeps,
+or once the walk lists it.
+Somebody who has the session file and guesses a file name can check the guess against the hash,
+as with the record of folders that refused writes.
+
 On exit the engine saves the Source Root path,
 the selected track as a sealed relative path in `selected_sealed` when a cache secret is open,
 with legacy plaintext `selected` still read,
@@ -3038,3 +3071,6 @@ and can be added in the same shape.
 Unapproved and non-final:
 an agent round wrote this section,
 and it stands open until the owner has checked it.
+bash-output-filter:
+output passed the filter's 120000-byte bound,
+forwarding 18094 bytes after it unfiltered

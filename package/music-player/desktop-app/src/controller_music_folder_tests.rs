@@ -63,7 +63,7 @@ fn observed_of(
 fn wait_worker_event(
     library: &MusicFolderLibrary,
 ) -> MusicFolderEvent {
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
     loop {
         if let Some(event) = library.take_events().into_iter().next() {
             return event;
@@ -177,7 +177,7 @@ fn wait_until(
     mut condition: impl FnMut(&Controller) -> bool,
     what: &str,
 ) {
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
     loop {
         controller.poll_music_folder_events();
         if condition(controller) {
@@ -537,7 +537,7 @@ fn a_hanging_cache_folder_never_stops_playing_skipping_opening_or_quitting() {
         play: false,
     });
     assert!(
-        entered_rx.recv_timeout(Duration::from_secs(2)).is_ok(),
+        entered_rx.recv_timeout(crate::refresh_test_support::HANG_LIMIT).is_ok(),
         "the second worker reached the hanging folder operation"
     );
     let open_elapsed = started.elapsed();
@@ -734,7 +734,7 @@ fn measure_start_with_5000_tracks_with_and_without_the_file() {
             select: None,
             play: false,
         });
-        let deadline = Instant::now() + Duration::from_secs(30);
+        let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
         while controller.queue.tracks().len() < MEASURED_TRACKS {
             controller.poll_music_folder_events();
             assert!(Instant::now() < deadline, "cached start timed out");
@@ -821,7 +821,7 @@ fn a_start_from_the_file_measures_a_new_file_and_not_one_with_a_saved_level() {
         "the saved list",
     );
     wait_look_done(&mut controller, 0);
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
     while crate::decode::audio_opens() == 0 && Instant::now() < deadline {
         controller.poll_music_folder_events();
         std::thread::sleep(Duration::from_millis(10));
@@ -963,7 +963,7 @@ fn a_cached_restore_selects_the_sealed_track_when_the_keystore_answers_and_a_sav
         Some(sealed),
         "a save before the answer kept the stored selection"
     );
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
     while controller.queue.current_path().is_none() && Instant::now() < deadline {
         controller.poll_restore_events();
         std::thread::sleep(Duration::from_millis(5));
@@ -1005,7 +1005,7 @@ fn a_blocked_cache_folder_never_stops_opening_or_commands_even_without_a_hidden_
         play: false,
     });
     assert!(started.elapsed() < Duration::from_millis(500), "opening did not wait for the folder");
-    assert!(entered_rx.recv_timeout(Duration::from_secs(2)).is_ok(), "the worker reached the folder");
+    assert!(entered_rx.recv_timeout(crate::refresh_test_support::HANG_LIMIT).is_ok(), "the worker reached the folder");
     let commands = Instant::now();
     controller.handle_command(Command::TogglePlay);
     controller.handle_command(Command::Next);

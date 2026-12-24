@@ -244,6 +244,12 @@ impl Controller {
                 };
             }
         }
+        // Also by hash, which brings the track back should the folder's own record never arrive.
+        session.last_place = Some(crate::session::PlaceByHash {
+            track: crate::session::hash_of_a_track(&state.path),
+            position_secs: state.position_secs,
+            written_at_nanos: u64::try_from(state.written_at_nanos).unwrap_or(u64::MAX),
+        });
         session.position_secs = state.position_secs;
         session.position_written_at_nanos = Some(
             u64::try_from(state.written_at_nanos).unwrap_or(u64::MAX),

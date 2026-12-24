@@ -40,7 +40,7 @@ const BATCH: usize = 4;
 
 /// Wait for one worker event.
 fn next_event(library: &MusicFolderLibrary) -> MusicFolderEvent {
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
     loop {
         if let Some(event) = library.take_events().into_iter().next() {
             return event;
