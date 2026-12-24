@@ -54,8 +54,30 @@ use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_af
 use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_untouched_clone::a_gone_clone_needs_no_proof;
 use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_unmount::{
     AddedCloneUnmount,
+    cancel_a_pending_mount,
     unmount_a_recorded_clone,
 };
+/// Import the folder's identity,
+/// the pointer's text,
+/// the wait for the handler and the remover.
+/// What:
+///     `ObjectId` is a folder's identity on disk,
+///     `the_recovery_pointer` is the text written into the folder's `.git`,
+///     the wait ends when the root handler has dropped its record of the slot,
+///     and `remove_the_recovery_slot` removes that folder and no other.
+/// Why:
+///     The private slot is put away as the recovery slot of a comparison clone is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { waitForTheHandlerSlotRecordToEnd, removeTheRecoverySlot } from './recovery-slot-cleanup';
+/// ```
+use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_recovery_slot_cleanup::{
+    remove_the_recovery_slot,
+    the_recovery_pointer,
+    wait_for_the_handler_slot_record_to_end,
+};
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId;
 use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_writes_after_the_comparison::WritesAfterTheComparison;
 use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256;
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes;
@@ -160,6 +182,63 @@ fn mount_the_clone_at_the_private_slot(
     return Ok(());
 }
 
+/// What:
+///     Remove the private slot folder the way the fresh comparison clone's recovery does:
+///     after the root handler has ended its record of the slot,
+///     only the folder that was prepared,
+///     and only while it holds nothing but the pointer written for it.
+///     `&dyn Fn(&str) -> bool` is a borrowed function,
+///     here the wait for the handler.
+/// Why:
+///     A folder removed while the handler still holds its identity is refused when it is made again,
+///     and a person's entry in it is not this program's to remove.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function putThePrivateSlotFolderAway(privatePath, identity, record, recordEnded): void
+/// ```
+///
+/// # Errors
+/// The handler still holds its record of the slot,
+/// the record names no checkout,
+/// or the folder cannot be examined or removed.
+pub(super) fn put_the_private_slot_folder_away(
+    private_path: &Path,
+    identity: &ObjectId,
+    record: &BindingRecord,
+    record_ended: &dyn Fn(&str) -> bool,
+) -> Result<(), String> {
+    // `.parent()` and `.file_name()` answer `Option`s; a pair of them is taken apart at once.
+    let (Some(worktrees_parent), Some(private_slot)) = (
+        private_path.parent(),
+        private_path.file_name().and_then(|name| return name.to_str()),
+    ) else {
+        return Err(String::from("the private proof slot names no folder"));
+    };
+    // The checkout is the folder holding the repository's `.git`.
+    let Some(checkout) = record
+        .repository_path()
+        .and_then(|common| return common.parent().map(Path::to_path_buf))
+    else {
+        return Err(String::from("the record names no checkout folder"));
+    };
+    // `!` is "not": the folder stays while the handler holds its record.
+    if !record_ended(private_slot) {
+        return Err(format!(
+            "the root handler still holds its record of the private proof slot {}, so the folder stays for the next pass",
+            private_path.display()
+        ));
+    }
+    // `.as_str()` lends the pointer's text to the remover, which compares the file with it.
+    let pointer: String = the_recovery_pointer(checkout.as_path(), private_slot);
+    return remove_the_recovery_slot(
+        worktrees_parent,
+        private_slot,
+        identity,
+        pointer.as_str(),
+    );
+}
+
 /// Unmount the clone from its private slot,
 /// put its slot property back and remove the private slot folder.
 fn put_the_clone_and_private_slot_away(
@@ -167,6 +246,7 @@ fn put_the_clone_and_private_slot_away(
     record: &BindingRecord,
     original_slot: &str,
     private_path: &Path,
+    identity: &ObjectId,
     device: &OpenedDevice,
 ) -> Result<(), String> {
     let mut problems: Vec<String> = Vec::new();
@@ -191,22 +271,13 @@ fn put_the_clone_and_private_slot_away(
                 "the clone's slot property could not be put back to `{original_slot}` ({error})"
             ));
         }
-        let pointer: PathBuf = private_path.join(".git");
-        match std::fs::remove_file(pointer.as_path()) {
-            Ok(()) => {}
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-            Err(error) => problems.push(format!(
-                "the private proof slot's pointer {} could not be removed ({error})",
-                pointer.display()
-            )),
-        }
-        match std::fs::remove_dir(private_path) {
-            Ok(()) => {}
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-            Err(error) => problems.push(format!(
-                "the private proof slot {} could not be removed ({error})",
-                private_path.display()
-            )),
+        if let Err(said) = put_the_private_slot_folder_away(
+            private_path,
+            identity,
+            record,
+            &wait_for_the_handler_slot_record_to_end,
+        ) {
+            problems.push(said);
         }
     }
     if problems.is_empty() {
@@ -333,7 +404,7 @@ pub(crate) fn prove_the_gone_clones_tree(
     }
     let fills = fill_proof_for_settle(request.home, request.slot, record)?;
     proof_names_the_adds_origin(&fills.proof, record)?;
-    let (private_path, _identity) =
+    let (private_path, identity) =
         prepare_the_recovery_slot(record, slot_path.as_path(), private_slot.as_str())?;
     if let Err(reason) = mount_the_clone_at_the_private_slot(
         device,
@@ -341,13 +412,27 @@ pub(crate) fn prove_the_gone_clones_tree(
         private_slot.as_str(),
         private_path.as_path(),
     ) {
-        let cleanup = put_the_clone_and_private_slot_away(
-            request.common_dir,
-            record,
-            request.slot,
-            private_path.as_path(),
-            device,
-        );
+        // What:     The request is cancelled first; `match` puts the slot away only once that is done.
+        // Why:      A request left standing is served whenever the root handler runs next,
+        //           by then with the slot property naming a slot somebody uses again.
+        //           A cancel that fails leaves the property naming the private slot, which nobody uses.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // cancelAPendingMount(device, clone); putTheCloneAndPrivateSlotAway(...);
+        // ```
+        let cleanup: Result<(), String> =
+            match cancel_a_pending_mount(device, record.clone_dataset.as_str()) {
+                Ok(()) => put_the_clone_and_private_slot_away(
+                    request.common_dir,
+                    record,
+                    request.slot,
+                    private_path.as_path(),
+                    &identity,
+                    device,
+                ),
+                Err(said) => Err(said),
+            };
         return Err(the_refusal_and_its_cleanup(reason, cleanup));
     }
     // A test ends the process here: mounted at the private slot, nothing proved yet.
@@ -377,6 +462,7 @@ pub(crate) fn prove_the_gone_clones_tree(
                         record,
                         request.slot,
                         private_path.as_path(),
+                        &identity,
                         device,
                     );
                     return Err(the_refusal_and_its_cleanup(kept, cleanup));
@@ -392,6 +478,7 @@ pub(crate) fn prove_the_gone_clones_tree(
                         record,
                         request.slot,
                         private_path.as_path(),
+                        &identity,
                         device,
                     );
                     return Err(the_refusal_and_its_cleanup(
@@ -420,6 +507,7 @@ pub(crate) fn prove_the_gone_clones_tree(
                         record,
                         request.slot,
                         private_path.as_path(),
+                        &identity,
                         device,
                     );
                     return Err(the_refusal_and_its_cleanup(kept, cleanup));
@@ -432,6 +520,7 @@ pub(crate) fn prove_the_gone_clones_tree(
         record,
         request.slot,
         private_path.as_path(),
+        &identity,
         device,
     );
     if let Err(said) = cleanup {
