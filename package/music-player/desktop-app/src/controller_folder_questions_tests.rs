@@ -56,6 +56,7 @@ impl Rig {
             return Rig::new(tag);
         }
         let tree = TempTree::new(tag);
+        std::fs::create_dir(tree.root.join("drive")).expect("the folder of the files");
         for name in NAMES {
             put(&tree.path(&format!("drive/{name}")));
         }

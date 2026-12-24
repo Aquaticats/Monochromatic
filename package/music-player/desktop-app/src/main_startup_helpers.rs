@@ -229,14 +229,14 @@ pub(crate) fn xdg_user_dir_music() -> Option<PathBuf> {
 #[cfg(not(unix))]
 pub(crate) fn xdg_user_dir_music() -> Option<PathBuf> {
     // What:     `None`. The empty case of `Option<PathBuf>` (no path); sibling
-    //           `Some(p)` would carry a path. Bare tail expression -> return value.
+    //           `Some(p)` would carry a path. `return` hands it to the caller.
     // Why:      Signal "this source found no music dir" on Windows.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // return null;
     // ```
-    None
+    return None;
 }
 
 /// What:
