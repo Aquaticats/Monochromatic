@@ -118,10 +118,25 @@ no native build was run beside the Flatpak to show it.
 
 ## Denials
 
-No SELinux denial names the player,
-`bwrap`,
-Flatpak,
-a portal or PipeWire.
+SELinux enforced throughout.
+In the GNOME session five of six denials were read:
+they are of `systemd-getty-generator` and of GDM's login worker.
+The denials of the Plasma session were not checked:
+the search matched the guest's host name,
+its output was cut after three older lines,
+and the guest was removed before this was seen.
+Everything listed for Plasma worked.
+
+## What came after the built commit
+
+`main` moved while the Flatpak was tried
+(a walk that reads several folders at once,
+a click that names its song).
+Those changes were not in the Flatpak;
+the desktop suite ran on the branch with them merged:
+2,321 tests passed,
+19 skipped,
+and Clippy was clean.
 
 ## What a release entry for this Flatpak needs
 
