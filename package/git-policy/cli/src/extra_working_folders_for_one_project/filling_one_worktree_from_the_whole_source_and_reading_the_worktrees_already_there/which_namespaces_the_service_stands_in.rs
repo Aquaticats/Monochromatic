@@ -1,6 +1,6 @@
 //! What:
-//!  Which user namespace the commit service stands in,
-//!  read from this process's own namespace link in the process table it was given.
+//!  Which user namespace and which process namespace the commit service stands in,
+//!  read from this process's own namespace links in the process table it was given.
 //! Why:
 //!  A service that stands in another user namespace than the machine's first one
 //!  cannot place the processes outside it in a folder,
@@ -13,6 +13,11 @@
 //!  `USER_NS_INIT_INO = 0xEFFFFFFD` (`user:[4026531837]`).
 //!  The alternative reading in `user_namespaces(7)` is the dummy mapping
 //!  `0 0 4294967295` that `/proc/self/uid_map` shows only in the initial namespace.
+//!  A process namespace of its own hides the other programs as completely,
+//!  in a rootful container whose user namespace is still the first one:
+//!  the same header names that namespace's inode too,
+//!  `PID_NS_INIT_INO = 0xEFFFFFFC` (`pid:[4026531836]`),
+//!  read from `/proc/<pid>/ns/pid`.
 //!  A container whose user namespace is not the first one is such a place too:
 //!  a service inside it leaves every removal to a service in the first namespace,
 //!  although its own PID namespace shows it every process of the container.
@@ -23,7 +28,8 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const standing = userNamespaceStanding('/proc'); // 'first' | 'another' | 'unreadable'
+//! const users = userNamespaceStanding('/proc'); // 'first' | 'another' | 'unreadable'
+//! const processes = processNamespaceStanding('/proc');
 //! ```
 
 use std::path::Path;
@@ -46,7 +52,7 @@ use std::path::Path;
 pub(crate) const THE_FIRST_USER_NAMESPACE: &str = "user:[4026531837]";
 
 /// What:
-///  Where this process's user namespace stands against the machine's first one:
+///  Where one of this process's namespaces stands against the machine's first one of its kind:
 ///  in it,
 ///  in another one,
 ///  or in an answer that could not be read.
@@ -59,10 +65,10 @@ pub(crate) const THE_FIRST_USER_NAMESPACE: &str = "user:[4026531837]";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type UserNamespaceStanding = 'first' | 'another' | 'unreadable';
+/// type NamespaceStanding = 'first' | 'another' | 'unreadable';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum UserNamespaceStanding {
+pub(crate) enum NamespaceStanding {
     /// The service stands in the machine's first user namespace.
     First,
     /// The service stands in a child user namespace of the machine's first one.
@@ -84,7 +90,7 @@ pub(crate) enum UserNamespaceStanding {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function userNamespaceStanding(procRoot: string): UserNamespaceStanding {
+/// function userNamespaceStanding(procRoot: string): NamespaceStanding {
 ///   try {
 ///     return readlinkSync(`${procRoot}/self/ns/user`) === THE_FIRST_USER_NAMESPACE ? 'first' : 'another';
 ///   } catch {
@@ -92,7 +98,7 @@ pub(crate) enum UserNamespaceStanding {
 ///   }
 /// }
 /// ```
-pub(crate) fn user_namespace_standing(proc_root: &Path) -> UserNamespaceStanding {
+pub(crate) fn user_namespace_standing(proc_root: &Path) -> NamespaceStanding {
     // What: the kernel's namespace link for this process under the process table this caller named.
     // Why:  the link's target names the inode of this process's user namespace.
     //
@@ -129,9 +135,9 @@ pub(crate) fn user_namespace_standing(proc_root: &Path) -> UserNamespaceStanding
             // return 'another';
             // ```
             if target.as_path() == Path::new(THE_FIRST_USER_NAMESPACE) {
-                return UserNamespaceStanding::First;
+                return NamespaceStanding::First;
             }
-            return UserNamespaceStanding::Another;
+            return NamespaceStanding::Another;
         }
         // What: `Err(_refused)` is a link that could not be read or was not a link.
         // Why:  no answer proves the first namespace, so the caller removes nothing.
@@ -140,11 +146,56 @@ pub(crate) fn user_namespace_standing(proc_root: &Path) -> UserNamespaceStanding
         // ```ts
         // catch { return 'unreadable'; }
         // ```
-        Err(_refused) => return UserNamespaceStanding::Unreadable,
+        Err(_refused) => return NamespaceStanding::Unreadable,
+    }
+}
+
+/// What:
+///  The kernel's spelling of the machine's first process namespace:
+///  the inode `PID_NS_INIT_INO = 0xEFFFFFFC`,
+///  4026531836 in decimal.
+/// Why:
+///  A service whose process namespace is another one lists only the programs of that namespace.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_FIRST_PROCESS_NAMESPACE = 'pid:[4026531836]';
+/// ```
+pub(crate) const THE_FIRST_PROCESS_NAMESPACE: &str = "pid:[4026531836]";
+
+/// What:
+///  Where this process's process namespace stands against the machine's first one,
+///  read through the process table rooted at `proc_root`.
+/// Why:
+///  The same three answers as for the user namespace,
+///  from the link beside it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function processNamespaceStanding(procRoot: string): NamespaceStanding
+/// ```
+pub(crate) fn process_namespace_standing(proc_root: &Path) -> NamespaceStanding {
+    let link: std::path::PathBuf = proc_root.join("self").join("ns").join("pid");
+    // What: `match` takes the link's target, or the failure to read one.
+    // Why:  only the first namespace's exact spelling is a yes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { return readlinkSync(link) === THE_FIRST_PROCESS_NAMESPACE ? 'first' : 'another'; }
+    // catch { return 'unreadable'; }
+    // ```
+    match std::fs::read_link(link.as_path()) {
+        Ok(target) => {
+            if target.as_path() == Path::new(THE_FIRST_PROCESS_NAMESPACE) {
+                return NamespaceStanding::First;
+            }
+            return NamespaceStanding::Another;
+        }
+        Err(_refused) => return NamespaceStanding::Unreadable,
     }
 }
 
 /// Controls for the namespace read stay out of the release executable.
 #[cfg(test)]
-#[path = "which_user_namespace_the_service_stands_in_tests.rs"]
+#[path = "which_namespaces_the_service_stands_in_tests.rs"]
 mod tests;

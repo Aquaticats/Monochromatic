@@ -1062,6 +1062,9 @@ run the real Git unchanged.
   as sanoid does every hour) are destroyed with it,
   because the pool answers busy to the destroy of a clone that has one.
   A snapshot of any other clone still stops the destroy.
+  Before the add's origin snapshot is destroyed,
+  a second clone that a killed comparison left of it is removed,
+  also when the add's own clone is already gone.
   On a pool that records access times (`atime=on`),
   the frozen proof's own reads write into the clone,
   so a retry after such a proof finds another value and compares.
@@ -2629,8 +2632,8 @@ and nothing else in that Git directory is.
 
 The commit service removes a worktree or a leftover folder by itself
 only where it can tell whether any program of this computer works in it.
-It cannot when it runs in a user namespace of its own,
-which a sandbox or a rootless container gives it,
+It cannot when it runs in a user namespace or a process namespace of its own,
+which a sandbox or a container gives it,
 or when it cannot read the list of running programs.
 It then removes nothing and keeps the work queued,
 without using up its tries,
@@ -2645,9 +2648,6 @@ when nothing there is yours.
 
 A `git worktree remove` you type inside a container works as it does anywhere else:
 you asked for it.
-A container that runs in the machine's first user namespace with a process list of its own,
-as a rootful container may,
-is not recognised.
 
 [cannot-see]: #a-commit-service-that-cannot-see-every-program-removes-nothing
 
@@ -2723,12 +2723,17 @@ and `git worktree remove` once it has destroyed the worktree's subvolume in one 
   A Windows port is deferred to a later version (owner decision,
   2026-10-15).
 - Real Git on `PATH` after the wrapper,
-  tested with 2.56.0 (`MINIMUM_GIT_VERSION` in `src/running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/git_version.rs`).
+  `MINIMUM_GIT_VERSION`
+  (2.56.0,
+  in `src/running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/git_version.rs`)
+  being the oldest release the wrapper draws no warning for.
+  A gate names the Git of its test image in its log (`GATE-GIT=`),
+  and the two may differ.
   The wrapper checks the version before work that depends on Git's behavior,
    such as a commit.
   A Git older than that release is not refused:
    the wrapper prints one warning that names the Git it found,
-   the release it reported and the release the wrapper was tested with,
+   the release it reported and the minimum (the warning calls it the release the wrapper was tested with),
    says that the command continues,
    and runs the command as usual
    (owner decision,
@@ -2737,10 +2742,11 @@ and `git worktree remove` once it has destroyed the worktree's subvolume in one 
   drop the test,
   merely print a warning on older git and not refuse.").
   Only a Git whose release cannot be read stops the command.
-  The constant follows the test image's Git:
-   the gate image installs the distribution's current `git` package,
-   so when `pants --no-pantsd run //package/git-policy/cli:test.git-image` reports a newer release,
-   raise the constant to it with the first gate run on that release.
+  The constant does not follow the test image,
+   which installs the distribution's current `git` package:
+   it moves when the computers that use the wrapper have the newer Git,
+   since an older one draws a warning at every command
+   (issue 7252).
   The wrapper finds the real Git by walking `PATH`,
    skipping itself and anything that leads back to it:
    a link or a copy of the wrapper,
@@ -6737,7 +6743,8 @@ the index or a file are:
   and the word-level second merge pass cannot resolve every conflicted file.
   The merge is parked on a side ref and the command exits 1,
   naming the conflicting paths and where to resolve them (see "A merge in conflict is parked").
-  In a linked worktree the conflict stays open as Git leaves it.
+  In a linked worktree the conflict stays open as Git leaves it,
+  also beside staged files the merge does not write (see "A conflict").
   A conflict that does resolve by word completes the merge,
   and the lines of the merged parts come first on standard error.
 - A path the merge changes stands as a directory,
@@ -7393,6 +7400,26 @@ In a linked worktree with a clean index the merge is native Git's,
 which writes the markers for the person to resolve in the worktree;
 the second pass then runs on the stopped merge.
 
+In a linked worktree with files staged that the merge does not write,
+the merge stops the same way,
+and the staged files stay as they were:
+you do not have to commit them first.
+The wrapper has Git make the stopped merge against a private copy of the index
+(`SPEC.md`,
+"A conflict beside staged files").
+The stop names those staged files,
+because a `git commit` without paths or `git merge --continue` would put them into the merge commit;
+`git commit --message <message> -- <paths>` commits them apart and leaves the merge open.
+`git merge --abort` is refused while they are staged,
+because it would put them back to the branch's content;
+commit them first and the abort goes through.
+
+When a file the merge writes holds uncommitted work,
+nothing is changed and the refusal names each such file,
+whether it is staged,
+edited or not tracked,
+and the commit that lets you merge in the same worktree.
+
 Both sites find the repository the way your command line names it:
 `git -c rerere.enabled=false merge topic`,
 `git --git-dir=../cfg.git --work-tree=. merge topic`,
@@ -7416,6 +7443,9 @@ Each with its cause:
   (see "A merge in conflict is parked").
   In a linked worktree it stays open as Git leaves it,
   with exit 1 and the markers.
+  It is refused there instead,
+  with status 2 and nothing changed,
+  when a path the merge writes holds uncommitted work or another merge is open.
 - A path the merge changes that stands as a directory,
   or an index that holds unmerged entries:
   the command is native Git's whole,
@@ -9670,7 +9700,10 @@ a ref store the configuration or the environment moves away
 (`extensions.refStorage` other than exactly `files`,
 including a `files://` or `reftable://` payload,
 a `reftable` folder in the common directory or a linked worktree's,
-`GIT_REF_STORAGE_FORMAT` or its older name `GIT_REFERENCE_BACKEND` other than exactly `files`,
+`GIT_REF_STORAGE_FORMAT`,
+its older name `GIT_REFERENCE_BACKEND` or `GIT_OBJECT_STORAGE_FORMAT` other than exactly `files`
+(the readers of `HEAD`,
+of ref files and of sequencer marks that a commit and a forced-push check use leave these three to Git too),
 an unparseable or over-large configuration),
 an object store or replacement base the configuration or the environment moves away
 (`extensions.objectStorage` other than exactly `files`,
@@ -11353,7 +11386,9 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   in its order:
   `package/git-policy/cli.container-tests/src/gate_checks_test_base.rs` pulls the CachyOS image and builds the derived base,
   `package/git-policy/cli.container-tests/src/container_image_containerfile.rs` is the test image whose last layers are the compile,
-  the suite's container is started with the gate's own fixture tmpfs and container bounds,
+  the suite's container is started with the gate's container bounds and,
+  where `native.test.container` gives its fixtures a tmpfs,
+  with the rented machine's btrfs fixture folder bind-mounted,
   and Clippy runs from the repository's locked toolchain.
   The container bounds are the gate's own measured ones,
   with the processor count read from the rented machine at run time,
@@ -11367,13 +11402,15 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   which exist because that machine is shared.
 - Both gates,
   this one and `native.test.container`,
-  ask a container of the built test image for its Git before the first test starts
+  ask a container of the built test image for its Git before the first test in that image starts
   and write one line to the gate's log:
   `GATE-GIT=<release> MINIMUM_GIT_VERSION=<release>`,
-  the Git the tests call and the wrapper's tested minimum beside it.
+  the Git the tests call and the oldest release the wrapper draws no warning for beside it.
   An image that does not answer ends the gate with a sentence that says so,
-  and no test starts
-  (`package/git-policy/cli.container-tests/src/gate_git_release_line.rs`).
+  and no test in that image starts
+  (a rented gate's two checks,
+  which run outside the image,
+  have begun by then) (`package/git-policy/cli.container-tests/src/gate_git_release_line.rs`).
 - `checks <machine>` runs only the two checks,
   which is what a round runs while it mends one.
   It lays the tree down itself by checking out the full commit from the anonymous remote (or unpacking the pushed
@@ -12203,8 +12240,8 @@ Measured on 2026-12-02,
 that line was `rustc 1.102.0-nightly (2be539647 2026-11-29)` for a lock whose `tools.rust.version` is
 `nightly-2026-11-30`,
 and the base built before this change answered a `rustc 1.100.1` from `Arch Linux rust 1:1.100.1-1`;
-the wrapper's
-`MINIMUM_GIT_VERSION` follows the Git release printed there (an older Git draws a warning and is not refused).
+the Git release printed there may be newer than the wrapper's `MINIMUM_GIT_VERSION`,
+below which a Git draws a warning and is not refused.
 The CachyOS x86-64 image is a slimmed copy:
 most of its packages lost their manual pages,
 translations and docs,

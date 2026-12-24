@@ -41,7 +41,7 @@ use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_
     SightOfEveryProgram,
     an_empty_process_table,
     sight_of_a_fixture_table,
-    stand_in_the_first_user_namespace as standing_in_the_first_user_namespace,
+    stand_in_the_machines_first_namespaces as standing_in_the_first_user_namespace,
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     age,

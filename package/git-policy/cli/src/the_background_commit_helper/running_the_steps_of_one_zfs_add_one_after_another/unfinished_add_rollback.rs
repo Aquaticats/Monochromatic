@@ -19,6 +19,7 @@
 //! ```
 
 use super::add_proof_kept_path::remove_kept_path;
+use super::add_proof_compare_clone_removal_cleanup::destroy_the_adds_origin_snapshot;
 use super::add_proof_retry::remove_settle_marker;
 use super::add_proof_objects::TheProofPlace;
 use super::add_proof_untouched_clone::{
@@ -228,17 +229,7 @@ pub(super) fn roll_back_the_unfinished_add(
             Err(reason) => return Err(reason),
         }
     };
-    if let (Some(guid), Some(txg)) = (
-        record.origin_snapshot_guid,
-        record.origin_snapshot_createtxg,
-    ) {
-        device.destroy_the_added_snapshot(
-            record.pool.as_str(),
-            record.origin_snapshot.as_str(),
-            guid,
-            txg,
-        )?;
-    }
+    destroy_the_adds_origin_snapshot(&device, &record)?;
     let registration: PathBuf = record.registration_path().unwrap_or_default();
     match (clone_guid_for_proof, registration.is_dir()) {
         (Some(guid), true) => {

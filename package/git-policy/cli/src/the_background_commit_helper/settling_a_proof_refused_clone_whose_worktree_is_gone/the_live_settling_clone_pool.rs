@@ -14,6 +14,7 @@
 //! const pool = TheLiveSettlingClonePool.open();
 //! ```
 
+use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_compare_clone_removal_cleanup::destroy_the_adds_origin_snapshot;
 use super::settling_clone_pool::{
     CloneAtName,
     ListedSnapshot,
@@ -194,19 +195,11 @@ impl SettlingClonePool for TheLiveSettlingClonePool {
         &self,
         record: &BindingRecord,
     ) -> Result<(), String> {
-        let (Some(guid), Some(txg)) = (
-            record.origin_snapshot_guid,
-            record.origin_snapshot_createtxg,
-        ) else {
+        if record.origin_snapshot_guid.is_none() || record.origin_snapshot_createtxg.is_none() {
             return Err(String::from(
                 "the binding records no origin snapshot identity, so the origin snapshot stays",
             ));
-        };
-        return self.device.destroy_the_added_snapshot(
-            record.pool.as_str(),
-            record.origin_snapshot.as_str(),
-            guid,
-            txg,
-        );
+        }
+        return destroy_the_adds_origin_snapshot(&self.device, record);
     }
 }

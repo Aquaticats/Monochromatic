@@ -291,6 +291,71 @@ fn a_command_without_the_variable_reaches_the_service_in_the_standard_folder() {
 }
 
 /// What:
+///  Without `XDG_RUNTIME_DIR`,
+///  `service status` finds the service listening in the account's standard runtime folder,
+///  and `service stop-units-of-removed-worktrees` looks there instead of refusing.
+/// Why:
+///  Both read the variable alone and said that a running service was not there,
+///  while the commit path and `service stop` found it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(run(['service', 'status'], { XDG_RUNTIME_DIR: undefined }).code).toBe(0);
+/// ```
+#[test]
+fn status_and_stop_units_without_the_variable_look_in_the_standard_folder() {
+    let (fixture, repo) = edited("standard-runtime-folder-asked");
+    let standard: PathBuf = crate::support_fixture_service_start::short_runtime_directory(&fixture);
+    std::fs::set_permissions(standard.as_path(), std::fs::Permissions::from_mode(0o700))
+        .expect("the standard runtime folder is this account's alone");
+    let mut first: std::process::Command = wrapped_commit(
+        &fixture,
+        &repo,
+        &["commit", "--message=second", "--", "a.txt"],
+    );
+    first
+        .env("XDG_RUNTIME_DIR", standard.as_path())
+        .env_remove("DBUS_SESSION_BUS_ADDRESS");
+    let first_output: Output = run_bounded(first);
+    let first_stderr: String = String::from_utf8_lossy(&first_output.stderr).into_owned();
+    assert_eq!(first_output.status.code(), Some(0), "{first_stderr}");
+    let asked = |words: &[&str]| -> Output {
+        let mut command: std::process::Command = wrapped_commit(&fixture, &repo, words);
+        command
+            .env_remove("XDG_RUNTIME_DIR")
+            .env_remove("DBUS_SESSION_BUS_ADDRESS")
+            .env(STANDARD_RUNTIME_DIRECTORY_SWITCH, standard.as_path());
+        return run_bounded(command);
+    };
+    let status: Output = asked(&["monochromatic-git-policy-cli", "service", "status"]);
+    let said: String = String::from_utf8_lossy(&status.stdout).into_owned();
+    assert!(
+        status.status.code() == Some(0) && said.contains("is running and answers"),
+        "status finds the service: {said}{}",
+        String::from_utf8_lossy(&status.stderr)
+    );
+    let units: Output = asked(&[
+        "monochromatic-git-policy-cli",
+        "service",
+        "stop-units-of-removed-worktrees",
+    ]);
+    let refusal: String = String::from_utf8_lossy(&units.stderr).into_owned();
+    assert_eq!(
+        units.status.code(),
+        Some(0),
+        "there is a folder to look at: {refusal}"
+    );
+    let instance: String = instance_of(repo.join(".git").as_path());
+    let address: Bind = socket_address_of(standard.as_path(), instance.as_str());
+    git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_client_listen_and_ask_to_retire::ask_to_retire(&address);
+    let began = std::time::Instant::now();
+    while the_address_is_there(&address) && began.elapsed() < std::time::Duration::from_secs(15) {
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    remove_settled(&fixture);
+}
+
+/// What:
 ///  A command without `XDG_RUNTIME_DIR` keeps `.run` under the home when the standard folder is missing or open
 ///  to others.
 /// Why:
@@ -345,7 +410,8 @@ fn a_command_without_the_variable_keeps_the_home_when_the_standard_folder_is_not
         );
         git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_client_listen_and_ask_to_retire::ask_to_retire(&address);
         let began = std::time::Instant::now();
-        while the_address_is_there(&address) && began.elapsed() < std::time::Duration::from_secs(15) {
+        while the_address_is_there(&address) && began.elapsed() < std::time::Duration::from_secs(15)
+        {
             std::thread::sleep(std::time::Duration::from_millis(20));
         }
         remove_settled(&fixture);

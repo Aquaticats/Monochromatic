@@ -18,7 +18,6 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
     Action,
     with_leading_notice,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value;
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::management_service_repository_selection::{
     Selection,
     status_git_dir,
@@ -124,11 +123,8 @@ pub(super) fn plan_service_with(
     environment: &[(OsString, OsString)],
     real_git: Option<&Path>,
 ) -> Action {
-    // An empty runtime directory is no directory.
-    let runtime: Option<PathBuf> = match environment_value(environment, "XDG_RUNTIME_DIR") {
-        Some(text) if !text.is_empty() => Some(PathBuf::from(text)),
-        _ => None,
-    };
+    // The same folder the commit path finds, with its fallbacks when the variable is absent.
+    let runtime: Option<PathBuf> = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_host_of_a_worktree::runtime_directory_of_an_environment(environment);
     // The worktree the command runs in has its own service; outside a repository the answer counts any.
     let git_dir: Option<PathBuf> = match status_git_dir(global_arguments, environment, real_git) {
         Selection::Found(found) => Some(found),
