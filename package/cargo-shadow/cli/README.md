@@ -3901,6 +3901,7 @@ That needs a kernel that can open a namespace from such a handle
 (Linux 6.18 by the upstream commit);
 on a kernel without it Podman makes a pause process all the same,
 measured on 6.8 in the troubleshooting page.
+In a container on Linux 7.3 with Podman 6.2.1 it made `ns_handles` and no `pause.pid` or pause process.
 This package does not set it.
 
 ### What a dry run says, and what it cannot
