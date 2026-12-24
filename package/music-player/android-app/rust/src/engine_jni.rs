@@ -912,6 +912,26 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
     return engine_ref.failed_load() as jlong;
 }
 
+/// Number of the last load the engine worker finished with,
+/// or 0 before the first.
+/// Kotlin asks on the main thread after a load behind a playing track:
+/// this is one atomic read and waits for nothing.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEngineHandledLoad<
+    'local,
+>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+) -> jlong {
+    if handle == 0 {
+        return 0;
+    }
+    // The handle is the engine this app created and has not released.
+    let engine_ref = unsafe { &mut *(handle as *mut engine::Engine) };
+    return engine_ref.handled_load() as jlong;
+}
+
 /// What:
 ///     `Java_..._nativeEngineOutputFailures` answers how many times the output stayed away long enough to be told.
 ///     `extern "system"` uses the calling convention Java expects,

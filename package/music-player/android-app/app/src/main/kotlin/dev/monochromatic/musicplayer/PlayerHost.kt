@@ -2080,6 +2080,7 @@ fun playerHost(
                             LocalTrackRowMenuOpener provides { index, anchor -> openMenu(index, anchor) },
                             LocalTrackRowLines provides rowLines,
                             LocalPlayingIndex provides state.currentIndex,
+                            LocalOpeningIndex provides state.openingIndex,
                             LocalFirstVisibleTrack provides firstVisibleTrack,
                             LocalVisibleTrackCount provides visibleTrackCount,
                             LocalVisibleTrackIndices provides visibleTrackIndices,

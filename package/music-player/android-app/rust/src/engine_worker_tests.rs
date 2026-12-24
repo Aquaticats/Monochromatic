@@ -225,6 +225,21 @@ fn a_load_whose_output_cannot_open_is_reported_as_failed() {
     assert!(state.source.is_none());
 }
 
+// The app shows the new track's name from the moment this number is published.
+#[test]
+fn a_load_is_published_as_handled_with_its_own_seconds() {
+    let (mut state, _speaker, control) = idle_worker();
+    control.playing.store(true, Ordering::Release);
+    handle_load(&mut state, &control, wav_track(&[HALF; 64]), 1.0);
+    fill(&mut state, &control);
+    block(&_speaker);
+
+    handle_load(&mut state, &control, wav_track(&[HALF; 8]), 1.0);
+
+    assert_eq!(control.handled_load.load(Ordering::Acquire), 2);
+    assert_eq!(control.frames_played.load(Ordering::Acquire), 0);
+}
+
 #[test]
 fn an_output_of_an_earlier_load_is_silent_once_a_later_load_is_asked_for() {
     let (mut state, speaker, control) = idle_worker();

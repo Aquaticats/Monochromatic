@@ -345,6 +345,35 @@ interface AudioEngine {
     // ```ts
     // setOnLoadFailed(callback: (uri: string, reason: LoadFailure) => void): void {}
     // ```
+    /**
+     * Whether [loadBehindCurrent] would leave the loaded track playing, and reported, until the new file is open.
+     * The default has nothing to keep: a load takes over at once.
+     */
+    fun keepsCurrentWhileOpening(): Boolean = false
+
+    /**
+     * Opens [uri] while the loaded track goes on; it takes over only when it can start, which
+     * [setOnOpened] is told.
+     * A failed open leaves the loaded track as it is and reaches [setOnLoadFailed].
+     * Called only when [keepsCurrentWhileOpening] said yes.
+     */
+    fun loadBehindCurrent(uri: String, play: Boolean, savedSessionGain: Float? = null) {
+        load(uri, play = play, savedSessionGain = savedSessionGain)
+    }
+
+    /** Drops an open started by [loadBehindCurrent], leaving the loaded track as it is. */
+    fun cancelOpening() {
+    }
+
+    /** Sets the second at which the track still opening starts, without moving the track that goes on. */
+    fun seekOpening(positionSec: Double) {
+        seekTo(positionSec)
+    }
+
+    /** Registers the single handler told when a track opened behind the loaded one has taken over. */
+    fun setOnOpened(callback: (uri: String) -> Unit) {
+    }
+
     /** Registers the single handler told when a requested track could not be opened; the default ignores it. */
     fun setOnLoadFailed(callback: (uri: String, reason: LoadFailure) -> Unit) {
     }
@@ -410,6 +439,8 @@ internal class PendingLoad(
     var seekSec: Double? = null,
     /** Gain sealed with the track's address in the saved session for a resume, or null for an ordinary load. */
     val savedGain: Float? = null,
+    /** Whether the loaded track goes on, and is the one reported, until this file is open. */
+    val keepsCurrent: Boolean = false,
     /** Gain read from the shared table for this track, or null on a table miss. */
     val tableGain: Float? = null,
     /** Gain resolved while the file opened, or null while no answer has arrived. */

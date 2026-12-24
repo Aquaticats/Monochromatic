@@ -70,7 +70,13 @@ internal class TransportWish(
     // ```
     /** Pauses for a short interruption, noting whether playing was wanted. */
     fun pauseForAWhile() {
-        resumeOnFocusGain = resumeOnFocusGain || (opening()?.play ?: engineWishesToPlay())
+        val load: PendingLoad? = opening()
+        val wished: Boolean = when {
+            load == null -> engineWishesToPlay()
+            load.keepsCurrent -> load.play || engineWishesToPlay()
+            else -> load.play
+        }
+        resumeOnFocusGain = resumeOnFocusGain || wished
         pauseNow()
     }
 
@@ -92,7 +98,10 @@ internal class TransportWish(
         val load: PendingLoad? = opening()
         if (load != null) {
             load.play = true
-            return
+            // A load that waits behind the loaded track leaves that track to go on now.
+            if (!load.keepsCurrent) {
+                return
+            }
         }
         enginePlay()
     }

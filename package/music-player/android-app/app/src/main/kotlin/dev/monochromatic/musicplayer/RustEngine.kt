@@ -480,6 +480,9 @@ class RustEngine(context: Context) : AudioEngine {
     /** Receives a load that could not start, so the controller can tell the user. */
     private var onLoadFailed: ((String, LoadFailure) -> Unit)? = null
 
+    /** Told when a track opened behind the loaded one has taken over. */
+    private var onOpened: ((String) -> Unit)? = null
+
     /** Counts the loads queued with the native engine, to tell a decode failure of the latest one from an old one. */
     private val queuedLoads: QueuedLoadLedger = QueuedLoadLedger()
 
@@ -909,7 +912,42 @@ class RustEngine(context: Context) : AudioEngine {
      * @param savedSessionGain gain the saved session sealed with this track's address, or null for an ordinary load
      */
     override fun load(uri: String, play: Boolean, savedSessionGain: Float?) {
-        Log.i(LOG_TAG, "RustEngine.load ${uri.substringAfterLast('/')} play=$play")
+        startOpening(uri = uri, play = play, savedSessionGain = savedSessionGain, keepsCurrent = false)
+    }
+
+    override fun keepsCurrentWhileOpening(): Boolean =
+        !unloaded && engineUri != null && pendingLoad?.keepsCurrent != false
+
+    override fun loadBehindCurrent(uri: String, play: Boolean, savedSessionGain: Float?) {
+        startOpening(uri = uri, play = play, savedSessionGain = savedSessionGain, keepsCurrent = true)
+    }
+
+    override fun cancelOpening() {
+        if (pendingLoad == null) {
+            return
+        }
+        Log.i(LOG_TAG, "RustEngine.cancelOpening")
+        loadGeneration += 1
+        pendingLoad = null
+        queuedLoads.withdrawn()
+    }
+
+    override fun seekOpening(positionSec: Double) {
+        val load: PendingLoad? = pendingLoad
+        if (load == null) {
+            seekTo(positionSec)
+        } else {
+            load.seekSec = positionSec
+        }
+    }
+
+    override fun setOnOpened(callback: (uri: String) -> Unit) {
+        onOpened = callback
+    }
+
+    /** Opens [uri] off the main thread; with [keepsCurrent] the loaded track goes on until the file is open. */
+    private fun startOpening(uri: String, play: Boolean, savedSessionGain: Float?, keepsCurrent: Boolean) {
+        Log.i(LOG_TAG, "RustEngine.load ${uri.substringAfterLast('/')} play=$play keepsCurrent=$keepsCurrent")
         transport.personSpoke()
         unloaded = false
         /** Number of this load; a later load makes every answer to this one stale. */
@@ -930,6 +968,7 @@ class RustEngine(context: Context) : AudioEngine {
             uri = uri,
             play = play,
             savedGain = savedSessionGain,
+            keepsCurrent = keepsCurrent,
             tableGain = tableGain,
         )
         // A failure of an older queued load belongs to a replaced request from here on, queued or not.
@@ -1092,10 +1131,9 @@ class RustEngine(context: Context) : AudioEngine {
         pendingLoad = null
         if (outcome !is DescriptorOutcome.Opened) {
             Log.w(LOG_TAG, "could not open a descriptor for ${load.uri}: $outcome")
-            transport.pauseForGood()
-            onLoadFailed?.invoke(
-                load.uri,
-                if (outcome == DescriptorOutcome.TimedOut) LoadFailure.TIMED_OUT else LoadFailure.UNREADABLE,
+            failOpening(
+                load = load,
+                reason = if (outcome == DescriptorOutcome.TimedOut) LoadFailure.TIMED_OUT else LoadFailure.UNREADABLE,
             )
             return
         }
@@ -1143,7 +1181,7 @@ class RustEngine(context: Context) : AudioEngine {
         }
         if (result != 0) {
             Log.w(LOG_TAG, "native load failed (code $result) for ${load.uri}")
-            onLoadFailed?.invoke(load.uri, LoadFailure.UNREADABLE)
+            failOpening(load = load, reason = LoadFailure.UNREADABLE)
             return
         }
         // What:     Record the gain this track is known to have for the saved session.
@@ -1189,6 +1227,38 @@ class RustEngine(context: Context) : AudioEngine {
             knownGainValue = lateGain
             NativeBridge.nativeEngineSetNormalizationGain(handle, lateGain)
         }
+        if (load.keepsCurrent) {
+            tellWhenTakenOver(uri = load.uri, loadNumber = queuedLoads.count())
+        }
+    }
+
+    /**
+     * Ends a load that could not start. A track that goes on behind it is left as it is; with none, playing stops
+     * and nothing counts as loaded, so no second of an earlier track is read under this one's name.
+     */
+    private fun failOpening(load: PendingLoad, reason: LoadFailure) {
+        if (load.keepsCurrent) {
+            queuedLoads.withdrawn()
+        } else {
+            transport.pauseForGood()
+            unloaded = true
+        }
+        onLoadFailed?.invoke(load.uri, reason)
+    }
+
+    /**
+     * Tells [onOpened] once the engine worker has taken load [loadNumber]: from then the engine's seconds are those
+     * of that track. Asked again on the main thread until then, without waiting on any thread.
+     */
+    private fun tellWhenTakenOver(uri: String, loadNumber: Long) {
+        if (handle == 0L) {
+            return
+        }
+        if (NativeBridge.nativeEngineHandledLoad(handle) < loadNumber) {
+            poller.postDelayed({ tellWhenTakenOver(uri = uri, loadNumber = loadNumber) }, TAKE_OVER_CHECK_MS)
+            return
+        }
+        onOpened?.invoke(uri)
     }
 
     // What:     `private suspend fun resolveNormalizationGain(uri: String): Float? = ...` declares a
@@ -1310,7 +1380,10 @@ class RustEngine(context: Context) : AudioEngine {
         val load: PendingLoad? = pendingLoad
         if (load != null) {
             load.play = true
-            return
+            // With no track going on behind it there is nothing more to start yet.
+            if (!load.keepsCurrent) {
+                return
+            }
         }
         // What:     `if (requestFocus()) { NativeBridge.nativeEnginePlay(handle) }` requests focus (a side
         //           effect) and plays only if it was granted.
@@ -1367,21 +1440,9 @@ class RustEngine(context: Context) : AudioEngine {
      * call shape and effects.
      */
     override fun seekTo(positionSec: Double) {
-        /** The load still opening its file, which takes the seek once the track is loaded. */
-        val load: PendingLoad? = pendingLoad
-        if (load != null) {
-            load.seekSec = positionSec
-            return
+        seekShown(pending = pendingLoad, positionSec = positionSec) { second ->
+            NativeBridge.nativeEngineSeek(handle, second)
         }
-        // What:     `NativeBridge.nativeEngineSeek(handle, positionSec)` calls the native seek via JNI,
-        //           passing seconds directly (the native side handles the unit).
-        // Why:      Move playback to `positionSec`.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // NativeBridge.nativeEngineSeek(this.handle, positionSec);
-        // ```
-        NativeBridge.nativeEngineSeek(handle, positionSec)
     }
 
     // What:     `override fun setVolume(volume: Float) { ... }` implements `AudioEngine.setVolume`, taking
@@ -1439,10 +1500,8 @@ class RustEngine(context: Context) : AudioEngine {
      * Defines position sec behavior for this music-player component; the TypeScript-oriented notes above explain
      * its call shape and effects.
      */
-    override fun positionSec(): Double = if (unloaded) {
-        0.0
-    } else {
-        pendingLoad?.let { load -> load.seekSec ?: 0.0 } ?: NativeBridge.nativeEnginePositionSec(handle)
+    override fun positionSec(): Double = shownPositionSec(unloaded = unloaded, pending = pendingLoad) {
+        NativeBridge.nativeEnginePositionSec(handle)
     }
 
     // What:     `override fun durationSec(): Double = NativeBridge.nativeEngineDurationSec(handle)`
@@ -1457,8 +1516,9 @@ class RustEngine(context: Context) : AudioEngine {
      * Defines duration sec behavior for this music-player component; the TypeScript-oriented notes above explain
      * its call shape and effects.
      */
-    override fun durationSec(): Double =
-        if (unloaded || pendingLoad != null) 0.0 else NativeBridge.nativeEngineDurationSec(handle)
+    override fun durationSec(): Double = shownDurationSec(unloaded = unloaded, pending = pendingLoad) {
+        NativeBridge.nativeEngineDurationSec(handle)
+    }
 
     // What:     `override fun playWhenReady(): Boolean = NativeBridge.nativeEnginePlayWhenReady(handle)`
     //           implements `AudioEngine.playWhenReady` as an expression body delegating to the native getter.
@@ -1472,7 +1532,8 @@ class RustEngine(context: Context) : AudioEngine {
      * Defines play when ready behavior for this music-player component; the TypeScript-oriented notes above
      * explain its call shape and effects.
      */
-    override fun playWhenReady(): Boolean = pendingLoad?.play ?: NativeBridge.nativeEnginePlayWhenReady(handle)
+    override fun playWhenReady(): Boolean =
+        shownPlayWhenReady(pending = pendingLoad) { NativeBridge.nativeEnginePlayWhenReady(handle) }
 
     // What:     `override fun setOnPlayingChanged(callback: (Boolean) -> Unit) { ... }` implements the setter
     //           for the play-state callback (`callback: (Boolean) -> Unit` is a non-nullable function-type param).
@@ -1922,7 +1983,8 @@ class RustEngine(context: Context) : AudioEngine {
         //   if (failedUri !== null) this.onLoadFailed?.(failedUri, "UNREADABLE");
         // }
         // ```
-        if (!unloaded && pendingLoad == null) {
+        // A track that goes on behind an opening one still reports its own sound output.
+        if (!unloaded && pendingLoad?.keepsCurrent != false) {
             /** File of the latest queued load when the worker has newly failed to decode it, else null. */
             val failedUri: String? = queuedLoads.failureToReport(NativeBridge.nativeEngineFailedLoad(handle))
             if (failedUri != null) {
@@ -2000,5 +2062,8 @@ class RustEngine(context: Context) : AudioEngine {
 
         /** How long a track may wait for its descriptor before the load is reported as stalled. */
         private const val OPEN_TIMEOUT_MS: Long = 8_000L
+
+        /** Pause between two looks at whether the engine worker has taken a load; far under one frame. */
+        private const val TAKE_OVER_CHECK_MS: Long = 5L
     }
 }

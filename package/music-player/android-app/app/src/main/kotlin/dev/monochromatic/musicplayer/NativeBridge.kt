@@ -866,6 +866,13 @@ object NativeBridge {
      */
     external fun nativeEngineFailedLoad(handle: Long): Long
 
+    /**
+     * Number of the last load the engine worker finished with, started or failed, or zero before the first.
+     *
+     * @param handle engine handle from `nativeEngineCreate`
+     */
+    external fun nativeEngineHandledLoad(handle: Long): Long
+
     // What:     `external fun nativeEngineOutputFailures(handle: Long): Long` is a function written in Rust, taking
     //           the engine `handle` and returning a `Long`.
     // Why:      A sound output the device takes away is opened again by the engine; when it stays away the engine
