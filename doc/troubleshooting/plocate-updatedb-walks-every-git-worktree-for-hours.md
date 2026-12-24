@@ -40,19 +40,18 @@ read `2505614880 2026-12-24 01:54:39.738454346 -0500` (about 2.4 GiB).
 The same unit's service file has `ExecStart=/usr/bin/updatedb` at line 6 and `PrivateTmp=true` at line 16
 of the host's `/usr/lib/systemd/system/plocate-updatedb.service`.
 
-The holder list of a worktree removal that was refused at 2026-12-24T06:10:36.610Z
-names process `895305 (updatedb)` in namespace `mnt:[4026534904]` at the clone's path,
+The holder list written by the worktree removal that was refused at 2026-12-24T06:10:36.610Z
+names process `895305 (updatedb)` at line 86,
+in namespace `mnt:[4026534904]` at the clone's path,
 mount `8629`,
-running since `2026-12-24T05:18:59.523Z`
-(`~/temp/agent/resume-codex-session-01a295da-2026-12-22/keep/a-blocked-removal-lists-its-holders-2026-12-24.txt:86`).
+running since `2026-12-24T05:18:59.523Z`.
 That list does not prove `updatedb` caused the refusal:
 the list names many other holders in many namespaces,
 and its own text says seeing a service in the list alone does not show it blocked removal.
 
 ## Root cause
 
-The source read for this page is plocate 1.1.25
-from `https://plocate.sesse.net/download/plocate-1.1.25.tar.gz`
+The source read for this page is plocate 1.1.25 from `https://plocate.sesse.net/download/plocate-1.1.25.tar.gz`
 (`sha256sum` `68c1d5fbb11864403ae39c1a5937f13afd80b03e68041368831ef58cb613578e`).
 The installed package is `plocate 1.1.25-1.1` (`pacman -Q plocate`);
 `updatedb --version` prints `updatedb (plocate) 1.1.25`.
@@ -210,12 +209,11 @@ that separate small-tree boundary is in the run report.
 
 ### Removal and the service's own mount namespace
 
-Two claims about removals were measured in this round,
+The removal claims below were measured in this round,
 one in a container with a tmpfs mount and one in a guest with a file-backed ZFS pool:
 
 - **Seen in the container** (`harness-unmount` below):
-  an open directory on a tmpfs mount in the same mount namespace makes `umount` exit 32 with
-  `target is busy`;
+  an open directory on a tmpfs mount in the same mount namespace makes `umount` exit 32 with `target is busy`;
   after the holder closes,
   `umount` exits 0.
 - **Seen in the guest** (`zfs-guest-probe` below):
@@ -245,17 +243,19 @@ The service's own mount namespace is set by `PrivateTmp=true` at line 16 of
 On this machine a running system service with the same `PrivateTmp=true` setting,
 `upower.service` (`Pid 5873`,
 `/usr/lib/systemd/system/upower.service:19`),
-shows mount rows of the form
-`shared:1481 master:1 - zfs zpcachyos/ROOT/cos/root`;
+shows mount rows of the form `shared:1481 master:1 - zfs zpcachyos/ROOT/cos/root`;
 its mount copies carry `master:` numbers,
 so they are slave copies of the host's mounts.
 The host's own mount table shows the checkout at `/home/user/Monochromatic` as `shared:257`
 and each clone under `.claude/worktrees` as `shared:<number>`
 (`rg -n "worktrees|Monochromatic" /proc/self/mountinfo`).
 **Guess:**
-that `plocate-updatedb.service`'s own `PrivateTmp` namespace has slave copies like
-`upower.service`'s;
+that `plocate-updatedb.service`'s own `PrivateTmp` namespace has slave copies like `upower.service`'s;
 I did not observe that unit's namespace directly because starting the unit is forbidden.
+If that holds,
+the shared worktree clone mounts make the slave-copy arm apply:
+an open folder in the service namespace can keep a clone from being unmounted,
+while under a private parent the host unmount succeeds and the namespace keeps the copy.
 **Not proven:**
 that `updatedb` caused the refusal recorded on 2026-12-24;
 the holder file only places it among the holders.
@@ -515,8 +515,7 @@ Working and failing catalogs from this run:
   trailing slash,
   relative path,
   trailing `*`,
-  and a space inside a `PRUNEPATHS`
-  config value all leave the tree in the database.
+  and a space inside a `PRUNEPATHS` config value all leave the tree in the database.
 - `PRUNEPATHS` still enters the pruned directory's own path in the database,
   and its parent still opens the directory;
   only the directory's contents and descendants are left out.
@@ -735,6 +734,7 @@ echo "== cleanup =="
 if is_mounted; then zfs unmount probe/ds || true; fi
 zfs destroy probe/ds 2>&1 || true
 zpool destroy probe 2>&1 || true
+echo done
 ```
 
 Its output,
@@ -830,8 +830,7 @@ The tradeoff of each is what `locate` stops finding and what future package upda
   ([updatedb.cpp:680](https://sources.debian.org/src/plocate/1.1.25-4/updatedb.cpp/#L680)).
   In the harness it also skipped decoy directories under `keep/build`,
   `keep/temp`,
-  `keep/worktrees` and
-  `keep/cli-git-trash`.
+  `keep/worktrees` and `keep/cli-git-trash`.
   It gives up all same-named directories anywhere,
   not only the four intended ones.
 - **`PRUNEFS`**:
@@ -864,11 +863,10 @@ The tradeoff of each is what `locate` stops finding and what future package upda
 
 ### The four-folder change (not applied)
 
-The change recommended in [the questions for the owner](../handover/questions-for-the-owner.md#L78)
-is **not applied**:
+The change recommended in [the questions for the owner](../handover/questions-for-the-owner.md#L78) is **not applied**:
 the owner has not answered,
 and this run did not write under `/etc`.
-The exact lines are:
+The exact lines are (**not applied**);
 copy the old file beside it,
 
 ```sh
@@ -943,18 +941,18 @@ Nothing to file.
     recorded as not applied.
 
 No issue is drafted or recommended.
-The duplicate search ran on 2026-12-24 with
-`gh search issues "plocate updatedb worktree prune" --limit 10`,
-`gh search issues "plocate updatedb PRUNEPATHS" --limit 10` and
-`gh search prs "plocate updatedb" --limit 10`:
+The duplicate search ran on 2026-12-24 with `gh search issues "plocate updatedb worktree prune" --limit 10`,
+`gh search issues "plocate updatedb PRUNEPATHS" --limit 10` and `gh search prs "plocate updatedb" --limit 10`:
 the first two returned no results,
-and the pull-request search returned only
-third-party configuration pull requests in `omacom/omarchy`,
+and the pull-request search returned only third-party configuration pull requests in `omacom/omarchy`,
 not upstream `plocate` code.
 `plocate` has no public GitHub repository in that search and the upstream git host was unreachable over IPv4;
 no upstream issue or work-in-progress branch was found to link or comment on.
 `.out-of-scope/` holds no `plocate` entry (its files are listed in the repository;
 none names plocate).
-Filing is the poster's own decision and would put that account before strangers and any trust or blocklist
-system the project uses;
-no filing or comment is proposed.
+**Nothing to file** for this behavior:
+the program does what its manuals say about the walk,
+reuse and pruning,
+the four-folder change is configuration,
+and filing would be the poster's own decision,
+because it puts that account before strangers and any trust or blocklist system the project uses.
