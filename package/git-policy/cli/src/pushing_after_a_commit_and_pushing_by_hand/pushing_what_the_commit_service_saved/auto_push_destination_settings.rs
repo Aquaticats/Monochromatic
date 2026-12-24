@@ -159,20 +159,36 @@ fn values_of(
 const THE_REMOTE_GIT_FALLS_BACK_TO: &str = "origin";
 
 /// What:
-///  Whether the configuration names a remote called `origin`,
-///  which is where Git's own last fallback looks.
+///  The remote a push of a branch goes to,
+///  or empty where the settings name none and hold no `origin`.
+///  `named` is the last value of `branch.<name>.pushRemote`,
+///  of `remote.pushDefault` and of `branch.<name>.remote`,
+///  each empty when it is not set,
+///  and `holds_origin` says whether `remote.origin.url` is set.
 /// Why:
-///   A branch that names no remote is still pushed by Git to `origin` (`remote_get(NULL)`),
-///  and a repository without that remote has nowhere to push at all;
-///  the listing holds every `remote.<name>.url`,
-///  so the answer costs no second Git start.
+///   The service's push plan and the trigger in front of the person both ask it,
+///  so a merge is not handed over where the service would have nowhere to send it.
+///   The order is Git's,
+///  and then `origin` (`remote_get(NULL)`),
+///  which counts only where the configuration holds that remote.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const hasOrigin = (snapshot) => valuesOf(snapshot, 'remote.origin.url').length > 0;
+/// const pushRemoteOf = (named, holdsOrigin) => named.find((value) => value !== '') ?? (holdsOrigin ? 'origin' : '');
 /// ```
-fn a_remote_named_origin_is_configured(snapshot: &ConfigSnapshot) -> bool {
-    return !values_of(snapshot, "remote.origin.url").is_empty();
+pub(super) fn push_remote_of(
+    named: [String; 3],
+    holds_origin: bool,
+) -> String {
+    for value in named {
+        if !value.is_empty() {
+            return value;
+        }
+    }
+    if holds_origin {
+        return String::from(THE_REMOTE_GIT_FALLS_BACK_TO);
+    }
+    return String::new();
 }
 
 /// The last value of `key`,
@@ -308,24 +324,14 @@ pub(super) fn push_settings_of(
         });
     };
     let tracked_remote = last_of(&snapshot, &format!("branch.{name}.remote"));
-    let mut push_remote = last_of(&snapshot, &format!("branch.{name}.pushremote"));
-    if push_remote.is_empty() {
-        push_remote = last_of(&snapshot, "remote.pushdefault");
-    }
-    if push_remote.is_empty() {
-        push_remote.clone_from(&tracked_remote);
-    }
-    // What:     Git's own last fallback for a branch that names no remote, taken from the listing.
-    // Why:      `remote_for_branch` answers `origin` where the branch names none, and a push there needs a
-    //           remote the configuration holds, which the listing says without a second Git start.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (pushRemote === '' && hasOrigin(snapshot)) pushRemote = 'origin';
-    // ```
-    if push_remote.is_empty() && a_remote_named_origin_is_configured(&snapshot) {
-        push_remote = String::from(THE_REMOTE_GIT_FALLS_BACK_TO);
-    }
+    let push_remote = push_remote_of(
+        [
+            last_of(&snapshot, &format!("branch.{name}.pushremote")),
+            last_of(&snapshot, "remote.pushdefault"),
+            tracked_remote.clone(),
+        ],
+        !values_of(&snapshot, "remote.origin.url").is_empty(),
+    );
     // What:     Everything keyed by the push remote is read only where there is one to key it by,
     //           so a branch with none holds no refspecs and no mirror and says so through `names_a_remote`.
     // Why:      `remote..push` is a key no configuration writes, and reading it would pretend this branch has

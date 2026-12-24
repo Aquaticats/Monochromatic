@@ -48,6 +48,20 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
     verify_below,
 };
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_walk_boundary_and_refusal::refused_as_not_empty;
+/// Import the naming of a place in a removal.
+/// What:
+///     `Describe` says which entry a message is about and `failed_at` words a failed step with it.
+/// Why:
+///     The walk makes its refusals with them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Describe, failedAt } from './namingAPlaceInARemoval';
+/// ```
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::naming_a_place_in_a_removal::{
+    Describe,
+    failed_at,
+};
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::message_when_a_step_on_a_path_fails::path_failure;
 use std::ffi::{
     OsStr,
@@ -88,80 +102,6 @@ pub enum Removal {
     Removed,
     /// Nothing was at the name.
     Absent,
-}
-
-/// How a message names an entry:
-/// built only when a message is made,
-/// so a removal that succeeds builds no path.
-#[derive(Clone, Copy)]
-struct Describe<'a> {
-    /// The path of the top of the tree being removed.
-    top: &'a Path,
-    /// The names below the top that lead to the directory the message is about.
-    names: &'a [OsString],
-    /// One more name below those,
-    /// when the message is about an entry of that directory.
-    entry: Option<&'a OsStr>,
-}
-
-impl<'a> Describe<'a> {
-    /// The description of the directory reached from `top` by `names`.
-    fn new(
-        top: &'a Path,
-        names: &'a [OsString],
-    ) -> Self {
-        return Self {
-            top,
-            names,
-            entry: None,
-        };
-    }
-
-    /// The description of the entry `entry` of the directory this one names.
-    fn with_entry(
-        self,
-        entry: &'a OsStr,
-    ) -> Self {
-        return Self {
-            entry: Some(entry),
-            ..self
-        };
-    }
-
-    /// The path the message names;
-    /// it is joined only when a message is made.
-    fn path(&self) -> PathBuf {
-        let mut path: PathBuf = self.top.to_path_buf();
-        for part in self.names {
-            path.push(part);
-        }
-        if let Some(entry) = self.entry {
-            path.push(entry);
-        }
-        return path;
-    }
-}
-
-/// What:
-///  A step's outcome with a failure turned into the message `<path> <what> (<error>)`,
-/// the path made only on a failure.
-/// Why:
-///   Every step of the removal words its refusal this way,
-/// and a named function stands where a closure would capture the path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function failedAt<T>(outcome: () => T, shown: Describe, what: string): T { try { return outcome(); } catch (error) { throw `${shown.path()} ${what} (${error})`; } }
-/// ```
-fn failed_at<T>(
-    outcome: std::io::Result<T>,
-    shown: &Describe<'_>,
-    what: &str,
-) -> Result<T, String> {
-    return match outcome {
-        Ok(value) => Ok(value),
-        Err(error) => Err(format!("{} {what} ({error})", shown.path().display())),
-    };
 }
 
 /// One directory of the walk:
@@ -233,10 +173,13 @@ fn make_writable(
 
 /// Open the directory `name` below `parent` and describe it as a frame;
 /// the reason is the error.
+/// A directory of another account than `owner` is not entered:
+/// what it holds is not this account's to delete or to change.
 fn enter(
     parent: &File,
     name: &OsStr,
     device: u64,
+    owner: u32,
     shown: Describe<'_>,
 ) -> Result<Frame, String> {
     let dir: File = failed_at(
@@ -250,6 +193,20 @@ fn enter(
     if facts.dev() != device && facts.ino() != BTRFS_STAND_IN_INODE {
         return Err(format!(
             "{} is on another device, so it is left alone",
+            shown.path().display()
+        ));
+    }
+    // What:     `facts.uid() != owner` compares the account number that owns the directory with the one given.
+    // Why:      A directory of another account is left alone, mode included.
+    //           The btrfs stand-in is excepted because it holds nothing and takes its owner from the snapshot.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (facts.uid !== owner && facts.ino !== BTRFS_STAND_IN_INODE) throw new Error('another owner');
+    // ```
+    if facts.uid() != owner && facts.ino() != BTRFS_STAND_IN_INODE {
+        return Err(format!(
+            "{} belongs to another account, so it is left alone",
             shown.path().display()
         ));
     }
@@ -277,6 +234,10 @@ fn enter(
 ///  that vanishes meanwhile counts as removed.
 /// A boundary below the top directory is refused before one entry is unlinked,
 /// and one that appears afterwards is refused again where it is met.
+/// An entry that cannot be removed or a directory that cannot be entered does not stop the walk:
+/// everything else is removed,
+/// and the first such refusal is the error.
+/// A directory of another account is never entered.
 /// Directories are entered with a work stack,
 /// so depth costs no recursion.
 ///
@@ -290,6 +251,48 @@ pub fn remove_tree_beneath(
     name: &OsStr,
     expected: Option<ObjectId>,
 ) -> Result<Removal, String> {
+    // What:     `unsafe { libc::geteuid() }` asks the kernel which account this process acts as; `unsafe` marks a call
+    //           into C, which the compiler cannot check, and this one cannot fail.
+    // Why:      The walk enters only directories of this account.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const owner = process.geteuid();
+    // ```
+    let owner: u32 = unsafe { libc::geteuid() };
+    return remove_tree_of_one_owner(label, parent, name, expected, owner);
+}
+
+/// What:
+///     the walk behind `remove_tree_beneath`,
+///     with the account number whose directories it may enter stated.
+/// Why:
+///     A test without root cannot make a directory of another account,
+///     so it states another number instead.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function removeTreeOfOneOwner({ label, parent, name, expected, owner }): Removal
+/// ```
+fn remove_tree_of_one_owner(
+    label: &Path,
+    parent: &File,
+    name: &OsStr,
+    expected: Option<ObjectId>,
+    owner: u32,
+) -> Result<Removal, String> {
+    // What:     `test_only_switches::text` reads one environment variable, and only in a build made for tests; a
+    //           release build answers `None`.
+    // Why:      A test names one entry whose deletion the walk then refuses, which no account without root can
+    //           arrange with a real file.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const refused = testOnlyText('CLI_GIT_TEST_ONLY_REMOVAL_REFUSES_ENTRY');
+    // ```
+    let refused: Option<String> = crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text("CLI_GIT_TEST_ONLY_REMOVAL_REFUSES_ENTRY");
+    // The second name is one at which a test ends the process, as a kill in the middle of a deletion does.
+    let dies_at: Option<String> = crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text("CLI_GIT_TEST_ONLY_REMOVAL_DIES_AT_ENTRY");
     let top: PathBuf = label.join(name);
     let device: u64 = failed_at(
         device_of(parent),
@@ -312,7 +315,13 @@ pub fn remove_tree_beneath(
         Err(error) if is_gone(&error) => return Ok(Removal::Absent),
         Err(error) => return Err(format!("{} cannot be examined ({error})", top.display())),
     }
-    let first: Frame = enter(parent, name, device, Describe::new(top.as_path(), &[]))?;
+    let first: Frame = enter(
+        parent,
+        name,
+        device,
+        owner,
+        Describe::new(top.as_path(), &[]),
+    )?;
     if let Some(wanted) = expected {
         let opened: ObjectId = failed_at(
             identity_of(&first.dir),
@@ -337,6 +346,8 @@ pub fn remove_tree_beneath(
         top.as_path(),
         "cannot be removed",
     )?;
+    // The first thing that could not be removed; the walk goes on past it and answers it at the end.
+    let mut first_refusal: Option<String> = None;
     let mut stack: Vec<Frame> = vec![first];
     // The names from the top directory down to the frame being worked on, for messages.
     let mut shown: Vec<OsString> = Vec::new();
@@ -344,35 +355,69 @@ pub fn remove_tree_beneath(
     loop {
         let Some(frame) = stack.last_mut() else { break };
         match frame.entries.pop() {
-            Some((entry, true)) => {
-                let next: Frame = enter(
-                    &frame.dir,
-                    entry.as_os_str(),
-                    device,
-                    Describe::new(top.as_path(), shown.as_slice()).with_entry(entry.as_os_str()),
-                )?;
-                shown.push(entry);
-                stack.push(next);
-                #[cfg(test)]
-                crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_listing_test_support::after_listing(
-                    Describe::new(top.as_path(), shown.as_slice())
-                        .path()
-                        .as_path(),
-                );
-            }
-            Some((entry, false)) => match remove_at(&frame.dir, entry.as_os_str(), false) {
-                Ok(()) => {}
-                Err(error) if is_gone(&error) => {}
-                Err(error) => {
-                    return Err(format!(
-                        "{} cannot be removed ({error})",
+            Some((entry, true)) => match enter(
+                &frame.dir,
+                entry.as_os_str(),
+                device,
+                owner,
+                Describe::new(top.as_path(), shown.as_slice()).with_entry(entry.as_os_str()),
+            ) {
+                Ok(next) => {
+                    shown.push(entry);
+                    stack.push(next);
+                    #[cfg(test)]
+                    crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_listing_test_support::after_listing(
                         Describe::new(top.as_path(), shown.as_slice())
-                            .with_entry(entry.as_os_str())
                             .path()
-                            .display()
-                    ));
+                            .as_path(),
+                    );
+                }
+                // What:     `get_or_insert` stores `reason` only while the slot is still empty.
+                // Why:      The first refusal is the one answered, and the walk goes on with the other entries.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // firstRefusal ??= reason;
+                // ```
+                Err(reason) => {
+                    first_refusal.get_or_insert(reason);
                 }
             },
+            Some((entry, false)) => {
+                if dies_at.as_deref().map(OsStr::new) == Some(entry.as_os_str()) {
+                    // What:     `libc::kill(libc::getpid(), libc::SIGKILL)` ends this very process at once, with nothing
+                    //           run after it; `unsafe` marks the call into C.
+                    // Why:      Only a build made for tests can name an entry here.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // process.kill(process.pid, 'SIGKILL');
+                    // ```
+                    unsafe {
+                        libc::kill(libc::getpid(), libc::SIGKILL);
+                    }
+                }
+                // A test's named entry answers as the kernel answers a deletion it does not allow.
+                let outcome: std::io::Result<()> =
+                    if refused.as_deref().map(OsStr::new) == Some(entry.as_os_str()) {
+                        Err(std::io::Error::from_raw_os_error(libc::EPERM))
+                    } else {
+                        remove_at(&frame.dir, entry.as_os_str(), false)
+                    };
+                match outcome {
+                    Ok(()) => {}
+                    Err(error) if is_gone(&error) => {}
+                    Err(error) => {
+                        first_refusal.get_or_insert(format!(
+                            "{} cannot be removed ({error})",
+                            Describe::new(top.as_path(), shown.as_slice())
+                                .with_entry(entry.as_os_str())
+                                .path()
+                                .display()
+                        ));
+                    }
+                }
+            }
             None => {
                 let Some(done) = stack.pop() else { break };
                 let holder: &File = match stack.last() {
@@ -382,20 +427,24 @@ pub fn remove_tree_beneath(
                 match remove_at(holder, done.name.as_os_str(), true) {
                     Ok(()) => {}
                     Err(error) if is_gone(&error) => {}
+                    // A directory above a refused entry is not empty for that reason, which is already kept.
+                    Err(error) if refused_as_not_empty(&error) && first_refusal.is_some() => {}
                     // A directory that was listed and emptied is not the directory the kernel was asked to remove when it is not
                     //  empty there, so the reason says what stands there now rather than the kernel's words alone.
                     Err(error) if refused_as_not_empty(&error) => {
-                        return Err(refused_because_not_empty(
-                            &done.dir,
-                            Describe::new(top.as_path(), shown.as_slice())
-                                .path()
-                                .as_path(),
-                            top.as_path(),
-                        )
-                        .to_string());
+                        first_refusal = Some(
+                            refused_because_not_empty(
+                                &done.dir,
+                                Describe::new(top.as_path(), shown.as_slice())
+                                    .path()
+                                    .as_path(),
+                                top.as_path(),
+                            )
+                            .to_string(),
+                        );
                     }
                     Err(error) => {
-                        return Err(format!(
+                        first_refusal.get_or_insert(format!(
                             "{} cannot be removed ({error})",
                             Describe::new(top.as_path(), shown.as_slice())
                                 .path()
@@ -407,7 +456,18 @@ pub fn remove_tree_beneath(
             }
         }
     }
-    return Ok(Removal::Removed);
+    // What:     `match` takes the kept refusal apart: `Some(reason)` becomes the failure value `Err(reason)`, and
+    //           `None` the success value `Ok(Removal::Removed)`.
+    // Why:      A walk that left anything behind must not answer that the tree is gone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (firstRefusal !== undefined) throw firstRefusal; return 'removed';
+    // ```
+    return match first_refusal {
+        Some(reason) => Err(reason),
+        None => Ok(Removal::Removed),
+    };
 }
 
 /// Tree removal controls stay out of the release executable.

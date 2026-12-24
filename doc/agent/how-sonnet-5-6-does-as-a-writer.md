@@ -1748,3 +1748,288 @@ What a review at a gate finds later is added to the run it belongs to.
   the run put that first in its report.
 - **Rounds:**
   one each.
+
+### A million tracks: a rescan never holds up a click, 2026-12-24
+
+- **Asked:**
+  the longest wait for a click with a million files,
+  measured before and after on a rented machine.
+- **Time:**
+  104 minutes in the first round,
+  15 in the second.
+  The first ran past the hour.
+- **Done:**
+  all of it;
+  the longest wait went from 356 to 8 milliseconds.
+- **Report against diff:**
+  every claim that was checked held;
+  it said itself what its measurement leaves out.
+- **Found by the session:**
+  nothing in the code;
+  the second round was the merge,
+  and it found two gaps the merge had opened.
+- **Rounds:**
+  two.
+
+### A lost sound output is opened again on the desktop, 2026-12-24
+
+- **Asked:**
+  the music goes on by itself when the sound service restarts,
+  recorded with tones on a rented machine.
+- **Time:**
+  79 minutes,
+  then 23.
+  The first ran past the hour.
+- **Done:**
+  all of it,
+  and a fault nobody had named:
+  a sound service without a device was never told to the person.
+- **Report against diff:**
+  every claim that was checked held;
+  for Windows and macOS it said that it had only read the source.
+- **Found by the session:**
+  four small points,
+  among them a question every five seconds while paused.
+- **Rounds:**
+  two.
+
+### Android: nothing flickers, and a card that is pulled out is gone, 2026-12-24
+
+- **Asked:**
+  five faults that a trial on the emulator had found,
+  in two runs side by side,
+  each filmed or pictured before and after.
+- **Time:**
+  29 and 32 minutes,
+  both ended by themselves.
+- **Done:**
+  all of it;
+  the layouts are measured before they are drawn,
+  and the folder is asked before a message blames it.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one each.
+
+### One package that reads which volumes are mounted, 2026-12-24
+
+- **Asked:**
+  a crate for three systems and fs-id's way back from an identity to a place,
+  tried on both of the owner's machines in its second round.
+- **Time:**
+  16 minutes,
+  then 22 and 14 for what came back,
+  all ended by themselves.
+- **Done:**
+  all of it;
+  it found two faults of its own on the real Windows laptop and mended them.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing in the code;
+  the second and third round were the trial on real machines and the neighbor's double.
+- **Rounds:**
+  three.
+
+### Reading ahead, system notifications and the trash as packages, 2026-12-24
+
+- **Asked:**
+  three parts of the desktop player taken out into packages of their own,
+  in three runs,
+  with nothing changed for a person.
+- **Time:**
+  37,
+  44 and 27 minutes for the first rounds,
+  the later ones for merges and one false sentence.
+- **Done:**
+  all of it;
+  the notifications were compared before and after in a nested session's recorder.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  the trash run said that a file could not be moved when macOS had moved it without naming the place;
+  mended with a test.
+  A commit message named an issue it had nothing to do with.
+- **Rounds:**
+  one,
+  two and two.
+
+### The desktop suite on the Mac and on Windows, 2026-12-24
+
+- **Asked:**
+  two runs that make the same suite pass on the owner's real machines for the right reasons.
+- **Time:**
+  72 and 45 minutes.
+  The first ran past the hour.
+- **Done:**
+  all of it,
+  with no test switched off to make it pass,
+  and the reasons for the few that Windows cannot play.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  the first found by itself that the suite had written a test's value into the owner's own settings,
+  said so first,
+  and mended the tests;
+  the session repaired the settings.
+- **Rounds:**
+  one each.
+
+### Old lock folders of the private cache go, 2026-12-24
+
+- **Asked:**
+  folders that nobody names are removed,
+  and one question about a lost lock.
+- **Time:**
+  41 minutes,
+  then 65 for what came back.
+- **Done:**
+  all of it,
+  and a real fault found:
+  a sweep of part of a folder had replaced the whole folder's locks.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  code that took over folders of older versions,
+  which the owner does not want;
+  taken out in the second round.
+- **Rounds:**
+  two.
+
+### The open folder goes away while the player runs, 2026-12-24
+
+- **Asked:**
+  the list,
+  the levels and the music stay,
+  and everything is back by itself.
+- **Time:**
+  56 minutes,
+  ended by itself.
+- **Done:**
+  all of it;
+  it named the three seconds in which a wrong sentence was still possible.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  a question to the drive every three seconds for as long as the player is open;
+  sent back.
+- **Rounds:**
+  two.
+
+### Variants for a short window, and the Android app on an emulator, 2026-12-24
+
+- **Asked:**
+  seven built variants for the owner to choose from,
+  and a trial of everything merged on Android that evening.
+- **Time:**
+  48 and 42 minutes,
+  both ended by themselves.
+- **Done:**
+  all of it;
+  the trial found eight faults that no test had seen,
+  with pictures and films.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one each.
+
+### A commit beside a moved reference store, 2026-12-24
+
+- **Asked:**
+  the Git wrapper refuses a commit it would write into a reference store kept elsewhere,
+  and three findings beside it,
+  in two rounds.
+- **Time:**
+  34 minutes for the second round.
+- **Done:**
+  all of it,
+  with the reproduction in a container that has the Git in question.
+- **Report against diff:**
+  every claim that was checked held,
+  and it named two places where its refusal is wider than needed.
+- **Found by the session:**
+  nothing.
+- **Rounds:**
+  two;
+  the first had answered the question and the second built it.
+
+### A merge on a new branch is pushed, 2026-12-24
+
+- **Asked:**
+  a merge on a branch without an upstream is pushed,
+  as the owner had decided six weeks before.
+- **Time:**
+  49 minutes,
+  then 34 for the second round.
+- **Done:**
+  all of it,
+  with each guard taken out once to see its test fail,
+  and the added time measured against a branch that has an upstream.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing;
+  both gaps of the second round stood in its own first report,
+  one as a suggestion and one as a finding.
+- **Found by the release review:**
+  a push that is missed,
+  or made for the wrong commit,
+  where a held index stops a merge that is being finished:
+  it asked for the field "the branch moved" and meant "the branch names the merge".
+  The session had read that line and missed it.
+  Four smaller findings beside it.
+- **Rounds:**
+  two.
+  Its test runs left 28 and 27 service processes behind,
+  which it stopped by itself.
+
+### A removal that meets a read-only folder, 2026-12-24
+
+- **Asked:**
+  a worktree whose folder holds something Git cannot delete is still removed whole,
+  and what truly cannot be deleted is named once.
+- **Time:**
+  57 minutes for the first round,
+  58 for the second.
+- **Done:**
+  all of it,
+  with every guard taken out once to see its test fail.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing that was not in the first report's own list of limits.
+  One of them could lose work,
+  a late finish that deletes what was written after a kill,
+  and became the second round.
+- **What to watch:**
+  it ran a linter's repair over two shared documents and committed them,
+  noticed it and put them back;
+  it reported that,
+  and an update of the shared toolchain it had set off by accident.
+- **Rounds:**
+  two.
+
+### The daily update fetches the crates it locks, 2026-12-24
+
+- **Asked:**
+  every `Cargo.lock` the daily update commits has its crates on this computer afterwards,
+  whatever became of the package checks.
+- **Time:**
+  15 minutes.
+- **Done:**
+  all of it,
+  smaller than what it replaced where the fetch itself stands.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing.
+  It passed on three things it had seen and was not asked about,
+  and two of them led to work:
+  a red documentation test,
+  and crates still missing from that night's update.
+- **Rounds:**
+  one.

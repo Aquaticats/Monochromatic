@@ -650,7 +650,9 @@ run the real Git unchanged.
   The wrapper checks the committed bytes again,
    then pushes the branch.
   A branch whose `branch.<name>.remote` and `branch.<name>.merge` name no upstream at all
-   is pushed to its own name on the push remote and takes that remote branch as its upstream,
+   is pushed to its own name on the push remote and takes that remote branch as its upstream
+   (a commit the push remote already holds under another name is not pushed,
+  and nothing is said),
    unless a post-commit verdict stops it before the branch's tip:
   that push sends the commit below the refused one,
   and the upstream is set by the first push that can name the branch.
@@ -718,13 +720,17 @@ run the real Git unchanged.
   a `git cherry-pick`,
   a `git revert` and a `git am`
    that succeeded,
-  when the branch tip moved forward and the branch is now ahead of its upstream and not diverged from it.
+  when the branch tip moved forward and the branch is now ahead of its upstream and not diverged from it,
+   and when one of them moved forward a branch with no upstream at all,
+   which is then pushed like a landed commit of such a branch.
+  A merge saved or parked for later,
+   or left by a killed command,
+   is handed over by the command that finishes it.
   The check reads the branch,
   the upstream tracking ref and the commit parents from the files and starts no Git.
   A rebase is not handed over (a rebased branch would need a forced push),
   `git pull --rebase` and `pull.rebase` included,
-   and neither is a branch with no upstream,
-  a diverged branch,
+   and neither is a diverged branch,
   a conflict,
   or a command that moved nothing.
    `--continue` of a stopped cherry-pick,
@@ -2676,6 +2682,41 @@ you asked for it.
 
 [cannot-see]: #a-commit-service-that-cannot-see-every-program-removes-nothing
 
+## Folders without the write bit, and what cannot be deleted
+
+`git worktree remove` takes a worktree away whole
+when a folder of yours inside it lacks the write bit,
+as copied build output often does.
+Git alone stops at such a folder,
+after it has already ended the registration,
+and leaves the rest of the folder with nothing that names it.
+The wrapper lets Git run,
+and then deletes what Git left,
+giving your own folders inside the worktree the write bit on the way.
+The commit service's own removals end the same way.
+If the command or the service is killed in between,
+your next `git` command in the repository asks the commit service to finish the deletion.
+The service waits while a program works in the folder,
+and deletes only what stood there when the removal was allowed:
+if something there is newer,
+the folder is treated as a leftover folder instead.
+A removal killed while Git itself was still deleting leaves the worktree registered;
+type the removal again,
+with `--force` if Git says files were deleted.
+
+The wrapper's deletion follows no link,
+crosses into no other file system or mount,
+and enters no folder of another account.
+What it cannot delete stays,
+and you are told once:
+the folder,
+how many bytes it takes,
+why,
+and the `sudo rm --recursive --one-file-system` command that deletes it.
+Everything else in the worktree is deleted.
+The folder is then treated as a [leftover folder](#a-commit-service-that-cannot-see-every-program-removes-nothing):
+the commit service removes it by itself later only if nothing in it differs from what `main` holds or ignores.
+
 ## Other processes changing files
 
 The wrapper checks files,
@@ -2758,7 +2799,7 @@ and `git worktree remove` once it has destroyed the worktree's subvolume in one 
    such as a commit.
   A Git older than that release is not refused:
    the wrapper prints one warning that names the Git it found,
-   the release it reported and the minimum (the warning calls it the release the wrapper was tested with),
+   the release it reported and the oldest release it draws no warning for,
    says that the command continues,
    and runs the command as usual
    (owner decision,
@@ -6499,6 +6540,40 @@ the options `git remote` reads before a subcommand are `src/understanding_the_gi
 and the `git config` form,
 file scope and write are `src/running_the_real_git_program/what_clean_deletes_and_which_config_file_is_read_or_written/command_config.rs`.
 The rejection text is `src/rules_about_what_a_command_may_do/rules_about_where_a_command_may_run/rule_shared_remote_messages.rs`.
+
+### A reference store kept at a path is refused
+
+`git commit`,
+a `git merge` that makes a merge commit,
+and a `git pull` that merges are refused where the references are kept at a path of their own:
+`GIT_REF_STORAGE_FORMAT` or `GIT_REFERENCE_BACKEND` set to `<format>://<path>`,
+or `extensions.refStorage` in the repository's configuration saying so.
+The wrapper prepares a commit in a hidden copy of the repository,
+and a Git there that reads such a setting writes to the real references (issue 7270).
+The refusal comes before anything is written,
+for a pull before its fetch,
+and names the setting,
+its value and both ways on:
+unset it,
+or run the real Git (`/usr/bin/git`) yourself,
+which skips the wrapper's policies.
+For the configuration,
+move the references back into the repository's own folder before unsetting it.
+
+A format without a path (`files`,
+`reftable`,
+`files://`) works as it did.
+A fast-forward,
+and every command the wrapper hands to Git as typed,
+is not refused.
+Where the store is moved,
+a merge takes no landed worktree away,
+because the reflogs it would judge by are not Git's,
+and the audit line of a removal names no `HEAD`.
+
+The commit service reads its own environment,
+not the command's:
+a path set only there is not seen by this refusal.
 
 ### Merging
 

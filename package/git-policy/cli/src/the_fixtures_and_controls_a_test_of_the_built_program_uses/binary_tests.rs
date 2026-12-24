@@ -778,6 +778,11 @@ mod worktree_removal_around_a_volume;
 #[path = "binary_worktree_removal_git_work_tests.rs"]
 mod worktree_removal_git_work;
 
+/// A folder without the write bit does not stop a removal,
+/// typed or made by the commit service.
+#[path = "binary_read_only_folder_removal_tests.rs"]
+mod read_only_folder_removal;
+
 /// Both ways of delegating an ordinary removal keep the caller's ignored file names.
 #[path = "binary_ignored_files_on_delegated_removal_tests.rs"]
 mod ignored_files_on_delegated_removal;
@@ -1012,6 +1017,10 @@ mod lfs_hang;
 /// compared with native Git.
 #[path = "binary_service_commit_tests.rs"]
 mod service_commit;
+
+/// What the built program refuses where the ref store stands at a path of its own.
+#[path = "binary_moved_ref_store_tests.rs"]
+mod moved_ref_store;
 
 /// A commit made through the service where the runtime directory's path is long,
 /// and the short one it is compared with.

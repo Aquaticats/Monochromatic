@@ -198,6 +198,9 @@ pub struct MergeRecoveryOutcome {
     /// The ref the record names,
     /// or nothing when the merge ran on a detached `HEAD`.
     pub target_ref: Option<String>,
+    /// The commit the branch held before the merge,
+    /// which says whether the branch grew once recovery settled it.
+    pub(crate) old_oid: String,
     /// The merge commit the record names.
     pub new_oid: String,
     /// The side ref that keeps the merge commit,

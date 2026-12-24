@@ -25,6 +25,17 @@
 //! const candidates = landedBranches(place, earlier, landed, thisMerge);
 //! ```
 
+/// Import the look for a setting that moves the ref store to a path.
+/// What:
+///  A function of this package.
+/// Why:
+///  The reflogs this module reads are not Git's under such a setting.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { movedRefStore } from './the-ref-store-a-setting-moves-to-a-path';
+/// ```
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_ref_store_a_setting_moves_to_a_path::moved_ref_store;
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
@@ -82,6 +93,12 @@ pub(crate) fn candidates_landed_by_merge(
         .into_iter()
         .map(reference_of)
         .collect();
+    // Under a ref store at a path the reflogs under the common directory are not the ones Git writes, and they are what
+    //  says which branches did work of their own: no worktree is taken. `vars_os` is `process.env` as pairs.
+    let environment: Vec<(std::ffi::OsString, std::ffi::OsString)> = std::env::vars_os().collect();
+    if moved_ref_store(common_dir, environment.as_slice()).is_some() {
+        return Ok(Vec::new());
+    }
     let lineage: Lineage<'_> = Lineage::read(context, common_dir);
     // What: `format!` builds the full reference name from the short one.
     // Why:  the listing names branches in full.
@@ -291,3 +308,8 @@ pub(crate) fn another_branch_took_the_tip(
     }
     return false;
 }
+
+/// Controls of the candidates where the ref store is moved to a path.
+#[cfg(test)]
+#[path = "worktree_landed_removal_landed_branches_moved_ref_store_tests.rs"]
+mod moved_ref_store_tests;

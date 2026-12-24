@@ -239,7 +239,7 @@ The native image adds `/opt/native/bin/git`,
 a link to the release executable,
 on top of this image.
 
-The native executable prints a warning on a Git older than the release it was tested with and runs as usual
+The native executable prints a warning on a Git older than the oldest release it draws no warning for and runs as usual
 (`SPEC.md` "Compatibility and degradation"),
 so the image carries one Git,
 the distribution's current one.
