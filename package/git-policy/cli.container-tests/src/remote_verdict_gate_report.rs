@@ -12,6 +12,13 @@ use crate::guest_script_host_paths::{
     join_posix,
 };
 /// Import the console trait the report prints its lines through.
+/// Import the reader that turns the timeline's step marks into report lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { stepReportLinesOf } from './remote_prepare_steps_beside_each_other';
+/// ```
+use crate::remote_prepare_steps_beside_each_other::step_report_lines_of;
 use crate::remote_verdict_console::RemoteGateConsole;
 /// Import the gate's refusal type the report returns when a log pull or machine end fails.
 use crate::remote_verdict_error::RemoteVerdictError;
@@ -284,6 +291,10 @@ pub fn finish_rented_gate_call<Machine: RemoteGateMachineOperations + ?Sized>(
             files.samples.as_str(),
             files.timeline.as_str(),
         ) {
+            console.stdout_line(line.as_str());
+        }
+        // What each step of the preparation and of the gate's script took, and where it lay.
+        for line in step_report_lines_of(files.timeline.as_str()) {
             console.stdout_line(line.as_str());
         }
         if let Some(delivered) = delivery {
