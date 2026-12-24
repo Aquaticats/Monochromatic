@@ -11,7 +11,6 @@
 //! so the controller needs the generation to drop reports from a queue that a newer load has replaced.
 
 /// Import the map type that carries known facts into the sweep.
-use std::collections::HashMap;
 /// Imports the path types that name a track.
 use std::path::{
     Path,
@@ -34,16 +33,80 @@ use crate::track_measure::TrackMeasure;
 use truepeak_core::Decision;
 /// Import the level type a known fact carries.
 use truepeak_core::facts_of_a_library::Level;
+/// Imports the kind of a level,
+/// which the smaller form keeps.
+use truepeak_core::DecisionKind;
+/// Imports the map of one value for each track and its helpers.
+use crate::values_of_tracks::{KeptInLittle, ValuesOfTracks, halves_of, number_of};
 
 /// One track's length and level as the library's own file holds them.
 /// Why:
 /// the sweep and visible lookup show them without asking the private cache or opening the file.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct KnownFact {
     /// Decoded length in seconds when the file holds one.
     pub(crate) duration_secs: Option<f64>,
     /// Saved level when the file holds one.
     pub(crate) level: Option<Level>,
+}
+
+/// The facts of every track the controller knows,
+/// by path.
+pub(crate) type KnownFacts = ValuesOfTracks<KnownFact>;
+
+/// A `KnownFact` as the map keeps it.
+/// What:
+///     `duration_secs: [u32; 2]` holds the halves of an `f64`,
+///     whose bits mean nothing when `has_duration` is false.
+///     `kind` is nothing when there is no level.
+/// Why:
+///     The fact takes 32 bytes and this takes 20,
+///     for every track of the library.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PackedKnownFact = { durationSecs: number; gain: number; measuredPeak: number; kind?: DecisionKind; hasDuration: boolean };
+/// ```
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PackedKnownFact {
+    /// Halves of the length in seconds.
+    duration_secs: [u32; 2],
+    /// Gain of the level.
+    gain: f32,
+    /// Measured peak of the level.
+    measured_peak: f32,
+    /// How the level was reached,
+    /// or nothing without a level.
+    kind: Option<DecisionKind>,
+    /// Whether the length is known.
+    has_duration: bool,
+}
+
+/// The smaller form of a fact.
+impl KeptInLittle for KnownFact {
+    /// The form the map holds.
+    type Packed = PackedKnownFact;
+
+    /// Puts the fact in the smaller form.
+    fn packed(self) -> PackedKnownFact {
+        // `map_or(..)` takes a value out of an `Option`, or the given one when there is none.
+        return PackedKnownFact {
+            duration_secs: halves_of(self.duration_secs.unwrap_or(0.0)),
+            gain: self.level.map_or(0.0, |level| return level.gain),
+            measured_peak: self.level.map_or(0.0, |level| return level.measured_peak),
+            kind: self.level.map(|level| return level.kind),
+            has_duration: self.duration_secs.is_some(),
+        };
+    }
+
+    /// The fact again.
+    fn unpacked(packed: PackedKnownFact) -> KnownFact {
+        // `then(..)` and `map(..)` give a value only when the part is there.
+        return KnownFact {
+            duration_secs: packed.has_duration.then(|| return number_of(packed.duration_secs)),
+            level: packed.kind.map(|kind| return Level { gain: packed.gain, measured_peak: packed.measured_peak, kind }),
+        };
+    }
 }
 
 /// The file's size and modification time as the measuring thread read it.
@@ -255,5 +318,5 @@ pub(crate) struct SweepJob {
     /// A track with a level here is not measured again.
     /// The controller changes this map while the sweep runs,
     /// so the sweep holds its lock only for a chunk of rows at a time.
-    pub(crate) known_facts: Arc<Mutex<HashMap<PathBuf, KnownFact>>>,
+    pub(crate) known_facts: Arc<Mutex<KnownFacts>>,
 }

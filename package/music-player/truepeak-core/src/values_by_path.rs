@@ -104,6 +104,70 @@ fn added(
     return span;
 }
 
+/// How many bytes one block of names holds,
+/// a power of two so that a name's place splits into its block and its offset.
+const NAME_BLOCK: usize = 1 << 16;
+
+/// The files' parts of the paths,
+/// in blocks of `NAME_BLOCK` bytes.
+/// One growing block would copy all of itself each time it filled,
+/// and keep up to half of itself empty.
+/// A span's `start` holds the block's number times `NAME_BLOCK` plus the offset in it,
+/// and no name lies in two blocks.
+/// What:
+///     `Vec<Vec<u8>>` is a list of byte lists.
+/// Why:
+///     Only the last one has room left.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class Names { blocks: Uint8Array[] }
+/// ```
+#[derive(Clone, Default)]
+struct Names {
+    /// The blocks,
+    /// filled in order.
+    blocks: Vec<Vec<u8>>,
+}
+
+/// Adding and reading names.
+impl Names {
+    /// Adds a name and says where it lies.
+    fn added(
+        &mut self,
+        name: &[u8],
+    ) -> Span {
+        // What:     `is_none_or(..)` is true without a last block, or when the test holds for it.
+        // Why:      A name that does not fit starts the next block.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!last || last.length + name.length > NAME_BLOCK) blocks.push([]);
+        // ```
+        if self.blocks.last().is_none_or(|block| return block.len() + name.len() > NAME_BLOCK) {
+            // The first block grows as it fills, so a short list takes little; the next ones are made whole.
+            let room: usize = if self.blocks.is_empty() { 0 } else { NAME_BLOCK };
+            self.blocks.push(Vec::with_capacity(room));
+        }
+        let number: usize = self.blocks.len() - 1;
+        // `&mut` lends the last block for writing.
+        let block: &mut Vec<u8> = &mut self.blocks[number];
+        let span: Span = Span { start: narrow(number * NAME_BLOCK + block.len()), length: narrow(name.len()) };
+        block.extend_from_slice(name);
+        return span;
+    }
+
+    /// The bytes a span names.
+    fn bytes(
+        &self,
+        span: Span,
+    ) -> &[u8] {
+        // `/` and `%` take the block's number and the offset back apart.
+        let start: usize = span.start as usize % NAME_BLOCK;
+        return &self.blocks[span.start as usize / NAME_BLOCK][start..start + span.length as usize];
+    }
+}
+
 /// Cuts a path after its last `/` into the folder's part and the file's part,
 /// which joined are the path again.
 fn cut(path: &[u8]) -> (&[u8], &[u8]) {
@@ -251,8 +315,9 @@ pub struct ValuesByPath<V> {
     /// The folders' parts.
     folders: Folders,
     /// The files' parts,
-    /// one after another.
-    names: Vec<u8>,
+    /// in blocks,
+    /// so a long list leaves no half of a block unused.
+    names: Names,
     /// Finds a value's place by its path.
     by_path: PlacesByHash,
     /// Paths held.
@@ -287,7 +352,7 @@ impl<V> Default for ValuesByPath<V> {
             seeds: RandomState::new(),
             chunks: Vec::new(),
             folders: Folders::default(),
-            names: Vec::new(),
+            names: Names::default(),
             by_path: PlacesByHash::default(),
             count: 0,
             removed: 0,
@@ -315,6 +380,39 @@ impl<V> std::fmt::Debug for ValuesByPath<V> {
         out: &mut std::fmt::Formatter<'_>,
     ) -> std::fmt::Result {
         return write!(out, "ValuesByPath({} paths)", self.count);
+    }
+}
+
+/// Two maps are equal when they hold the same paths with equal values,
+/// wherever each keeps them.
+/// What:
+///     `<V: Copy + PartialEq>` asks that values can be copied and compared.
+/// Why:
+///     A type that holds this map can then compare itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// equals(other: ValuesByPath<V>): boolean
+/// ```
+impl<V: Copy + PartialEq> PartialEq for ValuesByPath<V> {
+    /// Looks every path of one map up in the other.
+    fn eq(
+        &self,
+        other: &ValuesByPath<V>,
+    ) -> bool {
+        if self.count != other.count {
+            return false;
+        }
+        // One buffer serves every path.
+        let mut path: Vec<u8> = Vec::new();
+        for place in 0..self.count {
+            self.path_into(place, &mut path);
+            // `Some(..)` is the found value to compare with.
+            if other.get(&path) != Some(self.value(place)) {
+                return false;
+            }
+        }
+        return true;
     }
 }
 
@@ -377,7 +475,7 @@ impl<V: Copy> ValuesByPath<V> {
         let (folder, name) = cut(path);
         let found: Option<u32> = self.by_path.find(hash_of_parts(&self.seeds, folder, name), |place| {
             let slot: &Slot<V> = self.slot(place as usize);
-            return bytes_of(&self.names, slot.name) == name && self.folders.part(slot.folder) == folder;
+            return self.names.bytes(slot.name) == name && self.folders.part(slot.folder) == folder;
         });
         // What:     `?` returns "nothing" early when `found` is `None`.
         // Why:      An unknown path has no place.
@@ -398,7 +496,7 @@ impl<V: Copy> ValuesByPath<V> {
         let slot: &Slot<V> = self.slot(place);
         buffer.clear();
         buffer.extend_from_slice(self.folders.part(slot.folder));
-        buffer.extend_from_slice(bytes_of(&self.names, slot.name));
+        buffer.extend_from_slice(self.names.bytes(slot.name));
     }
 
     /// The path at a place,
@@ -415,7 +513,7 @@ impl<V: Copy> ValuesByPath<V> {
         // ```ts
         // return new Uint8Array([...folder, ...name]);
         // ```
-        return [self.folders.part(slot.folder), bytes_of(&self.names, slot.name)].concat();
+        return [self.folders.part(slot.folder), self.names.bytes(slot.name)].concat();
     }
 
     /// The value of a path,
@@ -445,7 +543,7 @@ impl<V: Copy> ValuesByPath<V> {
         }
         let (folder, name) = cut(path);
         let folder_place: u32 = self.folders.place_of(&self.seeds, folder);
-        let name_span: Span = added(&mut self.names, name);
+        let name_span: Span = self.names.added(name);
         if self.count % CHUNK == 0 {
             self.chunks.push(Vec::new());
         }
@@ -463,7 +561,7 @@ impl<V: Copy> ValuesByPath<V> {
         let ValuesByPath { seeds, chunks, folders, names, by_path, .. } = self;
         by_path.insert(place, hash, |moved| {
             let slot: &Slot<V> = &chunks[moved as usize / CHUNK][moved as usize % CHUNK];
-            return hash_of_parts(seeds, folders.part(slot.folder), bytes_of(names, slot.name));
+            return hash_of_parts(seeds, folders.part(slot.folder), names.bytes(slot.name));
         });
         return false;
     }
@@ -491,7 +589,7 @@ impl<V: Copy> ValuesByPath<V> {
         let ValuesByPath { seeds, chunks, folders, names, by_path, .. } = self;
         let hash_at = |at: u32| {
             let slot: &Slot<V> = &chunks[at as usize / CHUNK][at as usize % CHUNK];
-            return hash_of_parts(seeds, folders.part(slot.folder), bytes_of(names, slot.name));
+            return hash_of_parts(seeds, folders.part(slot.folder), names.bytes(slot.name));
         };
         by_path.remove(narrow(place), hash, hash_at);
         if place != last {
