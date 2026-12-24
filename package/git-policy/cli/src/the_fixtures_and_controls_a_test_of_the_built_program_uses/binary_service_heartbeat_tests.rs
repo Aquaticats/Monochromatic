@@ -1584,6 +1584,29 @@ fn a_commit_inside_a_write_says_it_once_its_wait_has_mattered() {
     );
 }
 
+/// A write the service has taken back is not said,
+///  though the wait passes the moment it would have been.
+#[test]
+fn a_write_the_service_has_taken_back_is_not_said() {
+    let name: String = address("inside-write-taken-back");
+    let (said, _trace) = said_while_beating(
+        name.as_str(),
+        config(name.as_str()),
+        vec![
+            inside_write_notice(),
+            ServiceMessage::InsideWrite {
+                text: String::new(),
+            },
+        ],
+        QUICK_NOTICE * 3,
+        Vec::new(),
+    );
+    assert!(
+        !said.contains("inside a write"),
+        "the write is over, so it is not said to be under way: {said:?}"
+    );
+}
+
 /// A write that has stayed stuck a new minute is said at once,
 /// in the words that came with the minute:
 ///  they differ from the ones already said,

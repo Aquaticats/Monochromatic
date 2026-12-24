@@ -130,6 +130,10 @@
 //!   what the commit service's landing does once the branch has moved:
 //!   index entries and conclusion state.
 //!
+//! - `index_stat_refreshed_before_the_lock.rs`:
+//!   the stat data of the entries whose files moved under the live index,
+//!   learned before the landing takes the index lock and put into the index it installs.
+//!
 //! - `service_land_follow_index_reset_git_questions.rs`:
 //!   how one step of the index reset asks Git,
 //!   on a thread and on the runtime,
@@ -604,6 +608,10 @@ pub mod side_reference_written_here;
 /// What the commit service's landing does once the branch has moved:
 /// index entries and conclusion state.
 pub mod service_land_copy;
+
+/// The stat data of the entries whose files moved under the live index,
+/// learned before the landing takes the index lock and put into the index it installs.
+pub mod index_stat_refreshed_before_the_lock;
 
 pub mod service_land_follow;
 

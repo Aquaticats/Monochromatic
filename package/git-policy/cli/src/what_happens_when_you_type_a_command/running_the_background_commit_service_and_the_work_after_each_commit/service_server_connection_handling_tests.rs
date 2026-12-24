@@ -270,6 +270,45 @@ fn where_no_thread_can_start_the_note_of_a_beat_is_left_out() {
     );
 }
 
+/// What the note says once the write a waiting request was told about is over:
+///  empty words,
+///  by which the client stops saying it is inside that write.
+/// Why:
+///   A client keeps the words about a write and says them once its wait has mattered,
+///  which may be long after the write ended:
+///  a commit was told it was inside `git update-ref --stdin` while the index was being updated.
+#[test]
+fn a_write_that_is_over_is_taken_back() {
+    let (shared, _jobs) = shared_in("connection-note-taken-back");
+    let ((), _ticks) = with_a_ticker_beside(async {
+        let _admitted = shared.board.begin_group(&[String::from("a-request")]);
+        let step: PathBuf = shared.board.directory.join(
+            crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::STEP_FILE,
+        );
+        std::fs::create_dir_all(shared.board.directory.as_path()).expect("the record's folder");
+        let now: u128 = crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::now_millis();
+        std::fs::write(step.as_path(), format!("{now}\ngit update-ref --stdin\n\n"))
+            .expect("the record of a write");
+        let mut notice: StuckNotice =
+            stuck_notice(Arc::clone(&shared.board), Some(String::from("a-request")));
+        // The first ask of a connection tells of a write that does not end and of nothing else.
+        assert_eq!(notice.note().await, None);
+        assert!(
+            matches!(notice.note().await, Some(ServiceMessage::InsideWrite { text }) if text.contains("git update-ref")),
+            "the request is told the write it is inside"
+        );
+        std::fs::remove_file(step.as_path()).expect("the write ends");
+        assert_eq!(
+            notice.note().await,
+            Some(ServiceMessage::InsideWrite {
+                text: String::new()
+            }),
+            "the write is over, so what was said of it is taken back"
+        );
+        assert_eq!(notice.note().await, None, "once");
+    });
+}
+
 /// A request the fake services below never look at,
 /// so it needs no repository.
 fn a_request_of(

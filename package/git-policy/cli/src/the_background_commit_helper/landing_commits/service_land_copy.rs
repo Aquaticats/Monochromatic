@@ -311,7 +311,31 @@ impl PrivateCopy {
         lock: &IndexLock,
         seq: u64,
     ) -> Result<PrivateCopy, FailureCode> {
-        let live: &Path = lock.index();
+        return Self::beside(lock.index(), seq);
+    }
+
+    /// What:
+    ///  `make` for the index at `live`,
+    ///  with no lock held.
+    /// Why:
+    ///  The stat refresh of a landing works on a copy before the lock is taken
+    ///  (`index_stat_refreshed_before_the_lock.rs`).
+    ///  Nothing here needs the lock:
+    ///  the directory is new,
+    ///  and the sweep of the directories a dead service left removes only one it can hold.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const copy = await PrivateCopy.beside(liveIndex, seq)
+    /// ```
+    ///
+    /// # Errors
+    ///
+    /// As `make`.
+    pub(crate) fn beside(
+        live: &Path,
+        seq: u64,
+    ) -> Result<PrivateCopy, FailureCode> {
         let parent: &Path = live.parent().ok_or(FailureCode::Unavailable)?;
         sweep_leftovers(parent);
         let (directory, held) = Self::make_directory(parent)?;
@@ -435,6 +459,34 @@ fn write_new(
         .mode(0o600)
         .open(path)?;
     return file.write_all(bytes);
+}
+
+/// What:
+///  Gives the copy the live index's times back,
+/// whatever a step of the landing wrote into it,
+/// and never fails the landing for it.
+/// Why:
+///   A copy installed as the live index must be as old as the stat data its entries describe,
+/// or Git trusts a stat record whose file it would otherwise read again
+///  (`PrivateCopy::keep_the_live_times`).
+///  The times are a cache for the reader and never the landing's result,
+/// so a file system that refuses them leaves the copy installed and says so.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// copy.keepTheLiveTimes() // logged, never thrown
+/// ```
+pub(crate) fn put_the_live_times_back(copy: &PrivateCopy) {
+    if let Err(error) = copy.keep_the_live_times() {
+        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
+            "serviceLand",
+            format!(
+                "the index {} keeps the time it was written at, so Git may trust stat data it would otherwise read again ({error})",
+                copy.path().display()
+            )
+            .as_str(),
+        );
+    }
 }
 
 impl AsRef<Path> for PrivateCopy {

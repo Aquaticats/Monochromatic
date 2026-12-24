@@ -43,6 +43,8 @@ use crate::reading_what_git_saved_on_disk::writing_the_whole_index_file_as_git_w
 };
 /// The in-memory reset of the entries Git's own command performs.
 use crate::the_background_commit_helper::landing_commits::index_reset::reset_paths;
+/// The stat data learned before the lock was taken.
+use crate::the_background_commit_helper::landing_commits::index_stat_refreshed_before_the_lock::StatRefreshedBeforeTheLock;
 /// The rename that installs the written file over the live index.
 use crate::the_background_commit_helper::landing_commits::index_reset_publish::publish;
 /// The trees a path-limited reset reads.
@@ -84,6 +86,7 @@ fn reset_file(
     built: &Path,
     times: Option<(std::time::SystemTime, std::time::SystemTime)>,
     staging: Option<&Path>,
+    refreshed: &StatRefreshedBeforeTheLock,
 ) -> Option<Vec<Vec<u8>>> {
     let around: Surroundings = surroundings(git, repository)?;
     let (mut index, stamp) = read_index(built, around.layout.object_format)?;
@@ -91,7 +94,8 @@ fn reset_file(
     let names: Vec<Vec<u8>> =
         names_of(&around.database, &around.layout, new_tree.as_slice(), paths)?;
     // An empty list resets nothing; `reset` with no path would reset the whole index, so the caller never asks it.
-    if names.is_empty() {
+    //  Refreshed stat data is still written where there is some.
+    if names.is_empty() && refreshed.is_empty() {
         return Some(names);
     }
     let tree: Vec<FlatEntry> = tree_entries_at(
@@ -189,6 +193,16 @@ fn reset_file(
         stamp,
         WorktreeStat::Recorded(&source),
     )?;
+    // What: `apply` writes into the entries in memory the stat data learned before the lock was taken.
+    // Why:  it comes after the reset,
+    //  whose check for entries as new as the index is about the index as it was read,
+    //  and it leaves out the paths the reset wrote.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // refreshed.apply(index, names);
+    // ```
+    refreshed.apply(&mut index, names.as_slice());
     let format: ObjectFormat = around.layout.object_format;
     let hash: fn(&[u8]) -> Vec<u8> = if name_length(format) == 20 {
         sha1_bytes
@@ -229,7 +243,7 @@ fn reset_file(
 /// the copy and its times,
 /// and the index the commit was staged through.
 pub(super) fn reset_file_guarded(
-    (git, repository, new, paths, built, times, staging): (
+    (git, repository, new, paths, built, times, staging, refreshed): (
         &GitContext,
         &Path,
         &str,
@@ -237,7 +251,10 @@ pub(super) fn reset_file_guarded(
         &Path,
         Option<(std::time::SystemTime, std::time::SystemTime)>,
         Option<&Path>,
+        &StatRefreshedBeforeTheLock,
     )
 ) -> Option<Vec<Vec<u8>>> {
-    return reset_file(git, repository, new, paths, built, times, staging);
+    return reset_file(
+        git, repository, new, paths, built, times, staging, refreshed,
+    );
 }

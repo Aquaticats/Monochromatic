@@ -20,6 +20,7 @@
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode;
 use crate::the_background_commit_helper::landing_commits::service_head::follows_move;
+use crate::the_background_commit_helper::landing_commits::index_stat_refreshed_before_the_lock::StatRefreshedBeforeTheLock;
 use crate::the_background_commit_helper::landing_commits::service_land_attempt_batch_built::WhatTheBatchBuilt;
 use crate::the_background_commit_helper::landing_commits::service_land_attempt_index_lock::Held;
 use crate::the_background_commit_helper::landing_commits::service_land_attempt_values::TheAttempt;
@@ -45,6 +46,7 @@ pub(crate) fn finish_the_attempt(
     the: &mut TheAttempt<'_>,
     built: WhatTheBatchBuilt,
     held: Held,
+    refreshed: &StatRefreshedBeforeTheLock,
 ) -> Vec<Outcome> {
     reach("after-ref");
     // Git refuses a `symref-verify HEAD` beside an update of the branch `HEAD` names, so a switch after the last check cannot
@@ -69,6 +71,8 @@ pub(crate) fn finish_the_attempt(
         held.lock,
         the.context.journal.as_path(),
         followed,
+        refreshed,
+        &mut the.timing.index,
     );
     the.timing.index_update += index_update_began.elapsed();
     the.timing.hold += held.since.elapsed();

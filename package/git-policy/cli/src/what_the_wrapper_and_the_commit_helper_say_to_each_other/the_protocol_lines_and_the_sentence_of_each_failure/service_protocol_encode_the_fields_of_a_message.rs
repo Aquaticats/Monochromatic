@@ -147,6 +147,14 @@ pub(crate) fn landing_figures_json(figures: &LandingFigures) -> Value {
         reads.insert(name.clone(), Value::from(*ms));
     }
     let syncs: Vec<Value> = figures.syncs.iter().map(one_sync_json).collect();
+    // An array rather than an object, so the parts stay in the order they ran.
+    let mut index: Vec<Value> = Vec::with_capacity(figures.index.len());
+    for (name, ms) in &figures.index {
+        index.push(Value::Object(Map::from_iter([
+            (String::from("what"), Value::from(name.as_str())),
+            (String::from("ms"), Value::from(*ms)),
+        ])));
+    }
     return Value::Object(Map::from_iter([
         (
             String::from("lockHoldMs"),
@@ -158,6 +166,7 @@ pub(crate) fn landing_figures_json(figures: &LandingFigures) -> Value {
         ),
         (String::from("readsMs"), Value::from(figures.reads_ms)),
         (String::from("reads"), Value::Object(reads)),
+        (String::from("index"), Value::Array(index)),
         (String::from("syncs"), Value::Array(syncs)),
     ]));
 }

@@ -60,6 +60,9 @@ pub(crate) fn stuck_notice(
         asked: false,
     };
 }
+/// What marks the key of words about a write a request was told it is inside.
+const INSIDE_KEY: &str = "inside:";
+
 /// What:
 ///  The answer of one read of the journal for a beat's note:
 /// what the connection has to say,
@@ -164,7 +167,14 @@ fn note_from_the_board(
         Some(id) if !only_a_write_that_does_not_end => board.inside_notice(id),
         _ => None,
     };
-    if let Some((key, words)) = inside {
+    // A key that begins with this marks words about a write the request was told it is inside, which a client keeps and
+    //  says later; they have to be taken back once no write runs.
+    let told_inside: bool = match last.as_deref() {
+        Some(said) => said.starts_with(INSIDE_KEY),
+        None => false,
+    };
+    if let Some((found, words)) = inside {
+        let key: String = format!("{INSIDE_KEY}{found}");
         if last.as_deref() == Some(key.as_str()) {
             return (None, last);
         }
@@ -187,6 +197,16 @@ fn note_from_the_board(
         );
     }
     let Some(words) = board.describe() else {
+        // The write the request was told about is over: empty words take the earlier ones back, so a client does not say
+        //  it is inside a command that ended. Nothing is taken back on the first ask, which reads no such write.
+        if told_inside && !only_a_write_that_does_not_end {
+            return (
+                Some(ServiceMessage::InsideWrite {
+                    text: String::new(),
+                }),
+                None,
+            );
+        }
         // What: The read ended with nothing to say.
         // Why:  A control tells a read that found no words from one that never ended.
         //

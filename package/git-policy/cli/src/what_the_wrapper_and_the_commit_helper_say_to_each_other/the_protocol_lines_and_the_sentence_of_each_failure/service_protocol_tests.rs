@@ -386,6 +386,7 @@ fn service_messages_round_trip() {
                 queued_behind: 3,
                 reads_ms: 53,
                 reads: vec![(String::from("branch"), 2), (String::from("witness"), 5)],
+                index: vec![(String::from("copy"), 4), (String::from("reset"), 11)],
                 syncs: vec![
                     LandingSync {
                         what: String::from("built-index"),
