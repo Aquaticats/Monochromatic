@@ -83,6 +83,7 @@ pub type OpenSoundOutput =
 
 /// The real output answers with its own methods.
 impl SoundOutput for crate::output::Output {
+    /// Builds the stream around the ring.
     fn open(
         &mut self,
         ring: &RingHome,
@@ -93,6 +94,7 @@ impl SoundOutput for crate::output::Output {
         return crate::output::Output::open(self, ring, rate, channels, capacity_frames);
     }
 
+    /// Plays or is silent.
     fn set_playing(
         &self,
         on: bool,
@@ -100,6 +102,7 @@ impl SoundOutput for crate::output::Output {
         crate::output::Output::set_playing(self, on);
     }
 
+    /// Notes that the last frame was pushed.
     fn set_draining(
         &self,
         on: bool,
@@ -107,10 +110,12 @@ impl SoundOutput for crate::output::Output {
         crate::output::Output::set_draining(self, on);
     }
 
+    /// Reads the underrun counters.
     fn meter_snapshot(&self) -> MeterSnapshot {
         return crate::output::Output::meter_snapshot(self);
     }
 
+    /// Whether the system took the output away.
     fn is_lost(&self) -> bool {
         return crate::output::Output::is_lost(self);
     }

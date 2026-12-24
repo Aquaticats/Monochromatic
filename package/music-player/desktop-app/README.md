@@ -685,8 +685,7 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    `set_playing`,
    `open`,
    `is_lost`);
-   `open`
-  builds an output stream at a track's native format around the read end of a lock-free ring buffer
+   `open` builds an output stream at a track's native format around the read end of a lock-free ring buffer
   that the controller owns and fills.
   The controller holds either one as a `SoundOutput` (`src/sound_output.rs`)
   and opens it again after a loss (`src/controller_lost_output.rs`).

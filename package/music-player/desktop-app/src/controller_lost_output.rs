@@ -101,6 +101,7 @@ pub(crate) struct OutputKeeper {
     starting: bool,
 }
 
+/// What the controller asks of the keeper itself.
 impl OutputKeeper {
     /// Whether an attempt is running.
     #[cfg(test)]
@@ -113,6 +114,20 @@ impl OutputKeeper {
     pub(crate) fn forget_ring(&mut self) {
         self.ring = None;
     }
+}
+
+/// Builds the output's stream around the ring,
+/// when there is one.
+fn opened_around(
+    mut output: Box<dyn SoundOutput>,
+    ring: Option<&Ring>,
+) -> Result<Box<dyn SoundOutput>, String> {
+    if let Some(ring) = ring {
+        if let Err(error) = output.open(&ring.home, ring.rate, ring.channels, ring.rate as usize) {
+            return Err(error.to_string());
+        }
+    }
+    return Ok(output);
 }
 
 /// Opens (or takes over) an output and builds its stream around the ring,
@@ -131,14 +146,12 @@ fn attempt_on_a_thread(
             Some(output) => Ok(output),
             None => opener(to_wake.clone()),
         };
-        let outcome = found.and_then(|mut output| {
-            if let Some(ring) = ring.as_ref() {
-                output.open(&ring.home, ring.rate, ring.channels, ring.rate as usize)?;
-            }
-            return Ok(output);
-        });
+        let outcome = match found {
+            Ok(output) => opened_around(output, ring.as_ref()),
+            Err(error) => Err(error.to_string()),
+        };
         // A dropped receiver means the controller is gone: the output closes here.
-        if answer.send((outcome.map_err(|error| return error.to_string()), ring)).is_err() {
+        if answer.send((outcome, ring)).is_err() {
             tracing::debug!("the player quit while a sound output was opening");
         }
         to_wake.unpark();
@@ -266,7 +279,11 @@ impl Controller {
         &mut self,
         now: Instant,
     ) {
-        if self.output.as_ref().is_some_and(|output| return output.is_lost()) {
+        let lost = match self.output.as_ref() {
+            Some(output) => output.is_lost(),
+            None => false,
+        };
+        if lost {
             self.lose_sound_output(now);
         }
         if let Some(attempt) = self.keeper.attempt.as_ref() {

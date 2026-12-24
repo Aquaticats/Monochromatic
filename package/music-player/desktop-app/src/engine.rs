@@ -153,7 +153,6 @@ use crate::audio_meter::MeterReporter;
 /// Imports the controller that the worker thread owns.
 use crate::controller::Controller;
 /// Imports the call that raises the decode thread's scheduling priority.
-use crate::thread_priority::raise_current_thread_for_decode;
 
 /// What:
 ///      `use crate::peakcache::CacheHandle;`.
@@ -178,26 +177,14 @@ use crate::peakcache::CacheHandle;
 /// ```ts
 /// import { Output } from "./output";
 /// ```
-use crate::output::Output;
 
 /// What the controller asks of an output,
 /// and how one is opened.
-use crate::sound_output::{
-    OpenSoundOutput,
-    SoundOutput,
-};
+use crate::sound_output::OpenSoundOutput;
 
-/// What:
-///      `use crate::error::PlayerError;`.
-///  The one error type all fallible functions of this crate return.
-/// Why:
-///       An audio setup reports why no output could start,
-///  and `run` turns that error into the `Update::AudioUnavailable` message.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { PlayerError } from "./error";
-/// ```
+/// The player's error type,
+/// named by the test constructor.
+#[cfg(test)]
 use crate::error::PlayerError;
 
 /// What:
@@ -421,6 +408,10 @@ fn panic_payload(payload: &(dyn std::any::Any + Send)) -> String {
 
 /// What a quit does,
 /// so it never waits for a drive.
+/// How the engine's first and later outputs are opened.
+#[path = "engine_sound_output.rs"]
+mod sound_output_setup;
+
 #[path = "engine_quit.rs"]
 mod engine_quit;
 /// The two things the window needs to close in a stated time.
@@ -698,34 +689,6 @@ impl CommandSender {
 }
 
 /// What:
-///      `fn initialize_audio(worker: Thread) -> Result<Box<dyn SoundOutput>, PlayerError>`.
-///      It runs on a helper thread,
-///      at the start and after each loss.
-///  Asks rtkit to raise this worker thread's nice level and then opens the platform audio output.
-/// Why:
-///       Production passes this named function as its `AudioSetup`,
-///  so the engine needs no closure for the common startup path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function initializeAudio(worker: WorkerRef): Output {
-///   raiseCurrentThreadForDecode();
-///   return Output.create(worker);
-/// }
-/// ```
-fn initialize_audio(worker: Thread) -> Result<Box<dyn SoundOutput>, PlayerError> {
-    // What:     `return Output::new(worker);`. Open PipeWire (or ALSA with the fallback
-    //           feature) and hand the worker handle to its realtime callback.
-    // Why:      The caller needs the output or the backend's own error text.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return Output.create(worker);
-    // ```
-    return Ok(Box::new(Output::new(worker)?));
-}
-
-/// What:
 ///      `impl Engine { ... }`.
 ///  The handle's methods.
 /// Why:
@@ -779,9 +742,7 @@ impl Engine {
         // What:     Open the production peak cache with the event callback and start the worker.
         // Why:      The cache actor must exist before the worker reads it, and it reports notice facts through `events`.
         let cache: CacheHandle = CacheHandle::open_with_events(events);
-        let setup_audio: AudioSetup = (|| {
-            raise_current_thread_for_decode();
-        }, Arc::new(initialize_audio));
+        let setup_audio: AudioSetup = sound_output_setup::real();
         return Engine::spawn_with_relay(cache, setup_audio, updates, Some(folder_write_notifier));
     }
 
@@ -808,18 +769,9 @@ impl Engine {
     ) -> Engine
     where
         F: Fn(Update) + Send + 'static,
-        A: FnOnce(Thread) -> Result<Box<dyn SoundOutput>, PlayerError> + Send + 'static,
+        A: FnOnce(Thread) -> Result<Box<dyn crate::sound_output::SoundOutput>, PlayerError> + Send + 'static,
     {
-        // The test's setup answers once; every later attempt is refused.
-        let once = Mutex::new(Some(audio_setup));
-        let open: OpenSoundOutput = Arc::new(move |worker| {
-            let taken = crate::mutex_poison_recovery::lock_recovering_from_poison(&once).take();
-            return match taken {
-                Some(setup) => setup(worker),
-                None => Err(PlayerError::Audio("the test's output was already asked for".to_string())),
-            };
-        });
-        let setup_audio: AudioSetup = (|| {}, open);
+        let setup_audio: AudioSetup = sound_output_setup::answering_once(audio_setup);
         let updates: Arc<UpdateRelay> = Arc::new(UpdateRelay::new(Box::new(on_update)));
         return Engine::spawn_with_relay(cache, setup_audio, updates, None);
     }

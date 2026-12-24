@@ -187,7 +187,6 @@ use pw::stream::{
     StreamFlags,
     StreamListener,
     StreamRc,
-    StreamState,
 };
 
 /// What:
@@ -747,21 +746,7 @@ impl Output {
         // ```
         // A server that goes away reports it on the connection itself, before any stream says anything.
         let lost = Arc::new(AtomicBool::new(false));
-        let core_listener = core
-            .add_listener_local()
-            .error({
-                let lost = Arc::clone(&lost);
-                let worker = worker.clone();
-                move |id, _seq, res, message| {
-                    tracing::warn!(id, res, message, "PipeWire reported an error");
-                    // Object 0 is the connection; errors of other objects arrive as stream states.
-                    if id == 0 {
-                        lost.store(true, Ordering::Release);
-                        worker.unpark();
-                    }
-                }
-            })
-            .register();
+        let core_listener = lost_reports::watch_connection(&core, Arc::clone(&lost), worker.clone());
 
         thread_loop.start();
 
@@ -916,6 +901,8 @@ impl Output {
         // ```ts
         // const listener = stream.onProcess(processData, (stream, pd) => { ...fill buffer... });
         // ```
+        let lost = Arc::clone(&self.lost);
+        let to_wake = self.worker.clone();
         let listener = stream
             .add_local_listener_with_user_data(process_data)
             // What:     `.process(process_stream_buffer)`. Register the realtime callback. `process_stream_buffer`
@@ -930,25 +917,9 @@ impl Output {
             // ```
             .process(process_stream_buffer)
             // A stream the server ended, or one that lost its connection, takes no more samples.
-            .state_changed({
-                let lost = Arc::clone(&self.lost);
-                let worker = self.worker.clone();
-                move |_stream, _data, old, new| {
-                    tracing::info!(?old, ?new, "PipeWire stream state");
-                    if matches!(new, StreamState::Error(_) | StreamState::Unconnected) {
-                        lost.store(true, Ordering::Release);
-                        worker.unpark();
-                    }
-                }
+            .state_changed(move |_stream, _data, old, new| {
+                lost_reports::note_state(&lost, &to_wake, &old, &new);
             })
-            // What:     `.register()`. Finish building and register the listener; returns
-            //           `Result<StreamListener<ProcessData>, pw::Error>`.
-            // Why:      Activate the callbacks on the stream.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // .register()
-            // ```
             .register()
             .at_step("listener")?;
 
@@ -1201,25 +1172,6 @@ impl Output {
         return self.meter.snapshot();
     }
 }
-
-/// What:
-///     `unsafe impl Send` promises the compiler that a whole `Output` may move to another thread.
-///     The PipeWire handles count their owners without atomics,
-///     so the compiler cannot see it.
-/// Why:
-///     An output is opened on a helper thread,
-///     handed to the engine thread and closed on a helper thread.
-///     Every owner of each counted handle is a field of this one struct or lives inside it
-///     (the stream holds the connection,
-///     the connection holds the context),
-///     so they all move together and are never counted from two threads at once.
-///     Calls that race the loop's own thread take the loop's lock.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // nothing: a value is handed to another worker whole
-/// ```
-unsafe impl Send for Output {}
 
 /// What:
 ///      `impl Drop for Output { ... }`.
@@ -1641,6 +1593,11 @@ fn process_stream_buffer(
         }
     }
 }
+
+/// How PipeWire says that an output is gone,
+/// and why the output may change threads.
+#[path = "output_pipewire_lost.rs"]
+mod lost_reports;
 
 /// Unit tests of the realtime scratch sizing,
 /// in the sidecar file `output_pipewire_tests.rs`.
