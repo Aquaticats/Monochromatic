@@ -13,6 +13,7 @@
 //! expect(checkForcedPushWithProbe(facts, 'push', ['-f', 'origin', 'main'], probe)).toMatchObject({ code: 'forces-main' });
 //! ```
 
+use super::current_branch;
 use super::{
     FORCED_PUSH_CODE,
     PushProbeResult,
@@ -275,4 +276,31 @@ fn an_unreadable_location_runs_the_push_with_a_notice() {
         notices[0]
     );
     assert_eq!(calls, 0);
+}
+
+/// A push's current branch is read from the file only where no variable names another store.
+#[test]
+fn the_pushed_branch_is_left_to_git_under_a_store_variable() {
+    crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::whether_the_refs_or_objects_are_kept_elsewhere::tests::under_each_variable_that_names_another_store(
+        "running_every_check_in_order::the_built_in_policies::policy_forced_push::tests::the_pushed_branch_is_left_to_git_under_a_store_variable",
+        || {
+            let root = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("store-variable-pushed-branch");
+            std::fs::write(root.join("HEAD"), "ref: refs/heads/main\n").expect("HEAD");
+            return root;
+        },
+        |root, moved| {
+            // A Git that cannot be started answers nothing, so no branch shows that the reader asked Git.
+            let mut context = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context();
+            context.real_git = std::path::PathBuf::from("/nonexistent/git");
+            let identity = WorktreeIdentity::MainWorktree {
+                git_dir: root.clone(),
+                common_dir: root.clone(),
+                worktree_root: root.clone(),
+            };
+            assert_eq!(
+                current_branch(&identity, &context, root.as_path()).is_none(),
+                moved
+            );
+        },
+    );
 }

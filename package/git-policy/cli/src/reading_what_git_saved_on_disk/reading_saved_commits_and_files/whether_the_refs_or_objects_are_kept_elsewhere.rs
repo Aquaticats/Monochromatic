@@ -32,6 +32,12 @@ use std::path::Path;
 const REFERENCE_BACKEND_ENVIRONMENTS: &[&str] =
     &["GIT_REF_STORAGE_FORMAT", "GIT_REFERENCE_BACKEND"];
 
+/// The variable Git 2.98 reads as the object storage format and place of one command:
+/// it overrides `extensions.objectStorage` for every start
+/// (`git(1)`);
+/// an older Git does not know it.
+const OBJECT_STORAGE_ENVIRONMENT: &str = "GIT_OBJECT_STORAGE_FORMAT";
+
 /// The variables that send a read of one command to an object store or a replacement base this reader does not look
 /// at:
 /// the object store itself (`GIT_OBJECT_DIRECTORY`),
@@ -44,6 +50,41 @@ const MOVED_READ_ENVIRONMENTS: &[&str] = &[
 ];
 
 /// What:
+///  Whether the environment names another store for references or objects:
+///  `GIT_REF_STORAGE_FORMAT`,
+///  its old name `GIT_REFERENCE_BACKEND`
+///  or `GIT_OBJECT_STORAGE_FORMAT`,
+///  set to anything but exactly `files`.
+/// Why:
+///  Each overrides the repository's configuration for every Git start,
+///  so no file of the repository says where Git reads:
+///  an in-process reader of a reference or an object asks this and leaves the question to Git.
+///  `files` alone names the usual folders.
+///  A payload (`files:///elsewhere`) moves the store,
+///  and `files://` with an empty payload is declined with it,
+///  at the price of Git starts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const namesAnotherStore = () => NAMES.some((name) => (process.env[name] ?? 'files') !== 'files');
+/// ```
+pub(crate) fn environment_names_another_store() -> bool {
+    // `.iter().chain(&[..])` walks the reference names and then the one object name, as `[...a, b]` would.
+    for name in REFERENCE_BACKEND_ENVIRONMENTS
+        .iter()
+        .chain(&[OBJECT_STORAGE_ENVIRONMENT])
+    {
+        // `var_os` is `process.env[name]`; `Some` means it is set, whatever bytes it holds.
+        if let Some(value) = std::env::var_os(name)
+            && value.as_os_str() != OsStr::new("files")
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// What:
 ///  Whether the environment sends an object read where this reader does not look.
 /// Why:
 ///  The service's landing callers read objects in process and their Git children inherit the service's environment,
@@ -51,12 +92,7 @@ const MOVED_READ_ENVIRONMENTS: &[&str] = &[
 ///  another one:
 ///  `GIT_OBJECT_DIRECTORY` and `GIT_ALTERNATE_OBJECT_DIRECTORIES` name the store,
 ///  `GIT_REPLACE_REF_BASE` names where replacement refs are read,
-///  and `GIT_REF_STORAGE_FORMAT` and `GIT_REFERENCE_BACKEND` name the ref store.
-///  Those two override the repository's configuration for every Git start
-/// (`git(1)`,
-/// the entries of both names;
-/// Git 2.98 and later for the first and 2.54 and later for the second),
-///  and any value but exactly `files` puts the store where this reader does not look:
+///  and the variables of `environment_names_another_store` name the ref store or the object store:
 ///  a files payload is another directory,
 ///  and the reftable backend keeps its replace refs in tables,
 ///  while a value of `files` changes nothing and leaves the repository open.
@@ -66,12 +102,8 @@ const MOVED_READ_ENVIRONMENTS: &[&str] = &[
 /// Git answers there,
 /// at the price of its starts.
 fn environment_names_another_read() -> bool {
-    for name in REFERENCE_BACKEND_ENVIRONMENTS {
-        if let Some(value) = std::env::var_os(name)
-            && value.as_os_str() != OsStr::new("files")
-        {
-            return true;
-        }
+    if environment_names_another_store() {
+        return true;
     }
     for name in MOVED_READ_ENVIRONMENTS {
         if std::env::var_os(name).is_some() {
@@ -159,3 +191,8 @@ fn config_names_another_store(text: &[u8]) -> bool {
     }
     return false;
 }
+
+/// The controls every in-process reader runs under the variables that name another store.
+#[cfg(test)]
+#[path = "whether_the_refs_or_objects_are_kept_elsewhere_tests.rs"]
+pub(crate) mod tests;
