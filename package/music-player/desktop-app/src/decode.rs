@@ -499,6 +499,8 @@ pub(crate) fn audio_opens() -> usize {
 /// function open(path: string): Source { ... }
 /// ```
 pub fn open(path: &Path) -> Result<Box<dyn Source>, PlayerError> {
+    #[cfg(test)]
+    AUDIO_OPENS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     // What:     `if let Some(held) = ...` runs only when somebody holds this file in memory.
     // Why:      The estimate and the whole measurement take the bytes that are played, not the drive's.
     //
