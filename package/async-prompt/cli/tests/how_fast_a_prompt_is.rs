@@ -336,7 +336,7 @@ fn start(
         segments.join(", ")
     ));
     scratch.write_file(&scratch.work().join("late-parts"), "");
-    let mut session: ScreenSession = scratch.start_shell(shell, 160);
+    let mut session: ScreenSession = scratch.start_shell(shell, 300);
     // PowerShell loads the hook from its profile; the other shells are told to.
     if shell != ShellOnScreen::Pwsh {
         let hook_file: PathBuf = scratch.hook_file(shell);
@@ -446,7 +446,8 @@ fn take_turns(
         .collect();
     let arm_count: usize = running.len();
     for round_number in 0..(WARM_UP_ROUNDS + ROUNDS) {
-        let round: String = format!("round{round_number}x");
+        // `:03` writes three digits, so no round makes the prompt wider than another and wraps its row.
+        let round: String = format!("round{round_number:03}");
         for turn in 0..arm_count {
             // `%` wraps past the last arm back to the first.
             let chosen: &mut RunningArm = &mut running[(round_number + turn) % arm_count];
