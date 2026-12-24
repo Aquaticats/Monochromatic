@@ -64,22 +64,6 @@ const REPLACE_BAR: Duration = if cfg!(debug_assertions) {
     Duration::from_millis(50)
 };
 
-/// What:
-/// the bar for the engine-thread cost of one added or deleted file,
-/// which still announces the whole list to the window.
-/// Why:
-/// measured in release at 1,000,000 tracks the handler takes about half a second,
-/// nearly all of it building the list that the announcement carries;
-/// before the planner it took 1.9 seconds,
-/// walking the folder and rebuilding the scope twice.
-/// The bar sits between the two.
-/// The debug bar only catches a return of something far slower.
-const LIST_BAR: Duration = if cfg!(debug_assertions) {
-    Duration::from_secs(20)
-} else {
-    Duration::from_millis(1_200)
-};
-
 /// The bar for the longest turn of the engine's thread while a change is taken in:
 /// until that turn ends no press is answered.
 /// A turn takes about what the change costs,
@@ -421,54 +405,50 @@ fn one_replaced_file_in_a_million_tracks_costs_milliseconds_not_a_walk() {
 #[test]
 fn one_added_and_one_deleted_file_in_a_million_tracks_edit_the_list_in_place() {
     let mut scale = Scale::new("add-delete");
+    // The thread that asks the drive is not waited for on the engine's thread.
+    scale.controller.folder_questions.answers_are_polled_in_a_test = true;
     let mut added: Vec<Duration> = Vec::new();
     let mut deleted: Vec<Duration> = Vec::new();
+    // How long until the window is told the list: printed, and no press waits for it.
+    let mut listed: Vec<Duration> = Vec::new();
     for run in 0..LIST_RUNS {
         let neighbour: PathBuf =
             scale.tracks[scale.tracks.len() * (run + 1) / (LIST_RUNS + 1)].clone();
         let path: PathBuf = neighbour.with_file_name(format!("zz added {run}.wav"));
         scale.put(&path, "tone.wav");
-        let started = Instant::now();
-        scale
-            .controller
-            .handle_command(Command::SourceChanged(Change::Paths(DirtyPaths::single(
-                path.clone(),
-                true,
-            ))));
-        added.push(started.elapsed());
+        // `std::slice::from_ref` lends one value as a list of one.
+        let addition: Taken = scale.change("an added file", std::slice::from_ref(&path));
+        added.push(addition.longest_turn);
+        listed.push(addition.listed_after);
         assert_eq!(
             scale.controller.queue.len(),
             1_000_000 + 1,
             "the file is listed"
         );
-        scale.wait_for_measure(&path, started);
-        scale.wait_idle();
         std::fs::remove_file(&path).expect("removed");
-        let deletion_started = Instant::now();
-        scale
-            .controller
-            .handle_command(Command::SourceChanged(Change::Paths(DirtyPaths::single(
-                path.clone(),
-                true,
-            ))));
-        deleted.push(deletion_started.elapsed());
+        let deletion: Taken = scale.change("a deleted file", std::slice::from_ref(&path));
+        deleted.push(deletion.longest_turn);
+        listed.push(deletion.listed_after);
         assert_eq!(scale.controller.queue.len(), 1_000_000, "and unlisted");
-        scale.wait_idle();
     }
     let added_median = spread(
-        "one added file at 1,000,000 tracks: engine-thread handler (list edit and announcement)",
+        "one added file at 1,000,000 tracks: longest turn of the engine's thread",
         &mut added,
     );
     let deleted_median = spread(
-        "one deleted file at 1,000,000 tracks: engine-thread handler (list edit and announcement)",
+        "one deleted file at 1,000,000 tracks: longest turn of the engine's thread",
         &mut deleted,
     );
+    spread(
+        "one added or deleted file at 1,000,000 tracks: until the window is told the list",
+        &mut listed,
+    );
     assert!(
-        added_median <= LIST_BAR,
+        added_median <= TURN_BAR,
         "an added file took {added_median:?}"
     );
     assert!(
-        deleted_median <= LIST_BAR,
+        deleted_median <= TURN_BAR,
         "a deleted file took {deleted_median:?}"
     );
 }
