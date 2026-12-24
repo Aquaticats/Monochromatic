@@ -69,6 +69,41 @@ internal class PackedTracksBuilder {
     /** Path order of the rows in the last snapshot. */
     private var order = IntArray(0)
 
+    // What:     `AddressStem?` is a stem or `null`, TS's `| undefined`.
+    // Why:      a row of a listing mostly begins as the one before it: what was found for that row is tried first,
+    //           and only a row it does not fit is taken apart.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private lastFolder = ""; private fromPath?: AddressStem; private fromNumber?: AddressStem;
+    // ```
+    /** The folder of the last row, ending in its slash unless empty. */
+    private var lastFolder: String = ""
+    /** That folder's number; -1 before the first row. */
+    private var lastFolderNumber: Int = -1
+    /** The stem of the last address that was made from its path, and its number. */
+    private var fromPath: AddressStem? = null
+    /** See [fromPath]. */
+    private var fromPathNumber: Int = 0
+    // What:     an address and a place in it. `""` with -1 is "none".
+    // Why:      an address made from its path begins the same for every row of one folder, so it is checked against
+    //           the text once for the folder and then compared as it stands with the address of that first row.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private folderAddress = ""; private folderAddressEnd = -1;
+    // ```
+    /** An address of a row of the folder [folderAddressNumber] that was made from its path. */
+    private var folderAddress: String = ""
+    /** Where its last part that says the folder ends. */
+    private var folderAddressEnd: Int = 0
+    /** The folder's number; -1 when there is no such address. */
+    private var folderAddressNumber: Int = -1
+    /** The stem of the last address that was made from a number, and its number. */
+    private var fromNumber: AddressStem? = null
+    /** See [fromNumber]. */
+    private var fromNumberNumber: Int = 0
+
     /**
      * Appends one listed track. [name] is the file's own name as the provider gave it, which is the display
      * path's last part unless that had to be changed. [unit] is the media volume or the picked tree.
@@ -98,13 +133,27 @@ internal class PackedTracksBuilder {
         /** Where the last part of the path begins. */
         val cut: Int = displayPath.lastIndexOf('/') + 1
         // The folder keeps its slash, so that "/a" (an empty folder name) and "a" stay different.
-        block.folder[row] = folderNumber(displayPath.substring(0, cut))
-        /** The path's last part. */
-        val leaf: String = displayPath.substring(cut)
+        block.folder[row] = folderOf(displayPath, cut)
+        // What:     `regionMatches(at, other, from, length)` compares two stretches without copying either out.
+        // Why:      the file's own name is the path's last part unless that had to be changed.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const same = displayPath.slice(cut) === name;
+        // ```
+        /** Whether the file's own name is the path's last part. */
+        val same: Boolean = name.length == displayPath.length - cut &&
+            displayPath.regionMatches(cut, name, 0, name.length)
         /** Bit saying the file's own name follows the last part. */
-        val differs: Int = if (name == leaf) 0 else NAME_DIFFERS
-        block.name[row] = text.add(packText(if (name == leaf) leaf else "$leaf/$name"))
-        holdAddress(block, row, uri, displayPath, differs)
+        val differs: Int = if (same) 0 else NAME_DIFFERS
+        block.name[row] = if (same) {
+            text.addText(displayPath, cut, displayPath.length)
+        } else {
+            text.add(packText(displayPath.substring(cut) + "/" + name))
+        }
+        if (!holdAsBefore(block, row, uri, displayPath, differs)) {
+            holdAddress(block, row, uri, displayPath, differs)
+        }
         block.unit[row] = unitNumber(unit).toByte()
         block.sizeBytes[row] = sizeBytes
         block.modifiedMs[row] = modifiedMs
@@ -134,6 +183,81 @@ internal class PackedTracksBuilder {
         return PackedTracks(rows, order)
     }
 
+    /** The number of the folder [displayPath] has up to `cut`; the last row's is not looked up again. */
+    private fun folderOf(displayPath: String, cut: Int): Int {
+        if (lastFolderNumber >= 0 && cut == lastFolder.length && displayPath.startsWith(lastFolder)) {
+            return lastFolderNumber
+        }
+        lastFolder = displayPath.substring(0, cut)
+        lastFolderNumber = folderNumber(lastFolder)
+        return lastFolderNumber
+    }
+
+    /**
+     * Stores the row's address the way the last row of its kind was stored, when it is made the same way, and says
+     * whether it did. It answers no whenever it is not sure; [holdAddress] then takes the address apart.
+     */
+    private fun holdAsBefore(block: PackedRowBlock, row: Int, uri: String, displayPath: String, differs: Int): Boolean {
+        /** The stem of the last address made from its path. */
+        val path: AddressStem? = fromPath
+        if (path != null && goesOnAsPath(uri, displayPath, path)) {
+            block.stem[row] = fromPathNumber.toByte()
+            block.form[row] = (ADDRESS_FROM_PATH.toInt() or differs).toByte()
+            return true
+        }
+        /** The stem of the last address made from a number. */
+        val numbered: AddressStem = fromNumber ?: return false
+        // An id that ends in the display path is made from the path, not from its number. Such an id would end in
+        // the path's last character, so a path ending in a digit is left to the long way.
+        if (!uri.startsWith(numbered.base) || displayPath.isEmpty() || displayPath.last() in '0'..'9') {
+            return false
+        }
+        /** Where the number should begin. */
+        val digits: Int = encodedEnd(uri, numbered.base.length, numbered.idPrefix)
+        /** The number, or -1. */
+        val number: Int = if (digits < 0) -1 else plainNumberFrom(uri, digits)
+        if (number < 0) {
+            return false
+        }
+        block.stem[row] = fromNumberNumber.toByte()
+        block.form[row] = (ADDRESS_FROM_NUMBER.toInt() or differs).toByte()
+        block.address[row] = number
+        return true
+    }
+
+    // What:     `regionMatches` compares the beginnings of two strings without copying them.
+    // Why:      the first row of a folder is read letter by letter up to its name; the rows after it compare that
+    //           beginning whole and read only their own name. A match leaves no slash after the stem's base, as
+    //           `Uri.encode` writes none, so the address is cut where [holdAddress] would cut it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!uri.startsWith(folderAddress.slice(0, folderAddressEnd))) return false;
+    // ```
+    /** Whether [uri] is the address made of [stem] and [displayPath], whose folder is the last row's. */
+    private fun goesOnAsPath(uri: String, displayPath: String, stem: AddressStem): Boolean {
+        /** Bytes of the path that are its folder. */
+        val cut: Int = lastFolder.length
+        if (folderAddressNumber == lastFolderNumber) {
+            return uri.regionMatches(0, folderAddress, 0, folderAddressEnd) &&
+                encodedEnd(uri, folderAddressEnd, displayPath, cut) == uri.length
+        }
+        if (!uri.startsWith(stem.base)) {
+            return false
+        }
+        /** The place after the stem's part of the id. */
+        val prefix: Int = encodedEnd(uri, stem.base.length, stem.idPrefix)
+        /** The place after the folder. */
+        val folder: Int = if (prefix < 0) -1 else encodedEnd(uri, prefix, displayPath, 0, cut)
+        if (folder < 0 || encodedEnd(uri, folder, displayPath, cut) != uri.length) {
+            return false
+        }
+        folderAddress = uri
+        folderAddressEnd = folder
+        folderAddressNumber = lastFolderNumber
+        return true
+    }
+
     /** Stores as little of [uri] as gives it back, and how to do that. */
     private fun holdAddress(block: PackedRowBlock, row: Int, uri: String, displayPath: String, differs: Int) {
         /** Where the last part of the address begins. */
@@ -159,7 +283,13 @@ internal class PackedTracksBuilder {
             null
         }
         /** The id, or the media library's last part, as a number behind a fixed beginning. */
-        val numbered: NumberedId? = if (idPrefix == null) numberedIdIn(documentId ?: tail) else null
+        val numbered: NumberedId? = if (idPrefix == null) {
+            // Outside a document address the id stands in the address as it is, and [PackedRows.uri] writes an
+            // id encoded: only a bare number comes back the same, so anything before the number is held whole.
+            numberedIdIn(documentId ?: tail)?.takeIf { documentId != null || it.idPrefix.isEmpty() }
+        } else {
+            null
+        }
         /** How the address will be made, before its stem is known to have room. */
         val wanted: Byte = if (idPrefix != null) {
             ADDRESS_FROM_PATH
@@ -172,8 +302,10 @@ internal class PackedTracksBuilder {
         }
         /** What the stem holds of the id: what stands before the path or the number. */
         val beginning: String = idPrefix ?: numbered?.idPrefix ?: ""
+        /** What the address begins with, when it is not held whole. */
+        val beginnings = AddressStem(base, beginning)
         /** The stem's number, or -1 when none is wanted or all numbers are taken. */
-        val stem: Int = if (wanted == ADDRESS_HELD_WHOLE) -1 else stemNumber(AddressStem(base, beginning))
+        val stem: Int = if (wanted == ADDRESS_HELD_WHOLE) -1 else stemNumber(beginnings)
         /** How the address is made. */
         val form: Byte = if (stem < 0) ADDRESS_HELD_WHOLE else wanted
         block.stem[row] = maxOf(stem, 0).toByte()
@@ -192,6 +324,15 @@ internal class PackedTracksBuilder {
             block.address[row] = text.add(packText(documentId!!))
         } else if (form == ADDRESS_FROM_NUMBER) {
             block.address[row] = numbered!!.number
+        }
+        if (form == ADDRESS_FROM_PATH) {
+            // Another stem may have begun this row: what was compared for the folder no longer holds.
+            folderAddressNumber = -1
+            fromPath = beginnings
+            fromPathNumber = stem
+        } else if (form == ADDRESS_FROM_NUMBER) {
+            fromNumber = beginnings
+            fromNumberNumber = stem
         }
     }
 

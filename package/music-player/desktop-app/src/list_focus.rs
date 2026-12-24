@@ -4,7 +4,7 @@
 //! `move_focus` returns the entry the ring moves to for an arrow,
 //! Home,
 //! End or page key;
-//! `first_starting_with` finds the entry for a typed letter;
+//! `move_among` does the same as `move_focus` for a list where every entry can hold the ring;
 //! `start_focus` picks where the ring begins when a list gains focus.
 //! Why:
 //! both lists mix entries that can hold the ring with entries that cannot (subfolder headers,
@@ -171,31 +171,36 @@ pub fn start_focus(
     };
 }
 
-/// What:
-///      `first_starting_with` finds the first entry whose label starts with the typed character,
-///  ignoring case.
-/// Why:
-///      A letter key in the folder list jumps to the first folder with that initial (D106).
-///      Entries without a label (headings) never match.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const firstStartingWith = (labels: (string | null)[], letter: string) => {
-///   const hit = labels.findIndex(label => label?.toLowerCase().startsWith(letter.toLowerCase()));
-///   return hit === -1 ? null : hit;
-/// };
-/// ```
-pub fn first_starting_with(
-    labels: &[Option<&str>],
-    letter: char,
+/// Where the ring goes in a list whose `count` entries can all take it,
+/// by the rules of `move_focus`,
+/// without a list of flags to walk:
+/// the folder names can be a hundred thousand.
+pub fn move_among(
+    count: usize,
+    current: Option<usize>,
+    movement: ListMove,
+    page: usize,
 ) -> Option<usize> {
-    let wanted: String = letter.to_lowercase().collect();
-    for (index, label) in labels.iter().enumerate() {
-        if matches!(label, Some(text) if text.to_lowercase().starts_with(&wanted)) {
-            return Some(index);
+    let last: usize = count.checked_sub(1)?;
+    let from: usize = match current {
+        Some(at) if at < count => at,
+        _ => {
+            return Some(if matches!(movement, ListMove::End | ListMove::PageDown) {
+                last
+            } else {
+                0
+            });
         }
-    }
-    return None;
+    };
+    let steps: usize = page.max(1);
+    return Some(match movement {
+        ListMove::Home => 0,
+        ListMove::End => last,
+        ListMove::Up => from.saturating_sub(1),
+        ListMove::Down => last.min(from + 1),
+        ListMove::PageUp => from.saturating_sub(steps),
+        ListMove::PageDown => last.min(from.saturating_add(steps)),
+    });
 }
 
 /// Unit tests in `list_focus_tests.rs`,
