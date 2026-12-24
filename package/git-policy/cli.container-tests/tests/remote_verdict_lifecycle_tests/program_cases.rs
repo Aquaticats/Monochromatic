@@ -212,7 +212,9 @@ fn a_red_pid_namespace_control_makes_the_gate_red_and_the_containers_still_run()
 fn program_stops_after_a_failed_image_build() {
     let scratch = scratch_dir("program-build-fail");
     let program = FakeProgram {
-        built: BuiltImage::Failed,
+        built: BuiltImage::Failed {
+            message: String::from("the build's own words"),
+        },
         ..Default::default()
     };
     let (status, console) = run_program(&program, scratch.path());
@@ -224,6 +226,13 @@ fn program_stops_after_a_failed_image_build() {
         console
             .stdout
             .contains(&String::from("stage pid-namespace controls: 1 s, status 0"))
+    );
+    assert!(
+        console.stdout.contains(&String::from(
+            "stage compile: left no test image, so this gate is not green: the build's own words"
+        )),
+        "{:?}",
+        console.stdout
     );
     for name in ["suite", "clippy"] {
         let line: String = format!(

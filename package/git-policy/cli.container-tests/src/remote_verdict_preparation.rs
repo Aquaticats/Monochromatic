@@ -168,7 +168,7 @@ pub(crate) fn prepared_image_of<Ops: RemoteGateProgramOperations + ?Sized>(
         BuiltImage::Built {
             image,
         } => image,
-        BuiltImage::Failed => return Err(NotPrepared::BuildFailed),
+        BuiltImage::Failed { .. } => return Err(NotPrepared::BuildFailed),
     };
     // What: `?` after `map_err` returns the refusal of an image whose Git did not answer.
     // Why:  the line stands in the log before the image's first test is started.
