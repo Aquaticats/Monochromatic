@@ -26,7 +26,7 @@ import {
  commit in the push runs of `main` alone. `push-other` is a push to a branch that is not `main`, which the workflow does
  not start today and which the plan still answers for so a branch trigger added later cannot select nothing. `request` is
  a pull request or a merge group, whose range is cumulative against its base. `schedule` is the daily run, which starts the
- whole Linux profile and the other systems' jobs only where something they read changed. `dispatch` is a manual run, which
+ whole Linux profile and the other systems' jobs only where something they read changed since the daily run before it. `dispatch` is a manual run, which
  starts everything.
  */
 export type RunKind = 'push-main' | 'push-other' | 'request' | 'schedule' | 'dispatch';
@@ -64,7 +64,7 @@ const SHORT_COMMIT_LENGTH = 7;
  The one sentence a check on macOS or Windows carries when the run that decided for it was not the daily run.
 
  The owner's answer of 2026-12-06 is "Include other OSes only where relevant.", read as: the daily run starts such a job
- when something it reads changed during the day, and skips it otherwise.
+ when something it reads changed since the daily run before it, and skips it otherwise.
  */
 const OTHER_SYSTEM_REASON = 'macOS and Windows jobs run on the daily schedule only';
 
@@ -438,7 +438,7 @@ function decideOtherSystemOnPush({
   }
   return {
     ...answer,
-    reason: `${OTHER_SYSTEM_REASON}, and it has no record, so the daily run starts it`,
+    reason: `${OTHER_SYSTEM_REASON}, which compares with the daily run before it`,
   };
 }
 
@@ -478,7 +478,7 @@ function decideOtherSystemOnSchedule({
       ...answer,
       run: true,
       start: WHOLE_TREE_START,
-      reason: 'no record of a passed run, so the daily run reads the whole tree',
+      reason: 'no earlier daily run to compare with, so the daily run reads the whole tree',
     };
   }
   if (evidence.coverage
@@ -486,14 +486,14 @@ function decideOtherSystemOnSchedule({
     === 0) {
     return {
       ...answer,
-      reason: `nothing it reads changed in the day since ${shortCommitOf(evidence.coverage
+      reason: `nothing it reads changed since the last daily run, at ${shortCommitOf(evidence.coverage
         .start,)}`,
     };
   }
   return {
     ...answer,
     run: true,
-    reason: `reads ${changedNameOf(evidence.coverage,)} in the day since ${shortCommitOf(evidence.coverage
+    reason: `reads ${changedNameOf(evidence.coverage,)} since the last daily run, at ${shortCommitOf(evidence.coverage
       .start,)}`,
   };
 }

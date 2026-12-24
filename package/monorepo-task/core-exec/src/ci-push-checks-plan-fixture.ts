@@ -82,6 +82,7 @@ export function runsAnswerOf({
     readonly id: number;
     readonly headSha: string;
     readonly createdAt: string;
+    readonly conclusion?: string;
   }[];
 },): string {
   return JSON.stringify({
@@ -94,7 +95,7 @@ export function runsAnswerOf({
         head_branch: 'main',
         event: 'push',
         status: 'completed',
-        conclusion: 'success',
+        conclusion: run.conclusion ?? 'success',
       };
     },),
   },);

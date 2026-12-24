@@ -546,6 +546,122 @@ async function runPlan({
 
 //endregion One run of the plan, and the answers it wrote
 
+//region The daily run's fixture
+
+/**
+ How long before now the previous daily run of the daily arms started, which is more than a day ago.
+ */
+const PREVIOUS_RUN_HOURS_AGO = 29;
+
+/**
+ The identifier the daily arms give their own run.
+ */
+const OWN_RUN_ID = 99;
+
+/**
+ How many characters of a commit the records line names.
+ */
+const SHORT_COMMIT_LENGTH = 7;
+
+/**
+ The milliseconds of one hour.
+ */
+const HOUR_MILLISECONDS = 3_600_000;
+
+/**
+ The moment some hours before now, as the API and Git write a moment.
+
+ @param hours - how long ago
+
+ @returns the moment as ISO 8601
+
+ @example
+ ```ts
+ hoursAgo(29);
+ ```
+ */
+function hoursAgo(hours: number,): string {
+  return new Date(Date.now() - (hours * HOUR_MILLISECONDS),).toISOString();
+}
+
+/**
+ The history of the daily arms: a package the fs-id checks read, the commit the previous daily run validated, and a
+ change to that package which landed after that run started and more than a day ago.
+
+ @returns the commits, oldest first
+
+ @example
+ ```ts
+ dailyCommits();
+ ```
+ */
+function dailyCommits(): readonly FixtureCommit[] {
+  return [
+    {
+      message: 'the package one host-evidence check reads',
+      path: 'package/fs-id/core/package.json',
+      text: '{"name":"@monochromatic-dev/fs-id-core","dependencies":{}}\n',
+      committedAt: hoursAgo(PREVIOUS_RUN_HOURS_AGO + HOURS_BEFORE_THE_PREVIOUS_RUN * 2,),
+    },
+    {
+      message: 'the commit the previous daily run validated',
+      path: 'doc/plan/one.md',
+      text: '# one\n',
+      committedAt: hoursAgo(PREVIOUS_RUN_HOURS_AGO + HOURS_BEFORE_THE_PREVIOUS_RUN,),
+    },
+    {
+      message: 'a change after the previous daily run, more than a day ago',
+      path: 'package/fs-id/core/src/fd.ts',
+      text: 'export const fd = 1;\n',
+      committedAt: hoursAgo(PREVIOUS_RUN_HOURS_AGO - HOURS_BEFORE_THE_PREVIOUS_RUN,),
+    },
+  ];
+}
+
+/**
+ How many hours separate the previous daily run from the commit on each side of it.
+ */
+const HOURS_BEFORE_THE_PREVIOUS_RUN = 1;
+
+/**
+ One daily run of the plan.
+
+ @param fixture - the fixture whose clone the plan runs in
+
+ @param head - the commit the run validates
+
+ @param environment - any variables the arm adds
+
+ @returns what the step answered
+
+ @example
+ ```ts
+ await runDaily({ fixture, head });
+ ```
+ */
+async function runDaily({
+  fixture,
+  head,
+  environment = {},
+}: {
+  readonly fixture: Fixture;
+  readonly head: string;
+  readonly environment?: Readonly<Record<string, string>>;
+},) {
+  return await runPlan({
+    fixture,
+    environment: {
+      CI_PUSH_CHECKS_EVENT: 'schedule',
+      CI_PUSH_CHECKS_REF: 'refs/heads/main',
+      CI_PUSH_CHECKS_HEAD: head,
+      CI_PUSH_CHECKS_RUN_ID: String(OWN_RUN_ID,),
+      ...environment,
+    },
+  },);
+}
+
+//endregion The daily run's fixture
+
 await describe({
   name: '',
   children: [
@@ -861,59 +977,161 @@ await describe({
       name: 'the daily run',
       children: [
         it({
-          name: 'finds the commit the day starts at and starts a macOS job only where something it reads changed',
+          name: 'starts a macOS job for a change that landed after the previous daily run and more than a day ago',
           timeout: ARM_TIMEOUT_MILLISECONDS,
           fn: async () => {
-            await using fixture = await createFixture({ commits: [
-              {
-                message: 'the package one host-evidence check reads',
-                path: 'package/fs-id/core/package.json',
-                text: '{"name":"@monochromatic-dev/fs-id-core","dependencies":{}}\n',
-                committedAt: '2026-12-01T00:00:00Z',
-              },
-              {
-                message: 'the last commit before the day the run covers',
-                path: 'doc/plan/one.md',
-                text: '# one\n',
-                committedAt: '2026-12-02T06:00:00Z',
-              },
-              {
-                message: 'a change inside the day',
-                path: 'package/fs-id/core/src/fd.ts',
-                text: 'export const fd = 1;\n',
-                committedAt: '2026-12-03T12:00:00Z',
-              },
-            ],},);
+            await using fixture = await createFixture({ commits: dailyCommits(), },);
             /**
-             The commit this daily run validates.
+             The commit the previous daily run validated, and the change that landed after it.
              */
-            const head = fixture.commits.at(-1,) ?? '';
+            const [
+              ,
+              previousHead = '',
+              head = '',
+            ] = fixture.commits;
+            await fixture.answer('runs.json', runsAnswerOf({
+              runs: [
+                {
+                  id: 7,
+                  headSha: previousHead,
+                  createdAt: hoursAgo(PREVIOUS_RUN_HOURS_AGO,),
+                  conclusion: 'failure',
+                },
+              ],
+            },),);
             /**
-             The newest commit before the day the run covers, which the depth-one clone does not hold either.
+             What the step answered for this daily run.
              */
-            const dayStart = fixture.commits.at(1,) ?? '';
-            /**
-             What the step answered for a daily run a day after the newest commit.
-             */
-            const run = await runPlan({
+            const run = await runDaily({
               fixture,
-              environment: {
-                CI_PUSH_CHECKS_EVENT: 'schedule',
-                CI_PUSH_CHECKS_REF: 'refs/heads/main',
-                CI_PUSH_CHECKS_HEAD: head,
-                CI_PUSH_CHECKS_NOW: '2026-12-04T00:00:00Z',
-              },
+              head,
             },);
             expect(run.stderr.includes('::error::',),).toBe(false,);
             expect(run.status,).toBe(0,);
-            expect(answerOf({ output: run.output, name: 'records', },),).toBe(
-              'this run reads no record; the checkout was deepened to commits since 2026-12-02T00:00:00.000Z',
-            );
-            expect(run.ghCalls,).toStrictEqual([],);
-            expect(answerOf({ output: run.output, name: 'check-fs-id-macos-since', },),).toBe(dayStart,);
+            // The change a window counted back from the clock loses.
             expect(answerOf({ output: run.output, name: 'check-fs-id-macos-runs', },),).toBe('true',);
-            expect(answerOf({ output: run.output, name: 'check-semantic-bridge-macos-since', },),).toBe(dayStart,);
+            expect(run.ghCalls,).toStrictEqual([
+              'repos/Example/Repository/actions/workflows/push-checks.yml/runs?branch=main&event=schedule&status=completed&per_page=20',
+            ],);
+            expect(answerOf({ output: run.output, name: 'records', },),).toContain(
+              `compares against ${previousHead.slice(0, SHORT_COMMIT_LENGTH,)}`,
+            );
+            expect(answerOf({ output: run.output, name: 'check-fs-id-macos-since', },),).toBe(previousHead,);
+            expect(answerOf({ output: run.output, name: 'check-semantic-bridge-macos-since', },),).toBe(previousHead,);
             expect(answerOf({ output: run.output, name: 'check-semantic-bridge-macos-runs', },),).toBe('false',);
+          },
+        },),
+        it({
+          name: 'passes over this run and a cancelled daily run',
+          timeout: ARM_TIMEOUT_MILLISECONDS,
+          fn: async () => {
+            await using fixture = await createFixture({ commits: dailyCommits(), },);
+            /**
+             The commit the last finished daily run validated, and the head two later runs were started for.
+             */
+            const [
+              ,
+              previousHead = '',
+              head = '',
+            ] = fixture.commits;
+            await fixture.answer('runs.json', runsAnswerOf({
+              runs: [
+                {
+                  id: OWN_RUN_ID,
+                  headSha: head,
+                  createdAt: hoursAgo(0,),
+                },
+                {
+                  id: 8,
+                  headSha: head,
+                  createdAt: hoursAgo(1,),
+                  conclusion: 'cancelled',
+                },
+                {
+                  id: 7,
+                  headSha: previousHead,
+                  createdAt: hoursAgo(PREVIOUS_RUN_HOURS_AGO,),
+                },
+              ],
+            },),);
+            /**
+             What the step answered for this daily run.
+             */
+            const run = await runDaily({
+              fixture,
+              head,
+            },);
+            expect(run.status,).toBe(0,);
+            expect(answerOf({ output: run.output, name: 'check-fs-id-macos-since', },),).toBe(previousHead,);
+            expect(answerOf({ output: run.output, name: 'check-fs-id-macos-runs', },),).toBe('true',);
+          },
+        },),
+        it({
+          name: 'starts no macOS job when nothing landed after the previous daily run',
+          timeout: ARM_TIMEOUT_MILLISECONDS,
+          fn: async () => {
+            await using fixture = await createFixture({ commits: dailyCommits(), },);
+            /**
+             The commit both this run and the one before it validate.
+             */
+            const head = fixture.commits.at(-1,) ?? '';
+            await fixture.answer('runs.json', runsAnswerOf({
+              runs: [
+                {
+                  id: 7,
+                  headSha: head,
+                  createdAt: hoursAgo(PREVIOUS_RUN_HOURS_AGO,),
+                },
+              ],
+            },),);
+            /**
+             What the step answered for this daily run.
+             */
+            const run = await runDaily({
+              fixture,
+              head,
+            },);
+            expect(run.status,).toBe(0,);
+            expect(answerOf({ output: run.output, name: 'check-fs-id-macos-runs', },),).toBe('false',);
+          },
+        },),
+        it({
+          name: 'reads the whole tree when no daily run came before it',
+          timeout: ARM_TIMEOUT_MILLISECONDS,
+          fn: async () => {
+            await using fixture = await createFixture({ commits: dailyCommits(), },);
+            await fixture.answer('runs.json', runsAnswerOf({ runs: [], },),);
+            /**
+             What the step answered for the first daily run.
+             */
+            const run = await runDaily({
+              fixture,
+              head: fixture.commits.at(-1,) ?? '',
+            },);
+            expect(run.status,).toBe(0,);
+            expect(answerOf({ output: run.output, name: 'check-fs-id-macos-since', },),).toBe('whole-tree',);
+            expect(answerOf({ output: run.output, name: 'check-fs-id-macos-runs', },),).toBe('true',);
+            expect(answerOf({ output: run.output, name: 'check-semantic-bridge-macos-runs', },),).toBe('true',);
+          },
+        },),
+        it({
+          name: 'reads the whole tree and says why when the earlier daily runs cannot be read',
+          timeout: ARM_TIMEOUT_MILLISECONDS,
+          fn: async () => {
+            await using fixture = await createFixture({ commits: dailyCommits(), },);
+            /**
+             What the step answered when every read was refused.
+             */
+            const run = await runDaily({
+              fixture,
+              head: fixture.commits.at(-1,) ?? '',
+              environment: { STAND_IN_GH_REFUSE: 'always', },
+            },);
+            expect(run.status,).toBe(0,);
+            expect(answerOf({ output: run.output, name: 'records', },),).toContain(
+              'the earlier daily runs could not be read, so every check reads the whole tree',
+            );
+            expect(answerOf({ output: run.output, name: 'check-fs-id-macos-runs', },),).toBe('true',);
           },
         },),
       ],
