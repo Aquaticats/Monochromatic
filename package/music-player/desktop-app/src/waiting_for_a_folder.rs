@@ -318,6 +318,7 @@ fn is_empty_folder(folder: &Path) -> bool {
     }
 }
 
+/// Tests of the looking thread.
 #[cfg(test)]
 #[path = "waiting_for_a_folder_tests.rs"]
 mod tests;

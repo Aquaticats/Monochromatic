@@ -96,10 +96,9 @@ use std::sync::mpsc::{
 use std::cell::Cell;
 /// Import what a quit does.
 use self::engine_quit::{
-    ENGINE_END_WAIT,
     PlaceAtQuit,
     QuitStage,
-    wait_for_the_engine,
+    publish_place,
 };
 /// Import the thread types.
 use std::thread::{
@@ -414,6 +413,7 @@ fn panic_payload(payload: &(dyn std::any::Any + Send)) -> String {
 /// so it never waits for a drive.
 #[path = "engine_quit.rs"]
 mod engine_quit;
+/// The two things the window needs to close in a stated time.
 pub use self::engine_quit::{
     PROCESS_EXIT_WAIT,
     end_the_process_after,
@@ -933,37 +933,6 @@ impl Engine {
     /// ```ts
     /// setMemoryLimit(chosen: number | null): void { this.cache.setMemoryLimit(chosen); }
     /// ```
-    /// Stop the sound and save the session,
-    /// within a stated short time whatever any thread does.
-    /// Only the first call does anything.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// quit(): void
-    /// ```
-    pub fn quit(&self) {
-        // What:     `replace(true)` sets the flag and gives what it was.
-        // Why:      The window's close and the engine's drop both come here.
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (this.hasQuit) return; this.hasQuit = true;
-        // ```
-        if self.has_quit.replace(true) {
-            return;
-        }
-        let _ = self.tx.send(Command::Quit);
-        self.worker.unpark();
-        // What:     The lock gives turns on the shared slot; `clone()` copies the place out and frees the lock at once.
-        // Why:      The worker may be held by a drive while it is not holding this lock.
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const place = this.knownPlace.current;
-        // ```
-        let place: Option<PlaceAtQuit> =
-            crate::mutex_poison_recovery::lock_recovering_from_poison(&self.known_place).clone();
-        wait_for_the_engine(&self.quit_stages, place, &self.cache);
-    }
-
     pub fn set_memory_limit(
         &self,
         chosen: Option<usize>,
@@ -1033,42 +1002,6 @@ impl Engine {
         // sendAndWake(this.tx, this.worker, command, this.updates);
         // ```
         send_and_wake(&self.tx, &self.worker, command, &self.updates);
-    }
-}
-
-/// Stop the worker when the engine is dropped,
-/// without waiting for a drive.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class Engine { [Symbol.dispose]() { this.quit(); } }
-/// ```
-impl Drop for Engine {
-    /// Quit,
-    /// then join the worker if it ends in time.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// [Symbol.dispose]() { ... }
-    /// ```
-    fn drop(&mut self) {
-        self.quit();
-        // What:     `take()` moves the handle out; `join_within` waits a bounded time for the thread.
-        //           `Some(Err(payload))` is a thread that panicked.
-        // Why:      A worker held by a drive is left running: the process ends without it.
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const ended = await joinWithin(handle, engineEndWait);
-        // ```
-        if let Some(handle) = self.handle.take()
-            && let Some(Err(payload)) =
-                crate::joining_no_longer_than::join_within(handle, ENGINE_END_WAIT)
-        {
-            tracing::error!(
-                panic = %panic_payload(payload.as_ref()),
-                "engine worker thread panicked"
-            );
-        }
     }
 }
 
@@ -1218,8 +1151,7 @@ fn run(
         // ```
         let mut quitting = false;
         // The place before this turn's commands: one of them may be held by a drive.
-        *crate::mutex_poison_recovery::lock_recovering_from_poison(&known_place) =
-            Some(controller.place_at_quit());
+        publish_place(&controller, &known_place);
 
         // What:     `loop { ... }`. Inner loop: drain ALL queued commands without blocking,
         //           so the UI feels responsive.
@@ -1263,8 +1195,7 @@ fn run(
                 Ok(command) => {
                     controller.handle_command(command);
                     // The next command of the same turn may be held by a drive.
-                    *crate::mutex_poison_recovery::lock_recovering_from_poison(&known_place) =
-                        Some(controller.place_at_quit());
+                    publish_place(&controller, &known_place);
                 }
                 // What:     `Err(TryRecvError::Empty) => break`. No more commands now.
                 // Why:      Move on to pumping audio.
@@ -1305,8 +1236,7 @@ fn run(
         // ```ts
         // knownPlace.current = controller.placeAtQuit();
         // ```
-        *crate::mutex_poison_recovery::lock_recovering_from_poison(&known_place) =
-            Some(controller.place_at_quit());
+        publish_place(&controller, &known_place);
 
         // What:     `let restore_worked = controller.poll_restore_events();` applies any events
         //           the restore walk or keystore worker sent before audio pumping starts.

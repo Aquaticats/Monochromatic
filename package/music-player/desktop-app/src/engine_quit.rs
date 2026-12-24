@@ -10,6 +10,18 @@
 //! the kernel keeps it,
 //! and no code here changes that.
 
+/// Import the engine and what its drop needs.
+use super::{
+    Engine,
+    panic_payload,
+};
+/// Import the command that asks the worker to quit.
+use crate::command::Command;
+/// Import the shared slot's two wrappers.
+use std::sync::{
+    Arc,
+    Mutex,
+};
 /// Import the parent module's controller.
 use crate::controller::Controller;
 /// Import the cache handle,
@@ -88,17 +100,7 @@ impl Controller {
     /// Take the place as it is now,
     /// without asking any drive.
     pub(super) fn place_at_quit(&self) -> PlaceAtQuit {
-        // What:     `and_then` runs the closure only when there is a track; `strip_prefix` cuts the folder off
-        //           the front, `ok()` turns its refusal into `None`, and `map` copies the rest.
-        // Why:      The session stores a track below its folder.
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const track = current && root && current.startsWith(root) ? relative(root, current) : undefined;
-        // ```
-        let track: Option<PathBuf> = self.queue.current_path().and_then(|path| {
-            let root: &PathBuf = self.source_root.as_ref()?;
-            return path.strip_prefix(root).ok().map(|below| return below.to_path_buf())
-        });
+        let track: Option<PathBuf> = self.track_below_the_folder();
         return PlaceAtQuit {
             root: self.source_root.clone(),
             track,
@@ -107,6 +109,21 @@ impl Controller {
             volume: self.volume,
             playback_mode: self.queue.playback_mode(),
         }
+    }
+
+    /// The selected track as the session stores it,
+    /// below the open folder.
+    fn track_below_the_folder(&self) -> Option<PathBuf> {
+        // What:     `?` leaves with `None` when there is no value; `ok()?` also when cutting the folder off is refused.
+        // Why:      Only a track inside the open folder has a place to save.
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!current || !root || !current.startsWith(root)) return undefined; return relative(root, current);
+        // ```
+        let path: &PathBuf = self.queue.current_path()?;
+        let root: &PathBuf = self.source_root.as_ref()?;
+        let below = path.strip_prefix(root).ok()?;
+        return Some(below.to_path_buf());
     }
 
     /// Stop the sound,
@@ -254,6 +271,92 @@ pub fn end_the_process_after(wait: Duration) {
 }
 
 
+/// The quit of the engine as the window sees it.
+impl Engine {
+    /// Stop the sound and save the session,
+    /// within a stated short time whatever any thread does.
+    /// Only the first call does anything.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// quit(): void
+    /// ```
+    pub fn quit(&self) {
+        // What:     `replace(true)` sets the flag and gives what it was.
+        // Why:      The window's close and the engine's drop both come here.
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.hasQuit) return; this.hasQuit = true;
+        // ```
+        if self.has_quit.replace(true) {
+            return;
+        }
+        let _ = self.tx.send(Command::Quit);
+        self.worker.unpark();
+        // What:     The lock gives turns on the shared slot; `clone()` copies the place out and frees the lock at once.
+        // Why:      The worker may be held by a drive while it is not holding this lock.
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const place = this.knownPlace.current;
+        // ```
+        let place: Option<PlaceAtQuit> =
+            crate::mutex_poison_recovery::lock_recovering_from_poison(&self.known_place).clone();
+        wait_for_the_engine(&self.quit_stages, place, &self.cache);
+    }
+}
+
+/// Stop the worker when the engine is dropped,
+/// without waiting for a drive.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class Engine { [Symbol.dispose]() { this.quit(); } }
+/// ```
+impl Drop for Engine {
+    /// Quit,
+    /// then join the worker if it ends in time.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// [Symbol.dispose]() { ... }
+    /// ```
+    fn drop(&mut self) {
+        self.quit();
+        // What:     `take()` moves the handle out; `join_within` waits a bounded time for the thread.
+        //           `Some(Err(payload))` is a thread that panicked.
+        // Why:      A worker held by a drive is left running: the process ends without it.
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const ended = await joinWithin(handle, engineEndWait);
+        // ```
+        if let Some(handle) = self.handle.take()
+            && let Some(Err(payload)) =
+                crate::joining_no_longer_than::join_within(handle, ENGINE_END_WAIT)
+        {
+            tracing::error!(
+                panic = %panic_payload(payload.as_ref()),
+                "engine worker thread panicked"
+            );
+        }
+    }
+}
+
+/// Publish the controller's place for a quit the engine thread does not answer.
+pub(super) fn publish_place(
+    controller: &Controller,
+    known_place: &Arc<Mutex<Option<PlaceAtQuit>>>,
+) {
+    // What:     The lock gives a turn on the shared slot, freed at the end of the line.
+    // Why:      A call that holds the engine thread next must find the place here.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // knownPlace.current = controller.placeAtQuit();
+    // ```
+    *crate::mutex_poison_recovery::lock_recovering_from_poison(known_place) =
+        Some(controller.place_at_quit());
+}
+
+/// Tests of the quit.
 #[cfg(test)]
 #[path = "engine_quit_tests.rs"]
 mod tests;

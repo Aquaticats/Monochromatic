@@ -117,6 +117,23 @@ pub(crate) struct FolderWait {
     then: OnceThere,
 }
 
+/// Put the folder before a track saved below it;
+/// a whole path stays as it is.
+/// The restore without a music-folder cache matches whole paths.
+fn track_in_folder(
+    root: &std::path::Path,
+    track: Option<PathBuf>,
+) -> Option<PathBuf> {
+    // What:     `?` leaves with `None` when no track is saved; `root.join(..)` puts the folder before it.
+    // Why:      A session stores the track below its folder.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return track && path.resolve(root, track);
+    // ```
+    let below: PathBuf = track?;
+    return Some(root.join(below));
+}
+
 /// The waiting methods of the controller.
 impl Controller {
     /// Open the saved folder at its saved place when it is there,
@@ -140,14 +157,7 @@ impl Controller {
         // ```
         let holds_a_place: bool = selected.is_some() || position > 0.0;
         let name: String = crate::controller_measures::display_name_of(&root);
-        // What:     `map` changes the value inside an `Option`; `root.join(track)` puts the folder before
-        //           a track saved below it and leaves a whole path as it is.
-        // Why:      The restore without a music-folder cache matches whole paths.
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const whole = selected && path.resolve(root, selected);
-        // ```
-        let whole_path: Option<PathBuf> = selected.map(|track| return root.join(track));
+        let whole_path: Option<PathBuf> = track_in_folder(&root, selected);
         self.wait_for_a_folder(
             name,
             OnceThere::Restore {
@@ -340,6 +350,7 @@ impl Controller {
     }
 }
 
+/// Tests of the wait through the engine.
 #[cfg(test)]
 #[path = "controller_waiting_for_the_folder_tests.rs"]
 mod tests;

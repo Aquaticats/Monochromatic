@@ -27,6 +27,8 @@ mod worker_operations;
 mod worker_extra;
 /// The handle requests for changes and measured batches.
 mod change_requests;
+/// Closing the handle and waiting for its worker.
+mod closing;
 /// Path conversion helpers for the worker.
 mod worker_paths;
 
@@ -93,7 +95,6 @@ use std::thread::{
 /// imports `` so music folder library service can reach the shared types and helpers it names.
 use std::time::{
     Duration,
-    Instant,
 };
 /// What:
 /// imports `self::worker::Request` so music folder library service can reach the shared types and helpers it names.
@@ -372,58 +373,6 @@ impl MusicFolderLibrary {
     /// the answer arrives as an event.
     pub fn writer_number(&self) -> io::Result<()> {
         return self.send(Request::WriterNumber);
-    }
-}
-
-/// Closing the handle and waiting for its worker.
-impl MusicFolderLibrary {
-    /// Close the handle and wait at most `wait` for the worker to write what was asked of it.
-    /// A quit gives it longer than a change of folder does.
-    pub(crate) fn close_within(
-        mut self,
-        wait: Duration,
-    ) {
-        self.stop_within(wait);
-    }
-
-    /// Ask the worker to end and wait at most `wait`,
-    /// then leave it running.
-    /// A second call does nothing.
-    fn stop_within(
-        &mut self,
-        wait: Duration,
-    ) {
-        self.sender.take();
-        let Some(join) = self.join.take() else {
-            return;
-        };
-        let deadline: Instant = Instant::now() + wait;
-        while !join.is_finished() && Instant::now() < deadline {
-            thread::sleep(SHUTDOWN_POLL);
-        }
-        if join.is_finished() {
-            let _ = join.join();
-            return;
-        }
-        let work: &'static str = match self.current_work.lock() {
-            Ok(guard) => *guard,
-            Err(_) => "unknown",
-        };
-        tracing::warn!(
-            left_operation = work,
-            wait_ms = wait.as_millis(),
-            "music-folder worker did not stop in time; leaving it running"
-        );
-    }
-}
-
-/// Stop the worker and release its writer-number lock when the handle drops.
-impl Drop for MusicFolderLibrary {
-    /// Drop the sender,
-    /// wait a bounded time for the thread,
-    /// and log what was left when it is still running.
-    fn drop(&mut self) {
-        self.stop_within(SHUTDOWN_WAIT);
     }
 }
 

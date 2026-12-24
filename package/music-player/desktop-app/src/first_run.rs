@@ -340,8 +340,6 @@ fn non_blank_folder_name(folder_name: Option<&str>) -> Result<&str, FirstRunErro
     };
 }
 
-/// Unit tests in `first_run_tests.rs`,
-///  pulled in at this point.
 /// What:
 ///     `waited_for_copy` builds the words for a folder that is not open yet.
 ///     `Result` is either the copy or the error for a missing name,
@@ -384,6 +382,8 @@ fn waited_for_copy(
     });
 }
 
+/// Unit tests in `first_run_tests.rs`,
+///  pulled in at this point.
 #[cfg(test)]
 #[path = "first_run_tests.rs"]
 mod tests;

@@ -67,6 +67,7 @@ pub fn join_within(
     return Some(handle.join())
 }
 
+/// Tests of the bounded wait.
 #[cfg(test)]
 #[path = "joining_no_longer_than_tests.rs"]
 mod tests;
