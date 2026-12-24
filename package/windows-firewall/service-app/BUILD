@@ -146,6 +146,23 @@ adhoc_tool(
     log_output=True,
 )
 
+# task //package/windows-firewall/service-app:lint:clippy:windows
+# Workspace: Cargo reads and writes its target folder and records it in the checkout
+adhoc_tool(
+    name="lint.clippy.windows",
+    runnable="//:cargo",
+    args=["clippy", "--locked", "--all-targets", "--target", "x86_64-pc-windows-gnu", "--", "--deny", "warnings"],
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    workspace_invalidation_sources=["Cargo.lock", "Cargo.toml", "LICENSES/**", "README.md", "src/**", "../../../.gitignore", "../../../oxlint.config.ts", "../../../unit_test_exempt_packages.json", "../../../pnpm-lock.yaml", "../../../pnpm-workspace.yaml", "../../../.browserslistrc", "../../../browserslist-data.lock.json", "../../../chromapm.lock.json", "../../../chromapm.plan.jsonc", "../../../pants.toml", "../../config/oxlint/src/**", "../../config/oxlint/package.json", "../../config/oxlint/tsconfig.json", "../../config/oxlint/rolldown.node.config.ts", "../../oxlint-plugin/*/src/**", "../../oxlint-plugin/*/package.json", "../../oxlint-plugin/*/tsconfig.json", "../../oxlint-plugin/*/rolldown.node.config.ts"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    timeout=900,
+    log_output=True,
+)
+
 # task //package/windows-firewall/service-app:format:rust
 # Workspace: formats or generates files in the checkout, so it is never cached or replayed
 adhoc_tool(
@@ -174,6 +191,22 @@ adhoc_tool(
     cache_scope="session",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=["Cargo.lock", "Cargo.toml", "LICENSES/**", "README.md", "src/**", "../../../.gitignore", "../../../oxlint.config.ts", "../../../unit_test_exempt_packages.json", "../../../pnpm-lock.yaml", "../../../pnpm-workspace.yaml", "../../../.browserslistrc", "../../../browserslist-data.lock.json", "../../../chromapm.lock.json", "../../../chromapm.plan.jsonc", "../../../pants.toml", "../../config/oxlint/src/**", "../../config/oxlint/package.json", "../../config/oxlint/tsconfig.json", "../../config/oxlint/rolldown.node.config.ts", "../../oxlint-plugin/*/src/**", "../../oxlint-plugin/*/package.json", "../../oxlint-plugin/*/tsconfig.json", "../../oxlint-plugin/*/rolldown.node.config.ts"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    timeout=900,
+    log_output=True,
+)
+
+# task //package/windows-firewall/service-app:format:rust:check
+# Workspace: Cargo reads the package in the checkout; it changes no file
+adhoc_tool(
+    name="format.rust.check",
+    runnable="//:node",
+    args=["package/monorepo-task/core-exec/src/cargo-fmt-of-the-locked-toolchain.ts", "package/windows-firewall/service-app", "--check"],
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir="/",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
     extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
     timeout=900,
     log_output=True,

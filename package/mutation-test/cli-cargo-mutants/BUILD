@@ -7,7 +7,7 @@ adhoc_tool(
     name="lint",
     runnable="//:node",
     args=["-e", ""],
-    execution_dependencies=[":sources", "//:gitignore", ":lint.types", ":lint.oxlint", "//:sandbox_deps_manifest", "//:sandbox_setup", "//:sandbox_root_inputs", "//:sandbox_tools", "//:workspace_sources_package_mutation-test_cli-cargo-mutants", "//:external_inputs_package_mutation-test_cli-cargo-mutants"],
+    execution_dependencies=[":sources", "//:gitignore", ":lint.types", ":lint.oxlint", ":lint.clippy", "//:sandbox_deps_manifest", "//:sandbox_setup", "//:sandbox_root_inputs", "//:sandbox_tools", "//:workspace_sources_package_mutation-test_cli-cargo-mutants", "//:external_inputs_package_mutation-test_cli-cargo-mutants"],
     workdir=".",
     cache_scope="success",
     outputs_match_mode="allow_empty",
@@ -231,4 +231,21 @@ run_shell_command(
     command="exec cargo nextest run --locked --offline \"$@\"",
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
+)
+
+# task //package/mutation-test/cli-cargo-mutants:lint:clippy
+# Workspace: Cargo reads and writes its target folder and records it in the checkout
+adhoc_tool(
+    name="lint.clippy",
+    runnable="//:cargo",
+    args=["clippy", "--locked", "--all-targets", "--", "--deny", "warnings"],
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    workspace_invalidation_sources=["Cargo.lock", "Cargo.toml", "LICENSES/**", "README.md", "asset/**", "fixtures/**", "src/**", "tests/**", "../../starting-and-watching-programs/core-rust/Cargo.toml", "../../starting-and-watching-programs/core-rust/src/**", "../../../clippy.toml"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    timeout=900,
+    log_output=True,
 )
