@@ -1,0 +1,368 @@
+# What a commit waits for while a worktree is added
+
+Status:
+**unapproved and non-final**.
+Written by the coding agent on 2026-12-24 for issue 7272.
+Measured and checked:
+the records answer in this file was recomputed from frozen copies of the
+timing records at 2026-12-24T06:02:16Z,
+and its positive controls are quoted below.
+Open:
+the source answer and the ranked options are not written yet.
+
+## Answer 1: what the records alone say
+
+The records are the JSONL files named by the issue,
+one line per landed or stopped commit and one line per add:
+`/home/user/Monochromatic/.git/monochromatic-git-policy-cli-commit-timing.jsonl*`
+and
+`/home/user/Monochromatic/.git/monochromatic-git-policy-cli-worktree-add-timing.jsonl*`.
+The live files grow and rotate while other agents work,
+so the counts below are the frozen copies read at 2026-12-24T06:02:16Z:
+33,939 commit lines,
+33,249 with `outcome: landed`,
+and 9,064 add lines.
+The issue's 33,221 landed commits and 9,062 adds are an earlier read of the same files.
+A commit is "with an add" when its interval
+`[startMillis, startMillis + totalMs)` overlaps some add's interval on the same rule.
+
+- With an add:
+  5,436 commits,
+  828 over 10 s (15.2 %),
+  mean total 8,351 ms,
+  mean `answerWaitMs` 3,526 ms,
+  mean `prepareMs` 3,429 ms.
+- Without an add:
+  27,813 commits,
+  971 over 10 s (3.5 %),
+  mean total 2,680 ms,
+  mean `answerWaitMs` 1,189 ms,
+  mean `prepareMs` 1,007 ms.
+- These reproduce the issue's 5,430,
+  826,
+  15.2 %,
+  27,791,
+  968 and 3.5 % within the lines
+  appended between the two reads.
+
+### Same-hour control and the release split
+
+Comparing commits in the same clock hour removes a busy hour's total volume from the comparison.
+There are 855 hours with landed commits and 476 hours that contain both groups.
+Inside those 476 hours there are 5,188 commits with an add (696 over 10 s,
+13.4 %) and
+20,920 without one (857 over 10 s,
+4.1 %).
+For each hour the difference of the group means,
+with-add minus without-add,
+is:
+
+- `totalMs`:
+  mean +724.7 ms,
+  median +269.8 ms;
+  the with-add mean is larger in 312 hours,
+  the without-add mean in 164.
+- `answerWaitMs`:
+  mean +300.6 ms,
+  median +101.3 ms;
+  larger with an add in 316 hours,
+  without in 160.
+- `prepareMs`:
+  mean +318.3 ms,
+  median +52.0 ms;
+  larger with an add in 280 hours,
+  without in 196.
+- `buildMs`:
+  mean +68.6 ms,
+  median +11.2 ms.
+- `gateMs`:
+  mean +48.2 ms,
+  median +5.3 ms.
+
+The association survives the same-hour comparison,
+but it is small beside the slow tails and it
+is not uniform across releases.
+For example,
+`0.6.1-alpha.44` has 951 commits with an add (249 over 10 s,
+26.2 %) and 6,493 without
+(108,
+1.7 %),
+while `0.6.1-alpha.139` has 11 with an add (2 over 10 s) and 49 without (7,
+14.3 %).
+Older add records name other steps:
+`0.6.1-alpha.44` and `0.6.1-alpha.57` record `copyIgnored`,
+`0.6.1-alpha.106` onward records the ZFS route with `zfsFill`,
+`0.6.1-alpha.109` adds `zfsProofRetrySettle`,
+and `0.6.1-alpha.115` drops `handOverTrash`.
+Pooling steps across those releases would compare different work.
+
+### Which part of a slow commit is long
+
+Among all 1,799 landed commits over 10 s,
+the mean and median of each recorded part are:
+
+- `totalMs`:
+  mean 38,543 ms,
+  median 20,711 ms.
+- `prepareMs` (the command's own preparation):
+  mean 13,641 ms,
+  median 7,199 ms.
+- `buildMs`:
+  mean 3,700 ms,
+  median 1,473 ms.
+- `submitMs`:
+  mean 18,890 ms,
+  median 9,405 ms;
+  `answerWaitMs`:
+  mean 18,386 ms,
+  median 9,070 ms.
+- `gateMs`:
+  mean 1,705 ms,
+  median 301 ms.
+- The service's answer reports `landing.lockHoldMs`:
+  mean 7,527 ms,
+  median 2,567 ms,
+  and
+  `landing.readsMs`:
+  mean 5,908 ms,
+  median 2,172 ms.
+
+The largest single phase of each slow commit is `submitMs` for 958 (53.3 %),
+`prepareMs` for 736 (40.9 %),
+`buildMs` for 78 (4.3 %) and `gateMs` for 27 (1.5 %).
+Inside `prepareParts`,
+the `index` part is the largest (mean 7,776 ms,
+median 3,240 ms),
+mostly its `index stat check` span (mean 7,095 ms,
+median 2,687 ms);
+the two `policy security/forbidden-strings` spans average 1,451 ms and 1,109 ms.
+No landed commit's answer reports a sync with `waited: true`:
+all 33,249 landed records have
+only queued syncs with `waited: false` and `ms: 0` in the `landing.syncs` list,
+so no recorded wait in these files is an fsync wait.
+Split by whether an add overlaps,
+slow commits with an add average 15,919 ms of `prepareMs` and
+17,383 ms of `answerWaitMs`,
+while slow commits without one average 11,709 ms and 19,240 ms.
+
+### At which step of the add it fell
+
+An add record holds only the total `ms` and `calls` of each step,
+no offsets.
+`add_timing_record.rs` records each step name's own time in the order names are first left,
+so aligning a commit wait to a step needs the assumption that the listed steps ran in that order
+with only `otherMs` outside them.
+With that approximation,
+for the `0.6.1-alpha.136` to `0.6.1-alpha.139` ZFS route,
+slow commits whose service wait interval overlapped an add had these steps under the wait:
+`zfsFill` 61,
+`zfsMount` 29,
+`zfsLeaveOuts` 16,
+`zfsFinish` 13,
+`zfsProofRetrySettle` 13,
+`git checkout-index` 11,
+`git ls-tree` 11,
+`zfsRestore` 10,
+`git check-attr` 8,
+`git clean` 7,
+`git diff-index` 7,
+`git diff-files` 7,
+`git rev-parse` 7,
+`zfsPrivateIndex` 6,
+and the rest
+occurred once or twice.
+The waits are spread over the snapshot,
+clone,
+mount,
+fill,
+checkout and finish steps;
+no single step covers them.
+
+### The two slow commits of 2026-12-24 at 00:26:40 and 00:46:03
+
+Both are `0.6.1-alpha.139` on `refs/heads/main`,
+both landed,
+and both records are in the current
+commit file (lines 99 and 124 in the frozen copy):
+
+The records pretty-printed here are lines 99 and 124 of the current commit file;
+fields not quoted are unchanged,
+and each record's `landing.syncs` has six entries,
+for
+`intent-file`,
+`intent-dir`,
+`index-dir`,
+`indexed-file`,
+`indexed-dir` and `journal-dir`,
+all with `waited: false` and `ms: 0`.
+
+```json
+// /home/user/Monochromatic/.git/monochromatic-git-policy-cli-commit-timing.jsonl lines 99 and 124
+{
+  "time": "2026-12-24T05:26:40.511Z",
+  "startMillis": 1798089972600,
+  "requestId": "5cc5e027-d0e7-4902-88f0-41d7dbde2e4a",
+  "release": "0.6.1-alpha.139",
+  "outcome": "landed",
+  "totalMs": 27910,
+  "routeMs": 3,
+  "prepareMs": 1462,
+  "buildMs": 193,
+  "submitMs": 23169,
+  "answerWaitMs": 23169,
+  "gateMs": 3065,
+  "waitingNotices": 0,
+  "lockHolderKind": null,
+  "landing": {
+    "lockHoldMs": 22109,
+    "queuedBehind": 0,
+    "readsMs": 659,
+    "reads": {"config": 14, "branch": 8, "parents": 0, "changed": 0,
+              "content": 0, "witness": 0, "conclusion": 0, "owed": 9,
+              "follow": 0}
+  }
+}
+{
+  "time": "2026-12-24T05:46:03.888Z",
+  "startMillis": 1798091141643,
+  "requestId": "7b94ef1f-b933-43b4-a5cf-a2f06303d9ba",
+  "release": "0.6.1-alpha.139",
+  "outcome": "landed",
+  "totalMs": 22244,
+  "routeMs": 49,
+  "prepareMs": 3442,
+  "buildMs": 4773,
+  "submitMs": 13741,
+  "answerWaitMs": 13740,
+  "gateMs": 214,
+  "waitingNotices": 1,
+  "lockHolderKind": null,
+  "landing": {
+    "lockHoldMs": 9255,
+    "queuedBehind": 0,
+    "readsMs": 4215,
+    "reads": {"config": 68, "branch": 69, "parents": 0, "changed": 0,
+              "content": 0, "witness": 27, "conclusion": 0, "owed": 112,
+              "follow": 9}
+  }
+}
+```
+
+The 00:26:40 commit started at 00:26:12.600 and ended at 00:26:40.510.
+Its own preparation was 1,462 ms and its build 193 ms;
+it then waited 23,169 ms for the service
+answer,
+of which the answer reports 22,109 ms holding the service's lock over the branch move and
+index update and 659 ms in residual reads,
+with no sync waited.
+Its wait interval,
+from start plus route,
+prepare,
+build and provision to plus submit,
+is
+approximately 00:26:14.258 to 00:26:37.427.
+The add record that overlaps it (worktree add file line 320) started at 00:26:39.498 and ended at
+00:27:31.435,
+total 51,937 ms.
+It began 2,071 ms after the commit's wait interval ended and only 1,012 ms before the commit's
+record time;
+its first step `git ls-files` (1,463 ms) covers that tail overlap.
+No add was running during the 23,169 ms wait,
+and no other landed commit overlaps this commit's
+lifetime.
+The add is not the reason for this commit's wait.
+
+The 00:46:03 commit started at 00:45:41.643 and ended at 00:46:03.888.
+Its own preparation was 3,442 ms,
+its build 4,773 ms,
+and it waited 13,740 ms for the service
+answer (13,741 ms in `submitMs`),
+with `landing.lockHoldMs` 9,255 ms and `landing.readsMs` 4,215 ms.
+Its `waitingNotices` is 1,
+the record of the service's message that the request was inside its
+`git update-ref --stdin` write;
+no sync waited.
+No add overlaps it:
+the previous add ended at 00:34:44.599 and the next started at 00:48:11.720.
+Two other commits overlapped its lifetime (00:45:29.548 to 00:45:45.616,
+and 00:45:44.087 to
+00:46:08.448),
+and the same hour has slow commits at 00:45:29,
+00:45:44,
+00:47:14,
+00:50:52 and
+00:54:35 without any add.
+The add is not the reason for this commit's wait either;
+the busy hour is shared by other commits.
+
+### Positive controls and the commands behind these numbers
+
+The phase-sum method finds the waits that are recorded:
+on line 124,
+whose `waitingNotices` is 1,
+it reports `submitMs` 13,741 and `answerWaitMs` 13,740
+out of 22,244 ms;
+on line 99 it reports `submitMs` 23,169 and `answerWaitMs` 23,169 out of 27,910 ms.
+The overlap method also finds a real overlap when one is present:
+line 99 and add line 320 overlap by 1,012 ms and the method reports it,
+while line 124 reports zero overlapping adds.
+For the step-alignment arithmetic a stand-in window inside add line 320's `zfsClone` step
+(5,000 to 12,000 ms from the add start) returns `zfsClone`,
+and a window at 100 to 500 ms returns
+`git ls-files`;
+the step offsets are cumulative durations of the record's own steps.
+
+The reading was made with Python over the frozen copies;
+the core computation is:
+
+```python
+# /home/user/Monochromatic/.git/monochromatic-git-policy-cli-commit-timing.jsonl
+import bisect, glob, json, statistics
+
+C = glob.glob('/home/user/Monochromatic/.git/monochromatic-git-policy-cli-commit-timing.jsonl*')
+A = glob.glob('/home/user/Monochromatic/.git/monochromatic-git-policy-cli-worktree-add-timing.jsonl*')
+
+def load(files):
+    rows = []
+    for name in files:
+        for line in open(name, encoding='utf-8', errors='replace'):
+            if line.strip():
+                rows.append(json.loads(line))
+    return rows
+
+def span(record):
+    return record['startMillis'], record['startMillis'] + record['totalMs']
+
+commits = [r for r in load(C) if r['outcome'] == 'landed']
+adds = sorted((span(r)[0], span(r)[1], r) for r in load(A))
+starts = [a for a, b, r in adds]
+max_end = []
+largest = -1
+for a, b, r in adds:
+    largest = max(largest, b)
+    max_end.append(largest)
+
+def overlaps(start, end):
+    i = bisect.bisect_left(starts, end) - 1
+    while i >= 0 and max_end[i] > start:
+        if adds[i][1] > start:
+            return True
+        i -= 1
+    return False
+
+with_add = [r for r in commits if overlaps(*span(r))]
+without = [r for r in commits if not overlaps(*span(r))]
+slow = [r for r in commits if r['totalMs'] > 10000]
+for label, rows in [('with', with_add), ('without', without)]:
+    over = [r for r in rows if r['totalMs'] > 10000]
+    print(label, len(rows), len(over),
+          statistics.mean(r['answerWaitMs'] for r in rows),
+          statistics.mean(r['prepareMs'] for r in rows))
+print('slow', len(slow),
+      statistics.mean(r['answerWaitMs'] for r in slow),
+      statistics.median(r['answerWaitMs'] for r in slow))
+```
+
+The line numbers in this file are from the frozen copy;
+a later read of the live files has more
+lines and may have rotated the current file.
