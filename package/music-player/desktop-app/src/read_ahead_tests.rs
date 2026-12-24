@@ -291,3 +291,88 @@ fn a_track_on_repeat_is_staged_over_the_held_bytes_and_is_ready_at_once() {
     playing.let_go();
     assert!(join(&path).is_none(), "the listed file is the one that plays");
 }
+
+/// A drive that gives a WAV of silence,
+/// holding back everything after its first pieces until the test lets it go.
+struct HeldBack {
+    /// The whole file.
+    bytes: Vec<u8>,
+    /// Set when the rest may arrive.
+    released: Arc<std::sync::atomic::AtomicBool>,
+}
+
+/// Reading it.
+impl monochromatic_file_read_ahead::Drive for HeldBack {
+    /// Its size;
+    /// the time does not matter.
+    fn stamp(&mut self) -> std::io::Result<monochromatic_file_read_ahead::Stamp> {
+        return Ok(monochromatic_file_read_ahead::Stamp { size: self.bytes.len() as u64, modified_nanos: 0 });
+    }
+
+    /// The first two pieces at once,
+    /// the rest when released.
+    fn read_at(&mut self, offset: u64, into: &mut [u8]) -> std::io::Result<usize> {
+        let piece = monochromatic_file_read_ahead::PIECE_BYTES as u64;
+        // The end of the file is given too: opening a WAV looks there for tags.
+        if offset >= 2 * piece && offset < self.bytes.len() as u64 - piece {
+            // A read that is never let go fails the test instead of hanging it.
+            let end = Instant::now() + Duration::from_secs(20);
+            while !self.released.load(Ordering::Acquire) {
+                if Instant::now() > end {
+                    return Err(std::io::Error::other("the piece was never let go"));
+                }
+                std::thread::sleep(Duration::from_millis(2));
+            }
+        }
+        let from = (offset as usize).min(self.bytes.len());
+        let count = into.len().min(self.bytes.len() - from);
+        into[..count].copy_from_slice(&self.bytes[from..from + count]);
+        return Ok(count);
+    }
+}
+
+/// A 16-bit stereo WAV of silence holding `data` bytes of sound.
+fn silent_wav(data: u32) -> Vec<u8> {
+    let mut wav = Vec::new();
+    wav.extend_from_slice(b"RIFF");
+    wav.extend_from_slice(&(36 + data).to_le_bytes());
+    wav.extend_from_slice(b"WAVEfmt ");
+    for field in [16_u32, 0x0002_0001, 44_100, 176_400, 0x0010_0004] {
+        wav.extend_from_slice(&field.to_le_bytes());
+    }
+    wav.extend_from_slice(b"data");
+    wav.extend_from_slice(&data.to_le_bytes());
+    wav.resize(wav.len() + data as usize, 0);
+    return wav;
+}
+
+/// With two pieces held and the third slow,
+/// the sound goes on well into the second piece:
+/// it is not stopped as soon as the decoder reaches it.
+#[test]
+fn what_is_held_is_heard_while_the_next_piece_is_slow() {
+    let piece = monochromatic_file_read_ahead::PIECE_BYTES;
+    let released = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let drive = HeldBack { bytes: silent_wav(8 * piece as u32 - 44), released: released.clone() };
+    let held = monochromatic_file_read_ahead::HeldFile::start(
+        Box::new(move || return Ok(Box::new(drive) as Box<dyn monochromatic_file_read_ahead::Drive>)),
+        64 * piece,
+        Box::new(|| return Box::new(())),
+    );
+    let mut source = open_heard(Path::new("slow.wav"), held.clone()).expect("open");
+    // The two first pieces and the last one.
+    until(&mut || return held.held_bytes() == 3 * piece);
+    let mut heard_bytes = 0;
+    while source.readiness() == Readiness::Ready {
+        let chunk = source.next_chunk().expect("sound that is held");
+        assert!(!chunk.is_empty(), "the file ended");
+        // Two bytes of the file for each sample.
+        heard_bytes += 2 * chunk.len();
+    }
+    released.store(true, Ordering::Release);
+    assert!(
+        heard_bytes >= piece + piece / 4,
+        "only {heard_bytes} bytes of sound were given out of {} held",
+        2 * piece,
+    );
+}

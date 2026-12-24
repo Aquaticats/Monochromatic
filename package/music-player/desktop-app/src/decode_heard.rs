@@ -25,9 +25,21 @@ use std::path::Path;
 /// the size of its pieces and how ready it is.
 use monochromatic_file_read_ahead::{
     HeldFile,
-    PIECE_BYTES,
     Readiness,
 };
+/// Import the settings of symphonia's stream.
+/// What:
+///     `symphonia` is the Rust audio decoding library this player is built on.
+///     A `MediaSourceStream` is the buffered stream it decodes from,
+///     and `MediaSourceStreamOptions` holds the size of that buffer.
+/// Why:
+///     How far ahead the bytes must be held follows from how much the decoder takes at once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { StreamOptions } from "symphonia/io";
+/// ```
+use symphonia::core::io::MediaSourceStreamOptions;
 
 /// Opens the track that is heard from its held file,
 /// which reads ahead of the place.
@@ -75,7 +87,16 @@ impl Source for HeardSource {
 
     /// Whether the next samples are there.
     fn readiness(&self) -> Readiness {
-        return self.held.readiness(PIECE_BYTES);
+        // What:     `buffer_len` is the size of the buffer symphonia reads a stream through (64 KiB);
+        //           `default()` builds the settings `open_from` uses.
+        // Why:      One chunk asks for no more than that. A whole piece (128 KiB) stopped the sound
+        //           with nearly all of that piece held and unheard.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.held.readiness(new StreamOptions().bufferLength);
+        // ```
+        return self.held.readiness(MediaSourceStreamOptions::default().buffer_len);
     }
 
     /// The decoder's answer.
