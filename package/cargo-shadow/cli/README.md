@@ -3373,7 +3373,59 @@ Selecting both `trees` and `toolchains` prints the list once.
 The first detailed failure and the full count of unreadable pin files and ledgers are still available.
 A malformed pin file also stops retirement and can make that total larger than the sum of the mount rows.
 
-Check that the pool is online and the key is loaded before treating a mount as retired.
+#### When a mount point is forgotten
+
+A real pass takes a remembered mount point out of the record when nothing on the computer can mount something there again.
+`--dry-run` prints `mount record: would forget` for each and keeps it.
+The pass that forgets may already hold the record it read when it started,
+so the next pass is the one that judges without the line.
+
+A mount point is kept while any of these holds:
+
+- a file system is mounted there now,
+  by the mount table and by a fresh look;
+- a row of `/etc/fstab`,
+  a `.mount` or `.automount` unit file,
+  or a ZFS dataset whose `canmount` is not `off` names it,
+  also a dataset that is not mounted or whose key is not loaded;
+- such a declared folder above it,
+  or a kept mount point above it,
+  is not mounted;
+- the ZFS pool it was last mounted from is not imported;
+- the folder is there and empty,
+  so it may wait for a manual mount;
+- a symbolic link is there,
+  or the way to it leads through a link that leads nowhere;
+- the folder cannot be looked at or listed;
+- the register,
+  a unit folder or ZFS could not be asked,
+  which keeps every one of them and prints why.
+
+Everything else is forgotten:
+the folder is gone,
+or it holds files of its own,
+and nothing declares a mount there.
+A folder `D/.zfs/snapshot/NAME` is never written while `D` is a mounted ZFS file system,
+and a line for one is taken out:
+the kernel mounts a snapshot when somebody looks.
+
+What this cannot see:
+
+- A removable drive that nothing declares,
+  whose folder goes when it is unplugged,
+  is forgotten.
+  A nightly that only its workspaces pin may then be retired,
+  which costs one download,
+  and the workspace's entry in `lean-remembered-workspaces` is dropped once it reads as gone.
+  The next pass that sees the drive remembers the mount again.
+- A ZFS pool that is exported is kept only for mounts seen since the record names pools.
+  An older line of such a pool is forgotten when its folder is gone.
+- A pool that was destroyed looks like one that is not imported,
+  so its lines stay until a person removes them.
+- An older release drops the comment lines when it writes the record.
+
+A kept line still names its mount point.
+Check that the pool is online and the key is loaded before removing one by hand.
 A missing path alone cannot establish that it was removed.
 Keep any directory that might still be a mount point.
 The [worktree removal guide][retired-mount] shows how to verify a completed removal and compare private dry runs.
@@ -3847,16 +3899,12 @@ and the units pass continues where it stopped:
   holding the mount points a pass of this tool has seen a file system mounted at:
   `mount ~/.cargo/build`.
   It is written the same way,
-  into a staging name the pass makes for itself and creates,
-  and a pass adds the mount points it reads and drops none.
-  So the file is a memory of mounts and not a second reading of a table,
-  and it grows by every mount point a pass met that no earlier pass did,
-  a container run's overlay folders included.
-  That growth is the record's stated limit:
-  a line keeps a folder that will never hold a file system again named until a person removes it,
-  and removing a line is a person's decision about a file system the tool cannot see
-  (Low 4 of the second-pass read of `0.1.5-alpha.27`).
-  A pass that saw nothing new writes nothing,
+  into a staging name the pass makes for itself and creates.
+  A pass adds the mount points it reads and takes out the ones nothing on the computer can mount again,
+  as [When a mount point is forgotten](#when-a-mount-point-is-forgotten) says.
+  A mount from a ZFS pool has a comment line below it,
+  `# zfs-pool <name>`.
+  A pass that saw nothing new and forgot nothing writes nothing,
   and a record that cannot be read is named in one line and nothing is removed on an absence it would have qualified.
   The record is read as a regular file and never through a link,
   as the three records above it are,
