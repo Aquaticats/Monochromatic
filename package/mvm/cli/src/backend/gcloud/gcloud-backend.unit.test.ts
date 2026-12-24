@@ -956,6 +956,7 @@ await describe({
             name: 'mvm-dev',
             status: 'READY',
             type: 'hyperdisk-balanced',
+            users: ['https://www.googleapis.com/compute/v1/projects/p/zones/us-central1-a/instances/mvm-dev',],
             zone: 'https://www.googleapis.com/compute/v1/projects/p/zones/us-central1-a',
           },
           what: 'disks list',
@@ -966,6 +967,7 @@ await describe({
           region: 'us-central1',
           status: 'READY',
           type: 'hyperdisk-balanced',
+          usedBy: ['mvm-dev',],
           zone: 'us-central1-a',
         },);
         expect(() => diskOfRecord({

@@ -121,7 +121,8 @@ pub(crate) fn apply_update(
             let mut state = write_screen();
             // The engine's own list, shared: a copy of a million paths is a pause a person sees, and so is
             // freeing the list it replaces, which another thread does.
-            free_elsewhere(std::mem::replace(&mut state.paths, std::sync::Arc::clone(paths)));
+            // The names of this list come in the next message, and `set_names` installs both together.
+            free_elsewhere(state.paths_to_come.replace(std::sync::Arc::clone(paths)));
         }
         // The rows a running walk has found, or the queue's own list put back when the walk is given up.
         Update::WalkedList {

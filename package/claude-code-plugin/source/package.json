@@ -15,7 +15,8 @@
     "./handler/prompt-time": "./src/handler/prompt-time.ts",
     "./handler/correction-reminder": "./src/handler/correction-reminder.ts",
     "./cli/spawn-claude": "./src/cli/spawn-claude.ts",
-    "./handler/cost-dismissal": "./src/handler/cost-dismissal/index.ts"
+    "./handler/cost-dismissal": "./src/handler/cost-dismissal/index.ts",
+    "./running-committed-hooks-in-tests": "./src/running-committed-hooks-in-tests/index.ts"
   },
   "bin": {
     "spawn-claude": "./src/cli/spawn-claude.ts"

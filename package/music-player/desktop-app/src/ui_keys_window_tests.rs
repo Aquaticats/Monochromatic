@@ -30,6 +30,7 @@ use crate::ui_test_support::{
     key_down,
     key_up,
     load_library,
+    LIBRARY,
     settle,
     tab_labels,
     tap,
@@ -219,7 +220,7 @@ fn ctrl_shift_1_to_4_pick_a_mode_directly() {
             chord(&app, &["Ctrl", "Shift"], shifted);
             assert_eq!(
                 host.sent_texts(),
-                ["scope 3".to_owned(), format!("mode {expected}")],
+                ["page folder:Abba".to_owned(), format!("mode {expected}")],
                 "Ctrl+Shift+{plain} as {shifted}"
             );
         }
@@ -289,7 +290,7 @@ fn alt_down_and_alt_up_show_the_next_and_previous_folder() {
     assert_eq!(app.get_folder_title(), "Cher");
     chord(&app, &["Alt"], "Up");
     assert_eq!(app.get_folder_title(), "Beck");
-    assert_eq!(host.sent_texts(), ["scope 2", "scope 2", "scope 2"]);
+    assert_eq!(host.sent_texts(), ["page folder:Beck", "page folder:Cher", "page folder:Beck"]);
     chord(&app, &["Alt"], "Up");
     chord(&app, &["Alt"], "Up");
     assert_eq!(
@@ -509,7 +510,7 @@ fn enter_in_the_folder_list_shows_the_folder_under_the_ring() {
     tap(&app, "c");
     tap(&app, "Enter");
     assert_eq!(app.get_folder_title(), "Cher");
-    assert_eq!(host.sent_texts(), ["scope 2"]);
+    assert_eq!(host.sent_texts(), ["page folder:Cher"]);
     assert_eq!(
         focus_label(&app),
         "folder-list",
@@ -572,7 +573,7 @@ fn the_row_chords_act_on_the_row_under_the_ring() {
             ]
         );
         assert_eq!(
-            read_state(|state| return state.menu_index),
+            read_state(|state| return state.menu_song.as_ref().map(|song| return song.0)),
             Some(2),
             "they all named row 2"
         );
@@ -600,7 +601,7 @@ fn the_menu_key_and_alt_enter_open_the_menu_of_the_ringed_row_and_shift_f10_does
         chord(&app, open.0, open.1);
         advance(32);
         assert!(app.get_menu_open(), "{open:?} opened the menu");
-        assert_eq!(read_state(|state| return state.menu_index), Some(2));
+        assert_eq!(read_state(|state| return state.menu_song.as_ref().map(|song| return song.0)), Some(2));
         assert_eq!(
             app.get_menu_ring(),
             0,
@@ -1227,6 +1228,7 @@ fn seed_results(
                 name: crate::ui_test_support::LIBRARY[position + 3].to_owned(),
                 parent_context: None,
                 index_in_library: Some(position + 3),
+                name_in_library: LIBRARY[position + 3].to_owned(),
                 folder_name: "Beck".to_owned(),
                 tier: 0,
                 name_highlights: Vec::new(),

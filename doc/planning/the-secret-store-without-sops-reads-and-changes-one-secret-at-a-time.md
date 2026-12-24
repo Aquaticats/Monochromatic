@@ -20,6 +20,18 @@ The research and the leanings on this page are **Written by Claude**.
 - Whatever replaces sops meets all of these.
 - Look deeper into whether an existing tool does this,
   because the owner doubts the claim that one has to be written.
+- Reading or changing one secret leaves the others encrypted
+  ("Others stay encrypted",
+  the owner's pick of 2026-12-24).
+  This rules out sops,
+  which decrypts every entry on each read.
+- DeepSeek searches for existing tools,
+  and its findings are not rechecked.
+  Meanwhile a design of our own is drafted.
+- If we write our own,
+  its language brings no unavoidable delay of 20 ms or more,
+  and it is not Go.
+- Moving to a new key is fine.
 
 The first round of questions,
 answered 2026-12-24,
@@ -64,8 +76,11 @@ and the terminal recorder
 
 These came from memory and repository records,
 not from a full search.
-Only sops and age were run;
-the others were read in source on 2026-12-24.
+sops,
+age and fnox were run on 2026-12-24;
+the others were read in source that day.
+The search's own page will be
+`doc/audit/existing-tools-that-store-secrets-one-at-a-time-search-2026-12-24.md`.
 
 ### fnox 1.54.0
 
@@ -76,10 +91,23 @@ the others were read in source on 2026-12-24.
   `fnox set NAME` (hidden prompt or stdin) and `fnox remove NAME` exist.
 - Its age provider decrypts the requested value,
   plus any secret that one refers to.
-- `fnox version` only prints.
-  Whether other commands connect was not run.
-- Without a provider,
-  `fnox set` stores the value as plain text.
+- Run in a `bwrap` box without network,
+  `fnox` `version`,
+  `--version`,
+  `get`,
+  `set`,
+  `list` and `remove` made no internet connection attempt,
+  while `sops --version` made some in the same box.
+- `fnox get` took 5.1 ms in the middle of 40 starts,
+  where `true` took 1.1 ms in the same box.
+- With another entry damaged,
+  it still read the healthy one.
+- With two entries' ciphertext swapped,
+  it returned the wrong secret with no message.
+- Its guide says `fnox set` stores plain text when no provider is configured;
+  this version refused instead.
+- It merges the configuration of parent folders,
+  so a store depends on where the command is run.
 - It is large:
   it also carries cloud providers,
   a proxy,
@@ -122,16 +150,130 @@ the others were read in source on 2026-12-24.
 - One encrypted value per secret would work,
   with a file format and commands of our own.
 
+## A design of our own, in draft
+
+**Written by Claude**,
+to compare with what the search finds.
+Nothing in it is accepted.
+
+### Storage
+
+One file per secret,
+`.env.local.d/<NAME>.age`,
+beside where `.env.local.json` is now.
+The `*.local.*` line of `.gitignore` already covers it.
+Each file is a standard age file,
+so the `age` program opens it without our code.
+Inside is the secret's name and its value.
+
+- Reading or changing one secret opens one file,
+  so the others stay encrypted.
+- A change is written to a new file that then takes the old one's name,
+  so two commands changing different secrets never touch the same file and need no lock.
+- The name inside is compared with the file's name,
+  so a swapped or renamed file is refused instead of returning the wrong secret.
+- A deleted file,
+  or one put back from an older copy,
+  is not noticed.
+- Names are readable without the key,
+  as they are today.
+
+### Commands
+
+- `env-local-json list` prints names only.
+- `env-local-json get NAME` prints one value.
+- `env-local-json set NAME` takes the value from a hidden prompt or standard input,
+  and never opens the old value.
+- `env-local-json remove NAME` deletes one.
+- `env-local-json exec --keys A,B -- program` stays as it is.
+- `edit` goes,
+  because it exists to show everything at once.
+
+### Language
+
+Rust,
+with the `age` crate.
+Node.js is out by the owner's limit:
+an empty program already takes longer than that.
+Times are the middle and slowest of 38 starts,
+taken in turns with the other programs on 2026-12-24
+on this machine under load (load average about 73 on 30 threads),
+as two runs:
+
+- `true`,
+  which only starts and exits:
+  1.5 and 2.0 ms,
+  slowest 5.4 ms.
+- Rust,
+  reading one secret with a post-quantum key:
+  1.9 and 2.3 ms,
+  slowest 6.6 ms.
+- The `age` program,
+  reading one secret with the present kind of key:
+  4.0 and 5.0 ms.
+- Node.js,
+  empty program:
+  28.1 and 34.1 ms.
+- Node.js,
+  the throwaway version reading one secret:
+  125.0 and 148.6 ms.
+
+The Rust program made no connection attempt while reading.
+The finished program needs a test of its own that times a read against `true`,
+so the limit stays met.
+
+### Readers
+
+`readEnvLocalJson({ keys })` already asks for secrets by name,
+so the packages that call it keep their code.
+The Pi driver takes the names from the folder listing instead of the sops file.
+The reader starts the Rust program,
+because loading the `age-encryption` library into a running Node.js program took 39.7 to 195.9 ms over five tries,
+far more than starting the Rust program.
+So the program has to be installed wherever secrets are read,
+as sops is today.
+
+### Key
+
+A new post-quantum key replaces the present one,
+and only that kind is supported.
+The `age` crate already calls the present kind legacy
+and says its support will be off by default in a later release
+(`CHANGELOG.md` of version 0.13.0).
+
+### What a throwaway version showed
+
+Run on 2026-12-24 with age-encryption 0.4.0 and Node.js,
+before the language limit was set.
+It checks the storage and the commands,
+not the program that would ship:
+
+- `list`,
+  `get`,
+  `set` from standard input and from a hidden terminal prompt,
+  and `remove` worked.
+- With another secret's file damaged,
+  the healthy one was still read.
+- A swapped file was refused,
+  naming the secret it really held.
+- The `age` program opened a file it wrote.
+- Decrypting as many secrets as the present store holds took 47.3 to 54.8 ms over three runs,
+  inside one process on this machine.
+- `age` warns that a file made for the present kind of key could be opened by a future quantum computer.
+
+### What it costs
+
+We own the commands,
+the file layout and their tests,
+where fnox would bring its commands ready made.
+
 ## Open
 
-- Whether sops still goes,
-  now that it is known to act on one secret.
-- Whether "one at a time" means only one is shown,
-  or only one is decrypted.
-- Who runs the wider search for tools.
-- After those:
-  the tool,
-  readable names,
-  what the Pi driver reads names from,
-  moving the present store,
-  and what happens to `edit`.
+- What the search finds.
+- Then the choice between a found tool and the design of our own.
+- After that:
+  the name of the program,
+  now that the store is no longer one JSON file,
+  how the present store is moved to the new key,
+  and when sops is taken out of the installs,
+  CI and the recorder image.
