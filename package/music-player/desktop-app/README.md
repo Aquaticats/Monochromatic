@@ -34,8 +34,21 @@ a single watched Source Root and broad codec coverage.
 - Source:
    a single Source Root directory.
    The queue is whatever audio files exist under that root (subfolders scanned recursively),
-   re-derived from disk rather than built up by hand;
-   opening a folder makes it the new Source Root.
+   re-derived from disk rather than built up by hand.
+   Nothing in a trash folder below the root is listed:
+   `.Trash`,
+   `.Trash-<user number>`,
+   `.Trashes` and `$RECYCLE.BIN` (this last one in any letter case),
+   at any depth,
+   on every system,
+   because a drive travels between systems
+   (names and their sources in `src/trash_folders.rs`).
+   Other hidden folders are listed,
+   except the player's own `.monochromatic-music-player`.
+   A root that itself lies in a trash folder lists its songs;
+   a change inside a trash folder refreshes nothing,
+   and a song put back out of the trash is listed again.
+   Opening a folder makes it the new Source Root.
    The root is watched while the app runs,
    so files added,
    removed,
