@@ -304,6 +304,62 @@ counts as not there,
 because an unplugged drive leaves an empty folder where it was mounted.
 The music folder of the system opens only for a player that never had a folder.
 
+### The saved folder is found by its drive, not by its path alone
+
+Beside the session,
+in the player's own folder,
+`drive-of-the-music-folder.json` keeps what was learnt at the last open
+(`src/drive_of_the_folder.rs`):
+the path,
+the drive's identity from [`monochromatic-fs-id`](../../fs-id/core-rust/README.md) and whether it lasts over a restart,
+the folder's place below the mount point,
+and a mark.
+The mark is 32 random hex digits in `library-mark` in the hidden folder of the music folder.
+It is written in every opened folder that holds something and can be written,
+and it says nothing about this computer or its user.
+The identity stays on this computer.
+The identity is learnt on a thread of its own beside the opening.
+
+At a start and while the folder is waited for (`src/looking_for_the_saved_drive.rs`):
+
+- The saved path with the saved mark opens at once.
+  No identity is asked and the mounted volumes are not listed.
+  A copy of the library under the saved path carries the mark and counts as the library.
+- The saved path with another mark,
+  or with none,
+  is another drive or what an unplugged drive left:
+  it is not opened and nothing is written into it.
+- Without a saved mark (a folder that could not be written),
+  the saved path opens only when the drive's lasting identity is the saved one.
+  This is asked before opening,
+  once for each change of the mounted volumes.
+- When the saved path does not fit,
+  the folder is searched for:
+  on the mount points of the volumes with the saved identity,
+  or,
+  without a lasting identity,
+  on every mount point,
+  where the mark decides.
+  A search runs again only when the list of mounted volumes changed.
+  A folder found under another path opens at its saved track and place,
+  and the session takes the new path.
+- Two folders that fit are not guessed between:
+  "Two drives hold a folder that looks like your “Music”."
+- Neither a mark nor a lasting identity remembered,
+  and a folder at the path:
+  "The player cannot tell whether this is your folder “Music”."
+
+The words of the last two are proposed and undecided.
+A session without the record opens by its path once,
+and that open writes the record.
+A folder opened by name on the command line is not checked against the record.
+
+Known limits:
+a folder without a mark keeps its levels in the private cache by path,
+so they are measured again after its path changed;
+a folder reached through a bind mount of a subfolder is not found under another path;
+a Flatpak portal folder is not searched for under `/run/flatpak/doc`.
+
 A folder or file named on the command line is waited for the same way,
 under its own name.
 Only a file that is there opens the folder it is in:
@@ -1001,7 +1057,11 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    the folder can be written again.
    Every disk operation runs on the worker thread,
    never on the caller's.
-   The hidden folder and the numbered files appear only with the first real write;
+   The numbered files appear only with the first real write,
+   and so does the hidden folder of an empty folder;
+   any other opened folder gets the hidden folder with its `library-mark` at the open.
+   What this computer last wrote into a library is recorded under the mark,
+   so the writer number stays when the drive's path changes;
    rewriting uses the next number under a temporary name and deletes the older file only after the
    new one was read back;
    the worker tests cover two devices copying files back and forth,
