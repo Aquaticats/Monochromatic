@@ -219,22 +219,45 @@ pub fn saved_merge_waits_for_the_index_lock(
 /// ```
 pub fn recovery_notice(outcome: &MergeRecoveryOutcome) -> Option<String> {
     let reference: &str = outcome.target_ref.as_deref().unwrap_or("HEAD (detached)");
+    // What: what the person's own edits look like after a finish, which the record's capture decides.
+    // Why:  the carry printed a line for every file that needs a look; this says where the rest of their edits are.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const edits = outcome.carried ? 'Your uncommitted edits ... are on top of it' : 'The files it changes held no uncommitted edit of yours';
+    // ```
+    let edits: &str = match outcome.carried {
+        true => {
+            "Your uncommitted edits to the files it changes are on top of it, except where a line above says otherwise."
+        }
+        false => "The files it changes held no uncommitted edit of yours to carry.",
+    };
     return match outcome.action {
-        MergeRecoveryAction::Completed => Some(format!(
-            "monochromatic-git-policy-cli: finished an interrupted merge: {reference} now names {}, the merge commit. A command that \
-             started this merge ended before it moved the branch, so this command moved it; the merge's files were already in the \
-             checkout.\n",
-            outcome.new_oid
-        )),
+        // A merge that was saved was neither interrupted nor in the checkout, so its line says neither.
+        MergeRecoveryAction::Completed => match outcome.side_ref.as_deref() {
+            Some(side_ref) => Some(format!(
+                "monochromatic-git-policy-cli: finished the merge saved on {side_ref}: {reference} now names {}, the merge commit, and \
+                 its changes are in the index and the files. {edits}\n",
+                outcome.new_oid
+            )),
+            None => Some(format!(
+                "monochromatic-git-policy-cli: finished an interrupted merge: {reference} now names {}, the merge commit, and its changes \
+                 are in the index and the files. The command that started this merge ended before it moved the branch, so this command \
+                 moved it. {edits}\n",
+                outcome.new_oid
+            )),
+        },
+        // Reached with nothing of the merge installed and with an install put back alike, so the line says how it stands now.
         MergeRecoveryAction::BranchMoved => Some(format!(
-            "monochromatic-git-policy-cli: {reference} moved while a merge was being prepared here, so that merge did not land; its \
-             files were put back and the checkout matches the branch.\n"
+            "monochromatic-git-policy-cli: {reference} moved while a merge was being prepared here, so that merge did not land, and nothing \
+             of it is in the index or the files now. Your uncommitted edits are kept.\n"
         )),
         // The merge was reported saved, so it is not dropped: the record goes, and the side ref keeps its commit.
         MergeRecoveryAction::SavedBranchMoved => Some(format!(
             "monochromatic-git-policy-cli: the merge saved on {} does not apply: {reference} moved after it was saved, so it cannot \
-             land as it was saved. This merge did not land and the branch was not moved. The merge commit {} is kept on that ref, which \
-             no record names: land it with `git merge {}`, or delete the ref once you have decided.\n",
+             land as it was saved. This merge did not land and the branch was not moved. Nothing of this merge is in the index or the \
+             files, and your uncommitted edits are kept. The merge commit {} is kept on that ref, which no record names: land it with \
+             `git merge {}`, or delete the ref once you have decided.\n",
             outcome.side_ref.as_deref().unwrap_or("its side ref"),
             outcome.new_oid,
             outcome.new_oid

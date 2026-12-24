@@ -202,6 +202,21 @@ pub enum Phase {
     ///   which is the one instant a control of the programs a moved branch's push needs has to stand in
     ///   (`push_record_waiting_for_its_programs.rs`).
     PushRecordWritten,
+    /// A merge saved for a later finish has its saved record written and synced,
+    /// and the record it wrote before the save is still there.
+    /// Why:
+    ///  A control kills a command between the two records.
+    MergeSavedRecordWritten,
+    /// A recovery has read the merge records and judged their owners,
+    /// and has settled none of them.
+    /// Why:
+    ///  A control holds two commands here and lets both finish one saved merge at once.
+    MergeRecoveryPlanned,
+    /// A settle that finishes a merge from its record wrote the merge's index entries and files,
+    /// and has not yet moved the branch.
+    /// Why:
+    ///  A control runs a second command while the first stands here.
+    MergeRecoveryInstalled,
     /// A settle owes the push of a merge it put on its branch in a push record,
     /// and has not yet removed the merge's record.
     /// Why:
@@ -236,6 +251,9 @@ pub const TRANSACTION_TEST_PHASES: &[Phase] = &[
     Phase::MergeClearFile,
     Phase::MergeCleared,
     Phase::MergeApplied,
+    Phase::MergeSavedRecordWritten,
+    Phase::MergeRecoveryPlanned,
+    Phase::MergeRecoveryInstalled,
     Phase::PushRecordWritten,
     Phase::MergePushOwed,
     Phase::MergeRecordRemoved,
@@ -292,6 +310,9 @@ impl Phase {
             Phase::ServiceBuildStart => return "service-build-start",
             Phase::ServicePrepared => return "service-prepared",
             Phase::ServiceSentBack => return "service-sent-back",
+            Phase::MergeSavedRecordWritten => return "merge-saved-record-written",
+            Phase::MergeRecoveryPlanned => return "merge-recovery-planned",
+            Phase::MergeRecoveryInstalled => return "merge-recovery-installed",
             Phase::PushRecordWritten => return "push-record-written",
             Phase::MergePushOwed => return "merge-push-owed",
             Phase::MergeRecordRemoved => return "merge-record-removed",

@@ -206,4 +206,7 @@ pub struct MergeRecoveryOutcome {
     /// The side ref that keeps the merge commit,
     /// for a merge that was saved because the index was locked.
     pub side_ref: Option<String>,
+    /// Whether the record keeps edits of the person's on the merge's paths,
+    ///  which the line of a finished merge describes.
+    pub(crate) carried: bool,
 }

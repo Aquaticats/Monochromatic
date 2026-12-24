@@ -37,6 +37,9 @@
 
 /// Diagnostics for the log.
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+/// The named step a control stops this program at.
+use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_apply_record::reach_phase;
+use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::Phase;
 /// A transaction identifier of the record that names the save.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
 /// The merge another command left open in this checkout.
@@ -67,6 +70,7 @@ use crate::merging_without_touching_your_files::keeping_every_byte_of_the_person
 /// and the settling of this command's own record before a refusal.
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::{
     MergeIntent,
+    remove_merge_intent,
     write_merge_intent,
 };
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::MergeRecoveryAction;
@@ -315,6 +319,8 @@ fn refuse_the_moved_branch(
 /// the merge,
 /// and the same capture of the person's bytes the first record names,
 /// so the next command finishes this very merge even though nothing of it is in the checkout yet.
+/// Once it is durable the first record goes,
+///  so one merge leaves one record and a kill at any instruction leaves at least one.
 /// A merge whose commit cannot be kept that way is not saved,
 /// and the line says so and what the next command does with the person's own bytes,
 /// rather than refusing a checkout the clear already changed.
@@ -428,14 +434,28 @@ pub(crate) fn save_for_a_later_finish(
             ),
         });
     }
-    debug(
-        TAG,
-        format!(
-            "the merge is saved on {side_ref} beside its first record {}",
-            record.display()
-        )
-        .as_str(),
-    );
+    // A control stops the command here, where both records stand.
+    reach_phase(Phase::MergeSavedRecordWritten)?;
+    // What: the record this command wrote before it looked at the checkout is removed, now that the saved record is
+    //       written and synced.
+    // Why:  one merge leaves one record. A command killed before this line leaves both, and recovery drops the first
+    //       (`merge_isolation_recovery_records_saved_twice.rs`); a removal that fails leaves the same pair.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { removeMergeIntent(record); } catch (error) { debug(error); }
+    // ```
+    if let Err(error) = remove_merge_intent(record) {
+        debug(
+            TAG,
+            format!(
+                "the record {} that the saved record replaces could not be removed: {error}",
+                record.display()
+            )
+            .as_str(),
+        );
+    }
+    debug(TAG, format!("the merge is saved on {side_ref}").as_str());
     let said: String = match &hold {
         WhatHeldTheCheckout::TheIndexLock(why) => {
             a_deferred_save_finding(reference, lock.as_path(), side_ref.as_str(), why, &bytes)

@@ -135,6 +135,8 @@
 //!   the object and the index entry each side of one captured path holds,
 //!   whether what stands at a path is one of the two the capture and the change explain,
 //!   and the context and the runner its Git starts with.
+//! - `merge_isolation_carry_apply_clear_and_restore_what_is_already_in_place.rs`:
+//!   whether a path already holds what a putting back would write there.
 //! - `merge_isolation_carry_apply_clear_and_restore.rs`:
 //!   the two writes of a carry that put a path back without merging anything:
 //!   the clear before the merge,
@@ -191,6 +193,9 @@ pub mod merge_isolation_take_asides_proof;
 /// the removal of the private names once the merge's content is in place,
 /// and the restore of what Git did not write.
 pub mod merge_isolation_take_asides_finish;
+
+/// Whether a path already holds what a putting back would write there.
+pub mod merge_isolation_carry_apply_clear_and_restore_what_is_already_in_place;
 
 /// Why a carry or a clear stopped,
 /// and the words a write that stopped leaves about the copy it kept.

@@ -60,6 +60,8 @@ use crate::merging_without_touching_your_files::keeping_every_byte_of_the_person
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// A path of the worktree.
 use std::path::Path;
+/// Whether a path already holds what would be written there.
+use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_carry_apply_clear_and_restore_what_is_already_in_place::holds_already;
 
 /// What the capture and the merge's change say about one path,
 /// and the context the step's reads run from.
@@ -360,7 +362,20 @@ pub async fn restore_awaiting<W: std::io::Write + ?Sized>(
             judged: judged_of(&state, identity),
             keep_the_planned_bytes: false,
         };
+        // A path that already holds its captured index entry and file is no step, so it asks for no index lock.
+        let held_entry: Option<(&str, &str)> = match current.as_ref() {
+            Some((mode, oid)) => Some((mode.as_str(), oid.as_str())),
+            None => None,
+        };
+        let entry_in_place: bool =
+            matches!(put_back.index, IndexWrite::Leave) || held_entry == captured_entry;
+        if entry_in_place && holds_already(location.as_path(), &put_back.worktree) {
+            continue;
+        }
         steps.push(put_back);
+    }
+    if steps.is_empty() {
+        return Ok(());
     }
     let _written: StepResult = write_steps_awaiting(
         context,
