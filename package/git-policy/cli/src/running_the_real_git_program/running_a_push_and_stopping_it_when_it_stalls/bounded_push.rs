@@ -37,6 +37,17 @@
 //! const { exitCode, output } = await nanoSpawn(gitPath, pushArgs, { cwd, signal: AbortSignal.timeout(deadlineMs) });
 //! ```
 
+/// Import the record of a program that sends a push.
+/// What:
+///     `push_program_starting` writes down that such a program is about to run.
+/// Why:
+///     A service that takes over from a killed one reads it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { pushProgramStarting } from './claimant_record_and_its_push_programs';
+/// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::who_claimed_a_queued_push_and_whether_it_still_runs::claimant_record_and_its_push_programs::push_program_starting;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 /// Starts that ride out a short shortage of processes.
@@ -362,9 +373,16 @@ pub async fn run_bounded_push_awaiting_naming(
     naming.named_by_the_caller(server);
     // Taken before the push starts, so a lock born earlier is never taken for the push's.
     let locks: LockLedger = LockLedger::before_start(&command);
+    // What: `push_program_starting()` records that a program sending a push is about to run; the record goes when the
+    //       value is dropped, at the end of this function.
+    // Why:  A killed service leaves this Git running, and the next one must not push beside it.
+    let program = push_program_starting();
     let started: Child = spawn_retrying_without_blocking(&mut command)
         .await
         .map_err(SingleFlightError::Start)?;
+    // What: `.id()` is the child's process number.
+    // Why:  A later service watches that number end.
+    program.started(started.id());
     drop(command);
     let mut child: OwnedChild = adopt(started);
     let mut waits: Vec<WaitReport> = Vec::new();

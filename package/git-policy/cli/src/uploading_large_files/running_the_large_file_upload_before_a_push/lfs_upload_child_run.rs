@@ -18,6 +18,17 @@
 //! const { ended, relayed } = await runWithCapturedStderr(command);
 //! ```
 
+/// Import the record of a program that sends a push.
+/// What:
+///     `push_program_starting` writes down that such a program is about to run.
+/// Why:
+///     A service that takes over from a killed one reads it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { pushProgramStarting } from './claimant_record_and_its_push_programs';
+/// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::who_claimed_a_queued_push_and_whether_it_still_runs::claimant_record_and_its_push_programs::push_program_starting;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 /// The anonymous file the captured standard error goes to.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_scratch_places::scratch_file;
@@ -337,6 +348,9 @@ async fn await_upload(
     captured: &std::fs::File,
     environment: &[(OsString, OsString)],
 ) -> Result<UploadEnd, RunError> {
+    // What: The upload is recorded like the push it comes before, and the record goes when `program` is dropped.
+    // Why:  A killed service leaves the upload running, and the next one must not upload beside it.
+    let program = push_program_starting();
     let mut relayed: RelayedChild = match guard.start_relayed(command).await {
         // A program the lookup found and the system refused to start is not a missing program: the operating system's own
         //  error says what to fix, and the file's name says which file it is.
@@ -352,6 +366,7 @@ async fn await_upload(
     let started: std::process::Child = relayed
         .take_child()
         .expect("the child was handed over once");
+    program.started(started.id());
     let mut child: OwnedChild = adopt(started);
     let label: String = command_label(command);
     let mut waits: Vec<monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::push_progress_meter::WaitReport> = Vec::new();

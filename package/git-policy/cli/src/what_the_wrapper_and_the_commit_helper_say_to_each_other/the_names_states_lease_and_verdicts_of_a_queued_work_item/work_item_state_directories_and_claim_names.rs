@@ -147,10 +147,20 @@ pub(crate) fn parse_claim_name(name: &str) -> Option<(&str, ClaimTime)> {
 }
 
 /// A fresh generation:
-/// 32 random hexadecimal digits.
+/// the tag of this process and 32 random hexadecimal digits.
+/// The tag is how a later service tells whether the holder of a claim still runs
+/// (`claimant_record_and_its_push_programs.rs`);
+/// a process that could make none has a generation of the random digits alone,
+/// which is judged by its lease.
 pub(crate) fn new_generation() -> Result<String, String> {
     return match random_uuid() {
-        Ok(uuid) => Ok(uuid.replace('-', "")),
+        // What: `unwrap_or("")` gives the empty text when there is no tag.
+        // Why:  The generation must be made either way.
+        Ok(uuid) => Ok(format!(
+            "{}{}",
+            crate::waits_logs_names_and_checksums_used_everywhere::who_claimed_a_queued_push_and_whether_it_still_runs::claimant_record_and_its_push_programs::process_tag().unwrap_or(""),
+            uuid.replace('-', "")
+        )),
         Err(error) => Err(format!(
             "making the generation of a claim failed: {}",
             error.0

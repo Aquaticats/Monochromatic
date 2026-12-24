@@ -70,6 +70,7 @@ use std::time::{
 impl<Test: Fn(&ClaimTime) -> bool> ClaimExpiry for Test {
     fn has_expired(
         &self,
+        _claim: &str,
         stamp: &ClaimTime,
     ) -> bool {
         return self(stamp);

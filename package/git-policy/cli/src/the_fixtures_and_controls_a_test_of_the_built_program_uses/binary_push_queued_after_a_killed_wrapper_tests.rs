@@ -70,14 +70,14 @@ const PATIENCE: Duration = Duration::from_secs(60);
 /// A repository with one tracked file,
 /// a bare remote that has the branch,
 /// and a service the commits go through.
-struct Setup {
-    fixture: Fixture,
-    repo: PathBuf,
-    remote: PathBuf,
-    service: FixtureService,
+pub(super) struct Setup {
+    pub(super) fixture: Fixture,
+    pub(super) repo: PathBuf,
+    pub(super) remote: PathBuf,
+    pub(super) service: FixtureService,
 }
 
-fn setup(name: &str) -> Setup {
+pub(super) fn setup(name: &str) -> Setup {
     let fixture: Fixture = fixture(name);
     let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
     let remote: PathBuf = fixture.root.join("remote.git");
@@ -125,7 +125,7 @@ fn setup(name: &str) -> Setup {
     };
 }
 
-fn git_dir(setup: &Setup) -> PathBuf {
+pub(super) fn git_dir(setup: &Setup) -> PathBuf {
     return setup.repo.join(".git");
 }
 
@@ -189,7 +189,7 @@ fn pending_push_records(setup: &Setup) -> Vec<String> {
 /// Whether the bare remote holds `commit`.
 /// The question is asked of real Git and a "no" is an answer,
 /// not a failure of the command.
-fn remote_has(
+pub(super) fn remote_has(
     setup: &Setup,
     commit: &str,
 ) -> bool {
@@ -206,7 +206,7 @@ fn remote_has(
     return asked.status.success();
 }
 
-fn wait_until(
+pub(super) fn wait_until(
     what: &str,
     condition: &dyn Fn() -> bool,
 ) {
