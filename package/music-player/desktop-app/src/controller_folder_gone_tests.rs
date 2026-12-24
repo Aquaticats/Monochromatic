@@ -89,10 +89,6 @@ use std::time::{
 /// The tracks of every test folder.
 const NAMES: [&str; 3] = ["a1.flac", "a2.flac", "a3.flac"];
 
-/// How long a test waits for the watch or the wait,
-/// several looks long.
-const PATIENCE: Duration = Duration::from_secs(20);
-
 /// Copy the fixture tone to every name in `folder`.
 fn fill(folder: &Path) {
     for name in NAMES {
@@ -178,6 +174,17 @@ impl Rig {
         std::fs::remove_dir(&self.root).expect("the junction is removed");
     }
 
+    /// Make the next look for the folder due now,
+    /// as the passing of the rest between looks would,
+    /// by starting the wait anew:
+    /// a new wait looks at once.
+    fn next_look_is_due(&mut self) {
+        if self.controller.folder_wait.take().is_some() {
+            let root: PathBuf = self.root.clone();
+            self.controller.wait_for_the_folder_again(root);
+        }
+    }
+
     /// The folder is back under its name.
     fn rename_back(&self) {
         #[cfg(unix)]
@@ -194,7 +201,7 @@ impl Rig {
 
     /// Turn the engine's loop until `done` holds.
     fn turn_until(&mut self, what: &str, done: fn(&Rig) -> bool) {
-        let deadline = Instant::now() + PATIENCE;
+        let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
         while !done(self) {
             assert!(Instant::now() < deadline, "it did not happen: {what}");
             self.controller.poll_folder_presence();
@@ -207,7 +214,7 @@ impl Rig {
     /// As `turn_until`,
     /// serving the music folder's own cache too.
     fn turn_until_with_the_library(&mut self, what: &str, done: fn(&Rig) -> bool) {
-        let deadline = Instant::now() + PATIENCE;
+        let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
         while !done(self) {
             assert!(Instant::now() < deadline, "it did not happen: {what}");
             self.controller.poll_music_folder_events();
@@ -293,6 +300,7 @@ fn a_rename_that_is_not_reported_is_seen_and_the_folder_is_taken_up_again() {
     assert!(rig.controller.refresh.is_idle(), "no sweep reads the files that are away");
     rig.assert_nothing_lost();
     rig.rename_back();
+    rig.next_look_is_due();
     rig.turn_until("back", |seen| return seen.told(back) == 1);
     rig.turn_until("compared", |seen| return seen.controller.folder_questions.is_idle());
     rig.assert_nothing_lost();
@@ -349,6 +357,7 @@ fn the_listening_state_is_kept_on_this_computer_until_the_folder_is_back() {
     assert!(kept.position_written_at_nanos.is_some());
     assert!(!rig.root.exists(), "nothing was made where the folder was");
     rig.rename_back();
+    rig.next_look_is_due();
     rig.turn_until("back", |seen| return seen.told(back) == 1);
     assert!(rig.controller.listening_owed.is_none(), "it was written");
 }
@@ -494,6 +503,7 @@ fn the_place_reaches_the_music_folders_cache_once_the_folder_is_back() {
     // What was written before the folder left is removed, so that only a write made after its return counts.
     remove_listening_records(&rig.elsewhere);
     rig.rename_back();
+    rig.next_look_is_due();
     rig.turn_until_with_the_library("back", |seen| return seen.told(back) == 1);
     rig.turn_until_with_the_library("the place is in the folder's own records", |seen| {
         return seen.controller.listening_owed.is_none() && !listening_records(&seen.root).is_empty()
@@ -585,6 +595,7 @@ fn an_unmounted_drive_keeps_the_list_and_comes_back_when_it_is_mounted_again() {
     assert_eq!(std::fs::read_dir(&root).expect("the mount point").count(), 0, "nothing was written there");
     run("mount", &["-t", "tmpfs", "none"], &root);
     fill(&root);
+    rig.next_look_is_due();
     rig.turn_until("back", |seen| return seen.told(back) == 1);
     rig.turn_until("compared", |seen| return seen.controller.folder_questions.is_idle());
     rig.assert_nothing_lost();

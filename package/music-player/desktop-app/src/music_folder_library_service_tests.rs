@@ -84,7 +84,7 @@ fn base_request(tree: &TempTree, opened: &Path, app: &Path) -> OpenRequest {
 fn wait_event(
     library: &MusicFolderLibrary,
 ) -> MusicFolderEvent {
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
     loop {
         if let Some(event) = library.take_events().into_iter().next() {
             return event;
@@ -228,7 +228,7 @@ fn wait_for_marker(
     marker: &Path,
     child: &mut Child,
 ) {
-    let deadline = Instant::now() + Duration::from_secs(15);
+    let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
     loop {
         if marker.exists() {
             return;

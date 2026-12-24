@@ -167,7 +167,7 @@ fn refusal(refused: &AtomicBool) -> std::io::Result<()> {
 impl Run {
     /// Poll as the engine does until `condition` holds.
     fn until(&mut self, what: &str, mut condition: impl FnMut(&Controller) -> bool) {
-        let deadline: Instant = Instant::now() + Duration::from_secs(20);
+        let deadline: Instant = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
         loop {
             let arrived: Vec<crate::sweep_report::SweepReport> =
                 std::mem::take(&mut *self.reports.lock().expect("reports"));
@@ -570,7 +570,7 @@ fn measure_a_large_library() {
         let mut first_rows: Option<Duration> = None;
         let mut list: Option<Duration> = None;
         let mut longest: Duration = Duration::ZERO;
-        let deadline: Instant = Instant::now() + Duration::from_secs(600);
+        let deadline: Instant = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
         while list.is_none() || run.controller.music_folder_start.integrated_looks == 0 {
             let turn: Instant = Instant::now();
             run.controller.poll_restore_events();
