@@ -99,6 +99,7 @@ pub(super) fn fail_load<O: AudioOutput>(
 ) {
     control.ended.store(false, Ordering::Release);
     control.decode_done.store(false, Ordering::Release);
+    forget_read_failure(control);
     control.rate.store(0, Ordering::Release);
     control.channels.store(0, Ordering::Release);
     control.start_frame.store(0, Ordering::Release);
@@ -107,4 +108,35 @@ pub(super) fn fail_load<O: AudioOutput>(
     control
         .failed_load
         .store(state.loads_handled, Ordering::Release);
+}
+
+/// What:
+///     `fn note_read_failure(control: &Control)` borrows the shared block read-only (`&`) and sets both flags;
+///     atomics can be written through such a borrow.
+/// Why:
+///     The callback then pauses,
+///     once,
+///     where it would have ended the track.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function noteReadFailure(control: Control): void { control.readFailed = control.pauseForFailedRead = true; }
+/// ```
+pub(super) fn note_read_failure(control: &Control) {
+    control.read_failed.store(true, Ordering::Release);
+    control.pause_for_failed_read.store(true, Ordering::Release);
+}
+
+/// What:
+///     `fn forget_read_failure(control: &Control)` clears both flags.
+/// Why:
+///     A new track or a seek starts reading afresh.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function forgetReadFailure(control: Control): void { control.readFailed = control.pauseForFailedRead = false; }
+/// ```
+pub(super) fn forget_read_failure(control: &Control) {
+    control.pause_for_failed_read.store(false, Ordering::Release);
+    control.read_failed.store(false, Ordering::Release);
 }

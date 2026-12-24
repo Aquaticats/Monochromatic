@@ -86,6 +86,7 @@ use super::{
     WorkerState,
     ask_for_output,
     fail_load,
+    forget_read_failure,
     new_ring,
     reconfigure_output,
 };
@@ -479,6 +480,14 @@ impl<O: AudioOutput> LoadOutput for NativeLoadOutput<'_, O> {
         // Atomics.store(this.control.decodeDone, 0, 0);
         // ```
         self.control.decode_done.store(false, Ordering::Release);
+        // What:     `forget_read_failure(self.control)` calls the worker's helper.
+        // Why:      The new track has not failed to be read.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // forgetReadFailure(this.control);
+        // ```
+        forget_read_failure(self.control);
         // What:     `self.control.ended.store(false, Ordering::Release);` clears the old ended flag.
         // Why:      The new track has not ended.
         //
