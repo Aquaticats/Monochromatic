@@ -71,6 +71,10 @@ use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_a_pus
     PushLine,
     read_adding_up,
 };
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_a_push_spent_its_time::push_step_clock::{
+    PushStep,
+    PushStepClock,
+};
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -5015,7 +5019,8 @@ fn the_line_of_a_delivered_push_says_where_the_time_went() {
     let read: PushLine = read_adding_up(line.as_str());
     assert!(line.contains("outcome=done"), "{line}");
     assert!(read.step("git_push_ms") >= HELD.as_millis(), "{line}");
-    for field in ["plan_ms", "verified_ms", "after_push_ms"] {
+    // A main checkout asks nothing about another directory, so the transfer's questions take no whole millisecond here.
+    for field in ["plan_ms", "after_push_ms"] {
         assert!(read.step(field) > 0, "{field}: {line}");
     }
     for field in ["lfs_query_ms", "pointer_scan_ms", "lfs_upload_ms"] {
@@ -5053,11 +5058,11 @@ fn the_line_of_a_refused_or_stopped_push_keeps_the_wait_under_git_push() {
 /// in a repository with a Git LFS setting and a stand-in `git-lfs` that waits `HELD`.
 /// The stand-in is no `git-lfs`:
 /// it sends nothing and exits 0.
-fn line_of_a_large_file_push(
+fn large_file_stage(
     name: &str,
     text: &str,
     stored: Option<&str>,
-) -> String {
+) -> Stage {
     let stage: Stage = stage_without_a_hook(name);
     git(stage.repo.as_path(), &["config", "lfs.locksverify", "false"]);
     std::fs::write(stage.repo.join("large.bin"), text).expect("file");
@@ -5089,6 +5094,16 @@ fn line_of_a_large_file_push(
             std::ffi::OsString::from(path.as_str()),
         )]),
     );
+    return stage;
+}
+
+/// The line of the push of `large_file_stage`.
+fn line_of_a_large_file_push(
+    name: &str,
+    text: &str,
+    stored: Option<&str>,
+) -> String {
+    let stage: Stage = large_file_stage(name, text, stored);
     let line: String = line_of_one_push(&stage, NO_PROMPT);
     remove(stage.root.as_path());
     return line;
@@ -5156,5 +5171,67 @@ fn the_line_of_a_push_that_landed_on_a_later_try_says_each_step() {
         .unwrap_or_else(|| panic!("no line of a landed try in {entries:?}"));
     let read: PushLine = read_adding_up(landed.as_str());
     assert!(read.step("git_push_ms") > 0, "{landed}");
+    remove(stage.root.as_path());
+}
+
+/// A push from a linked worktree asks whether it can run from a directory that stays,
+/// and that time is its own.
+#[test]
+fn the_line_of_a_push_from_a_linked_worktree_says_the_time_of_the_transfers_questions() {
+    let stage: Stage = stage_without_a_hook("push-line-linked");
+    let linked: PathBuf = stage.root.join("linked");
+    git(
+        stage.repo.as_path(),
+        &["worktree", "add", "--quiet", "-b", "side", linked.to_str().expect("utf-8")],
+    );
+    git(linked.as_path(), &["push", "--quiet", "--set-upstream", "origin", "side"]);
+    std::fs::write(linked.join("a.txt"), b"side\n").expect("file");
+    git(linked.as_path(), &["commit", "--quiet", "--all", "--message=side"]);
+    let item: WorkItem = WorkItem {
+        repository: linked.clone(),
+        git_dir: stage.repo.join(".git").join("worktrees").join("linked"),
+        branch_ref: String::from("refs/heads/side"),
+        oid: git_text(linked.as_path(), &["rev-parse", "HEAD"]).trim().to_owned(),
+        ..stage.item.clone()
+    };
+    let handlers: GitHandlers = GitHandlers::new(git_context()).with_push_environment(NO_PROMPT);
+    let clock = PushStepClock::starting();
+    let verdict: Verdict = crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(
+        clock.timing(handlers.push_awaiting(std::slice::from_ref(&item))),
+    );
+    let line: PushLine = read_adding_up(format!(" {}", clock.close().fields()).as_str());
+    assert!(matches!(verdict, Verdict::Done | Verdict::Delivered { .. }), "{verdict:?}");
+    assert!(line.step("verified_ms") > 0, "{line:?}");
+    remove(stage.root.as_path());
+}
+
+/// A push with a large file goes through every step,
+/// the pointer scan too,
+/// which is shorter than a millisecond in a repository this small.
+#[test]
+fn a_push_with_a_large_file_tells_the_clock_every_step_it_goes_through() {
+    let object: String = "cd".repeat(32);
+    let pointer: String =
+        format!("version https://git-lfs.github.com/spec/v1\noid sha256:{object}\nsize 10\n");
+    let stage: Stage = large_file_stage("push-line-every-step", pointer.as_str(), Some(object.as_str()));
+    let handlers: GitHandlers = GitHandlers::new(git_context()).with_push_environment(NO_PROMPT);
+    let clock = PushStepClock::starting();
+    let item: WorkItem = WorkItem {
+        oid: git_text(stage.repo.as_path(), &["rev-parse", "HEAD"]).trim().to_owned(),
+        ..stage.item.clone()
+    };
+    let _verdict: Verdict = crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(
+        clock.timing(handlers.push_awaiting(std::slice::from_ref(&item))),
+    );
+    for (name, step) in [
+        ("transfer questions", PushStep::TransferQuestions),
+        ("large-file questions", PushStep::LargeFileQuestions),
+        ("pointer scan", PushStep::PointerScan),
+        ("upload", PushStep::LargeFileUpload),
+        ("git push", PushStep::GitPush),
+        ("after", PushStep::AfterPush),
+    ] {
+        assert!(clock.entered(step), "the push told the clock nothing of its {name}");
+    }
     remove(stage.root.as_path());
 }

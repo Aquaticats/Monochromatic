@@ -1,6 +1,17 @@
 //! Controls for the clock of one push,
 //! and the reading of a push's journal line that the controls of the service share.
 
+use super::push_step_clock::{
+    GitLfsWord,
+    PushStep,
+    PushStepClock,
+    enter,
+    git_lfs_started,
+    scan_said,
+};
+use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it;
+use std::time::Duration;
+
 /// What:
 ///     The names of the step fields of a push's line,
 ///     in the order the line writes them.
@@ -119,4 +130,67 @@ pub(crate) fn read_adding_up(line: &str) -> PushLine {
         steps,
         git_lfs: value_of(line, "git_lfs").to_owned(),
     };
+}
+
+/// The line of a clock that ran `push`.
+fn line_after<F: std::future::Future>(push: F) -> PushLine {
+    let clock = PushStepClock::starting();
+    let _answer = await_it(clock.timing(push));
+    return read_adding_up(format!(" {}", clock.close().fields()).as_str());
+}
+
+/// A step's time is the time between it and the next one,
+/// a step entered twice adds up,
+/// and a step never entered is 0.
+#[test]
+fn each_stretch_of_a_push_is_charged_to_the_step_that_ran() {
+    const WAIT: Duration = Duration::from_millis(60);
+    let line: PushLine = line_after(async {
+        tokio::time::sleep(WAIT).await;
+        enter(PushStep::GitPush);
+        tokio::time::sleep(WAIT).await;
+        enter(PushStep::AfterPush);
+        enter(PushStep::GitPush);
+        tokio::time::sleep(WAIT).await;
+    });
+    assert!(line.step("plan_ms") >= WAIT.as_millis(), "{line:?}");
+    assert!(line.step("git_push_ms") >= 2 * WAIT.as_millis(), "{line:?}");
+    for field in ["verified_ms", "lfs_query_ms", "pointer_scan_ms", "lfs_upload_ms"] {
+        assert_eq!(line.step(field), 0, "{field}: {line:?}");
+    }
+    assert_eq!(line.git_lfs, "not_started");
+}
+
+/// A scan's word counts only when `git-lfs` starts,
+/// and a decline stays on the line although a later upload found its objects.
+#[test]
+fn the_word_about_git_lfs_is_the_first_decline_of_an_upload_that_ran() {
+    let none: PushLine = line_after(async {
+        scan_said(GitLfsWord::ScanGaveUp);
+    });
+    assert_eq!(none.git_lfs, "not_started");
+    let found: PushLine = line_after(async {
+        scan_said(GitLfsWord::FoundObjects);
+        git_lfs_started();
+    });
+    assert_eq!(found.git_lfs, "found_objects");
+    let declined: PushLine = line_after(async {
+        scan_said(GitLfsWord::FoundObjects);
+        git_lfs_started();
+        scan_said(GitLfsWord::ScanOutOfTime);
+        git_lfs_started();
+        scan_said(GitLfsWord::NoLayout);
+        git_lfs_started();
+        scan_said(GitLfsWord::FoundObjects);
+        git_lfs_started();
+    });
+    assert_eq!(declined.git_lfs, "scan_out_of_time");
+}
+
+/// A push nobody times runs its steps all the same.
+#[test]
+fn the_marks_of_a_push_without_a_clock_do_nothing() {
+    enter(PushStep::GitPush);
+    scan_said(GitLfsWord::NoLayout);
+    git_lfs_started();
 }

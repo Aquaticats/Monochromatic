@@ -44,9 +44,11 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_pauses::FIRST_PAUSE;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_waiting_branches::Due;
 use std::path::Path;
-use std::time::{
-    Duration,
-    Instant,
+use std::time::Duration;
+/// The clock that times a try and writes the fields of its line.
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_a_push_spent_its_time::push_step_clock::{
+    PushStepClock,
+    PushTimes,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
@@ -116,10 +118,11 @@ pub(crate) async fn run_due_push_retries_awaiting<H: WorkHandlers + Sync + ?Size
             continue;
         }
         let pushing_since: std::time::SystemTime = std::time::SystemTime::now();
-        let began: Instant = Instant::now();
-        let verdict: Verdict = handlers
-            .push_awaiting(std::slice::from_ref(&due.item))
+        let clock: std::sync::Arc<PushStepClock> = PushStepClock::starting();
+        let verdict: Verdict = clock
+            .timing(handlers.push_awaiting(std::slice::from_ref(&due.item)))
             .await;
+        let times: PushTimes = clock.close();
         match verdict {
             Verdict::Done | Verdict::DoneWithNote(_) => {
                 clear_push_failures_before_awaiting(git_dir, branch, pushing_since).await;
@@ -128,12 +131,12 @@ pub(crate) async fn run_due_push_retries_awaiting<H: WorkHandlers + Sync + ?Size
                 //  carries it any more: the file went just above.
                 forget_the_programs_of(due);
                 log(format!(
-                    "the push of {branch:?} {} landed on try {} push_ms={}",
+                    "the push of {branch:?} {} landed on try {} {}",
                     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
                         due.item.repository.as_path()
                     ),
                     due.attempt + 1,
-                    began.elapsed().as_millis()
+                    times.fields()
                 ).as_str());
             }
             Verdict::Delivered {
@@ -155,12 +158,12 @@ pub(crate) async fn run_due_push_retries_awaiting<H: WorkHandlers + Sync + ?Size
                 // The plan's last try landed the branch, so this record can no longer run and keeps no value.
                 forget_the_programs_of(due);
                 log(format!(
-                    "the push of {branch:?} {} landed on try {} push_ms={}",
+                    "the push of {branch:?} {} landed on try {} {}",
                     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
                         due.item.repository.as_path()
                     ),
                     due.attempt + 1,
-                    began.elapsed().as_millis()
+                    times.fields()
                 ).as_str());
             }
             Verdict::Retry(text) => {
