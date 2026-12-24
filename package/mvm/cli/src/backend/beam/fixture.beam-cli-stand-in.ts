@@ -1810,12 +1810,19 @@ async function imageBuild(args: readonly string[],): Promise<void> {
       .write(world.imageBuildAnswers,);
     return;
   }
+  /**
+   The stand-in's image ID, another for every other text.
+   */
+  const textDigest = createHash('sha256',)
+    .update(text,)
+    .digest('hex',)
+    .slice(
+    0,
+    12,
+    );
   answerJson({ value: {
     error: '',
-    image_id: `image-standin-${createHash('sha256',)
-      .update(text,)
-      .digest('hex',)
-      .slice(0, 12,)}`,
+    image_id: `image-standin-${textDigest}`,
     success: true,
   }, },);
 }

@@ -53,7 +53,7 @@ const RECORD_NAME = 'ask.json';
 /**
  What reading a record gives when it cannot be used.
  */
-const NO_RECORD: unique symbol = Symbol('no usable record of an image build',);
+const NO_RECORD: unique symbol = Symbol('no usable record of a CachyOS image build at Beam',);
 
 //endregion Constants
 
@@ -174,6 +174,9 @@ async function usableAsk(folder: string,): Promise<BeamImageAsk | typeof NO_RECO
       'utf8',
     ),);
     if (isRecord(record,)) {
+      /**
+       The three fields a whole record holds.
+       */
       const {
         askedAtMs,
         imageId,
@@ -332,6 +335,9 @@ export async function currentBeamImageAsk({ askFolder, }: { readonly askFolder: 
       0,
     );
     if (highest > 0) {
+      /**
+       The image the highest number stands for, when it may be used.
+       */
       // oxlint-disable-next-line no-await-in-loop -- as the listing before it
       const current = await usableAsk(join(
         askFolder,
@@ -340,6 +346,9 @@ export async function currentBeamImageAsk({ askFolder, }: { readonly askFolder: 
       if (current !== NO_RECORD)
         return current;
     }
+    /**
+     A new image under the next number, unless another command took it.
+     */
     // oxlint-disable-next-line no-await-in-loop -- one take for each look
     const taken = await takeNumber({
       askFolder,

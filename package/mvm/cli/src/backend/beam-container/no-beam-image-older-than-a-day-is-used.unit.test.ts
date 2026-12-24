@@ -58,12 +58,7 @@ const DAY_MS: number = 24 * HOUR_MS;
  Time the first create of a case runs at: an hour before a midnight, so a case
  reading ages from midnight would tell.
  */
-const FIRST_MS: number = Date.UTC(
-  2026,
-  11,
-  23,
-  23,
-);
+const FIRST_MS: number = Date.parse('2026-12-23T23:00:00Z',);
 
 /**
  Module a child loads first, which stops its clock at the time the case names.
@@ -197,10 +192,14 @@ async function createAt(steps: readonly Step[],) {
       sandbox,
     },),);
   }
+  /**
+   Builds the stand-in was asked for.
+   */
+  const builds = (await readBeamWorld({ state, },))
+    .imageBuilds
+    ?? [];
   return {
-    built: ((await readBeamWorld({ state, },))
-      .imageBuilds
-      ?? []).map(function textOf(build,) {
+    built: builds.map(function textOf(build,) {
       return build.text;
     },),
     results,
@@ -263,10 +262,14 @@ async function twoCreates({
  ```
  */
 function expectNewImage(ran: Awaited<ReturnType<typeof createAt>>,): void {
-  expect(ran.results
+  /**
+   Exit code of each create.
+   */
+  const codes = ran.results
     .map(function codeOf(result,) {
       return result.exitCode;
-    },),).toEqual([
+    },);
+  expect(codes,).toEqual([
     0,
     0,
   ],);
