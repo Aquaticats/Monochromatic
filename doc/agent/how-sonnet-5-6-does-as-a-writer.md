@@ -4795,3 +4795,54 @@ which did the same for the container tests.
   The brief had not said what to do with a red test of another part.
 - **Rounds:**
   None.
+
+### A first Pi run without a runs folder (issue 7243), 2026-12-24
+
+- **Asked:**
+  One crash in a launcher,
+  and every other command of the package that reads the same folder.
+- **Time:**
+  21 minutes,
+  364 tool calls.
+- **Done:**
+  Two commits:
+  the red tests,
+  then the fix in eighteen files through two small helpers.
+- **Report against diff:**
+  They agree.
+  It lists for every reader what a missing folder means there,
+  also the one it left alone with the reason its test gives.
+- **Found by the session:**
+  Nothing to change.
+  One reader that waits for rounds now waits on a mistyped folder where it crashed before;
+  that follows from the request.
+- **What to watch:**
+  The real command was run as far as it goes without a model call,
+  and the report says where it stopped.
+  Two commands that write into the folder were named as untried and not looked at.
+- **Rounds:**
+  None.
+
+### Stopped containers go after seven days, stopped before its end, 2026-12-24
+
+- **Asked:**
+  A rule for `cargo-shadow` that the owner moved to another tool while it was written.
+- **Time:**
+  32 minutes,
+  396 tool calls.
+- **Done:**
+  Five commits with the rule,
+  its tests and its text,
+  1,838 tests green.
+- **Report against diff:**
+  They agree.
+  It says which part stands by itself and what it needs of the program around it.
+- **Found by the session:**
+  Not read line by line,
+  because the code moves into the new package and is read there.
+- **What to watch:**
+  It ended within a minute of the message,
+  with a clean tree,
+  and gave four facts the next writer needs.
+- **Rounds:**
+  None.
