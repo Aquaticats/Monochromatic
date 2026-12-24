@@ -141,7 +141,7 @@ pub(in crate::lean_rustup_toolchains) struct PinScan {
     /// or none for a caller with no bound.
     deadline: Option<Deadline>,
     /// Whether the deadline marker was already added to the pin set.
-    pub(super) deadline_reported: bool,
+    deadline_reported: bool,
     /// The state directory the records of what each workspace pinned are in,
     /// or nothing.
     /// `Option<PathBuf>` is an owned path or `None`.
@@ -282,16 +282,8 @@ impl PinScan {
                 self.result.add_from(name, file);
             }
         }
-        let mut failures: Vec<String> = own.result.files_not_read;
-        // The line about the deadline stays the first of the pass, which is the one a kept nightly shows.
-        if own.deadline_reported && !self.deadline_reported {
-            self.deadline_reported = true;
-            // `remove(0)` takes the first line out of the list and `insert(0, ...)` puts it in front.
-            let first: String = failures.remove(0);
-            self.result.files_not_read.insert(0, first);
-        }
-        // `append` moves every element of the other list to the end of this one.
-        self.result.files_not_read.append(&mut failures);
+        // `extend` moves every element of the other list to the end of this one.
+        self.result.files_not_read.extend(own.result.files_not_read);
         for (row, count) in own.blocked {
             // `entry(...).or_default()` finds the row or starts it at zero, and `*` writes through to it.
             *self.blocked.entry(row).or_default() += count;
@@ -300,9 +292,11 @@ impl PinScan {
         self.unwritten.extend(own.unwritten);
     }
 
-    /// Says that nothing failed to be read and no deadline cut the walk.
+    /// Says that nothing failed to be read.
+    /// A walk the deadline cut holds a line saying so,
+    /// so it is not whole.
     pub(super) fn is_whole(&self) -> bool {
-        return !self.deadline_reported && self.result.files_not_read.is_empty();
+        return self.result.files_not_read.is_empty();
     }
 
     /// What:

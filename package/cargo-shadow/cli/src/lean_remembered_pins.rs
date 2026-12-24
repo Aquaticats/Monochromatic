@@ -131,12 +131,48 @@ pub(crate) enum PinRecord {
     /// `Vec<String>` is a growable list of owned strings,
     /// as the record's text is dropped after the look.
     Read(
+        /// The dated nightlies.
         Vec<String>,
     ),
     /// A file is there and is not a whole record of this workspace.
     Damaged(
+        /// Why the file is no whole record of this workspace.
         String,
     ),
+}
+
+/// What:
+///     `record_name` is the name of the record of one workspace.
+///     `as_os_str().as_encoded_bytes()` lends the bytes of the path,
+///     and `hex` writes their hash as text.
+///     `String` is a new text the caller owns.
+/// Why:
+///     A path holds characters a file name cannot,
+///     and the writer and the reader name one file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const recordName = (workspace: string): string => sha256(workspace)
+/// ```
+fn record_name(workspace: &Path) -> String {
+    return crate::verify::hex(&Sha256::digest(
+        workspace.as_os_str().as_encoded_bytes(),
+    ));
+}
+
+/// What:
+///     `is_one_line` says whether a text holds no line break.
+///     `&&str` is a borrow of a borrowed text,
+///     which is what `filter` hands its function.
+/// Why:
+///     A record holds the workspace on one line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isOneLine = (text: string): boolean => !text.includes('\\n')
+/// ```
+fn is_one_line(text: &&str) -> bool {
+    return !text.contains('\n');
 }
 
 /// What:
@@ -155,19 +191,7 @@ pub(crate) fn record_file(
     state: &Path,
     workspace: &Path,
 ) -> PathBuf {
-    // What:
-    //     `as_os_str().as_encoded_bytes()` lends the bytes of the path, and `hex` writes a hash as text.
-    // Why:
-    //     A path holds characters a file name cannot.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return join(state, PINS_FOLDER, sha256(workspace))
-    // ```
-    let name: String = crate::verify::hex(&Sha256::digest(
-        workspace.as_os_str().as_encoded_bytes(),
-    ));
-    return state.join(PINS_FOLDER).join(name);
+    return state.join(PINS_FOLDER).join(record_name(workspace));
 }
 
 /// What:
@@ -282,9 +306,7 @@ pub(crate) fn write_pin_record(
     // ```ts
     // if (workspace.includes('\\n')) throw new Error(...)
     // ```
-    let Some(path) = workspace.to_str().filter(|text| {
-        return !text.contains('\n');
-    }) else {
+    let Some(path) = workspace.to_str().filter(is_one_line) else {
         return Err(format!("{} cannot be written as one line", workspace.display()));
     };
     // What:
@@ -320,11 +342,7 @@ pub(crate) fn write_pin_record(
     // ```ts
     // saveStaged(folder, basename(recordFile(state, workspace)), text)
     // ```
-    let name: String = record_file(state, workspace)
-        .file_name()
-        .map(|found| return found.to_string_lossy().to_string())
-        .unwrap_or_default();
-    return save_staged(&state.join(PINS_FOLDER), &name, &text);
+    return save_staged(&state.join(PINS_FOLDER), &record_name(workspace), &text);
 }
 
 /// What:

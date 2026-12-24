@@ -247,10 +247,11 @@ fn why_unreadable(root: &Path) -> Option<String> {
     if let Some(why) = absence_of(root).why_not_confirmed() {
         return Some(why);
     }
-    // `.err()` keeps the failure and drops the listing, and `map` turns the failure into text.
-    return fs::read_dir(root).err().map(|error| {
-        return error.to_string();
-    });
+    // `match` answers `None` for a folder that was listed, and the failure as text in `Some(...)` for one that was not.
+    return match fs::read_dir(root) {
+        Ok(_listing) => None,
+        Err(error) => Some(error.to_string()),
+    };
 }
 
 /// What:
@@ -271,8 +272,9 @@ fn stand_in(
     own: PinScan,
     pins: &mut PinScan,
 ) {
-    // A read the deadline cut says nothing about the folder, and the pass is incomplete whatever the record says.
-    let (Some(why), false) = (why_unreadable(root), own.deadline_reported) else {
+    // `let ... else` takes the reason out of `Some(why)`, and runs the block when the folder can be read.
+    // A read the deadline cut needs no case of its own: the pass checks its deadline again after the workspaces and says so then.
+    let Some(why) = why_unreadable(root) else {
         pins.absorb(own);
         return;
     };
@@ -351,27 +353,24 @@ fn keeps_every_nightly(
     why: &str,
 ) -> String {
     // What:
-    //     `into_iter().find(...)` walks the entries and answers the first that matches, as `Some(entry)` or `None`.
-    //     `map_or_else` gives the text for each of the two.
+    //     `mut` allows the text to be changed, and `String::new()` is empty text.
+    //     `for entry in ...entries` walks the entries of the list, and `push_str` appends to the text.
     // Why:
     //     A person who knows the workspace will not come back removes this file.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const entry = entries.find(e => e.workspace === root)
+    // for (const entry of entries) if (entry.workspace === root) remove += ...
     // ```
-    let remove: String = read_remembered(Some(state))
-        .entries
-        .into_iter()
-        .find(|entry| {
-            return entry.workspace == root;
-        })
-        .map_or_else(String::new, |entry| {
-            return format!(
+    let mut remove: String = String::new();
+    for entry in read_remembered(Some(state)).entries {
+        if entry.workspace == root {
+            remove.push_str(&format!(
                 ", or, if it will never come back, until its entry {} is removed and no build folder names it",
                 entry.file.display()
-            );
-        });
+            ));
+        }
+    }
     return format!(
         "  workspace {} cannot be read and {what}, so every dated nightly is kept until its folder is read again or is confirmed gone{remove}: {why}",
         root.display()

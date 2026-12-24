@@ -54,7 +54,10 @@ use crate::lean_remembered_workspaces::REMEMBERED_FOLDER;
 /// ```ts
 /// import { recordFile } from './lean-remembered-pins.ts'
 /// ```
-use crate::lean_remembered_pins::record_file;
+use crate::lean_remembered_pins::{
+    record_file,
+    write_pin_record,
+};
 /// What:
 ///     The pass that reads pins and also answers the lines it prints,
 ///     with a say on whether it may write.
@@ -264,14 +267,8 @@ impl Fixture {
         fs::create_dir_all(&list).expect("the list");
         let workspace: PathBuf = fixture.workspace();
         fs::write(list.join("workspace"), workspace.to_str().expect("UTF-8")).expect("the entry");
-        // What: the last line without a `;` is what the function answers.
-        // Why: the control takes the fixture.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return fixture
-        // ```
-        fixture
+        // The fixture goes to the control.
+        return fixture;
     }
 
     /// The workspace,
@@ -547,6 +544,12 @@ fn a_damaged_record_is_never_read_as_no_pin() {
         assert!(kept(&step, PINNED) && kept(&step, UNPINNED), "{length}: {step:?}");
         assert!(lines.concat().contains("is damaged"), "{length}: {lines:?}");
     }
+    // A whole record of another workspace under this one's name is no record of this one.
+    let other: PathBuf = fixture.root.path().join("another");
+    write_pin_record(fixture.state.directory(), &other, &[]).expect("a record");
+    fs::copy(record_file(fixture.state.directory(), &other), fixture.record()).expect("the copy");
+    let step: Vec<String> = fixture.step(&fixture.read_pins());
+    assert!(kept(&step, PINNED) && kept(&step, UNPINNED), "another workspace's record: {step:?}");
 }
 
 #[test]
@@ -572,7 +575,7 @@ fn a_folder_that_may_not_be_listed_or_searched_is_stood_in_for() {
     drop(fixture.read_pins());
     fixture.install_two();
     // `from_mode(0)` takes every permission off the folder.
-    fs::set_permissions(fixture.workspace(), fs::Permissions::from_mode(0)).expect("mode");
+    fs::set_permissions(fixture.workspace(), fs::Permissions::from_mode(0o0)).expect("mode");
     if fs::read_dir(fixture.workspace()).is_ok() {
         skip_or_fail("this account reads a folder of mode 0, as root does");
     }

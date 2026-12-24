@@ -205,7 +205,9 @@ mod workspace_members;
 /// ```
 mod workspace_pins;
 
-// Both walks over workspaces call it: the ledgers here and the remembered list beside this module.
+/// Both walks over workspaces call it:
+/// the ledgers here,
+/// and the remembered list beside this module.
 use self::workspace_pins::pins_of_workspace;
 /// Imports the pin reading of a workspace's member directories.
 /// What:
