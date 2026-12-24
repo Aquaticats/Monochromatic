@@ -4,7 +4,8 @@
  Marked `.expensive.` so `test:unit` skips it unless run with `--all` or by
  explicit path. It provisions real, billed servers, so it only runs when
  `HCLOUD_TOKEN` is in the environment or the repository's encrypted
- `.env.local.json`; otherwise it reports a skip. Run it deliberately, for
+ `.env.local.json`; otherwise it fails and names the token (see
+ `../fixture.fail-or-skip-a-live-billed-run-whose-need-is-absent.ts`). Run it deliberately, for
  example:
  
  ```sh
@@ -34,30 +35,60 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  credentialStoreFailureText,
   credentialValueOf,
   loadBackendCredentials,
+  NO_CREDENTIAL_STORE_FAILURE,
   NO_CREDENTIAL_VALUE,
   selectBackend,
 } from '../../../dist/final/node/index.mjs';
+import {
+  HCLOUD_TOKEN_ABSENT_VARIABLE,
+  type NeedProbe,
+  testWithItsNeeds,
+} from '../fixture.fail-or-skip-a-live-billed-run-whose-need-is-absent.ts';
+
+/**
+ What the live run needs: a token, from the environment or the encrypted store.
+
+ @returns the lack of a token, or nothing when there is one
+
+ @example
+ ```ts
+ const { lack, } = await probeTheToken();
+ ```
+ */
+async function probeTheToken(): Promise<NeedProbe> {
+  await loadBackendCredentials({ kind: 'hetzner', },);
+  if (credentialValueOf({ name: 'HCLOUD_TOKEN', },) !== NO_CREDENTIAL_VALUE) {
+    return {};
+  }
+  /**
+   Why the encrypted store could not supply the token, when reading it failed.
+   */
+  const failure = credentialStoreFailureText({ kind: 'hetzner', },);
+  return {
+    lack: {
+      reason: `HCLOUD_TOKEN is in neither the environment nor the repository's encrypted .env.local.json${
+        (failure === NO_CREDENTIAL_STORE_FAILURE) ? '' : ` (reading that store failed: ${failure})`
+      }`,
+      variable: HCLOUD_TOKEN_ABSENT_VARIABLE,
+    },
+  };
+}
+
+/**
+ Whether the run has a token, asked before the test is named.
+ */
+const TOKEN = await probeTheToken();
 
 await describe({
   name: 'hetzner live provisioning (expensive, billed)',
   concurrency: 1,
   children: [
     it({
-      name: 'provisions, execs, transfers, clones, lists, and tears down (or skips without a token)',
-      fn: async () => {
-        await loadBackendCredentials({ kind: 'hetzner', },);
-        /**
-         Whether a token is present to run the live, billed flow.
-         */
-        const hasToken = credentialValueOf({ name: 'HCLOUD_TOKEN', },) !== NO_CREDENTIAL_VALUE;
-        if (!hasToken) {
-          // No token: report a skip so `--all` runs without one still pass.
-          expect(hasToken,).toBe(false,);
-          return;
-        }
-
+      name: 'provisions, execs, transfers, clones, lists, and tears down',
+      ...testWithItsNeeds({ ...TOKEN, fn: async () => {
         const backend = await selectBackend('hetzner',);
         const suffix = randomBytes(3,)
           .toString('hex',);
@@ -124,7 +155,7 @@ await describe({
 
         await backend.destroyAll();
         expect((await backend.list()).length,).toBe(0,);
-      },
+      }, },),
     },),
   ],
 },);
