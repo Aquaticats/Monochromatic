@@ -1222,3 +1222,115 @@ fn a_merge_that_did_not_land_pushes_nothing_of_a_branch_somebody_else_moved() {
     let _finished: Observed = run(&world, &["status", "--short"]);
     remove_settled(&world.fixture);
 }
+
+/// Save a merge of `topic` behind another program's index lock and let the lock go,
+/// so the next command finishes it.
+fn save_a_merge_for_a_later_command(world: &World) {
+    let lock: PathBuf = world.repo.join(".git/index.lock");
+    std::fs::write(&lock, b"").expect("another program's lock");
+    let saved: Observed = run(world, &["merge", "--no-ff", "--no-edit", "topic"]);
+    assert_eq!(saved.code, Some(0));
+    settle_service_work(world.repo.as_path());
+    std::fs::remove_file(&lock).expect("the other program lets go");
+}
+
+/// Run a wrapped command that is killed at `phase`,
+/// and require the phase to have been reached.
+fn run_killed_at(
+    world: &World,
+    phase: &str,
+    arguments: &[&str],
+) {
+    let markers: PathBuf = world.fixture.root.join(format!("markers-{phase}"));
+    std::fs::create_dir(&markers).expect("markers");
+    let mut command = wrapped_commit(&world.fixture, world.repo.as_path(), arguments);
+    command.env("XDG_RUNTIME_DIR", &world.service.runtime).env(
+        PHASE_SIGNAL_VARIABLE,
+        format!("{phase}:kill:{}", markers.display()),
+    );
+    let killed: Observed = observe(&mut command, b"");
+    assert_ne!(killed.code, Some(0), "the command was killed");
+    assert!(
+        markers.join(format!("{phase}.reached")).exists(),
+        "{phase} was reached: {}",
+        String::from_utf8_lossy(killed.stderr.as_slice())
+    );
+}
+
+/// Leave `main` published,
+/// with a file staged so a merge of `topic` goes the wrapper's own way.
+fn a_merge_the_wrapper_completes(world: &World) {
+    std::fs::write(world.repo.join("main-side.txt"), "main\n").expect("file");
+    git(&world.fixture, &world.repo, &["add", "main-side.txt"]);
+    git(
+        &world.fixture,
+        &world.repo,
+        &["commit", "--quiet", "--message=main side"],
+    );
+    git(
+        &world.fixture,
+        &world.repo,
+        &["push", "--quiet", "origin", "main"],
+    );
+    std::fs::write(world.repo.join("staged.txt"), "staged\n").expect("file");
+    git(&world.fixture, &world.repo, &["add", "staged.txt"]);
+}
+
+/// A merge is killed once its branch has moved,
+/// and the command that finishes it is killed once the step `phase` is reached:
+/// a later command still finds the push owed,
+/// and the merge is pushed.
+fn the_push_survives_a_finishing_command_killed_at(
+    name: &str,
+    phase: &str,
+) {
+    let world: World = world(name);
+    a_merge_the_wrapper_completes(&world);
+    let remote_before: String = tip(&world, world.remote.as_path(), "main");
+    run_killed_at(
+        &world,
+        "merge-applied",
+        &["merge", "--no-ff", "--no-edit", "topic"],
+    );
+    assert_ne!(
+        tip(&world, world.repo.as_path(), "main"),
+        remote_before,
+        "the killed merge had moved the branch"
+    );
+    run_killed_at(&world, phase, &["status", "--short"]);
+    let later: Observed = run(&world, &["status", "--short"]);
+    assert_pushed(&world, &later);
+    remove_settled(&world.fixture);
+}
+
+/// Between the push record and the merge record's removal both stand.
+#[test]
+fn a_finishing_command_killed_between_the_two_records_still_owes_the_push() {
+    the_push_survives_a_finishing_command_killed_at("trigger-killed-between", "merge-push-owed");
+}
+
+/// Once the merge record is gone the push record stands.
+#[test]
+fn a_finishing_command_killed_after_the_merge_record_went_still_owes_the_push() {
+    the_push_survives_a_finishing_command_killed_at(
+        "trigger-killed-removed",
+        "merge-record-removed",
+    );
+}
+
+/// The merge's own command,
+/// killed once it removed its record,
+/// left the push record behind too.
+#[test]
+fn a_merge_killed_after_its_record_went_still_owes_the_push() {
+    let world: World = world("trigger-own-killed");
+    a_merge_the_wrapper_completes(&world);
+    run_killed_at(
+        &world,
+        "merge-record-removed",
+        &["merge", "--no-ff", "--no-edit", "topic"],
+    );
+    let later: Observed = run(&world, &["status", "--short"]);
+    assert_pushed(&world, &later);
+    remove_settled(&world.fixture);
+}

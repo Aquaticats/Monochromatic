@@ -17,6 +17,10 @@
 
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_carry_ref::drop_capture_ref_awaiting;
+use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::{
+    Phase,
+    reach_transaction_phase,
+};
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::{
     MergeIntent,
     remove_merge_intent,
@@ -410,5 +414,7 @@ pub(crate) async fn drop_the_records_refs_then_the_record(
         return Ok(false);
     }
     crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_steps::remove_record(record)?;
+    let _reached = reach_transaction_phase(Phase::MergeRecordRemoved, None)
+        .map_err(|error| return RecoveryError(format!("{error}")))?;
     return Ok(true);
 }

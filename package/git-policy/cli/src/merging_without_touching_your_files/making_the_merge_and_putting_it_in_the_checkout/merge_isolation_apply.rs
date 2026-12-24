@@ -370,6 +370,7 @@ pub fn apply(
                     format!("the merge record could not be removed: {error}").as_str(),
                 );
             }
+            reach_phase(Phase::MergeRecordRemoved)?;
         } else {
             report_stderr.push_str(a_refused_cleanup(record.as_path()).as_str());
         }
