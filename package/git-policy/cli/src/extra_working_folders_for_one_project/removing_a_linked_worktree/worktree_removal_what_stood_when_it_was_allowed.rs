@@ -199,7 +199,9 @@ fn entries(folder: &Path) -> Result<Vec<(PathBuf, std::fs::Metadata)>, PathBuf> 
         let (holder, held) = &found[next];
         next += 1;
         // A folder of another device is a mount: nothing below it belongs to the removal, and the deletion refuses it.
-        if !held.is_dir() || held.dev() != device {
+        // Another account's folder is left alone here as by the deletion: it is listed itself and not looked into.
+        // `unsafe` marks the call into C that answers which account this process acts as.
+        if !held.is_dir() || held.dev() != device || held.uid() != unsafe { libc::geteuid() } {
             continue;
         }
         let path: PathBuf = holder.clone();

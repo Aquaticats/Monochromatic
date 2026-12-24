@@ -244,6 +244,9 @@
 //! - `worktree_removal_finishes_a_removal_cut_short.rs`:
 //!   the finish of a removal a kill cut short,
 //!   queued by a command and made by the commit service.
+//! - `worktree_removal_puts_back_the_pointer_git_deleted.rs`:
+//!   the `.git` file the service's own killed removal deleted,
+//!   written again so the removal can go on.
 //! - `worktree_removal_goes_around_a_foreign_volume.rs`:
 //!   the removal that goes around a subvolume or a mount point it did not make,
 //!   and the words it says about what it left.
@@ -547,6 +550,10 @@ pub(crate) mod worktree_removal_what_stood_when_it_was_allowed;
 /// The finish of a removal a kill cut short,
 /// queued by a command and made by the commit service.
 pub(crate) mod worktree_removal_finishes_a_removal_cut_short;
+
+/// The `.git` file the commit service's own killed removal deleted,
+/// written again so the removal can go on.
+pub(crate) mod worktree_removal_puts_back_the_pointer_git_deleted;
 
 /// The finish of a removal a command killed once its destroy happened,
 /// and the words for what a person still has to do.
