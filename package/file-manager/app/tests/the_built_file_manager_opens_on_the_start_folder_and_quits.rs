@@ -16,21 +16,20 @@
 // ```
 #![cfg(target_os = "linux")]
 
-/// Include the module both window tests use.
+/// The crate that starts a program in a headless compositor.
 /// What:
-///     `#[path = "..."] mod headless;` compiles the named file as a module called `headless`.
+///     `use ... as headless;` brings the whole crate in under a shorter name.
 ///     Its names are then written `headless::start`.
-///     The file lies in the terminal's package.
+///     The crate is `package/nested-wayland-session/starting-a-program-in-a-test-rust`.
 /// Why:
-///     The two tests start a program in the same way,
+///     The terminal's and the file manager's window tests start a program in the same way,
 ///     and that way is written once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import * as headless from '../../../terminal/app/tests/running_a_built_program_in_a_headless_compositor/mod.ts';
+/// import * as headless from '@monochromatic-dev/nested-wayland-session-starting-a-program-in-a-test';
 /// ```
-#[path = "../../../terminal/app/tests/running_a_built_program_in_a_headless_compositor/mod.rs"]
-mod headless;
+use monochromatic_nested_wayland_session_starting_a_program_in_a_test as headless;
 
 /// What:
 ///     How long after opening its window the file manager quits by itself,
@@ -65,13 +64,16 @@ const QUIT_AFTER_MS: u64 = 5000;
 fn the_file_manager_opens_a_window_on_the_start_folder_and_quits_when_its_timer_ends() {
     // What:     `headless::TestFolder::new` makes the test's folders and answers a record of them.
     //           `let` declares the local that owns it; the folders are removed when it goes out of scope.
+    //           `env!("CARGO_TARGET_TMPDIR")` is a folder under Cargo's build folder for a test's files, written
+    //           into the test while it is built.
     // Why:      The test's own files go there.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // using folder = headless.TestFolder.create('file-manager');
+    // using folder = headless.TestFolder.create(buildFolderForTests, 'file-manager');
     // ```
-    let folder: headless::TestFolder = headless::TestFolder::new("file-manager");
+    let folder: headless::TestFolder =
+        headless::TestFolder::new(env!("CARGO_TARGET_TMPDIR"), "file-manager");
     // `.join` appends one name to a path.
     let start_folder: std::path::PathBuf = folder.path.join("start-folder");
     // What:     `std::fs::create_dir_all` makes a folder and its missing parents.

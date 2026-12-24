@@ -68,6 +68,11 @@ slint-build = { workspace = true }
 # Only PNG decoding is needed for that.
 image = { workspace = true, default-features = false, features = ["png"] }
 
+# The same test starts the program in the nested compositor, which only Linux runs. The container tasks of BUILD mount
+# this folder beside the package, where the path below leads from /work.
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+monochromatic-nested-wayland-session-starting-a-program-in-a-test = { path = "../../nested-wayland-session/starting-a-program-in-a-test-rust", version = "=0.1.0-alpha.1" }
+
 # Standalone crate: its own workspace root, so no ancestor Cargo.toml can absorb it.
 # Enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).
 [workspace]

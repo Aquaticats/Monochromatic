@@ -16,20 +16,20 @@
 // ```
 #![cfg(target_os = "linux")]
 
-/// Include the module both window tests use.
+/// The crate that starts a program in a headless compositor.
 /// What:
-///     `#[path = "..."] mod headless;` compiles the named file as a module called `headless`.
+///     `use ... as headless;` brings the whole crate in under a shorter name.
 ///     Its names are then written `headless::start`.
+///     The crate is `package/nested-wayland-session/starting-a-program-in-a-test-rust`.
 /// Why:
-///     Each file directly under `tests/` is a program of its own,
-///     so shared code sits in a folder and is named here.
+///     The terminal's and the file manager's window tests start a program in the same way,
+///     and that way is written once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import * as headless from './running_a_built_program_in_a_headless_compositor/mod.ts';
+/// import * as headless from '@monochromatic-dev/nested-wayland-session-starting-a-program-in-a-test';
 /// ```
-#[path = "running_a_built_program_in_a_headless_compositor/mod.rs"]
-mod headless;
+use monochromatic_nested_wayland_session_starting_a_program_in_a_test as headless;
 
 /// Set a file's permission bits.
 /// What:
@@ -104,13 +104,16 @@ const MARKER_CELLS: usize = 40;
 fn the_terminal_runs_the_shell_in_its_window_and_ends_when_the_window_is_closed() {
     // What:     `headless::TestFolder::new` makes the test's folders and answers a record of them.
     //           `let` declares the local that owns it; the folders are removed when it goes out of scope.
+    //           `env!("CARGO_TARGET_TMPDIR")` is a folder under Cargo's build folder for a test's files, written
+    //           into the test while it is built.
     // Why:      The test's own files go there.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // using folder = headless.TestFolder.create('terminal');
+    // using folder = headless.TestFolder.create(buildFolderForTests, 'terminal');
     // ```
-    let folder: headless::TestFolder = headless::TestFolder::new("terminal");
+    let folder: headless::TestFolder =
+        headless::TestFolder::new(env!("CARGO_TARGET_TMPDIR"), "terminal");
     // What:     `let [red, green, blue] = ...` takes the three items of the list apart into three names.
     // Why:      The terminal escape sequence names each separately.
     //

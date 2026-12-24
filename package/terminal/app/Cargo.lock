@@ -2642,6 +2642,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-nested-wayland-session-starting-a-program-in-a-test"
+version = "0.1.0-alpha.1"
+
+[[package]]
 name = "moxcms"
 version = "0.8.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4444,6 +4448,7 @@ dependencies = [
  "i-slint-backend-winit",
  "image",
  "libghostty-vt",
+ "monochromatic-nested-wayland-session-starting-a-program-in-a-test",
  "portable-pty",
  "slint",
  "slint-build",
