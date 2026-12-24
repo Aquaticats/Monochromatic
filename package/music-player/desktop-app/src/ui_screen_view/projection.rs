@@ -22,6 +22,8 @@
 /// import { PageIndex } from "music-player/page_index";
 /// ```
 use music_player::page_index::PageIndex;
+/// Imports the page whose label the content builder is told.
+use music_player::page_index::PageGroup;
 /// What:
 ///      `use music_player::pagination::PageEntry;`.
 ///  One queue entry as a page sees it:
@@ -246,6 +248,14 @@ fn deck_title_of(
 }
 
 /// What:
+/// `label_of` is the label of a page.
+/// Why:
+/// the content builder is told the shown page's label alone.
+fn label_of(page: &PageGroup) -> String {
+    return page.label.clone();
+}
+
+/// What:
 /// `view` projects the state into the window's models using the supporting-line function.
 /// Why:
 /// rows and deck all come from the one shared `build_player_content` result.
@@ -297,10 +307,7 @@ pub fn view(
     }
     let measures = lookup_for_positions(&positions, &state.names, &state.paths, &state.measures);
     let input = PlayerContentInput {
-        current_folder: match all_pages.page(selected) {
-            Some(page) => Some(page.label.clone()),
-            None => None,
-        },
+        current_folder: all_pages.page(selected).map(label_of),
         page_items,
         current_index: state.current_index,
         playing: state.playing,

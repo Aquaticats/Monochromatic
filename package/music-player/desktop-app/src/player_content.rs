@@ -112,8 +112,7 @@ pub struct PlayerContentInput {
 ///      `pub struct PlayerContentModel`.
 ///  Everything the player screen draws for one state.
 /// Why:
-///       One value carries
-///  the folder rows,
+///       One value carries the folder rows,
 ///  and the deck,
 ///  so the screen updates in one step.
 ///

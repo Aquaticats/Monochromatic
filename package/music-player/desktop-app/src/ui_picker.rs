@@ -11,20 +11,27 @@
 //! and a projection of an unchanged list,
 //! cost the same at any number of folders.
 
+/// Imports the map from a folder's name to the rail cell that lists it.
 use std::collections::HashMap;
+/// Imports the shared handles that say which list was built from,
+/// without keeping it.
 use std::sync::{
     Arc,
     Weak,
 };
 
+/// Imports the builder that files folder names into rail cells.
 use music_player::folder_rail::rail_for;
 
+/// Imports the model wrapper and the guards of the screen state.
 use crate::ui_screen::{
     model_of,
     read_screen,
     write_screen,
 };
+/// Imports the rows the rail and the names are made from.
 use crate::ui_screen_rows::picker;
+/// Imports the window and the types its picker properties hold.
 use crate::{
     AppWindow,
     FolderName,
@@ -42,7 +49,9 @@ pub struct PickerBuilt {
     cell_of: Arc<HashMap<String, String>>,
 }
 
+/// Two records are the same when they were built from the same list.
 impl PartialEq for PickerBuilt {
+    /// Compares which list each was built from.
     fn eq(
         &self,
         other: &Self,
@@ -103,9 +112,8 @@ fn build(app: &AppWindow) {
     let mut cell_of: HashMap<String, String> = HashMap::with_capacity(rows.names.len());
     for row in &rows.names {
         if !row.section_start {
-            cell_of
-                .entry(row.name.clone())
-                .or_insert_with(|| return row.heading.clone());
+            // The first cell that lists a name is its cell.
+            cell_of.entry(row.name.clone()).or_insert(row.heading.clone());
         }
         folder_names.push(FolderName {
             name: row.name.as_str().into(),
