@@ -194,11 +194,14 @@ internal class MusicFolderNotices(
     /** Counts folder switches, so a late decision about an earlier folder shows nothing. */
     private var switches: Long = 0L
 
-    /** Hides the line of the folder that was open. */
+    /** Hides the line, and takes out of the shade what was said about any other folder than [folder]. */
     @Synchronized
-    override fun switched() {
+    override fun switched(folder: String?) {
         switches += 1
         MusicFolderSettingsLine.notice.value = null
+        // By what is shown, not by what this process posted: a message may be left from an earlier process.
+        // The folder now open keeps its own, which is not posted a second time.
+        ReadOnlyFolderNotificationWorker.submit { withdrawReadOnlyFolderNotificationsExcept(context, folder) }
     }
 
     /** Decides what the failure means and tells it. */
@@ -214,7 +217,12 @@ internal class MusicFolderNotices(
                 return@execute
             }
             when (meaning) {
-                is ReadOnlyFolderWriteFailure.ChosenFolderGone -> show(at, null)
+                is ReadOnlyFolderWriteFailure.ChosenFolderGone -> if (show(at, null)) {
+                    // Nothing that was said about the folder holds once it is gone.
+                    ReadOnlyFolderNotificationWorker.submit {
+                        withdrawReadOnlyFolderNotifications(context, folder, MEDIA_LIBRARY_IDENTITY)
+                    }
+                }
                 // What was said about the folder before stays as it was.
                 is ReadOnlyFolderWriteFailure.FolderNotThere ->
                     Log.i(NOTICES_LOG_TAG, "a failed write says nothing: the chosen folder is not there")
@@ -269,9 +277,14 @@ internal class MusicFolderNotices(
             systemReason = systemReason,
         )
         if (show(at, notice)) {
-            postReadOnlyFolderNotification(context, folder, situation, appName, systemReason)
+            // Asked again on the notification thread: the folder can change while the post waits there.
+            postReadOnlyFolderNotification(context, folder, situation, appName, systemReason) { isCurrent(at) }
         }
     }
+
+    /** Whether no folder switch happened since [at]. */
+    @Synchronized
+    private fun isCurrent(at: Long): Boolean = at == switches
 
     /** Sets the Settings line when no folder switch happened since [at]; answers whether it did. */
     @Synchronized

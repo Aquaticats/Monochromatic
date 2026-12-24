@@ -403,6 +403,23 @@ pub(crate) struct Control {
     /// ```
     pub(crate) ended: AtomicBool,
     /// What:
+    ///      `pub(crate) read_failed: AtomicBool`,
+    ///      a yes or no shared between threads without a lock.
+    /// Why:
+    ///       Decoding stopped because the file could not be read,
+    ///      so the drained track is not over.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// readFailed: SharedBool;
+    /// ```
+    pub(crate) read_failed: AtomicBool,
+    /// Set with `read_failed` and taken once by the callback,
+    /// which pauses then;
+    /// a later play is not paused again
+    /// before the worker has tried the read.
+    pub(crate) pause_for_failed_read: AtomicBool,
+    /// What:
     ///      `pub(crate) norm: TrackGain` is the loaded track's normalization gain state:
     ///  its target,
     ///  the level the callback last published and the heard flag,
@@ -592,6 +609,10 @@ impl Control {
             // ended: makeSharedBool(false),
             // ```
             ended: AtomicBool::new(false),
+            // Why:      Nothing has failed to be read yet.
+            read_failed: AtomicBool::new(false),
+            // Why:      There is nothing to pause for yet.
+            pause_for_failed_read: AtomicBool::new(false),
             // What:     `norm: TrackGain::new()`. Wrapper constructor: builds the three atomic
             //           cells holding the ceiling target, the ceiling level and an unheard flag.
             // Why:      No track ever plays at full level before its measurement, and the first
@@ -1215,6 +1236,17 @@ impl Engine {
         // this.playIntent = true;
         // ```
         self.play_intent = true;
+        // What:     `if ... .load(Ordering::Acquire)` reads the shared flag; the call inside queues a seek to the
+        //           second already reached, ahead of the play.
+        // Why:      After a read that failed, a play is a wish to try the file again from where the sound stopped.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.control.readFailed) this.seekTo(this.positionSec());
+        // ```
+        if self.control.read_failed.load(Ordering::Acquire) {
+            self.seek_to(self.position_sec());
+        }
         // What:     `self.control.playing.store(true, Ordering::Release);`. `.store(true,
         //           Ordering::Release)` atomically WRITES `true` into the `playing`
         //           `AtomicBool`. `Ordering::Release` means "make all my earlier writes
@@ -1526,6 +1558,22 @@ impl Engine {
         // return Atomics.load(this.control.ended, 0);
         // ```
         return self.control.ended.load(Ordering::Acquire);
+    }
+
+    /// What:
+    ///      `pub fn read_stopped(&self) -> bool` borrows the engine read-only (`&self`) and answers yes or no.
+    /// Why:
+    ///      Kotlin has to know that the sound stopped because the file could not be read:
+    ///      decoding failed,
+    ///      and the callback has played out what it had and taken its one pause.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// readStopped(): boolean { return this.control.readFailed && !this.control.pauseForFailedRead; }
+    /// ```
+    pub fn read_stopped(&self) -> bool {
+        return self.control.read_failed.load(Ordering::Acquire)
+            && !self.control.pause_for_failed_read.load(Ordering::Acquire);
     }
 
     /// What:

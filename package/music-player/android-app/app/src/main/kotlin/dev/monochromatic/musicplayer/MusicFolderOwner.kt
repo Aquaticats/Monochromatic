@@ -84,8 +84,8 @@ private const val OWNER_LOG_TAG: String = "MusicFolderOwner"
 
 /** Who is told how writing into the open folder goes. */
 internal interface MusicFolderWrites {
-    /** Another folder, or none, is open now. */
-    fun switched()
+    /** Another folder, or none when [folder] is null, is open now. */
+    fun switched(folder: String?)
 
     /** A write into the open folder failed. */
     fun failed(folder: String, report: MusicFolderWriteFailureReport)
@@ -332,12 +332,17 @@ internal class MusicFolderOwner(
                 if (folder == null) {
                     // Also at a start with no remembered folder, a list left over goes.
                     heldWork.execute { heldLists.keepOnly(kept) }
+                    // A folder that is remembered and not open has lost its access: what was said about it,
+                    // perhaps in an earlier run of the app, no longer holds.
+                    if (kept != null) {
+                        writes.switched(null)
+                    }
                 }
                 return
             }
             next = if (folder == null) null else OpenFolder(folder, facadeFor(folder))
             open = next
-            writes.switched()
+            writes.switched(folder)
             known.switched(folder)
         }
         previous?.facade?.close()

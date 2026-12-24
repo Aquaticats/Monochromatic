@@ -39,15 +39,15 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeClo
     let body = ReadJavaString {
         text: &folder,
     };
-    let Some(folder) = run_with_env(&mut env, "nativeCloseFilesUnder", body) else {
+    let Some(folder_text) = run_with_env(&mut env, "nativeCloseFilesUnder", body) else {
         return -1;
     };
     // An empty or relative folder would match nothing that is meant.
-    let folder = PathBuf::from(folder);
-    if !folder.is_absolute() || folder.parent().is_none() {
+    let mount_folder = PathBuf::from(folder_text);
+    if !mount_folder.is_absolute() || mount_folder.parent().is_none() {
         return -1;
     }
-    let closing = close_files_under(&[folder]);
+    let closing = close_files_under(&[mount_folder]);
     // More files than a 32-bit number holds cannot be open; the largest stands for it.
     return jint::try_from(closing.files).unwrap_or(jint::MAX);
 }
@@ -70,10 +70,10 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
     let body = ReadJavaString {
         text: &folder,
     };
-    let Some(folder) = run_with_env(&mut env, "nativeEngineNeedsFilesUnder", body) else {
+    let Some(folder_text) = run_with_env(&mut env, "nativeEngineNeedsFilesUnder", body) else {
         return true;
     };
     // SAFETY: the handle is the engine Kotlin created and has not released, used from its one thread.
     let engine = unsafe { &*(handle as *const Engine) };
-    return engine.needs_files_under(&PathBuf::from(folder));
+    return engine.needs_files_under(&PathBuf::from(folder_text));
 }

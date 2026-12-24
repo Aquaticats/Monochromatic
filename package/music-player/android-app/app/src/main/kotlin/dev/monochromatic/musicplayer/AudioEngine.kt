@@ -372,7 +372,54 @@ interface AudioEngine {
     }
 
     /** Drops an open started by [loadBehindCurrent], leaving the loaded track as it is. */
-    fun cancelOpening() {
+    fun cancelOpening(): LeftBehind? = null
+
+    /**
+     * Registers the single handler told when the phone paused for good on its own: pulled headphones or a
+     * permanent loss of audio focus. The default is never told.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * setOnPausedByPhone(callback: () => void): void {}
+     * ```
+     */
+    fun setOnPausedByPhone(callback: () -> Unit) {
+    }
+
+    /**
+     * Registers the single handler told when a failed read has stopped the sound for longer than the announcement
+     * of a leaving volume is waited for. The default reads never fail.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * setOnReadFailed(callback: () => void): void {}
+     * ```
+     */
+    fun setOnReadFailed(callback: () -> Unit) {
+    }
+
+    /**
+     * Runs [load], which replaces a file that could not be played: a load the player makes by itself, so a wish
+     * an interruption took stands.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * loadInPlaceOfUnplayable(load: () => void): void { load(); }
+     * ```
+     */
+    fun loadInPlaceOfUnplayable(load: () -> Unit) {
+        load()
+    }
+
+    /**
+     * Says the track still opening is wanted playing, without starting the loaded one.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * playOpening(): void {}
+     * ```
+     */
+    fun playOpening() {
     }
 
     /** Sets the second at which the track still opening starts, without moving the track that goes on. */

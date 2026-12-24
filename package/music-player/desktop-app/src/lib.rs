@@ -1199,6 +1199,12 @@ pub(crate) mod folder_question;
 /// nothing that plays waits for the folder.
 pub(crate) mod controller_folder_questions;
 
+/// The controller methods for a press on a row while the folder is walked.
+pub(crate) mod controller_press_during_the_walk;
+
+/// The rows a walk that is still running has shown.
+pub(crate) mod walked_rows;
+
 /// The controller methods for a folder found under another path.
 pub(crate) mod controller_following_the_folder;
 

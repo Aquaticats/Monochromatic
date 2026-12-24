@@ -210,7 +210,7 @@ internal object MusicFolderMeasuring {
         now.sizeBytes == level.sizeBytes && now.modifiedMs == level.modifiedMs
 
     /** Size and time of the file at [uri] now, or null when its provider does not tell in time. */
-    private fun stampNow(context: Context, uri: Uri): FileStamp? =
+    internal fun stampNow(context: Context, uri: Uri): FileStamp? =
         try {
             LimitedProviderCalls.call(uri.toString()) { stampOf(context, uri) }
         } catch (unreached: FileNotReached) {

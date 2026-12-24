@@ -92,7 +92,7 @@ class MusicFolderMeasuringTest {
 
         override fun forget(uris: List<String>) = Unit
 
-        override fun switched() = Unit
+        override fun switched(folder: String?) = Unit
 
         override fun failed(folder: String, report: MusicFolderWriteFailureReport) = Unit
 

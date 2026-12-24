@@ -289,7 +289,7 @@ mod engine_worker_failures;
 /// ```ts
 /// import { failLoad } from "./engine_worker_failures";
 /// ```
-use engine_worker_failures::fail_load;
+use engine_worker_failures::{fail_load, forget_read_failure, note_read_failure};
 
 /// What:
 ///  `use crate::engine_worker_gain_order::{apply_late_gain, perform_load};` brings in the
@@ -1087,6 +1087,10 @@ fn handle_seek<O: AudioOutput>(
             // ```
             if let Err(error) = source.seek(position_sec) {
                 tracing::warn!(cause = %error, "seek rejected");
+                // A retry that could not even seek pauses again, where a silent "playing" would stay.
+                if control.read_failed.load(Ordering::Acquire) {
+                    note_read_failure(control);
+                }
                 return;
             }
             // What:     `let spec = source.spec();`. Read the decoder's `AudioSpec` (a COPY
@@ -1159,6 +1163,8 @@ fn handle_seek<O: AudioOutput>(
     // Atomics.store(control.decodeDone, 0, 0 /* false */);
     // ```
     control.decode_done.store(false, Ordering::Release);
+    // Why:      A seek reads the file again, so an earlier failed read no longer holds.
+    forget_read_failure(control);
     // What:     `control.ended.store(false, Ordering::Release);`. Atomically clear the
     //           `ended` flag with `Release` ordering.
     // Why:      A seek un-ends a track that had finished.
@@ -1677,7 +1683,12 @@ fn pump<O: AudioOutput>(
             // ```ts
             // catch { Atomics.store(control.decodeDone, 0, 1); return didWork; }
             // ```
-            Err(_) => {
+            Err(error) => {
+                if error.is_failed_read() {
+                    tracing::warn!(cause = %error, "the file could not be read; pausing, not ending");
+                    // Noted before `decode_done`, so the callback that sees the one sees the other.
+                    note_read_failure(control);
+                }
                 control.decode_done.store(true, Ordering::Release);
                 return did_work;
             }

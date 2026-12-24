@@ -87,12 +87,34 @@ import dev.monochromatic.musicplayer.core.treeDocumentPathOf
 /// // An `Error` whose `code` is "ENOENT".
 /// ```
 import java.io.FileNotFoundException
+// What:     `File` names a file by its path.
+// Why:      the table of mounts is one.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { readFileSync } from "node:fs";
+// ```
+import java.io.File
+// What:     `IOException` is the failure of reading a file.
+// Why:      an unreadable table answers "not read only" and is logged.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// class IOError extends Error {}
+// ```
+import java.io.IOException
 
 /** Tag of this file's log lines. */
 private const val FOLDER_ANSWER_LOG_TAG: String = "FolderAnswer"
 
 /** The ids Android's provider gives the volumes that are part of the phone and cannot be taken out. */
 private val BUILT_IN_VOLUME_IDS: Set<String> = setOf("primary", "home")
+
+/** Place of the mount point among the space-separated fields of a line of the table of mounts. */
+private const val MOUNT_POINT_FIELD: Int = 1
+
+/** Place of the comma-separated mount options among those fields. */
+private const val MOUNT_OPTIONS_FIELD: Int = 3
 
 /**
  * What: `data class` is a record. `Boolean?` is true, false or nothing.
@@ -136,21 +158,46 @@ internal fun probeFolder(context: Context, treeUri: Uri): FolderProbe {
     // ```ts
     // try { return askProvider(app, treeUri); } catch (e) { return answerOf(e); }
     // ```
+    // What:     `LimitedProviderCalls.call(key) { ... }` runs the block on another thread and stops waiting for it
+    //           after the limit every file of a provider gets, throwing `FileNotReached`.
+    // Why:      A query of another app cannot be interrupted, and one that hangs would hold the message about a
+    //           track, and the thread that decides what a failed write means, for good.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { return await withTimeout(limitMs, () => answerOfProvider(app, treeUri)); }
+    // catch { return { answer: "SILENT" }; }
+    // ```
     return try {
-        askProvider(context, treeUri)
-    } catch (denied: SecurityException) {
-        Log.w(FOLDER_ANSWER_LOG_TAG, "the folder may not be read", denied)
-        FolderProbe(FolderAnswer.DENIED)
-    } catch (gone: FileNotFoundException) {
-        Log.w(FOLDER_ANSWER_LOG_TAG, "the folder is not there", gone)
-        FolderProbe(FolderAnswer.GONE)
-    } catch (failure: IllegalArgumentException) {
-        unanswered(failure)
-    } catch (failure: IllegalStateException) {
-        unanswered(failure)
-    } catch (failure: UnsupportedOperationException) {
-        unanswered(failure)
+        LimitedProviderCalls.call(treeUri.toString()) { answerOfProvider(context, treeUri) }
+    } catch (late: FileNotReached) {
+        Log.w(FOLDER_ANSWER_LOG_TAG, "the folder did not answer in time", late)
+        FolderProbe(FolderAnswer.SILENT)
     }
+}
+
+/**
+ * Asks the provider, and names what it threw as one of the answers.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * function answerOfProvider(app: App, treeUri: URL): FolderProbe
+ * ```
+ */
+private fun answerOfProvider(context: Context, treeUri: Uri): FolderProbe = try {
+    askProvider(context, treeUri)
+} catch (denied: SecurityException) {
+    Log.w(FOLDER_ANSWER_LOG_TAG, "the folder may not be read", denied)
+    FolderProbe(FolderAnswer.DENIED)
+} catch (gone: FileNotFoundException) {
+    Log.w(FOLDER_ANSWER_LOG_TAG, "the folder is not there", gone)
+    FolderProbe(FolderAnswer.GONE)
+} catch (failure: IllegalArgumentException) {
+    unanswered(failure)
+} catch (failure: IllegalStateException) {
+    unanswered(failure)
+} catch (failure: UnsupportedOperationException) {
+    unanswered(failure)
 }
 
 /**
@@ -286,8 +333,71 @@ private fun askProvider(context: Context, treeUri: Uri): FolderProbe {
 }
 
 /**
- * Names the chosen folder that [trackUri] lies in, when that folder is not there; null when it is there, or the track
- * is none of it.
+ * Whether the card or stick the folder of [treeUri] lies on is mounted read only: Android's volume says so, or the
+ * system's table of mounts does.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * function volumeIsMountedReadOnly(app: App, treeUri: URL): boolean
+ * ```
+ */
+internal fun volumeIsMountedReadOnly(context: Context, treeUri: Uri): Boolean {
+    /** Volume part of the tree's document id, such as `primary` or `1A2B-3C4D`. */
+    val volume: String = treeDocumentPathOf(DocumentsContract.getTreeDocumentId(treeUri)).documentVolume
+    if (volume in BUILT_IN_VOLUME_IDS) {
+        return false
+    }
+    /** The system's storage service. */
+    val storage: StorageManager = context.getSystemService(StorageManager::class.java)
+    /** State of the mounted volume, or null when the system lists none with this id. */
+    val state: String? = storage.storageVolumes.firstOrNull { it.uuid.equals(volume, ignoreCase = true) }?.state
+    if (state == Environment.MEDIA_MOUNTED_READ_ONLY) {
+        return true
+    }
+    // What:     `File(...).readText()` reads a whole small text file; this one the kernel writes, listing every mount.
+    // Why:      a card remounted read only after its mount keeps the state "mounted" in the volume list.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { return mountsReadOnly(readFileSync("/proc/self/mounts", "utf8"), volume); } catch { return false; }
+    // ```
+    return try {
+        mountsReadOnly(File("/proc/self/mounts").readText(), volume)
+    } catch (expectedFailure: IOException) {
+        Log.w(FOLDER_ANSWER_LOG_TAG, "the table of mounts could not be read", expectedFailure)
+        false
+    }
+}
+
+/**
+ * Whether [mounts], in the form of `/proc/mounts`, mounts the volume [volume] read only.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * function mountsReadOnly(mounts: string, volume: string): boolean
+ * ```
+ */
+internal fun mountsReadOnly(mounts: String, volume: String): Boolean =
+    // What:     `lineSequence().any { ... }` asks whether one line passes, like `lines.some`.
+    // Why:      a line is `device point type options 0 0`, and `ro` among the options means read only.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return mounts.split("\n").some((line) => { const [, point, , options] = line.split(" "); ... });
+    // ```
+    mounts.lineSequence().any { line ->
+        /** Fields of one mount. */
+        val fields: List<String> = line.split(' ')
+        fields.size > MOUNT_OPTIONS_FIELD &&
+            fields[MOUNT_POINT_FIELD].substringAfterLast('/').equals(volume, ignoreCase = true) &&
+            (fields[MOUNT_POINT_FIELD].startsWith("/mnt/media_rw/") ||
+                fields[MOUNT_POINT_FIELD].startsWith("/storage/")) &&
+            "ro" in fields[MOUNT_OPTIONS_FIELD].split(',')
+    }
+
+/**
+ * Names the chosen folder that [trackUri] lies in, when that folder is gone or its access was taken away; null when
+ * it is there, when its provider does not say, or when the track is none of it.
  *
  * In TS you'd write (pseudocode):
  * ```ts
@@ -308,7 +418,8 @@ internal fun nameOfFolderNotThere(context: Context, trackUri: String): String? {
     if (!trackUri.startsWith("$tree/document/")) {
         return null
     }
-    if (LibraryRoot.heldRoot(context) != null && probeFolder(context, tree).answer == FolderAnswer.THERE) {
+    // Only a folder known to be gone is blamed: a provider that hangs or refuses leaves the reason unsaid.
+    if (LibraryRoot.heldRoot(context) != null && probeFolder(context, tree).answer != FolderAnswer.GONE) {
         return null
     }
     return SafTreeSource.treeFolderNameOf(tree)

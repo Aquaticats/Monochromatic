@@ -224,6 +224,16 @@ fun decideReadOnlyFolderWriteFailure(
     ) {
         return ReadOnlyFolderWriteFailure.Situation(ReadOnlyFolderSituation.FULL_DRIVE)
     }
+    // What:     `!` is "not". Another app's provider names no volume whose room could be measured.
+    // Why:      there its own "no space left" is all that can be known, and it is the true reason.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!facts.providerIsSystemStorage && facts.errorKind === "STORAGE_FULL") return { situation: "FULL_DRIVE" };
+    // ```
+    if (!facts.providerIsSystemStorage && facts.errorKind == ReadOnlyFolderWriteErrorKind.STORAGE_FULL) {
+        return ReadOnlyFolderWriteFailure.Situation(ReadOnlyFolderSituation.FULL_DRIVE)
+    }
     // What:     A read-only or input/output error after an earlier write worked means the drive turned read-only.
     // Why:      The design requires that passed-in earlier-write fact before saying a drive changed.
     //

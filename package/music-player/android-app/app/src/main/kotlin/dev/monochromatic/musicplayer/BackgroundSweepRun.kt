@@ -39,6 +39,33 @@ import android.net.Uri
 // ```
 import android.util.Log
 
+// What:     `DocumentsContract` reads the document id out of an address.
+// Why:      a track's path below the folder is its id without the folder's.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const path = id.slice(top.length + 1);
+// ```
+import android.provider.DocumentsContract
+
+// What:     `FolderWalkResult` is what a walk of the folder hands its owner.
+// Why:      the run hands the owner a look without walking.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { FolderWalkResult } from "./core/FolderWalkResult";
+// ```
+import dev.monochromatic.musicplayer.core.FolderWalkResult
+
+// What:     `WalkedFile` is one file of such a look: path, size and time.
+// Why:      the tracks about to be measured are shown this way.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { WalkedFile } from "./core/FolderWalkResult";
+// ```
+import dev.monochromatic.musicplayer.core.WalkedFile
+
 // What:     `import androidx.core.net.toUri` turns a track's stored address back into a Uri for measuring.
 // Why:      `Track.uri` is plain text while `measureAndCache` takes a parsed Uri.
 //
@@ -103,13 +130,47 @@ private const val BACKGROUND_TAG: String = "PeakSweep"
 private const val BACKGROUND_FLUSH_BATCH: Int = 16
 
 /**
- * Walks the chosen folder for its owner and waits for the answer, so the check knows what stands in its file.
+ * Has the folder's owner read its file and waits for the answer, so the run knows what stands in it.
  *
- * The walk only lists; it opens no music file.
+ * The look it sends names no file and is not complete, so no folder is walked and nothing is taken for gone: files
+ * the media index lacks are found by the walk of the app's next start.
  */
 private suspend fun lookAtFolder(context: Context, root: Uri): MusicFolderPlace {
-    LibrarySource.scanRoot(context, root)
+    // What:     `emptyList()` is a list with nothing in it, typed by where it goes.
+    // Why:      the owner answers where levels belong only after a look, and this one costs no query.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // walked(app, root, { tracks: [], files: [], complete: false });
+    // ```
+    MusicFolderProcessOwner.walked(context, root.toString(), FolderWalkResult(emptyList(), emptyList(), false))
     return MusicFolderMeasuring.answerFor(context, root.toString())
+}
+
+/**
+ * Shows the folder's file the tracks about to be measured, each asked of the provider once: these are the new ones
+ * of a changed library. Without a record of its file, a level with a time in whole seconds would be held back until
+ * a walk showed that file, and lost if the process ended first.
+ */
+private suspend fun showToFolder(context: Context, root: Uri, tracks: List<Track>, stopped: () -> Boolean) {
+    /** Document id of the chosen folder, which every id below it starts with. */
+    val top: String = DocumentsContract.getTreeDocumentId(root)
+    /** The files as a walk would have listed them. */
+    val files: MutableList<WalkedFile> = ArrayList()
+    for (track in tracks) {
+        if (stopped()) {
+            return
+        }
+        /** Address of the track. */
+        val uri: Uri = track.uri.toUri()
+        /** Size and time as the provider gives them; null when it does not tell in time. */
+        val stamp: FileStamp = MusicFolderMeasuring.stampNow(context, uri) ?: continue
+        /** Path below the chosen folder. */
+        val path: String = DocumentsContract.getDocumentId(uri).removePrefix(top).removePrefix("/")
+        files.add(WalkedFile(path, stamp.sizeBytes, stamp.modifiedMs))
+    }
+    MusicFolderProcessOwner.walked(context, root.toString(), FolderWalkResult(tracks, files, false))
+    MusicFolderMeasuring.answerFor(context, root.toString())
 }
 
 // What:     `enum class BackgroundSweepResult` names how one background run ended.
@@ -171,6 +232,7 @@ internal enum class BackgroundSweepResult {
  * @param listIndex lists the held folder from the media index; defaults to the one index query
  * @param readLedger reads the stored sweep ledger; defaults to the sealed ledger file
  * @param writeLedger saves the sweep ledger; defaults to the sealed ledger file
+ * @param showFiles shows the folder's file the tracks about to be measured
  * @param registerViews registers the library views with the peak cache
  * @param exactPeaks asks the peak cache which wanted tracks already carry an exact peak
  * @param measure measures one planned track, or reports it already cached
@@ -191,6 +253,7 @@ internal class BackgroundSweepRun(
     private val measuredInFolder: (Context, String) -> Boolean = { appContext, uri ->
         MusicFolderProcessOwner.of(appContext).known.measuredWhole(uri)
     },
+    private val showFiles: suspend (Context, Uri, List<Track>, () -> Boolean) -> Unit = ::showToFolder,
     private val flushFolder: (Context) -> Unit = { appContext -> MusicFolderProcessOwner.of(appContext).flush() },
     private val registerViews: suspend (Context, List<Track>) -> Unit = { appContext, tracks ->
         TruePeakGain.registerViews(appContext, tracks)
@@ -305,6 +368,9 @@ internal class BackgroundSweepRun(
         val planned: List<Track> = plan.todo.mapNotNull { uri -> byUri[uri] }
         /** Planned URIs the cache is asked about before decoding. */
         val wanted: Set<String> = plan.todo.toSet()
+        if (inFile) {
+            showFiles(context, root, planned.take(maxTracks), stopped)
+        }
         registerViews(context, indexed)
         /** Planned URIs the cache already holds an exact peak for. */
         val exact: Set<String> = if (inFile) emptySet() else exactPeaks(context, indexed, wanted)

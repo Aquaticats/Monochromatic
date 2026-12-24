@@ -233,16 +233,18 @@ impl Controller {
         } else {
             position_secs
         };
-        // What:     The track, its position and its time are one place, so they are chosen together,
+        // What:     The sealed name, the position and its time are one place, so they are chosen together,
         //           as one tuple (a fixed-length array in TypeScript).
         // Why:      A name kept from before with a new position and time would be another track's place.
+        //           No name is ever written readable: a track that cannot be sealed comes back by the hash
+        //           in `last_place`.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const [selected, selectedSealed, position, writtenAt] = this.placeToKeep(stored);
+        // const [selectedSealed, position, writtenAt] = this.placeToKeep(stored);
         // ```
         // `.cloned()` copies the path, so that asking for its sealed name may change the controller.
-        let (selected, selected_sealed, kept_position_secs, kept_written_at_nanos) =
+        let (selected_sealed, kept_position_secs, kept_written_at_nanos) =
             match self.queue.current_path().cloned() {
                 Some(path) => {
                     let relative = match self.source_root.as_ref() {
@@ -252,9 +254,9 @@ impl Controller {
                         },
                         None => path.as_path(),
                     };
-                    // The folder holds the place of a cache that sleeps, so no name is sealed or kept readable.
+                    // The folder holds the place of a cache that sleeps, so no name is sealed.
                     if self.peaks.is_asleep() {
-                        (None, None, position_now, position_written_at_nanos)
+                        (None, position_now, position_written_at_nanos)
                     } else {
                         // This is the one place that waits for the cache's thread, and shortly.
                         match self.sealed_selection.take(
@@ -263,28 +265,27 @@ impl Controller {
                             crate::controller_sealed_selection::QUIT_SEAL_PATIENCE,
                         ) {
                             crate::controller_sealed_selection::Sealing::Sealed(sealed_hex) => {
-                                (None, Some(sealed_hex), position_now, position_written_at_nanos)
+                                (Some(sealed_hex), position_now, position_written_at_nanos)
                             }
-                            // The name cannot be sealed: the stored place stays whole, or nothing of it does.
+                            // The name cannot be sealed: a sealed name already stored keeps its own place.
                             crate::controller_sealed_selection::Sealing::Refused
                             | crate::controller_sealed_selection::Sealing::NotYet => {
                                 if stored.source_root != self.source_root {
-                                    (None, None, 0.0, None)
-                                } else if stored.selected.as_deref() == Some(relative) {
-                                    (stored.selected, None, position_now, position_written_at_nanos)
-                                } else {
+                                    (None, 0.0, None)
+                                } else if stored.selected_sealed.is_some() {
                                     (
-                                        stored.selected,
-                                        stored.selected_sealed,
+                                        stored.selected_sealed.clone(),
                                         stored.position_secs,
                                         stored.position_written_at_nanos,
                                     )
+                                } else {
+                                    (None, position_now, position_written_at_nanos)
                                 }
                             }
                         }
                     }
                 }
-                None => (stored.selected, stored.selected_sealed, position_now, position_written_at_nanos),
+                None => (stored.selected_sealed.clone(), position_now, position_written_at_nanos),
             };
         // The place by hash follows the selected track; without one the stored one of the same folder stays.
         let present: Option<Vec<u8>> = match (self.source_root.as_ref(), self.queue.current_path()) {
@@ -297,13 +298,14 @@ impl Controller {
                 position_secs: position_now,
                 written_at_nanos: position_written_at_nanos.unwrap_or(0),
             }),
-            None if stored.source_root == self.source_root => stored.last_place.clone(),
+            // A name an older session holds readable goes now, so its hash is kept in its place.
+            None if stored.source_root == self.source_root => crate::session::place_by_hash_of(&stored),
             None => None,
         };
         return Session {
             last_place,
             source_root: self.source_root.clone(),
-            selected,
+            selected: None,
             selected_sealed,
             position_secs: kept_position_secs,
             position_written_at_nanos: kept_written_at_nanos,

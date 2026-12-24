@@ -379,6 +379,7 @@ internal object ReadOnlyFolderNotificationWorker {
  * @param situation the recognized situation that decides the text and the channel
  * @param appName name of the other app for [ReadOnlyFolderSituation.APP_TAKES_NO_FILES]
  * @param systemReason the system's own message for [ReadOnlyFolderSituation.ANYTHING_ELSE]
+ * @param stillTrue asked on the worker just before the post; false posts and remembers nothing
  */
 fun postReadOnlyFolderNotification(
     context: Context,
@@ -386,6 +387,7 @@ fun postReadOnlyFolderNotification(
     situation: ReadOnlyFolderSituation,
     appName: String = "",
     systemReason: String = "",
+    stillTrue: () -> Boolean = { true },
 ) {
     // What:     `val appContext` keeps the application context so the queued task cannot hold an activity.
     // Why:      The post runs after this call returns, so a shorter-lived activity context must not be retained.
@@ -406,6 +408,11 @@ fun postReadOnlyFolderNotification(
     // });
     // ```
     ReadOnlyFolderNotificationWorker.submit {
+        // What:     `return@submit` leaves only this queued block, like `return` inside an arrow function.
+        // Why:      a message about a folder that is no longer open must not reach the shade.
+        if (!stillTrue()) {
+            return@submit
+        }
         postReadOnlyFolderNotificationOnWorker(
             context = appContext,
             folder = folder,
@@ -447,6 +454,29 @@ internal fun withdrawReadOnlyFolderNotifications(context: Context, vararg folder
     }
 }
 
+
+/**
+ * Takes every read-only folder notification out of the shade but the one about [kept]; null keeps none.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * function withdrawReadOnlyFolderNotificationsExcept(app: App, kept: string | null): void
+ * ```
+ */
+internal fun withdrawReadOnlyFolderNotificationsExcept(context: Context, kept: String?) {
+    /** The system's notification service. */
+    val manager: NotificationManager = context.getSystemService(NotificationManager::class.java)
+    // What:     `kept?.let(::readOnlyFolderFingerprint)` hashes `kept` unless it is null; `::name` passes a function.
+    // Why:      a posted notification carries only the fingerprint of its folder, as its tag.
+    /** Tag of the notification that stays. */
+    val keptTag: String? = kept?.let(::readOnlyFolderFingerprint)
+    // The shade is asked, so a message posted by an earlier run of the app is found too.
+    for (shown in manager.activeNotifications) {
+        if (shown.id == READ_ONLY_FOLDER_NOTIFICATION_ID && shown.tag != keptTag) {
+            manager.cancel(shown.tag, shown.id)
+        }
+    }
+}
 
 /** Runs one read-only folder notification task on the worker thread. */
 private fun postReadOnlyFolderNotificationOnWorker(

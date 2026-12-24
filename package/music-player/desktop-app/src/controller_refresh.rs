@@ -490,6 +490,8 @@ impl Controller {
         self.submit_rescan_facts(&root, observed_files, Vec::new());
         self.request_facts_flush();
         self.settle_selection(&root, selected_path);
+        // The chosen file may have been replaced by the same changes that changed the list.
+        self.reload_if_replaced(drive.loaded);
         self.start_queue_measurement();
     }
     /// What:

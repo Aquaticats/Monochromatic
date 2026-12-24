@@ -386,6 +386,27 @@ fn a_free_recorded_number_is_reused() {
     assert_eq!(held.lock_path(), existing);
 }
 
+/// A lock file restored read-only,
+/// or left by another account,
+/// costs its number and nothing else.
+#[test]
+fn a_recorded_number_whose_lock_file_cannot_be_opened_is_passed_over() {
+    let tree = TempTree::new("writer-unopenable");
+    let app_folder = tree.path("app");
+    make_folder(&app_folder);
+    let locked = writer_lock_path(&app_folder, 42);
+    std::fs::write(&locked, b"").expect("the lock file is made");
+    let mut permissions = std::fs::metadata(&locked).expect("the lock file").permissions();
+    permissions.set_readonly(true);
+    std::fs::set_permissions(&locked, permissions).expect("the lock file is made read-only");
+    if std::fs::OpenOptions::new().write(true).open(&locked).is_ok() {
+        eprintln!("skipped: this account writes into any file, as root does");
+        return;
+    }
+    let held = hold_writer_number(&app_folder).expect("another number is held");
+    assert_ne!(held.number(), 42);
+}
+
 #[test]
 fn a_conflicted_copy_of_a_lock_file_is_ignored() {
     let tree = TempTree::new("writer-conflict");

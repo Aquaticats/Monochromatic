@@ -196,7 +196,7 @@ private class Recorder : MusicFolderGains, MusicFolderWrites {
         calls.add("forget " + uris.joinToString())
     }
 
-    override fun switched() = Unit
+    override fun switched(folder: String?) = Unit
 
     override fun failed(folder: String, report: MusicFolderWriteFailureReport) {
         calls.add("failed $folder ${report.errorCode}")
