@@ -9,6 +9,7 @@
 /// import * from './controller_music_folder';
 /// ```
 use super::*;
+use truepeak_core::KeystoreAnswer;
 /// Import the command and update types the controller speaks.
 ///
 /// In TS you'd write (pseudocode):
@@ -69,6 +70,8 @@ struct Rig {
     /// While set,
     /// every write to the music folder is refused.
     refused: Arc<AtomicBool>,
+    /// What the keystore of the next launch answers.
+    keystore: Mutex<KeystoreAnswer>,
 }
 
 /// One controller of a rig with the updates it sent.
@@ -100,6 +103,7 @@ impl Rig {
             tree,
             asks: Arc::new(AtomicUsize::new(0)),
             refused: Arc::new(AtomicBool::new(false)),
+            keystore: Mutex::new(KeystoreAnswer::Opened([0xA5_u8; 32])),
         };
         std::fs::create_dir_all(rig.tree.path("home")).expect("home");
         rig.put("A/a.flac");
@@ -129,12 +133,20 @@ impl Rig {
     fn launch(&self) -> Run {
         let updates: Arc<Mutex<Vec<Update>>> = Arc::new(Mutex::new(Vec::new()));
         let sink = Arc::clone(&updates);
+        let events = Arc::clone(&updates);
         let mut controller: Controller = Controller::new(
             Box::new(move |update| {
                 sink.lock().expect("update sink").push(update);
             }),
             None,
-            CacheHandle::open_counting(self.private(), Arc::clone(&self.asks)),
+            CacheHandle::open_counting_answering(
+                self.private(),
+                Arc::clone(&self.asks),
+                *self.keystore.lock().expect("keystore answer"),
+                crate::peakcache_events::keystore_notice_sink_from(move |event| {
+                    events.lock().expect("update sink").push(Update::KeystoreEvent(event));
+                }),
+            ),
         );
         controller.music_folder_test_paths = Some((self.tree.path("app"), self.tree.path("home")));
         let refused_append = Arc::clone(&self.refused);
@@ -712,3 +724,8 @@ fn a_library_that_cannot_be_written_is_not_measured_again_under_another_path() {
     third.measured();
     assert!(crate::decode::audio_opens() > 0, "without the private cache the files are measured");
 }
+
+/// Tests of when "The last track couldn't be reopened" is told,
+/// in `controller_last_track_notice_tests.rs`.
+#[path = "controller_last_track_notice_tests.rs"]
+mod last_track_notice_tests;

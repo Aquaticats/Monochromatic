@@ -90,10 +90,27 @@ impl CacheHandle {
         path: PathBuf,
         asks: std::sync::Arc<std::sync::atomic::AtomicUsize>,
     ) -> CacheHandle {
+        return CacheHandle::open_counting_answering(
+            path,
+            asks,
+            KeystoreAnswer::Opened([0xA5_u8; 32]),
+            crate::peakcache_events::noop_keystore_notice_sink(),
+        );
+    }
+
+    /// `open_counting_answering` is `open_counting` whose keystore always gives `answer`
+    /// and whose notice events reach `events`.
+    #[cfg(test)]
+    pub(crate) fn open_counting_answering(
+        path: PathBuf,
+        asks: std::sync::Arc<std::sync::atomic::AtomicUsize>,
+        answer: KeystoreAnswer,
+        events: crate::peakcache_events::KeystoreNoticeSink,
+    ) -> CacheHandle {
         let clock: RetryClock = RetryClock::production();
         let source = super::super::service::keystore_retry::KeystoreSource::scripted(move || {
             asks.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-            return KeystoreAnswer::Opened([0xA5_u8; 32]);
+            return answer;
         });
         let (read_tx, write_tx, gains) = service::spawn_with_keystore_source(
             Some(path),
@@ -101,7 +118,7 @@ impl CacheHandle {
             source,
             true,
             clock.clone(),
-            crate::peakcache_events::noop_keystore_notice_sink(),
+            events,
             None,
         );
         return CacheHandle {
