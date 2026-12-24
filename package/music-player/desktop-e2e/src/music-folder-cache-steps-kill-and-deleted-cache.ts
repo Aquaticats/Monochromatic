@@ -29,7 +29,6 @@ import {
   liveFactsOf,
 } from './music-folder-cache-files.ts';
 import {
-  countLogLines,
   type DeviceFolders,
   killUnit,
   measuredTrackCount,
@@ -37,9 +36,13 @@ import {
   requireLevelsInFacts,
   startCacheSession,
   SWEEP_TIMEOUT_MS,
-  waitForLogLines,
   waitForPidGone,
 } from './music-folder-cache-probes.ts';
+import {
+  waitForLogLines,
+  waitForMeasuringToEnd,
+} from './music-folder-cache-waits-on-the-app-log.ts';
+import { newestSweepHasEnded, } from './imitated-storage/newest-sweep-has-ended.ts';
 import { pollUntilDeadline, } from './poll.ts';
 
 /**
@@ -226,17 +229,11 @@ export async function runKillWhileMeasuringStep(
     },);
     if (writtenBefore.size > 0)
       break;
-    if ((await countLogLines({
-      session,
-      text: 'warming sweep finished',
-    },)) > 0)
+    if (newestSweepHasEnded(await session.lines(),))
       break;
     await wait(KILL_POLL_MS,);
   }
-  killedWhileMeasuring = (await countLogLines({
-    session,
-    text: 'warming sweep finished',
-  },)) === 0;
+  killedWhileMeasuring = !newestSweepHasEnded(await session.lines(),);
   /**
    App process id before the SIGKILL.
    */
@@ -304,10 +301,8 @@ export async function runKillWhileMeasuringStep(
           device: deviceK,
           label: 'cache-k-2',
         },);
-        await waitForLogLines({
+        await waitForMeasuringToEnd({
           session: restarted,
-          text: 'warming sweep finished',
-          atLeast: 1,
           timeoutMs: RESTART_SWEEP_TIMEOUT_MS,
         },);
       /**

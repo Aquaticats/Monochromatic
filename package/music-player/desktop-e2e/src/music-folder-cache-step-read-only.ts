@@ -33,14 +33,13 @@ import {
   WRITABLE_FOLDER_MODE,
 } from './music-folder-cache-steps-second-device-and-read-only.ts';
 import {
-  countLogLines,
   type DeviceFolders,
   folderWriteReport,
   SWEEP_TIMEOUT_MS,
   startCacheSession,
   visibleTrackTitles,
-  waitForLogLines,
 } from './music-folder-cache-probes.ts';
+import { waitForLogLines, } from './music-folder-cache-waits-on-the-app-log.ts';
 import { expectTrackTitles, } from './music-folder-cache-titles.ts';
 import { press, } from './press.ts';
 

@@ -80,7 +80,7 @@ for (const name of ['first', 'second',]) {
   // oxlint-disable-next-line eslint/no-await-in-loop -- let the walk and the writes go on
   await pause(30_000,);
   // oxlint-disable-next-line eslint/no-await-in-loop -- quit ends this start
-  const quitMs = await app.quit();
+  const quit = await app.quit();
   /**
    Calls on the storage, the facts folder included.
    */
@@ -92,7 +92,7 @@ for (const name of ['first', 'second',]) {
   process.stdout.write(`${JSON.stringify({
     start: name,
     listMs,
-    quitMs,
+    quit,
     calls: totalsByThread(calls,),
     facts: existsSync(hidden,)
       ? readdirSync(hidden,).map(function size(entry,): string {
