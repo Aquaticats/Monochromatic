@@ -80,6 +80,23 @@ Take the other backend instead of waiting.
 One name (`--name`) carries one run at a time:
 a second run with the same name ends at once and says so.
 
+## End a run before it is over
+
+A run that is told to end removes its machine and its disk first,
+which took more than a minute on Google Cloud on 2026-12-24.
+This system gives a unit less than that when it is stopped
+(`systemctl --user show --property=DefaultTimeoutStopUSec` says how much),
+then kills `mvm` in the middle,
+and the machine goes on running and costing money.
+So start the unit of a run with `--property=TimeoutStopSec=300`,
+which leaves room for several such removals,
+and end it with `systemctl --user stop <unit>`.
+
+Look afterwards whether anything of yours is left:
+`mvm --backend gcloud list` for the machine,
+which `mvm --backend gcloud destroy <machine>` removes,
+and `gcloud compute disks list --filter='name=mvm-<name>'` for the disk.
+
 ## Measured
 
 On 2026-12-23,
