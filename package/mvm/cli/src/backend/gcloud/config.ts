@@ -62,6 +62,108 @@ export function gcloudCommand(): readonly [
   },);
 }
 
+/**
+ Environment variable naming the command that runs `ssh`, as a JSON array of
+ non-empty strings.
+ */
+export const GCLOUD_SSH_COMMAND_ENV = 'MVM_GCLOUD_SSH_COMMAND';
+
+/**
+ Environment variable naming the command that runs `scp`, as a JSON array of
+ non-empty strings.
+ */
+export const GCLOUD_SCP_COMMAND_ENV = 'MVM_GCLOUD_SCP_COMMAND';
+
+/**
+ Environment variable naming the seconds a kept SSH connection stays open with no
+ call on it.
+ */
+export const GCLOUD_CONNECTION_IDLE_ENV = 'MVM_GCLOUD_CONNECTION_IDLE_SECONDS';
+
+/**
+ Environment variable naming the milliseconds the `true` that shows a kept
+ connection alive may take.
+ */
+export const GCLOUD_CONNECTION_PROBE_ENV = 'MVM_GCLOUD_CONNECTION_PROBE_MS';
+
+/**
+ Seconds a kept SSH connection stays open with no call on it, unless
+ {@link GCLOUD_CONNECTION_IDLE_ENV} says otherwise: long enough to carry the
+ calls a gate makes in a row, short enough that nothing stays behind.
+ */
+const DEFAULT_CONNECTION_IDLE_SECONDS = 60;
+
+/**
+ The command mvm runs for one OpenSSH program: the executable and any leading
+ arguments.
+
+ @param variable - environment variable that may name the command
+
+ @param program - program run when the variable is unset or empty
+
+ @returns executable followed by its leading arguments
+
+ @throws {@link ToolCommandConfigError} when the variable is not a JSON array of non-empty strings
+
+ @example
+ ```ts
+ gcloudOpenSshCommand({ variable: GCLOUD_SSH_COMMAND_ENV, program: 'ssh' }); // ['ssh']
+ ```
+ */
+export function gcloudOpenSshCommand({
+  variable,
+  program,
+}: {
+  readonly variable: string;
+  readonly program: 'scp' | 'ssh';
+},): readonly [
+  string,
+  ...string[],
+] {
+  /**
+   Value of the variable, empty text when unset.
+   */
+  const value = process.env[variable] ?? '';
+  if (value === '') {
+    return [program,];
+  }
+  return parseToolCommand({
+    example: JSON.stringify([program,],),
+    value,
+    variable,
+  },);
+}
+
+/**
+ Seconds a kept SSH connection stays open with no call on it, from
+ {@link GCLOUD_CONNECTION_IDLE_ENV} or the default.
+
+ @returns the seconds
+
+ @throws Error when the variable is not a whole number above zero
+
+ @example
+ ```ts
+ gcloudConnectionIdleSeconds(); // 60
+ ```
+ */
+export function gcloudConnectionIdleSeconds(): number {
+  /**
+   Value of the variable, empty text when unset.
+   */
+  const value = process.env[GCLOUD_CONNECTION_IDLE_ENV] ?? '';
+  if (value === '')
+    return DEFAULT_CONNECTION_IDLE_SECONDS;
+  /**
+   The number the variable names.
+   */
+  const seconds = Number(value,);
+  if ((!Number.isInteger(seconds,)) || (seconds <= 0)) {
+    throw new Error(`${GCLOUD_CONNECTION_IDLE_ENV} must be a whole number of seconds above zero`,);
+  }
+  return seconds;
+}
+
 //endregion Command
 
 //region Tunables
