@@ -252,10 +252,13 @@ impl Queue {
         // ```ts
         // let played = [...new Set(history.slice(cycleStart).map((t) => scope.placeOf(t)).filter(isPlace))].sort();
         // ```
-        let mut played: Vec<usize> = self.order.history[self.cycle_start..]
-            .iter()
-            .filter_map(|track| return scope.place_of(*track))
-            .collect();
+        let mut played: Vec<usize> = Vec::new();
+        for track in &self.order.history[self.cycle_start..] {
+            // `if let Some(place)` keeps only the tracks the scope holds.
+            if let Some(place) = scope.place_of(*track) {
+                played.push(place);
+            }
+        }
         played.sort_unstable();
         played.dedup();
         if played.len() == scope.len() {
