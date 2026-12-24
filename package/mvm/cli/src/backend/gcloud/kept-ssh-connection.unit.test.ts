@@ -17,6 +17,7 @@ import {
 import { tmpdir, } from 'node:os';
 import { join, } from 'node:path';
 import { setTimeout as delay, } from 'node:timers/promises';
+import { randomUUID, } from 'node:crypto';
 
 import spawn from 'nano-spawn';
 
@@ -31,6 +32,7 @@ import {
   CLI_PATH,
   createSandbox,
   runCli,
+  writeExecutable,
   type Sandbox,
 } from '../../fixture.cli-harness.ts';
 import {
@@ -290,15 +292,134 @@ async function until(holds: () => Promise<boolean> | boolean,): Promise<boolean>
 }
 
 /**
+ Where the account's user manager is asked.
+ */
+const USER_BUS = `unix:path=/run/user/${String(process.getuid?.() ?? 0,)}/bus`;
+
+/**
+ Why a case that needs a user service is left out here, or `false` where a user
+ manager answers.
+ */
+async function noUserManager(): Promise<string | false> {
+  try {
+    await spawn(
+      'systemd-run',
+      [
+        '--user',
+        '--scope',
+        '--collect',
+        '--quiet',
+        '--',
+        'true',
+      ],
+    );
+    return false;
+  }
+  catch (error: unknown) {
+    return `no user manager answers systemd-run here: ${String(error,)}`;
+  }
+}
+
+/**
  The command words the guest reads for one `sh -c` script.
  */
 function line(script: string,): string {
   return `'sh' '-c' '${script}'`;
 }
 
+const userManagerMissing = await noUserManager();
+
 await describe({
   name: '',
   children: [
+    it({
+      name: 'a connection opened from a user service outlives the service, under a command of another program',
+      skip: userManagerMissing,
+      timeout: 90_000,
+      fn: async () => {
+        await using box = await connectionCase();
+        const release = join(
+          box.folder,
+          'release',
+        );
+        const environment = {
+          ...checkedSandboxEnvironment({
+            env: box.env,
+            home: box.sandbox
+              .home,
+          },),
+          DBUS_SESSION_BUS_ADDRESS: USER_BUS,
+          MVM_GCLOUD_CONNECTION_IDLE_SECONDS: '15',
+          PATH: '/usr/bin:/bin',
+        };
+        // The service opens the connection with one call, then stays until the
+        // other program's command travels it.
+        const service = spawn(
+          'systemd-run',
+          [
+            '--user',
+            '--wait',
+            '--collect',
+            '--quiet',
+            '--pipe',
+            '--expand-environment=no',
+            `--unit=mvm-test-opener-${randomUUID()}`,
+            '--property=RuntimeMaxSec=80',
+            ...Object.entries(environment,)
+              .map(function set([key, value,],) {
+                return `--setenv=${key}=${value}`;
+              },),
+            '/bin/sh',
+            '-c',
+            '"$1" "$2" --backend gcloud exec dev -- true; until [ -e "$3" ]; do sleep 0.1; done',
+            'sh',
+            process.execPath,
+            CLI_PATH,
+            release,
+          ],
+        );
+        // The opener's `true`, then the call's own.
+        expect(await until(async () => (await box.ran('true',)) === 2,),).toBe(true,);
+        const script = 'sleep 4; echo late; exit 5';
+        const other = box.exec(script,);
+        const sent = line(script,);
+        expect(await until(async () => (await box.ran(sent,)) === 1,),).toBe(true,);
+        await writeFile(
+          release,
+          '',
+        );
+        await service;
+        const run = await other;
+        expect(run.stdout,).toBe('late',);
+        expect(run.exitCode,).toBe(5,);
+        expect((await box.tunnels()).length,).toBe(1,);
+        const [pid = 0,] = await box.tunnels();
+        expect(await until(() => !runs(pid,),),).toBe(true,);
+        expect(await box.sockets(),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'a systemd-run that refuses does not keep the connection from being opened',
+      timeout: 60_000,
+      fn: async () => {
+        await using box = await connectionCase();
+        await writeExecutable({
+          body: 'process.exitCode = 1;',
+          name: 'systemd-run',
+          sandbox: box.sandbox,
+        },);
+        const run = await box.mvm([
+          'exec',
+          NAME,
+          '--',
+          'echo',
+          'kept',
+        ],);
+        expect(run.stdout,).toBe('kept',);
+        expect((await box.tunnels()).length,).toBe(1,);
+        expect((await box.sockets()).length,).toBe(1,);
+      },
+    },),
     it({
       name: 'a second call asks gcloud nothing and travels the first call\'s connection, with its exit status and output',
       timeout: 60_000,
