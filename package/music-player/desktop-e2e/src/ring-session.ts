@@ -81,17 +81,6 @@ const SETTINGS_BUTTON = {
 } as const;
 
 /**
- The first template row of the wide Settings page, where a pointer press selects the row that is already selected.
-
- A session has no keyring, so the notice that says so takes the top of the list and the row sits below it: the row spans
- y 199 to 271 (measured on 2026-12-23 from this session's own screenshot).
- */
-const SETTINGS_FIRST_ROW = {
-  x: 180,
-  y: 235,
-} as const;
-
-/**
  Where the Play circle and its ring are, in pixels of the wide window.
 
  The deck sits at the bottom of the left pane and its height follows the mode control's rows. At the 500 px pane of this
@@ -107,13 +96,14 @@ const PLAY_AREA: Box = {
 };
 
 /**
- Where the first Settings row and its ring are, in pixels of the wide window.
+ The wide Settings list below its header, the part a ring on a Settings row is looked for in. It holds every row, so a ring
+ drawn on another row than the wanted one, or anything else that changes with it, shows in the comparison.
  */
-const ROW_AREA: Box = {
+const SETTINGS_LIST_AREA: Box = {
   x: 0,
-  y: 191,
+  y: 64,
   width: 364,
-  height: 90,
+  height: 736,
 };
 
 /**
@@ -471,7 +461,15 @@ export async function runRingSession(
         until: routeIs('Settings',),
         what: 'Settings opened with the pointer',
       },);
+      await session.ok(`move ${IDLE_POINTER.x} ${IDLE_POINTER.y}`,);
       await wait(SETTLE_MS,);
+
+      /**
+       Screenshot of Settings as the pointer opened it: no ring, and the first row selected. The page without the ring is
+       taken before the ring, since a pointer press that turns a ring off would have to be aimed at where the row stands,
+       which changes with every notice above the list.
+       */
+      const rowPlain = await loadImage(await session.shot('3-settings-row-plain',),);
       await press({
         session,
         act: tapKey('home',),
@@ -481,18 +479,19 @@ export async function runRingSession(
       await wait(SETTLE_MS,);
 
       /**
+       The state with the ring on, which names the row under it.
+       */
+      const ringedState = await session.last();
+      expect({
+        condition: (ringedState.settings_row === 'template-0') && (ringedState.settings_selected === 0),
+        message: `the ring is on the row ${ringedState.settings_row} with template ${ringedState.settings_selected} selected, `
+          + 'not on the selected first row',
+      },);
+
+      /**
        Screenshot of Settings with the ring on the first row, which is selected, so it is a pill.
        */
       const row = await loadImage(await session.shot('3-settings-row',),);
-
-      /**
-       The same page with the ring turned off by a pointer press on that row.
-       */
-      const rowPlain = await ringOff({
-        session,
-        point: SETTINGS_FIRST_ROW,
-        name: '3-settings-row-plain',
-      },);
       return [
         checkRingOnly({
           plain: pillPlain,
@@ -513,7 +512,7 @@ export async function runRingSession(
         checkRingOnly({
           plain: rowPlain,
           ringed: row,
-          area: ROW_AREA,
+          area: SETTINGS_LIST_AREA,
           primary,
           radius: 21,
           what: 'the first Settings row',
