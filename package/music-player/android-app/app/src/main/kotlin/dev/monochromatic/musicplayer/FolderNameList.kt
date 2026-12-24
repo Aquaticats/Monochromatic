@@ -7,7 +7,8 @@
 // ```
 package dev.monochromatic.musicplayer
 
-// What:     The imports bring in Compose's layout, lazy list, semantics, keyboard and hinge helpers, and the row models.
+// What:     The imports bring in Compose's layout, lazy list, semantics, keyboard and hinge helpers,
+//           and the row models.
 // Why:      The names list is lazy over rows of names, focusable as one stop, and read by a screen reader.
 //
 // In TS you'd write (pseudocode):
@@ -184,7 +185,8 @@ private val NAMES_END: Dp = 16.dp
 private val NAMES_BOTTOM: Dp = 16.dp
 
 // What:     `folderNameSizingStyle` is the style a name's target takes its width from: the selected weight.
-// Why:      The drawn text and the line breaking must measure with the same style, or a line would break elsewhere than drawn.
+// Why:      The drawn text and the line breaking must measure with the same style,
+//           or a line would break elsewhere than drawn.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -196,7 +198,8 @@ internal fun folderNameSizingStyle(): TextStyle =
     MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium)
 
 // What:     `class FolderNamesScroll` holds the list's scroll position and the rows it belongs to.
-// Why:      The rows change with the width, the text size and the library, and the person must keep seeing the same names.
+// Why:      The rows change with the width, the text size and the library,
+//           and the person must keep seeing the same names.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -267,6 +270,7 @@ internal class FolderNamesScroll(
             },
             restore = { saved ->
                 // No folder name is empty, so an empty one stands for the heading.
+                /** The saved name, empty for a heading. */
                 val name: String = saved[1] as String
                 FolderNamesScroll(
                     FolderNamesPlace(
@@ -407,7 +411,14 @@ internal fun folderNameList(
         // const gridHop = tabletopRowHopFor(rowTextBlocks(layoutInfo, rows), bandInList(band, gridBounds));
         // ```
         /** The strip the list opens, from the text of every row it laid out, recomputed only when it changes. */
-        val gridHop: TabletopRowHop by remember(listState, rows, tabletopBand, gridBounds, headingInsetPx, namesInsetPx) {
+        val gridHop: TabletopRowHop by remember(
+            listState,
+            rows,
+            tabletopBand,
+            gridBounds,
+            headingInsetPx,
+            namesInsetPx,
+        ) {
             derivedStateOf {
                 if (tabletopBand == null) {
                     TabletopRowHop.ABSENT

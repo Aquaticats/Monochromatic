@@ -27,7 +27,8 @@ internal data class FolderNamesPlace(
     val offsetPx: Int,
 )
 
-// What:     `fun lineStarts(...): IntArray` returns the index of the first name on each line; `IntArray` is an array of unboxed integers, which `List<Int>` is not.
+// What:     `fun lineStarts(...): IntArray` returns the index of the first name on each line;
+//           `IntArray` is an array of unboxed integers, which `List<Int>` is not.
 // Why:      A library holds up to a hundred thousand folders, and boxed integers would cost several times the memory.
 //
 // In TS you'd write (pseudocode):
@@ -51,6 +52,7 @@ internal fun lineStarts(count: Int, widthAt: (Int) -> Int, availablePx: Int, spa
     // ```ts
     // const starts = new Int32Array(count);
     // ```
+    /** First target of each line, with room for one line a target. */
     val starts = IntArray(count)
     /** Number of lines begun. */
     var lines = 0
@@ -59,6 +61,7 @@ internal fun lineStarts(count: Int, widthAt: (Int) -> Int, availablePx: Int, spa
     // `for (at in 0 until count)` is TS's `for (let at = 0; at < count; at++)`.
     for (at in 0 until count) {
         // `coerceAtMost` is `Math.min`: a wider target is measured by the line, where its text wraps.
+        /** Width of this target, no wider than a line. */
         val widthPx: Int = widthAt(at).coerceAtMost(availablePx)
         if (lines == 0 || usedPx + spacingPx + widthPx > availablePx) {
             starts[lines] = at
@@ -101,7 +104,8 @@ internal fun cellsOfFirstView(cells: List<RailCell>, from: Int, most: Int): List
     return cells.mapIndexed { at, cell -> cell.copy(names = cell.names.subList(0, kept[at])) }
 }
 
-// What:     `class FolderNameRows` is the names list as rows: one row for each letter's heading, then one for each line of names.
+// What:     `class FolderNameRows` is the names list as rows: one row for each letter's heading,
+//           then one for each line of names.
 // Why:      A lazy list composes only the rows in view, so a letter of a thousand names costs what a screen shows.
 //
 // In TS you'd write (pseudocode):

@@ -203,12 +203,14 @@ internal fun rememberFolderNameRows(cells: List<RailCell>, availablePx: Int, ope
             /** When the layout began. */
             val began: Long = SystemClock.elapsedRealtime()
             // `withContext(Dispatchers.Default)` runs the block on a worker thread and waits for it.
+            /** Rows of the whole library. */
             val rows: FolderNameRows = withContext(Dispatchers.Default) {
                 layOutNames(key, density, fontResolver, checkpoint = { ensureActive() })
             }
             Log.i(
                 FOLDER_PANE_LOG_TAG,
-                "folder names laid out rows=${rows.size} cells=${cells.size} ms=${SystemClock.elapsedRealtime() - began}",
+                "folder names laid out rows=${rows.size} cells=${cells.size} " +
+                    "ms=${SystemClock.elapsedRealtime() - began}",
             )
             /** The finished rows and their key. */
             val built = LaidOutNames(key, rows)
