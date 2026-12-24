@@ -331,3 +331,147 @@ fn a_quit_while_the_saved_track_is_not_yet_found_keeps_the_position() {
     let kept = controller.keeping_what_is_not_known(stored, next);
     assert_eq!(kept.position_secs, 41.0);
 }
+
+/// The record a last run left about the drive of `root`,
+/// with no identity:
+/// the mark alone decides,
+/// on the real mounts of this computer.
+fn remember_drive(
+    root: &std::path::Path,
+    below_of: &std::path::Path,
+    mark: Option<&str>,
+) {
+    use crate::drive_of_the_folder::Drives;
+    let mounts = crate::drive_of_the_folder::ThisComputer.mounts();
+    crate::drive_of_the_folder::store(
+        &crate::identity::config_dir().expect("the test profile"),
+        &crate::drive_of_the_folder::Remembered {
+            folder: root.to_path_buf(),
+            below_mount: crate::drive_of_the_folder::below_mount(&mounts, below_of),
+            mark: mark.map(str::to_string),
+            ..crate::drive_of_the_folder::Remembered::default()
+        },
+    );
+}
+
+#[test]
+fn a_folder_back_under_another_path_opens_at_its_saved_place() {
+    let base = scratch("moved");
+    let before_path = base.join("gone").join("Music");
+    let now = base.join("back").join("Music");
+    put_track(&now);
+    let mark = crate::drive_of_the_folder::ensure_mark(&now.join(crate::music_folder_cache::CACHE_FOLDER_NAME))
+        .expect("a mark");
+    let now_real = std::fs::canonicalize(&now).expect("the folder resolves");
+    let before = session_before(&before_path);
+    remember_drive(&before_path, &now_real, Some(&mark));
+    let (engine, updates) = engine();
+    start(&engine, &before);
+    wait_for(&updates, |update| matches!(update, Update::NowPlaying { index: Some(0), .. }));
+    wait_for(&updates, |update| matches!(update, Update::Playing(false)));
+    engine.quit();
+    let after = Session::load();
+    assert_eq!(after.source_root, Some(now_real), "the session follows the drive");
+    assert_eq!(after.position_secs, 1.0, "the saved position was sought");
+}
+
+/// Give `root` a mark that is not the remembered one.
+fn mark_of_another(root: &std::path::Path) -> PathBuf {
+    let hidden = root.join(crate::music_folder_cache::CACHE_FOLDER_NAME);
+    std::fs::create_dir_all(&hidden).expect("the hidden folder");
+    let mark = hidden.join(crate::drive_of_the_folder::MARK_FILE_NAME);
+    std::fs::write(&mark, "ffffffffffffffffffffffffffffffff\n").expect("the mark");
+    return mark
+}
+
+#[test]
+fn another_folder_at_the_saved_path_is_not_opened_and_nothing_is_written_into_it() {
+    let root = scratch("another-drive").join("Music");
+    put_track(&root);
+    let mark = mark_of_another(&root);
+    let before = session_before(&root);
+    remember_drive(&root, &root, Some("0123456789abcdef0123456789abcdef"));
+    let (engine, updates) = engine();
+    start(&engine, &before);
+    wait_for(&updates, says_away);
+    engine.quit();
+    assert_eq!(Session::load(), before);
+    assert_eq!(std::fs::read_to_string(mark).expect("the mark"), "ffffffffffffffffffffffffffffffff\n");
+    let hidden = std::fs::read_dir(root.join(crate::music_folder_cache::CACHE_FOLDER_NAME)).expect("listed");
+    assert_eq!(hidden.count(), 1, "nothing was written beside it");
+}
+
+/// No mark was ever saved,
+/// and nothing lasting:
+/// a share that cannot be written.
+#[test]
+fn a_folder_with_nothing_to_compare_opens_as_it_did() {
+    let root = scratch("nothing-to-compare").join("Music");
+    put_track(&root);
+    let before = session_before(&root);
+    remember_drive(&root, &root, None);
+    let (engine, updates) = engine();
+    start(&engine, &before);
+    wait_for(&updates, |update| matches!(update, Update::NowPlaying { index: Some(0), .. }));
+    engine.quit();
+    assert_eq!(Session::load().source_root, Some(root));
+}
+
+/// The hidden folder was deleted:
+/// the folder opens at its place.
+/// That a new mark is written at the open is the library worker's part,
+/// tested where it runs.
+#[test]
+fn a_folder_whose_mark_is_gone_opens() {
+    let root = scratch("mark-gone").join("Music");
+    put_track(&root);
+    let before = session_before(&root);
+    remember_drive(&root, &root, Some("0123456789abcdef0123456789abcdef"));
+    let (engine, updates) = engine();
+    start(&engine, &before);
+    wait_for(&updates, |update| matches!(update, Update::NowPlaying { index: Some(0), .. }));
+    engine.quit();
+    assert_eq!(Session::load().position_secs, 1.0);
+}
+
+#[test]
+fn the_session_takes_the_new_path_before_the_restore_reads_it() {
+    let base = scratch("followed");
+    let before_path = base.join("gone").join("Music");
+    let now = base.join("back").join("Music");
+    put_track(&now);
+    let mark = crate::drive_of_the_folder::ensure_mark(&now.join(crate::music_folder_cache::CACHE_FOLDER_NAME))
+        .expect("a mark");
+    let now_real = std::fs::canonicalize(&now).expect("the folder resolves");
+    let _before = session_before(&before_path);
+    remember_drive(&before_path, &now_real, Some(&mark));
+    let mut controller = crate::controller::Controller::new(Box::new(|_update| {}), None, CacheHandle::open_degraded());
+    controller.restore_when_there(before_path, Some(PathBuf::from("tone.flac")), 1.0);
+    let deadline = Instant::now() + Duration::from_secs(10);
+    // The wait is over once the folder was found and its restore began.
+    while controller.folder_wait.is_some() {
+        assert!(Instant::now() < deadline, "the folder was not found");
+        controller.poll_folder_wait();
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    // Nothing has saved the session since, so this is what the restore itself reads.
+    assert_eq!(Session::load().source_root, Some(now_real));
+}
+
+#[test]
+fn another_folder_at_the_path_of_the_open_one_that_went_away_is_not_taken_back() {
+    let root = scratch("gone-another").join("Music");
+    put_track(&root);
+    let _mark = mark_of_another(&root);
+    let _before = session_before(&root);
+    remember_drive(&root, &root, Some("0123456789abcdef0123456789abcdef"));
+    let mut controller = crate::controller::Controller::new(Box::new(|_update| {}), None, CacheHandle::open_degraded());
+    controller.wait_for_the_folder_again(root);
+    // The first look answers at once; a wait that is over after a second took the folder.
+    let deadline = Instant::now() + Duration::from_secs(1);
+    while Instant::now() < deadline {
+        controller.poll_folder_wait();
+        assert!(controller.folder_wait.is_some(), "another folder was taken back");
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}

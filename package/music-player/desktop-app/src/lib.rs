@@ -1196,8 +1196,18 @@ pub(crate) mod folder_question;
 /// nothing that plays waits for the folder.
 pub(crate) mod controller_folder_questions;
 
+/// The controller methods for a folder found under another path.
+pub(crate) mod controller_following_the_folder;
+
 /// The controller methods for a folder that has not answered or is not there.
 pub(crate) mod controller_waiting_for_the_folder;
+
+/// What is remembered about the music folder's drive,
+/// and the mark in the hidden folder.
+pub(crate) mod drive_of_the_folder;
+
+/// The look at a saved folder whose drive is remembered.
+pub(crate) mod looking_for_the_saved_drive;
 
 /// The controller methods for a folder that goes away while the player runs.
 pub(crate) mod controller_folder_gone;

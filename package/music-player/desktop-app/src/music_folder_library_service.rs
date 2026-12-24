@@ -117,6 +117,29 @@ pub(crate) use self::worker_paths::{
     path_from_below_root,
 };
 
+/// What:
+///     `fn holds_an_entry(folder: &Path) -> bool` asks for the first entry of a folder.
+/// Why:
+///     Only a folder with something in it is given a mark.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const holdsAnEntry = (folder: string): boolean => opendirSync(folder).readSync() !== null;
+/// ```
+fn holds_an_entry(folder: &std::path::Path) -> bool {
+    // What:     `match` picks by the outcome of listing; `Ok` carries the entries and `Err` the failure.
+    //           `next().is_some()` asks for one entry.
+    // Why:      A folder that cannot be listed gets no mark.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { return opendirSync(folder).readSync() !== null; } catch { return false; }
+    // ```
+    match std::fs::read_dir(folder) {
+        Ok(mut entries) => return entries.next().is_some(),
+        Err(_) => return false,
+    }
+}
+
 /// How long dropping the handle waits for the worker before leaving it running.
 /// Why:
 /// the owner's brief lets quitting wait only for a bounded time and asks the log to say what was left.
@@ -204,6 +227,37 @@ impl MusicFolderLibrary {
             };
             let opened_prefix: Vec<u8> = path_below_root(&cache_root, &opened_canonical)
                 .unwrap_or_default();
+            // What:     `ensure_mark` gives the library's mark, writing it when the folder has none and can be written.
+            //           The drive is learnt on a thread of its own, so the opening goes on at once.
+            // Why:      The next start recognizes the folder wherever its drive is mounted.
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const mark = ensureMark(cacheFolder); rememberBesideTheOpening(appFolder, folder, mark);
+            // ```
+            // An empty folder is left empty: it is no library yet,
+            // and it may be what an unplugged drive left at its mount point.
+            let mark: Option<String> = if cache_folder.is_dir() || holds_an_entry(&request.opened_folder) {
+                crate::drive_of_the_folder::ensure_mark(&cache_folder)
+            } else {
+                None
+            };
+            drop(crate::drive_of_the_folder::remember_beside_the_opening(
+                request.app_folder.clone(),
+                request.opened_folder.clone(),
+                mark.clone(),
+                crate::drive_of_the_folder::ThisComputer,
+            ));
+            // What:     The name under which this computer keeps what it last wrote into the library.
+            //           `match` picks the mark when there is one.
+            // Why:      A drive under another path stays the same library, so its writer number and facts file stay.
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const libraryKey = mark ? `library-mark-${mark}` : cacheFolder;
+            // ```
+            let library_key: PathBuf = match mark {
+                Some(text) => PathBuf::from(format!("library-mark-{text}")),
+                None => cache_folder.clone(),
+            };
             let folder = desktop_cache_folder::DesktopCacheFolder {
                 cache_folder: cache_folder.clone(),
                 opened_folder: request.opened_folder.clone(),
@@ -212,7 +266,8 @@ impl MusicFolderLibrary {
             };
             let app = desktop_app_folder::DesktopAppFolder {
                 app_folder: request.app_folder.clone(),
-                library_key: cache_folder.clone(),
+                library_key,
+                path_key: cache_folder.clone(),
                 held,
             };
             let opened = shared::MusicFolderLibrary::open(

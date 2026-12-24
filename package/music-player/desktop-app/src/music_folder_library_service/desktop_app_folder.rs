@@ -31,6 +31,9 @@ pub(crate) struct DesktopAppFolder {
     pub(crate) app_folder: PathBuf,
     /// The cache-folder path that keys this library's notes.
     pub(crate) library_key: PathBuf,
+    /// The key of the folder's path,
+    /// under which the note lies when the library had no mark yet.
+    pub(crate) path_key: PathBuf,
     /// The open locked writer-number file for this running copy.
     pub(crate) held: HeldWriterNumber,
 }
@@ -62,11 +65,17 @@ impl AppFolder for DesktopAppFolder {
     /// answering absent when its file does not exist.
     fn read_note(&self, key: &str) -> io::Result<Option<Vec<u8>>> {
         let path = self.note_path(key);
-        return match std::fs::read(&path) {
-            Ok(bytes) => Ok(Some(bytes)),
-            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
-            Err(error) => Err(error),
-        };
+        // A library first opened empty had no mark, and its note lies under its path until the next write.
+        let under_the_path = own_write_state_path(&self.app_folder, &self.path_key, key);
+        for note in [path, under_the_path] {
+            // `match` picks by the outcome: the bytes, "no such file", or a real failure.
+            match std::fs::read(&note) {
+                Ok(bytes) => return Ok(Some(bytes)),
+                Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+                Err(error) => return Err(error),
+            }
+        }
+        return Ok(None);
     }
 
     /// Replace one note whole through the atomic writer.
@@ -80,11 +89,15 @@ impl AppFolder for DesktopAppFolder {
     /// accepting an already absent note.
     fn delete_note(&self, key: &str) -> io::Result<()> {
         let path = self.note_path(key);
-        return match std::fs::remove_file(&path) {
-            Ok(()) => Ok(()),
-            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
-            Err(error) => Err(error),
-        };
+        let under_the_path = own_write_state_path(&self.app_folder, &self.path_key, key);
+        for note in [path, under_the_path] {
+            match std::fs::remove_file(&note) {
+                Ok(()) => {}
+                Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+                Err(error) => return Err(error),
+            }
+        }
+        return Ok(());
     }
 
     /// Return the writer number the held lock carries.
