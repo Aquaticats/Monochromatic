@@ -10,14 +10,16 @@
 //! // switch (request.operation) { case 'postMoveFolderGraph': ... case 'planAllowList': ... }
 //! ```
 
-/// Import paths for disposable fixture roots.
-use std::path::Path;
-/// Import JSON values for requests and outcomes.
-use serde_json::Value;
 /// Import the ordered collections.
 use git_policy_cli_container_tests::source_move_allow_collections::{
     OrderedStringMap,
     OrderedStringSet,
+};
+/// Import the folder readers.
+use git_policy_cli_container_tests::source_move_allow_folders::{
+    shelves_of_the_move,
+    source_folders_inside,
+    target_uses_folder,
 };
 /// Import the allow-list graph functions.
 use git_policy_cli_container_tests::source_move_allow_graph::{
@@ -27,12 +29,6 @@ use git_policy_cli_container_tests::source_move_allow_graph::{
     post_move_folder_graph,
     reaches_back,
     report_added_lines,
-};
-/// Import the folder readers.
-use git_policy_cli_container_tests::source_move_allow_folders::{
-    shelves_of_the_move,
-    source_folders_inside,
-    target_uses_folder,
 };
 /// Import the model records.
 use git_policy_cli_container_tests::source_move_allow_model::{
@@ -49,6 +45,10 @@ use git_policy_cli_container_tests::source_move_allow_reconcile::{
 /// Import the path sorter and refusal type.
 use git_policy_cli_container_tests::source_move_allow_refusal::SourceFolderMoveRefusalError;
 use git_policy_cli_container_tests::source_move_allow_text::sort_code_units;
+/// Import JSON values for requests and outcomes.
+use serde_json::Value;
+/// Import paths for disposable fixture roots.
+use std::path::Path;
 
 use super::common::{
     json_of,
@@ -77,9 +77,7 @@ use super::parse::{
 /// ```ts
 /// [...edges].map(([from, targets]) => [from, [...targets]]);
 /// ```
-fn graph_edges_json(
-    edges: &OrderedStringMap<OrderedStringSet>,
-) -> Value {
+fn graph_edges_json(edges: &OrderedStringMap<OrderedStringSet>) -> Value {
     let mut entries: Vec<Value> = Vec::new();
     for (from, targets) in edges.iter() {
         let names: Vec<String> = targets.iter().cloned().collect();
@@ -138,47 +136,41 @@ pub fn outcome_io(
             return Some(success_outcome(string_array(&found)));
         }
         "sourceFoldersInside" => {
-            return Some(match source_folders_inside(root, &text(request, "folder")) {
-                Ok(names) => {
-                    let mut values: Vec<String> = names.iter().cloned().collect();
-                    sort_code_units(&mut values);
-                    success_outcome(string_array(&values))
-                }
-                Err(error) => refusal_outcome(&SourceFolderMoveRefusalError::new(
-                    error.to_string(),
-                )),
-            });
+            return Some(
+                match source_folders_inside(root, &text(request, "folder")) {
+                    Ok(names) => {
+                        let mut values: Vec<String> = names.iter().cloned().collect();
+                        sort_code_units(&mut values);
+                        success_outcome(string_array(&values))
+                    }
+                    Err(error) => {
+                        refusal_outcome(&SourceFolderMoveRefusalError::new(error.to_string()))
+                    }
+                },
+            );
         }
         "postMoveFolderGraph" => {
             let graph = post_move_folder_graph(&post_graph_input(request));
             return Some(success_outcome(graph_outcome(&graph)));
         }
         "reachesBack" => {
-            let mut edges: OrderedStringMap<OrderedStringSet> =
-                OrderedStringMap::new();
+            let mut edges: OrderedStringMap<OrderedStringSet> = OrderedStringMap::new();
             if let Some(entries) = request.get("edges").and_then(Value::as_array) {
                 for entry in entries {
                     let pair = entry.as_array().expect("edge entry is an array");
-                    let from: String = pair[0]
-                        .as_str()
-                        .expect("edge key is a string")
-                        .to_string();
+                    let from: String = pair[0].as_str().expect("edge key is a string").to_string();
                     edges.insert(from, set(pair.get(1)));
                 }
             }
-            let found: bool = reaches_back(
-                &edges,
-                &text(request, "from"),
-                &text(request, "to"),
-            );
+            let found: bool = reaches_back(&edges, &text(request, "from"), &text(request, "to"));
             return Some(success_outcome(Value::Bool(found)));
         }
         "linkPathsNow" => {
             return Some(match link_paths_now(root) {
                 Ok(found) => success_outcome(string_array(&found)),
-                Err(error) => refusal_outcome(&SourceFolderMoveRefusalError::new(
-                    error.to_string(),
-                )),
+                Err(error) => {
+                    refusal_outcome(&SourceFolderMoveRefusalError::new(error.to_string()))
+                }
             });
         }
         "firstOfEach" => {
@@ -212,10 +204,7 @@ pub fn outcome_io(
             };
             return Some(
                 match refuse_lines_naming_a_folder_the_move_took_away(&input) {
-                    Ok(()) => success_outcome(object_of(vec![(
-                        "refused",
-                        Value::Bool(false),
-                    )])),
+                    Ok(()) => success_outcome(object_of(vec![("refused", Value::Bool(false))])),
                     Err(error) => refusal_outcome(&error),
                 },
             );

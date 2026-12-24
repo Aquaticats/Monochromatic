@@ -43,10 +43,7 @@ fn object_of(pairs: Vec<(&str, Value)>) -> Value {
 
 /// Build a success outcome as the captured corpus records it.
 fn success_outcome(value: Value) -> Value {
-    return object_of(vec![
-        ("ok", Value::Bool(true)),
-        ("value", value),
-    ]);
+    return object_of(vec![("ok", Value::Bool(true)), ("value", value)]);
 }
 
 /// Build a refusal outcome as the captured corpus records it.
@@ -139,8 +136,7 @@ pub(super) fn outcome_of(
             let source: &str = request["source"].as_str().expect("source is a string");
             let placement: VisibilityPlacement = typed_of(&request["placement"], "placement");
             let folder_of: BTreeMap<String, String> = text_map_of(request, "folderOf");
-            let old_source_text: BTreeMap<String, String> =
-                text_map_of(request, "oldSourceText");
+            let old_source_text: BTreeMap<String, String> = text_map_of(request, "oldSourceText");
             let moved_sources: Option<BTreeSet<String>> = string_set_of(request, "movedSources");
             Ok(value_of(&widened_text_of(WidenedTextInput {
                 text,
@@ -188,8 +184,7 @@ pub(super) fn outcome_of(
         }
         "foldersUsed" => {
             let placements: Vec<VisibilityPlacement> = placements_of(request);
-            let new_source_text: BTreeMap<String, String> =
-                text_map_of(request, "newSourceText");
+            let new_source_text: BTreeMap<String, String> = text_map_of(request, "newSourceText");
             let old_folder: &str = request["oldFolder"]
                 .as_str()
                 .expect("oldFolder is a string");
@@ -200,16 +195,10 @@ pub(super) fn outcome_of(
             )))
         }
         "usesFolder" => {
-            let new_source_text: BTreeMap<String, String> =
-                text_map_of(request, "newSourceText");
-            let folder: &str = request["folder"]
-                .as_str()
-                .expect("folder is a string");
-            let target: &str = request["target"]
-                .as_str()
-                .expect("target is a string");
-            let module_paths: BTreeMap<String, String> =
-                text_map_of(request, "modulePaths");
+            let new_source_text: BTreeMap<String, String> = text_map_of(request, "newSourceText");
+            let folder: &str = request["folder"].as_str().expect("folder is a string");
+            let target: &str = request["target"].as_str().expect("target is a string");
+            let module_paths: BTreeMap<String, String> = text_map_of(request, "modulePaths");
             Ok(Value::Bool(uses_folder(
                 &new_source_text,
                 folder,
@@ -219,16 +208,11 @@ pub(super) fn outcome_of(
         }
         "linkMoves" => {
             let placements: Vec<VisibilityPlacement> = placements_of(request);
-            let new_source_text: BTreeMap<String, String> =
-                text_map_of(request, "newSourceText");
-            let folder_paths: BTreeMap<String, String> =
-                text_map_of(request, "folderPaths");
-            let module_paths: BTreeMap<String, String> =
-                text_map_of(request, "modulePaths");
+            let new_source_text: BTreeMap<String, String> = text_map_of(request, "newSourceText");
+            let folder_paths: BTreeMap<String, String> = text_map_of(request, "folderPaths");
+            let module_paths: BTreeMap<String, String> = text_map_of(request, "modulePaths");
             let leaving: Option<LeavingFilesInput> = match request.get("leaving") {
-                Some(value) if !value.is_null() => {
-                    Some(typed_of(value, "leaving"))
-                }
+                Some(value) if !value.is_null() => Some(typed_of(value, "leaving")),
                 _ => None,
             };
             let input = LinkMovesInput {
@@ -270,8 +254,7 @@ pub(super) fn outcome_of(
         }
         "linksAlreadyAimed" => {
             let links: Vec<MovedPath> = typed_of(&request["links"], "links");
-            let folder_paths: BTreeMap<String, String> =
-                text_map_of(request, "folderPaths");
+            let folder_paths: BTreeMap<String, String> = text_map_of(request, "folderPaths");
             links_already_aimed(
                 root,
                 &links,

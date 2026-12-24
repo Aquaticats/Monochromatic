@@ -2,12 +2,20 @@
 
 /// The command that deletes one machine,
 /// spelled as a person types it.
-pub fn delete_request_of(name: &str, remove_words: &[String]) -> String {
+pub fn delete_request_of(
+    name: &str,
+    remove_words: &[String],
+) -> String {
     return format!("mvm {} destroy {name}", remove_words.join(" "));
 }
 
 /// The notice printed when a signal ends a call.
-pub fn interrupt_notice_line(signal: &str, name: &str, provider: &str, remove_words: &[String]) -> String {
+pub fn interrupt_notice_line(
+    signal: &str,
+    name: &str,
+    provider: &str,
+    remove_words: &[String],
+) -> String {
     return format!(
         "git-policy rented machine: {signal} ended this call, so '{name}' stands on the {provider} provider; delete it with: {}",
         delete_request_of(name, remove_words)
@@ -28,7 +36,10 @@ pub trait InterruptSignalRegistrar {
     /// ```ts
     /// process.on(signal, handler);
     /// ```
-    fn register(&mut self, signal: &str);
+    fn register(
+        &mut self,
+        signal: &str,
+    );
     /// What:
     ///  `fn unregister` removes the handler for the named signal so its default action returns.
     /// Why:
@@ -38,7 +49,10 @@ pub trait InterruptSignalRegistrar {
     /// ```ts
     /// process.off(signal, handler);
     /// ```
-    fn unregister(&mut self, signal: &str);
+    fn unregister(
+        &mut self,
+        signal: &str,
+    );
 }
 
 /// The watch a call keeps so an interrupt names the standing machine.

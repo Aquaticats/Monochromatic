@@ -9,8 +9,6 @@
 //! // import { gateOptions, gateCapsFromOptions, deadlineMillisecondsOption } from './native-gate-arguments.ts';
 //! ```
 
-/// Import the clap argument derive.
-use clap::Args;
 /// Import the option names so the grammar and messages share one spelling.
 use crate::gate_arguments::{
     CONTAINER_MEMORY_OPTION,
@@ -24,13 +22,15 @@ use crate::gate_arguments::{
     unit_caps_from_values,
     whole_number,
 };
-/// Import the gate refusal type.
-use crate::gate_arguments_error::NativeGateError;
 /// Import the cap records and the gate defaults.
 use crate::gate_arguments_caps::{
     GateCaps,
     UnitCaps,
 };
+/// Import the gate refusal type.
+use crate::gate_arguments_error::NativeGateError;
+/// Import the clap argument derive.
+use clap::Args;
 /// Import the ordered map used to feed the shared value readers.
 use std::collections::BTreeMap;
 
@@ -59,7 +59,10 @@ pub struct UnitCapsArguments {
 /// Helpers on the scope caps arguments.
 impl UnitCapsArguments {
     /// Collect the given values and validate them over caller defaults.
-    pub fn unit_caps(&self, defaults: &UnitCaps) -> Result<UnitCaps, NativeGateError> {
+    pub fn unit_caps(
+        &self,
+        defaults: &UnitCaps,
+    ) -> Result<UnitCaps, NativeGateError> {
         let mut values: BTreeMap<String, String> = BTreeMap::new();
         if let Some(value) = self.unit_cpu_quota.as_ref() {
             values.insert(CPU_QUOTA_OPTION.to_string(), value.clone());
@@ -148,7 +151,10 @@ pub struct GateDeadlineArguments {
 /// Helpers on the deadline arguments.
 impl GateDeadlineArguments {
     /// Validate the given deadline or the caller's fallback into milliseconds.
-    pub fn deadline_milliseconds(&self, fallback_seconds: u64) -> Result<u64, NativeGateError> {
+    pub fn deadline_milliseconds(
+        &self,
+        fallback_seconds: u64,
+    ) -> Result<u64, NativeGateError> {
         let seconds: u64 = match self.deadline_seconds.as_deref() {
             Some(text) => whole_number(text, "--deadline-seconds")?,
             None => fallback_seconds,

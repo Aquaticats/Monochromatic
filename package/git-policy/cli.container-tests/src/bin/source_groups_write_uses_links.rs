@@ -56,11 +56,7 @@ fn main() -> ExitCode {
     };
     // A dry run is the default, so `--write` turns writing on.
     let dry_run: bool = !arguments.write;
-    match write_uses_links(
-        &crate_root,
-        arguments.allow_list.as_deref(),
-        dry_run,
-    ) {
+    match write_uses_links(&crate_root, arguments.allow_list.as_deref(), dry_run) {
         Ok(report) => {
             for line in report_lines(&report) {
                 println!("{line}");

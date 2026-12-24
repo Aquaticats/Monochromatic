@@ -20,13 +20,13 @@ use std::path::{
     PathBuf,
 };
 
-/// Import the parsed syscall profile record whose prebuilt `arguments` the shared limits append to every podman command.
-use crate::gate_profile_records::GateSyscallProfile;
 /// Import the gate run's configuration record that names the working directory the evidence directory is created under.
 use crate::gate_live_wrapper_configuration::LiveWrapperConfiguration;
 /// Import the gate's refusal type,
 /// answered when the evidence directories cannot be created.
 use crate::gate_live_wrapper_error::GateLiveWrapperError;
+/// Import the parsed syscall profile record whose prebuilt `arguments` the shared limits append to every podman command.
+use crate::gate_profile_records::GateSyscallProfile;
 
 /// Prefix of one gate run's evidence directory name.
 const EVIDENCE_PREFIX: &str = "native-";

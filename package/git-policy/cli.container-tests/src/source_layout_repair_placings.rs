@@ -10,6 +10,10 @@
 //! // placingsOfFilesNamed({ root, names });
 //! ```
 
+/// Import the repair layout failure.
+use crate::source_layout_repair_error::RepairLayoutError;
+/// Import the repair placement reader.
+use crate::source_layout_repair_placement::repair_placement_of;
 /// Import serialization for captured placings.
 use serde::Serialize;
 /// Import path types.
@@ -17,10 +21,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-/// Import the repair placement reader.
-use crate::source_layout_repair_placement::repair_placement_of;
-/// Import the repair layout failure.
-use crate::source_layout_repair_error::RepairLayoutError;
 
 /// What:
 ///  One source file with the crate and folder its row sends it to.

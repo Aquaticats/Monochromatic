@@ -92,9 +92,14 @@ fn snapshot_path_in_log(
     chosen: &GuestChosen,
     name: &str,
 ) -> Result<String, SnapshotPushError> {
-    let path: PathBuf = match resolve_path(Path::new(chosen.log_dir.as_str()).join(name).as_path()) {
+    let path: PathBuf = match resolve_path(Path::new(chosen.log_dir.as_str()).join(name).as_path())
+    {
         Ok(resolved) => resolved,
-        Err(error) => return Err(SnapshotPushError::Io { message: error.to_string() }),
+        Err(error) => {
+            return Err(SnapshotPushError::Io {
+                message: error.to_string(),
+            });
+        }
     };
     return Ok(path_text(path.as_path()));
 }
@@ -116,10 +121,16 @@ pub fn push_the_worktree_snapshot_with(
 ) -> Result<(), SnapshotPushError> {
     let archive_path: String = snapshot_path_in_log(chosen, SNAPSHOT_ARCHIVE)?;
     let list_path: String = snapshot_path_in_log(chosen, SNAPSHOT_LIST)?;
-    let entries = rented_snapshot_entries(root)
-        .map_err(|error| return SnapshotPushError::Io { message: error.to_string() })?;
-    let names: Vec<String> = snapshot_entry_names(root, entries.as_slice())
-        .map_err(|error| return SnapshotPushError::RentedMachine { error })?;
+    let entries = rented_snapshot_entries(root).map_err(|error| {
+        return SnapshotPushError::Io {
+            message: error.to_string(),
+        };
+    })?;
+    let names: Vec<String> = snapshot_entry_names(root, entries.as_slice()).map_err(|error| {
+        return SnapshotPushError::RentedMachine {
+            error,
+        };
+    })?;
     write_snapshot_list(Path::new(list_path.as_str()), names.as_slice())?;
     let tar_words: Vec<String> = snapshot_tar_words_of(
         archive_path.as_str(),
@@ -134,24 +145,30 @@ pub fn push_the_worktree_snapshot_with(
             "host-package.log",
             None,
         )
-        .map_err(|refusal| return SnapshotPushError::GuestScript { refusal })?;
+        .map_err(|refusal| {
+            return SnapshotPushError::GuestScript {
+                refusal,
+            };
+        })?;
     hosts
         .ensure_shared_folder(chosen, backend)
-        .map_err(|refusal| return SnapshotPushError::GuestScript { refusal })?;
+        .map_err(|refusal| {
+            return SnapshotPushError::GuestScript {
+                refusal,
+            };
+        })?;
     let mut push_words: Vec<String> = backend.mvm_argument_words.clone();
     push_words.push(String::from("push"));
     push_words.push(chosen.name.clone());
     push_words.push(archive_path);
     push_words.push(backend.push_destination_of(SNAPSHOT_ARCHIVE));
     hosts
-        .host_command(
-            chosen,
-            "mvm",
-            push_words.as_slice(),
-            "guest-push.log",
-            None,
-        )
-        .map_err(|refusal| return SnapshotPushError::GuestScript { refusal })?;
+        .host_command(chosen, "mvm", push_words.as_slice(), "guest-push.log", None)
+        .map_err(|refusal| {
+            return SnapshotPushError::GuestScript {
+                refusal,
+            };
+        })?;
     return Ok(());
 }
 

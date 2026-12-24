@@ -37,6 +37,9 @@ use std::time::{
     Instant,
 };
 
+#[path = "music_folder_library_writes_while_measuring_tests.rs"]
+mod writes_while_measuring;
+
 const TIME_A: i128 = 1_700_000_000_123_456_789;
 const TIME_B: i128 = 1_700_000_100_987_654_321;
 
@@ -86,7 +89,8 @@ fn wait_event(
 ) -> MusicFolderEvent {
     let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
     loop {
-        if let Some(event) = library.take_events().into_iter().next() {
+        // The answer a folder without a cache sends before it is ready is passed over.
+        if let Some(event) = library.take_events().into_iter().find(|sent| return !matches!(sent, MusicFolderEvent::NoCacheFolder(_))) {
             return event;
         }
         assert!(Instant::now() < deadline, "the worker sent no event in time");
@@ -753,7 +757,12 @@ fn an_opening_that_answers_late_does_not_take_over_the_record_of_the_folder_open
         on_open_read: None,
         before_append: None,
         before_new_file: None,
-        on_cache_operation: Some(Box::new(move |_operation| told.store(true, Ordering::Release))),
+        // The worker says this once its read of the mark ended, so it tells that the first opening got past the pipe.
+        on_cache_operation: Some(Box::new(move |operation| {
+            if operation == "mark_was_read" {
+                told.store(true, Ordering::Release);
+            }
+        })),
     });
     let first = MusicFolderLibrary::open_with_hooks(
         base_request(&tree, &slow, &app),

@@ -34,13 +34,13 @@ use crate::split_placement_inputs::{
 };
 /// Import the round error wrapping folder and command refusals.
 use crate::split_scan_and_linter_rounds_error::SplitScanAndLinterRoundsError;
-/// Import the folders handed to the linter reader.
-use crate::split_scan_and_linter_rounds_linter_folders::folders_handed_to_the_linter;
 /// Import the linter finding record and parser.
 use crate::split_scan_and_linter_rounds_linter_findings::{
     LinterFinding,
     findings_in,
 };
+/// Import the folders handed to the linter reader.
+use crate::split_scan_and_linter_rounds_linter_folders::folders_handed_to_the_linter;
 /// Import the linter runner seam and its shared supervisor default.
 use crate::split_scan_and_linter_rounds_linter_runner::{
     LinterRunner,
@@ -369,8 +369,11 @@ pub fn round_two_with_runner(
     // The program name or path this round starts.
     let lint_program: String = requested_program(context);
     // The complete argument array passed without a shell.
-    let args: Vec<String> =
-        arguments_of(configuration.as_path(), configured, handed.folders.as_slice());
+    let args: Vec<String> = arguments_of(
+        configuration.as_path(),
+        configured,
+        handed.folders.as_slice(),
+    );
     // What: `request` is the complete linter command and its bound.
     // Why:  The runner receives the exact request a person can inspect in tests.
     //
@@ -464,7 +467,7 @@ pub fn round_two_with_runner(
 /// ```
 pub fn round_two(
     context: &ReadingContext,
-    sources: &CrateSources
+    sources: &CrateSources,
 ) -> Result<RoundReading, SplitScanAndLinterRoundsError> {
     return round_two_with_runner(context, sources, &SharedLinterRunner);
 }

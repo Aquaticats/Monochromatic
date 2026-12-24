@@ -13,47 +13,6 @@
 //! // import { gateCapsFromOptions, deadlineMillisecondsOption } from './native-gate-arguments.ts';
 //! ```
 
-/// Import the parsed command-line record and option readers.
-///
-/// What:
-///     `GateOptions` holds values and positionals,
-///     `number_option` and `text_option` read one named option with a fallback.
-/// Why:
-///     the gate commands share the existing strict option parser and refusal wording.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { numberOption, textOption } from './native-gate-arguments.ts';
-/// ```
-use crate::gate_verdict_arguments::{
-    GateOptions,
-    number_option,
-    text_option,
-};
-/// Import the gate refusal type.
-///
-/// What:
-///     `NativeGateError` is the gate commands' person-actionable refusal.
-/// Why:
-///     bad deadlines and caps are refusals a person can act on.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { NativeGateError } from './native-gate-error.ts';
-/// ```
-use crate::gate_verdict_error::NativeGateError;
-/// Import the shared millisecond conversion constant.
-///
-/// What:
-///     `MILLISECONDS_PER_SECOND` is 1000.
-/// Why:
-///     deadline options arrive in seconds and command bounds read milliseconds.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { millisecondsPerSecond } from './native-release-host-control-requirements.ts';
-/// ```
-use crate::gate_verdict_constants::MILLISECONDS_PER_SECOND;
 /// Import the gate caps record and validators.
 ///
 /// What:
@@ -71,6 +30,47 @@ use crate::gate_scope_caps::{
     checked_gate_caps,
     default_gate_caps,
 };
+/// Import the parsed command-line record and option readers.
+///
+/// What:
+///     `GateOptions` holds values and positionals,
+///     `number_option` and `text_option` read one named option with a fallback.
+/// Why:
+///     the gate commands share the existing strict option parser and refusal wording.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { numberOption, textOption } from './native-gate-arguments.ts';
+/// ```
+use crate::gate_verdict_arguments::{
+    GateOptions,
+    number_option,
+    text_option,
+};
+/// Import the shared millisecond conversion constant.
+///
+/// What:
+///     `MILLISECONDS_PER_SECOND` is 1000.
+/// Why:
+///     deadline options arrive in seconds and command bounds read milliseconds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { millisecondsPerSecond } from './native-release-host-control-requirements.ts';
+/// ```
+use crate::gate_verdict_constants::MILLISECONDS_PER_SECOND;
+/// Import the gate refusal type.
+///
+/// What:
+///     `NativeGateError` is the gate commands' person-actionable refusal.
+/// Why:
+///     bad deadlines and caps are refusals a person can act on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { NativeGateError } from './native-gate-error.ts';
+/// ```
+use crate::gate_verdict_error::NativeGateError;
 
 /// Option that names the unit's CPU quota.
 ///
@@ -237,31 +237,18 @@ pub fn deadline_milliseconds_option(
 /// ```
 pub fn gate_caps_from_options(options: &GateOptions) -> Result<GateCaps, NativeGateError> {
     let defaults: GateCaps = default_gate_caps();
-    let container_memory: Option<String> = options
-        .values
-        .get(CONTAINER_MEMORY_OPTION)
-        .cloned();
+    let container_memory: Option<String> = options.values.get(CONTAINER_MEMORY_OPTION).cloned();
     let caps = GateCaps {
-        unit_cpu_quota: text_option(
-            options,
-            CPU_QUOTA_OPTION,
-            defaults.unit_cpu_quota.as_str(),
-        ),
+        unit_cpu_quota: text_option(options, CPU_QUOTA_OPTION, defaults.unit_cpu_quota.as_str()),
         unit_memory_max: text_option(
             options,
             MEMORY_MAX_OPTION,
             defaults.unit_memory_max.as_str(),
         ),
-        unit_tasks_max: number_option(
-            options,
-            TASKS_MAX_OPTION,
-            defaults.unit_tasks_max as u64,
-        )? as f64,
-        unit_io_weight: number_option(
-            options,
-            IO_WEIGHT_OPTION,
-            defaults.unit_io_weight as u64,
-        )? as f64,
+        unit_tasks_max: number_option(options, TASKS_MAX_OPTION, defaults.unit_tasks_max as u64)?
+            as f64,
+        unit_io_weight: number_option(options, IO_WEIGHT_OPTION, defaults.unit_io_weight as u64)?
+            as f64,
         container_pids_limit: number_option(
             options,
             CONTAINER_PIDS_LIMIT_OPTION,

@@ -53,11 +53,7 @@ pub fn line_of(reading: &RoundReading) -> String {
         "round {} {}: {} ({read}; {reason}{failed})",
         reading.number,
         reading.round,
-        if done {
-            "done"
-        } else {
-            "not done"
-        }
+        if done { "done" } else { "not done" }
     );
 }
 

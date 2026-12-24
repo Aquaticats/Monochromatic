@@ -339,7 +339,9 @@ fn token_count_failure(
 /// ```ts
 /// await amendLandedSafely({ repository, amend, requestedBase })
 /// ```
-pub async fn amend_landed_safely_with_observation_repository<Reads: ObservationRepositoryReads + ?Sized>(
+pub async fn amend_landed_safely_with_observation_repository<
+    Reads: ObservationRepositoryReads + ?Sized,
+>(
     reads: &Reads,
     repository: &ObservationScenarioRepository,
     amend: &AttemptRecord,
@@ -524,8 +526,7 @@ pub async fn amend_landed_safely_with_observation_repository<Reads: ObservationR
         // ```ts
         // selectedPathBytes.push({ path, matchesCaptured: capturedBytesMatch({ captured, landed: landedBytes }) });
         // ```
-        let matches_captured: bool =
-            captured_bytes_match(captured_entry, landed_bytes.as_deref());
+        let matches_captured: bool = captured_bytes_match(captured_entry, landed_bytes.as_deref());
         selected_path_bytes.push(SelectedPathBytes {
             path: selected_path.clone(),
             matches_captured,

@@ -14,14 +14,8 @@
 //! export function prepareFolders(request: FolderCollectionRequest): StartedFolders
 //! ```
 
-/// The folder age reading.
-use super::folder_age::FolderReading;
-/// The folder survey sorted oldest first.
-use super::survey::{
-    Surveyed,
-    sort_by_age,
-    survey,
-};
+/// The request type from the parent module.
+use super::FolderCollectionRequest;
 /// The claim attempt of one folder.
 use super::candidate::{
     ClaimAttempt,
@@ -32,6 +26,8 @@ use super::candidate::{
 use super::deletion_workers::default_claim_deleter;
 /// The dry-run judgement.
 use super::dry_run::prepare_dry_run;
+/// The folder age reading.
+use super::folder_age::FolderReading;
 /// The outcomes shared with the dry run.
 use super::outcome_helpers::{
     keep_from_age_error,
@@ -48,6 +44,12 @@ use super::removal_job::{
 };
 /// The free-space budget.
 use super::space_rule::RoomBudget;
+/// The folder survey sorted oldest first.
+use super::survey::{
+    Surveyed,
+    sort_by_age,
+    survey,
+};
 /// The verdict and keep types.
 use super::verdicts::{
     FolderCollection,
@@ -55,8 +57,6 @@ use super::verdicts::{
     FolderVerdict,
     count_collection,
 };
-/// The request type from the parent module.
-use super::FolderCollectionRequest;
 /// The process scan.
 use crate::lean_proc_scan::scan_processes;
 /// The trash sweep helpers.
@@ -249,13 +249,17 @@ pub(super) fn prepare(request: FolderCollectionRequest<'_>) -> StartedFolders {
                     String::from("the folder was not claimed into the trash"),
                 ));
             }
-            ClaimAttempt::Kept { reason } => {
+            ClaimAttempt::Kept {
+                reason,
+            } => {
                 outcomes[slot] = Some(FolderOutcome {
                     folder: entry.folder.clone(),
                     verdict: FolderVerdict::Keep(reason),
                 });
             }
-            ClaimAttempt::Skipped { why } => {
+            ClaimAttempt::Skipped {
+                why,
+            } => {
                 outcomes[slot] = Some(skip_outcome(&entry.folder, why));
             }
             ClaimAttempt::Cut => {

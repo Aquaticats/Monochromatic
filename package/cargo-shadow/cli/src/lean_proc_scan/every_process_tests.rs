@@ -33,7 +33,9 @@ const LISTED: i32 = 100;
 
 /// A list of processes numbered from zero.
 fn listed() -> Vec<Listed> {
-    return (0..LISTED).map(|pid| return (pid, PathBuf::new())).collect();
+    return (0..LISTED)
+        .map(|pid| return (pid, PathBuf::new()))
+        .collect();
 }
 
 #[test]
@@ -43,22 +45,31 @@ fn several_processes_are_read_at_once() {
         return;
     }
     static ENTERED: AtomicUsize = AtomicUsize::new(0);
-    let report = read_every_process(listed(), Deadline::after(Duration::from_secs(60)), |_, _| {
-        ENTERED.fetch_add(1, Ordering::SeqCst);
-        // No reading ends before a second one began.
-        let started: Instant = Instant::now();
-        while ENTERED.load(Ordering::SeqCst) < 2 {
-            assert!(started.elapsed() < Duration::from_secs(10), "the processes are read one at a time");
-            std::thread::yield_now();
-        }
-    });
+    let report = read_every_process(
+        listed(),
+        Deadline::after(Duration::from_secs(60)),
+        |_, _| {
+            ENTERED.fetch_add(1, Ordering::SeqCst);
+            // No reading ends before a second one began.
+            let started: Instant = Instant::now();
+            while ENTERED.load(Ordering::SeqCst) < 2 {
+                assert!(
+                    started.elapsed() < Duration::from_secs(10),
+                    "the processes are read one at a time"
+                );
+                std::thread::yield_now();
+            }
+        },
+    );
     assert!(matches!(report, Some(Ok(_))), "{report:?}");
 }
 
 #[test]
 fn every_process_is_read_and_the_uses_keep_the_order_of_the_list() {
-    let report: ScanReport =
-        read_every_process(listed(), Deadline::after(Duration::from_secs(60)), |report, one| {
+    let report: ScanReport = read_every_process(
+        listed(),
+        Deadline::after(Duration::from_secs(60)),
+        |report, one| {
             // The first ones are slow, so a later one is read before them.
             if one.0 < 4 {
                 std::thread::sleep(Duration::from_millis(20));
@@ -69,9 +80,10 @@ fn every_process_is_read_and_the_uses_keep_the_order_of_the_list() {
                 how: "cwd",
                 path: PathBuf::new(),
             });
-        })
-        .expect("the deadline did not pass")
-        .expect("every thread read");
+        },
+    )
+    .expect("the deadline did not pass")
+    .expect("every thread read");
     assert_eq!(report.scanned, LISTED as usize);
     let pids: Vec<i32> = report.uses.iter().map(|used| return used.pid).collect();
     assert_eq!(pids, (0..LISTED).collect::<Vec<i32>>());
@@ -88,13 +100,21 @@ fn a_deadline_that_passes_part_way_answers_nothing() {
 
 #[test]
 fn a_reading_thread_that_panics_answers_an_unread_table_and_no_shorter_report() {
-    let answer = read_every_process(listed(), Deadline::after(Duration::from_secs(60)), |report, one| {
-        assert!(one.0 != 7, "a planted failure of one reading");
-        report.scanned += 1;
-    });
+    let answer = read_every_process(
+        listed(),
+        Deadline::after(Duration::from_secs(60)),
+        |report, one| {
+            assert!(one.0 != 7, "a planted failure of one reading");
+            report.scanned += 1;
+        },
+    );
     let unread = match answer {
         Some(Err(unread)) => unread,
         other => panic!("not an unread table: {other:?}"),
     };
-    assert!(unread.why.contains("a reading thread failed"), "{}", unread.why);
+    assert!(
+        unread.why.contains("a reading thread failed"),
+        "{}",
+        unread.why
+    );
 }

@@ -21,7 +21,10 @@ use git_policy_cli_container_tests::crate_loop_folders::{
     uses_between,
 };
 use git_policy_cli_container_tests::crate_loop_use_shapes::Use;
-use serde_json::{Map, Value};
+use serde_json::{
+    Map,
+    Value,
+};
 use std::collections::BTreeMap;
 
 #[test]
@@ -34,10 +37,15 @@ fn folder_and_group_vectors_match_the_capture() {
         .iter()
         .enumerate()
     {
-        let actual: String = folder_id_of(&support::text_field(item, "crate"), &support::text_field(item, "folder"));
+        let actual: String = folder_id_of(
+            &support::text_field(item, "crate"),
+            &support::text_field(item, "folder"),
+        );
         assert_eq!(
             actual,
-            expected["folders"]["folder_ids"][at].as_str().expect("text"),
+            expected["folders"]["folder_ids"][at]
+                .as_str()
+                .expect("text"),
             "folder id {at}"
         );
     }
@@ -50,7 +58,9 @@ fn folder_and_group_vectors_match_the_capture() {
         let actual: String = crate_of_folder(item.as_str().expect("text"));
         assert_eq!(
             actual,
-            expected["folders"]["crate_names"][at].as_str().expect("text"),
+            expected["folders"]["crate_names"][at]
+                .as_str()
+                .expect("text"),
             "crate name {at}"
         );
     }
@@ -81,10 +91,7 @@ fn folder_and_group_vectors_match_the_capture() {
     {
         let mut groups: Vec<(String, String)> = Vec::new();
         for (key, value) in item["groups"].as_object().expect("groups object") {
-            groups.push((
-                key.clone(),
-                value.as_str().expect("group text").to_string(),
-            ));
+            groups.push((key.clone(), value.as_str().expect("group text").to_string()));
         }
         let mut record: Map<String, Value> = Map::new();
         if let Some(found) = group_of(&groups, &support::text_field(item, "folder")) {

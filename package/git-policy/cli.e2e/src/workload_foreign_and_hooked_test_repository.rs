@@ -77,10 +77,7 @@ pub(super) fn repository_for(
         String::from("E2E_MARKER_DIR"),
         path_text(&root.join("markers")),
     );
-    base.insert(
-        String::from("E2E_LOG_DIR"),
-        path_text(&root.join("logs")),
-    );
+    base.insert(String::from("E2E_LOG_DIR"), path_text(&root.join("logs")));
     if let Some(mode) = options.hook_mode {
         base.insert(String::from("E2E_HOOK_MODE"), String::from(mode.as_str()));
     }

@@ -99,6 +99,11 @@ fn adjacent_edit_rejections_match_captured_errors() {
             Err(found) => found,
         };
         assert_eq!(error.name(), captured.error_name, "{} name", captured.name);
-        assert_eq!(error.message(), captured.message, "{} message", captured.name);
+        assert_eq!(
+            error.message(),
+            captured.message,
+            "{} message",
+            captured.name
+        );
     }
 }

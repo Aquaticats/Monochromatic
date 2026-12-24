@@ -85,10 +85,7 @@ pub(crate) fn mask_step_line(
     line: &str,
     name: &str,
 ) -> String {
-    let letters: String = name
-        .chars()
-        .take(PROJECT_SHORT_PREFIX_LETTERS)
-        .collect();
+    let letters: String = name.chars().take(PROJECT_SHORT_PREFIX_LETTERS).collect();
     let without_machine: String = mask_machine_text(line, letters.as_str(), letters.as_str());
     let without_exact_name: String = if name.is_empty() {
         without_machine
@@ -110,10 +107,7 @@ pub(crate) fn mask_step_line(
 /// project.slice(0, 2) + '...'
 /// ```
 fn short_project(value: &str) -> String {
-    let kept: String = value
-        .chars()
-        .take(PROJECT_SHORT_PREFIX_LETTERS)
-        .collect();
+    let kept: String = value.chars().take(PROJECT_SHORT_PREFIX_LETTERS).collect();
     return format!("{kept}{PROJECT_SHORT_SUFFIX}");
 }
 
@@ -227,10 +221,7 @@ fn masked_token(
         let project_end: usize = rest.find('/').unwrap_or(rest.len());
         let project: &str = &rest[..project_end];
         let remainder: &str = &rest[project_end..];
-        return format!(
-            "projects/{}{remainder}{trailing}",
-            short_project(project)
-        );
+        return format!("projects/{}{remainder}{trailing}", short_project(project));
     }
     if core.starts_with("/home/") || core.starts_with("/Users/") {
         let prefix_length: usize = if core.starts_with("/home/") { 6 } else { 7 };
@@ -393,9 +384,7 @@ fn looks_like_project(token: &str) -> bool {
         return false;
     }
     if !token.chars().all(|character| {
-        return character.is_ascii_lowercase()
-            || character.is_ascii_digit()
-            || character == '-';
+        return character.is_ascii_lowercase() || character.is_ascii_digit() || character == '-';
     }) {
         return false;
     }

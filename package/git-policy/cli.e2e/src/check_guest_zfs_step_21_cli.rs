@@ -10,21 +10,18 @@
 //! guestBackend();
 //! ```
 
-/// Import the shared clap command parser and option conversion.
+/// Import the chosen guest conversion and type.
 /// What:
-///  `parse_guest_driver_command` turns argv into typed flags (sibling hand scanning would drift from the shared parser);
-///  `guest_driver_options_from_command` applies the caller's defaults.
+///  `guest_cli_chosen_of` projects options onto the smaller chosen guest;
+///  `GuestChosen` is that record.
 /// Why:
-///  The driver's flags and clap validation stay one shared grammar.
+///  The driver steps read one guest name and log folder pair.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { runArguments } from './mvm-guest-options.ts';
+/// const chosen = { name: options.name, logDir: options.logDir };
 /// ```
-use git_policy_cli_container_tests::guest_options_clap::{
-    guest_driver_options_from_command,
-    parse_guest_driver_command,
-};
+use git_policy_cli_container_tests::guest_execution_guest_cli_hooks::guest_cli_chosen_of;
 /// Import the shared backend lookup and backend record.
 /// What:
 ///  `guest_backend_word_of` reads the line's backend word;
@@ -56,6 +53,21 @@ use git_policy_cli_container_tests::guest_options_backend_resolution::{
     guest_backend_word_of,
     resolve_guest_backend,
 };
+/// Import the shared clap command parser and option conversion.
+/// What:
+///  `parse_guest_driver_command` turns argv into typed flags (sibling hand scanning would drift from the shared parser);
+///  `guest_driver_options_from_command` applies the caller's defaults.
+/// Why:
+///  The driver's flags and clap validation stay one shared grammar.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runArguments } from './mvm-guest-options.ts';
+/// ```
+use git_policy_cli_container_tests::guest_options_clap::{
+    guest_driver_options_from_command,
+    parse_guest_driver_command,
+};
 /// What:
 ///  `GuestDriverOptions` is the parsed step and shared flags every guest driver reads:
 ///  the step word,
@@ -70,18 +82,6 @@ use git_policy_cli_container_tests::guest_options_backend_resolution::{
 /// import type { GuestDriverOptions } from '@monochromatic-dev/git-policy-cli-container-tests/guest-options-options';
 /// ```
 use git_policy_cli_container_tests::guest_options_options::GuestDriverOptions;
-/// Import the chosen guest conversion and type.
-/// What:
-///  `guest_cli_chosen_of` projects options onto the smaller chosen guest;
-///  `GuestChosen` is that record.
-/// Why:
-///  The driver steps read one guest name and log folder pair.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const chosen = { name: options.name, logDir: options.logDir };
-/// ```
-use git_policy_cli_container_tests::guest_execution_guest_cli_hooks::guest_cli_chosen_of;
 /// What:
 ///  `GuestChosen` is the host-side identity of one guest run:
 ///  the guest name it drives and the folder its host logs land in.

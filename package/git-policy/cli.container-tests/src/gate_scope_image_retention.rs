@@ -13,18 +13,19 @@
 //! // import { imageNames, isUnnamedImage, imagesToRemove, localImageNames } from './native-image-retention.ts';
 //! ```
 
-/// Import the JavaScript whitespace trimmer.
+/// Import the gate's Git step bound.
 ///
 /// What:
-///     `trim_javascript_whitespace` trims the same whitespace JavaScript's `String.trim` does.
+///     `GIT_DEADLINE_MILLISECONDS` is 600000.
 /// Why:
-///     podman lines may carry surrounding whitespace and the captured parser trims it that way.
+///     the TypeScript podman calls had no bound,
+///     and this port gives them the same ten-minute external step bound so nothing waits forever.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// line.trim()
+/// // no deadline was passed
 /// ```
-use crate::rented_options_javascript_text::trim_javascript_whitespace;
+use crate::gate_scope_paths::GIT_DEADLINE_MILLISECONDS;
 /// Import the typed command outcome and shared runner.
 ///
 /// What:
@@ -42,19 +43,18 @@ use crate::gate_scope_run::{
     GateCommandOutcome,
     run_gate_command,
 };
-/// Import the gate's Git step bound.
+/// Import the JavaScript whitespace trimmer.
 ///
 /// What:
-///     `GIT_DEADLINE_MILLISECONDS` is 600000.
+///     `trim_javascript_whitespace` trims the same whitespace JavaScript's `String.trim` does.
 /// Why:
-///     the TypeScript podman calls had no bound,
-///     and this port gives them the same ten-minute external step bound so nothing waits forever.
+///     podman lines may carry surrounding whitespace and the captured parser trims it that way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // no deadline was passed
+/// line.trim()
 /// ```
-use crate::gate_scope_paths::GIT_DEADLINE_MILLISECONDS;
+use crate::rented_options_javascript_text::trim_javascript_whitespace;
 /// Import the ordered environment map.
 ///
 /// What:
@@ -317,7 +317,7 @@ impl ImageStoreRunner for SharedPodmanRunner {
     /// ```
     fn run(
         &mut self,
-        args: &[String]
+        args: &[String],
     ) -> GateCommandOutcome {
         return run_gate_command(GateCommandInput {
             program: self.program.as_str(),

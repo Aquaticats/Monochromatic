@@ -67,9 +67,7 @@ const THE_FOURTH_WORD: usize = 3;
 /// ```ts
 /// function aTwoEndedLineWithANestedEnd(context) { const left = words[1] ?? ''; const right = words[3] ?? ''; const leftIsInside = left.startsWith(`${oldPath}/`); const rightIsInside = right.startsWith(`${oldPath}/`); if (leftIsInside || rightIsInside) { const movedEnd = leftIsInside ? 'left' : 'right'; const nested = (leftIsInside ? left : right).slice(oldPath.length + 1); const nestedPlacements = placements.filter((p) => p.source.startsWith(`${sourceFolder}/${nested}/`)); const other = leftIsInside ? right : left; const folder = other.startsWith('src/') ? other.slice(4) : other; const written = []; const added = []; for (const target of targetsOf({ placements: nestedPlacements })) { const named = `src/${folderPaths.get(target) ?? target}`; const next = movedEnd === 'right' ? `${words[0]} ${other} -> ${named}` : `${words[0]} ${named} -> ${other}`; const proof = useProof({ placements: nestedPlacements, oldSourceText, folder, target, movedEnd, splitIndexes, sourceRoot }); if (!lineMayStand({ stood: line, next, proof })) continue; if (written.length === 0) { written.push(next); continue; } written.push(next); added.push({ line: next, usedBy: proof.usedBy, stoodBefore: proof.stoodBefore }); } if (written.length > 0) return { lines: written, added }; } return NO_ALLOW_LINE_ANSWER; }
 /// ```
-pub fn a_two_ended_line_with_a_nested_end(
-    context: &AllowLineContext,
-) -> Option<AllowLineAnswer> {
+pub fn a_two_ended_line_with_a_nested_end(context: &AllowLineContext) -> Option<AllowLineAnswer> {
     let left: String = match context.words.get(1) {
         Some(found) => found.clone(),
         None => String::new(),
@@ -111,8 +109,7 @@ pub fn a_two_ended_line_with_a_nested_end(
     let mut written: Vec<String> = Vec::new();
     let mut added: Vec<AddedAllowLine> = Vec::new();
     for target in targets_of(&nested_placements) {
-        let named: String =
-            target_path_under_src(&context.options.folder_paths, &target);
+        let named: String = target_path_under_src(&context.options.folder_paths, &target);
         let next: String = match moved_end {
             MovedEnd::Right => format!("{word_zero} {other} -> {named}"),
             MovedEnd::Left => format!("{word_zero} {named} -> {other}"),

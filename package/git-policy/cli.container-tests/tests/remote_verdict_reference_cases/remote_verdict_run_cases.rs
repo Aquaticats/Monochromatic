@@ -35,7 +35,10 @@ use crate::remote_verdict_support::{
     strings,
 };
 
-fn text(value: &Value, key: &str) -> String {
+fn text(
+    value: &Value,
+    key: &str,
+) -> String {
     return value[key].as_str().expect("string field").to_string();
 }
 
@@ -61,7 +64,10 @@ fn normalized_args(
     return output;
 }
 
-fn replay_read_machine_file(input: &Value, expected: &Value) {
+fn replay_read_machine_file(
+    input: &Value,
+    expected: &Value,
+) {
     let scratch = scratch_dir("read-machine-file");
     let log_dir: PathBuf = scratch.path().join("logs");
     fs::create_dir_all(&log_dir).expect("log folder is made");
@@ -142,16 +148,11 @@ fn replay_run_script(
         log_dir: log_dir.to_string_lossy().into_owned(),
     };
     let backend: GuestBackend = backend_from_input(input);
-    let deadline: f64 = input["checksDeadlineSeconds"]
-        .as_f64()
-        .expect("deadline");
+    let deadline: f64 = input["checksDeadlineSeconds"].as_f64().expect("deadline");
     let token: String = text(input, "callToken");
     let wanted_status: i32 = expected["value"].as_i64().expect("status") as i32;
     let machine = FakeMachine::default();
-    machine
-        .run_statuses
-        .borrow_mut()
-        .push_back(wanted_status);
+    machine.run_statuses.borrow_mut().push_back(wanted_status);
     let status: i32 = if operation == "runTheGate" {
         run_the_gate(
             &machine,
@@ -174,7 +175,10 @@ fn replay_run_script(
         )
         .expect("checks run returns")
     };
-    assert_eq!(i64::from(status), expected["value"].as_i64().expect("value"));
+    assert_eq!(
+        i64::from(status),
+        expected["value"].as_i64().expect("value")
+    );
     let calls = machine.calls.borrow();
     assert_eq!(calls.scripts.len(), 1);
     let script_call = &calls.scripts[0];
@@ -185,10 +189,7 @@ fn replay_run_script(
     }
     assert_eq!(
         script_call.archive_path,
-        format!(
-            "{}/{}",
-            backend.guest_shared_folder, GATE_SNAPSHOT_ARCHIVE
-        )
+        format!("{}/{}", backend.guest_shared_folder, GATE_SNAPSHOT_ARCHIVE)
     );
     assert_eq!(script_call.checks_deadline_seconds, deadline);
     assert!(script_call.fetched_commit.is_none());
@@ -219,7 +220,10 @@ fn replay_run_script(
     assert!(step_files.contains(&format!("{log_name}.launch.sh")));
 }
 
-fn replay_prepare_gate(input: &Value, expected: &Value) {
+fn replay_prepare_gate(
+    input: &Value,
+    expected: &Value,
+) {
     let scratch = scratch_dir("prepare-gate");
     let log_dir: PathBuf = scratch.path().join("logs");
     fs::create_dir_all(&log_dir).expect("log folder is made");
@@ -237,10 +241,7 @@ fn replay_prepare_gate(input: &Value, expected: &Value) {
     assert_eq!(expected["refused"].as_bool(), Some(true));
     let error: RemoteVerdictError = result.expect_err("preparation refuses");
     assert_eq!(expected["errorName"].as_str(), Some(error.name()));
-    assert_eq!(
-        expected["errorMessage"].as_str(),
-        Some(error.message())
-    );
+    assert_eq!(expected["errorMessage"].as_str(), Some(error.message()));
     let calls = machine.calls.borrow();
     assert_eq!(calls.runs.len(), 1);
     let run = &calls.runs[0];

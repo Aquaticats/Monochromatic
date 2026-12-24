@@ -130,7 +130,10 @@ fn is_compiler_error(line: &str) -> bool {
 /// return (reported.startsWith('FAIL ') || reported.startsWith('TIMEOUT '))
 ///   && line.includes('[') && line.trimEnd().endsWith(` ${failing}`);
 /// ```
-fn reports_failure(line: &str, failing: &str) -> bool {
+fn reports_failure(
+    line: &str,
+    failing: &str,
+) -> bool {
     let reported: &str = line.trim_start();
     let starts_result: bool = reported.starts_with("FAIL ") || reported.starts_with("TIMEOUT ");
     if !starts_result {
@@ -176,7 +179,11 @@ pub fn judge_planted_run(input: &PlantedRunInput<'_>) -> PlantedRunVerdict {
         Some(status) => status != 0,
         None => false,
     };
-    if status_failed && lines.iter().any(|line| return reports_failure(line, input.failing)) {
+    if status_failed
+        && lines
+            .iter()
+            .any(|line| return reports_failure(line, input.failing))
+    {
         return PlantedRunVerdict::Noticed;
     }
     return PlantedRunVerdict::NotNoticed;

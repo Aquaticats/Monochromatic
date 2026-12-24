@@ -95,6 +95,7 @@ impl Controller {
         let place: SessionPlace = SessionPlace::load();
         request.saved_folder = place.source_root.clone();
         self.restore_run = None;
+        self.restore_notice_wait = None;
         self.restore_generation = self.restore_generation.wrapping_add(1);
         self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FolderOpened));
         self.source_root = Some(root.to_path_buf());
@@ -159,7 +160,17 @@ impl Controller {
         event: MusicFolderEvent,
     ) {
         match event {
-            MusicFolderEvent::Opened(Ok(answer)) => self.on_music_folder_opened(answer),
+            // What:     Both answers go one way. A folder without a cache answers twice: first with an empty
+            //           list, which starts the walk, then again when the cache is ready, when nothing is pending.
+            // Why:      The walk does not wait for the mark to be written and the cache looked through.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // case "noCacheFolder": case "opened": this.onMusicFolderOpened(answer);
+            // ```
+            MusicFolderEvent::NoCacheFolder(answer) | MusicFolderEvent::Opened(Ok(answer)) => {
+                self.on_music_folder_opened(answer);
+            }
             MusicFolderEvent::Opened(Err(error)) => {
                 tracing::warn!(?error, "the music-folder cache could not open; opening as today");
                 // What:     Let go of the worker that ended with this error.
@@ -171,7 +182,18 @@ impl Controller {
                 // this.musicFolderStart.library = undefined;
                 // ```
                 self.music_folder_start.library = None;
-                self.finish_pending_open_fallback();
+                // What:     `is_some()` says whether the opening still waits for this answer.
+                // Why:      A folder whose walk already began on `NoCacheFolder` is not opened a second time.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (this.pendingOpen) this.finishPendingOpenFallback(); else this.goOnWithoutTheCache();
+                // ```
+                if self.music_folder_start.pending_open.is_some() {
+                    self.finish_pending_open_fallback();
+                } else {
+                    self.go_on_without_the_cache();
+                }
             }
             MusicFolderEvent::Looked(Ok(integration)) => self.on_look_integrated(integration),
             MusicFolderEvent::LookApplied(_report, changes) => self.apply_fact_changes(changes),
@@ -286,8 +308,34 @@ impl Controller {
             } => self.open_root_plain(pending.root, select, play),
         }
     }
+
+    /// What:
+    ///     `fn go_on_without_the_cache(&mut self)` is for a cache that failed to open after the walk began.
+    ///     `&mut self` is a loan of the controller that may change it.
+    /// Why:
+    ///     Without the folder's cache the levels go to this computer's private one,
+    ///     as when the cache fails
+    ///     before the walk,
+    ///     and a place sent to the worker that gave up is kept in the session instead.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function goOnWithoutTheCache() { this.wakePrivateCache(); this.listeningLastSent = undefined; this.flushListeningStateNow(); }
+    /// ```
+    fn go_on_without_the_cache(&mut self) {
+        self.wake_private_cache();
+        // `None` forgets what was sent, so the same place is sent again and is not taken for a repeat.
+        self.listening_last_sent = None;
+        self.flush_listening_state_now();
+    }
 }
 
 /// Worker start and path helpers moved to a sibling to keep this file under the limit.
 #[path = "controller_music_folder_start_worker.rs"]
 mod worker;
+
+/// The tests of a folder with no cache yet,
+/// and of the steps a kept list takes.
+#[cfg(test)]
+#[path = "controller_new_folder_tests.rs"]
+mod new_folder_tests;

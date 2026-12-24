@@ -56,7 +56,10 @@ fn arm_folder() -> PathBuf {
 /// excluding the release step's file.
 fn arm_files(folder: &Path) -> Vec<PathBuf> {
     let mut files: Vec<PathBuf> = Vec::new();
-    for entry in fs::read_dir(folder).expect("the arm folder is readable").flatten() {
+    for entry in fs::read_dir(folder)
+        .expect("the arm folder is readable")
+        .flatten()
+    {
         let name: String = entry.file_name().to_string_lossy().into_owned();
         if name.starts_with(THE_ARMS_FILES_OPEN)
             && !name.starts_with(THE_RELEASE_STEPS_FILE_OPEN)
@@ -78,8 +81,13 @@ fn arms_phases() -> (Vec<String>, BTreeMap<String, Vec<String>>) {
     let mut by_file: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for path in files {
         let source: String = fs::read_to_string(path.as_path()).expect("an arm source is readable");
-        let read: Vec<String> = phase_names_of(source.as_str()).expect("the phase calls are readable");
-        assert!(!read.is_empty(), "arm file names at least one phase: {}", path.display());
+        let read: Vec<String> =
+            phase_names_of(source.as_str()).expect("the phase calls are readable");
+        assert!(
+            !read.is_empty(),
+            "arm file names at least one phase: {}",
+            path.display()
+        );
         names.extend(read.iter().cloned());
         by_file.insert(
             path.file_name()
@@ -115,8 +123,8 @@ fn every_phase_the_arm_writes_is_named_by_a_marker() {
 fn every_marker_names_a_phase_the_arm_writes() {
     let (phases, _by_file) = arms_phases();
     let markers: Vec<String> = driver_markers(DRIVER_SOURCE).expect("driver markers parse");
-    let stray: Vec<String> =
-        markers_naming_no_phase(markers.as_slice(), phases.as_slice()).expect("marker phases parse");
+    let stray: Vec<String> = markers_naming_no_phase(markers.as_slice(), phases.as_slice())
+        .expect("marker phases parse");
     assert_eq!(stray, Vec::<String>::new());
 }
 
@@ -197,11 +205,9 @@ fn a_marker_taken_out_of_the_list_leaves_its_phase_unnamed() {
         .first()
         .expect("the marker list is not empty")
         .clone();
-    let missing: Vec<String> = phases_no_marker_names(
-        phases.as_slice(),
-        markers[1..].to_vec().as_slice(),
-    )
-    .expect("the remaining markers parse");
+    let missing: Vec<String> =
+        phases_no_marker_names(phases.as_slice(), markers[1..].to_vec().as_slice())
+            .expect("the remaining markers parse");
     assert!(missing.contains(&phase_name_of(taken_out.as_str()).expect("marker names a phase")));
 }
 
@@ -212,9 +218,8 @@ fn a_phase_a_source_adds_is_reported_unnamed() {
     let arm_tests: String = fs::read_to_string(folder.join("the_forced_act_guest_arms_tests.rs"))
         .expect("the arm test source is readable");
     let added: String = String::from("a-phase-no-marker-names");
-    let source: String = format!(
-        "{arm_tests}\nfn f() {{ return phase_line(\"a-phase-no-marker-names\", &[]); }}\n"
-    );
+    let source: String =
+        format!("{arm_tests}\nfn f() {{ return phase_line(\"a-phase-no-marker-names\", &[]); }}\n");
     let phases: Vec<String> = phase_names_of(source.as_str()).expect("the phase calls parse");
     assert!(phases.contains(&added));
     let markers: Vec<String> = driver_markers(DRIVER_SOURCE).expect("driver markers parse");
@@ -245,7 +250,10 @@ fn a_phase_line_the_guard_cannot_read_is_refused_never_guessed() {
         "fn f() { return phase_line(\"a-phase-never-closed); }",
     ];
     for source in refused {
-        assert!(phase_names_of(source).is_err(), "source {source} must be refused");
+        assert!(
+            phase_names_of(source).is_err(),
+            "source {source} must be refused"
+        );
     }
 }
 
@@ -253,10 +261,8 @@ fn a_phase_line_the_guard_cannot_read_is_refused_never_guessed() {
 /// never guessed.
 #[test]
 fn a_driver_without_its_list_is_refused_never_guessed() {
-    let mutated: String = DRIVER_SOURCE.replace(
-        "pub const EXPECTED_MARKERS",
-        "pub const EXPECTED_MARKER",
-    );
+    let mutated: String =
+        DRIVER_SOURCE.replace("pub const EXPECTED_MARKERS", "pub const EXPECTED_MARKER");
     assert!(driver_markers(mutated.as_str()).is_err());
 }
 

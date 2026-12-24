@@ -16,58 +16,6 @@
 //! // package/git-policy/cli/bin/native-planted-controls.ts: runPlantedControl
 //! ```
 
-/// Import the host seam that performs Podman commands,
-/// files and logging.
-///
-/// What:
-///     `PlantedGuardHost` abstracts the external effects of one planted run.
-///     Its sibling direct calls to Podman would make recorded stand-in replay impossible.
-/// Why:
-///     production and fixture tests share the same runner body.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// interface PlantedGuardHost { ... }
-/// ```
-use crate::planted_guards_host::PlantedGuardHost;
-/// Import every fixed Podman argument array and context path builder.
-///
-/// What:
-///     The command helpers own the create,
-///     copy,
-///     start and remove argument arrays and indexed file paths.
-///     Their sibling inline formatting would let directions or order drift.
-/// Why:
-///     the runner sends exact argument arrays and writes the captured file names.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// createContainer, join, runCommand calls from native-planted-controls.ts
-/// ```
-use crate::planted_guards_commands::{
-    copy_in_arguments,
-    copy_out_arguments,
-    create_arguments,
-    evidence_log_path,
-    image_copy_path,
-    planted_copy_path,
-    remove_arguments,
-    start_arguments,
-};
-/// Import the result record returned by one control run.
-///
-/// What:
-///     `PlantedControlResult` owns the control and its observed status,
-///     noticed flag and build failure.
-///     Its sibling returning only a boolean would drop evidence for the results file.
-/// Why:
-///     the serial runner collects these results and writes them before throwing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type PlantedControlResult = PlantedControl & { status?: number; noticed: boolean; buildFailure?: string };
-/// ```
-use crate::planted_guards_result::PlantedControlResult;
 /// Import the shared planted-control setting record.
 ///
 /// What:
@@ -131,6 +79,58 @@ use crate::planted_evidence_outcome::{
 /// control: PlantedControl;
 /// ```
 use crate::planted_evidence_record::PlantedControl;
+/// Import every fixed Podman argument array and context path builder.
+///
+/// What:
+///     The command helpers own the create,
+///     copy,
+///     start and remove argument arrays and indexed file paths.
+///     Their sibling inline formatting would let directions or order drift.
+/// Why:
+///     the runner sends exact argument arrays and writes the captured file names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// createContainer, join, runCommand calls from native-planted-controls.ts
+/// ```
+use crate::planted_guards_commands::{
+    copy_in_arguments,
+    copy_out_arguments,
+    create_arguments,
+    evidence_log_path,
+    image_copy_path,
+    planted_copy_path,
+    remove_arguments,
+    start_arguments,
+};
+/// Import the host seam that performs Podman commands,
+/// files and logging.
+///
+/// What:
+///     `PlantedGuardHost` abstracts the external effects of one planted run.
+///     Its sibling direct calls to Podman would make recorded stand-in replay impossible.
+/// Why:
+///     production and fixture tests share the same runner body.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface PlantedGuardHost { ... }
+/// ```
+use crate::planted_guards_host::PlantedGuardHost;
+/// Import the result record returned by one control run.
+///
+/// What:
+///     `PlantedControlResult` owns the control and its observed status,
+///     noticed flag and build failure.
+///     Its sibling returning only a boolean would drop evidence for the results file.
+/// Why:
+///     the serial runner collects these results and writes them before throwing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PlantedControlResult = PlantedControl & { status?: number; noticed: boolean; buildFailure?: string };
+/// ```
+use crate::planted_guards_result::PlantedControlResult;
 /// Import the reused JavaScript-compatible edit rule.
 ///
 /// What:
@@ -245,8 +245,10 @@ pub fn run_planted_control(
     // ```ts
     // const removed = await runCommand({ command: 'podman', args: removeArgs });
     // ```
-    let removed: Result<git_policy_cli_container_tests::base_image_command_process::CommandOutcome, PlantedEvidenceError> =
-        host.run_podman(remove_args.as_slice(), false);
+    let removed: Result<
+        git_policy_cli_container_tests::base_image_command_process::CommandOutcome,
+        PlantedEvidenceError,
+    > = host.run_podman(remove_args.as_slice(), false);
     // What: Combine the body and removal outcomes without discarding a refusal.
     // Why:  A successful body with failed removal must refuse; a failed body keeps its own error.
     //
@@ -307,8 +309,7 @@ fn run_planted_control_body(
     // ```ts
     // const copyOut = ['cp', `${container.id}:${containerSource}/${control.file}`, imageCopy];
     // ```
-    let copy_out_args: Vec<String> =
-        copy_out_arguments(container_id, control, image_copy.as_str());
+    let copy_out_args: Vec<String> = copy_out_arguments(container_id, control, image_copy.as_str());
     // What: Run copy-out and ignore its captured stdout and stderr on success.
     // Why:  A failed copy must refuse before reading the host file.
     //
@@ -375,8 +376,7 @@ fn run_planted_control_body(
     // ```ts
     // const copyIn = ['cp', planted, `${container.id}:${containerSource}/${control.file}`];
     // ```
-    let copy_in_args: Vec<String> =
-        copy_in_arguments(container_id, control, planted_path.as_str());
+    let copy_in_args: Vec<String> = copy_in_arguments(container_id, control, planted_path.as_str());
     // What: Run copy-in and ignore its captured output on success.
     // Why:  A failed copy refuses before any suite start.
     //

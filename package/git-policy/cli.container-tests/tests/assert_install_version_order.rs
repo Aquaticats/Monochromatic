@@ -10,14 +10,6 @@
 //! // import './native-install.unit.test.ts';
 //! ```
 
-/// Import the disposable install fixture programs directly for the machine-global lock rows test.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { createInstallFixture } from './stand-in-install-programs-for-tests.ts';
-/// ```
-#[path = "install_execution_cases/install_execution_fixture_programs.rs"]
-mod install_execution_fixture_programs;
 /// Import this suite's captured-case readers and checks.
 ///
 /// In TS you'd write (pseudocode):
@@ -26,6 +18,14 @@ mod install_execution_fixture_programs;
 /// ```
 #[path = "assert_install_version_order_support/mod.rs"]
 mod assert_install_version_order_support;
+/// Import the disposable install fixture programs directly for the machine-global lock rows test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { createInstallFixture } from './stand-in-install-programs-for-tests.ts';
+/// ```
+#[path = "install_execution_cases/install_execution_fixture_programs.rs"]
+mod install_execution_fixture_programs;
 
 /// What:
 ///  `the_floor_rule_is_documented_and_decides_unlisted_releases_by_their_place`

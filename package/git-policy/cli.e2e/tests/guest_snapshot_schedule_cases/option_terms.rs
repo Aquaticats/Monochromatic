@@ -9,6 +9,20 @@
 //! expect(defaultLogDirectory()).toBe('.../target/sanoid-coverage-guest-logs');
 //! ```
 
+/// Import the shared option record and backend kind.
+/// What:
+///     `GuestDriverOptions` is the parsed options record,
+///     and `GuestBackendKind` compares the resolved backend;
+///     the sibling backend record owns the full words.
+/// Why:
+///     The term tests compare typed results rather than raw strings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { guestDriverOptions } from './mvm-guest-options.ts';
+/// ```
+use git_policy_cli_container_tests::guest_options_backend::GuestBackendKind;
+use git_policy_cli_container_tests::guest_options_options::GuestDriverOptions;
 /// Import the fixed default guest name.
 /// What:
 ///     `DEFAULT_GUEST_NAME` is the guest name used when `--name` is absent;
@@ -42,20 +56,6 @@ use git_policy_cli_e2e::check_guest_snapshot_schedule_options::{
     read_check_guest_snapshot_schedule_options,
     unknown_check_guest_snapshot_schedule_step_message,
 };
-/// Import the shared option record and backend kind.
-/// What:
-///     `GuestDriverOptions` is the parsed options record,
-///     and `GuestBackendKind` compares the resolved backend;
-///     the sibling backend record owns the full words.
-/// Why:
-///     The term tests compare typed results rather than raw strings.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { guestDriverOptions } from './mvm-guest-options.ts';
-/// ```
-use git_policy_cli_container_tests::guest_options_backend::GuestBackendKind;
-use git_policy_cli_container_tests::guest_options_options::GuestDriverOptions;
 /// Import the borrowed path type for the default folder test.
 /// What:
 ///     `Path` borrows the wrapper package folder path;
@@ -97,8 +97,7 @@ fn option_scan_default_folder_and_backend_terms_match_typescript() {
     // ```ts
     // const defaultLogDir = defaultLogDirectory();
     // ```
-    let default_log_dir: String =
-        default_check_guest_snapshot_schedule_log_directory(cli_package);
+    let default_log_dir: String = default_check_guest_snapshot_schedule_log_directory(cli_package);
     assert_eq!(
         default_log_dir,
         "/repo/package/git-policy/cli/target/sanoid-coverage-guest-logs"
@@ -138,7 +137,13 @@ fn option_scan_default_folder_and_backend_terms_match_typescript() {
     assert_eq!(defaults.name, DEFAULT_GUEST_NAME);
     assert_eq!(defaults.log_dir, default_log_dir);
     assert!(!defaults.keep_guest);
-    let named = read(&["prepare", "--name", "issue-6612-guest", "--log-dir", "/tmp/guest-logs"]);
+    let named = read(&[
+        "prepare",
+        "--name",
+        "issue-6612-guest",
+        "--log-dir",
+        "/tmp/guest-logs",
+    ]);
     assert_eq!(named.step, "prepare");
     assert_eq!(named.name, "issue-6612-guest");
     assert_eq!(named.log_dir, "/tmp/guest-logs");

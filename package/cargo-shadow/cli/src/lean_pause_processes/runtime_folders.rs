@@ -64,11 +64,18 @@ pub(super) fn named_by_a_pause_file(
     // The folders asked in every pass: one that denies the way is a reason to keep, so it is read without forgiving that.
     for folder in &environment.runtime_folders {
         asked.insert(folder.as_path());
-        note_the_number(&runtime_folder_pause_file(folder), ignored, false, &mut named)?;
+        note_the_number(
+            &runtime_folder_pause_file(folder),
+            ignored,
+            false,
+            &mut named,
+        )?;
     }
     for path in referred_to {
         if deadline.passed() {
-            return Err(String::from("the run's deadline passed while the runtime folders were read"));
+            return Err(String::from(
+                "the run's deadline passed while the runtime folders were read",
+            ));
         }
         // What: `ancestors()` walks the path itself and then each folder above it.
         // Why: the path referred to may lie anywhere below a runtime folder.
@@ -86,7 +93,12 @@ pub(super) fn named_by_a_pause_file(
             if is_kernel_folder(folder) {
                 continue;
             }
-            note_the_number(&runtime_folder_pause_file(folder), ignored, true, &mut named)?;
+            note_the_number(
+                &runtime_folder_pause_file(folder),
+                ignored,
+                true,
+                &mut named,
+            )?;
         }
     }
     return Ok(named);

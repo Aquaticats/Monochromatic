@@ -67,23 +67,23 @@ fn assert_case_matches(
     assert_eq!(
         observed.status, expected_status,
         "case {case_name}: exit status differs\nthe command said:\n{}",
-            observed.said
+        observed.said
     );
     assert_eq!(
         observed.stdout, expected_stdout,
         "case {case_name}: stdout differs\nthe command said:\n{}",
-            observed.said
+        observed.said
     );
     assert_eq!(
         observed.stderr, expected_stderr,
         "case {case_name}: stderr differs\nthe command said:\n{}",
-            observed.said
+        observed.said
     );
     let actual_value: Value = observed_value(observed);
     assert_eq!(
         actual_value["tree"], expected["tree"],
         "case {case_name}: tree differs\nthe command said:\n{}",
-            observed.said
+        observed.said
     );
     let expected_files: &Value = &expected["files"];
     let actual_files: Map<String, Value> = match actual_value["files"].as_object() {
@@ -94,7 +94,7 @@ fn assert_case_matches(
         Value::Object(actual_files),
         *expected_files,
         "case {case_name}: files differ\nthe command said:\n{}",
-            observed.said
+        observed.said
     );
     if compare_calls {
         assert_eq!(

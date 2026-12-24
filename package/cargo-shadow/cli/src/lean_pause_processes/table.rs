@@ -23,6 +23,8 @@ use super::identity::{
 };
 /// The run's deadline.
 use crate::lean_identity::Deadline;
+/// Whether a failed read means the process is gone.
+use crate::lean_podman_cleanup::process_ended;
 /// The one listing of the process table,
 /// which refuses a listing that broke off,
 /// and the readers of a status text.
@@ -33,8 +35,6 @@ use crate::lean_proc_scan::{
         status_field,
     },
 };
-/// Whether a failed read means the process is gone.
-use crate::lean_podman_cleanup::process_ended;
 /// What:
 ///     `HashMap` and `HashSet` are the map and the set of the standard library.
 /// Why:
@@ -166,7 +166,9 @@ pub(super) fn read_table(
     };
     for entry in entries {
         if deadline.passed() {
-            return Err(String::from("the run's deadline passed while the processes were read"));
+            return Err(String::from(
+                "the run's deadline passed while the processes were read",
+            ));
         }
         // What: `parse::<i32>` answers the number, or an error for an entry that is no process.
         // Why: only processes are read.
@@ -180,12 +182,19 @@ pub(super) fn read_table(
             continue;
         };
         // A process that ended and is not yet collected, and a thread of the kernel, stand in none of these.
-        if status_field(&status, "State").unwrap_or("").starts_with('Z') || status_field(&status, "Kthread") == Some("1") {
+        if status_field(&status, "State")
+            .unwrap_or("")
+            .starts_with('Z')
+            || status_field(&status, "Kthread") == Some("1")
+        {
             continue;
         }
         let name: String = status_field(&status, "Name").unwrap_or("").to_string();
         let Some(uid) = status_field(&status, "Uid").and_then(real_uid_of) else {
-            return Err(format!("{} names no user id", folder.join("status").display()));
+            return Err(format!(
+                "{} names no user id",
+                folder.join("status").display()
+            ));
         };
         let of_this_account: bool = uid == environment.own_uid;
         // What: a tuple pattern takes both reads at once; `match` sorts out which failed.
@@ -219,7 +228,10 @@ pub(super) fn read_table(
             // What: `contains_key` then `insert` asks once for each namespace.
             // Why: many processes share one.
             if !above_of.contains_key(&user) {
-                match environment.kernel.user_namespaces_above(&environment.proc_root, pid) {
+                match environment
+                    .kernel
+                    .user_namespaces_above(&environment.proc_root, pid)
+                {
                     Ok(above) => {
                         above_of.insert(user.clone(), above);
                     }
@@ -272,7 +284,9 @@ fn own_namespace(
 ) -> Result<String, String> {
     return match namespace_of(&proc_root.join("self"), kind) {
         Ok(name) => Ok(name),
-        Err(error) => Err(format!("this run's own {kind} namespace could not be read ({error})")),
+        Err(error) => Err(format!(
+            "this run's own {kind} namespace could not be read ({error})"
+        )),
     };
 }
 

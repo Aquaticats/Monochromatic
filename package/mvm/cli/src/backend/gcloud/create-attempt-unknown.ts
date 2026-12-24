@@ -7,7 +7,7 @@
  */
 
 import { gcloudFailureText, } from './failure.ts';
-import { forgetGcloudMachineTypes, } from './kept-machine-types.ts';
+import { forgetGcloudMachineTypes, } from './kept-machine-types-file.ts';
 import type { GcloudLog, } from './machine-presence.ts';
 import type {
   GcloudAnswer,

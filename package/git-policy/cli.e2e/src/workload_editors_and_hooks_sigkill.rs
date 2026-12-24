@@ -229,8 +229,7 @@ fn synthesized_file(
     label: &str,
 ) -> Result<Vec<u8>, String> {
     let mut source: SeededRandom = random.fork(label);
-    return synthesize_text(&mut source, FILE_BYTES)
-        .map_err(|error| return error.to_string());
+    return synthesize_text(&mut source, FILE_BYTES).map_err(|error| return error.to_string());
 }
 
 /// What:
@@ -242,9 +241,7 @@ fn synthesized_file(
 /// ```ts
 /// { name: 'victim-reached-point', holds: arrival !== 'timeout', detail: `victim ${arrival} before its push record appeared` }
 /// ```
-pub(crate) fn victim_reached_expectation(
-    arrival: PushRecordWait,
-) -> ExpectationObservation {
+pub(crate) fn victim_reached_expectation(arrival: PushRecordWait) -> ExpectationObservation {
     return ExpectationObservation {
         name: VICTIM_REACHED_POINT_NAME.to_owned(),
         holds: arrival != PushRecordWait::Timeout,
@@ -268,9 +265,7 @@ pub(crate) fn victim_reached_expectation(
 ///   detail: `the killed commit's token names ${landed === '' ? 'no commit' : 'several commits'}`,
 /// }
 /// ```
-pub(crate) fn killed_commit_landed_once_expectation(
-    landed: &str,
-) -> ExpectationObservation {
+pub(crate) fn killed_commit_landed_once_expectation(landed: &str) -> ExpectationObservation {
     let names_one: bool = !landed.is_empty() && !landed.contains('\n');
     let named: &str = if landed.is_empty() {
         "no commit"
@@ -345,17 +340,15 @@ pub(super) async fn run_sigkill_after_landing(
         branch: repository.branch.as_str(),
     };
     let is_settled = || return victim.running().is_settled();
-    let observation: PushRecordObservation<'_> =
-        PushRecordObservation::Running { is_settled: &is_settled };
+    let observation: PushRecordObservation<'_> = PushRecordObservation::Running {
+        is_settled: &is_settled,
+    };
     let arrival: PushRecordWait = wait_for_push_record(&work_repository, &observation)
         .map_err(|error| return error.to_string())?;
     victim.kill().await?;
     let victim_record: AttemptRecord = victim.finish(ledger).await?;
     age_abandoned_scratch_trees(repository.common_dir.as_path()).await?;
-    let status_arguments: Vec<String> = vec![
-        String::from("status"),
-        String::from("--short"),
-    ];
+    let status_arguments: Vec<String> = vec![String::from("status"), String::from("--short")];
     let _status_outcome = run_wrapper(
         process,
         repository as &dyn ConcurrentWorkerRepository,
@@ -390,8 +383,7 @@ pub(super) async fn run_sigkill_after_landing(
         .map_err(|error| return error.to_string())?;
     let _remaining_trees =
         wait_for_scratch_trees_collected(repository.common_dir.as_path()).await?;
-    let landed_output: String =
-        landed_commit_text(repository, process, &victim_record).await?;
+    let landed_output: String = landed_commit_text(repository, process, &victim_record).await?;
     let landed: String = trim_javascript(landed_output.as_str()).to_owned();
     return Ok(vec![
         victim_reached_expectation(arrival),

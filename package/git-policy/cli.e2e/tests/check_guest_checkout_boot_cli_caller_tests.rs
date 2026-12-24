@@ -46,8 +46,7 @@ fn run_binary(
     argument_words: &[&str],
     extra_environment: &[(&str, &str)],
 ) -> Output {
-    let mut command: Command =
-        Command::new(env!("CARGO_BIN_EXE_check_guest_checkout_boot"));
+    let mut command: Command = Command::new(env!("CARGO_BIN_EXE_check_guest_checkout_boot"));
     command.args(argument_words);
     command.env_clear();
     command.env(
@@ -236,13 +235,7 @@ fn unknown_step_refuses_before_making_logs() {
     let (scratch, case_dir, logs) = make_case();
     let output: Output = run_binary(
         case_dir.as_path(),
-        &[
-            "nope",
-            "--log-dir",
-            logs.as_str(),
-            "--backend",
-            "libvirt",
-        ],
+        &["nope", "--log-dir", logs.as_str(), "--backend", "libvirt"],
         &[],
     );
     assert_eq!(output.status.code(), Some(1));
@@ -300,12 +293,19 @@ fn unknown_step_without_a_backend_refuses_with_the_missing_backend_message() {
         &[],
     );
     assert_eq!(output.status.code(), Some(1), "missing backend exit code");
-    assert_eq!(stream_text(output.stdout.as_slice()), "", "missing backend stdout");
+    assert_eq!(
+        stream_text(output.stdout.as_slice()),
+        "",
+        "missing backend stdout"
+    );
     assert_eq!(
         stream_text(output.stderr.as_slice()),
         "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",
         "missing backend stderr"
     );
-    assert!(!Path::new(logs.as_str()).exists(), "missing backend leaves no log folder");
+    assert!(
+        !Path::new(logs.as_str()).exists(),
+        "missing backend leaves no log folder"
+    );
     drop(scratch);
 }

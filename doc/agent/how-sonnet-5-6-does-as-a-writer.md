@@ -1749,6 +1749,273 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The message about the last track only when it is true, 2026-12-24
+
+- **Asked:**
+  a message that came at a wrong moment,
+  cause unknown.
+- **Time:**
+  about 50 minutes,
+  with a stop by the usage limit between.
+- **Done:**
+  the message comes when a track stays away and at no other time,
+  and one case in which it was missing has it now.
+  It took more code out than it put in.
+- **Report against diff:**
+  it judged three other notices by reading and said that it had not shown them.
+  It left one build unchecked and named it;
+  the session ran it.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### Levels are written while the measuring runs, 2026-12-24
+
+- **Asked:**
+  one rule for both apps,
+  and a second way to write where a file takes no additions.
+- **Time:**
+  about 70 minutes,
+  with a stop by the usage limit between.
+- **Done:**
+  both faults were shown by a test before the mend.
+  It tried the second one with the real rclone and found that the obvious mend would have failed there too.
+- **Report against diff:**
+  it named a write of its own that broke five other tests on a slow disk,
+  and took it out.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### The trash of a Flatpak on Fedora, 2026-12-24
+
+- **Asked:**
+  mend a finding of its own on the two systems it had tried.
+- **Time:**
+  about an hour,
+  with a stop by the usage limit between.
+- **Done:**
+  the trash works on Fedora,
+  also when the Music folder is a mount or a link.
+  Each of five guards was seen to matter.
+- **Report against diff:**
+  it reports a refusal on Ubuntu that its first run had not tried,
+  and says that the player cannot mend it.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### What a song costs on Android's own runtime, 2026-12-24
+
+- **Asked:**
+  count with heap dumps who holds how much,
+  and change nothing.
+- **Time:**
+  about an hour,
+  with a stop by the usage limit between.
+- **Done:**
+  it showed that two steps which looked like a gain of four fifths on a computer had gained nothing on Android,
+  and named the holders the tests could not see.
+- **Report against diff:**
+  one dump for each state,
+  so the spread is unknown,
+  and it says so.
+- **Found by the session:**
+  nothing to send back.
+  Its findings went to three runs.
+- **Rounds:**
+  one.
+
+### Signatures and scan facts are read from the packed list, 2026-12-24
+
+- **Asked:**
+  two steps of a plan in one run,
+  since both change the same lines.
+- **Time:**
+  62 minutes,
+  ended by itself.
+- **Done:**
+  516 bytes a song became 100.
+  It found four ways in which its own change would have lost facts,
+  and each has a test.
+- **Report against diff:**
+  it told of a mistake with the index of its worktree and how it put it right,
+  and which tests it had taken out and why.
+- **Found by the session:**
+  nothing to send back.
+  Reading showed the next step:
+  copies of all addresses that live only for a moment.
+- **Rounds:**
+  one.
+
+### Today's main built as a Flatpak and tried, 2026-12-24
+
+- **Asked:**
+  a trial on two systems without touching the code.
+- **Time:**
+  76 minutes,
+  ended by itself.
+- **Done:**
+  one fault found and followed into the source of the system's own portal,
+  with the release that mends it.
+  The native program ran beside it on both guests,
+  so that a fault of the sandbox and one of the player are told apart.
+- **Report against diff:**
+  it lists what differed from its instructions,
+  a second guest on this computer among them.
+- **Found by the session:**
+  the fault went back to it as its next task.
+- **Rounds:**
+  one.
+
+### A song deleted during a rescan stays deleted, 2026-12-24
+
+- **Asked:**
+  a third fault of a kind it had met itself in the round before.
+- **Time:**
+  21 minutes,
+  ended by itself.
+- **Done:**
+  it looked for every way into the same state and found four more than it was given:
+  the walk before the build,
+  the folder read again,
+  each batch of a load and its end.
+- **Report against diff:**
+  it says that the service itself is not driven by a test,
+  only read.
+- **Found by the session:**
+  nothing to send back.
+  The session told two runs beside it where they meet it.
+- **Rounds:**
+  one.
+
+### What a cloud drive uploads of the levels file, 2026-12-24
+
+- **Asked:**
+  count first,
+  then a plan with ranked ways and no change of the player.
+- **Time:**
+  54 minutes,
+  ended by itself.
+- **Done:**
+  49 runs of the real library code against a counted link.
+  It corrected two claims of its brief,
+  and it found by reading that a killed desktop player loses a whole measuring.
+- **Report against diff:**
+  it says which totals are computed and not measured,
+  and that its upload logs were lost with the rented machine.
+- **Found by the session:**
+  nothing to send back.
+  The session added a simpler way to the plan and chose it.
+- **Rounds:**
+  one.
+
+### The packed list tried on an emulator, 2026-12-24
+
+- **Asked:**
+  a trial of a finished change on the system it was made for,
+  without touching the code.
+- **Time:**
+  74 minutes,
+  ended by itself.
+- **Done:**
+  no crash and the right songs,
+  and four numbers that no test on a computer had shown:
+  a list made anew at each start,
+  twice the memory a song,
+  slower frames at a page change,
+  and a folder walked twice.
+- **Report against diff:**
+  its first word is "no":
+  it lists what it did not try,
+  the library of 100,000 songs before all.
+- **Found by the session:**
+  the numbers went to two fresh runs.
+- **Rounds:**
+  one.
+
+### The rescan's heap count is steady, 2026-12-24
+
+- **Asked:**
+  four tests of its own that failed only in a whole run.
+- **Time:**
+  28 minutes,
+  ended by itself.
+- **Done:**
+  it looked for the bytes before it changed the test,
+  and found that nobody held them.
+  Two faults of the player are mended beside it.
+- **Report against diff:**
+  it named a third of the same kind that it had not mended.
+- **Found by the session:**
+  the third went back to it as its next task.
+- **Rounds:**
+  two,
+  with the rescan itself.
+
+### Known levels live in the packed list, 2026-12-24
+
+- **Asked:**
+  one step of a plan,
+  with two more faults added while it ran.
+- **Time:**
+  62 minutes,
+  ended by itself.
+- **Done:**
+  71 bytes a song less.
+  It mended a fault that its own step would have brought:
+  levels forgotten because of times in seconds and in milliseconds.
+- **Report against diff:**
+  it corrected the brief where the brief assumed that one thread writes,
+  and it told which of its own control runs were spoiled.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### The media library on Android writes into the packed list, 2026-12-24
+
+- **Asked:**
+  two more sources put what they find into the one list.
+- **Time:**
+  63 minutes,
+  ended by itself.
+- **Done:**
+  512 bytes a song became 372 to 407,
+  614 became 483 to 499.
+  It ran the whole suite,
+  found four tests of another change failing in it,
+  and proved with main's sources that they were not its own.
+- **Report against diff:**
+  it names a fault that waits for the next step and that nobody had seen:
+  times in whole seconds against times in milliseconds.
+- **Found by the session:**
+  the failing tests went back to who wrote them.
+- **Rounds:**
+  one.
+
+### A new folder is walked before its cache is made, 2026-12-24
+
+- **Asked:**
+  the first songs of a new folder on a distant share in about two seconds.
+- **Time:**
+  89 minutes,
+  ended by itself.
+- **Done:**
+  the walk no longer waits for the player's own files,
+  and seven odd cases have a test each.
+  It dropped a guard of its own when eight tests showed that it was wrong.
+- **Report against diff:**
+  it said in its second sentence that the goal is not met every time,
+  and that it has no explanation for one slow run.
+- **Found by the session:**
+  the slow run went to the job that reads the tree.
+- **Rounds:**
+  one.
+
 ### A folder walked again on Android needs no second list, 2026-12-24
 
 - **Asked:**
@@ -4352,5 +4619,104 @@ which did the same for the container tests.
   The brief joined two deliverables,
   the order of the steps and the report of their times,
   which is why it took so long.
+- **Rounds:**
+  one.
+
+### The state of gone worktrees, 2026-12-24
+
+- **Asked:**
+  the commit service removes the state folders of worktrees that are gone,
+  and nothing that is still owed.
+- **Time:**
+  91 minutes,
+  and 49 for the second round.
+- **Done:**
+  the first round let 14,276 of 19,311 folders go on a copy and kept about 3,800 for good,
+  with a log line for each.
+  The second one lets 18,056 of 19,323 go and writes one line.
+- **Report against diff:**
+  every claim that was checked held.
+  It named the 3,800 folders itself,
+  as something to decide before the merge.
+  It said of one test that its first version passed without the guard,
+  and mended it.
+  In the second round it tried all 23 guards again on the code as it stands.
+- **Found by the session:**
+  the first round asked one question too many:
+  whether a repository is proven gone,
+  of folders that owe nothing.
+- **Rounds:**
+  two.
+
+### Sizes from the kept machine types, 2026-12-24
+
+- **Asked:**
+  every question about the machine types of Google is answered from the answer kept for a day.
+- **Time:**
+  43 minutes.
+- **Done:**
+  all of it.
+  `mvm sizes` went from 27 to 31 seconds to 3 to 4.
+  It also gave `run-commit` the handling of an unknown type that a create has.
+- **Report against diff:**
+  every claim that was checked held.
+  It said that its first round of removed guards was spoiled and which ones it repeated,
+  and that nobody has seen what Google prints for an unknown type.
+- **Found by the session:**
+  nothing.
+- **Rounds:**
+  one.
+
+### What a failed image build of the gate printed, 2026-12-24
+
+- **Asked:**
+  when an image build of a gate fails,
+  its log says why.
+- **Time:**
+  49 minutes.
+- **Done:**
+  the two paths on a rented machine that lost the output,
+  after it had shown for five paths what is lost.
+  It left the three local ones alone,
+  where nothing is.
+- **Report against diff:**
+  every claim that was checked held.
+  It named a commit it had made by mistake on the branch of the session,
+  which the session had not seen.
+- **Found by the session:**
+  it had worked in the worktree of the session,
+  where the harness had started it,
+  and not in the one its brief named.
+  Briefs open with the folder since.
+- **Rounds:**
+  one.
+
+### A restarted worktree add that compares nothing it need not, 2026-12-24
+
+- **Asked:**
+  an add that starts again throws its first clone away in seconds,
+  and never one somebody wrote into.
+- **Time:**
+  197 minutes,
+  more than three times the hour a task may take.
+  A second subject came to it on the way:
+  the hourly snapshot that had ended an add.
+- **Done:**
+  the cause is shown on the real pool and in a guest:
+  ZFS frees files that were removed while open when it mounts the clone,
+  and counts that as written.
+  The change times of all entries answer the question in 13 to 60 seconds,
+  where the comparison and its watch took 350.
+  A snapshot of a throwaway clone goes with it.
+- **Report against diff:**
+  every claim that was checked held.
+  It said that this is tens of seconds and not seconds,
+  that the whole is an estimate,
+  and that it could not force a restart on the real pool.
+  It named the file it was not allowed to edit and the eleven lines that belonged there.
+- **Found by the session:**
+  nothing in the code.
+  It reported a guest test as red on the base as well and left it;
+  the test looked for words `doctor` no longer says.
 - **Rounds:**
   one.

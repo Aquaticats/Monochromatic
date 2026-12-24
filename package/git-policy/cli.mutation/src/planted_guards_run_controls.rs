@@ -13,6 +13,47 @@
 //! // package/git-policy/cli/bin/native-planted-controls.ts: plantedControlResults, runPlantedControls
 //! ```
 
+/// Import the shared setting record.
+///
+/// What:
+///     `PlantedControlSetting` owns the image,
+///     limits,
+///     context and evidence paths.
+///     Its sibling bare strings would lose field roles.
+/// Why:
+///     the serial runner passes this setting to each one-control run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PlantedControlSetting = { base: string; limits: readonly string[]; context: string; evidence: string };
+/// ```
+use crate::planted_evidence_ensure::PlantedControlSetting;
+/// Import the shared refusal type.
+///
+/// What:
+///     `PlantedEvidenceError` keeps NativeVerificationError and Node-style IO fields.
+///     Its sibling a plain string would lose class names and codes.
+/// Why:
+///     writing the results file and reporting campaign failures use one error type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class NativeVerificationError extends Error {}
+/// ```
+use crate::planted_evidence_error::PlantedEvidenceError;
+/// Import the shared control record.
+///
+/// What:
+///     `PlantedControl` owns the row fields.
+///     Its sibling borrowed rows would tie the iterator to the table lifetime.
+/// Why:
+///     the iterator borrows a slice of controls for its steps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// control: PlantedControl;
+/// ```
+use crate::planted_evidence_record::PlantedControl;
 /// Import the complete planted controls table.
 ///
 /// What:
@@ -27,19 +68,6 @@
 /// import { plantedControls } from './native-planted-controls.ts';
 /// ```
 use crate::planted_guards_controls::planted_controls;
-/// Import the one-control runner.
-///
-/// What:
-///     `run_planted_control` plants one row and removes its container.
-///     Its sibling running all rows in parallel would break the serial contract.
-/// Why:
-///     each iterator step runs exactly one control and waits for its cleanup.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// yield runPlantedControl({ ...setting, control, index });
-/// ```
-use crate::planted_guards_run_control::run_planted_control;
 /// Import the host seam used by every run.
 ///
 /// What:
@@ -70,47 +98,19 @@ use crate::planted_guards_result::{
     PlantedControlResult,
     results_json_value,
 };
-/// Import the shared setting record.
+/// Import the one-control runner.
 ///
 /// What:
-///     `PlantedControlSetting` owns the image,
-///     limits,
-///     context and evidence paths.
-///     Its sibling bare strings would lose field roles.
+///     `run_planted_control` plants one row and removes its container.
+///     Its sibling running all rows in parallel would break the serial contract.
 /// Why:
-///     the serial runner passes this setting to each one-control run.
+///     each iterator step runs exactly one control and waits for its cleanup.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type PlantedControlSetting = { base: string; limits: readonly string[]; context: string; evidence: string };
+/// yield runPlantedControl({ ...setting, control, index });
 /// ```
-use crate::planted_evidence_ensure::PlantedControlSetting;
-/// Import the shared control record.
-///
-/// What:
-///     `PlantedControl` owns the row fields.
-///     Its sibling borrowed rows would tie the iterator to the table lifetime.
-/// Why:
-///     the iterator borrows a slice of controls for its steps.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// control: PlantedControl;
-/// ```
-use crate::planted_evidence_record::PlantedControl;
-/// Import the shared refusal type.
-///
-/// What:
-///     `PlantedEvidenceError` keeps NativeVerificationError and Node-style IO fields.
-///     Its sibling a plain string would lose class names and codes.
-/// Why:
-///     writing the results file and reporting campaign failures use one error type.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class NativeVerificationError extends Error {}
-/// ```
-use crate::planted_evidence_error::PlantedEvidenceError;
+use crate::planted_guards_run_control::run_planted_control;
 /// Import the shared evidence JSON renderer.
 ///
 /// What:
@@ -279,12 +279,7 @@ impl Iterator for PlantedControlResults<'_> {
         // ```ts
         // return await runPlantedControl({ ...setting, control, index });
         // ```
-        return Some(run_planted_control(
-            self.host,
-            self.setting,
-            control,
-            index,
-        ));
+        return Some(run_planted_control(self.host, self.setting, control, index));
     }
 }
 
@@ -335,8 +330,7 @@ pub fn run_planted_controls_of(
     // ```ts
     // const resultsPath = join(setting.evidence, 'planted-controls.json');
     // ```
-    let results_path: String =
-        join_path(setting.evidence.as_str(), PLANTED_CONTROLS_RESULTS_NAME);
+    let results_path: String = join_path(setting.evidence.as_str(), PLANTED_CONTROLS_RESULTS_NAME);
     // What: Render the result array as pretty JSON with one final newline.
     // Why:  The file bytes must match the captured formatting.
     //

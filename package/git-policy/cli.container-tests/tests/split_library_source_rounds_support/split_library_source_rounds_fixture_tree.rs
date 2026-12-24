@@ -33,8 +33,7 @@ use std::path::{
 /// join(manifestDir, 'fixtures/split-library-source-rounds');
 /// ```
 pub fn fixture_root() -> PathBuf {
-    return Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("fixtures/split-library-source-rounds");
+    return Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/split-library-source-rounds");
 }
 
 /// What:
@@ -115,12 +114,8 @@ fn copy_tree(
 /// ```
 pub fn materialize_case(case_name: &str) -> (tempfile::TempDir, PathBuf, Value) {
     // The committed case folder and its parsed case record.
-    let case_directory: PathBuf = fixture_root()
-        .join("trees")
-        .join(case_name);
-    let case_json: Value = read_fixture_json(
-        format!("trees/{case_name}/case.json").as_str(),
-    );
+    let case_directory: PathBuf = fixture_root().join("trees").join(case_name);
+    let case_json: Value = read_fixture_json(format!("trees/{case_name}/case.json").as_str());
     let temporary: tempfile::TempDir = disposable_dir();
     // The repository root this case reads.
     let root: PathBuf = temporary.path().join("tree");

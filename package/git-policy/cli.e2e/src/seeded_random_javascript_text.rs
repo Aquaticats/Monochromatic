@@ -73,7 +73,9 @@ impl From<&str> for JavaScriptText {
         // ```ts
         // return { codeUnits: units };
         // ```
-        return Self { code_units };
+        return Self {
+            code_units,
+        };
     }
 }
 
@@ -198,7 +200,9 @@ impl From<Vec<u16>> for JavaScriptText {
         // ```ts
         // return { codeUnits: units };
         // ```
-        return Self { code_units };
+        return Self {
+            code_units,
+        };
     }
 }
 
@@ -238,7 +242,9 @@ impl From<&[u16]> for JavaScriptText {
         // ```ts
         // return { codeUnits: owned };
         // ```
-        return Self { code_units: owned };
+        return Self {
+            code_units: owned,
+        };
     }
 }
 
@@ -273,7 +279,9 @@ impl JavaScriptText {
         // ```ts
         // return { codeUnits };
         // ```
-        return Self { code_units };
+        return Self {
+            code_units,
+        };
     }
 
     /// What:
@@ -329,7 +337,10 @@ impl JavaScriptText {
     /// ```ts
     /// text.codePointAt(index) // number | undefined
     /// ```
-    pub fn code_point_at(&self, index: usize) -> Option<u32> {
+    pub fn code_point_at(
+        &self,
+        index: usize,
+    ) -> Option<u32> {
         // What: `.get(index)` returns `Option<&u16>` because an out-of-range index has no value.
         // Why: JavaScript `codePointAt` returns `undefined` outside the string.
         //

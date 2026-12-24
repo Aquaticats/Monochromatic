@@ -50,6 +50,11 @@ use git_policy_cli_e2e::concurrent_repository_command::{
 /// ```
 use git_policy_cli_e2e::concurrent_report_ledger_model::ProcessOutcome;
 
+use super::records::{
+    CapturedInvocation,
+    normalized_command,
+    normalized_process,
+};
 /// Import the worker process traits and spec record.
 /// What:
 ///     `ProcessSpec`,
@@ -69,11 +74,6 @@ use git_policy_cli_e2e::concurrent_worker_process::{
     WorkerFuture,
 };
 use git_policy_cli_e2e::concurrent_worker_supervised_process::SupervisedWorkerProcess;
-use super::records::{
-    CapturedInvocation,
-    normalized_command,
-    normalized_process,
-};
 use std::future::Future;
 use std::path::Path;
 use std::pin::Pin;

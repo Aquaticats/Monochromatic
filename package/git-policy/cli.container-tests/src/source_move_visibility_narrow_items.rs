@@ -10,14 +10,14 @@
 //! // import { narrowItemsOf } from './native-source-folder-move-widening-the-visibility.ts';
 //! ```
 
-/// Import the line splitter shared with the placement readers.
-use crate::source_placement_text_lines::lines_of;
-/// Import the narrow record the reader answers with.
-use crate::source_move_visibility_types::NarrowItem;
 /// Import the declaration name scanner.
 use crate::source_move_visibility_rust_scanner::declaration_name;
 /// Import the anchored visibility prefix stripper.
 use crate::source_move_visibility_rust_scanner::strip_narrow_visibility_prefix;
+/// Import the narrow record the reader answers with.
+use crate::source_move_visibility_types::NarrowItem;
+/// Import the line splitter shared with the placement readers.
+use crate::source_placement_text_lines::lines_of;
 
 /// Each restricted item one text declares,
 /// in the text's line order.

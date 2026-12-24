@@ -9,8 +9,6 @@
 //! Why:
 //!  A deferral is not proof and a failed run writes no record.
 
-use std::fs;
-use std::path::Path;
 use crate::planted_evidence_support::{
     assert_json_matches,
     bool_field,
@@ -24,10 +22,6 @@ use crate::planted_evidence_support::{
     scratch,
     string_field,
     string_list,
-};
-use serde_json::{
-    Map,
-    Value,
 };
 use git_policy_cli_container_tests::gate_proof::ExecutionLimits;
 use git_policy_cli_container_tests::gate_verdict_unit_running::UnitState;
@@ -45,6 +39,12 @@ use git_policy_cli_mutation::planted_evidence_record::{
     PlantedControl,
     controls_key_of,
 };
+use serde_json::{
+    Map,
+    Value,
+};
+use std::fs;
+use std::path::Path;
 
 /// Build the fixture JSON shape of one decision.
 ///
@@ -63,18 +63,21 @@ pub(crate) fn decision_value(decision: &PlantedDecision) -> Value {
         PlantedDecision::Requested => {
             object.insert("kind".to_string(), Value::String("requested".to_string()));
         }
-        PlantedDecision::Proved { record } => {
+        PlantedDecision::Proved {
+            record,
+        } => {
             object.insert("kind".to_string(), Value::String("proved".to_string()));
             object.insert("record".to_string(), Value::String(record.clone()));
         }
-        PlantedDecision::Deferred { obligation } => {
+        PlantedDecision::Deferred {
+            obligation,
+        } => {
             object.insert("kind".to_string(), Value::String("deferred".to_string()));
-            object.insert(
-                "obligation".to_string(),
-                obligation_value(obligation),
-            );
+            object.insert("obligation".to_string(), obligation_value(obligation));
         }
-        PlantedDecision::Ran { record } => {
+        PlantedDecision::Ran {
+            record,
+        } => {
             object.insert("kind".to_string(), Value::String("ran".to_string()));
             if let Some(path) = record {
                 object.insert("record".to_string(), Value::String(path.clone()));
@@ -164,7 +167,11 @@ fn beside_of(value: &Value) -> Option<PlantedUnit> {
 /// ```ts
 /// ensurePlantedControls(call)
 /// ```
-fn run_ensure_case(name: &str, input: &Value, expected: &Value) {
+fn run_ensure_case(
+    name: &str,
+    input: &Value,
+    expected: &Value,
+) {
     let root = scratch("ensure-");
     materialize(root.path(), input);
     let controls = controls_of_value(&input["controls"]);
@@ -174,8 +181,16 @@ fn run_ensure_case(name: &str, input: &Value, expected: &Value) {
     let setting = PlantedControlSetting {
         base: string_field(setting_input, "base"),
         limits: string_list(&setting_input["limits"]),
-        context: root.path().join(context_relative.as_str()).to_string_lossy().into_owned(),
-        evidence: root.path().join(evidence_relative.as_str()).to_string_lossy().into_owned(),
+        context: root
+            .path()
+            .join(context_relative.as_str())
+            .to_string_lossy()
+            .into_owned(),
+        evidence: root
+            .path()
+            .join(evidence_relative.as_str())
+            .to_string_lossy()
+            .into_owned(),
     };
     let beside = beside_of(&input["beside"]);
     let inspect_state: UnitState = match input.get("inspect") {
@@ -246,10 +261,7 @@ fn run_ensure_case(name: &str, input: &Value, expected: &Value) {
             );
             actual.insert("result".to_string(), Value::Object(result_object));
             actual.insert("lines".to_string(), lines_value(lines.as_slice()));
-            actual.insert(
-                "stderr".to_string(),
-                lines_value(error_lines.as_slice()),
-            );
+            actual.insert("stderr".to_string(), lines_value(error_lines.as_slice()));
             actual.insert("files".to_string(), files_value(root.path()));
         }
         Err(error) => {
@@ -259,19 +271,11 @@ fn run_ensure_case(name: &str, input: &Value, expected: &Value) {
                 Value::Number(serde_json::Number::from(ran as u64)),
             );
             actual.insert("lines".to_string(), lines_value(lines.as_slice()));
-            actual.insert(
-                "stderr".to_string(),
-                lines_value(error_lines.as_slice()),
-            );
+            actual.insert("stderr".to_string(), lines_value(error_lines.as_slice()));
             actual.insert("files".to_string(), Value::Object(Map::new()));
         }
     }
-    assert_json_matches(
-        name,
-        root.path(),
-        &Value::Object(actual),
-        expected,
-    );
+    assert_json_matches(name, root.path(), &Value::Object(actual), expected);
 }
 
 #[test]

@@ -29,13 +29,13 @@ use crate::source_placement::PlacementRow as MoverRow;
 use crate::split_lifted_crate_names_lifted_libraries::lifted_libraries_in;
 /// Import the one-line folder.
 use crate::split_lifted_crate_names_one_line::one_line;
-/// Import the decided row reader.
-use crate::split_placement_inputs_decided_rows::decided_rows_of;
 /// Import the shared object guard and member lookup.
 use crate::split_placement_inputs_data_shapes::{
     is_an_object,
     member_of,
 };
+/// Import the decided row reader.
+use crate::split_placement_inputs_decided_rows::decided_rows_of;
 /// Import the source reader refusal.
 use crate::split_placement_inputs_error::SplitPlacementInputsError;
 /// Import the reading context and planning paths.
@@ -107,10 +107,7 @@ fn tree_sources_of(sources: &InputCrateSources) -> TreeSources {
     // Each source's text keyed by its absolute path text.
     let mut texts: BTreeMap<String, String> = BTreeMap::new();
     for (path, text) in &sources.texts {
-        let _ = texts.insert(
-            path.to_string_lossy().into_owned(),
-            text.clone(),
-        );
+        let _ = texts.insert(path.to_string_lossy().into_owned(), text.clone());
     }
     return TreeSources {
         files,
@@ -120,9 +117,7 @@ fn tree_sources_of(sources: &InputCrateSources) -> TreeSources {
 }
 
 /// Convert the shared decided rows into the row type the data record carries.
-fn decided_rows_for_facts(
-    rows: BTreeMap<String, MoverRow>
-) -> BTreeMap<String, SplitPlacementRow> {
+fn decided_rows_for_facts(rows: BTreeMap<String, MoverRow>) -> BTreeMap<String, SplitPlacementRow> {
     // Each decided row, by the path its file names.
     let mut converted: BTreeMap<String, SplitPlacementRow> = BTreeMap::new();
     for (key, row) in rows {
@@ -140,9 +135,7 @@ fn decided_rows_for_facts(
 
 /// Read the manifest test targets,
 /// or an empty set when no manifest stands.
-fn test_targets_in(
-    context: &ReadingContext
-) -> Result<BTreeSet<String>, SplitPlacementTreeError> {
+fn test_targets_in(context: &ReadingContext) -> Result<BTreeSet<String>, SplitPlacementTreeError> {
     // The program manifest's path under the repository root.
     let manifest_path: PathBuf = context.root.join(PROGRAM_MANIFEST);
     if !exists(manifest_path.as_path()) {
@@ -172,9 +165,7 @@ fn decided_path_for_mover(
     // A path under the repository root that names no file, read as no rows.
     let mut index: usize = 0;
     loop {
-        let candidate: PathBuf = root.join(format!(
-            "split-placement-tree-missing-decided-{index}"
-        ));
+        let candidate: PathBuf = root.join(format!("split-placement-tree-missing-decided-{index}"));
         match std::fs::metadata(candidate.as_path()) {
             Err(error) if error.kind() == io::ErrorKind::NotFound => return candidate,
             _ => index += 1,
@@ -191,12 +182,7 @@ fn mover_reading_or_problem(
     group_path: &Path,
 ) -> (Option<TheMoversReading>, Option<String>) {
     let mover_decided: PathBuf = decided_path_for_mover(root, decided_path);
-    match the_movers_reading_of(
-        crate_root,
-        data_path,
-        mover_decided.as_path(),
-        group_path,
-    ) {
+    match the_movers_reading_of(crate_root, data_path, mover_decided.as_path(), group_path) {
         Ok(reading) => return (Some(reading), None),
         Err(error) => {
             let problem: String = match &error {
@@ -276,14 +262,12 @@ pub fn placement_data_of(
             group_path.as_path(),
         );
     // Each planning row, keyed by its module name.
-    let placements: BTreeMap<String, SplitPlacementRow> =
-        placement_rows_in(after, "placements")?;
+    let placements: BTreeMap<String, SplitPlacementRow> = placement_rows_in(after, "placements")?;
     // Each source folder's target strings.
     let folder_targets: BTreeMap<String, Vec<String>> = folder_targets_in(after)?;
     // Each decided row, keyed by the path its file names.
     let decided_inputs: BTreeMap<String, MoverRow> = decided_rows_of(context)?;
-    let decided: BTreeMap<String, SplitPlacementRow> =
-        decided_rows_for_facts(decided_inputs);
+    let decided: BTreeMap<String, SplitPlacementRow> = decided_rows_for_facts(decided_inputs);
     // The manifest test target roots, empty when no manifest stands.
     let test_targets: BTreeSet<String> = test_targets_in(context)?;
     // The lifted and folded library lists and their refusal, if any.

@@ -25,14 +25,6 @@ use crate::source_move_allow_model::{
     NamesGroupProofInput,
     no_allow_line_answer,
 };
-/// Import the path helpers.
-use crate::source_move_allow_text::{
-    folder_after_the_move,
-    target_path_under_src,
-    targets_of,
-    word_of,
-    without_level,
-};
 /// What:
 ///  `without_the_src_prefix` drops a leading `src/` from one allow-list path word.
 ///  Its sibling `without_level` strips a configured source-root level instead.
@@ -44,6 +36,14 @@ use crate::source_move_allow_text::{
 /// path.startsWith('src/') ? path.slice(4) : path;
 /// ```
 use crate::source_move_allow_text::without_the_src_prefix;
+/// Import the path helpers.
+use crate::source_move_allow_text::{
+    folder_after_the_move,
+    target_path_under_src,
+    targets_of,
+    without_level,
+    word_of,
+};
 /// What:
 ///  `names_group_proof` collects the files that name a group folder before and after a move.
 ///  Its sibling `use_proof` follows `crate::` module paths instead of a group folder name.
@@ -79,7 +79,7 @@ const AFTER_THE_GROUP_PATH: usize = 3;
 /// function aNamesGroupLineOfTheMovedFolder(context) { const groupPath = withoutTheSrcPrefix(wordOf({ words, position: 2 })); const each = targetsOf({ placements }); const only = each.length === 1 ? each[0] : undefined; if (only !== undefined) return { lines: [['names-group', `src/${folderPaths.get(only) ?? only}`, ...words.slice(2)].join(' ')], added: [] }; const kept = []; const proofs = []; for (const target of each) { const proof = namesGroupProof({ placements, oldSourceText, target, groupPath, sourceRoot }); if (proof.usedBy.length === 0) continue; const next = ['names-group', `src/${folderPaths.get(target) ?? target}`, ...words.slice(2)].join(' '); kept.push(next); proofs.push({ line: next, usedBy: proof.usedBy, stoodBefore: proof.stoodBefore }); } return { lines: kept, added: proofs }; }
 /// ```
 pub fn a_names_group_line_of_the_moved_folder(
-    context: &AllowLineContext,
+    context: &AllowLineContext
 ) -> Result<AllowLineAnswer, crate::source_move_allow_text::SourceFolderMoveRefusalError> {
     let group_word: String = word_of(&context.words, 2)?;
     let group_path: String = without_the_src_prefix(&group_word);
@@ -113,9 +113,7 @@ pub fn a_names_group_line_of_the_moved_folder(
             "names-group".to_string(),
             target_path_under_src(&context.options.folder_paths, &target),
         ];
-        parts.extend(
-            context.words.iter().skip(KEPT_FROM_POSITION).cloned(),
-        );
+        parts.extend(context.words.iter().skip(KEPT_FROM_POSITION).cloned());
         let next: String = parts.join(" ");
         kept.push(next.clone());
         proofs.push(AddedAllowLine {
@@ -137,12 +135,10 @@ pub fn a_names_group_line_of_the_moved_folder(
 /// function aNamesGroupLineThatNamesTheMovedFolder(context) { const groupShelves = shelvesOfTheMove({ placements, folderPaths }); if (groupShelves.length > 0) { const otherAfter = folderAfterTheMove({ path: wordOf({ words, position: 1 }), levelTake, sourceRoot }); return { lines: groupShelves.map((shelf) => ['names-group', otherAfter, `src/${shelf}`, ...words.slice(3)].join(' ')), added: [] }; } return NO_ALLOW_LINE_ANSWER; }
 /// ```
 pub fn a_names_group_line_that_names_the_moved_folder(
-    context: &AllowLineContext,
+    context: &AllowLineContext
 ) -> Result<AllowLineResult, crate::source_move_allow_text::SourceFolderMoveRefusalError> {
-    let group_shelves: Vec<String> = shelves_of_the_move(
-        &context.options.placements,
-        &context.options.folder_paths,
-    );
+    let group_shelves: Vec<String> =
+        shelves_of_the_move(&context.options.placements, &context.options.folder_paths);
     if group_shelves.is_empty() {
         return Ok(no_allow_line_answer());
     }
@@ -159,9 +155,7 @@ pub fn a_names_group_line_that_names_the_moved_folder(
             other_after.clone(),
             format!("src/{shelf}"),
         ];
-        parts.extend(
-            context.words.iter().skip(AFTER_THE_GROUP_PATH).cloned(),
-        );
+        parts.extend(context.words.iter().skip(AFTER_THE_GROUP_PATH).cloned());
         lines.push(parts.join(" "));
     }
     return Ok(AllowLineResult::Answered(AllowLineAnswer {
@@ -177,21 +171,16 @@ pub fn a_names_group_line_that_names_the_moved_folder(
 /// function aSummaryMissingLineThatNamesTheMovedFolder(context) { const shelves = shelvesOfTheMove({ placements, folderPaths }); if (shelves.length > 0) return { lines: shelves.map((shelf) => ['summary-missing', `src/${shelf}`, ...words.slice(2)].join(' ')), added: [] }; return NO_ALLOW_LINE_ANSWER; }
 /// ```
 pub fn a_summary_missing_line_that_names_the_moved_folder(
-    context: &AllowLineContext,
+    context: &AllowLineContext
 ) -> AllowLineResult {
-    let shelves: Vec<String> = shelves_of_the_move(
-        &context.options.placements,
-        &context.options.folder_paths,
-    );
+    let shelves: Vec<String> =
+        shelves_of_the_move(&context.options.placements, &context.options.folder_paths);
     if shelves.is_empty() {
         return no_allow_line_answer();
     }
     let mut lines: Vec<String> = Vec::new();
     for shelf in shelves {
-        let mut parts: Vec<String> = vec![
-            "summary-missing".to_string(),
-            format!("src/{shelf}"),
-        ];
+        let mut parts: Vec<String> = vec!["summary-missing".to_string(), format!("src/{shelf}")];
         parts.extend(context.words.iter().skip(2).cloned());
         lines.push(parts.join(" "));
     }
@@ -208,7 +197,7 @@ pub fn a_summary_missing_line_that_names_the_moved_folder(
 /// function aGroupFileLineOfTheMovedFolder(context) { const file = wordOf({ words, position: 2 }); const placement = placements.find((entry) => entry.source === `${sourceFolder}/${file}`); if (placement === undefined || placement.source === placement.target) return { lines: [line], added: [] }; return { lines: [], added: [] }; }
 /// ```
 pub fn a_group_file_line_of_the_moved_folder(
-    context: &AllowLineContext,
+    context: &AllowLineContext
 ) -> Result<AllowLineAnswer, crate::source_move_allow_text::SourceFolderMoveRefusalError> {
     let file: String = word_of(&context.words, 2)?;
     let wanted: String = format!("{}/{}", context.options.source_folder, file);

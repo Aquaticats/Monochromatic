@@ -13,6 +13,10 @@
 //! // package/git-policy/cli/bin/the-crate-split-rounds-left-subjects-of-sidecars.ts
 //! ```
 
+/// Import the existing manifest test-root parser.
+use crate::source_placement_reading_the_crates_manifest::test_target_roots_of;
+/// Import Node's dirname for the declaring file's folder.
+use crate::source_placement_reading_where_a_file_stands::dirname_of;
 /// Import the declared-file reader and its record.
 use crate::split_rust_source_paths_declarations::{
     DeclaredFile,
@@ -30,10 +34,6 @@ use crate::split_rust_source_paths_sources::{
     PROGRAM_MANIFEST,
     base_name_of,
 };
-/// Import the existing manifest test-root parser.
-use crate::source_placement_reading_the_crates_manifest::test_target_roots_of;
-/// Import Node's dirname for the declaring file's folder.
-use crate::source_placement_reading_where_a_file_stands::dirname_of;
 /// Import ordered maps and sets for subjects and targets.
 use std::collections::{
     BTreeMap,
@@ -176,10 +176,7 @@ fn declare_subject(
     }
     if sidecars_only {
         // What: the declared file's path under `src`, empty when unlisted.
-        let under: &str = under_of
-            .get(file)
-            .map(String::as_str)
-            .unwrap_or("");
+        let under: &str = under_of.get(file).map(String::as_str).unwrap_or("");
         if !is_sidecar(under) {
             return;
         }

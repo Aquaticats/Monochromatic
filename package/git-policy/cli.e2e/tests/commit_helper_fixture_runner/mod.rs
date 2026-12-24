@@ -91,7 +91,10 @@ impl ProgramRequest {
         command.env("LANG", "C");
         command.env("LC_ALL", "C");
         command.env("GIT_CONFIG_NOSYSTEM", "1");
-        command.env("GIT_CONFIG_GLOBAL", git_policy_cli_e2e::fixture_global_git_configuration::FIXTURE_GLOBAL_CONFIG);
+        command.env(
+            "GIT_CONFIG_GLOBAL",
+            git_policy_cli_e2e::fixture_global_git_configuration::FIXTURE_GLOBAL_CONFIG,
+        );
         command.env("E2E_MARKER_DIR", &self.marker_directory);
         command.env("E2E_LOG_DIR", &self.log_directory);
         for (name, value) in &self.defaults {
@@ -125,31 +128,45 @@ pub fn fixture(text: &str) -> Value {
 }
 
 pub fn configuration_fixture() -> Value {
-    return fixture(include_str!("../../fixtures/commit-helpers/configuration.json"));
+    return fixture(include_str!(
+        "../../fixtures/commit-helpers/configuration.json"
+    ));
 }
 
 pub fn installation_fixture() -> Value {
-    return fixture(include_str!("../../fixtures/commit-helpers/installation.json"));
+    return fixture(include_str!(
+        "../../fixtures/commit-helpers/installation.json"
+    ));
 }
 
 pub fn behavior_fixture() -> Value {
-    return fixture(include_str!("../../fixtures/commit-helpers/program-behavior.json"));
+    return fixture(include_str!(
+        "../../fixtures/commit-helpers/program-behavior.json"
+    ));
 }
 
 pub fn hooks_ignored_fixture() -> Value {
-    return fixture(include_str!("../../fixtures/commit-helpers/hooks-ignored.json"));
+    return fixture(include_str!(
+        "../../fixtures/commit-helpers/hooks-ignored.json"
+    ));
 }
 
 pub fn hook_binary() -> PathBuf {
-    return PathBuf::from(env!("CARGO_BIN_EXE_commit_helper_hook_that_records_and_can_hold"));
+    return PathBuf::from(env!(
+        "CARGO_BIN_EXE_commit_helper_hook_that_records_and_can_hold"
+    ));
 }
 
 pub fn holding_editor_binary() -> PathBuf {
-    return PathBuf::from(env!("CARGO_BIN_EXE_commit_helper_editor_that_holds_until_released"));
+    return PathBuf::from(env!(
+        "CARGO_BIN_EXE_commit_helper_editor_that_holds_until_released"
+    ));
 }
 
 pub fn scripted_editor_binary() -> PathBuf {
-    return PathBuf::from(env!("CARGO_BIN_EXE_commit_helper_editor_that_marks_two_points"));
+    return PathBuf::from(env!(
+        "CARGO_BIN_EXE_commit_helper_editor_that_marks_two_points"
+    ));
 }
 
 pub fn install_binaries(tools_directory: &Path) -> InstalledPrograms {
@@ -209,7 +226,10 @@ pub fn real_git(
     command.env("LANG", "C");
     command.env("LC_ALL", "C");
     command.env("GIT_CONFIG_NOSYSTEM", "1");
-    command.env("GIT_CONFIG_GLOBAL", git_policy_cli_e2e::fixture_global_git_configuration::FIXTURE_GLOBAL_CONFIG);
+    command.env(
+        "GIT_CONFIG_GLOBAL",
+        git_policy_cli_e2e::fixture_global_git_configuration::FIXTURE_GLOBAL_CONFIG,
+    );
     let output: Output = output_of_within_bound(&mut command, FIXTURE_COMMAND_CEILING)
         .expect("the fixture Git command starts");
     assert!(

@@ -33,7 +33,9 @@ impl SourceFolderMoveRefusalError {
     /// new SourceFolderMoveRefusalError(message);
     /// ```
     pub fn new(message: String) -> Self {
-        return Self { message };
+        return Self {
+            message,
+        };
     }
 
     /// The TypeScript error class name.

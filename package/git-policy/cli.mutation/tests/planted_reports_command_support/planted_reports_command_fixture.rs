@@ -4,6 +4,13 @@
 //!  Operation and binary checks materialize the same case inputs,
 //!  permissions and unit-state maps from the committed corpus.
 
+/// Import the shared unit state record the inspector returns.
+use git_policy_cli_container_tests::gate_verdict_unit_running::UnitState;
+/// Import parsed JSON values and objects.
+use serde_json::{
+    Map,
+    Value,
+};
 /// Import the sorted map keyed by unit name.
 use std::collections::BTreeMap;
 /// Import the file and directory operations that materialize case inputs.
@@ -14,13 +21,6 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{
     Path,
     PathBuf,
-};
-/// Import the shared unit state record the inspector returns.
-use git_policy_cli_container_tests::gate_verdict_unit_running::UnitState;
-/// Import parsed JSON values and objects.
-use serde_json::{
-    Map,
-    Value,
 };
 /// Import the disposable directory builder under the package build folder.
 use tempfile::TempDir;
@@ -211,10 +211,13 @@ pub fn inspect_states(input: &Value) -> BTreeMap<String, UnitState> {
                 Some(found) => found.to_string(),
                 None => String::new(),
             };
-            states.insert(unit.clone(), UnitState {
-                state,
-                invocation,
-            });
+            states.insert(
+                unit.clone(),
+                UnitState {
+                    state,
+                    invocation,
+                },
+            );
         }
     }
     return states;

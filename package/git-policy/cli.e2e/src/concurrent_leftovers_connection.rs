@@ -375,7 +375,7 @@ fn process_is_gone(error: &std::io::Error) -> bool {
 /// await waitForConnection(attempt.running);
 /// ```
 pub async fn wait_for_connection<P: RunningProcessState + ?Sized>(
-    running: &P,
+    running: &P
 ) -> Result<ConnectionWait, String> {
     // What: Run the wait with the recorded timeout and poll constants.
     // Why: Production callers need the same bounds as TypeScript.

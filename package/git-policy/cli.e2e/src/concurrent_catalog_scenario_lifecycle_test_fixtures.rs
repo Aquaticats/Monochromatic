@@ -441,7 +441,10 @@ impl ConcurrentCatalogClock for SteppingClock {
     ///  a two-reading clock then gives its first value at the start and its second at the end of a scenario,
     ///  and a one-reading clock gives the same value both times.
     fn now_milliseconds(&self) -> f64 {
-        let mut queue = self.values.lock().expect("the stepping clock lock is unpoisoned");
+        let mut queue = self
+            .values
+            .lock()
+            .expect("the stepping clock lock is unpoisoned");
         if queue.len() > 1 {
             return queue.pop_front().expect("the queue holds a reading");
         }

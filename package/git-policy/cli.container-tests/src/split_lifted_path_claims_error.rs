@@ -14,12 +14,12 @@
 //! // throw Error | SyntaxError | PlacementError from liftedLibraryReadingsOf
 //! ```
 
+/// Import the file placement refusal.
+use crate::split_file_placement_types::PlacementError;
 /// Import the source reader refusal.
 use crate::split_placement_inputs_error::SplitPlacementInputsError;
 /// Import the placement data refusal.
 use crate::split_placement_tree_error::SplitPlacementTreeError;
-/// Import the file placement refusal.
-use crate::split_file_placement_types::PlacementError;
 /// Import formatting for the refusal text.
 use std::fmt;
 /// Import the borrowed path type for failed reads.
@@ -144,9 +144,7 @@ impl LiftPathClaimsError {
     /// ```
     pub fn io_kind(&self) -> Option<std::io::ErrorKind> {
         return match self {
-            Self::PlacementData(SplitPlacementTreeError::Inputs(error)) => {
-                error.io_kind()
-            }
+            Self::PlacementData(SplitPlacementTreeError::Inputs(error)) => error.io_kind(),
             Self::Inputs(error) => error.io_kind(),
             Self::PlacementData(_) | Self::Placement(_) => None,
         };

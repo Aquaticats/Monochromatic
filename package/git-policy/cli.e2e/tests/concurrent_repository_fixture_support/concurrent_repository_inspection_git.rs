@@ -316,8 +316,14 @@ pub async fn git_facts(
     facts.insert("headMessage".to_owned(), text_value(&head_message));
     facts.insert("commitCount".to_owned(), text_value(&commit_count));
     facts.insert("gitDirReported".to_owned(), text_value(&git_dir_reported));
-    facts.insert("commonDirReported".to_owned(), text_value(&common_dir_reported));
-    facts.insert("topLevelReported".to_owned(), text_value(&top_level_reported));
+    facts.insert(
+        "commonDirReported".to_owned(),
+        text_value(&common_dir_reported),
+    );
+    facts.insert(
+        "topLevelReported".to_owned(),
+        text_value(&top_level_reported),
+    );
     facts.insert("worktreeCount".to_owned(), Value::Array(worktree_lines));
     return facts;
 }

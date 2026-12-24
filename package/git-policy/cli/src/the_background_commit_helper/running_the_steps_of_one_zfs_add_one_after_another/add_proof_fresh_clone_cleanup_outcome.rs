@@ -76,10 +76,9 @@ pub(super) fn the_comparison_and_its_cleanup(
     cleaned: Result<(), String>,
 ) -> Result<(), String> {
     return match mounted_and_compared {
-        Ok(()) => match cleaned {
-            Ok(()) => Ok(()),
-            Err(reason) => Err(the_failure_and_its_cleanup(String::new(), Err(reason))),
-        },
+        // A comparison that found nothing stands whatever became of the second clone:
+        // its record stays, and the settle hands what it names to the service.
+        Ok(()) => Ok(()),
         Err(reason) => Err(the_failure_and_its_cleanup(reason, cleaned)),
     };
 }

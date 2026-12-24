@@ -345,7 +345,10 @@ impl<'runner, Runner: ProgramRunner> GuestRunStepSet for Step21RunSteps<'runner,
     /// ```ts
     /// await recipe({ chosen, step: 'create' });
     /// ```
-    fn create(&mut self, chosen: &GuestChosen) -> Result<(), GuestScriptRefusal> {
+    fn create(
+        &mut self,
+        chosen: &GuestChosen,
+    ) -> Result<(), GuestScriptRefusal> {
         // Delegate the create word to the shared recipe helper.
         // Why: The recipe owns guest creation and its failure sentence.
         //
@@ -366,7 +369,10 @@ impl<'runner, Runner: ProgramRunner> GuestRunStepSet for Step21RunSteps<'runner,
     /// ```ts
     /// await recipe({ chosen, step: 'prepare' });
     /// ```
-    fn prepare(&mut self, chosen: &GuestChosen) -> Result<(), GuestScriptRefusal> {
+    fn prepare(
+        &mut self,
+        chosen: &GuestChosen,
+    ) -> Result<(), GuestScriptRefusal> {
         // Delegate the prepare word to the shared recipe helper.
         // Why: The recipe owns OpenZFS and toolchain preparation.
         //
@@ -388,7 +394,10 @@ impl<'runner, Runner: ProgramRunner> GuestRunStepSet for Step21RunSteps<'runner,
     /// ```ts
     /// await tools(chosen); await build(chosen); await run(chosen);
     /// ```
-    fn work(&mut self, chosen: &GuestChosen) -> Result<(), GuestScriptRefusal> {
+    fn work(
+        &mut self,
+        chosen: &GuestChosen,
+    ) -> Result<(), GuestScriptRefusal> {
         // Install the guest tools first.
         // Why: The build and arms need the prepared Node and pnpm tools.
         //
@@ -452,7 +461,10 @@ impl<'runner, Runner: ProgramRunner> GuestRunStepSet for Step21RunSteps<'runner,
     /// ```ts
     /// await recipe({ chosen, step: 'destroy' });
     /// ```
-    fn destroy(&mut self, chosen: &GuestChosen) -> Result<(), GuestScriptRefusal> {
+    fn destroy(
+        &mut self,
+        chosen: &GuestChosen,
+    ) -> Result<(), GuestScriptRefusal> {
         // Delegate the destroy word to the shared recipe helper.
         // Why: The recipe owns guest destruction.
         //

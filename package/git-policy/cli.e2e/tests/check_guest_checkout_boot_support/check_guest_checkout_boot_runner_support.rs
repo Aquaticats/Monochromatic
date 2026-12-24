@@ -9,9 +9,7 @@ use super::check_guest_checkout_boot_fixture_support::{
     normalize_text,
     object_of,
 };
-use git_policy_cli_container_tests::guest_script_step_ending::{
-    GuestStepCommandRequest,
-};
+use git_policy_cli_container_tests::guest_script_step_ending::GuestStepCommandRequest;
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::fs;
@@ -60,7 +58,10 @@ impl RecordingRunner {
 
     /// One environment switch,
     /// when set.
-    pub fn env_value(&self, name: &str) -> Option<&str> {
+    pub fn env_value(
+        &self,
+        name: &str,
+    ) -> Option<&str> {
         return self.environment.get(name).map(String::as_str);
     }
 
@@ -102,7 +103,10 @@ impl RecordingRunner {
     }
 
     /// Write the next boot count.
-    pub fn set_boot_count(&self, count: u64) {
+    pub fn set_boot_count(
+        &self,
+        count: u64,
+    ) {
         let path: PathBuf = self.boot_count_path();
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent).expect("guest state folder");
@@ -111,7 +115,10 @@ impl RecordingRunner {
     }
 
     /// Make one directory for a recipe's `--log-dir`.
-    pub fn ensure_log_dir(&self, path: &str) {
+    pub fn ensure_log_dir(
+        &self,
+        path: &str,
+    ) {
         let directory: PathBuf = PathBuf::from(path);
         let existed: bool = directory.exists();
         fs::create_dir_all(directory.as_path()).expect("log folder exists");
@@ -160,7 +167,10 @@ impl RecordingRunner {
     }
 
     /// Copy one host file into the fake guest shared folder.
-    pub fn copy_to_shared(&self, source: &Path) {
+    pub fn copy_to_shared(
+        &self,
+        source: &Path,
+    ) {
         let name: String = match source.file_name() {
             Some(found) => found.to_string_lossy().into_owned(),
             None => String::new(),
@@ -174,12 +184,18 @@ impl RecordingRunner {
 
     /// Remove one shared-folder file,
     /// ignoring absence.
-    pub fn remove_shared(&self, name: &str) {
+    pub fn remove_shared(
+        &self,
+        name: &str,
+    ) {
         let _ = fs::remove_file(self.shared_dir().join(name));
     }
 
     /// Write the detached launcher's shared log.
-    pub fn write_launch_log(&self, log: &str) {
+    pub fn write_launch_log(
+        &self,
+        log: &str,
+    ) {
         let content: String = self
             .env_value("CAPTURE_DETACHED_LOG")
             .unwrap_or("step19 detached log\nDONE=0\n")

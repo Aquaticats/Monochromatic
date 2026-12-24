@@ -109,7 +109,11 @@ pub fn worktree_script(
 /// const commands = [`printf 'base\\n${change}\\n' > ${worktree}/a.txt`, `cd ${worktree}`, `${release}/git add a.txt`, `${release}/git commit --message '${change}' -- a.txt >/dev/null 2>&1`, `echo "done ${change} $?"`].join('; ');
 /// return `( ${commands} ) &`;
 /// ```
-pub fn starter(release: &str, worktree: &str, change: &str) -> String {
+pub fn starter(
+    release: &str,
+    worktree: &str,
+    change: &str,
+) -> String {
     let commands: [String; 5] = [
         format!("printf 'base\\n{change}\\n' > {worktree}/a.txt"),
         format!("cd {worktree}"),

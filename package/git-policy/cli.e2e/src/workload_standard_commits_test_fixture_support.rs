@@ -26,6 +26,21 @@ use crate::commit_shape_trace::CommitShapeTrace;
 /// the fixture loader parses the committed trace into the typed document.
 use crate::commit_shape_trace_reader::parse_commit_shape_trace;
 /// What:
+/// `AttemptMode` names how an attempt selected its content,
+/// `CapturedBytes` reads the Node Buffer wire shape,
+/// `ContentState` is the recorded state of one file and `ProcessOutcome` is the exit code,
+/// streams and duration of one command;
+/// their sibling bare strings or vectors would lose these typed shapes.
+/// Why:
+/// the fixture records and compares attempts,
+/// file states and command outcomes through these types.
+use crate::concurrent_report_ledger_model::{
+    AttemptMode,
+    CapturedBytes,
+    ContentState,
+    ProcessOutcome,
+};
+/// What:
 /// `RepositoryHookMode`,
 /// `RepositoryHooks`,
 /// `RepositoryOptions`,
@@ -48,21 +63,6 @@ use crate::concurrent_repository_model::{
     ScenarioRepository,
     ScenarioService,
     SeedFile,
-};
-/// What:
-/// `AttemptMode` names how an attempt selected its content,
-/// `CapturedBytes` reads the Node Buffer wire shape,
-/// `ContentState` is the recorded state of one file and `ProcessOutcome` is the exit code,
-/// streams and duration of one command;
-/// their sibling bare strings or vectors would lose these typed shapes.
-/// Why:
-/// the fixture records and compares attempts,
-/// file states and command outcomes through these types.
-use crate::concurrent_report_ledger_model::{
-    AttemptMode,
-    CapturedBytes,
-    ContentState,
-    ProcessOutcome,
 };
 /// What:
 /// `base_environment` builds the captured base environment map,
@@ -313,8 +313,8 @@ pub(crate) fn tracked_trace() -> CommitShapeTrace {
     // ```ts
     // const path = join(repoRoot, 'package/git-policy/cli/e2e/commit-shape-trace.json');
     // ```
-    let path: PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../cli/e2e/commit-shape-trace.json");
+    let path: PathBuf =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../cli/e2e/commit-shape-trace.json");
     // What: Read the trace text from disk.
     // Why: The reader validates the committed document before controls replay it.
     //
@@ -371,7 +371,10 @@ pub(crate) fn parse_repository_options(value: &serde_json::Value) -> RepositoryO
     // const hookEvents = value.hookEvents;
     // ```
     let mut hook_events: Vec<HookEvent> = Vec::new();
-    for event in value["hookEvents"].as_array().expect("hook events are a list") {
+    for event in value["hookEvents"]
+        .as_array()
+        .expect("hook events are a list")
+    {
         let word: &str = event.as_str().expect("a hook event is text");
         hook_events.push(HookEvent::from_word(word).expect("the hook event word is known"));
     }

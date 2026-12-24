@@ -68,7 +68,8 @@ fn wait_worker_event(
 ) -> MusicFolderEvent {
     let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
     loop {
-        if let Some(event) = library.take_events().into_iter().next() {
+        // The answer a folder without a cache sends before it is ready is passed over.
+        if let Some(event) = library.take_events().into_iter().find(|sent| return !matches!(sent, MusicFolderEvent::NoCacheFolder(_))) {
             return event;
         }
         assert!(Instant::now() < deadline, "the worker sent no event in time");
@@ -907,7 +908,6 @@ fn an_incomplete_look_keeps_unlisted_tracks_and_their_levels() {
             &super::look::plan_of_a_look(controller.queue.tracks(), &[root.join("a.flac")], &[root.join("b.flac")]),
         ),
         observed: vec![observed_of(&root, "a.flac")],
-        first_album_listed: false,
         unanswered: vec![root.join("b.flac")],
         gaps: crate::drive_answer::Gaps::of(&root, &[root.join("b.flac")], &[]),
     });

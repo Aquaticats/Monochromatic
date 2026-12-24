@@ -80,9 +80,6 @@ Still open:
 - **Two small leftovers of [issue 7138](https://github.com/Aquaticats/Monochromatic/issues/7138)** lose nothing:
   an add whose restore made or removed a folder is always kept,
   and the wait for a slot record in `add_proof_recovery_slot_cleanup.rs` takes 30 seconds when the root store cannot be read.
-- **[Issue 7183](https://github.com/Aquaticats/Monochromatic/issues/7183)** is in release `0.6.1-alpha.137`,
-  installed here since 2026-12-23.
-  It closes when a locked screen was seen to keep no landed worktree.
 - **The default images of `mvm` carry the dev tools**
   ([plan](../planning/mvm-default-images-carry-the-repositorys-dev-tools.md)).
   Every image is on `main`:
@@ -154,11 +151,11 @@ Still open:
     The next real gate shows whether the copy works there and what it wins.
 - **Read and joined for it** on `feat/git-policy-cli-waiting-pushes-landed-worktrees-quick-adds-and-service-state`,
   not on `main` yet;
-  the whole suite of the wrapper has not run on it:
+  the whole suite ran on most of it in the rehearsal of the gate:
   - a queued push says what it waits for,
     and names the running push of a service only when that service runs;
   - a landed worktree is compared where its work went on to.
-    Eight tests of this need a ZFS guest and have not run;
+    The eight tests that need a ZFS guest passed on one at 13:49;
   - the container tests,
     the end-to-end tests,
     the mutation and fuzz packages,
@@ -168,7 +165,7 @@ Still open:
     the landing script builds it from now on;
   - the gate machine fetches its commit while its tools are set up,
     and each step says its time.
-    No rented machine has run this yet;
+    It worked in the rehearsal;
   - `container_process_fixture_cases_match` failed now and then
     because the kernel shows the starter's command line for a moment after a start
     (12 of 4,000 starts in a probe);
@@ -176,22 +173,80 @@ Still open:
   - `dependency_stubs_alone_let_cargo_check_the_crate` failed once after 60 s:
     its nested `cargo check` waited for the build folder another build had locked.
     It builds in its own scratch now;
-  - the service removes the state folders of worktrees that are proven gone:
-    14,276 of 19,311 on a copy.
-- **Being written for it**:
-  - an add that starts again still takes six to seven minutes (issue 7264):
-    the repair of 0.6.1-alpha.139 did not take effect in the three real cases since,
-    which compared both trees in full (`fix/git-policy-cli-an-add-that-starts-again-compares-nothing-it-need-not`).
-    A fourth one ended with status 1 at 12:17:
-    `sanoid` had taken its hourly snapshot of the throwaway second clone,
-    and ZFS then refused to destroy it.
-    The slot `music-player-android-a-rescan-needs-no-second-list`,
-    its clone and `cli-git-recovery-5971d18fc3d6ed46` stand for that writer to read;
-    this session removes them afterwards;
-  - the service keeps its state of worktrees that are gone:
-    the second round is to let about 3,800 more go,
-    which owe nothing and whose Git directory is missing without a proof
-    (`fix/git-policy-cli-the-service-state-of-a-gone-worktree-goes`).
+  - the service removes the state folders of worktrees that are gone and owe nothing:
+    18,056 of 19,323 on a copy.
+    The first cleaning of the real folder starts a minute after the release's service does
+    and takes about 39 minutes;
+  - a failed build of an image on the rented machine says its first error,
+    and its whole output comes to this computer.
+- **The rehearsal of the gate**,
+  `rg-r23`,
+  ended at 13:33 after 30.4 minutes:
+  15,199 of 15,201 tests of the wrapper passed,
+  and all of the other packages.
+  The two red ones deleted the `.git` of a repository that held nothing else,
+  which no longer proves it gone;
+  their repository holds a file now.
+  The program built here was copied in 15 s.
+- **A call to a machine at Google takes 12 to 16 s**,
+  also when its command does nothing.
+  The gate makes about a dozen before its first stage (`perf/mvm-cli-a-call-to-a-machine-at-google-takes-as-long-as-its-command`).
+- A Claude subagent starts in the folder the session's shell stands in,
+  whatever its brief names:
+  one wrote into the collection branch's worktree on 2026-12-24.
+  A brief therefore opens with the folder that is the writer's own.
+- **Being written beside it**,
+  needed by no release (writers' ids in `keep/sonnet-writers.txt` of the session's scratch):
+  - a call to a machine at Google takes as long as its command (`perf/mvm-cli-a-call-to-a-machine-at-google-takes-as-long-as-its-command`);
+  - a stopped container goes seven days after its end (`feat/cargo-shadow-stopped-containers-go-seven-days-after-they-ended`);
+  - the test helpers carry no debug information of what they use (`perf/git-policy-cli-test-helpers-carry-no-debug-information-of-what-they-use`);
+  - everything for the report of Git's push-option defect except its text,
+    which the owner writes (`docs/troubleshooting-everything-for-the-report-to-git-except-its-text`);
+  - a `run-commit` ended early leaves no disk at Google (issue 7275,
+    `fix/mvm-cli-a-run-commit-ended-while-it-waits-leaves-no-disk`);
+  - a first Pi run starts without a runs folder (issue 7243,
+    `fix/pi-shared-subagent-driver-a-first-run-starts-without-a-runs-folder`);
+  - an empty scratch folder is said as that (issue 7247,
+    `fix/pi-shared-subagent-driver-an-empty-scratch-folder-is-said-as-that`);
+  - the `cargo fetch` that `cargo-shadow` advises works (issue 7213,
+    `fix/cargo-shadow-the-fetch-it-advises-may-rewrite-the-lock`).
+
+  The four answers the owner gave on 2026-12-24 stand in
+  [their record](../decision/owner-answers-of-2026-12-24-on-the-file-index-containers-test-builds-and-the-report-to-git.md).
+- **For `main` once the release of alpha.142 is out**:
+  `test/git-policy-cli-a-test-fills-the-pipe-it-measures`,
+  which mends tests only.
+- **The release of 0.6.1-alpha.142 runs since 2026-12-24T14:29-05:00** as a chain of user units,
+  each writing `<name>.txt` and `<name>.exit` into the `keep/` folder of this session's scratch:
+  - `int11-main`:
+    the whole suite here,
+    then the collection branch into `main`;
+  - `int11b-main`:
+    one mended ZFS guest test into `main`;
+  - `gate-26`:
+    the gate `rg-r24` on `test/git-policy-cli-a-rehearsal-of-the-gate-for-the-next-release`,
+    whose wrapper code is what `main` has after those two;
+  - `za`:
+    the whole `zfs_add_guest` suite on `rk-add-suite`;
+  - `rel-142` waits for all four and releases,
+    `inst-142` installs it here and for the root handler.
+- **A restarted add** (issue 7264) reads the change times of its first clone instead of comparing both trees:
+  13 to 60 s on this computer's pool,
+  where the comparison and its watch took 350.
+  ZFS frees files that were removed while open when it mounts a clone,
+  and counts that as written;
+  that is why the repair of 0.6.1-alpha.139 did not take effect.
+  A snapshot of a throwaway clone goes with it,
+  and a second clone that will not go no longer ends the add.
+  The whole command is not measured on this computer's pool yet:
+  that would run an unreleased wrapper on the real repository while the release is made.
+  After the install this session starts an add and commits to `main` while it copies,
+  which makes it start again,
+  reads its timing record,
+  and closes the issue when it took little more than an ordinary add and the walk.
+  The slot `music-player-android-a-rescan-needs-no-second-list`,
+  its clone and `cli-git-recovery-5971d18fc3d6ed46` still stand;
+  this session tries the installed release on them and then removes them.
 - **What the rented gate does before its first stage** took 11 min 26 s in `rg-r22`:
   the build of the call here 66 s,
   listing machines 74 s,
@@ -206,8 +261,10 @@ Still open:
   what the 155 s are spent on is not known,
   because the lines of that log arrive in batches.
   A bake reads the versions `main` names since 10:46.
-  The steps that run beside each other are to shorten this;
-  the next gate shows by how much.
+  With the steps beside each other the first stage began after 9 min 10 s in `rg-r23`:
+  what runs on the machine takes 51 s for the preparation and the commit
+  and 23 s for the crates and `pnpm install`;
+  most of the rest is spent on calls to it.
   A listing takes 3 to 7 s since 11:39,
   and a create reads the machine types from an answer kept for a day.
 - [The defect of Git behind the refused push option](../troubleshooting/git-push-dry-run-with-push-options-ends-without-a-word.md)
@@ -245,12 +302,6 @@ Still open:
   not the wrapper.
   Left,
   each done only when it was seen to work by itself on this computer:
-  - `cargo-shadow lean run` (issue 7254):
-    release `0.1.5-alpha.63` runs here since 2026-12-23T21:51:08-05:00,
-    and two passes were watched to their end.
-    Open:
-    look on 2026-12-24 after 14:00 whether build folders of a day go by themselves,
-    and close the issue then.
   - Of the 1,189 GB of build folders on 2026-12-24,
     657 GB belonged to worktrees that are gone
     ([whose they are](../../package/cargo-shadow/cli/doc/why-one-day-makes-thousands-of-build-folders.md)).
@@ -260,7 +311,9 @@ Still open:
     87.80 GiB,
     and kept 2,740.
     It names only the folders of worktrees that stood while a pass looked,
-    so those 657 GB go by the bar of a day.
+    so those 657 GB went by the bar of a day:
+    1,312 folders went between 07:36 and 13:59 on 2026-12-24,
+    and issue 7254 is closed.
   - The clean of `~/temp` works since 2026-12-23T15:27:12-05:00
     ([why it did not](../troubleshooting/systemd-tmpfiles-cannot-empty-a-folder-its-owner-may-not-write-to.md)).
 - **Beam's images of `mvm`**:

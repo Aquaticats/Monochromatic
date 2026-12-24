@@ -518,10 +518,9 @@ fn ensure_log_folder(log_dir: &str) -> Result<(), GuestScriptRefusal> {
         // ```ts
         // await chmod(folder_path, 0o700);
         // ```
-        if let Err(error) = std::fs::set_permissions(
-            folder_path,
-            std::fs::Permissions::from_mode(FOLDER_MODE),
-        ) {
+        if let Err(error) =
+            std::fs::set_permissions(folder_path, std::fs::Permissions::from_mode(FOLDER_MODE))
+        {
             return Err(GuestScriptRefusal::plain(error.to_string()));
         }
     }
@@ -610,13 +609,7 @@ impl<Runner: ProgramRunner> Step22WholeRunSteps<'_, Runner> {
         // ```ts
         // return await recipe({ chosen: facts, step, backend: session.backend });
         // ```
-        return recipe(
-            self.runner,
-            &facts,
-            step,
-            &[],
-            &self.session.backend,
-        );
+        return recipe(self.runner, &facts, step, &[], &self.session.backend);
     }
 }
 
@@ -849,13 +842,7 @@ pub fn run_driver_after_resolution<Runner: ProgramRunner, Reporter: GuestRunRepo
                 runner,
                 session: &mut session,
             };
-            return run_whole_guest_run(
-                DRIVER_LABEL,
-                &chosen,
-                false,
-                &mut steps,
-                reporter,
-            );
+            return run_whole_guest_run(DRIVER_LABEL, &chosen, false, &mut steps, reporter);
         }
         // The known check above makes every other word unreachable.
         // Why: Keep the branch explicit rather than silently dropping an option.

@@ -11,61 +11,6 @@
 //! node e2e/zfs-step-21-guest.ts <step> [--name <guest>] [--log-dir <dir>] [--backend <kind>]
 //! ```
 
-/// Import the driver's command selection.
-/// What:
-///  `select_step21_command` reads the backend,
-///  shared clap flags and defaults (sibling direct parsing would drift from the shared grammar).
-/// Why:
-///  The binary uses the same selection the captured cases test.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const chosen = options({ argumentsRead: runArguments({ argv }) });
-/// ```
-use git_policy_cli_e2e::check_guest_zfs_step_21_cli::{
-    CliSelectionError,
-    select_step21_command,
-};
-/// Import the default guest name,
-/// default log folder and package root helpers.
-/// What:
-///  The constants module owns the fixed defaults and repository package folder (sibling inline text would duplicate them).
-/// Why:
-///  A command line that names no name or folder uses the captured defaults.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const defaultGuestName = 'zfs-r13-step-21-arms';
-/// ```
-use git_policy_cli_e2e::check_guest_zfs_step_21_constants::{
-    DEFAULT_GUEST_NAME,
-    default_log_folder,
-    package_root,
-};
-/// Import the shared check-home child runner builder.
-/// What:
-///  `supervisor_runner_from_process_check_home` maps an optional `CHECK_HOME`
-///  to the child's complete variables or the process-inheriting runner.
-/// Why:
-///  The supervisor child environment must follow the captured helper.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const given = await environmentAGuestDriversChildIsGiven();
-/// ```
-use git_policy_cli_e2e::guest_check_home::supervisor_runner_from_process_check_home;
-/// Import the complete step dispatcher.
-/// What:
-///  `run_selected_step` validates the step,
-///  makes the log folder and runs the selected operation (sibling per-step code here would hide ordering).
-/// Why:
-///  The binary and tests share one complete driver dispatch.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// await runTheStep(chosen);
-/// ```
-use git_policy_cli_e2e::check_guest_zfs_step_21_steps::run_selected_step;
 /// Import the shared production runner and terminal reporter.
 /// What:
 ///  `SupervisorProgramRunner` starts bounded child process groups through the shared supervisor;
@@ -103,6 +48,61 @@ use git_policy_cli_container_tests::guest_execution_whole_run::TerminalGuestRunR
 /// providerRecordsFolder();
 /// ```
 use git_policy_cli_container_tests::guest_options_backend::provider_records_folder;
+/// Import the driver's command selection.
+/// What:
+///  `select_step21_command` reads the backend,
+///  shared clap flags and defaults (sibling direct parsing would drift from the shared grammar).
+/// Why:
+///  The binary uses the same selection the captured cases test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const chosen = options({ argumentsRead: runArguments({ argv }) });
+/// ```
+use git_policy_cli_e2e::check_guest_zfs_step_21_cli::{
+    CliSelectionError,
+    select_step21_command,
+};
+/// Import the default guest name,
+/// default log folder and package root helpers.
+/// What:
+///  The constants module owns the fixed defaults and repository package folder (sibling inline text would duplicate them).
+/// Why:
+///  A command line that names no name or folder uses the captured defaults.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const defaultGuestName = 'zfs-r13-step-21-arms';
+/// ```
+use git_policy_cli_e2e::check_guest_zfs_step_21_constants::{
+    DEFAULT_GUEST_NAME,
+    default_log_folder,
+    package_root,
+};
+/// Import the complete step dispatcher.
+/// What:
+///  `run_selected_step` validates the step,
+///  makes the log folder and runs the selected operation (sibling per-step code here would hide ordering).
+/// Why:
+///  The binary and tests share one complete driver dispatch.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await runTheStep(chosen);
+/// ```
+use git_policy_cli_e2e::check_guest_zfs_step_21_steps::run_selected_step;
+/// Import the shared check-home child runner builder.
+/// What:
+///  `supervisor_runner_from_process_check_home` maps an optional `CHECK_HOME`
+///  to the child's complete variables or the process-inheriting runner.
+/// Why:
+///  The supervisor child environment must follow the captured helper.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const given = await environmentAGuestDriversChildIsGiven();
+/// ```
+use git_policy_cli_e2e::guest_check_home::supervisor_runner_from_process_check_home;
 /// Import the owned filesystem path type for the home and record folders.
 ///
 /// What:
@@ -116,9 +116,7 @@ use git_policy_cli_container_tests::guest_options_backend::provider_records_fold
 /// ```ts
 /// import { join } from 'node:path';
 /// ```
-use std::path::{
-    PathBuf,
-};
+use std::path::PathBuf;
 /// Import the exit status type the main function answers with.
 ///
 /// What:
@@ -238,28 +236,27 @@ fn main() -> ExitCode {
     // const given = await environmentAGuestDriversChildIsGiven();
     // spawn(program, args, { env: given.variables });
     // ```
-    let mut runner: SupervisorProgramRunner =
-        match supervisor_runner_from_process_check_home() {
-            // A built runner carries the named check home or inherits this process's environment.
-            // Why: One shared helper owns both branches.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return new SupervisorProgramRunner({ environment });
-            // ```
-            Ok(built) => built,
-            // A folder failure is reported as a plain Error line.
-            // Why: No guest command should start when the child home cannot be made.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // throw error;
-            // ```
-            Err(error) => {
-                eprintln!("Error: {error}");
-                return ExitCode::from(1);
-            }
-        };
+    let mut runner: SupervisorProgramRunner = match supervisor_runner_from_process_check_home() {
+        // A built runner carries the named check home or inherits this process's environment.
+        // Why: One shared helper owns both branches.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return new SupervisorProgramRunner({ environment });
+        // ```
+        Ok(built) => built,
+        // A folder failure is reported as a plain Error line.
+        // Why: No guest command should start when the child home cannot be made.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // throw error;
+        // ```
+        Err(error) => {
+            eprintln!("Error: {error}");
+            return ExitCode::from(1);
+        }
+    };
     // Build the reporter that prints lifecycle lines.
     // Why: `all` reports kept guests and destruction failures on the console.
     //

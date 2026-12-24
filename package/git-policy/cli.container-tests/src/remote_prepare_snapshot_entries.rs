@@ -197,10 +197,7 @@ pub fn sidecar_entries_of(root: &Path) -> Result<Vec<SnapshotEntry>, std::io::Er
 /// ```
 pub fn rented_snapshot_entries(root: &Path) -> Result<Vec<SnapshotEntry>, std::io::Error> {
     let package_root: PathBuf = root.join("package");
-    let mut entries: Vec<SnapshotEntry> = wrapper_snapshot_entries(
-        package_root.as_path(),
-        root,
-    );
+    let mut entries: Vec<SnapshotEntry> = wrapper_snapshot_entries(package_root.as_path(), root);
     entries.extend(repository_root_entries(root)?);
     entries.extend(sidecar_entries_of(root)?);
     return Ok(entries);
@@ -267,10 +264,8 @@ pub fn snapshot_entry_names(
             Ok(path) => path,
             Err(error) => return Err(RentedMachineError::new(error.to_string())),
         };
-        let relative: String = relative_path_components(
-            root_absolute.as_path(),
-            from_absolute.as_path(),
-        );
+        let relative: String =
+            relative_path_components(root_absolute.as_path(), from_absolute.as_path());
         if Path::new(relative.as_str()).is_absolute() || relative.starts_with("..") {
             return Err(RentedMachineError::new(format!(
                 "the snapshot entry {} is not inside the worktree {}",

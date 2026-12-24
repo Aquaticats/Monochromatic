@@ -498,3 +498,18 @@ fn a_flac_decoder_says_how_large_its_largest_packet_is() {
     let source = open_heard(&path, player.play(&path)).expect("open");
     assert_eq!(source.largest_packet_bytes(), u64::from(stated));
 }
+
+/// An eject waits for the files that are counted open,
+/// and nothing may be opened once it has begun:
+/// the reading ahead goes through the same count and refusal as every other reader.
+/// The next track's reading can start at any moment,
+/// so a file it opened without them is open when the system is told that none is.
+#[test]
+fn the_reading_ahead_opens_nothing_while_its_drive_is_leaving() {
+    let path: PathBuf = copy("seek.flac", "leaving");
+    crate::sweep_gate::SweepGate::shared().set_drive_leaving(true);
+    let held: HeldFile = start(&path, 1 << 20);
+    let read: std::io::Result<usize> = std::io::Read::read(&mut held.reader(), &mut [0_u8; 16]);
+    crate::sweep_gate::SweepGate::shared().set_drive_leaving(false);
+    assert!(read.is_err(), "the file was opened and read: {read:?}");
+}

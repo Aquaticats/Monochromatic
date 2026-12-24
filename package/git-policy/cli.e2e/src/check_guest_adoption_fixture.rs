@@ -66,8 +66,7 @@ pub const STORE_PATH: &str =
 pub const FSYNC_FOLDER: &str = "/var/lib/monochromatic-git-policy-cli-probe";
 
 /// The folder inside the probe's dataset that the probe creates and removes.
-pub const FSYNC_ROUND_FOLDER: &str =
-    "/var/lib/monochromatic-git-policy-cli-probe/round";
+pub const FSYNC_ROUND_FOLDER: &str = "/var/lib/monochromatic-git-policy-cli-probe/round";
 
 /// The pool the guest makes so the store is on a ZFS dataset.
 pub const STORE_POOL: &str = "git-policy-cli-store";

@@ -9,17 +9,6 @@
 //! // parseShape, parseCommit, parseWindow, parseTrace, parseOperation, parsePlan
 //! ```
 
-/// Import JSON values parsed from the corpus.
-/// What:
-///     `Value` is the parsed JSON model used to read fixture objects.
-/// Why:
-///     Fixture rows are JSON objects and arrays read field by field.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // JSON.parse values
-/// ```
-use serde_json::Value;
 /// Import the committed boundary records the parsers construct.
 /// What:
 ///     `TraceReplayTrace`,
@@ -39,24 +28,6 @@ use crate::trace_replay_committed_shapes::{
     TraceReplayShapeChange,
     TraceReplayShapeMode,
     TraceReplayTrace,
-};
-/// Import the planning records the operation and plan parsers construct.
-/// What:
-///     `TraceOperation`,
-/// `TraceOperationChange`,
-/// `TraceReplayPlan` and `TraceReplaySeed` are the planned operation records in the fixture.
-/// Why:
-///     Execution tests read carried operation rows from the corpus.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { TraceOperation } from './trace-replay-fixture';
-/// ```
-use crate::trace_replay_planning::{
-    TraceOperation,
-    TraceOperationChange,
-    TraceReplayPlan,
-    TraceReplaySeed,
 };
 /// Import the shared JSON and draw readers.
 /// What:
@@ -78,7 +49,35 @@ use crate::trace_replay_fixture_reading::{
     number,
     text,
 };
-
+/// Import the planning records the operation and plan parsers construct.
+/// What:
+///     `TraceOperation`,
+/// `TraceOperationChange`,
+/// `TraceReplayPlan` and `TraceReplaySeed` are the planned operation records in the fixture.
+/// Why:
+///     Execution tests read carried operation rows from the corpus.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { TraceOperation } from './trace-replay-fixture';
+/// ```
+use crate::trace_replay_planning::{
+    TraceOperation,
+    TraceOperationChange,
+    TraceReplayPlan,
+    TraceReplaySeed,
+};
+/// Import JSON values parsed from the corpus.
+/// What:
+///     `Value` is the parsed JSON model used to read fixture objects.
+/// Why:
+///     Fixture rows are JSON objects and arrays read field by field.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // JSON.parse values
+/// ```
+use serde_json::Value;
 
 /// What:
 ///  Parse one fixture shape change into the committed shape record.
@@ -97,10 +96,7 @@ pub(crate) fn parse_shape(value: &Value) -> TraceReplayShapeChange {
     // ```ts
     // const kind = value.kind as ShapeChangeKind;
     // ```
-    let kind: TraceReplayChangeKind = match text(
-        value,
-        "kind",
-    ) {
+    let kind: TraceReplayChangeKind = match text(value, "kind") {
         "add" => TraceReplayChangeKind::Add,
         "delete" => TraceReplayChangeKind::Delete,
         "modify" => TraceReplayChangeKind::Modify,
@@ -114,10 +110,7 @@ pub(crate) fn parse_shape(value: &Value) -> TraceReplayShapeChange {
     // ```ts
     // const mode = value.mode as ShapeMode;
     // ```
-    let mode: TraceReplayShapeMode = match text(
-        value,
-        "mode",
-    ) {
+    let mode: TraceReplayShapeMode = match text(value, "mode") {
         "executable" => TraceReplayShapeMode::Executable,
         "file" => TraceReplayShapeMode::File,
         "gitlink" => TraceReplayShapeMode::Gitlink,
@@ -141,28 +134,13 @@ pub(crate) fn parse_shape(value: &Value) -> TraceReplayShapeChange {
     // ```
     return TraceReplayShapeChange {
         kind,
-        path: number(field(
-            value,
-            "path",
-        )),
+        path: number(field(value, "path")),
         from,
         mode,
-        size: number(field(
-            value,
-            "size",
-        )),
-        binary: flag(
-            value,
-            "binary",
-        ),
-        added: number(field(
-            value,
-            "added",
-        )),
-        deleted: number(field(
-            value,
-            "deleted",
-        )),
+        size: number(field(value, "size")),
+        binary: flag(value, "binary"),
+        added: number(field(value, "added")),
+        deleted: number(field(value, "deleted")),
     };
 }
 
@@ -185,10 +163,7 @@ pub(crate) fn parse_commit(value: &Value) -> TraceReplayCommitShape {
     // return { changes: value.changes.map(parseShape) };
     // ```
     let mut changes: Vec<TraceReplayShapeChange> = Vec::new();
-    for change in array(
-        value,
-        "changes",
-    ) {
+    for change in array(value, "changes") {
         // What: Parse and append this change.
         // Why: The commit record owns its change list.
         //
@@ -205,7 +180,9 @@ pub(crate) fn parse_commit(value: &Value) -> TraceReplayCommitShape {
     // ```ts
     // return { changes };
     // ```
-    return TraceReplayCommitShape { changes };
+    return TraceReplayCommitShape {
+        changes,
+    };
 }
 
 /// What:
@@ -264,10 +241,7 @@ pub(crate) fn parse_trace(value: &Value) -> TraceReplayTrace {
     // return { commits: value.commits.map(parseCommit) };
     // ```
     return TraceReplayTrace {
-        commits: parse_window(array(
-            value,
-            "commits",
-        )),
+        commits: parse_window(array(value, "commits")),
     };
 }
 
@@ -289,10 +263,7 @@ pub(crate) fn parse_operation(value: &Value) -> TraceOperation {
     // const changes = value.changes.map(change => ({ path: change.path, ...(change.from === undefined ? {} : { from: change.from }), shape: change.shape }));
     // ```
     let mut changes: Vec<TraceOperationChange> = Vec::new();
-    for change in array(
-        value,
-        "changes",
-    ) {
+    for change in array(value, "changes") {
         // What: Read the optional source repository path.
         // Why: Removed and selected paths include a present rename source.
         //
@@ -314,16 +285,9 @@ pub(crate) fn parse_operation(value: &Value) -> TraceOperation {
         // changes.push({ path: change.path, ...(from === undefined ? {} : { from }), shape: parseShape(change.shape) });
         // ```
         changes.push(TraceOperationChange {
-            path: text(
-                change,
-                "path",
-            )
-            .to_owned(),
+            path: text(change, "path").to_owned(),
             from,
-            shape: parse_shape(field(
-                change,
-                "shape",
-            )),
+            shape: parse_shape(field(change, "shape")),
         });
     }
     // What: Convert the recorded adds and selected path arrays.
@@ -335,10 +299,7 @@ pub(crate) fn parse_operation(value: &Value) -> TraceOperation {
     // const selected = value.selected.map(String);
     // ```
     let mut adds: Vec<String> = Vec::new();
-    for add in array(
-        value,
-        "adds",
-    ) {
+    for add in array(value, "adds") {
         // What: Append this staged path text.
         // Why: `adds` keeps the recorded order and duplicates.
         //
@@ -349,10 +310,7 @@ pub(crate) fn parse_operation(value: &Value) -> TraceOperation {
         adds.push(add.as_str().expect("an add path is text").to_owned());
     }
     let mut selected: Vec<String> = Vec::new();
-    for path in array(
-        value,
-        "selected",
-    ) {
+    for path in array(value, "selected") {
         // What: Append this selected path text.
         // Why: `selected` keeps the recorded order.
         //
@@ -370,11 +328,7 @@ pub(crate) fn parse_operation(value: &Value) -> TraceOperation {
     // return { label: value.label, changes, adds, selected };
     // ```
     return TraceOperation {
-        label: text(
-            value,
-            "label",
-        )
-        .to_owned(),
+        label: text(value, "label").to_owned(),
         changes,
         adds,
         selected,
@@ -399,10 +353,7 @@ pub(crate) fn parse_plan(value: &Value) -> TraceReplayPlan {
     // return { operations: value.operations.map(parseOperation), seeds: value.seeds.map(parseSeed) };
     // ```
     let mut operations: Vec<TraceOperation> = Vec::new();
-    for operation in array(
-        value,
-        "operations",
-    ) {
+    for operation in array(value, "operations") {
         // What: Append this planned operation.
         // Why: The plan keeps operations in window order.
         //
@@ -413,10 +364,7 @@ pub(crate) fn parse_plan(value: &Value) -> TraceReplayPlan {
         operations.push(parse_operation(operation));
     }
     let mut seeds: Vec<TraceReplaySeed> = Vec::new();
-    for seed in array(
-        value,
-        "seeds",
-    ) {
+    for seed in array(value, "seeds") {
         // What: Append this planned seed record.
         // Why: The plan keeps seeds in first-reference order.
         //
@@ -425,19 +373,9 @@ pub(crate) fn parse_plan(value: &Value) -> TraceReplayPlan {
         // seeds.push({ path: seed.path, binary: seed.binary, size: seed.size });
         // ```
         seeds.push(TraceReplaySeed {
-            path: text(
-                seed,
-                "path",
-            )
-            .to_owned(),
-            binary: flag(
-                seed,
-                "binary",
-            ),
-            size: number(field(
-                seed,
-                "size",
-            )),
+            path: text(seed, "path").to_owned(),
+            binary: flag(seed, "binary"),
+            size: number(field(seed, "size")),
         });
     }
     // What: Return the parsed plan.

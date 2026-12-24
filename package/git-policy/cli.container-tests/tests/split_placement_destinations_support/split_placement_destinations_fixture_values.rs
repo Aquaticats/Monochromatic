@@ -5,9 +5,18 @@ use git_policy_cli_container_tests::crate_loop_placement_data::{
     TargetStands,
 };
 use git_policy_cli_container_tests::crate_loop_reading_steps::PlacementRow;
-use serde_json::{Map, Value};
-use std::collections::{BTreeMap, BTreeSet};
-use std::path::{Path, PathBuf};
+use serde_json::{
+    Map,
+    Value,
+};
+use std::collections::{
+    BTreeMap,
+    BTreeSet,
+};
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 pub(super) fn fixture_cases_path() -> PathBuf {
     return Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -50,9 +59,7 @@ pub(super) fn row_value(row: &PlacementRow) -> Value {
 
 fn rows_from_value(value: &Value) -> BTreeMap<String, PlacementRow> {
     let mut rows: BTreeMap<String, PlacementRow> = BTreeMap::new();
-    let object = value
-        .as_object()
-        .expect("fixture rows are an object");
+    let object = value.as_object().expect("fixture rows are an object");
     for (key, row) in object {
         let _ = rows.insert(key.clone(), row_from_value(row));
     }
@@ -135,9 +142,8 @@ pub(super) fn data_from_value(value: &Value) -> PlacementData {
     }
     let decided: BTreeMap<String, PlacementRow> =
         rows_from_value(value.get("decided").expect("decided is present"));
-    let stands: Option<TargetStands> = stands_from_value(
-        value.get("stands").expect("stands is present"),
-    );
+    let stands: Option<TargetStands> =
+        stands_from_value(value.get("stands").expect("stands is present"));
     let level: String = str_field(value, "level").to_string();
     return PlacementData {
         placements,

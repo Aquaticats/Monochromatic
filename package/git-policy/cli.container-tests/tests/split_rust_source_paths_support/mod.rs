@@ -42,10 +42,7 @@ pub fn object_of(pairs: Vec<(&str, Value)>) -> Value {
 /// { ok: true, value };
 /// ```
 pub fn success_outcome(value: Value) -> Value {
-    return object_of(vec![
-        ("ok", Value::Bool(true)),
-        ("value", value),
-    ]);
+    return object_of(vec![("ok", Value::Bool(true)), ("value", value)]);
 }
 
 /// What:
@@ -83,8 +80,7 @@ pub fn error_outcome(
 /// join(manifestDir, 'fixtures/split-rust-source-paths');
 /// ```
 pub fn fixture_root() -> PathBuf {
-    return Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("fixtures/split-rust-source-paths");
+    return Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/split-rust-source-paths");
 }
 
 /// What:
@@ -149,10 +145,7 @@ fn normalize_string(
         "ENOENT: no such file or directory, open",
         "<os-error>: open",
     );
-    normalized = normalized.replace(
-        "No such file or directory (os error 2)",
-        "<os-error>",
-    );
+    normalized = normalized.replace("No such file or directory (os error 2)", "<os-error>");
     // What: the marker that starts a JSON parse detail.
     let marker: &str = "is not valid JSON: ";
     if let Some(at) = normalized.find(marker) {
@@ -187,10 +180,7 @@ fn normalize_value(
         ),
         Value::Object(map) => {
             // What: whether this object is a SyntaxError whose detail is normalized.
-            let syntax_error: bool = map
-                .get("name")
-                .and_then(Value::as_str)
-                == Some("SyntaxError");
+            let syntax_error: bool = map.get("name").and_then(Value::as_str) == Some("SyntaxError");
             let mut out: Map<String, Value> = Map::new();
             for (key, held) in map {
                 // What: this member's normalized value.
@@ -237,8 +227,7 @@ pub fn run_case(case_name: &str) {
     let case_dir: PathBuf = fixture_root().join("cases").join(case_name);
     let case_text: String =
         fs::read_to_string(case_dir.join("case.json")).expect("case file is readable");
-    let case: Value =
-        serde_json::from_str(case_text.as_str()).expect("case file is valid JSON");
+    let case: Value = serde_json::from_str(case_text.as_str()).expect("case file is valid JSON");
     let request: &Value = &case["request"];
     let operation: &str = request["operation"]
         .as_str()
@@ -256,10 +245,7 @@ pub fn run_case(case_name: &str) {
     if overlay.is_dir() {
         copy_fixture_tree(overlay.as_path(), temp.path());
     }
-    let actual: Value = normalize_value(
-        &outcome_of(operation, child, temp.path()),
-        temp.path(),
-    );
+    let actual: Value = normalize_value(&outcome_of(operation, child, temp.path()), temp.path());
     let expected: &Value = &case["expected"];
     assert_eq!(
         &actual,

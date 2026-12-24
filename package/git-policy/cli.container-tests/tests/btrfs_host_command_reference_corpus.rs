@@ -10,6 +10,19 @@
 //! // package/git-policy/cli/bin/native-test-host-btrfs.unit.test.ts
 //! ```
 
+/// Import serde's JSON value for fixture access.
+///
+/// What:
+///  `Value` reads the one committed cases document;
+///  the sibling typed structs would duplicate every fixture field shape.
+/// Why:
+///  the test compares the captured JSON records directly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.parse(readFileSync('fixtures/btrfs-host-command/cases.json', 'utf8'));
+/// ```
+use serde_json::Value;
 /// Import filesystem and permission helpers for disposable cases.
 ///
 /// What:
@@ -57,19 +70,6 @@ use std::process::{
     Command,
     Output,
 };
-/// Import serde's JSON value for fixture access.
-///
-/// What:
-///  `Value` reads the one committed cases document;
-///  the sibling typed structs would duplicate every fixture field shape.
-/// Why:
-///  the test compares the captured JSON records directly.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// JSON.parse(readFileSync('fixtures/btrfs-host-command/cases.json', 'utf8'));
-/// ```
-use serde_json::Value;
 
 /// Read the committed reference corpus.
 ///
@@ -97,8 +97,7 @@ fn cases_document() -> Value {
         "usage: native-test-host-btrfs.ts ",
         "usage: run_btrfs_host_tests ",
     );
-    return serde_json::from_str(named.as_str())
-        .expect("the btrfs host command fixtures are JSON");
+    return serde_json::from_str(named.as_str()).expect("the btrfs host command fixtures are JSON");
 }
 
 /// Make one disposable case folder under the package build directory.
@@ -238,7 +237,10 @@ fn expected_bytes(
         .unwrap_or_else(|| panic!("expectation names {stream}, {bytes_key} or {stream}Repeat"));
     return bytes
         .iter()
-        .map(|byte| return u8::try_from(byte.as_u64().expect("each expected byte is a number")).expect("each expected byte fits u8"))
+        .map(|byte| {
+            return u8::try_from(byte.as_u64().expect("each expected byte is a number"))
+                .expect("each expected byte fits u8");
+        })
         .collect();
 }
 
@@ -326,7 +328,8 @@ fn check_case(case_id: &str) {
             // const file = join(caseDir, 'not-executable'); writeFileSync(file, '...'); chmodSync(file, 0o644); args = [file];
             // ```
             let file: PathBuf = case_dir.join("not-executable");
-            fs::write(file.as_path(), "#!/bin/sh\nexit 0\n").expect("the non-executable fixture is written");
+            fs::write(file.as_path(), "#!/bin/sh\nexit 0\n")
+                .expect("the non-executable fixture is written");
             fs::set_permissions(file.as_path(), fs::Permissions::from_mode(0o644))
                 .expect("the fixture mode is set");
             command.arg(file.to_string_lossy().into_owned());
@@ -381,7 +384,9 @@ fn check_case(case_id: &str) {
     let status: i64 = i64::from(ran.status.code().unwrap_or(-1));
     assert_eq!(
         status,
-        expected["status"].as_i64().expect("expected status is a number"),
+        expected["status"]
+            .as_i64()
+            .expect("expected status is a number"),
         "case {case_id} status"
     );
     // What: expand the expected output bytes for both streams.
@@ -402,8 +407,8 @@ fn check_case(case_id: &str) {
     // ```
     if kind == "not-executable" {
         let case_text: String = case_dir.to_string_lossy().into_owned();
-        let expected_text: String = String::from_utf8(expected_stderr)
-            .expect("the not-executable expectation is UTF-8");
+        let expected_text: String =
+            String::from_utf8(expected_stderr).expect("the not-executable expectation is UTF-8");
         expected_stderr = expected_text
             .replace(case_text.as_str(), "<case-root>")
             .into_bytes();
@@ -418,12 +423,20 @@ fn check_case(case_id: &str) {
     let actual_stderr: Vec<u8> = if kind == "not-executable" {
         let case_text: String = case_dir.to_string_lossy().into_owned();
         let actual_text: String = String::from_utf8_lossy(ran.stderr.as_slice()).into_owned();
-        actual_text.replace(case_text.as_str(), "<case-root>").into_bytes()
+        actual_text
+            .replace(case_text.as_str(), "<case-root>")
+            .into_bytes()
     } else {
         ran.stderr.clone()
     };
-    assert_eq!(ran.stdout, expected_stdout, "case {case_id} standard output");
-    assert_eq!(actual_stderr, expected_stderr, "case {case_id} standard error");
+    assert_eq!(
+        ran.stdout, expected_stdout,
+        "case {case_id} standard output"
+    );
+    assert_eq!(
+        actual_stderr, expected_stderr,
+        "case {case_id} standard error"
+    );
     // What: compare the recorded stand-in argument words when the expected record names them.
     // Why:  the wrapper must pass the chosen program and every word unchanged.
     //
@@ -438,7 +451,11 @@ fn check_case(case_id: &str) {
             .filter(|line| return !line.is_empty())
             .map(|line| return serde_json::from_str(line).expect("a call record is JSON"))
             .collect();
-        assert_eq!(Value::from(recorded), expected_calls.clone(), "case {case_id} calls");
+        assert_eq!(
+            Value::from(recorded),
+            expected_calls.clone(),
+            "case {case_id} calls"
+        );
     }
 }
 

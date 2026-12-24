@@ -38,6 +38,17 @@ use crate::seeded_random::{
 /// import { javascript_number_to_string } from './seeded-random-number-text';
 /// ```
 use crate::seeded_random_number_text::javascript_number_to_string;
+/// Import the shared JavaScript array slice endpoint rules.
+/// What:
+///     `javascript_slice_bounds` resolves `Array.prototype.slice(start, start + length)` bounds.
+/// Why:
+///     Captured negative and fractional lengths retain JavaScript slice clamping.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { javascript_slice_bounds } from './trace-replay-array-slice';
+/// ```
+use crate::trace_replay_array_slice::javascript_slice_bounds;
 /// Import the committed trace boundary this planner reads.
 /// What:
 ///     `TraceReplayTrace`,
@@ -55,17 +66,6 @@ use crate::trace_replay_committed_shapes::{
     TraceReplayShapeMode,
     TraceReplayTrace,
 };
-/// Import the shared JavaScript array slice endpoint rules.
-/// What:
-///     `javascript_slice_bounds` resolves `Array.prototype.slice(start, start + length)` bounds.
-/// Why:
-///     Captured negative and fractional lengths retain JavaScript slice clamping.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { javascript_slice_bounds } from './trace-replay-array-slice';
-/// ```
-use crate::trace_replay_array_slice::javascript_slice_bounds;
 
 /// What:
 ///  Repository path for an anonymous trace path ID.
@@ -87,10 +87,7 @@ pub fn trace_path(id: f64) -> String {
     // ```ts
     // return `trace/p${javascript_number_to_string(id)}`;
     // ```
-    return format!(
-        "trace/p{}",
-        javascript_number_to_string(id)
-    );
+    return format!("trace/p{}", javascript_number_to_string(id));
 }
 
 /// What:
@@ -254,10 +251,7 @@ pub fn select_trace_window(
         // ```ts
         // if (isReplayable({ commit, maxChanges })) eligible.push(commit);
         // ```
-        if is_replayable(
-            commit,
-            max_changes,
-        ) {
+        if is_replayable(commit, max_changes) {
             // What: Keep a borrowed reference to the eligible commit.
             // Why: The slice below copies the chosen commits after drawing its start.
             //
@@ -296,10 +290,7 @@ pub fn select_trace_window(
     // ```ts
     // const start = random.integer({ min: 0, max: maxStart });
     // ```
-    let start_drawn: i64 = random.integer(
-        0.0,
-        max_start,
-    )?;
+    let start_drawn: i64 = random.integer(0.0, max_start)?;
     // What: Widen the drawn start to a JavaScript number for slice endpoint arithmetic.
     // Why: The reference adds `length` to the start as a double before slicing.
     //
@@ -316,11 +307,7 @@ pub fn select_trace_window(
     // const bounds = javascript_slice_bounds(start, start + length, eligible.length);
     // ```
     let end: f64 = start + length;
-    let bounds: std::ops::Range<usize> = javascript_slice_bounds(
-        start,
-        end,
-        eligible.len(),
-    );
+    let bounds: std::ops::Range<usize> = javascript_slice_bounds(start, end, eligible.len());
     // What: Clone the commits inside the selected bounds in trace order.
     // Why: The caller owns the window and does not need to borrow the input trace.
     //

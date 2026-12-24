@@ -17,6 +17,10 @@
 
 /// Import the gate image input record this wrapper writes flags for.
 use crate::git_mutation_gate_image_arguments::GitMutationGateImage;
+/// Import the compatibility conversion from detailed failures to tooling failures.
+use crate::run_parallel_git_commands_launch_errors::launcher_error_to_tooling;
+/// Re-export the concrete launcher type that binds the shared mutation adapters.
+pub use crate::run_parallel_git_commands_shared_launcher::SharedGitMutationParallelLauncher;
 /// Import the shared tooling error returned by every rejection.
 use monochromatic_mutation_test_cli_cargo_mutants::mutation_arguments_error::CargoMutantsToolingError;
 /// Import the shared launcher option parser and its records.
@@ -28,16 +32,12 @@ use monochromatic_mutation_test_cli_cargo_mutants::mutation_arguments_launcher_o
 };
 /// Import the shared launcher option parser entry point.
 use monochromatic_mutation_test_cli_cargo_mutants::mutation_arguments_options::parse_launcher_options;
+/// Import the shared planned unit record the concrete launcher binds.
+use monochromatic_mutation_test_cli_cargo_mutants::mutation_units_unit_plan::UnitPlan;
 /// Import formatting for the launcher error display.
 use std::fmt;
 /// Import the write trait for stdout and stderr sinks.
 use std::io::Write;
-/// Import the shared planned unit record the concrete launcher binds.
-use monochromatic_mutation_test_cli_cargo_mutants::mutation_units_unit_plan::UnitPlan;
-/// Re-export the concrete launcher type that binds the shared mutation adapters.
-pub use crate::run_parallel_git_commands_shared_launcher::SharedGitMutationParallelLauncher;
-/// Import the compatibility conversion from detailed failures to tooling failures.
-use crate::run_parallel_git_commands_launch_errors::launcher_error_to_tooling;
 
 /// Exit status of a launch that a tooling error stopped.
 const TOOLING_ERROR_EXIT_CODE: i32 = 1;

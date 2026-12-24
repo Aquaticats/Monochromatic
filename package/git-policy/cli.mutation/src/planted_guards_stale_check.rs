@@ -13,46 +13,6 @@
 //! // package/git-policy/cli/bin/native-planted-controls.unit.test.ts: staleReasons
 //! ```
 
-/// Import the shared no-link source tree walk.
-///
-/// What:
-///     `source_tree_files` lists every regular `.rs` file without following `uses/` links.
-///     Its sibling `std::fs::read_dir` recursion would follow links and loop.
-/// Why:
-///     the test sources are joined from one walk of the crate's source folder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { sourceTreeFiles } from './source-tree-files.ts';
-/// ```
-use git_policy_cli_container_tests::source_layout::source_tree_files;
-/// Import the reused occurrence counter and replacement rule.
-///
-/// What:
-///     `apply_plant_edit` counts non-overlapping JavaScript split matches and applies replacement semantics.
-///     Its sibling a second split counter would duplicate the port's generator rule.
-/// Why:
-///     the stale occurrence count must stay the same count the planting runner uses.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// text.split(control.from).length - 1;
-/// ```
-use git_policy_cli_container_tests::fuzz_controls_plant::apply_plant_edit;
-/// Import the typed edit refusal carrying the counted occurrences.
-///
-/// What:
-///     `PlantedEditError::MatchesWrongCount` carries the plant name,
-///     file and occurrence count.
-///     Its sibling a string error would need parsing to recover the count.
-/// Why:
-///     the stale check reports the exact count apply_plant_edit observed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type PlantedEditError = { kind: 'matches-wrong-count'; occurrences: number };
-/// ```
-use git_policy_cli_container_tests::fuzz_controls_plant::PlantedEditError;
 /// Import the shared planted-evidence refusal type.
 ///
 /// What:
@@ -81,6 +41,46 @@ use crate::planted_evidence_error::PlantedEvidenceError;
 /// control: PlantedControl;
 /// ```
 use crate::planted_evidence_record::PlantedControl;
+/// Import the typed edit refusal carrying the counted occurrences.
+///
+/// What:
+///     `PlantedEditError::MatchesWrongCount` carries the plant name,
+///     file and occurrence count.
+///     Its sibling a string error would need parsing to recover the count.
+/// Why:
+///     the stale check reports the exact count apply_plant_edit observed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PlantedEditError = { kind: 'matches-wrong-count'; occurrences: number };
+/// ```
+use git_policy_cli_container_tests::fuzz_controls_plant::PlantedEditError;
+/// Import the reused occurrence counter and replacement rule.
+///
+/// What:
+///     `apply_plant_edit` counts non-overlapping JavaScript split matches and applies replacement semantics.
+///     Its sibling a second split counter would duplicate the port's generator rule.
+/// Why:
+///     the stale occurrence count must stay the same count the planting runner uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// text.split(control.from).length - 1;
+/// ```
+use git_policy_cli_container_tests::fuzz_controls_plant::apply_plant_edit;
+/// Import the shared no-link source tree walk.
+///
+/// What:
+///     `source_tree_files` lists every regular `.rs` file without following `uses/` links.
+///     Its sibling `std::fs::read_dir` recursion would follow links and loop.
+/// Why:
+///     the test sources are joined from one walk of the crate's source folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { sourceTreeFiles } from './source-tree-files.ts';
+/// ```
+use git_policy_cli_container_tests::source_layout::source_tree_files;
 /// Import filesystem reads and error kinds.
 ///
 /// What:

@@ -7263,3 +7263,33 @@ and no new denial of `git` was logged.
   and may read and write this account's files in `/tmp`.
 - **To undo it:**
   put back `/etc/apparmor.d/local/git.before-scripts-in-scratch-2026-12-24` and reload `git`.
+
+## One kept SSH connection of `mvm` to a Google machine, loaded 2026-12-24T14:00:02-05:00
+
+A call of `mvm` to a machine at Google took 12 to 16 seconds,
+most of it for a new connection each time.
+The change that keeps one connection open for later calls uses OpenSSH's `ControlMaster`,
+whose socket stands in `mvm-gcloud-ssh` of the session's runtime directory,
+a folder only the account may enter.
+Its first real call at 13:59 printed
+`unix_listener: cannot bind to path /run/user/1000/mvm-gcloud-ssh/<name>.<random>: Permission denied`,
+and `/var/log/audit/audit.log` held the record:
+`profile="ssh"`,
+`operation="mknod"`,
+`requested_mask="c"`.
+`ssh` makes the socket under a random name and then links it to its own.
+
+Under the owner's "Always widen apparmor."
+of 2026-11-25 these lines were appended and the profile reloaded:
+
+```text
+# /etc/apparmor.d/local/ssh
+owner @{run}/user/@{uid}/mvm-gcloud-ssh/ rw,
+owner @{run}/user/@{uid}/mvm-gcloud-ssh/* rwl -> @{run}/user/@{uid}/mvm-gcloud-ssh/*,
+```
+
+- **What it opens:**
+  `ssh` run by this account may make,
+  link and remove files in that one folder.
+- **To undo it:**
+  put back `/etc/apparmor.d/local/ssh.before-mvms-kept-connection-2026-12-24` and reload the profile.

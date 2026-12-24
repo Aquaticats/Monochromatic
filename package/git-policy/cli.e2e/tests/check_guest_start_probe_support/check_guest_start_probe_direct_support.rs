@@ -26,9 +26,7 @@ use git_policy_cli_e2e::check_guest_start_probe_arms::{
     timings,
 };
 use git_policy_cli_e2e::check_guest_start_probe_build::build_in_guest;
-use git_policy_cli_e2e::check_guest_start_probe_timings::{
-    timings_boot_first_with_waits,
-};
+use git_policy_cli_e2e::check_guest_start_probe_timings::timings_boot_first_with_waits;
 
 /// Build one backend target from its recorded kind word.
 pub fn target_of(word: &str) -> AdoptionGuestTarget {
@@ -41,10 +39,7 @@ pub fn target_of(word: &str) -> AdoptionGuestTarget {
 pub fn run_direct(
     test_case: &ReferenceCase,
     folder: &CaseFolder,
-) -> (
-    Result<(), GuestScriptRefusal>,
-    RecordingDiagnostics,
-) {
+) -> (Result<(), GuestScriptRefusal>, RecordingDiagnostics) {
     let backend_word: &str = test_case.backend.as_deref().unwrap_or("libvirt");
     let target: AdoptionGuestTarget = target_of(backend_word);
     let chosen: GuestChosen = GuestChosen {
@@ -130,7 +125,12 @@ pub fn check_direct_outcome(
         .error
         .as_ref()
         .unwrap_or_else(|| panic!("{} has a recorded error", test_case.name));
-    assert_eq!(error.name(), expected.name.as_str(), "name of {}", test_case.name);
+    assert_eq!(
+        error.name(),
+        expected.name.as_str(),
+        "name of {}",
+        test_case.name
+    );
     assert_eq!(
         paths::normalize(error.message(), folder.path()).as_str(),
         expected.message.as_str(),

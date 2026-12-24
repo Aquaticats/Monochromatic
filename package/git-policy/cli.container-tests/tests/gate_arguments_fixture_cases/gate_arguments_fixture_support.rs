@@ -1,13 +1,13 @@
 //! Shared fixture readers and outcome builders for the gate argument replays.
 
+use git_policy_cli_container_tests::gate_arguments_caps::GateCaps;
 use git_policy_cli_container_tests::gate_arguments_error::{
     NativeGateError,
     NativeVerificationError,
 };
-use git_policy_cli_container_tests::gate_arguments_caps::GateCaps;
 use serde_json::Map;
-use serde_json::Value;
 use serde_json::Number;
+use serde_json::Value;
 
 /// Parse the committed gate-arguments corpus.
 pub fn load_corpus() -> Value {
@@ -27,9 +27,7 @@ pub fn text_at<'value>(
     value: &'value Value,
     key: &str,
 ) -> &'value str {
-    return value[key]
-        .as_str()
-        .expect("the fixture field is a string");
+    return value[key].as_str().expect("the fixture field is a string");
 }
 
 /// Read one string array field.
@@ -120,25 +118,20 @@ fn number_value(value: f64) -> Value {
     if value.is_finite() && value.fract() == 0.0 {
         return Value::Number(Number::from(value as i64));
     }
-    return Value::Number(
-        Number::from_f64(value).expect("a finite number is JSON-representable"),
-    );
+    return Value::Number(Number::from_f64(value).expect("a finite number is JSON-representable"));
 }
 
 /// Render a `GateCaps` record as the fixture JSON shape.
 pub fn gate_caps_value(caps: &GateCaps) -> Value {
     let mut pairs: Vec<(&str, Value)> = vec![
-        (
-            "unitCpuQuota",
-            Value::String(caps.unit_cpu_quota.clone()),
-        ),
-        (
-            "unitMemoryMax",
-            Value::String(caps.unit_memory_max.clone()),
-        ),
+        ("unitCpuQuota", Value::String(caps.unit_cpu_quota.clone())),
+        ("unitMemoryMax", Value::String(caps.unit_memory_max.clone())),
         ("unitTasksMax", number_value(caps.unit_tasks_max)),
         ("unitIoWeight", number_value(caps.unit_io_weight)),
-        ("containerPidsLimit", number_value(caps.container_pids_limit)),
+        (
+            "containerPidsLimit",
+            number_value(caps.container_pids_limit),
+        ),
     ];
     if let Some(memory) = caps.container_memory.as_ref() {
         pairs.push(("containerMemory", Value::String(memory.clone())));

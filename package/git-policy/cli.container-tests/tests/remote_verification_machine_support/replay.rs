@@ -1,7 +1,6 @@
 //! Replay of every committed remote verification machine case through the
 //! production binding and its disposable stand-in executables.
 
-
 use serde_json::Value;
 
 use git_policy_cli_container_tests::guest_options_backend::{
@@ -25,7 +24,6 @@ use tempfile::TempDir;
 
 use crate::capture::CapturedOutput;
 use crate::case_paths::CasePaths;
-use crate::recording_as_read_in_this_checkout::recording_as_read_in_this_checkout;
 use crate::normalizer::{
     Normalizer,
     materialize_input,
@@ -33,6 +31,7 @@ use crate::normalizer::{
     read_calls,
     read_files,
 };
+use crate::recording_as_read_in_this_checkout::recording_as_read_in_this_checkout;
 use crate::scratch::scratch_dir;
 use crate::string_fields::{
     strings,
@@ -60,10 +59,7 @@ fn chosen_from_input(
     input: &Value,
     paths: &CasePaths,
 ) -> GuestFacts {
-    let name: &str = input
-        .get("name")
-        .and_then(Value::as_str)
-        .unwrap_or("zh-r1");
+    let name: &str = input.get("name").and_then(Value::as_str).unwrap_or("zh-r1");
     return GuestFacts {
         name: name.to_owned(),
         log_dir: paths.logs.to_string_lossy().into_owned(),
@@ -120,12 +116,10 @@ fn run_local(
         "gateScript" | "checksScript" => {
             let machine = SystemMachineOperations::new();
             let fetched: Option<RentedFetchedCommit> = match input.get("fetchedCommit") {
-                Some(value) if value.is_object() => {
-                    Some(RentedFetchedCommit {
-                        commit: text(value, "commit").to_owned(),
-                        remote_url: text(value, "remoteUrl").to_owned(),
-                    })
-                }
+                Some(value) if value.is_object() => Some(RentedFetchedCommit {
+                    commit: text(value, "commit").to_owned(),
+                    remote_url: text(value, "remoteUrl").to_owned(),
+                }),
                 _ => None,
             };
             let deadline: f64 = input["checksDeadlineSeconds"]
@@ -178,7 +172,7 @@ fn run_local(
         }
         "prepareTheMachine" => {
             let (machine, captured) = machine_with_outputs(paths);
-            let result = machine.prepare_the_machine(&chosen, &backend);
+            let result = machine.prepare_the_machine(&chosen, &backend, None);
             let (stdout, stderr) = captured.text();
             return Observation {
                 result: result
@@ -192,12 +186,8 @@ fn run_local(
             let (machine, captured) = machine_with_outputs(paths);
             let fetched: RentedFetchedCommit = fetched_from_input(input);
             let call_token: &str = text(input, "callToken");
-            let result = machine.fetch_the_commit_in_the_machine(
-                &chosen,
-                &backend,
-                &fetched,
-                call_token,
-            );
+            let result =
+                machine.fetch_the_commit_in_the_machine(&chosen, &backend, &fetched, call_token);
             let (stdout, stderr) = captured.text();
             return Observation {
                 result: result
@@ -271,7 +261,8 @@ pub fn replay_case(case: &Value) {
     // if (recorded.value === WORDS) recorded.value = gatePreparationScriptOf(repositoryPins());
     // ```
     if recorded["value"] == SCRIPT_WITH_THE_PINS_OF_THIS_CHECKOUT {
-        let pins = repository_rented_machine_pins().expect("the repository's lock file is readable");
+        let pins =
+            repository_rented_machine_pins().expect("the repository's lock file is readable");
         recorded["value"] = Value::String(gate_preparation_script_of(&pins));
     }
     let expected: Value = recording_as_read_in_this_checkout(
@@ -295,11 +286,7 @@ pub fn replay_case(case: &Value) {
     } else {
         None
     };
-    let normalizer = Normalizer::new(
-        paths.root.path(),
-        snapshot.path(),
-        token.as_deref(),
-    );
+    let normalizer = Normalizer::new(paths.root.path(), snapshot.path(), token.as_deref());
     match (expected["kind"].as_str(), observation.result) {
         (Some("ok"), Ok(value)) => {
             assert_eq!(

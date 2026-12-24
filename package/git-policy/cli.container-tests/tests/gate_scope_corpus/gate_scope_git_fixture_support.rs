@@ -2,8 +2,14 @@
 
 use std::collections::BTreeMap;
 use std::fs;
-use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::path::{
+    Path,
+    PathBuf,
+};
+use std::process::{
+    Command,
+    Output,
+};
 
 use crate::gate_scope_fixture_support::fixture_environment;
 
@@ -13,10 +19,7 @@ pub fn git_output_with_environment(
     arguments: &[String],
     environment: &BTreeMap<String, String>,
 ) -> Output {
-    let mut words: Vec<String> = vec![
-        String::from("-C"),
-        directory.to_string_lossy().into_owned(),
-    ];
+    let mut words: Vec<String> = vec![String::from("-C"), directory.to_string_lossy().into_owned()];
     words.extend(arguments.iter().cloned());
     let output: Output = Command::new("git")
         .args(words)
@@ -90,8 +93,11 @@ pub fn create_gate_repository(root: &Path) -> GateRepository {
     let worktree_path: PathBuf = repository.join(".claude/worktrees").join(&worktree);
     fs::create_dir_all(worktree_path.join("package/git-policy/cli"))
         .expect("package folder is made");
-    fs::write(worktree_path.join("package/git-policy/cli/package.json"), "{}\n")
-        .expect("package file is written");
+    fs::write(
+        worktree_path.join("package/git-policy/cli/package.json"),
+        "{}\n",
+    )
+    .expect("package file is written");
     fs::create_dir_all(repository.join(".claude/worktrees/nothing-to-gate"))
         .expect("empty worktree is made");
     return GateRepository {
@@ -137,13 +143,18 @@ pub fn create_throwaway_checkout_with_environment(
     let repository: PathBuf = root.join("repo");
     let worktree: String = String::from("gate-under-test");
     let worktree_path: PathBuf = repository.join(".claude/worktrees").join(&worktree);
-    fs::create_dir_all(repository.join("package/git-policy/cli"))
-        .expect("package folder is made");
-    fs::write(repository.join("package/git-policy/cli/package.json"), "{}\n")
-        .expect("package file is written");
+    fs::create_dir_all(repository.join("package/git-policy/cli")).expect("package folder is made");
+    fs::write(
+        repository.join("package/git-policy/cli/package.json"),
+        "{}\n",
+    )
+    .expect("package file is written");
     fs::write(repository.join("tracked.txt"), "tracked\n").expect("tracked file is written");
     let strings = |values: &[&str]| -> Vec<String> {
-        return values.iter().map(|value| return value.to_string()).collect();
+        return values
+            .iter()
+            .map(|value| return value.to_string())
+            .collect();
     };
     let _init: String = git_run_with_environment(
         repository.as_path(),

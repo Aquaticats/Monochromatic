@@ -12,6 +12,15 @@
 //! // process.exitCode = await runGateMain({ main });
 //! ```
 
+/// Import the gate refusal type.
+use crate::gate_verdict_error::NativeGateError;
+/// Import the lexical Node-style path resolution.
+use crate::source_move_visibility_source_paths::{
+    normalize_path,
+    resolve_path,
+};
+/// Import the shared reading context and source refusal.
+use crate::split_placement_inputs::ReadingContext;
 /// Import the command options and refusals.
 use crate::split_remaining_command_arguments::{
     parse_options,
@@ -28,19 +37,10 @@ use crate::split_remaining_command_reading::{
     ROUNDS_IN_THE_ORDER,
     read_every_round_with_runner,
 };
-/// Import the shared reading context and source refusal.
-use crate::split_placement_inputs::ReadingContext;
 /// Import round two's shared runner and the runner seam.
 use crate::split_scan_and_linter_rounds::{
     LinterRunner,
     SharedLinterRunner,
-};
-/// Import the gate refusal type.
-use crate::gate_verdict_error::NativeGateError;
-/// Import the lexical Node-style path resolution.
-use crate::source_move_visibility_source_paths::{
-    normalize_path,
-    resolve_path,
 };
 /// Import path types.
 use std::path::{

@@ -13,8 +13,17 @@
 //! // for (const moved of plan.moved) { ... }
 //! ```
 
+/// Import the shared failure type.
+use crate::source_move_apply_error::SourceMoveApplyError;
+/// Import the folder planning and error-kind helpers.
+use crate::source_move_apply_folders::{
+    answers_with_one_of,
+    folders_to_make,
+};
 /// Import the narrow apply options.
 use crate::source_move_apply_options::ApplyOptions;
+/// Import the link target resolution helper.
+use crate::source_move_apply_paths::resolve_from;
 /// Import the plan,
 /// moved path and integration trait records.
 use crate::source_move_apply_plan_types::{
@@ -23,17 +32,10 @@ use crate::source_move_apply_plan_types::{
     LinkTargetAfterMove,
     LinkTargetRequest,
 };
-/// Import the shared failure type.
-use crate::source_move_apply_error::SourceMoveApplyError;
-/// Import the folder planning and error-kind helpers.
-use crate::source_move_apply_folders::{
-    answers_with_one_of,
-    folders_to_make,
-};
-/// Import the link target resolution helper.
-use crate::source_move_apply_paths::resolve_from;
 /// Import the undo log record.
 use crate::source_move_apply_undo_log::UndoLog;
+/// Import the sorted set of moved source paths already handled.
+use std::collections::BTreeSet;
 /// Import Unix symlink creation.
 use std::os::unix::fs::symlink;
 /// Import borrowed and owned path types.
@@ -41,8 +43,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-/// Import the sorted set of moved source paths already handled.
-use std::collections::BTreeSet;
 
 /// What:
 ///  `read_link_targets` reads each moved link's target before any link moves.
@@ -65,18 +65,14 @@ fn read_link_targets(
     // ```ts
     // const linkTargets = new Map<string, string>();
     // ```
-    let mut targets: std::collections::BTreeMap<String, String> =
-        std::collections::BTreeMap::new();
+    let mut targets: std::collections::BTreeMap<String, String> = std::collections::BTreeMap::new();
     for entry in moved {
         if targets.contains_key(entry.from.as_str()) {
             continue;
         }
         match std::fs::read_link(crate_root.join(entry.from.as_str())) {
             Ok(target) => {
-                targets.insert(
-                    entry.from.clone(),
-                    target.to_string_lossy().into_owned(),
-                );
+                targets.insert(entry.from.clone(), target.to_string_lossy().into_owned());
             }
             Err(error) => {
                 let kinds: [std::io::ErrorKind; 2] = [
@@ -186,11 +182,19 @@ fn move_one_link(
     };
     let new_target: String = link_targets.target(&request);
     if renamed.contains(moved.from.as_str()) {
-        undo.link(moved.from.clone(), moved.to.clone(), target_spelling.to_string());
+        undo.link(
+            moved.from.clone(),
+            moved.to.clone(),
+            target_spelling.to_string(),
+        );
         symlink(new_target.as_str(), to.as_path()).map_err(SourceMoveApplyError::from_io)?;
         return Ok(());
     }
-    undo.link(moved.from.clone(), moved.to.clone(), target_spelling.to_string());
+    undo.link(
+        moved.from.clone(),
+        moved.to.clone(),
+        target_spelling.to_string(),
+    );
     let in_place: bool = from == to;
     if in_place {
         std::fs::remove_file(from.as_path()).map_err(SourceMoveApplyError::from_io)?;

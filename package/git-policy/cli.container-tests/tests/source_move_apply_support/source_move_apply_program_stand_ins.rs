@@ -35,7 +35,8 @@ use super::source_move_apply_recorded_calls::RecordedCall;
 fn rewrite_selected_files(request: &FormatRequest) {
     for relative in &request.files {
         let full: PathBuf = request.crate_root.join(relative.as_str());
-        let before: String = fs::read_to_string(full.as_path()).expect("formatted file is readable");
+        let before: String =
+            fs::read_to_string(full.as_path()).expect("formatted file is readable");
         let after: String = before.replace("use  b;", "use b;");
         fs::write(full.as_path(), after).expect("formatted file is written");
     }
@@ -92,7 +93,13 @@ impl RustFormatter for ScriptedFormatter {
             "skip_children=true".to_string(),
         ];
         for file in &request.files {
-            words.push(request.crate_root.join(file.as_str()).to_string_lossy().into_owned());
+            words.push(
+                request
+                    .crate_root
+                    .join(file.as_str())
+                    .to_string_lossy()
+                    .into_owned(),
+            );
         }
         self.calls.borrow_mut().push(RecordedCall {
             args: words,

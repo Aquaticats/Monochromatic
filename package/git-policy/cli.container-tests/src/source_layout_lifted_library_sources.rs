@@ -11,19 +11,19 @@
 //! // import { readLiftedLibrarySources, liftedLibraryFilesOf } from './the-crate-split-rounds-left-sources-of-the-lifted-libraries.ts';
 //! ```
 
-/// Import ordered maps for file text lookup.
-use std::collections::BTreeMap;
+/// Import the repair layout failure.
+use crate::source_layout_repair_error::RepairLayoutError;
+/// Import the code-unit ordered source walk.
+use crate::source_layout_source_tree::source_tree_files;
 /// Import JSON values for the lifts decision file.
 use serde_json::Value;
+/// Import ordered maps for file text lookup.
+use std::collections::BTreeMap;
 /// Import path types.
 use std::path::{
     Path,
     PathBuf,
 };
-/// Import the code-unit ordered source walk.
-use crate::source_layout_source_tree::source_tree_files;
-/// Import the repair layout failure.
-use crate::source_layout_repair_error::RepairLayoutError;
 
 /// What:
 ///  `LIFTED_LIBRARIES_FILE` is the path of the repository's decision file that lists the crates the split lifts.
@@ -35,7 +35,8 @@ use crate::source_layout_repair_error::RepairLayoutError;
 /// ```ts
 /// const LIFTED_LIBRARIES_FILE = 'package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json';
 /// ```
-const LIFTED_LIBRARIES_FILE: &str = "package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json";
+const LIFTED_LIBRARIES_FILE: &str =
+    "package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json";
 /// What:
 ///  `LIFTED_LIST` is the member name that decision file uses for its lifted crate names.
 ///  Its sibling the folded list names the crates folded into the program instead.
@@ -125,10 +126,7 @@ fn stands_in_links_folder(
     source_folder: &Path,
     file: &str,
 ) -> bool {
-    let prefix: String = format!(
-        "{}/{USES_FOLDER}/",
-        source_folder.to_string_lossy()
-    );
+    let prefix: String = format!("{}/{USES_FOLDER}/", source_folder.to_string_lossy());
     return file.starts_with(prefix.as_str());
 }
 
@@ -185,7 +183,10 @@ pub fn read_lifted_library_sources(
     // One reading per lifted library, in lift order.
     let mut libraries: Vec<LiftedLibrarySources> = Vec::new();
     for library in lifted_names(root) {
-        let package_folder: PathBuf = root.join("package").join(library.as_str()).join("core-rust");
+        let package_folder: PathBuf = root
+            .join("package")
+            .join(library.as_str())
+            .join("core-rust");
         let source_folder: PathBuf = package_folder.join("src");
         let manifest: PathBuf = package_folder.join("Cargo.toml");
         if !manifest.is_file() {
@@ -263,11 +264,7 @@ pub fn lifted_library_files_of(libraries: &[LiftedLibrarySources]) -> Vec<Lifted
             if stands_in_links_folder(source_folder, source.as_str()) {
                 continue;
             }
-            let text: String = library
-                .texts
-                .get(source)
-                .cloned()
-                .unwrap_or_default();
+            let text: String = library.texts.get(source).cloned().unwrap_or_default();
             found.push(LiftedLibraryFile {
                 library: library.library.clone(),
                 file: source.clone(),

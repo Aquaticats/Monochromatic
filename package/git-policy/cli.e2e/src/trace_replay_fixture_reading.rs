@@ -10,21 +10,6 @@
 //! // JSON.parse(fixture) helpers for tests
 //! ```
 
-/// Import the JSON value model used by the parsed fixture.
-/// What:
-///     `serde_json::Value` holds parsed JSON objects,
-///     arrays,
-///     strings,
-///     numbers,
-///     booleans and null.
-/// Why:
-///     The committed corpus is JSON and tests compare its rows field by field.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // JSON.parse returns unknown values
-/// ```
-use serde_json::Value;
 /// Import the seeded source whose row setup is verified here.
 /// What:
 ///     `SeededRandom` is the Mulberry32 generator built from row seeds and fork labels.
@@ -49,6 +34,21 @@ use crate::seeded_random::SeededRandom;
 /// // labels are strings
 /// ```
 use crate::seeded_random_javascript_text::JavaScriptText;
+/// Import the JSON value model used by the parsed fixture.
+/// What:
+///     `serde_json::Value` holds parsed JSON objects,
+///     arrays,
+///     strings,
+///     numbers,
+///     booleans and null.
+/// Why:
+///     The committed corpus is JSON and tests compare its rows field by field.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // JSON.parse returns unknown values
+/// ```
+use serde_json::Value;
 /// What:
 ///  Load and parse the committed trace-schedule fixture.
 /// Why:
@@ -119,12 +119,9 @@ pub(crate) fn text<'a>(
     // ```ts
     // return field(object, name) as string;
     // ```
-    return field(
-        object,
-        name,
-    )
-    .as_str()
-    .expect("the fixture field is text");
+    return field(object, name)
+        .as_str()
+        .expect("the fixture field is text");
 }
 
 /// What:
@@ -148,12 +145,9 @@ pub(crate) fn flag(
     // ```ts
     // return field(object, name) as boolean;
     // ```
-    return field(
-        object,
-        name,
-    )
-    .as_bool()
-    .expect("the fixture field is a boolean");
+    return field(object, name)
+        .as_bool()
+        .expect("the fixture field is a boolean");
 }
 
 /// What:
@@ -178,12 +172,9 @@ pub(crate) fn array<'a>(
     // ```ts
     // return field(object, name) as unknown[];
     // ```
-    return field(
-        object,
-        name,
-    )
-    .as_array()
-    .expect("the fixture field is an array");
+    return field(object, name)
+        .as_array()
+        .expect("the fixture field is an array");
 }
 
 /// What:
@@ -246,11 +237,7 @@ pub(crate) fn hex_bytes(encoded: &str) -> Vec<u8> {
         // const value = parseInt(pair, 16);
         // ```
         let pair: &str = &encoded[index..index + 2];
-        let value: u8 = u8::from_str_radix(
-            pair,
-            16,
-        )
-        .expect("hex fixture digits decode");
+        let value: u8 = u8::from_str_radix(pair, 16).expect("hex fixture digits decode");
         // What: Append the decoded byte.
         // Why: The caller compares or passes the complete byte vector.
         //
@@ -293,20 +280,9 @@ pub(crate) fn assert_draw_matches(
     // ```ts
     // expect(actual).toBe(expected.value);
     // ```
-    let bits_text: &str = text(
-        expected,
-        "bitsHex",
-    );
-    let expected_bits: u64 = u64::from_str_radix(
-        bits_text,
-        16,
-    )
-    .expect("bitsHex is hexadecimal");
-    assert_eq!(
-        actual.to_bits(),
-        expected_bits,
-        "{label} bits"
-    );
+    let bits_text: &str = text(expected, "bitsHex");
+    let expected_bits: u64 = u64::from_str_radix(bits_text, 16).expect("bitsHex is hexadecimal");
+    assert_eq!(actual.to_bits(), expected_bits, "{label} bits");
     // What: Compute the exact raw uint32 product the corpus records.
     // Why: The product checks that the float came from the same 32-bit Mulberry32 output.
     //
@@ -314,17 +290,11 @@ pub(crate) fn assert_draw_matches(
     // ```ts
     // expect(Math.trunc(actual * 4294967296)).toBe(expected.rawUint32);
     // ```
-    let expected_raw: u64 = field(
-        expected,
-        "rawUint32",
-    )
-    .as_u64()
-    .expect("rawUint32 is an unsigned integer");
+    let expected_raw: u64 = field(expected, "rawUint32")
+        .as_u64()
+        .expect("rawUint32 is an unsigned integer");
     let actual_raw: u64 = (actual * crate::seeded_random::SEED_MODULUS) as u64;
-    assert_eq!(
-        actual_raw, expected_raw,
-        "{label} raw"
-    );
+    assert_eq!(actual_raw, expected_raw, "{label} raw");
 }
 
 /// What:
@@ -348,10 +318,7 @@ pub(crate) fn source_from_row(row: &Value) -> SeededRandom {
     // ```ts
     // const sourceRow = row.randomSource;
     // ```
-    let source_row: &Value = field(
-        row,
-        "randomSource",
-    );
+    let source_row: &Value = field(row, "randomSource");
     // What: Read the root seed and narrow it to an unsigned 32-bit seed.
     // Why: Captured seeds are valid u32 values from the chosen set including the upper bound.
     //
@@ -359,12 +326,9 @@ pub(crate) fn source_from_row(row: &Value) -> SeededRandom {
     // ```ts
     // const rootSeed = sourceRow.rootSeed;
     // ```
-    let root_seed_value: u64 = field(
-        source_row,
-        "rootSeed",
-    )
-    .as_u64()
-    .expect("rootSeed is an unsigned integer");
+    let root_seed_value: u64 = field(source_row, "rootSeed")
+        .as_u64()
+        .expect("rootSeed is an unsigned integer");
     let root_seed: u32 = u32::try_from(root_seed_value).expect("rootSeed fits u32");
     // What: Start the generator at the root seed.
     // Why: The fork chain and every draw start from this state.
@@ -381,10 +345,7 @@ pub(crate) fn source_from_row(row: &Value) -> SeededRandom {
     // ```ts
     // for (const label of sourceRow.forkLabels) source = source.fork(label);
     // ```
-    for label in array(
-        source_row,
-        "forkLabels",
-    ) {
+    for label in array(source_row, "forkLabels") {
         // What: Convert this JSON label to JavaScript text and fork the source.
         // Why: `fork` hashes the label's UTF-16 code units.
         //
@@ -402,12 +363,9 @@ pub(crate) fn source_from_row(row: &Value) -> SeededRandom {
     // ```ts
     // expect(source.seed).toBe(sourceRow.effectiveSeed);
     // ```
-    let effective_value: u64 = field(
-        source_row,
-        "effectiveSeed",
-    )
-    .as_u64()
-    .expect("effectiveSeed is an unsigned integer");
+    let effective_value: u64 = field(source_row, "effectiveSeed")
+        .as_u64()
+        .expect("effectiveSeed is an unsigned integer");
     assert_eq!(
         u64::from(source.seed_u32()),
         effective_value,
@@ -421,10 +379,7 @@ pub(crate) fn source_from_row(row: &Value) -> SeededRandom {
     // const fresh = createForkedSource(rootSeed, forkLabels);
     // ```
     let mut fresh: SeededRandom = SeededRandom::new(root_seed);
-    for label in array(
-        source_row,
-        "forkLabels",
-    ) {
+    for label in array(source_row, "forkLabels") {
         // What: Fork the fresh source with the same label.
         // Why: It must match the returned source's derivation chain.
         //
@@ -443,14 +398,7 @@ pub(crate) fn source_from_row(row: &Value) -> SeededRandom {
     // expect(fresh.next()).toBe(sourceRow.firstDraw.value);
     // ```
     let first_draw: f64 = fresh.next_float();
-    assert_draw_matches(
-        first_draw,
-        field(
-            source_row,
-            "firstDraw",
-        ),
-        "firstDraw",
-    );
+    assert_draw_matches(first_draw, field(source_row, "firstDraw"), "firstDraw");
     // What: Return the untouched source positioned at the row start.
     // Why: The tested call consumes its own draws from this state.
     //
@@ -489,14 +437,7 @@ pub(crate) fn assert_next_after(
     // ```ts
     // expect(next).toBe(row.nextAfter.value);
     // ```
-    assert_draw_matches(
-        next,
-        field(
-            row,
-            "nextAfter",
-        ),
-        "nextAfter",
-    );
+    assert_draw_matches(next, field(row, "nextAfter"), "nextAfter");
 }
 
 /// What:
@@ -520,18 +461,6 @@ pub(crate) fn assert_error_matches(
     // expect(error.name).toBe(expected.name);
     // expect(error.message).toBe(expected.message);
     // ```
-    assert_eq!(
-        error.name(),
-        text(
-            expected,
-            "name"
-        )
-    );
-    assert_eq!(
-        error.message(),
-        text(
-            expected,
-            "message"
-        )
-    );
+    assert_eq!(error.name(), text(expected, "name"));
+    assert_eq!(error.message(), text(expected, "message"));
 }

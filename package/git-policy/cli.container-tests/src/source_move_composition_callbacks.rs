@@ -5,28 +5,65 @@
 //!  dirty-tree guard,
 //!  placement reader and two movers.
 
-/// Import path types for the dirty-tree Git context.
-use std::path::{
-    Path,
-    PathBuf,
-};
-/// Import the sweep boundary callback values.
-use crate::source_move_sweep_boundary::MoveCall;
+/// Import the production Git backend for the dirty-tree guard.
+use crate::source_move_apply_git_command::PlainGitBackend;
 /// What:
-///  `SweepFailure` is the failure a sweep callback returns to the binary's sweep loop:
-///  a refusal,
-///  an operating-system failure or a native gate failure.
-///  Its sibling `SourceMoveApplyError` is the apply family's own error before mapping.
+///  `GitContext` is the repository root and complete environment one Git command carries,
+///  and `refuse_dirty_tree` refuses when a touched path already holds uncommitted work.
+///  Their sibling `PlainGitBackend` is the runner the refuse check calls through.
 /// Why:
-///  the binaries connect callbacks that report every failure as this one type.
+///  the dirty-tree callback builds a context from the call and asks that guard before moving.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// throw new NativeGateError(message);
+/// await refuseDirtyTree({ crateRoot, repositoryRoot, paths });
 /// ```
-use crate::source_move_sweep_failure::SweepFailure;
-/// Import the placement answer and reader input.
-use crate::source_placement::PlacementAnswer;
+use crate::source_move_apply_options::GitContext;
+/// What:
+///  `refuse_dirty_tree` refuses a move whose touched paths already hold uncommitted edits.
+///  Its sibling `refuse_uncommitted_paths` makes the same guard just before the commit.
+/// Why:
+///  the dirty-tree callback asks the guard before any file is written.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await refuseDirtyTree({ crateRoot, repositoryRoot, paths });
+/// ```
+use crate::source_move_apply_refuse_dirty_tree::refuse_dirty_tree;
+/// Import the concrete move operations and runtime.
+use crate::source_move_composition_apply::MoveRuntime;
+/// Import the concrete target checks.
+use crate::source_move_composition_boundaries::ConcreteMoveTargetChecks;
+/// Import the shared error mapping.
+use crate::source_move_composition_errors::{
+    from_apply,
+    from_model,
+};
+/// What:
+///  `move_source_files` moves the named list of files through their placements and makes one commit.
+///  Its sibling `move_source_folder` moves every entry of one folder instead.
+/// Why:
+///  the files sweep binary connects its one callback to this mover.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const report = await moveSourceFiles({ options });
+/// ```
+use crate::source_move_composition_files::move_source_files;
+/// What:
+///  `move_source_folder` moves every entry the crate carries out of one folder,
+///  and `move_source_files` moves a named list of files.
+///  Their sibling `move_source_folder` is the folder walk rather than one named file.
+/// Why:
+///  the three sweep binaries connect one callback to each of these two movers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const report = await moveSourceFolder({ options }); const report = await moveSourceFiles({ options });
+/// ```
+use crate::source_move_composition_folder::move_source_folder;
+/// Import the concrete layout reader.
+use crate::source_move_composition_layout::ConcreteLayoutReader;
 /// What:
 ///  `ReadPlacementInput` carries the crate root,
 ///  source folder,
@@ -56,40 +93,6 @@ use crate::source_move_model_reading_the_placement::{
 /// const options: MoveOptions = { crateRoot, repositoryRoot, sourceFolder, ... };
 /// ```
 use crate::source_move_model_records::MoveOptions;
-/// Import the concrete layout reader.
-use crate::source_move_composition_layout::ConcreteLayoutReader;
-/// Import the concrete target checks.
-use crate::source_move_composition_boundaries::ConcreteMoveTargetChecks;
-/// Import the shared error mapping.
-use crate::source_move_composition_errors::{
-    from_apply,
-    from_model,
-};
-/// Import the concrete move operations and runtime.
-use crate::source_move_composition_apply::MoveRuntime;
-/// What:
-///  `move_source_folder` moves every entry the crate carries out of one folder,
-///  and `move_source_files` moves a named list of files.
-///  Their sibling `move_source_folder` is the folder walk rather than one named file.
-/// Why:
-///  the three sweep binaries connect one callback to each of these two movers.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const report = await moveSourceFolder({ options }); const report = await moveSourceFiles({ options });
-/// ```
-use crate::source_move_composition_folder::move_source_folder;
-/// What:
-///  `move_source_files` moves the named list of files through their placements and makes one commit.
-///  Its sibling `move_source_folder` moves every entry of one folder instead.
-/// Why:
-///  the files sweep binary connects its one callback to this mover.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const report = await moveSourceFiles({ options });
-/// ```
-use crate::source_move_composition_files::move_source_files;
 /// What:
 ///  `MoveReport` is what one move reports:
 ///  placements,
@@ -105,31 +108,28 @@ use crate::source_move_composition_files::move_source_files;
 /// const report: MoveReport = await moveSourceFolder({ options });
 /// ```
 use crate::source_move_model_report_records::MoveReport;
-/// Import the production Git backend for the dirty-tree guard.
-use crate::source_move_apply_git_command::PlainGitBackend;
+/// Import the sweep boundary callback values.
+use crate::source_move_sweep_boundary::MoveCall;
 /// What:
-///  `GitContext` is the repository root and complete environment one Git command carries,
-///  and `refuse_dirty_tree` refuses when a touched path already holds uncommitted work.
-///  Their sibling `PlainGitBackend` is the runner the refuse check calls through.
+///  `SweepFailure` is the failure a sweep callback returns to the binary's sweep loop:
+///  a refusal,
+///  an operating-system failure or a native gate failure.
+///  Its sibling `SourceMoveApplyError` is the apply family's own error before mapping.
 /// Why:
-///  the dirty-tree callback builds a context from the call and asks that guard before moving.
+///  the binaries connect callbacks that report every failure as this one type.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// await refuseDirtyTree({ crateRoot, repositoryRoot, paths });
+/// throw new NativeGateError(message);
 /// ```
-use crate::source_move_apply_options::GitContext;
-/// What:
-///  `refuse_dirty_tree` refuses a move whose touched paths already hold uncommitted edits.
-///  Its sibling `refuse_uncommitted_paths` makes the same guard just before the commit.
-/// Why:
-///  the dirty-tree callback asks the guard before any file is written.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// await refuseDirtyTree({ crateRoot, repositoryRoot, paths });
-/// ```
-use crate::source_move_apply_refuse_dirty_tree::refuse_dirty_tree;
+use crate::source_move_sweep_failure::SweepFailure;
+/// Import the placement answer and reader input.
+use crate::source_placement::PlacementAnswer;
+/// Import path types for the dirty-tree Git context.
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// Build the full move options one sweep callback receives.
 ///
@@ -162,9 +162,7 @@ pub fn move_options_from_call(call: &MoveCall<'_>) -> MoveOptions {
 /// ```ts
 /// await readPlacement({ crateRoot, sourceFolder, dataPath, decidedPath, liftsPath, groupPath });
 /// ```
-pub fn read_placement_callback(
-    call: &MoveCall<'_>,
-) -> Result<PlacementAnswer, SweepFailure> {
+pub fn read_placement_callback(call: &MoveCall<'_>) -> Result<PlacementAnswer, SweepFailure> {
     // The placement reader input from the callback call.
     let input = ReadPlacementInput {
         crate_root: call.crate_root,
@@ -208,9 +206,7 @@ pub fn refuse_dirty_tree_callback(
 /// ```ts
 /// await moveSourceFolder(call);
 /// ```
-pub fn move_source_folder_callback(
-    call: &MoveCall<'_>,
-) -> Result<MoveReport, SweepFailure> {
+pub fn move_source_folder_callback(call: &MoveCall<'_>) -> Result<MoveReport, SweepFailure> {
     // The full move options from the callback call.
     let options: MoveOptions = move_options_from_call(call);
     // The production runtime of the command.
@@ -224,9 +220,7 @@ pub fn move_source_folder_callback(
 /// ```ts
 /// await moveSourceFiles(call);
 /// ```
-pub fn move_source_files_callback(
-    call: &MoveCall<'_>,
-) -> Result<MoveReport, SweepFailure> {
+pub fn move_source_files_callback(call: &MoveCall<'_>) -> Result<MoveReport, SweepFailure> {
     // The full move options from the callback call.
     let options: MoveOptions = move_options_from_call(call);
     // The production runtime of the command.

@@ -9,9 +9,9 @@ use crate::gate_scope_fixture_support::{
     string_map,
 };
 use crate::gate_scope_json_support::{
-    capture_json,
     caps_from_value,
     caps_json,
+    capture_json,
     number,
     object,
     scope_caps_from_value,
@@ -37,16 +37,16 @@ use git_policy_cli_container_tests::gate_scope_caps::{
     default_gate_caps,
     gate_caps_problems,
 };
+use git_policy_cli_container_tests::gate_scope_checks_start::{
+    checked_scope_caps,
+    default_checks_unit_caps,
+    scope_caps_problems,
+};
 use git_policy_cli_container_tests::gate_scope_cli_options::{
     every_option_text,
     missing_option_value_detail,
     parse_options_refusal,
     unknown_option_detail,
-};
-use git_policy_cli_container_tests::gate_scope_checks_start::{
-    checked_scope_caps,
-    default_checks_unit_caps,
-    scope_caps_problems,
 };
 use git_policy_cli_container_tests::gate_verdict_arguments::{
     GateOptions,
@@ -74,7 +74,9 @@ fn known_options(input: &Value) -> Vec<String> {
     return string_list(&input["knownOptions"]);
 }
 
-fn parse_input_options(input: &Value) -> Result<GateOptions, git_policy_cli_container_tests::gate_verdict_error::NativeGateError> {
+fn parse_input_options(
+    input: &Value
+) -> Result<GateOptions, git_policy_cli_container_tests::gate_verdict_error::NativeGateError> {
     let known: Vec<String> = known_options(input);
     let known_refs: Vec<&str> = known.iter().map(String::as_str).collect();
     return parse_gate_options(&string_list(&input["argv"]), known_refs.as_slice());
@@ -95,9 +97,15 @@ fn option_fixture_cases_match() {
                     ("memoryMaxOption", text(MEMORY_MAX_OPTION)),
                     ("tasksMaxOption", text(TASKS_MAX_OPTION)),
                     ("ioWeightOption", text(IO_WEIGHT_OPTION)),
-                    ("containerPidsLimitOption", text(CONTAINER_PIDS_LIMIT_OPTION)),
+                    (
+                        "containerPidsLimitOption",
+                        text(CONTAINER_PIDS_LIMIT_OPTION),
+                    ),
                     ("containerMemoryOption", text(CONTAINER_MEMORY_OPTION)),
-                    ("gateCapsOptionNames", text_list(&GATE_CAPS_OPTION_NAMES.map(String::from))),
+                    (
+                        "gateCapsOptionNames",
+                        text_list(&GATE_CAPS_OPTION_NAMES.map(String::from)),
+                    ),
                     ("maximumUnitIoWeight", number(MAXIMUM_UNIT_IO_WEIGHT)),
                     ("defaultGateCaps", defaults),
                 ]);
@@ -191,7 +199,11 @@ fn option_fixture_cases_match() {
             "gate-caps-problems" => {
                 let caps = caps_from_value(&input["caps"]);
                 let problems: Vec<String> = gate_caps_problems(&caps);
-                assert_eq!(expected["problems"], text_list(problems.as_slice()), "{name}");
+                assert_eq!(
+                    expected["problems"],
+                    text_list(problems.as_slice()),
+                    "{name}"
+                );
             }
             "checked-gate-caps" => {
                 let caps = caps_from_value(&input["caps"]);
@@ -201,11 +213,16 @@ fn option_fixture_cases_match() {
             "scope-caps-problems" => {
                 let caps = scope_caps_from_value(&input["caps"]);
                 let problems: Vec<String> = scope_caps_problems(&caps);
-                assert_eq!(expected["problems"], text_list(problems.as_slice()), "{name}");
+                assert_eq!(
+                    expected["problems"],
+                    text_list(problems.as_slice()),
+                    "{name}"
+                );
             }
             "checked-scope-caps" => {
                 let caps = scope_caps_from_value(&input["caps"]);
-                let result = checked_scope_caps(caps).map(|checked| return scope_caps_json(&checked));
+                let result =
+                    checked_scope_caps(caps).map(|checked| return scope_caps_json(&checked));
                 assert_eq!(expected, &capture_json(result), "{name}");
             }
             other => panic!("options fixture operation {other} is unknown"),

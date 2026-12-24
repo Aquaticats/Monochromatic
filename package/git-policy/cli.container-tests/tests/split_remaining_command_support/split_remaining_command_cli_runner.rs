@@ -33,9 +33,7 @@ use super::normalization::{
 /// ```
 pub fn check_cli_case(case_name: &str) {
     let document: Value = read_fixture_json("cli-cases.json");
-    let cases = document["cases"]
-        .as_array()
-        .expect("cli cases are a list");
+    let cases = document["cases"].as_array().expect("cli cases are a list");
     let case: &Value = cases
         .iter()
         .find(|one| return one["name"].as_str() == Some(case_name))
@@ -118,9 +116,7 @@ pub fn check_cli_case(case_name: &str) {
     let expected: &Value = &case["expected"];
     assert_eq!(
         output.status.code(),
-        expected["status"]
-            .as_i64()
-            .map(|value| return value as i32),
+        expected["status"].as_i64().map(|value| return value as i32),
         "cli case {case_name} status"
     );
     let stdout: String = String::from_utf8(output.stdout).expect("stdout is UTF-8");
@@ -135,12 +131,16 @@ pub fn check_cli_case(case_name: &str) {
     };
     compare_text(
         normalized_stdout.as_str(),
-        expected["stdout"].as_str().expect("expected stdout is text"),
+        expected["stdout"]
+            .as_str()
+            .expect("expected stdout is text"),
         &format!("cli case {case_name} stdout"),
     );
     compare_text(
         normalized_stderr.as_str(),
-        expected["stderr"].as_str().expect("expected stderr is text"),
+        expected["stderr"]
+            .as_str()
+            .expect("expected stderr is text"),
         &format!("cli case {case_name} stderr"),
     );
     drop(fixture);

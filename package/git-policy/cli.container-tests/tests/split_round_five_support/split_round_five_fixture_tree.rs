@@ -117,12 +117,8 @@ fn copy_tree(
 /// ```
 pub fn materialize_case(case_name: &str) -> (tempfile::TempDir, PathBuf, Value) {
     // The committed case folder and its parsed case record.
-    let case_directory: PathBuf = fixture_root()
-        .join("trees")
-        .join(case_name);
-    let case_json: Value = read_fixture_json(
-        format!("trees/{case_name}/case.json").as_str(),
-    );
+    let case_directory: PathBuf = fixture_root().join("trees").join(case_name);
+    let case_json: Value = read_fixture_json(format!("trees/{case_name}/case.json").as_str());
     let temporary: tempfile::TempDir = disposable_dir();
     // The repository root this case reads.
     let root: PathBuf = temporary.path().join("tree");

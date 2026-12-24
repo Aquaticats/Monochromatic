@@ -13,9 +13,10 @@ fn fixture_root() -> PathBuf {
 
 #[test]
 fn source_layout_fixture_index_digests_match_the_committed_files() {
-    let index_text: String = fs::read_to_string(fixture_root().join("index.json"))
-        .expect("fixture index is readable");
-    let index: Value = serde_json::from_str(index_text.as_str()).expect("fixture index is valid JSON");
+    let index_text: String =
+        fs::read_to_string(fixture_root().join("index.json")).expect("fixture index is readable");
+    let index: Value =
+        serde_json::from_str(index_text.as_str()).expect("fixture index is valid JSON");
     let fixtures: &Vec<Value> = index["fixtures"]
         .as_array()
         .expect("fixture list is present");
@@ -23,8 +24,8 @@ fn source_layout_fixture_index_digests_match_the_committed_files() {
         let path_text: &str = item["path"].as_str().expect("fixture path is a string");
         let expected_sha: &str = item["sha256"].as_str().expect("digest is a string");
         let expected_bytes: u64 = item["bytes"].as_u64().expect("size is a number");
-        let content: Vec<u8> = fs::read(fixture_root().join(path_text))
-            .expect("fixture file is readable");
+        let content: Vec<u8> =
+            fs::read(fixture_root().join(path_text)).expect("fixture file is readable");
         let actual_sha: String = sha256_hex(&content);
         assert_eq!(actual_sha, expected_sha, "digest of {path_text}");
         assert_eq!(content.len() as u64, expected_bytes, "size of {path_text}");
@@ -33,9 +34,10 @@ fn source_layout_fixture_index_digests_match_the_committed_files() {
 
 #[test]
 fn source_layout_fixture_index_names_one_case_directory_for_each_case() {
-    let index_text: String = fs::read_to_string(fixture_root().join("index.json"))
-        .expect("fixture index is readable");
-    let index: Value = serde_json::from_str(index_text.as_str()).expect("fixture index is valid JSON");
+    let index_text: String =
+        fs::read_to_string(fixture_root().join("index.json")).expect("fixture index is readable");
+    let index: Value =
+        serde_json::from_str(index_text.as_str()).expect("fixture index is valid JSON");
     let cases: &Vec<Value> = index["cases"].as_array().expect("case list is present");
     for case in cases {
         let name: &str = case.as_str().expect("case name is a string");

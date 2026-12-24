@@ -13,6 +13,8 @@
 //! // import { roundThree, UNREAD_LOOP_BREAKS } from './the-crate-split-rounds-left-file-readings.ts';
 //! ```
 
+/// Import the round refusal type.
+use crate::split_file_and_library_readings_error::SplitFileAndLibraryReadingsError;
 /// Import the package list reader and shared clauses.
 use crate::split_file_and_library_readings_layout_lists::{
     entries_of_the_lists,
@@ -23,8 +25,6 @@ use crate::split_file_and_library_readings_layout_lists::{
     missing_lists_said,
     package_lists_of,
 };
-/// Import the round refusal type.
-use crate::split_file_and_library_readings_error::SplitFileAndLibraryReadingsError;
 /// Import the shared reading records and constants.
 use crate::split_placement_inputs::{
     FILE_RULE_ALLOW_LIST,
@@ -54,7 +54,8 @@ use std::path::{
 /// ```ts
 /// const UNREAD_LOOP_BREAKS = 'it does not read the index-item entries of the same lists, which no step of the plan names';
 /// ```
-pub const UNREAD_LOOP_BREAKS: &str = "it does not read the index-item entries of the same lists, which no step of the plan names";
+pub const UNREAD_LOOP_BREAKS: &str =
+    "it does not read the index-item entries of the same lists, which no step of the plan names";
 
 /// What:
 ///  Round three,
@@ -67,9 +68,7 @@ pub const UNREAD_LOOP_BREAKS: &str = "it does not read the index-item entries of
 /// ```ts
 /// const reading = await roundThree({ root });
 /// ```
-pub fn round_three(
-    root: &Path
-) -> Result<RoundReading, SplitFileAndLibraryReadingsError> {
+pub fn round_three(root: &Path) -> Result<RoundReading, SplitFileAndLibraryReadingsError> {
     // The repository root held in the shared reading context.
     let context = ReadingContext::new(root.to_path_buf());
     // The program's own file-loop allow list path.
@@ -150,9 +149,7 @@ pub fn round_three(
         said.push(format!("no lift is known: {problem}"));
     }
     // Whether every list was read and holds no file-loop entry.
-    let done: bool = every_loop == 0
-        && missing.is_empty()
-        && package_lists.problem.is_none();
+    let done: bool = every_loop == 0 && missing.is_empty() && package_lists.problem.is_none();
     return Ok(RoundReading {
         number: 3,
         round: "split-loop-breaks".to_string(),

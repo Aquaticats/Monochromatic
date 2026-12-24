@@ -191,7 +191,11 @@ and the rules here answer them.
   and reads one only if it changed since it was last taken over,
   which it notes in its own folder.
   What it brings goes into the device's own file.
-- Facts are written in batches when measuring pauses or ends.
+- Facts are written when measuring pauses or ends,
+  and while it runs,
+  the more seldom the larger the file is
+  ([the facts file on a cloud drive](../../package/music-player/design/plan-the-levels-file-on-a-cloud-drive.md)).
+  A player that is killed loses what was measured since the last write.
 - Whether a library can be written is found out by the first real write,
   not by flags and not by a trial file,
   because each file written there starts a sync.
@@ -821,9 +825,11 @@ The last one and the waiting of the measuring are not built yet.
 At a million tracks two things of this plan may be too big as they are,
 by calculation and not yet by measurement:
 one look through some 100,000 folders at each start,
-and one facts file of about 120 MB,
-which a cloud uploads whole after each batch.
-The imitated storages will show it.
+and one facts file.
+The second has been measured since:
+a million songs with their levels take 271 MB at the end of a first measuring,
+and what a cloud drive uploads of it is in
+[the facts file on a cloud drive](../../package/music-player/design/plan-the-levels-file-on-a-cloud-drive.md).
 
 ## Still to be tried
 

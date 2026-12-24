@@ -209,7 +209,8 @@ impl Kernel for RealKernel {
             // ```ts
             // const parent: number = ioctl(current.fd, NS_GET_PARENT)
             // ```
-            let parent: libc::c_int = unsafe { libc::ioctl(current.as_raw_fd(), libc::NS_GET_PARENT) };
+            let parent: libc::c_int =
+                unsafe { libc::ioctl(current.as_raw_fd(), libc::NS_GET_PARENT) };
             if parent < 0 {
                 let error: std::io::Error = std::io::Error::last_os_error();
                 // `EPERM` says the parent is outside what this account's namespace may see: the top was reached.

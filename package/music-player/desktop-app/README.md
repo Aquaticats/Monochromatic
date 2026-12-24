@@ -146,10 +146,12 @@ a single watched Source Root and broad codec coverage.
    after that the last look's result is taken.
    Measured levels and the files a watcher or full rescan added,
    changed or removed go to the library facts;
-   they are written in batches when measuring ends,
+   they are written when measuring ends,
    when a rescan ended,
-   when another library opens and when the app quits,
-   never one write per track.
+   when another library opens,
+   when the app quits,
+   and while measuring runs when truepeak-core finds a write due,
+   which is the more seldom the larger the file is.
    The worker's opening answer carries the whole library once,
    with the list already in walk order and the facts already in their map;
    each later answer carries only the tracks whose facts changed,
@@ -454,6 +456,12 @@ It needs `flatpak`,
 `flatpak-builder`,
 `git` and a network for the runtime and the crates of `Cargo.lock`;
 compiling has no network.
+`flatpak-builder` runs the host's `appstreamcli compose`,
+which needs the host's loader for SVG pictures:
+on Ubuntu 24.04 without recommended packages,
+install `appstream-compose` and `librsvg2-common`,
+or the build ends with `file-read-error`,
+"Unrecognized image file format" for the icon.
 One crate is patched while it builds:
 [zbus and older D-Bus proxies](../../../doc/troubleshooting/zbus-6-inside-a-flatpak-with-xdg-dbus-proxy-before-0-1-6.md).
 The runtime and SDK go into `target/flatpak/installation` (about 5.5 GB),
@@ -1136,6 +1144,7 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    `record_measurement`,
    `take_over` and `carry_over_private_levels` feed changes,
    `flush_facts` writes held fact changes in one go when measuring pauses or ends,
+   the worker itself writes them after a recorded batch when a write is due,
    and `write_listening_state` writes the last track and position only when playback pauses or stops,
    the track changes,
    the window loses the front,
@@ -2764,6 +2773,9 @@ so it does not break through Do Not Disturb.
 
 A single event is posted with the server's expiry and left for the person to clear:
 "Track removed" and "The last track couldn't be reopened".
+The second is posted only at a launch whose last track has a sealed name that the keyring did not open
+and that neither the folder's own record nor the saved hash of the track brings back.
+Opening a folder never posts it.
 
 The window keeps `sound-output-missing` and `keyring-waiting` in its model;
 nothing draws them yet.

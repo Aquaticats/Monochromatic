@@ -11,28 +11,42 @@ pub mod guest_options_support;
 
 // Import the bounds constants under test.
 use git_policy_cli_container_tests::guest_options_bounds::{
-    FOLDER_MODE, GUEST_TIMEOUT_MARGIN_SECONDS, HOST_COMMAND_TIMEOUT_MS, LOG_FILE_MODE,
-    MILLISECONDS_PER_SECOND, POLL_INTERVAL_MS, RECIPE_STEP_TIMEOUT_MS,
-    STEP_START_RECORD_POLL_SECONDS, STEP_START_RECORD_WAIT_SECONDS, SWAP_GIBIBYTES,
+    FOLDER_MODE,
+    GUEST_TIMEOUT_MARGIN_SECONDS,
+    HOST_COMMAND_TIMEOUT_MS,
+    LOG_FILE_MODE,
+    MILLISECONDS_PER_SECOND,
+    POLL_INTERVAL_MS,
+    RECIPE_STEP_TIMEOUT_MS,
+    STEP_START_RECORD_POLL_SECONDS,
+    STEP_START_RECORD_WAIT_SECONDS,
+    SWAP_GIBIBYTES,
 };
 // Import the listing lookups under test.
 use git_policy_cli_container_tests::guest_options_listing::{
-    holds_guest_name, names_of_the_prefix_in_a_listing,
+    holds_guest_name,
+    names_of_the_prefix_in_a_listing,
 };
 // Import the command line scan and shared options under test.
 use git_policy_cli_container_tests::guest_options_options::{
-    flag_word, guest_driver_options, run_arguments,
+    flag_word,
+    guest_driver_options,
+    run_arguments,
 };
 // Import the exported status and boot-id constants compared by the constants fixture.
 use git_policy_cli_container_tests::guest_options_command_line::STEP_START_NEVER_RECORDED_STATUS;
 use git_policy_cli_container_tests::guest_options_reboot_request::{
-    BOOT_ID_PATH, SHOWN_BOOT_ID_CHARACTERS,
+    BOOT_ID_PATH,
+    SHOWN_BOOT_ID_CHARACTERS,
 };
 // Import the backend environment variable name recorded by the constants fixture.
 use git_policy_cli_container_tests::guest_options_backend::GUEST_BACKEND_ENV_VAR;
 // Import the shared test helpers.
 use guest_options_support::{
-    fixture, object_of, string_array, string_list,
+    fixture,
+    object_of,
+    string_array,
+    string_list,
 };
 // Import Value for semantic JSON comparisons against fixtures.
 use serde_json::Value;
@@ -50,19 +64,37 @@ fn constants_match_the_captured_type_script_values() {
     // Build one JSON object from every exported constant.
     let actual: Value = object_of(vec![
         ("hostCommandTimeoutMs", Value::from(HOST_COMMAND_TIMEOUT_MS)),
-        ("guestTimeoutMarginSeconds", Value::from(GUEST_TIMEOUT_MARGIN_SECONDS)),
+        (
+            "guestTimeoutMarginSeconds",
+            Value::from(GUEST_TIMEOUT_MARGIN_SECONDS),
+        ),
         ("pollIntervalMs", Value::from(POLL_INTERVAL_MS)),
         ("swapGibibytes", Value::from(SWAP_GIBIBYTES)),
         ("recipeStepTimeoutMs", Value::from(RECIPE_STEP_TIMEOUT_MS)),
-        ("millisecondsPerSecond", Value::from(MILLISECONDS_PER_SECOND)),
-        ("stepStartRecordWaitSeconds", Value::from(STEP_START_RECORD_WAIT_SECONDS)),
-        ("stepStartRecordPollSeconds", Value::from(STEP_START_RECORD_POLL_SECONDS)),
+        (
+            "millisecondsPerSecond",
+            Value::from(MILLISECONDS_PER_SECOND),
+        ),
+        (
+            "stepStartRecordWaitSeconds",
+            Value::from(STEP_START_RECORD_WAIT_SECONDS),
+        ),
+        (
+            "stepStartRecordPollSeconds",
+            Value::from(STEP_START_RECORD_POLL_SECONDS),
+        ),
         ("folderMode", Value::from(FOLDER_MODE)),
         ("logFileMode", Value::from(LOG_FILE_MODE)),
         ("guestBackendEnvVar", Value::from(GUEST_BACKEND_ENV_VAR)),
-        ("stepStartNeverRecordedStatus", Value::from(STEP_START_NEVER_RECORDED_STATUS)),
+        (
+            "stepStartNeverRecordedStatus",
+            Value::from(STEP_START_NEVER_RECORDED_STATUS),
+        ),
         ("bootIdPath", Value::from(BOOT_ID_PATH)),
-        ("shownBootIdCharacters", Value::from(SHOWN_BOOT_ID_CHARACTERS)),
+        (
+            "shownBootIdCharacters",
+            Value::from(SHOWN_BOOT_ID_CHARACTERS),
+        ),
     ]);
     // Compare semantically with the fixture's constants object.
     assert_eq!(actual, document["constants"], "constants fixture");
@@ -112,7 +144,11 @@ fn run_arguments_matches_captured_command_lines() {
                 entries[1].as_str().expect("flag value").to_owned(),
             );
         }
-        assert_eq!(read.values, expected_map, "runArguments values {}", case["name"]);
+        assert_eq!(
+            read.values, expected_map,
+            "runArguments values {}",
+            case["name"]
+        );
         // Compare bare flags as a set: insertion and sorted order differ only.
         let expected_flags: &Vec<Value> = case["expected"]["flags"]
             .as_array()
@@ -121,7 +157,11 @@ fn run_arguments_matches_captured_command_lines() {
             .iter()
             .map(|word| return word.as_str().expect("flag word").to_owned())
             .collect();
-        assert_eq!(read.flags, expected_set, "runArguments flags {}", case["name"]);
+        assert_eq!(
+            read.flags, expected_set,
+            "runArguments flags {}",
+            case["name"]
+        );
     }
 }
 
@@ -158,12 +198,17 @@ fn flag_word_and_guest_driver_options_match_captured_cases() {
     let driver_cases: &Vec<Value> = document["guestDriverOptionsCases"]
         .as_array()
         .expect("guestDriverOptions cases");
-    assert!(!driver_cases.is_empty(), "guestDriverOptions fixture has cases");
+    assert!(
+        !driver_cases.is_empty(),
+        "guestDriverOptions fixture has cases"
+    );
     for case in driver_cases {
         // Copy argv and borrow the two defaults.
         let argv: Vec<String> = string_array(&case["input"]["argv"]);
         let default_name: &str = case["input"]["defaultName"].as_str().expect("default name");
-        let default_log_dir: &str = case["input"]["defaultLogDir"].as_str().expect("default log dir");
+        let default_log_dir: &str = case["input"]["defaultLogDir"]
+            .as_str()
+            .expect("default log dir");
         // Build the typed options record.
         let actual = guest_driver_options(&argv, default_name, default_log_dir);
         // Compare all four options under the fixture's camelCase names.
@@ -173,7 +218,11 @@ fn flag_word_and_guest_driver_options_match_captured_cases() {
             ("logDir", Value::from(actual.log_dir.as_str())),
             ("keepGuest", Value::Bool(actual.keep_guest)),
         ]);
-        assert_eq!(value, case["expected"], "guestDriverOptions case {}", case["name"]);
+        assert_eq!(
+            value, case["expected"],
+            "guestDriverOptions case {}",
+            case["name"]
+        );
     }
 }
 

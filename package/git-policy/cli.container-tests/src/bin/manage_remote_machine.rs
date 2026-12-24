@@ -118,7 +118,11 @@ struct Cli {
     /// Every word after the program name,
     /// hyphens included,
     /// handed whole to the rented-machine call.
-    #[arg(trailing_var_arg = true, allow_hyphen_values = true, value_name = "WORDS")]
+    #[arg(
+        trailing_var_arg = true,
+        allow_hyphen_values = true,
+        value_name = "WORDS"
+    )]
     words: Vec<String>,
 }
 

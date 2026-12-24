@@ -134,7 +134,9 @@ fn run_from_json(value: &Value) -> HostControlRun {
     let parsed_ending: HostControlEnding = match kind {
         "exited" => {
             // `as_i64` reads the exit status.
-            let status: i64 = ending["status"].as_i64().expect("exited status is a number");
+            let status: i64 = ending["status"]
+                .as_i64()
+                .expect("exited status is a number");
             // `try_from` narrows the captured status to the record width.
             HostControlEnding::Exited {
                 status: i32::try_from(status).expect("exited status fits i32"),
@@ -142,7 +144,9 @@ fn run_from_json(value: &Value) -> HostControlRun {
         }
         "stopped" => {
             // `as_str` reads the signal name.
-            let signal: &str = ending["signal"].as_str().expect("stopped signal is a string");
+            let signal: &str = ending["signal"]
+                .as_str()
+                .expect("stopped signal is a string");
             // `Stopped` carries the signal text.
             HostControlEnding::Stopped {
                 signal: signal.to_owned(),
@@ -156,7 +160,9 @@ fn run_from_json(value: &Value) -> HostControlRun {
     // `as_str` reads the captured output text.
     let output: &str = value["output"].as_str().expect("run output is a string");
     // `as_bool` reads the timeout flag.
-    let timed_out: bool = value["timedOut"].as_bool().expect("run timedOut is a boolean");
+    let timed_out: bool = value["timedOut"]
+        .as_bool()
+        .expect("run timedOut is a boolean");
     // `HostControlRun` owns the rebuilt run.
     return HostControlRun {
         ending: parsed_ending,
@@ -227,7 +233,9 @@ fn captured_host_control_judgement_cases_match() {
         // `as_str` names the case in assertion messages.
         let name: &str = test_case["name"].as_str().expect("case name is a string");
         // `operation` selects the judge operation.
-        let operation: &str = test_case["operation"].as_str().expect("operation is a string");
+        let operation: &str = test_case["operation"]
+            .as_str()
+            .expect("operation is a string");
         // `input` carries the run-shaped inputs.
         let input: &Value = &test_case["input"];
         // `expected` carries the captured verdict.
@@ -285,7 +293,9 @@ fn captured_host_control_gate_cases_match() {
         // `as_str` names the case in assertion messages.
         let name: &str = test_case["name"].as_str().expect("case name is a string");
         // `operation` selects the gate operation.
-        let operation: &str = test_case["operation"].as_str().expect("operation is a string");
+        let operation: &str = test_case["operation"]
+            .as_str()
+            .expect("operation is a string");
         if operation != "runHostControlGate" {
             continue;
         }
@@ -331,14 +341,20 @@ fn captured_host_control_gate_cases_match() {
             run_host_control_gate(filters.as_slice(), &mut runner, &mut printer)
         };
         // `as_i64` reads the expected exit status.
-        let expected_status: i64 = expected["status"].as_i64().expect("gate status is a number");
+        let expected_status: i64 = expected["status"]
+            .as_i64()
+            .expect("gate status is a number");
         assert_eq!(i64::from(run_status), expected_status, "{name}");
         assert_eq!(printed, string_list(&expected["printed"]), "{name}");
         // `expected_filters` lists each recorded filter list.
         let expected_filter_lists: &Vec<Value> = expected["recordedFilters"]
             .as_array()
             .expect("recordedFilters is a list");
-        assert_eq!(recorded_filters.len(), expected_filter_lists.len(), "{name}");
+        assert_eq!(
+            recorded_filters.len(),
+            expected_filter_lists.len(),
+            "{name}"
+        );
         for (actual_filters, wanted) in recorded_filters.iter().zip(expected_filter_lists) {
             assert_eq!(actual_filters, &string_list(wanted), "{name}");
         }

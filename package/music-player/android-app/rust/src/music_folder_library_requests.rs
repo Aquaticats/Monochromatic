@@ -193,7 +193,13 @@ impl Session {
                     report.looked = true;
                     events.push(Event::Reported(report));
                 }
-                Request::Record(measured) => self.record(measured),
+                Request::Record(measured) => {
+                    self.record(measured);
+                    // The wait since the last write may have passed; a player killed later keeps what goes now.
+                    if let Some(report) = self.write_if_due() {
+                        events.push(Event::Reported(report));
+                    }
+                }
                 Request::Listen(place) => {
                     let report: Report = self.listen(&place);
                     events.push(Event::Reported(report));
@@ -335,7 +341,7 @@ impl Session {
         let report: Report = self.write_place(state);
         // This write worked while facts wait from a refused one: the folder takes writing again,
         // and nothing else may write them before the app ends, so they go now.
-        // Facts that only wait for their batch are left to it.
+        // Facts that only wait to be due are left to that.
         if report.written == 0 || !self.facts_refused {
             return report;
         }
@@ -364,6 +370,24 @@ impl Session {
     /// and answer with the rows of the tracks touched since the last such answer.
     fn flush(&mut self) -> Report {
         let result: FlushResult = self.library.flush_facts();
+        return self.answer_a_write(result);
+    }
+
+    /// The answer of the write that has come due,
+    /// or `None` when none has.
+    /// It runs on the owner's thread,
+    /// so measuring goes on while the provider is silent,
+    /// and the wait starts when the write ends,
+    /// so no second write queues behind it.
+    fn write_if_due(&mut self) -> Option<Report> {
+        // `?` leaves with `None` when no write was made.
+        let result: FlushResult = self.library.flush_facts_if_due()?;
+        return Some(self.answer_a_write(result));
+    }
+
+    /// Build the answer about one facts write,
+    /// with the rows it touched.
+    fn answer_a_write(&mut self, result: FlushResult) -> Report {
         // `is_some` is true when there is a failure, as TS's `!== undefined`.
         self.facts_refused = result.failure.is_some();
         let problem: Option<Problem> = result.failure.as_ref().map(|failure| {

@@ -14,19 +14,10 @@
 //! // import { modulePathOfFolder, sourceFoldersInside, groupPathsOf, entryOf, textNamesFolder, targetUsesFolder, shelvesOfTheMove } from './native-source-folder-move-the-folders-a-line-names.ts';
 //! ```
 
-/// Import filesystem reading for direct child folders.
-use std::fs;
-/// Import paths for injected crate roots.
-use std::path::Path;
 /// Import the ordered map for folder paths.
 use crate::source_move_allow_collections::OrderedStringMap;
 /// Import the ordered set for child folder names.
 use crate::source_move_allow_collections::OrderedStringSet;
-/// Import the group record and its shelf kinds.
-use crate::source_placement_group_record::{
-    ShelfKind,
-    TheGroupOfEachTargetFolder,
-};
 /// Import placement records and target paths.
 use crate::source_move_allow_model::AllowFilePlacement;
 /// Import the shared production-text and folder-name readers.
@@ -40,6 +31,15 @@ use crate::source_move_allow_text::{
     text_names_folder,
     under_source_root_path,
 };
+/// Import the group record and its shelf kinds.
+use crate::source_placement_group_record::{
+    ShelfKind,
+    TheGroupOfEachTargetFolder,
+};
+/// Import filesystem reading for direct child folders.
+use std::fs;
+/// Import paths for injected crate roots.
+use std::path::Path;
 
 /// Re-export the module-path helper from the allow-list text helpers.
 pub use crate::source_move_allow_text::module_path_of_folder as folder_module_path;
@@ -180,13 +180,7 @@ pub fn target_uses_folder(
             Some(found) => production_text_of(found, &standing),
             None => production_text_of("", &standing),
         };
-        if text_names_folder(
-            &text,
-            folder,
-            source_root,
-            &source_paths,
-            folder_paths,
-        ) {
+        if text_names_folder(&text, folder, source_root, &source_paths, folder_paths) {
             return true;
         }
     }
@@ -248,13 +242,7 @@ pub fn folder_text_names_folder(
     source_paths: &[String],
     folder_paths: &OrderedStringMap<String>,
 ) -> bool {
-    return text_names_folder(
-        text,
-        folder,
-        source_root,
-        source_paths,
-        folder_paths,
-    );
+    return text_names_folder(text, folder, source_root, source_paths, folder_paths);
 }
 
 /// The target path of one target folder,

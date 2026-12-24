@@ -234,7 +234,7 @@ fn unknown_step_refusal(step: &str) -> GuestScriptRefusal {
 /// await mkdir(runOptions.logDir, { recursive: true, mode: FOLDER_MODE });
 /// ```
 pub fn validate_step_and_make_log_folder(
-    options: &GuestDriverOptions,
+    options: &GuestDriverOptions
 ) -> Result<(), GuestScriptRefusal> {
     // Unknown steps refuse before any log folder is made.
     if !is_known_step(options.step.as_str()) {
@@ -453,11 +453,5 @@ pub fn run_driver<Runner: ProgramRunner, Reporter: GuestRunReporter>(
 ) -> Result<(), GuestScriptRefusal> {
     // Keep the TypeScript order: step check and log folder before any command.
     validate_step_and_make_log_folder(&invocation.options)?;
-    return dispatch_driver_step(
-        invocation,
-        package_root,
-        runner,
-        prepared,
-        reporter,
-    );
+    return dispatch_driver_step(invocation, package_root, runner, prepared, reporter);
 }

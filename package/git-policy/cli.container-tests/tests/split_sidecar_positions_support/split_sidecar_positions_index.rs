@@ -33,7 +33,11 @@ fn case_directory_count(folder: &Path) -> usize {
     let mut count: usize = 0;
     for entry in fs::read_dir(folder).expect("case folder is readable") {
         let found = entry.expect("case entry is readable");
-        if found.file_type().expect("case entry type is readable").is_dir() {
+        if found
+            .file_type()
+            .expect("case entry type is readable")
+            .is_dir()
+        {
             count += 1;
         }
     }
@@ -45,7 +49,11 @@ fn directory_names(folder: &Path) -> Vec<String> {
     let mut names: Vec<String> = Vec::new();
     for entry in fs::read_dir(folder).expect("fixture folder is readable") {
         let found = entry.expect("fixture entry is readable");
-        if found.file_type().expect("fixture entry type is readable").is_dir() {
+        if found
+            .file_type()
+            .expect("fixture entry type is readable")
+            .is_dir()
+        {
             names.push(found.file_name().to_string_lossy().into_owned());
         }
     }
@@ -59,10 +67,7 @@ fn index_strings(
     member: &str,
 ) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
-    for item in index[member]
-        .as_array()
-        .expect("index member is an array")
-    {
+    for item in index[member].as_array().expect("index member is an array") {
         out.push(item.as_str().expect("index entry is text").to_string());
     }
     return out;

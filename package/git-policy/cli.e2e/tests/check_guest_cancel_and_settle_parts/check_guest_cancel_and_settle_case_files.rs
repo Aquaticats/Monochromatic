@@ -105,7 +105,13 @@ fn walk_log_dir(
     // Read directory names in sorted order so traversal is deterministic.
     let mut names: Vec<String> = fs::read_dir(directory)
         .expect("log directory is readable")
-        .map(|entry| return entry.expect("log entry is readable").file_name().to_string_lossy().into_owned())
+        .map(|entry| {
+            return entry
+                .expect("log entry is readable")
+                .file_name()
+                .to_string_lossy()
+                .into_owned();
+        })
         .collect();
     names.sort();
     for name in names {
@@ -118,16 +124,13 @@ fn walk_log_dir(
         if relative == "snapshot" || relative.starts_with("snapshot/") {
             continue;
         }
-        let metadata = fs::symlink_metadata(full.as_path()).expect("log entry metadata is readable");
+        let metadata =
+            fs::symlink_metadata(full.as_path()).expect("log entry metadata is readable");
         if metadata.is_dir() {
             walk_log_dir(full.as_path(), relative.as_str(), rows);
         } else if metadata.is_file() {
             let text: String = fs::read_to_string(full.as_path()).expect("log file is UTF-8 text");
-            rows.push((
-                relative,
-                metadata.permissions().mode() as u64 & 0o777,
-                text,
-            ));
+            rows.push((relative, metadata.permissions().mode() as u64 & 0o777, text));
         }
     }
 }

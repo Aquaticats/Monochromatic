@@ -12,6 +12,13 @@
 //! // import { blockCommentEndOf, nonCodePiecesIn, type NonCodeKind, type NonCodePiece } from './the-crate-split-rounds-left-comments-of-a-text.ts';
 //! ```
 
+/// Import the ASCII piece scanner under a distinct local name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { nonCodePiecesIn as nonCodePiecesInAscii } from './the-crate-split-rounds-left-comments-of-a-text.ts';
+/// ```
+use crate::source_placement_code_regions::non_code_pieces_in as non_code_pieces_in_ascii;
 /// Import the shared comment-piece record and the ASCII-only piece scanner.
 /// What:
 ///     `NonCodePiece` and `NonCodeKind` are the crate's existing record of a literal,
@@ -30,13 +37,6 @@ pub use crate::source_placement_code_regions::{
     NonCodeKind,
     NonCodePiece,
 };
-/// Import the ASCII piece scanner under a distinct local name.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { nonCodePiecesIn as nonCodePiecesInAscii } from './the-crate-split-rounds-left-comments-of-a-text.ts';
-/// ```
-use crate::source_placement_code_regions::non_code_pieces_in as non_code_pieces_in_ascii;
 
 /// Code unit of a line feed,
 /// which ends a line comment and survives blanking.

@@ -8,19 +8,15 @@ pub use crate::remote_prepare_gate_script_words::RENTED_GATE_CHECK_TASKS;
 /// Folder a rented machine keeps logs and build files in.
 pub const RENTED_MACHINE_ROOT: &str = "/home/ubuntu/git-policy-cli-rented";
 /// Folder the gate program makes its scratch folders under.
-pub const GATE_SCRATCH_ROOT_PATH: &str =
-    "/home/ubuntu/git-policy-cli-rented/gate-scratch";
+pub const GATE_SCRATCH_ROOT_PATH: &str = "/home/ubuntu/git-policy-cli-rented/gate-scratch";
 /// Every line the gate printed.
 pub const RENTED_GATE_LOG: &str = "/home/ubuntu/git-policy-cli-rented/rented-gate.log";
 /// The checks' own lines.
-pub const RENTED_GATE_CHECKS_LOG: &str =
-    "/home/ubuntu/git-policy-cli-rented/rented-checks.log";
+pub const RENTED_GATE_CHECKS_LOG: &str = "/home/ubuntu/git-policy-cli-rented/rented-checks.log";
 /// One mark line per step of the script.
-pub const RENTED_GATE_TIMELINE: &str =
-    "/home/ubuntu/git-policy-cli-rented/rented-timeline.log";
+pub const RENTED_GATE_TIMELINE: &str = "/home/ubuntu/git-policy-cli-rented/rented-timeline.log";
 /// One memory and container sample per second.
-pub const RENTED_GATE_SAMPLES_FILE: &str =
-    "/home/ubuntu/git-policy-cli-rented/rented-samples.txt";
+pub const RENTED_GATE_SAMPLES_FILE: &str = "/home/ubuntu/git-policy-cli-rented/rented-samples.txt";
 /// Archive name pushed into the machine's shared folder.
 pub const GATE_SNAPSHOT_ARCHIVE: &str = "gate-subject.tar.gz";
 /// Mark one check's own end writes into the checks log.

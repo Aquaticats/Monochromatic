@@ -58,9 +58,7 @@ fn crate_entries(crate_folder: &str) -> &'static [&'static str] {
             "layout-placement",
             "src",
         ],
-        "disposable-test-folders/core-rust" => {
-            &["Cargo.toml", "Cargo.lock", "README.md", "src"]
-        }
+        "disposable-test-folders/core-rust" => &["Cargo.toml", "Cargo.lock", "README.md", "src"],
         "jsonc-edit/core-rust" | "catalog-specifier/core-rust" => {
             &["Cargo.toml", "Cargo.lock", "src", "fixtures"]
         }
@@ -113,12 +111,14 @@ pub fn materialize_repository(
     }
     let package_dir: PathBuf = root.join("package/git-policy/cli");
     write_file(
-        root.join("doc/planning/cli-git-source-layout-groups.json").as_path(),
+        root.join("doc/planning/cli-git-source-layout-groups.json")
+            .as_path(),
         "{}\n",
     );
     write_file(root.join("clippy.toml").as_path(), "doc = false\n");
     write_file(
-        root.join("monochromatic-git-policy-cli.config.jsonc").as_path(),
+        root.join("monochromatic-git-policy-cli.config.jsonc")
+            .as_path(),
         "{}\n",
     );
     copy_input(
@@ -131,14 +131,19 @@ pub fn materialize_repository(
     );
     copy_input(
         "concurrent-commits.Containerfile",
-        package_dir.join("e2e/concurrent-commits.Containerfile").as_path(),
+        package_dir
+            .join("e2e/concurrent-commits.Containerfile")
+            .as_path(),
     );
     copy_input(
         "browserslist-data-download.py",
-        package_dir.join("native-test-base/browserslist-data-download.py").as_path(),
+        package_dir
+            .join("native-test-base/browserslist-data-download.py")
+            .as_path(),
     );
     write_file(
-        root.join("package/test-harness/core-matrix/src/bin/cachyos-image.ts").as_path(),
+        root.join("package/test-harness/core-matrix/src/bin/cachyos-image.ts")
+            .as_path(),
         "// fixture\n",
     );
     write_file(
@@ -146,9 +151,7 @@ pub fn materialize_repository(
         "{\n  \"tools\": {\n    \"rust\": {\n      \"version\": \"nightly-fixture\"\n    }\n  }\n}\n",
     );
     for program in ["cargo", "cargo-clippy", "clippy-driver", "rustc", "rustdoc"] {
-        let path: PathBuf = root
-            .join("toolchains/nightly-fixture/bin")
-            .join(program);
+        let path: PathBuf = root.join("toolchains/nightly-fixture/bin").join(program);
         write_file(path.as_path(), "fixture executable\n");
         let mut permissions = fs::metadata(path.as_path())
             .expect("fixture program metadata reads")
@@ -203,7 +206,10 @@ pub fn write_scenario(
     );
     let text: String =
         serde_json::to_string(&Value::Object(object)).expect("scenario serializes as JSON");
-    write_file(root.join("scenario.json").as_path(), format!("{text}\n").as_str());
+    write_file(
+        root.join("scenario.json").as_path(),
+        format!("{text}\n").as_str(),
+    );
 }
 
 /// Reset the state and call log files of one case.

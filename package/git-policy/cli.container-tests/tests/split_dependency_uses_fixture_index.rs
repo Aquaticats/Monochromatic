@@ -150,9 +150,7 @@ fn split_dependency_uses_fixture_index_digests_match_committed_files() {
         &mut found,
     );
     found.retain(|relative| {
-        return relative != "README.md"
-            && relative != "REPRODUCE.md"
-            && relative != "index.json";
+        return relative != "README.md" && relative != "REPRODUCE.md" && relative != "index.json";
     });
     found.sort();
     listed.sort();

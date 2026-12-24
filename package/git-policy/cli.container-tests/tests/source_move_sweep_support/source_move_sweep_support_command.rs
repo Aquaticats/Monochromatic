@@ -37,18 +37,9 @@ pub fn assert_command_case(case_name: &str) {
         };
     });
     let expected: &Value = case.get("expected").unwrap_or(&Value::Null);
-    let expected_status: i64 = expected
-        .get("status")
-        .and_then(Value::as_i64)
-        .unwrap_or(0);
-    let expected_stdout: &str = expected
-        .get("stdout")
-        .and_then(Value::as_str)
-        .unwrap_or("");
-    let expected_stderr: &str = expected
-        .get("stderr")
-        .and_then(Value::as_str)
-        .unwrap_or("");
+    let expected_status: i64 = expected.get("status").and_then(Value::as_i64).unwrap_or(0);
+    let expected_stdout: &str = expected.get("stdout").and_then(Value::as_str).unwrap_or("");
+    let expected_stderr: &str = expected.get("stderr").and_then(Value::as_str).unwrap_or("");
     assert_eq!(
         i64::from(resolved.status),
         expected_status,

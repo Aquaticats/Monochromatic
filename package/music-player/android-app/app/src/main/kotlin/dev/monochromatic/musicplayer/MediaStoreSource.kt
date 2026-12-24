@@ -86,17 +86,6 @@ import android.provider.MediaStore
 // ```
 import android.util.Log
 
-// What:     Imports the `compareByCodePoint` function from this app's own `core` package.
-//           It compares two strings by Unicode code point and returns an `Int`: negative
-//           if the first sorts before the second, zero if equal, positive otherwise.
-// Why:      We sort the finished track list with it so the order matches the desktop's
-//           bytewise path sort exactly.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { compareByCodePoint } from "./core";
-// ```
-import dev.monochromatic.musicplayer.core.compareByCodePoint
 
 // What:     Imports `isAppleDoubleSidecar`, this app's own `core` predicate that returns
 //           `true` when a final filename starts with Apple's `._` resource-fork sidecar
@@ -130,29 +119,6 @@ import dev.monochromatic.musicplayer.core.isAndroidTrashedName
 // ```
 import dev.monochromatic.musicplayer.core.liesInATrashFolder
 
-// What:     Imports the `LibraryDeltaGate` class from this app's own `core` package: the pure
-//           rule that decides when a streaming scan has accumulated enough new tracks to
-//           emit another batch.
-// Why:      This source creates one gate per call and asks it, after each appended track,
-//           whether to emit a batch to the screen.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { LibraryDeltaGate } from "./core/LibraryDeltaGate";
-// ```
-import dev.monochromatic.musicplayer.core.LibraryDeltaGate
-import dev.monochromatic.musicplayer.core.TrackSignatures
-
-// What:     Imports the top-level `Int` constant `LIBRARY_BATCH_SIZE` (the shared streaming
-//           threshold, around 128) from `core`.
-// Why:      The gate is constructed with this threshold, so both sources stream on the same
-//           policy.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { LIBRARY_BATCH_SIZE } from "./core/BatchEmitGate";
-// ```
-import dev.monochromatic.musicplayer.core.LIBRARY_BATCH_SIZE
 
 // What:     Imports `Dispatchers`, a Kotlin coroutines object that names the thread pools
 //           coroutines can run on. We use `Dispatchers.IO`, the pool meant for blocking
@@ -303,25 +269,6 @@ object MediaStoreSource {
         // ```
         onBatch: (suspend (List<Track>) -> Unit)? = null,
     ): List<Track> = withContext(Dispatchers.IO) {
-        // What:     `val gate: LibraryDeltaGate<Track> = LibraryDeltaGate(LIBRARY_BATCH_SIZE)`
-        //           creates ONE gate for this scan. `LibraryDeltaGate(...)` is the constructor (no
-        //           `new`); its argument is the threshold, the number of new tracks after which it
-        //           hands over the tracks found since the last batch.
-        // Why:      A FRESH gate per call keeps each scan's running-total private, which matters
-        //           because two scans (foreground load and the background peak sweep) can run at
-        //           once; a shared gate would corrupt across them.
-        // Gotcha:   Declared as a `val` LOCAL, never a field on this singleton object, for that
-        //           concurrency reason.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const gate = new LibraryDeltaGate<Track>(LIBRARY_BATCH_SIZE);
-        // ```
-        /**
-         * Defines gate value for this music-player component; the TypeScript-oriented notes above explain its
-         * source and use.
-         */
-        val gate: LibraryDeltaGate<Track> = LibraryDeltaGate(LIBRARY_BATCH_SIZE)
         // What:     `val hasRelativePath: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q`
         //           declares an unreassignable local `Boolean`. `Build.VERSION.SDK_INT` is the
         //           device's Android API level as an `Int`; `Build.VERSION_CODES.Q` is the
@@ -416,25 +363,18 @@ object MediaStoreSource {
             MediaStore.Audio.Media.DATA
         }
 
-        // What:     `val tracks: MutableList<Track> = mutableListOf()` declares a growable,
-        //           mutable list of `Track`. `MutableList<Track>` is the explicit type (the
-        //           writable cousin of the read-only `List<Track>`); `mutableListOf()` is the
-        //           factory that creates an empty one.
-        // Why:      We accumulate one `Track` per cursor row, which needs a list we can `.add`
-        //           to as we iterate.
-        // Gotcha:   The earlier `List<Track>` is read-only; this `MutableList<Track>` is the
-        //           one you can append to. Picking the wrong one is a compile error in Kotlin,
-        //           unlike TS where any array can be pushed to.
+        // What:     `MediaIndexListing(onBatch)` makes what the query keeps of the songs it finds: rows in a packed
+        //           list, handed over in batches when `onBatch` is given. No `new`: a class name called like a
+        //           function constructs it.
+        // Why:      each row goes there instead of into a list of `Track` objects, which would hold every song a
+        //           second time until the query ends.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const tracks: Track[] = [];
+        // const listing = new MediaIndexListing(onBatch);
         // ```
-        /**
-         * Defines tracks value for this music-player component; the TypeScript-oriented notes above explain its
-         * source and use.
-         */
-        val tracks: MutableList<Track> = mutableListOf()
+        /** What the query keeps of the rows it reads. */
+        val listing = MediaIndexListing(onBatch)
         // What:     `val cursor = resolver.query(...) ?: error(...)` requires a cursor and throws when
         //           the provider returns none. `.use { ... }` closes the cursor even on exception.
         // Why:      A missing, refusing, or crashed provider answers with no cursor; treating that as
@@ -668,58 +608,24 @@ object MediaStoreSource {
                         ),
                     )
                 }
-                // What:     `tracks.add(Track(uri = uri, displayPath = displayPath))`. `Track(...)`
-                //           constructs a `Track` value (Kotlin calls the constructor WITHOUT a `new`
-                //           keyword); `uri = ...` / `displayPath = ...` are named constructor
-                //           arguments. `tracks.add(...)` appends the new `Track` to the mutable list.
-                // Why:      Record this row as a playable, displayable track in our accumulator.
-                // Gotcha:   No `new` keyword: `Track(...)` IS the constructor call. The `name = value`
-                //           pairs are named args, not assignments.
+                // What:     `listing.add(...)` appends this row to the packed list, and hands a batch over when 128
+                //           are waiting. `add` may wait for the receiver: a `suspend` call, like TS's `await`.
+                // Why:      the row is the playable, displayable track, and the screen shows the library as it grows.
+                // Gotcha:   this is the query's point of suspension. A newer load that supersedes this one makes it
+                //           throw `CancellationException`, which leaves `query`; nothing here catches it.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // tracks.push(new Track(uri, displayPath)); // or { uri, displayPath }
+                // await listing.add(uri, displayPath, sizeBytes, modifiedSeconds * 1000, name, volume);
                 // ```
-                /** The one string held for this address, which `record` hands back for the track to keep. */
-                val sharedUri: String = TrackSignatures.record(
-                    uri,
-                    TrackSignatures.signatureOf(
-                        sizeBytes = sizeBytes,
-                        modifiedMs = modifiedSeconds * MILLIS_PER_SECOND,
-                    ),
+                listing.add(
+                    uri = uri,
+                    displayPath = displayPath,
+                    sizeBytes = sizeBytes,
+                    modifiedMs = modifiedSeconds * MILLIS_PER_SECOND,
+                    name = name,
+                    unit = volume,
                 )
-                tracks.add(Track(uri = sharedUri, displayPath = displayPath))
-                TrackCacheMetadata.record(
-                    uri,
-                    TrackFingerprint.CacheMeta(
-                        folder = parentFolder,
-                        name = name,
-                        size = sizeBytes,
-                        mtimeNs = modifiedSeconds * NANOS_PER_SECOND,
-                        unit = volume,
-                    ),
-                )
-                // What:     `emitLibraryBatchIfReady(onBatch = onBatch, gate = gate, tracks = tracks)`
-                //           streams a batch when one is requested. The helper asks `gate.nextDelta(tracks)`
-                //           for the new `List<Track>?` found since the last batch (null until the threshold),
-                //           and when non-null calls `onBatch(batch)`, which because `onBatch`'s type is
-                //           `suspend`, awaits (it hops to the main thread to repaint).
-                // Why:      Show the partial library as it grows; the gate keeps this from firing on
-                //           every row (only once per `LIBRARY_BATCH_SIZE` new tracks). MediaStore reads
-                //           one flat cursor, so the gate inside this loop is what makes that single
-                //           large source stream at all.
-                // Gotcha:   This is the scan's SUSPENSION POINT. If a newer load supersedes this one,
-                //           the await throws `CancellationException`, which propagates straight out of
-                //           `query` (there is no catch here to swallow it).
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // if (onBatch !== null) {
-                //   const batch = gate.nextDelta(tracks);
-                //   if (batch !== null) await onBatch(batch);
-                // }
-                // ```
-                emitLibraryBatchIfReady(onBatch = onBatch, gate = gate, tracks = tracks)
             }
         }
         /** Last collected folder name, held non-null for the final report. */
@@ -727,38 +633,33 @@ object MediaStoreSource {
         if (!FolderLockReporter.isCacheOpen() && lastFolder != null && currentFolderFiles.isNotEmpty()) {
             folderLocks.recordFolder(lastFolder, currentFolderFiles.toList())
         }
-        // What:     `Log.i(SOURCE_TAG, "queried ${tracks.size} music tracks from MediaStore")`.
-        //           `Log.i(tag, message)` writes an info-level log line. The message is a string
-        //           template: `${tracks.size}` is replaced by the list's length (`size` is the
-        //           Kotlin property; TS calls it `length`).
-        // Why:      Emit the final count so an on-device verification can read back how many tracks
-        //           the query produced.
+        // What:     `listing.handOverRest()` hands over the rows no batch carried yet.
+        // Why:      the batches together carry every track found.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // console.info(`[${SOURCE_TAG}] queried ${tracks.length} music tracks from MediaStore`);
+        // await listing.handOverRest();
         // ```
-        emitLibraryTail(onBatch = onBatch, gate = gate, tracks = tracks)
-        Log.i(SOURCE_TAG, "queried ${tracks.size} music tracks from MediaStore")
-        // What:     `tracks.sortedWith { left, right -> compareByCodePoint(left.displayPath, right.displayPath) }`.
-        //           `sortedWith { ... }` returns a NEW sorted `List<Track>` (it does not mutate
-        //           `tracks`) ordered by the given comparator. `{ left, right -> ... }` is a trailing
-        //           lambda comparator: it receives two `Track`s and returns the `Int` from
-        //           `compareByCodePoint` (negative/zero/positive). With no trailing `;` this whole
-        //           expression is the block's value, hence the function's return value.
-        // Why:      Produce the final list ordered by display path in code-point order, matching the
-        //           desktop's bytewise sort, and hand it back to the caller.
-        // Gotcha:   This is the TAIL EXPRESSION of the `withContext` block: no `return` keyword and no
-        //           `;`, yet its value is what `query` resolves to. `sortedWith` is non-mutating,
-        //           unlike TS's in-place `Array.prototype.sort`.
+        listing.handOverRest()
+        // What:     `Log.i(tag, message)` writes an info-level log line. `${listing.size}` inside the string is
+        //           replaced by the number, as in a TS template.
+        // Why:      a run on a device reads back how many tracks the query found.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return [...tracks].sort((left, right) =>
-        //   compareByCodePoint(left.displayPath, right.displayPath),
-        // );
+        // console.info(`[${SOURCE_TAG}] queried ${listing.size} music tracks from MediaStore`);
         // ```
-        tracks.sortedWith { left, right -> compareByCodePoint(left.displayPath, right.displayPath) }
+        Log.i(SOURCE_TAG, "queried ${listing.size} music tracks from MediaStore")
+        // What:     `listing.tracks()` is a read-only `List<Track>` over the packed rows, sorted by display path in
+        //           code point order. It is the block's last line with no `return`, so it is what `query` answers.
+        // Why:      the order matches the desktop's bytewise path sort, and no `Track` is held for a song.
+        // Gotcha:   each read of the list makes a new `Track`, equal to the last one but not the same object.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return listing.tracks();
+        // ```
+        listing.tracks()
     }
 
     // What:     `private fun mediaStoreCollection(hasRelativePath: Boolean)` chooses the base URI.

@@ -90,15 +90,6 @@ import android.util.Log
 // ```
 import dev.monochromatic.musicplayer.core.EXTERNAL_STORAGE_DOCUMENTS_AUTHORITY
 
-// What:     `import dev.monochromatic.musicplayer.core.compareByCodePoint` sorts the finished tracks by display path
-//           in code-point order, as the walk does.
-// Why:      Both sources must hand the player the same order so no row moves when the walk follows.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { compareByCodePoint } from "./core";
-// ```
-import dev.monochromatic.musicplayer.core.compareByCodePoint
 
 // What:     `import dev.monochromatic.musicplayer.core.documentIdOf` and its sibling path rules share one namespace
 //           with the pure rules tested on the JVM.
@@ -106,15 +97,14 @@ import dev.monochromatic.musicplayer.core.compareByCodePoint
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { documentIdOf, folderPartsOf, isUnderFolder, parentFolderNameOf, relativeDisplayPathOf,
-//   treeDocumentPathOf, wholeSecondNanosOfSeconds, mediaStoreVolumeOf } from "./core/FolderIndexPath";
+// import { documentIdOf, folderPartsOf, isUnderFolder, relativeDisplayPathOf,
+//   treeDocumentPathOf, mediaStoreVolumeOf } from "./core/FolderIndexPath";
 // ```
 import dev.monochromatic.musicplayer.core.documentIdOf
 import dev.monochromatic.musicplayer.core.folderPartsOf
 import dev.monochromatic.musicplayer.core.isAudioFile
 import dev.monochromatic.musicplayer.core.isUnderFolder
 import dev.monochromatic.musicplayer.core.mediaStoreVolumeOf
-import dev.monochromatic.musicplayer.core.parentFolderNameOf
 import dev.monochromatic.musicplayer.core.relativeDisplayPathOf
 import dev.monochromatic.musicplayer.core.treeDocumentPathOf
 
@@ -154,17 +144,6 @@ import kotlinx.coroutines.Dispatchers
 // import { withContext } from "kotlinx/coroutines";
 // ```
 import kotlinx.coroutines.withContext
-
-// What:     `import dev.monochromatic.musicplayer.core.TrackSignatures` imports the process-wide size and time
-//           signatures the analysis compares a replaced file by.
-// Why:      The index listing records the same signature the folder walk records for the same file.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { TrackSignatures } from "./core/TrackSignatures";
-// ```
-import dev.monochromatic.musicplayer.core.TrackSignatures
-import dev.monochromatic.musicplayer.core.wholeSecondNanosOfSeconds
 
 // What:     `import dev.monochromatic.musicplayer.core.MediaStoreMark` brings the pure pair of version and generation
 //           values the folder walk gate compares.
@@ -373,7 +352,7 @@ object FolderIndexSource {
         /** The chosen folder resolved to the media index, or null when the index does not cover it. */
         val folder: IndexFolder = indexFolderOf(treeUri) ?: return@withContext null
         /** Rows the media index answered for the chosen folder, or null when the query failed. */
-        val tracks: List<Track>? = try {
+        val listing: MediaIndexListing? = try {
             readFolder(context = context, treeUri = treeUri, folder = folder)
         } catch (cancellation: CancellationException) {
             throw cancellation
@@ -385,41 +364,52 @@ object FolderIndexSource {
             )
             null
         }
-        if (tracks == null) {
+        if (listing == null) {
             return@withContext null
         }
-        if (tracks.isEmpty()) {
+        if (listing.size == 0) {
             Log.i(
                 SOURCE_TAG,
                 "the media index holds no track under the chosen folder; the folder walk lists the library",
             )
             return@withContext null
         }
-        Log.i(SOURCE_TAG, "the media index listed ${tracks.size} tracks for the chosen folder")
-        tracks.sortedWith { left, right -> compareByCodePoint(left.displayPath, right.displayPath) }
+        Log.i(SOURCE_TAG, "the media index listed ${listing.size} tracks for the chosen folder")
+        // What:     `listing.tracks()` is a read-only `List<Track>` over the packed rows, sorted by display path in
+        //           code point order; a listing without a batch receiver is sorted here. It is the block's last line
+        //           with no `return`, so it is what `query` answers.
+        // Why:      the walk and the index list a folder in the same order, and no `Track` is held for a song.
+        // Gotcha:   each read of the list makes a new `Track`, equal to the last one but not the same object.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return listing.tracks();
+        // ```
+        listing.tracks()
     }
 
-    // What:     `fun readFolder(context, treeUri, folder): List<Track>?` runs the volume's audio query and converts
-    //           each row under the chosen folder into a track.
+    // What:     `suspend fun readFolder(context, treeUri, folder): MediaIndexListing?` runs the volume's audio query
+    //           and adds each row under the chosen folder to a packed listing. `suspend` because adding to a
+    //           listing may wait for a batch receiver; this one has none.
     // Why:      The row filter compares path parts on the device and drops pending, trashed and non-audio rows.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // function readFolder(context, treeUri, folder): Track[] | null {
+    // async function readFolder(context, treeUri, folder): Promise<MediaIndexListing | null> {
     //   const cursor = context.contentResolver.query(collection, projection, selection, null, null);
     //   if (cursor === null) return null;
     //   /* loop rows, filter path parts and flags, convert */
     // }
     // ```
     /**
-     * Reads the media index rows of [folder]'s volume and returns the tracks below the chosen folder, or null when
-     * the provider answered with no cursor.
+     * Reads the media index rows of [folder]'s volume and returns a listing of the tracks below the chosen folder,
+     * or null when the provider answered with no cursor.
      *
      * @param context context whose content resolver runs the query
      * @param treeUri granted folder tree URI
      * @param folder chosen folder resolved to the media index volume
      */
-    private fun readFolder(context: Context, treeUri: Uri, folder: IndexFolder): List<Track>? {
+    private suspend fun readFolder(context: Context, treeUri: Uri, folder: IndexFolder): MediaIndexListing? {
         /** Whether the trashed column exists on this release. */
         val hasTrashed: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
         /** Columns the query asks for, in projection order. */
@@ -456,10 +446,15 @@ object FolderIndexSource {
             )
             return null
         }
-        /** Display name of the chosen folder itself, which a direct child's parent folder name is. */
-        val rootFolderName: String = SafTreeSource.treeFolderNameOf(treeUri)
-        /** Tracks converted from the rows under the chosen folder. */
-        val tracks: MutableList<Track> = mutableListOf()
+        // What:     `MediaIndexListing(null)` makes a packed list of the rows with no batch receiver (`null`).
+        // Why:      the rows go there, so that no list of `Track` objects holds them as well.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const listing = new MediaIndexListing(null);
+        // ```
+        /** The songs converted from the rows under the chosen folder. */
+        val listing = MediaIndexListing(null)
         cursor.use {
             /** Positions of the columns this release's projection asked for. */
             val columns = RowColumns(
@@ -477,62 +472,58 @@ object FolderIndexSource {
                 if (!live) {
                     continue
                 }
-                /** Track of this row, or null when the row is not an audio file under the chosen folder. */
-                val track: Track? = trackOf(
+                addTrackOf(
+                    listing = listing,
                     cursor = cursor,
                     columns = columns,
                     treeUri = treeUri,
                     folder = folder,
-                    rootFolderName = rootFolderName,
                 )
-                if (track != null) {
-                    tracks.add(track)
-                }
             }
         }
-        return tracks
+        return listing
     }
 
-    // What:     `fun trackOf(cursor, columns, treeUri, folder, rootFolderName): Track?` converts one media index row
-    //           into the track the folder walk would give the same file, recording its signature and metadata.
+    // What:     `suspend fun addTrackOf(listing, cursor, ...)` adds one media index row to [listing] as the track
+    //           the folder walk would give the same file, recording its signature and metadata.
     // Why:      The row's name, path parts, size and whole-second time become the shared address and keys.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // function trackOf(cursor, columns, treeUri, folder, rootFolderName): Track | null {
+    // async function addTrackOf(listing, cursor, columns, treeUri, folder): Promise<void> {
     //   const name = mediaStoreTrackName(cursor.getString(columns.name));
-    //   if (name === null || !isAudioFile(name)) return null;
+    //   if (name === null || !isAudioFile(name)) return;
     //   const rowFolderParts = folderPartsOf(cursor.getString(columns.relativePath));
-    //   if (!isUnderFolder(rowFolderParts, folder.folderParts)) return null;
-    //   /* build uri, record signature and metadata */
+    //   if (!isUnderFolder(rowFolderParts, folder.folderParts)) return;
+    //   /* build uri, record signature and metadata, add to the listing */
     // }
     // ```
     /**
-     * Converts the current media index row into a track, or null when its name is unusable, not an audio file, or
-     * its folder does not lie below the chosen folder.
+     * Adds the current media index row to [listing], unless its name is unusable or not an audio file, or its
+     * folder does not lie below the chosen folder.
      *
+     * @param listing listing the row is added to
      * @param cursor cursor positioned at the row
      * @param columns column positions of the cursor
      * @param treeUri granted folder tree URI
      * @param folder chosen folder resolved to the media index volume
-     * @param rootFolderName display name of the chosen folder itself
      */
-    private fun trackOf(
+    private suspend fun addTrackOf(
+        listing: MediaIndexListing,
         cursor: Cursor,
         columns: RowColumns,
         treeUri: Uri,
         folder: IndexFolder,
-        rootFolderName: String,
-    ): Track? {
+    ) {
         /** Clean file name of the row, or null when the row should be skipped. */
-        val name: String = MediaStoreSource.mediaStoreTrackName(cursor.getString(columns.name)) ?: return null
+        val name: String = MediaStoreSource.mediaStoreTrackName(cursor.getString(columns.name)) ?: return
         if (!isAudioFile(name)) {
-            return null
+            return
         }
         /** Folder segments of this row, from the volume root. */
         val rowFolderParts: List<String> = folderPartsOf(cursor.getString(columns.relativePath))
         if (!isUnderFolder(rowFolderParts, folder.folderParts)) {
-            return null
+            return
         }
         // What:     `rowFolderParts.drop(n)` is `slice(n)`: the row's folders below the chosen folder.
         // Why:      A row in a trash is no track. The chosen folder's own names do not count, so a trash opened
@@ -543,7 +534,7 @@ object FolderIndexSource {
         // if (liesInATrashFolder(rowFolderParts.slice(folder.folderParts.length))) return null;
         // ```
         if (liesInATrashFolder(rowFolderParts.drop(folder.folderParts.size))) {
-            return null
+            return
         }
         /** Byte size of the file. */
         val size: Long = cursor.getLong(columns.size)
@@ -553,21 +544,21 @@ object FolderIndexSource {
         val documentId: String = documentIdOf(folder.documentVolume, rowFolderParts, name)
         /** Per-track content URI inside the granted tree, the same address the walk gives the file. */
         val uri: String = DocumentsContract.buildDocumentUriUsingTree(treeUri, documentId).toString()
-        /** The one string held for this address, which `record` hands back for the track to keep. */
-        val sharedUri: String = TrackSignatures.record(
-            uri,
-            TrackSignatures.signatureOf(sizeBytes = size, modifiedMs = modifiedSeconds * MILLIS_PER_SECOND),
+        // What:     `listing.add(...)` appends the row to the packed list: its address, display path, size, time in
+        //           milliseconds, own name and the chosen tree it was listed for.
+        // Why:      the row is the track, and later steps read its size, time and names from these columns.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // await listing.add(uri, displayPath, size, modifiedSeconds * 1000, name, treeUri.toString());
+        // ```
+        listing.add(
+            uri = uri,
+            displayPath = relativeDisplayPathOf(folder.folderParts, rowFolderParts, name),
+            sizeBytes = size,
+            modifiedMs = modifiedSeconds * MILLIS_PER_SECOND,
+            name = name,
+            unit = treeUri.toString(),
         )
-        TrackCacheMetadata.record(
-            uri,
-            TrackFingerprint.CacheMeta(
-                folder = parentFolderNameOf(folder.folderParts, rowFolderParts, rootFolderName),
-                name = name,
-                size = size,
-                mtimeNs = wholeSecondNanosOfSeconds(modifiedSeconds),
-                unit = treeUri.toString(),
-            ),
-        )
-        return Track(uri = sharedUri, displayPath = relativeDisplayPathOf(folder.folderParts, rowFolderParts, name))
     }
 }

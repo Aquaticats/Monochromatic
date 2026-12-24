@@ -87,9 +87,7 @@ pub enum UseItem {
 
 /// Whether one character may start a Rust identifier.
 fn is_identifier_start(character: char) -> bool {
-    return character.is_ascii_lowercase()
-        || character.is_ascii_uppercase()
-        || character == '_';
+    return character.is_ascii_lowercase() || character.is_ascii_uppercase() || character == '_';
 }
 
 /// Whether one character may stand inside a Rust identifier.
@@ -232,10 +230,7 @@ pub fn doc_words(line: &str) -> String {
 /// ```
 pub fn paragraph_words(lines: &[String]) -> String {
     // The doc words of each line in order.
-    let words: Vec<String> = lines
-        .iter()
-        .map(|line| return doc_words(line))
-        .collect();
+    let words: Vec<String> = lines.iter().map(|line| return doc_words(line)).collect();
     return words.join(" ");
 }
 

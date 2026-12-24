@@ -249,7 +249,9 @@ fn prepare_gate_run(
     };
     let manifest = gate_run_manifest_of(manifest_fields);
     manifest.write_manifest()?;
-    lines.push(format!("Native wrapper verification evidence: {evidence_text}"));
+    lines.push(format!(
+        "Native wrapper verification evidence: {evidence_text}"
+    ));
     let toolchain = gate_clippy_toolchain(
         path_text(package_directory).as_str(),
         Some(&configuration.environment),
@@ -283,8 +285,12 @@ pub async fn run_live_gate_pair(
     let stage = tokio::task::spawn_blocking(move || {
         let mut lines: Vec<String> = Vec::new();
         let mut warnings: Vec<String> = Vec::new();
-        let result: Result<PreparedGateRun, GateLiveWrapperError> =
-            prepare_gate_run(&owned_configuration, owned_arguments.as_slice(), &mut lines, &mut warnings);
+        let result: Result<PreparedGateRun, GateLiveWrapperError> = prepare_gate_run(
+            &owned_configuration,
+            owned_arguments.as_slice(),
+            &mut lines,
+            &mut warnings,
+        );
         return (lines, warnings, result);
     })
     .await
@@ -332,16 +338,20 @@ pub async fn run_live_gate_pair(
         prepared.manifest.write_manifest()?;
         return Err(error);
     }
-    let passed_text: String = match serde_json::to_string(&gate_passed_record(prepared.image.as_str())) {
-        Ok(serialized) => format!("{serialized}\n"),
-        Err(error) => {
-            let _written: Result<(), _> = prepared.manifest.write_manifest();
-            return Err(GateLiveWrapperError::Manifest(
-                crate::gate_manifest::GateManifestError::Serialize(error),
-            ));
-        }
-    };
-    std::fs::write(prepared.evidence.join("passed.json"), passed_text.as_bytes())?;
+    let passed_text: String =
+        match serde_json::to_string(&gate_passed_record(prepared.image.as_str())) {
+            Ok(serialized) => format!("{serialized}\n"),
+            Err(error) => {
+                let _written: Result<(), _> = prepared.manifest.write_manifest();
+                return Err(GateLiveWrapperError::Manifest(
+                    crate::gate_manifest::GateManifestError::Serialize(error),
+                ));
+            }
+        };
+    std::fs::write(
+        prepared.evidence.join("passed.json"),
+        passed_text.as_bytes(),
+    )?;
     prepared.manifest.write_manifest()?;
     return Ok(());
 }

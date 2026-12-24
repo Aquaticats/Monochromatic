@@ -373,8 +373,8 @@ pub fn write_plan(
     // `materialized` is the plan with disposable root paths filled in.
     let materialized: Value = replace_root_placeholders(plan, root);
     // `text` is the pretty JSON document.
-    let text: String = serde_json::to_string_pretty(&materialized)
-        .expect("stand-in plan serializes as JSON");
+    let text: String =
+        serde_json::to_string_pretty(&materialized).expect("stand-in plan serializes as JSON");
     fs::write(control.join("plan.json"), text + "\n").expect("stand-in plan is written");
 }
 
@@ -434,9 +434,6 @@ pub fn error_record(error: &FreshBuildError) -> Value {
         String::from("name"),
         Value::String(error.class_name().to_owned()),
     );
-    record.insert(
-        String::from("message"),
-        Value::String(error.message()),
-    );
+    record.insert(String::from("message"), Value::String(error.message()));
     return Value::Object(record);
 }

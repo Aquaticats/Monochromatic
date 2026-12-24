@@ -134,8 +134,10 @@ pub fn branch_holding_of<G: GitQueries + ?Sized>(
         // What: `format!` builds the full local branch ref path Git compares.
         // Why:  `merge-base --is-ancestor` asks whether the branch tip contains the commit.
         let branch_ref: String = format!("refs/heads/{current}");
-        let contains_outcome: GitQueryOutcome =
-            git.query(root, &["merge-base", "--is-ancestor", commit, branch_ref.as_str()]);
+        let contains_outcome: GitQueryOutcome = git.query(
+            root,
+            &["merge-base", "--is-ancestor", commit, branch_ref.as_str()],
+        );
         if contains_outcome.status == 0 {
             return Some(current);
         }

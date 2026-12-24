@@ -14,8 +14,8 @@
 //! // import { linkTargetAfterTheMove, withoutLevel } from './native-source-folder-move-the-path-of-each-move.ts';
 //! ```
 
-/// Import the placement record the folder map reads.
-use crate::source_placement::FilePlacement;
+/// Import JavaScript's code-unit string ordering.
+use crate::sidecar_locks_collation::sort_code_units;
 /// Import the Node path helpers.
 use crate::source_move_model_node_paths::node_join;
 /// What:
@@ -29,10 +29,10 @@ use crate::source_move_model_node_paths::node_join;
 /// const target = nodeRelative({ from: linkFolder, to: oldTarget });
 /// ```
 use crate::source_move_model_node_paths::node_relative;
+/// Import the placement record the folder map reads.
+use crate::source_placement::FilePlacement;
 /// Import Node's dirname helper already shared by the placement readers.
 use crate::source_placement_reading_where_a_file_stands::dirname_of;
-/// Import JavaScript's code-unit string ordering.
-use crate::sidecar_locks_collation::sort_code_units;
 /// Import sorted maps for folder paths.
 use std::collections::BTreeMap;
 

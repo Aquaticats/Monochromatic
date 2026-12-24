@@ -21,16 +21,16 @@ use crate::planted_units_fixture_io::{
     scratch,
     string_field,
 };
+use crate::planted_units_launch_runner::{
+    LaunchRun,
+    run_launch,
+    token_is_lowercase_hex,
+};
 use crate::planted_units_options_and_records::{
     controls_of_value,
     optional_text,
     options_of,
     plans_of_value,
-};
-use crate::planted_units_launch_runner::{
-    LaunchRun,
-    run_launch,
-    token_is_lowercase_hex,
 };
 use git_policy_cli_mutation::planted_evidence_record::PlantedControl;
 use monochromatic_mutation_test_cli_cargo_mutants::mutation_arguments_launcher_options::LauncherOptions;
@@ -58,10 +58,7 @@ fn planted_units_parallel_launch_cases_match_the_captured_answers() {
         let options: LauncherOptions = options_of(&input["options"], root_text.as_str());
         let plans: Vec<UnitPlan> = plans_of_value(&input["plans"], root_text.as_str());
         let token: Option<String> = optional_text(input, "launchToken");
-        let repeat: usize = input
-            .get("repeat")
-            .and_then(Value::as_u64)
-            .unwrap_or(1) as usize;
+        let repeat: usize = input.get("repeat").and_then(Value::as_u64).unwrap_or(1) as usize;
         match operation.as_str() {
             "start-planned-controls" => {
                 let run: LaunchRun = run_launch(
@@ -119,8 +116,16 @@ fn planted_units_parallel_launch_cases_match_the_captured_answers() {
                     let placeholder: String = format!("<launch-token-{}>", index + 1);
                     results.push(replace_token(&run.result, token_text, placeholder.as_str()));
                     calls.push(replace_token(&run.calls, token_text, placeholder.as_str()));
-                    stdout.push_str(run.stdout.replace(token_text, placeholder.as_str()).as_str());
-                    stderr.push_str(run.stderr.replace(token_text, placeholder.as_str()).as_str());
+                    stdout.push_str(
+                        run.stdout
+                            .replace(token_text, placeholder.as_str())
+                            .as_str(),
+                    );
+                    stderr.push_str(
+                        run.stderr
+                            .replace(token_text, placeholder.as_str())
+                            .as_str(),
+                    );
                 }
                 let mut token_summary: Map<String, Value> = Map::new();
                 token_summary.insert(

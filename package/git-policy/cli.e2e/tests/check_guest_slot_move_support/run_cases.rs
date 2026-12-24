@@ -23,6 +23,11 @@ use super::fixture_io::{
     read_calls,
     string_list,
 };
+use git_policy_cli_container_tests::guest_execution_program_runner::SupervisorProgramRunner;
+use git_policy_cli_container_tests::guest_options_backend::GuestBackend;
+use git_policy_cli_container_tests::guest_script_backend_words::GuestScriptBackendWords;
+use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
+use git_policy_cli_container_tests::guest_script_shared_folder::PreparedGuests;
 use git_policy_cli_e2e::check_guest_slot_move_backend::{
     backend_words_for,
     resolve_backend,
@@ -42,11 +47,6 @@ use git_policy_cli_e2e::check_guest_slot_move_cli::{
 use git_policy_cli_e2e::check_guest_slot_move_driver::run_check_guest_slot_move;
 use git_policy_cli_e2e::check_guest_slot_move_error::CheckGuestSlotMoveError;
 use git_policy_cli_e2e::check_guest_slot_move_output::CheckGuestSlotMoveOutput;
-use git_policy_cli_container_tests::guest_execution_program_runner::SupervisorProgramRunner;
-use git_policy_cli_container_tests::guest_options_backend::GuestBackend;
-use git_policy_cli_container_tests::guest_script_backend_words::GuestScriptBackendWords;
-use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
-use git_policy_cli_container_tests::guest_script_shared_folder::PreparedGuests;
 use serde_json::Value;
 use std::path::{
     Path,
@@ -73,12 +73,18 @@ pub struct CapturingOutput {
 }
 
 impl CheckGuestSlotMoveOutput for CapturingOutput {
-    fn stdout_line(&mut self, line: &str) {
+    fn stdout_line(
+        &mut self,
+        line: &str,
+    ) {
         self.stdout.push_str(line);
         self.stdout.push('\n');
     }
 
-    fn stderr_line(&mut self, line: &str) {
+    fn stderr_line(
+        &mut self,
+        line: &str,
+    ) {
         self.stderr.push_str(line);
         self.stderr.push('\n');
     }
@@ -204,10 +210,7 @@ pub fn run_build_case(
                     ("POOL", Value::String(POOL.to_owned())),
                     ("CHECKOUT", Value::String(CHECKOUT.to_owned())),
                     ("SBIN", Value::String(SBIN.to_owned())),
-                    (
-                        "buildScript",
-                        Value::String(the_crate_build_script()),
-                    ),
+                    ("buildScript", Value::String(the_crate_build_script())),
                 ]),
             ),
         ]);
@@ -237,17 +240,11 @@ pub fn run_build_case(
             let records: PathBuf = environment.records_directory();
             let words: GuestScriptBackendWords =
                 backend_words_for(&backend, chosen.name.as_str(), records.as_path());
-            let mut runner = SupervisorProgramRunner::with_environment(
-                environment_variables(input, case_dir, repo_root),
-            );
+            let mut runner = SupervisorProgramRunner::with_environment(environment_variables(
+                input, case_dir, repo_root,
+            ));
             let mut prepared: PreparedGuests = PreparedGuests::new();
-            let result = build_detached(
-                &mut runner,
-                &backend,
-                &words,
-                &chosen,
-                &mut prepared,
-            );
+            let result = build_detached(&mut runner, &backend, &words, &chosen, &mut prepared);
             string_outcome_value(&result)
         }
     };

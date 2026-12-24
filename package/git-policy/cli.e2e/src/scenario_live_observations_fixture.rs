@@ -182,9 +182,7 @@ pub(crate) async fn materialize_fixture_repository(
 /// ```ts
 /// { root, worktree, commonDir, gitDir, remote, branch, realGit, realEnv, wrapperEnv, ... }
 /// ```
-pub(crate) fn live_scenario_repository(
-    repository: &TestRepository
-) -> ScenarioRepository {
+pub(crate) fn live_scenario_repository(repository: &TestRepository) -> ScenarioRepository {
     let common_dir: PathBuf = repository.worktree.join(".git");
     let runtime: PathBuf = repository.root.join("runtime");
     let marker_dir: PathBuf = repository.root.join("markers");

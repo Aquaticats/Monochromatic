@@ -15,19 +15,8 @@
 //! // import type { MoveOptions, PathRewrite, WritePlan } from './native-source-folder-move-types.ts';
 //! ```
 
-/// Import serialization support for the mover records.
-use serde::Serialize;
-/// What:
-///  `Serializer` is the trait that writes one value of a type into serde's output.
-///  Its sibling `Serialize` on the record says what to write rather than where to write it.
-/// Why:
-///  the custom serialisers below write the undo log's steps and options in the TypeScript wire shape.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// (serializer) => serializer.serialize(plainObject);
-/// ```
-use serde::Serializer;
+/// Import the sentinel of an absent Git answer.
+use crate::source_move_model_constants::NoGitAnswer;
 /// Import the report records a plan embeds.
 use crate::source_move_model_report_records::AllowListReport;
 /// What:
@@ -89,10 +78,21 @@ use crate::source_move_model_report_records::WidenedField;
 /// const summary: WideningSummary = { lines, outsideTests, fields };
 /// ```
 use crate::source_move_model_report_records::WideningSummary;
-/// Import the sentinel of an absent Git answer.
-use crate::source_move_model_constants::NoGitAnswer;
 /// Import placement records a plan embeds.
 use crate::source_placement::SplitIndexPlacement;
+/// Import serialization support for the mover records.
+use serde::Serialize;
+/// What:
+///  `Serializer` is the trait that writes one value of a type into serde's output.
+///  Its sibling `Serialize` on the record says what to write rather than where to write it.
+/// Why:
+///  the custom serialisers below write the undo log's steps and options in the TypeScript wire shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// (serializer) => serializer.serialize(plainObject);
+/// ```
+use serde::Serializer;
 /// Import sorted maps and sets for plan lookups.
 use std::collections::BTreeMap;
 /// What:

@@ -8,11 +8,6 @@
 //! Why:
 //!  An obligation that is lost or unmet must stop finalization.
 
-use std::fs;
-use std::path::{
-    Path,
-    PathBuf,
-};
 use crate::planted_evidence_support::{
     assert_json_matches,
     error_value,
@@ -25,10 +20,6 @@ use crate::planted_evidence_support::{
     scratch,
     string_field,
 };
-use serde_json::{
-    Map,
-    Value,
-};
 use git_policy_cli_container_tests::gate_verdict_unit_running::UnitState;
 use git_policy_cli_mutation::planted_evidence_error::PlantedEvidenceError;
 use git_policy_cli_mutation::planted_evidence_obligation::{
@@ -39,6 +30,15 @@ use git_policy_cli_mutation::planted_evidence_obligation::{
 use git_policy_cli_mutation::planted_evidence_obligation_validation::{
     earlier_pass_owes,
     validate_planted_into,
+};
+use serde_json::{
+    Map,
+    Value,
+};
+use std::fs;
+use std::path::{
+    Path,
+    PathBuf,
 };
 
 /// Build the fixture JSON shape of one validation.
@@ -131,13 +131,14 @@ fn validation_of_value(value: &Value) -> Validation {
 /// ```ts
 /// validatePlanted({ evidence, evidenceRoot, evidencePrefix, inspect })
 /// ```
-fn run_validate_case(name: &str, input: &Value, expected: &Value) {
+fn run_validate_case(
+    name: &str,
+    input: &Value,
+    expected: &Value,
+) {
     let root = scratch("obligation-validate-");
     materialize(root.path(), input);
-    let responses: Vec<Value> = input["inspect"]
-        .as_array()
-        .cloned()
-        .unwrap_or_default();
+    let responses: Vec<Value> = input["inspect"].as_array().cloned().unwrap_or_default();
     let mut index: usize = 0;
     let mut inspect = |_unit: &str| -> Result<UnitState, PlantedEvidenceError> {
         let response: &Value = if responses.is_empty() {
@@ -202,12 +203,7 @@ fn run_validate_case(name: &str, input: &Value, expected: &Value) {
             .collect();
         actual.insert("entries".to_string(), Value::Array(entry_values));
     }
-    assert_json_matches(
-        name,
-        root.path(),
-        &Value::Object(actual),
-        expected,
-    );
+    assert_json_matches(name, root.path(), &Value::Object(actual), expected);
 }
 
 #[test]
@@ -229,12 +225,7 @@ fn obligation_fixture_matches_validation_descriptions_and_finalization() {
                 let evidence: PathBuf = root.path().join(evidence_relative.as_str());
                 let owes: bool = earlier_pass_owes(evidence.to_string_lossy().as_ref())
                     .expect("earlier pass check succeeds");
-                assert_json_matches(
-                    name.as_str(),
-                    root.path(),
-                    &Value::Bool(owes),
-                    expected,
-                );
+                assert_json_matches(name.as_str(), root.path(), &Value::Bool(owes), expected);
             }
             "assert-not-unmet" => {
                 let validations_input: &Vec<Value> = input["validations"]

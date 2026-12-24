@@ -241,10 +241,7 @@ pub(super) async fn run_editor_trailer(
         .map_err(|error| return error.to_string())?;
     let mut attempts: Vec<AttemptRecord> = Vec::with_capacity(plans.len());
     for plan in &plans {
-        let editor = editor_attempt_for_worker(
-            repository.scripted_editor_program.as_path(),
-            true,
-        )?;
+        let editor = editor_attempt_for_worker(repository.scripted_editor_program.as_path(), true)?;
         let started = start_attempt(
             process,
             repository,
@@ -341,10 +338,7 @@ pub(super) async fn run_hooks_config(
     let hook_expectations = hooks_ignored(repository.log_dir.as_path(), warnings.as_slice())
         .map_err(|error| return error.to_string())?;
     let mut expectations: Expectations = Vec::with_capacity(hook_expectations.len() + 1);
-    expectations.push(all_succeeded(
-        ALL_COMMITS_SUCCEED_NAME,
-        attempts.as_slice(),
-    ));
+    expectations.push(all_succeeded(ALL_COMMITS_SUCCEED_NAME, attempts.as_slice()));
     for entry in hook_expectations {
         expectations.push(ExpectationObservation {
             name: entry.name.to_owned(),

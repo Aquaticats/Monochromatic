@@ -54,12 +54,24 @@ pub fn original() -> String {
 /// Files ordinary Git status leaves out that must survive the exchange.
 pub fn verify_the_files() -> Vec<String> {
     return vec![
-        format!("grep --fixed-strings --line-regexp 'ignored local copy' {MIGRATION_CHECKOUT}/.ignored-local"),
-        format!("grep --fixed-strings --line-regexp 'uncommitted edit' {MIGRATION_CHECKOUT}/tracked.txt"),
-        format!("grep --fixed-strings --line-regexp 'linked edit' {MIGRATION_CHECKOUT}/.claude/worktrees/linked/tracked.txt"),
-        format!("test \"$(git -C {MIGRATION_CHECKOUT}/.claude/worktrees/linked rev-parse --show-toplevel)\" = {MIGRATION_CHECKOUT}/.claude/worktrees/linked"),
-        format!("git -C {MIGRATION_CHECKOUT} worktree list --porcelain > /root/step19-current-worktrees.txt"),
-        String::from("diff --unified /root/step19-migration-source-worktrees.txt /root/step19-current-worktrees.txt"),
+        format!(
+            "grep --fixed-strings --line-regexp 'ignored local copy' {MIGRATION_CHECKOUT}/.ignored-local"
+        ),
+        format!(
+            "grep --fixed-strings --line-regexp 'uncommitted edit' {MIGRATION_CHECKOUT}/tracked.txt"
+        ),
+        format!(
+            "grep --fixed-strings --line-regexp 'linked edit' {MIGRATION_CHECKOUT}/.claude/worktrees/linked/tracked.txt"
+        ),
+        format!(
+            "test \"$(git -C {MIGRATION_CHECKOUT}/.claude/worktrees/linked rev-parse --show-toplevel)\" = {MIGRATION_CHECKOUT}/.claude/worktrees/linked"
+        ),
+        format!(
+            "git -C {MIGRATION_CHECKOUT} worktree list --porcelain > /root/step19-current-worktrees.txt"
+        ),
+        String::from(
+            "diff --unified /root/step19-migration-source-worktrees.txt /root/step19-current-worktrees.txt",
+        ),
     ];
 }
 
@@ -70,11 +82,17 @@ pub fn require_the_empty_directory() -> Vec<String> {
     let recovery_folder: String = recovery();
     let original_path: String = original();
     return vec![
-        format!("test \"$(findmnt --noheadings --output SOURCE --target {MIGRATION_CHECKOUT})\" = {MIGRATION_HOME_DATASET}"),
+        format!(
+            "test \"$(findmnt --noheadings --output SOURCE --target {MIGRATION_CHECKOUT})\" = {MIGRATION_HOME_DATASET}"
+        ),
         format!("test -d {MIGRATION_CHECKOUT} && test ! -L {MIGRATION_CHECKOUT} || exit 1"),
         format!("test -d {original_path} && test ! -L {original_path} || exit 1"),
-        format!("test \"$(stat --format='%d:%i:%u:%g:%a' {MIGRATION_CHECKOUT})\" = \"$(cat {recovery_folder}/empty)\""),
-        format!("test \"$(stat --format='%d:%i:%u:%g:%a' {original_path})\" = \"$(cat {recovery_folder}/before)\""),
+        format!(
+            "test \"$(stat --format='%d:%i:%u:%g:%a' {MIGRATION_CHECKOUT})\" = \"$(cat {recovery_folder}/empty)\""
+        ),
+        format!(
+            "test \"$(stat --format='%d:%i:%u:%g:%a' {original_path})\" = \"$(cat {recovery_folder}/before)\""
+        ),
         format!("contents=$(find {MIGRATION_CHECKOUT} -mindepth 1 -maxdepth 1 -printf x -quit)"),
         String::from("test -z \"$contents\""),
     ];
@@ -85,7 +103,9 @@ pub fn prepare_directory_exchange() -> Vec<String> {
     let recovery_folder: String = recovery();
     return vec![
         format!("mv --help > {recovery_folder}/move-options"),
-        format!("if ! grep --fixed-strings --quiet -- '--exchange' {recovery_folder}/move-options; then"),
+        format!(
+            "if ! grep --fixed-strings --quiet -- '--exchange' {recovery_folder}/move-options; then"
+        ),
         format!("  cc -x c -o {recovery_folder}/exchange - <<'SWAP_DIRECTORIES'"),
         String::from("#define _GNU_SOURCE"),
         String::from("#include <fcntl.h>"),
@@ -93,7 +113,9 @@ pub fn prepare_directory_exchange() -> Vec<String> {
         String::from("#include <stdlib.h>"),
         String::from("int main(int argc, char **argv) {"),
         String::from("    if (argc != 3) return EXIT_FAILURE;"),
-        String::from("    if (renameat2(AT_FDCWD, argv[1], AT_FDCWD, argv[2], RENAME_EXCHANGE) == 0) return EXIT_SUCCESS;"),
+        String::from(
+            "    if (renameat2(AT_FDCWD, argv[1], AT_FDCWD, argv[2], RENAME_EXCHANGE) == 0) return EXIT_SUCCESS;",
+        ),
         String::from("    perror(\"renameat2(RENAME_EXCHANGE)\");"),
         String::from("    return EXIT_FAILURE;"),
         String::from("}"),
@@ -110,7 +132,9 @@ pub fn exchange() -> Vec<String> {
         format!("if test -x {recovery_folder}/exchange; then"),
         format!("  {recovery_folder}/exchange {original_path} {MIGRATION_CHECKOUT}"),
         String::from("else"),
-        format!("  mv --exchange --no-copy --no-target-directory -- {original_path} {MIGRATION_CHECKOUT}"),
+        format!(
+            "  mv --exchange --no-copy --no-target-directory -- {original_path} {MIGRATION_CHECKOUT}"
+        ),
         String::from("fi"),
     ];
 }
@@ -120,8 +144,12 @@ pub fn switch_to_the_copy() -> Vec<String> {
     let recovery_folder: String = recovery();
     let original_path: String = original();
     let mut lines: Vec<String> = vec![
-        format!("test \"$(findmnt --noheadings --output SOURCE --mountpoint {MIGRATION_STAGING})\" = {MIGRATION_CHECKOUT_DATASET}"),
-        format!("test \"$(findmnt --noheadings --output SOURCE --target {MIGRATION_CHECKOUT})\" = {MIGRATION_HOME_DATASET}"),
+        format!(
+            "test \"$(findmnt --noheadings --output SOURCE --mountpoint {MIGRATION_STAGING})\" = {MIGRATION_CHECKOUT_DATASET}"
+        ),
+        format!(
+            "test \"$(findmnt --noheadings --output SOURCE --target {MIGRATION_CHECKOUT})\" = {MIGRATION_HOME_DATASET}"
+        ),
         format!("test \"$(zfs get -H -o value mounted {MIGRATION_NESTED})\" = no"),
         format!("test \"$(zfs get -H -o value canmount {MIGRATION_CHECKOUT_DATASET})\" = noauto"),
         format!("mkdir --mode=0700 {recovery_folder}"),
@@ -178,7 +206,9 @@ pub fn restore_the_original() -> Vec<String> {
     let recovery_folder: String = recovery();
     let original_path: String = original();
     let mut lines: Vec<String> = vec![
-        format!("test \"$(findmnt --noheadings --output SOURCE --mountpoint {MIGRATION_CHECKOUT})\" = {MIGRATION_CHECKOUT_DATASET}"),
+        format!(
+            "test \"$(findmnt --noheadings --output SOURCE --mountpoint {MIGRATION_CHECKOUT})\" = {MIGRATION_CHECKOUT_DATASET}"
+        ),
         format!("printf 'work after the switch\\n' > {MIGRATION_CHECKOUT}/only-on-the-copy"),
         format!("zfs set canmount=noauto {MIGRATION_CHECKOUT_DATASET}"),
         format!("zfs unmount {MIGRATION_CHECKOUT_DATASET}"),

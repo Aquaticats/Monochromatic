@@ -17,9 +17,7 @@ use std::{
         Command,
         Stdio,
     },
-    sync::{
-        Arc,
-    },
+    sync::Arc,
     time::{
         Duration,
         Instant,
@@ -50,7 +48,6 @@ use crate::lean_build_trees::{
     list_trees,
 };
 use crate::lean_guard::GuardEnvironment;
-use crate::lean_keyed_folder::mark_built;
 use crate::lean_identity::{
     Deadline,
     FileTimes,
@@ -60,6 +57,7 @@ use crate::lean_identity::{
     },
     now_seconds,
 };
+use crate::lean_keyed_folder::mark_built;
 use crate::lean_policy::{
     DAY_SECONDS,
     FREE_SPACE_BOUND_BYTES,
@@ -172,7 +170,10 @@ impl Drop for Sleeper {
 
 #[test]
 fn the_free_room_bound_is_344_gib_or_a_quarter_of_a_small_drive() {
-    assert_eq!(free_room_bound(4 * FREE_SPACE_BOUND_BYTES), FREE_SPACE_BOUND_BYTES);
+    assert_eq!(
+        free_room_bound(4 * FREE_SPACE_BOUND_BYTES),
+        FREE_SPACE_BOUND_BYTES
+    );
     let smaller: u64 = 4 * FREE_SPACE_BOUND_BYTES - GIB;
     assert_eq!(free_room_bound(smaller), smaller / 4);
 }
@@ -233,12 +234,8 @@ fn a_claim_a_stopped_run_left_in_the_trash_is_emptied_first() {
     let now: i64 = test_now();
     let tree: PathBuf = make_tree(&base, "ab/0000000000000a", None);
     let item = item_of(&tree).expect("identity of the fixture folder");
-    let claimed: PathBuf = claim_into_trash(
-        &item,
-        &base.join(TRASH_DIRECTORY_NAME),
-        1,
-    )
-    .expect("claim a stopped run left");
+    let claimed: PathBuf = claim_into_trash(&item, &base.join(TRASH_DIRECTORY_NAME), 1)
+        .expect("claim a stopped run left");
     assert!(claimed.exists());
     let generous: u64 = FREE_SPACE_BOUND_BYTES + GIB;
     let collection: FolderCollection =
@@ -277,12 +274,10 @@ fn an_old_folder_held_by_a_build_lock_stays_at_any_age() {
     let now: i64 = test_now();
     let tree: PathBuf = make_tree(&base, "ab/00000000000006", None);
     age_everything(&tree, now - 5 * DAY);
-    let lock: File =
-        File::open(tree.join("debug").join(BUILD_LOCK)).expect("lock file");
+    let lock: File = File::open(tree.join("debug").join(BUILD_LOCK)).expect("lock file");
     flock(&lock, FlockOperation::NonBlockingLockExclusive).expect("take like a build");
     let low: u64 = FREE_SPACE_BOUND_BYTES / 2;
-    let collection: FolderCollection =
-        collect_with(&base, now, move || return Some(low), false);
+    let collection: FolderCollection = collect_with(&base, now, move || return Some(low), false);
     assert!(tree.exists(), "{collection:?}");
     assert!(
         matches!(
@@ -310,8 +305,7 @@ fn an_old_folder_a_running_program_uses_stays_at_any_age() {
         child,
     };
     let low: u64 = FREE_SPACE_BOUND_BYTES / 2;
-    let collection: FolderCollection =
-        collect_with(&base, now, move || return Some(low), false);
+    let collection: FolderCollection = collect_with(&base, now, move || return Some(low), false);
     assert!(tree.exists(), "{collection:?}");
     assert!(
         matches!(
@@ -462,7 +456,7 @@ fn environment_reading(
 /// judged with room to spare under the given environment:
 /// its verdict and whether it is still there.
 fn judge_an_old_folder(
-    arrange: impl FnOnce(&Path, &Path) -> GuardEnvironment,
+    arrange: impl FnOnce(&Path, &Path) -> GuardEnvironment
 ) -> (FolderVerdict, bool) {
     let root = scratch();
     let base: PathBuf = root.path().join("base");
@@ -527,7 +521,11 @@ fn an_old_folder_stays_while_a_build_waits_for_its_lock() {
         .expect("a lock table with a waiter");
         return environment_reading(table, PathBuf::from("/proc"));
     });
-    assert_kept(judged, FolderKeepCause::BuildLockHeld, "a build is queued behind");
+    assert_kept(
+        judged,
+        FolderKeepCause::BuildLockHeld,
+        "a build is queued behind",
+    );
 }
 
 #[test]
@@ -546,7 +544,11 @@ fn an_old_folder_stays_when_the_lock_table_cannot_be_read() {
     let judged = judge_an_old_folder(|root, _tree| {
         return environment_reading(root.join("no-such-table"), PathBuf::from("/proc"));
     });
-    assert_kept(judged, FolderKeepCause::Other, "a queued build cannot be seen");
+    assert_kept(
+        judged,
+        FolderKeepCause::Other,
+        "a queued build cannot be seen",
+    );
 }
 
 #[test]
@@ -618,8 +620,12 @@ fn stays_when_read(which: &dyn Fn(&Path) -> bool) -> bool {
 
 #[test]
 fn a_read_of_the_rustc_cache_keeps_a_folder_and_a_read_of_anything_else_does_not() {
-    assert!(stays_when_read(&|path| return path.ends_with(".rustc_info.json")));
-    assert!(!stays_when_read(&|path| return !path.ends_with(".rustc_info.json")));
+    assert!(stays_when_read(
+        &|path| return path.ends_with(".rustc_info.json")
+    ));
+    assert!(!stays_when_read(
+        &|path| return !path.ends_with(".rustc_info.json")
+    ));
 }
 
 /// Young folders while room is short,
@@ -627,7 +633,7 @@ fn a_read_of_the_rustc_cache_keeps_a_folder_and_a_read_of_anything_else_does_not
 /// which more than a batch of folders puts into a later batch.
 /// Answers the last folder's verdict and whether it is still there.
 fn second_folder_changed_after_the_survey(
-    while_removing_the_first: impl Fn(&Path) + Send + Sync + 'static,
+    while_removing_the_first: impl Fn(&Path) + Send + Sync + 'static
 ) -> (FolderVerdict, bool) {
     let root = scratch();
     let base: PathBuf = root.path().join("base");
@@ -674,7 +680,11 @@ fn a_folder_built_after_the_survey_is_not_removed_for_room_in_its_old_place() {
     let judged = second_folder_changed_after_the_survey(|second| {
         set_time(&second.join("debug").join("deps"), test_now() - HOUR);
     });
-    assert_kept(judged, FolderKeepCause::ChangedSinceSurveyed, "changed after");
+    assert_kept(
+        judged,
+        FolderKeepCause::ChangedSinceSurveyed,
+        "changed after",
+    );
 }
 
 #[test]
@@ -739,11 +749,15 @@ fn claims_of_earlier_runs_are_taken_in_the_order_they_were_made_not_by_process_i
     let mut claims: Vec<PathBuf> = Vec::new();
     for (folder, process) in [(&first, "9999999"), (&second, "1111111")] {
         fs::create_dir_all(folder).expect("a folder");
-        let claimed: PathBuf = claim_into_trash(&item_of(folder).expect("identity"), &trash, 1)
-            .expect("claim");
+        let claimed: PathBuf =
+            claim_into_trash(&item_of(folder).expect("identity"), &trash, 1).expect("claim");
         // The name's process id is replaced,
         // so sorting by name puts the later claim first.
-        let name: String = claimed.file_name().expect("a name").to_string_lossy().to_string();
+        let name: String = claimed
+            .file_name()
+            .expect("a name")
+            .to_string_lossy()
+            .to_string();
         let mut parts: Vec<&str> = name.split('-').collect();
         parts[1] = process;
         let renamed: PathBuf = trash.join(parts.join("-"));

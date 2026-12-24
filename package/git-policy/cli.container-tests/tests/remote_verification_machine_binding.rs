@@ -1,46 +1,46 @@
 //! The current gate orchestrator over the production machine binding and disposable native stand-in executables.
 
-#[path = "remote_verification_machine_support/scratch.rs"]
-mod scratch;
-#[path = "remote_verification_machine_support/case_paths.rs"]
-mod case_paths;
-#[path = "remote_verification_machine_support/standin_env.rs"]
-mod standin_env;
-#[path = "remote_verification_machine_support/json_object.rs"]
-mod json_object;
 #[path = "remote_verification_machine_support/capture.rs"]
 mod capture;
+#[path = "remote_verification_machine_support/case_paths.rs"]
+mod case_paths;
+#[path = "remote_verification_machine_support/json_object.rs"]
+mod json_object;
+#[path = "remote_verification_machine_support/scratch.rs"]
+mod scratch;
+#[path = "remote_verification_machine_support/standin_env.rs"]
+mod standin_env;
 
 use std::fs;
 use std::path::PathBuf;
 
 use serde_json::Value;
 
-use git_policy_cli_container_tests::remote_verdict_console::RemoteGateConsole;
-use git_policy_cli_container_tests::remote_verdict_gate::{
-    RemoteGateCall,
-    RemoteGateEnvironment,
-    remote_gate_main,
-};
-use git_policy_cli_container_tests::remote_verdict_production_machine::SystemMachineOperations;
 use git_policy_cli_container_tests::guest_options_backend::{
     GuestBackend,
     guest_backend_of,
     kind_of,
 };
 use git_policy_cli_container_tests::guest_options_guest_facts::GuestFacts;
-use git_policy_cli_container_tests::remote_verdict_machine_operations::RemoteGateMachineOperations;
-use git_policy_cli_container_tests::remote_verdict_script_constants::RENTED_GATE_CHECKS_LOG;
-use git_policy_cli_container_tests::rented_options_machine_image::{
-    gate_machine_create_words,
-    gate_machine_kernel_line_of,
+use git_policy_cli_container_tests::remote_machine_program_runner::CliRemoteMachineProgramRunner;
+use git_policy_cli_container_tests::remote_verdict_console::RemoteGateConsole;
+use git_policy_cli_container_tests::remote_verdict_gate::{
+    RemoteGateCall,
+    RemoteGateEnvironment,
+    remote_gate_main,
 };
-use git_policy_cli_container_tests::rented_options_guest_backend_kind::GuestBackendKind as SizingKind;
+use git_policy_cli_container_tests::remote_verdict_machine_operations::RemoteGateMachineOperations;
+use git_policy_cli_container_tests::remote_verdict_production_machine::SystemMachineOperations;
+use git_policy_cli_container_tests::remote_verdict_script_constants::RENTED_GATE_CHECKS_LOG;
 use git_policy_cli_container_tests::rented_commit_source::{
     RentedCommitSource,
     RentedFetchedCommit,
 };
-use git_policy_cli_container_tests::remote_machine_program_runner::CliRemoteMachineProgramRunner;
+use git_policy_cli_container_tests::rented_options_guest_backend_kind::GuestBackendKind as SizingKind;
+use git_policy_cli_container_tests::rented_options_machine_image::{
+    gate_machine_create_words,
+    gate_machine_kernel_line_of,
+};
 
 use capture::CapturedOutput;
 use case_paths::CasePaths;
@@ -53,11 +53,17 @@ struct RecordingConsole {
 }
 
 impl RemoteGateConsole for RecordingConsole {
-    fn stdout_line(&mut self, line: &str) {
+    fn stdout_line(
+        &mut self,
+        line: &str,
+    ) {
         self.stdout.push(line.to_owned());
     }
 
-    fn stderr_line(&mut self, line: &str) {
+    fn stderr_line(
+        &mut self,
+        line: &str,
+    ) {
         self.stderr.push(line.to_owned());
     }
 
@@ -147,7 +153,10 @@ fn checks_call_answers() -> Value {
     ];
     return object_value(vec![
         ("mvm", Value::Array(mvm_answers)),
-        ("node", Value::Array(vec![status_answer(0), status_answer(0)])),
+        (
+            "node",
+            Value::Array(vec![status_answer(0), status_answer(0)]),
+        ),
     ]);
 }
 
@@ -188,8 +197,8 @@ fn remote_verification_machine_orchestrator_uses_production_binding_through_stan
         },
     };
     let mut console: RecordingConsole = RecordingConsole::default();
-    let status: i32 = remote_gate_main(&machine, &gate_call, &mut console)
-        .expect("checks call returns");
+    let status: i32 =
+        remote_gate_main(&machine, &gate_call, &mut console).expect("checks call returns");
     assert_eq!(status, 0);
     assert!(
         console
@@ -209,12 +218,8 @@ fn remote_verification_machine_orchestrator_uses_production_binding_through_stan
             .iter()
             .any(|line| return line.contains("rented-checks.log="))
     );
-    assert!(
-        console
-            .stderr
-            .iter()
-            .any(|line| return line == "git-policy rented gate: 'zh-r1' is destroyed and is no longer billed")
-    );
+    assert!(console.stderr.iter().any(|line| return line
+        == "git-policy rented gate: 'zh-r1' is destroyed and is no longer billed"));
     let (stdout, report) = captured.text();
     assert_eq!(stdout, "");
     assert_eq!(
@@ -246,9 +251,7 @@ fn remote_verification_machine_orchestrator_uses_production_binding_through_stan
         .filter(|entry| return entry["args"].to_string().contains("\"pull\""))
         .collect();
     assert_eq!(pull_calls.len(), 1);
-    let pull_args: &Vec<Value> = pull_calls[0]["args"]
-        .as_array()
-        .expect("pull args list");
+    let pull_args: &Vec<Value> = pull_calls[0]["args"].as_array().expect("pull args list");
     assert!(
         pull_args
             .iter()
@@ -379,17 +382,28 @@ git-policy rented machine: nothing of the prefix 'zh-' is left standing on the l
         .expect("OVH create returns");
     assert!(made);
     let (_, create_report) = create_captured.text();
-    assert_eq!(create_report, "git-policy rented machine: making 'zh-r1' on the ovh backend\n");
+    assert_eq!(
+        create_report,
+        "git-policy rented machine: making 'zh-r1' on the ovh backend\n"
+    );
     let create_calls = read_calls(&create_paths);
     assert_eq!(create_calls.len(), 2);
-    assert_eq!(args_of(&create_calls[0]), vec!["--backend", "ovh", "list", "--prefix", "zh-"]);
+    assert_eq!(
+        args_of(&create_calls[0]),
+        vec!["--backend", "ovh", "list", "--prefix", "zh-"]
+    );
     assert_eq!(create_calls[1]["program"], "node");
     let ovh_node_args: Vec<String> = args_of(&create_calls[1]);
     let guest_image_at: usize = ovh_node_args
         .iter()
         .position(|word| return word == "--guest-image")
         .expect("OVH create names its guest image");
-    assert_eq!(ovh_node_args.get(guest_image_at.saturating_add(1)).map(String::as_str), Some("Ubuntu 26.04"));
+    assert_eq!(
+        ovh_node_args
+            .get(guest_image_at.saturating_add(1))
+            .map(String::as_str),
+        Some("Ubuntu 26.04")
+    );
     assert!(!ovh_node_args.iter().any(|word| return word == "--image"));
 
     let kernel_paths: CasePaths = CasePaths::new(
@@ -438,7 +452,10 @@ git-policy rented machine: nothing of the prefix 'zh-' is left standing on the l
                     "mvm",
                     Value::Array(vec![object_value(vec![
                         ("status", Value::from(1)),
-                        ("stderr", Value::String(String::from("mvm: provider said 500\n"))),
+                        (
+                            "stderr",
+                            Value::String(String::from("mvm: provider said 500\n")),
+                        ),
                     ])]),
                 ),
                 ("node", Value::Array(Vec::new())),
@@ -470,11 +487,27 @@ git-policy rented machine: nothing of the prefix 'zh-' is left standing on the l
         },
     };
     let mut unreadable_console: RecordingConsole = RecordingConsole::default();
-    let unreadable_error = remote_gate_main(&unreadable_machine, &unreadable_call, &mut unreadable_console)
-        .expect_err("unreadable listing refuses the gate");
+    let unreadable_error = remote_gate_main(
+        &unreadable_machine,
+        &unreadable_call,
+        &mut unreadable_console,
+    )
+    .expect_err("unreadable listing refuses the gate");
     assert_eq!(unreadable_error.name(), "RentedMachineError");
-    assert!(unreadable_error.message().contains("mvm: provider said 500"), "{}", unreadable_error.message());
-    assert!(unreadable_error.message().contains("could not read whether 'zh-r1' stands"), "{}", unreadable_error.message());
+    assert!(
+        unreadable_error
+            .message()
+            .contains("mvm: provider said 500"),
+        "{}",
+        unreadable_error.message()
+    );
+    assert!(
+        unreadable_error
+            .message()
+            .contains("could not read whether 'zh-r1' stands"),
+        "{}",
+        unreadable_error.message()
+    );
     let (_, unreadable_report) = unreadable_captured.text();
     assert_eq!(unreadable_report, "");
     let unreadable_calls = read_calls(&unreadable_paths);
@@ -523,13 +556,25 @@ git-policy rented machine: nothing of the prefix 'zh-' is left standing on the l
     let mut beam_console: RecordingConsole = RecordingConsole::default();
     let beam_error = remote_gate_main(&beam_machine, &beam_call, &mut beam_console)
         .expect_err("beam create failure refuses the gate");
-    assert!(beam_error.message().contains("the guest recipe's create step exited 1"), "{}", beam_error.message());
+    assert!(
+        beam_error
+            .message()
+            .contains("the guest recipe's create step exited 1"),
+        "{}",
+        beam_error.message()
+    );
     let (_, beam_report) = beam_captured.text();
-    assert_eq!(beam_report, "git-policy rented machine: making 'zb-r1' on the beam backend\n");
+    assert_eq!(
+        beam_report,
+        "git-policy rented machine: making 'zb-r1' on the beam backend\n"
+    );
     let beam_calls = read_calls(&beam_paths);
     assert_eq!(beam_calls.len(), 2);
     assert_eq!(beam_calls[0]["program"], "mvm");
-    assert_eq!(args_of(&beam_calls[0]), vec!["--backend", "beam", "list", "--prefix", "zb-"]);
+    assert_eq!(
+        args_of(&beam_calls[0]),
+        vec!["--backend", "beam", "list", "--prefix", "zb-"]
+    );
     assert_eq!(beam_calls[1]["program"], "node");
     let beam_node_args: Vec<String> = args_of(&beam_calls[1]);
     for beam_pair in [["--vcpus", "4"], ["--memory", "16"]] {
@@ -537,9 +582,18 @@ git-policy rented machine: nothing of the prefix 'zh-' is left standing on the l
             .iter()
             .position(|word| return word == beam_pair[0])
             .expect("beam size word");
-        assert_eq!(beam_node_args.get(beam_at.saturating_add(1)).map(String::as_str), Some(beam_pair[1]));
+        assert_eq!(
+            beam_node_args
+                .get(beam_at.saturating_add(1))
+                .map(String::as_str),
+            Some(beam_pair[1])
+        );
     }
-    assert!(!beam_node_args.iter().any(|word| return word == "--guest-image"));
+    assert!(
+        !beam_node_args
+            .iter()
+            .any(|word| return word == "--guest-image")
+    );
     assert!(!beam_node_args.iter().any(|word| return word == "--image"));
 
     // Libvirt gate and checks calls whose create recipe fails: exact list and create arguments.
@@ -586,7 +640,13 @@ git-policy rented machine: nothing of the prefix 'zh-' is left standing on the l
         let mut libvirt_console: RecordingConsole = RecordingConsole::default();
         let error = remote_gate_main(&libvirt_machine, &call, &mut libvirt_console)
             .expect_err("libvirt create failure refuses the call");
-        assert!(error.message().contains("the guest recipe's create step exited 1"), "{}", error.message());
+        assert!(
+            error
+                .message()
+                .contains("the guest recipe's create step exited 1"),
+            "{}",
+            error.message()
+        );
         let (_, libvirt_report) = libvirt_captured.text();
         assert_eq!(
             libvirt_report,
@@ -595,7 +655,11 @@ git-policy rented machine: nothing of the prefix 'zh-' is left standing on the l
         let libvirt_calls = read_calls(&paths);
         assert_eq!(libvirt_calls.len(), 2);
         assert_eq!(libvirt_calls[0]["program"], "mvm");
-        let expected_prefix: &str = if expected_name == "zb-r1" { "zb-" } else { "zh-" };
+        let expected_prefix: &str = if expected_name == "zb-r1" {
+            "zb-"
+        } else {
+            "zh-"
+        };
         assert_eq!(
             args_of(&libvirt_calls[0]),
             vec!["--backend", "libvirt", "list", "--prefix", expected_prefix]
@@ -606,13 +670,23 @@ git-policy rented machine: nothing of the prefix 'zh-' is left standing on the l
             .iter()
             .position(|word| return word == "--backend")
             .expect("recipe names its backend");
-        assert_eq!(node_args.get(backend_at.saturating_add(1)).map(String::as_str), Some("libvirt"));
+        assert_eq!(
+            node_args
+                .get(backend_at.saturating_add(1))
+                .map(String::as_str),
+            Some("libvirt")
+        );
         for libvirt_pair in [["--vcpus", "8"], ["--memory", "16"]] {
             let libvirt_at: usize = node_args
                 .iter()
                 .position(|word| return word == libvirt_pair[0])
                 .expect("libvirt size word");
-            assert_eq!(node_args.get(libvirt_at.saturating_add(1)).map(String::as_str), Some(libvirt_pair[1]));
+            assert_eq!(
+                node_args
+                    .get(libvirt_at.saturating_add(1))
+                    .map(String::as_str),
+                Some(libvirt_pair[1])
+            );
         }
         assert!(!node_args.iter().any(|word| return word == "--guest-image"));
     }
@@ -664,6 +738,9 @@ git-policy rented machine: nothing of the prefix 'zh-' is left standing on the l
     assert_eq!(prefix_calls.len(), 2);
     for call in &prefix_calls {
         assert_eq!(call["program"], "mvm");
-        assert_eq!(args_of(call), vec!["--backend", "libvirt", "list", "--prefix", "zb-"]);
+        assert_eq!(
+            args_of(call),
+            vec!["--backend", "libvirt", "list", "--prefix", "zb-"]
+        );
     }
 }

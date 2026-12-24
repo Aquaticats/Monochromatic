@@ -120,17 +120,11 @@ fn response_of(
         .and_then(Value::as_str)
         .map(|text| return expand_root(text, root));
     let stdout: String = expand_root(
-        record
-            .get("stdout")
-            .and_then(Value::as_str)
-            .unwrap_or(""),
+        record.get("stdout").and_then(Value::as_str).unwrap_or(""),
         root,
     );
     let stderr: String = expand_root(
-        record
-            .get("stderr")
-            .and_then(Value::as_str)
-            .unwrap_or(""),
+        record.get("stderr").and_then(Value::as_str).unwrap_or(""),
         root,
     );
     return CommandOutcome {
@@ -173,8 +167,7 @@ pub fn check_case(case_name: &str) {
         response_of(&case["request"]["linter"]["response"], root_text.as_str());
     let runner: StaticLinterRunner = StaticLinterRunner::new(response);
     let context: ReadingContext = context_of(&case, root.as_path());
-    let readings = read_every_round_with_runner(&context, &runner)
-        .expect("case reading succeeds");
+    let readings = read_every_round_with_runner(&context, &runner).expect("case reading succeeds");
     let actual_readings: Value =
         normalize_value(&rounds_json(readings.as_slice()), root_text.as_str());
     compare_readings(&actual_readings, &case["expected"]["readings"], case_name);
@@ -189,7 +182,10 @@ pub fn check_case(case_name: &str) {
         case_name,
     );
     assert_eq!(
-        normalize_string(summary_line(rounds_done(readings.as_slice())).as_str(), root_text.as_str()),
+        normalize_string(
+            summary_line(rounds_done(readings.as_slice())).as_str(),
+            root_text.as_str()
+        ),
         case["expected"]["summary"]
             .as_str()
             .expect("summary is text"),
@@ -205,16 +201,9 @@ pub fn check_case(case_name: &str) {
     };
     assert_eq!(actual_status, expected_status, "status of {case_name}");
     if let Some(cli) = case["expected"].get("cli") {
-        let argv: Vec<String> = vec![
-            String::from("--repository"),
-            root_text.clone(),
-        ];
-        let outcome = run_command_with_runner(
-            argv.as_slice(),
-            root.as_path(),
-            root.as_path(),
-            &runner,
-        );
+        let argv: Vec<String> = vec![String::from("--repository"), root_text.clone()];
+        let outcome =
+            run_command_with_runner(argv.as_slice(), root.as_path(), root.as_path(), &runner);
         assert_eq!(
             i64::from(outcome.status),
             cli["status"].as_i64().expect("cli status is a number"),
@@ -245,20 +234,19 @@ pub fn check_case(case_name: &str) {
 /// ```
 pub fn check_pure_case(case_name: &str) {
     let document: Value = read_fixture_json("pure-cases.json");
-    let cases = document["cases"]
-        .as_array()
-        .expect("pure cases are a list");
+    let cases = document["cases"].as_array().expect("pure cases are a list");
     let case: &Value = cases
         .iter()
         .find(|one| return one["name"].as_str() == Some(case_name))
         .expect("pure case is present");
     let reading: git_policy_cli_container_tests::split_placement_inputs::RoundReading =
-        serde_json::from_value(case["reading"].clone())
-            .expect("pure case reading deserializes");
+        serde_json::from_value(case["reading"].clone()).expect("pure case reading deserializes");
     let actual: String = line_of(&reading);
     assert_eq!(
         actual,
-        case["expected"].as_str().expect("pure case expected line is text"),
+        case["expected"]
+            .as_str()
+            .expect("pure case expected line is text"),
         "line of {case_name}"
     );
 }

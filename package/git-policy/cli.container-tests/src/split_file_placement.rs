@@ -15,6 +15,25 @@
 //! // package/git-policy/cli/bin/the-crate-split-rounds-left-placements-one-files-place.ts
 //! ```
 
+/// Re-export the shared row record and source file record.
+pub use crate::crate_loop_reading_steps::PlacementRow;
+/// Re-export the source file record the placement reading takes.
+///
+/// What:
+///     `SourceFile` is one Rust source file of a source folder,
+///     with its path under `src`,
+///     module name,
+///     text,
+///     sidecar and test target flags;
+///     its sibling a bare path would lose the module name and text the reading needs.
+/// Why:
+///     a caller of one file's placement hands its file in as this record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export type { SourceFile } from './source-placement.ts';
+/// ```
+pub use crate::source_placement::SourceFile;
 /// Re-export the level and standing key checks.
 pub use crate::split_file_placement_level::{
     key_of_standing_path,
@@ -51,22 +70,3 @@ pub use crate::split_rust_source_paths::{
     TheMoversReading,
     WhereEachTargetFolderStands,
 };
-/// Re-export the shared row record and source file record.
-pub use crate::crate_loop_reading_steps::PlacementRow;
-/// Re-export the source file record the placement reading takes.
-///
-/// What:
-///     `SourceFile` is one Rust source file of a source folder,
-///     with its path under `src`,
-///     module name,
-///     text,
-///     sidecar and test target flags;
-///     its sibling a bare path would lose the module name and text the reading needs.
-/// Why:
-///     a caller of one file's placement hands its file in as this record.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export type { SourceFile } from './source-placement.ts';
-/// ```
-pub use crate::source_placement::SourceFile;

@@ -25,7 +25,12 @@
 /// ```ts
 /// import { CHECKOUT, CRATE_DIR, POOL, SBIN } from './check-guest-slot-move-build.ts';
 /// ```
-use crate::check_guest_slot_move_build::{CHECKOUT, CRATE_DIR, POOL, SBIN};
+use crate::check_guest_slot_move_build::{
+    CHECKOUT,
+    CRATE_DIR,
+    POOL,
+    SBIN,
+};
 /// Import the driver's typed error record.
 /// What:
 ///     `CheckGuestSlotMoveError` holds a shared-helper refusal or a snapshot verification error,
@@ -180,7 +185,10 @@ pub const EXPECTED_MARKERS: [&str; 25] = [
 /// ```ts
 /// const arm = [...].join('\n');
 /// ```
-pub fn arm_script(name: &str, backend: &GuestScriptBackendWords) -> String {
+pub fn arm_script(
+    name: &str,
+    backend: &GuestScriptBackendWords,
+) -> String {
     let mut lines: Vec<String> = Vec::new();
     lines.push(String::from("set -eu"));
     lines.push(format!("cd {CRATE_DIR}/package/git-policy/cli"));

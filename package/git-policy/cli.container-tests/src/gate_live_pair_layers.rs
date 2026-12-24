@@ -274,7 +274,9 @@ impl<'inputs, 'content, 'printer> GateLivePairLayers<'inputs, 'content, 'printer
 /// testRun: (deadlineMilliseconds) => runGateContainer({ ...suite });
 /// clippyRun: (deadlineMilliseconds) => runGateContainer({ ...clippy });
 /// ```
-impl<'inputs, 'content, 'printer> GateCheckRunLayers for GateLivePairLayers<'inputs, 'content, 'printer> {
+impl<'inputs, 'content, 'printer> GateCheckRunLayers
+    for GateLivePairLayers<'inputs, 'content, 'printer>
+{
     /// Start the suite container under the bound and record its reported ID.
     fn test_run<'b>(
         &'b self,

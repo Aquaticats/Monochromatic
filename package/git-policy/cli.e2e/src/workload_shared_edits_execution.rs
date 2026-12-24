@@ -10,6 +10,26 @@
 //! // runSharedFilePair and sharedAdjacent.run
 //! ```
 
+/// Import the service restart boundary and arrival adapters from the parent.
+/// What:
+///     `SharedEditsService` restarts the service and the adapters implement the merged expectation traits.
+/// Why:
+///     The shared-file pair uses both through their typed integration points.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await service.restart();
+/// ```
+use super::SharedEditsService;
+/// What:
+/// `AdjacentArrivalChecks` is the adjacent-edit expectation adapter
+/// and `SharedHunkArrivalChecks` is the hunk expectation adapter.
+/// Why:
+/// the adjacent-edit workload and the hunk workload each pass their own adapter into the shared checks.
+use super::workload_shared_edits_arrival_checks::{
+    AdjacentArrivalChecks,
+    SharedHunkArrivalChecks,
+};
 /// Import the scenario context and expectation list.
 /// What:
 ///     `ScenarioContext` carries the repository,
@@ -81,6 +101,17 @@ use crate::scenario_arrival_barrier_prepared_commit::{
     release_prepared_attempt,
     start_prepared_attempt,
 };
+/// Import the service settlement wait.
+/// What:
+///     `settle_service_work` waits for after-commit work records to leave outstanding states.
+/// Why:
+///     The shared-file pair settles the first landing before restarting the service.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { settleServiceWork } from './service-settle-fixture.ts';
+/// ```
+use crate::scenario_claim_settlement::settle_service_work;
 /// Import the shared-file hunk content constants and builder.
 /// What:
 ///     `FIRST_AGENT_LABEL`,
@@ -148,17 +179,15 @@ use crate::scenario_neighbor_edits_adjacent_expectations::{
     PreparedArrivalEntry as AdjacentArrivalEntry,
     adjacent_expectations,
 };
-/// Import the service settlement wait.
 /// What:
-///     `settle_service_work` waits for after-commit work records to leave outstanding states.
+/// `SeededRandom` supplies the seeded draws
+/// and `SeededRandomError` is the rejection type an out-of-range integer draw answers.
 /// Why:
-///     The shared-file pair settles the first landing before restarting the service.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { settleServiceWork } from './service-settle-fixture.ts';
-/// ```
-use crate::scenario_claim_settlement::settle_service_work;
+/// the workloads draw their line and offset decisions and word their refusals through this pair.
+use crate::seeded_random::{
+    SeededRandom,
+    SeededRandomError,
+};
 /// Import the canonical line splitter and seeded random types.
 /// What:
 ///     `split_lines` decodes the base bytes and `SeededRandom` supplies seeded draws and rejection text.
@@ -170,35 +199,6 @@ use crate::scenario_claim_settlement::settle_service_work;
 /// import { splitLines } from './content-fixture.ts';
 /// ```
 use crate::trace_replay_content::split_lines;
-/// What:
-/// `SeededRandom` supplies the seeded draws
-/// and `SeededRandomError` is the rejection type an out-of-range integer draw answers.
-/// Why:
-/// the workloads draw their line and offset decisions and word their refusals through this pair.
-use crate::seeded_random::{
-    SeededRandom,
-    SeededRandomError,
-};
-/// Import the service restart boundary and arrival adapters from the parent.
-/// What:
-///     `SharedEditsService` restarts the service and the adapters implement the merged expectation traits.
-/// Why:
-///     The shared-file pair uses both through their typed integration points.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// await service.restart();
-/// ```
-use super::SharedEditsService;
-/// What:
-/// `AdjacentArrivalChecks` is the adjacent-edit expectation adapter
-/// and `SharedHunkArrivalChecks` is the hunk expectation adapter.
-/// Why:
-/// the adjacent-edit workload and the hunk workload each pass their own adapter into the shared checks.
-use super::workload_shared_edits_arrival_checks::{
-    AdjacentArrivalChecks,
-    SharedHunkArrivalChecks,
-};
 
 ///  Draw one inclusive integer from the scenario's seeded workload source.
 /// Why:
@@ -252,9 +252,7 @@ pub(super) fn draw_line_index(
 /// ```ts
 /// const base = (await readWorktree({ repository, path: SHARED_PATH })).bytes ?? Buffer.from('\n');
 /// ```
-async fn read_shared_base_lines(
-    repository: &ScenarioRepository,
-) -> Result<Vec<String>, String> {
+async fn read_shared_base_lines(repository: &ScenarioRepository) -> Result<Vec<String>, String> {
     // What: Read the shared path from the worktree and record its content.
     // Why: The launch capture of each agent reads the worktree directly later.
     //
@@ -402,12 +400,8 @@ pub(super) async fn run_shared_pair(
     // ```ts
     // const first = await startPreparedAttempt({ context, label: FIRST_AGENT_LABEL, paths: [SHARED_PATH] });
     // ```
-    let first = start_shared_prepared_attempt(
-        process,
-        context.repository,
-        HUNK_FIRST_AGENT_LABEL,
-    )
-    .await?;
+    let first =
+        start_shared_prepared_attempt(process, context.repository, HUNK_FIRST_AGENT_LABEL).await?;
     // What: Write the second agent's independently prepared bytes.
     // Why: The second launch must capture its own base-relative edit, not the first edit.
     //
@@ -429,12 +423,8 @@ pub(super) async fn run_shared_pair(
     // ```ts
     // const second = await startPreparedAttempt({ context, label: SECOND_AGENT_LABEL, paths: [SHARED_PATH] });
     // ```
-    let second = start_shared_prepared_attempt(
-        process,
-        context.repository,
-        HUNK_SECOND_AGENT_LABEL,
-    )
-    .await?;
+    let second =
+        start_shared_prepared_attempt(process, context.repository, HUNK_SECOND_AGENT_LABEL).await?;
     // What: Release the first agent and await its finished record.
     // Why: The first landing establishes the branch the second replays onto.
     //
@@ -547,7 +537,7 @@ pub(super) async fn run_shared_pair(
 /// arrival // 'marker' | 'settled' | 'timeout'
 /// ```
 fn adjacent_marker_wait(
-    wait: crate::concurrent_process_markers::MarkerWait,
+    wait: crate::concurrent_process_markers::MarkerWait
 ) -> crate::concurrent_leftovers_barrier::MarkerWait {
     // What: Map each prepared barrier outcome to the adjacent module variant.
     // Why: The adjacent run record expects the adjacent module's arrival type.
@@ -625,12 +615,9 @@ pub(super) async fn run_adjacent(
     // ```ts
     // const first = await startPreparedAttempt({ context, label: FIRST_AGENT_LABEL, paths: [SHARED_PATH] });
     // ```
-    let first = start_shared_prepared_attempt(
-        process,
-        context.repository,
-        ADJACENT_FIRST_AGENT_LABEL,
-    )
-    .await?;
+    let first =
+        start_shared_prepared_attempt(process, context.repository, ADJACENT_FIRST_AGENT_LABEL)
+            .await?;
     // What: Write the second agent's lines holding both edits.
     // Why: Its captured bytes are the branch tip expected after both land.
     //
@@ -652,12 +639,9 @@ pub(super) async fn run_adjacent(
     // ```ts
     // const second = await startPreparedAttempt({ context, label: SECOND_AGENT_LABEL, paths: [SHARED_PATH] });
     // ```
-    let second = start_shared_prepared_attempt(
-        process,
-        context.repository,
-        ADJACENT_SECOND_AGENT_LABEL,
-    )
-    .await?;
+    let second =
+        start_shared_prepared_attempt(process, context.repository, ADJACENT_SECOND_AGENT_LABEL)
+            .await?;
     // What: Release the first agent and await its finished record.
     // Why: The first edit lands before the second replays.
     //

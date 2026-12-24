@@ -160,7 +160,9 @@ fn decode_event_line(line: &str) -> DecodedLine {
         code: optional_string_field(&fields, "code"),
         oid: optional_string_field(&fields, "oid"),
     };
-    return DecodedLine::Event { event };
+    return DecodedLine::Event {
+        event,
+    };
 }
 
 /// What:
@@ -184,9 +186,13 @@ pub fn extract_policy_events(stderr: &str) -> EventExtraction {
             continue;
         }
         match decode_event_line(line) {
-            DecodedLine::Event { event } => events.push(event),
+            DecodedLine::Event {
+                event,
+            } => events.push(event),
             DecodedLine::Ignored => {}
-            DecodedLine::Issue { issue } => issues.push(issue),
+            DecodedLine::Issue {
+                issue,
+            } => issues.push(issue),
         }
     }
     // What: Check each event's sequence against its event index.
@@ -200,7 +206,10 @@ pub fn extract_policy_events(stderr: &str) -> EventExtraction {
             ));
         }
     }
-    return EventExtraction { events, issues };
+    return EventExtraction {
+        events,
+        issues,
+    };
 }
 
 /// What:
@@ -252,11 +261,7 @@ pub fn check_exit_consistency(check: &ExitConsistencyCheck) -> Vec<String> {
     {
         violations.push(String::from("commit-landed is not the final event"));
     }
-    if blocking
-        && !engine_failure
-        && landed_index.is_none()
-        && check.exit_code != 1.0
-    {
+    if blocking && !engine_failure && landed_index.is_none() && check.exit_code != 1.0 {
         violations.push(format!(
             "blocking finding with exit {}",
             javascript_number_to_string(check.exit_code)

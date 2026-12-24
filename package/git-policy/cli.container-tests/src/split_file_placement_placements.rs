@@ -33,11 +33,6 @@ use crate::source_placement::{
     OneFilesPlacement,
     PlacementRow as SourcePlacementRow,
 };
-/// Import the mover's one rule and split check.
-use crate::split_file_placement_mover_rule::{
-    is_split_into_other_folders,
-    placement_of_one_file,
-};
 /// Import the reader of the module name a file's path gives it.
 ///
 /// What:
@@ -56,6 +51,11 @@ use crate::source_placement_the_names_of_a_file::module_of_file;
 use crate::split_file_placement_level::{
     level_of_data_paths,
     standing_twice_under,
+};
+/// Import the mover's one rule and split check.
+use crate::split_file_placement_mover_rule::{
+    is_split_into_other_folders,
+    placement_of_one_file,
 };
 /// Import the target folder record and the reader that lists them.
 ///
@@ -186,9 +186,7 @@ pub struct Placements<'a> {
 /// ```ts
 /// placementsIn({ data, tree });
 /// ```
-pub fn placements_in<'a>(
-    input: PlacementsInput<'a>
-) -> Result<Placements<'a>, PlacementError> {
+pub fn placements_in<'a>(input: PlacementsInput<'a>) -> Result<Placements<'a>, PlacementError> {
     let data: &'a PlacementDataWithTheFacts = input.data;
     // The data in the destination module's shape, with its level read from
     // the path keys.
@@ -213,8 +211,7 @@ pub fn placements_in<'a>(
         return crate::split_placement_tree::files_of_each_folder_of(tree, &targets);
     });
     // The folders the plan names as target folders.
-    let target_folders: BTreeMap<String, PlacementTargetFolder> =
-        target_folders_of(data);
+    let target_folders: BTreeMap<String, PlacementTargetFolder> = target_folders_of(data);
     return Ok(Placements {
         data,
         loop_data,
@@ -251,7 +248,7 @@ impl<'a> Placements<'a> {
     /// ```
     pub fn row_of(
         &self,
-        path_under_source: &str
+        path_under_source: &str,
     ) -> Result<PlacementOfFile, PlacementError> {
         let asked: String = as_the_data_writes_it(path_under_source);
         return self.file_in(asked.as_str());
@@ -266,7 +263,7 @@ impl<'a> Placements<'a> {
     /// ```
     pub fn row_of_the_file_standing_here(
         &self,
-        path_under_source: &str
+        path_under_source: &str,
     ) -> PlacementOfFile {
         let asked: String = as_the_data_writes_it(path_under_source);
         // The modules standing in the file's folder, and none when the caller
@@ -279,16 +276,8 @@ impl<'a> Placements<'a> {
                 .unwrap_or_default();
         });
         let standing_slice: Option<&[String]> = standing.as_deref();
-        return match placement_in(
-            &self.loop_data,
-            &self.index,
-            asked.as_str(),
-            standing_slice,
-        ) {
-            Some(found) => PlacementOfFile::placed(
-                found.row,
-                PlacementRule::Row(found.rule),
-            ),
+        return match placement_in(&self.loop_data, &self.index, asked.as_str(), standing_slice) {
+            Some(found) => PlacementOfFile::placed(found.row, PlacementRule::Row(found.rule)),
             None => PlacementOfFile::none(),
         };
     }
@@ -302,14 +291,11 @@ impl<'a> Placements<'a> {
     /// ```
     fn file_in(
         &self,
-        path_under_source: &str
+        path_under_source: &str,
     ) -> Result<PlacementOfFile, PlacementError> {
         if let Some(tree) = self.tree
-            && let Some(under_the_level) = standing_twice_under(
-                path_under_source,
-                &self.index.level,
-                &tree.paths,
-            )
+            && let Some(under_the_level) =
+                standing_twice_under(path_under_source, &self.index.level, &tree.paths)
         {
             return Err(PlacementError::StandingTwice {
                 under_the_level,
@@ -330,29 +316,22 @@ impl<'a> Placements<'a> {
         }
         // Every file but an old index and a sidecar is placed by its own row;
         // a manifest test target root is no sidecar.
-        let placed_by_its_own_row: bool = is_placed_by_its_own_row(
-            path_under_source,
-        ) || named_by_manifest;
+        let placed_by_its_own_row: bool =
+            is_placed_by_its_own_row(path_under_source) || named_by_manifest;
         if !placed_by_its_own_row {
             let folder: String = folder_of(path_under_source);
             // The mover's answer for a file that is no row's own.
-            let answer: OneFilesPlacement = match (
-                self.facts,
-                self.mover,
-                self.files.as_ref(),
-            ) {
-                (Some(facts), Some(mover), Some(files)) => {
-                    placement_of_one_file(
-                        &self.loop_data,
-                        &self.index,
-                        path_under_source,
-                        folder.as_str(),
-                        named_by_manifest,
-                        facts,
-                        mover,
-                        files,
-                    )?
-                }
+            let answer: OneFilesPlacement = match (self.facts, self.mover, self.files.as_ref()) {
+                (Some(facts), Some(mover), Some(files)) => placement_of_one_file(
+                    &self.loop_data,
+                    &self.index,
+                    path_under_source,
+                    folder.as_str(),
+                    named_by_manifest,
+                    facts,
+                    mover,
+                    files,
+                )?,
                 _ => OneFilesPlacement::ByItsOwnRules,
             };
             match answer {
@@ -365,9 +344,7 @@ impl<'a> Placements<'a> {
                     ) {
                         return Ok(PlacementOfFile::none());
                     }
-                    let rule: PlacementRule = if is_old_index_file(
-                        path_under_source,
-                    ) {
+                    let rule: PlacementRule = if is_old_index_file(path_under_source) {
                         PlacementRule::Row(RowRule::OneTargetOfItsSourceFolder)
                     } else {
                         PlacementRule::SidecarFollowingSubject
@@ -405,12 +382,7 @@ impl<'a> Placements<'a> {
                 .map(Vec::as_slice),
             None => None,
         };
-        return match placement_in(
-            &self.loop_data,
-            &self.index,
-            path_under_source,
-            standing,
-        ) {
+        return match placement_in(&self.loop_data, &self.index, path_under_source, standing) {
             Some(found) => Ok(PlacementOfFile::placed(
                 found.row,
                 PlacementRule::Row(found.rule),
@@ -426,7 +398,10 @@ impl<'a> Placements<'a> {
     /// ```ts
     /// wholeFolderOf(pathUnderSource);
     /// ```
-    fn whole_folder_of(&self, path_under_source: &str) -> PlacementOfFile {
+    fn whole_folder_of(
+        &self,
+        path_under_source: &str,
+    ) -> PlacementOfFile {
         let whole = match self
             .index
             .whole_folder_at

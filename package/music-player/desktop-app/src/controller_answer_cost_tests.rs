@@ -42,7 +42,8 @@ const BATCH: usize = 4;
 fn next_event(library: &MusicFolderLibrary) -> MusicFolderEvent {
     let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
     loop {
-        if let Some(event) = library.take_events().into_iter().next() {
+        // The answer a folder without a cache sends before it is ready is passed over.
+        if let Some(event) = library.take_events().into_iter().find(|sent| return !matches!(sent, MusicFolderEvent::NoCacheFolder(_))) {
             return event;
         }
         assert!(Instant::now() < deadline, "the worker sent no event in time");
@@ -142,8 +143,7 @@ fn measured(path: &Path, gain: f32) -> FactChanges {
 }
 
 /// Hold the cache's thread,
-/// and let it go after a while so that a wait for it fails the test
-/// instead of hanging it.
+/// and let it go after a while so that a wait for it fails the test instead of hanging it.
 fn hold(cache: &CacheHandle) -> (std::sync::mpsc::Sender<()>, Instant) {
     let release = cache.hold_actor_for_test();
     let later = release.clone();

@@ -96,10 +96,22 @@ impl Validation {
     /// ```
     pub fn directory(&self) -> &str {
         match self {
-            Validation::Validated { directory, .. }
-            | Validation::Pending { directory, .. }
-            | Validation::Unvalidated { directory, .. }
-            | Validation::Invalid { directory, .. } => return directory.as_str(),
+            Validation::Validated {
+                directory,
+                ..
+            }
+            | Validation::Pending {
+                directory,
+                ..
+            }
+            | Validation::Unvalidated {
+                directory,
+                ..
+            }
+            | Validation::Invalid {
+                directory,
+                ..
+            } => return directory.as_str(),
         }
     }
 
@@ -118,10 +130,18 @@ impl Validation {
     /// ```
     pub fn state_name(&self) -> &'static str {
         match self {
-            Validation::Validated { .. } => return "validated",
-            Validation::Pending { .. } => return "pending",
-            Validation::Unvalidated { .. } => return "unvalidated",
-            Validation::Invalid { .. } => return "invalid",
+            Validation::Validated {
+                ..
+            } => return "validated",
+            Validation::Pending {
+                ..
+            } => return "pending",
+            Validation::Unvalidated {
+                ..
+            } => return "unvalidated",
+            Validation::Invalid {
+                ..
+            } => return "invalid",
         }
     }
 
@@ -139,10 +159,21 @@ impl Validation {
     /// ```
     pub fn obligation(&self) -> Option<&PlantedObligation> {
         match self {
-            Validation::Validated { obligation, .. }
-            | Validation::Pending { obligation, .. }
-            | Validation::Unvalidated { obligation, .. } => return Some(obligation),
-            Validation::Invalid { .. } => return None,
+            Validation::Validated {
+                obligation,
+                ..
+            }
+            | Validation::Pending {
+                obligation,
+                ..
+            }
+            | Validation::Unvalidated {
+                obligation,
+                ..
+            } => return Some(obligation),
+            Validation::Invalid {
+                ..
+            } => return None,
         }
     }
 
@@ -159,10 +190,19 @@ impl Validation {
     /// ```
     pub fn record(&self) -> Option<&str> {
         match self {
-            Validation::Validated { record, .. } => return Some(record.as_str()),
-            Validation::Pending { .. }
-            | Validation::Unvalidated { .. }
-            | Validation::Invalid { .. } => return None,
+            Validation::Validated {
+                record,
+                ..
+            } => return Some(record.as_str()),
+            Validation::Pending {
+                ..
+            }
+            | Validation::Unvalidated {
+                ..
+            }
+            | Validation::Invalid {
+                ..
+            } => return None,
         }
     }
 
@@ -179,10 +219,19 @@ impl Validation {
     /// ```
     pub fn reason(&self) -> Option<&str> {
         match self {
-            Validation::Invalid { reason, .. } => return Some(reason.as_str()),
-            Validation::Validated { .. }
-            | Validation::Pending { .. }
-            | Validation::Unvalidated { .. } => return None,
+            Validation::Invalid {
+                reason,
+                ..
+            } => return Some(reason.as_str()),
+            Validation::Validated {
+                ..
+            }
+            | Validation::Pending {
+                ..
+            }
+            | Validation::Unvalidated {
+                ..
+            } => return None,
         }
     }
 }
@@ -201,11 +250,16 @@ impl Validation {
 /// ```
 pub fn describe_validation(validation: &Validation) -> String {
     match validation {
-        Validation::Invalid { directory, reason } => {
+        Validation::Invalid {
+            directory,
+            reason,
+        } => {
             return format!("Planted controls of {directory}: invalid, {reason}.");
         }
         Validation::Validated {
-            directory, record, ..
+            directory,
+            record,
+            ..
         } => {
             return format!("Planted controls of {directory}: validated by {record}.");
         }

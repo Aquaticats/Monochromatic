@@ -63,7 +63,10 @@ fn parse_words(words: &[&str]) -> Vec<String> {
 #[test]
 fn filters_and_separators_match_the_typescript_rule() {
     assert_eq!(parse_words(&[]), Vec::<String>::new());
-    assert_eq!(parse_words(&["subvolume::"]), vec![String::from("subvolume::")]);
+    assert_eq!(
+        parse_words(&["subvolume::"]),
+        vec![String::from("subvolume::")]
+    );
     assert_eq!(parse_words(&["--"]), Vec::<String>::new());
     assert_eq!(parse_words(&["--", "--"]), Vec::<String>::new());
     assert_eq!(

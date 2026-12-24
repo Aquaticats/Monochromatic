@@ -20,8 +20,6 @@ use crate::crate_loop_json_order::OrderedJson;
 use crate::crate_loop_reading_steps::PlacementRow;
 /// Import JavaScript object entry ordering.
 use crate::split_lifted_crate_names_json_object_values::js_entries_of;
-/// Import the planning data path constant.
-use crate::split_placement_inputs_reading::PLACEMENT_DATA;
 /// Import the shared object guard,
 /// member lookup and row reader.
 use crate::split_placement_inputs_data_shapes::{
@@ -29,6 +27,8 @@ use crate::split_placement_inputs_data_shapes::{
     member_of,
     row_of,
 };
+/// Import the planning data path constant.
+use crate::split_placement_inputs_reading::PLACEMENT_DATA;
 /// Import the placement tree reading refusal.
 use crate::split_placement_tree_error::SplitPlacementTreeError;
 /// Import the ordered map type for rows and targets.

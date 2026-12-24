@@ -33,6 +33,32 @@ use git_policy_cli_container_tests::guest_execution_program_runner::SupervisorPr
 /// import { TerminalGuestRunReporter } from '@monochromatic-dev/git-policy-cli-container-tests';
 /// ```
 use git_policy_cli_container_tests::guest_execution_whole_run::TerminalGuestRunReporter;
+/// Import the backend record the driver's resolution answers with.
+///
+/// What:
+///     `GuestBackend` is one resolved `mvm` backend with its command word and defaults;
+///     its sibling a bare word would lose the backend's own words.
+/// Why:
+///     the binary resolves the backend before it starts any child.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GuestBackend } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
+use git_policy_cli_container_tests::guest_options_backend::GuestBackend;
+/// Import the typed refusal of the guest script helpers.
+///
+/// What:
+///     `GuestScriptRefusal` keeps the refusal's own class name and sentence;
+///     its sibling a bare `String` would lose the class name captured refusals compare.
+/// Why:
+///     every validation and run step the binary reports answers in this refusal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GuestScriptRefusal } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
+use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 /// Import the default guest name the command line falls back on.
 ///
 /// What:
@@ -118,32 +144,6 @@ use git_policy_cli_e2e::check_guest_checkout_boot_options::{
     parse_options,
     resolve_driver_backend,
 };
-/// Import the backend record the driver's resolution answers with.
-///
-/// What:
-///     `GuestBackend` is one resolved `mvm` backend with its command word and defaults;
-///     its sibling a bare word would lose the backend's own words.
-/// Why:
-///     the binary resolves the backend before it starts any child.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { GuestBackend } from '@monochromatic-dev/git-policy-cli-container-tests';
-/// ```
-use git_policy_cli_container_tests::guest_options_backend::GuestBackend;
-/// Import the typed refusal of the guest script helpers.
-///
-/// What:
-///     `GuestScriptRefusal` keeps the refusal's own class name and sentence;
-///     its sibling a bare `String` would lose the class name captured refusals compare.
-/// Why:
-///     every validation and run step the binary reports answers in this refusal.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { GuestScriptRefusal } from '@monochromatic-dev/git-policy-cli-container-tests';
-/// ```
-use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 /// Import the home directory reader and the check-home runner.
 ///
 /// What:
@@ -226,10 +226,8 @@ fn validate_before_children(
     argv: &[String],
     environment: &BTreeMap<String, String>,
 ) -> Result<(), GuestScriptRefusal> {
-    let _backend: GuestBackend = resolve_driver_backend(
-        argv,
-        environment.get("MVM_BACKEND").map(String::as_str),
-    )?;
+    let _backend: GuestBackend =
+        resolve_driver_backend(argv, environment.get("MVM_BACKEND").map(String::as_str))?;
     if let Some(name) = environment.get("STEP19_MIGRATION_DOCTOR_FAULT") {
         let _step = doctor_report_step(Some(name.as_str()))?;
     }
@@ -276,8 +274,7 @@ fn run_command_line(
     };
     validate_before_children(words.as_slice(), environment)?;
     let mut runner: SupervisorProgramRunner = supervisor_runner_from_environment(environment)?;
-    let package_root =
-        git_policy_cli_e2e::measure_guest_zfs_step_22::checkout_package_root()?;
+    let package_root = git_policy_cli_e2e::measure_guest_zfs_step_22::checkout_package_root()?;
     let process_home: String = process_home_directory(environment)?;
     let config: CheckoutBootDriverConfig = CheckoutBootDriverConfig {
         default_name: DEFAULT_GUEST_NAME.to_owned(),

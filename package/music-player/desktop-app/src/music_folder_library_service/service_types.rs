@@ -198,7 +198,35 @@ pub struct LookIntegration {
 /// every request is answered by message so no call waits for a slow folder.
 #[derive(Debug)]
 pub enum MusicFolderEvent {
-    /// The opening answer or the error that stopped opening.
+    /// What:
+    ///     `NoCacheFolder(OpenAnswer)` is an opening answer with an empty list,
+    ///     sent once it is known
+    ///     that the folder has no cache folder.
+    /// Why:
+    ///     The walk of the folder begins on it,
+    ///     and the mark and the cache are made while it runs.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// type NoCacheFolder = { kind: "noCacheFolder"; answer: OpenAnswer };
+    /// ```
+    NoCacheFolder(
+        /// An answer with an empty list,
+        /// sent before the mark is made and the cache looked through.
+        OpenAnswer,
+    ),
+    /// What:
+    ///     `Opened(io::Result<OpenAnswer>)` carries the opening's answer,
+    ///     or the error that ended it.
+    /// Why:
+    ///     The controller installs the kept list,
+    ///     or goes on without a cache.
+    ///     After `NoCacheFolder` it still comes and says the cache is ready.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// type Opened = { kind: "opened"; answer: OpenAnswer | Error };
+    /// ```
     Opened(
         /// The opening answer or the error that stopped opening.
         io::Result<OpenAnswer>,

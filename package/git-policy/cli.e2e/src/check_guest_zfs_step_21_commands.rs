@@ -392,7 +392,8 @@ pub fn backend_words_for(
         // ```ts
         // const provider = recordedProviderOf({ name: chosen.name });
         // ```
-        let provider: String = recorded_provider_of(chosen.name.as_str(), provider_records_directory);
+        let provider: String =
+            recorded_provider_of(chosen.name.as_str(), provider_records_directory);
         // Return words carrying that concrete provider rule.
         // Why: Detached script hostname checks read the words record.
         //
@@ -532,13 +533,7 @@ pub fn complete_detached<Runner: ProgramRunner>(
     // ```ts
     // return completeDetachedWithRunner(runner, backendWords, chosen, log, finishTimeoutMilliseconds);
     // ```
-    return complete_detached_with_runner(
-        runner,
-        words,
-        chosen,
-        log,
-        finish_timeout_milliseconds,
-    );
+    return complete_detached_with_runner(runner, words, chosen, log, finish_timeout_milliseconds);
 }
 
 /// Pull one guest log through one runner.

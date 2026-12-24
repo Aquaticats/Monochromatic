@@ -12,8 +12,6 @@
 
 /// Import the shared placement reading.
 use crate::split_file_placement::Placements;
-/// Import the shared placement data with facts.
-use crate::split_rust_source_paths::PlacementDataWithTheFacts;
 /// Import the lifted library source record.
 use crate::split_library_source_rounds::LiftedLibrarySources;
 /// Import the lifted package folder namer.
@@ -38,6 +36,8 @@ use crate::split_lifted_path_claims_types::{
     NamedRow,
     PathsALiftOwes,
 };
+/// Import the shared placement data with facts.
+use crate::split_rust_source_paths::PlacementDataWithTheFacts;
 /// Import borrowed path types.
 use std::path::{
     Path,
@@ -108,10 +108,7 @@ pub fn paths_the_placing_gives_a_library(
         None => no_expected_files(),
         Some(stands) => {
             // The folder the library's crate stands in.
-            let package_folder: PathBuf = library_package_folder_of(
-                input.root,
-                input.library,
-            );
+            let package_folder: PathBuf = library_package_folder_of(input.root, input.library);
             // The folder the package's sources stand in, empty without a package.
             let package_source_folder: PathBuf = match input.own_package {
                 Some(own) => own.source_folder.clone(),

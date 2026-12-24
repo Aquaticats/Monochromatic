@@ -16,15 +16,10 @@
 //! // package/git-policy/cli/bin/the-crate-split-rounds-left-where-each-target-folder-stands.ts
 //! ```
 
-/// Re-export the source walk record and shared names.
-pub use crate::split_rust_source_paths_sources::{
-    CrateSources,
-    INDEX_FILE_NAMES,
-    PACKAGE_FOLDER,
-    PROGRAM_CRATE,
-    PROGRAM_MANIFEST,
-    base_name_of,
-    name_in_tree,
+/// Re-export the declared file record and reader.
+pub use crate::split_rust_source_paths_declarations::{
+    DeclaredFile,
+    declared_files_of,
 };
 /// Re-export the source path helpers and records.
 pub use crate::split_rust_source_paths_paths::{
@@ -41,15 +36,13 @@ pub use crate::split_rust_source_paths_paths::{
     module_chain_of,
     module_of,
 };
-/// Re-export the standing module reading.
-pub use crate::split_rust_source_paths_standing::{
-    ModulesStandingInFolders,
-    modules_standing_in_each_folder_of,
-};
-/// Re-export the declared file record and reader.
-pub use crate::split_rust_source_paths_declarations::{
-    DeclaredFile,
-    declared_files_of,
+/// Re-export the placement fact records and mover reading.
+pub use crate::split_rust_source_paths_placement_facts::{
+    MoversReadingError,
+    PlacementDataWithTheFacts,
+    PlacementTree,
+    TheMoversReading,
+    the_movers_reading_of,
 };
 /// Re-export the sidecar subject and manifest test target readers.
 pub use crate::split_rust_source_paths_sidecar_subjects::{
@@ -58,6 +51,21 @@ pub use crate::split_rust_source_paths_sidecar_subjects::{
     subjects_of_sidecars,
     test_targets_of,
 };
+/// Re-export the source walk record and shared names.
+pub use crate::split_rust_source_paths_sources::{
+    CrateSources,
+    INDEX_FILE_NAMES,
+    PACKAGE_FOLDER,
+    PROGRAM_CRATE,
+    PROGRAM_MANIFEST,
+    base_name_of,
+    name_in_tree,
+};
+/// Re-export the standing module reading.
+pub use crate::split_rust_source_paths_standing::{
+    ModulesStandingInFolders,
+    modules_standing_in_each_folder_of,
+};
 /// Re-export the target folder standing reader and records.
 pub use crate::split_rust_source_paths_target_folders::{
     THE_GROUP_OF_EACH_TARGET_FOLDER,
@@ -65,12 +73,4 @@ pub use crate::split_rust_source_paths_target_folders::{
     WhereEachTargetFolderStands,
     WhereEachTargetFolderStandsReading,
     where_each_target_folder_stands_of,
-};
-/// Re-export the placement fact records and mover reading.
-pub use crate::split_rust_source_paths_placement_facts::{
-    MoversReadingError,
-    PlacementDataWithTheFacts,
-    PlacementTree,
-    TheMoversReading,
-    the_movers_reading_of,
 };

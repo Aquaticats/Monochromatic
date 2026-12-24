@@ -58,9 +58,12 @@ pub fn normalize_value(
 ) -> Value {
     return match value {
         Value::String(text) => Value::String(normalize_text(text, root)),
-        Value::Array(items) => {
-            Value::Array(items.iter().map(|item| return normalize_value(item, root)).collect())
-        }
+        Value::Array(items) => Value::Array(
+            items
+                .iter()
+                .map(|item| return normalize_value(item, root))
+                .collect(),
+        ),
         Value::Object(members) => {
             let mut out = serde_json::Map::new();
             for (key, inner) in members {

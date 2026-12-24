@@ -38,7 +38,8 @@ internal class FolderRescanList(private val listed: PackedTracks, private val un
         val position: Int = listed.unseenPositionOf(displayPath, uri, seen)
         if (position >= 0) {
             seen.set(position)
-            if (listed.nameAt(position) == name) {
+            // A row no listing filled has no unit either, which only a new row can give it.
+            if (listed.nameAt(position) == name && !listed.isNotKnownYet(position)) {
                 /** The row's place. */
                 val place: Int = listed.order[position]
                 listed.rows.setFacts(place, sizeBytes, modifiedMs)
@@ -183,7 +184,10 @@ private fun PackedTracks.unseenPositionOf(path: String, uri: String, taken: BitS
     return -1
 }
 
-/** The same list with each song's facts, in rows that hold nothing else. */
+/**
+ * The same list with each song's file facts, in rows that hold nothing else. The measured levels are not copied
+ * here: [MusicFolderKnownLevels] carries them over, under its lock, when the app takes the new list.
+ */
 private fun PackedTracks.inRowsOfItsOwn(): PackedTracks {
     /** The new rows, added in path order. */
     val anew = PackedTracksBuilder()
@@ -197,10 +201,5 @@ private fun PackedTracks.inRowsOfItsOwn(): PackedTracks {
             unit = unitAt(position),
         )
     }
-    /** The new list. */
-    val compact: PackedTracks = anew.snapshot()
-    for (position in indices) {
-        knownAt(position)?.let { known -> compact.setKnown(position, known) }
-    }
-    return compact
+    return anew.snapshot()
 }

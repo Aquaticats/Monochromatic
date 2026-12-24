@@ -5,34 +5,22 @@
 //!  with the production formatter,
 //!  Git and check implementations.
 
-/// Import collections for the sterile environment map and block map.
-use std::collections::BTreeMap;
-/// Import paths for fixture files.
-use std::path::Path;
-/// Import JSON value comparison.
-use serde_json::Value;
-/// Import the move model readers and records.
-use git_policy_cli_container_tests::source_move_model_boundaries::{
-    SourceLayoutFacts,
-    SourceLayoutRecord,
+/// Import the fixture helpers from the support module.
+use super::source_move_composition_fixture::{
+    build_move_options_from_spec,
+    load_case,
+    materialize_case,
 };
-use git_policy_cli_container_tests::source_move_model_reading_the_placement::{
-    ReadPlacementWithInput,
-    read_group,
-    read_placement_with,
+use super::source_move_composition_tree::{
+    normalize_value,
+    snapshot_tree,
 };
-use git_policy_cli_container_tests::source_move_model_reading_the_target_blocks::read_target_blocks;
-use git_policy_cli_container_tests::source_move_model_paths_a_move_writes::PlanMoveOptions;
-use git_policy_cli_container_tests::source_move_model_records::{
-    MoveOptions,
-    TargetBlock,
-};
-use git_policy_cli_container_tests::source_placement::{
-    PlacementAnswer,
-    PlacementData,
-};
-use git_policy_cli_container_tests::source_placement_group_record::TheGroupOfEachTargetFolder;
-use git_policy_cli_container_tests::source_placement_reading_the_planning_data::read_placement_data;
+/// Import the production Git backend and check runner.
+use git_policy_cli_container_tests::source_move_apply_check::ShellCheckRunner;
+use git_policy_cli_container_tests::source_move_apply_format::PlainRustFormatter;
+use git_policy_cli_container_tests::source_move_apply_git_command::PlainGitBackend;
+use git_policy_cli_container_tests::source_move_apply_options::GitContext;
+use git_policy_cli_container_tests::source_move_apply_refuse_dirty_tree::refuse_dirty_tree;
 /// Import the concrete composition operations and helpers.
 use git_policy_cli_container_tests::source_move_composition_apply::{
     MoveRuntime,
@@ -47,23 +35,35 @@ use git_policy_cli_container_tests::source_move_composition_files::move_source_f
 use git_policy_cli_container_tests::source_move_composition_folder::move_source_folder;
 use git_policy_cli_container_tests::source_move_composition_layout::load_layout;
 use git_policy_cli_container_tests::source_move_composition_plan::plan_move;
+/// Import the move model readers and records.
+use git_policy_cli_container_tests::source_move_model_boundaries::{
+    SourceLayoutFacts,
+    SourceLayoutRecord,
+};
+use git_policy_cli_container_tests::source_move_model_paths_a_move_writes::PlanMoveOptions;
+use git_policy_cli_container_tests::source_move_model_reading_the_placement::{
+    ReadPlacementWithInput,
+    read_group,
+    read_placement_with,
+};
+use git_policy_cli_container_tests::source_move_model_reading_the_target_blocks::read_target_blocks;
+use git_policy_cli_container_tests::source_move_model_records::{
+    MoveOptions,
+    TargetBlock,
+};
 use git_policy_cli_container_tests::source_move_sweep_failure::SweepFailure;
-/// Import the production Git backend and check runner.
-use git_policy_cli_container_tests::source_move_apply_check::ShellCheckRunner;
-use git_policy_cli_container_tests::source_move_apply_format::PlainRustFormatter;
-use git_policy_cli_container_tests::source_move_apply_git_command::PlainGitBackend;
-use git_policy_cli_container_tests::source_move_apply_options::GitContext;
-use git_policy_cli_container_tests::source_move_apply_refuse_dirty_tree::refuse_dirty_tree;
-/// Import the fixture helpers from the support module.
-use super::source_move_composition_fixture::{
-    build_move_options_from_spec,
-    load_case,
-    materialize_case,
+use git_policy_cli_container_tests::source_placement::{
+    PlacementAnswer,
+    PlacementData,
 };
-use super::source_move_composition_tree::{
-    normalize_value,
-    snapshot_tree,
-};
+use git_policy_cli_container_tests::source_placement_group_record::TheGroupOfEachTargetFolder;
+use git_policy_cli_container_tests::source_placement_reading_the_planning_data::read_placement_data;
+/// Import JSON value comparison.
+use serde_json::Value;
+/// Import collections for the sterile environment map and block map.
+use std::collections::BTreeMap;
+/// Import paths for fixture files.
+use std::path::Path;
 
 /// Build one JSON object from ordered key and value pairs.
 ///
@@ -241,22 +241,19 @@ fn execute_operation(
                     leaving: None,
                 };
                 match plan_move(&input) {
-                    Ok(plan) => match make_the_move(
-                        options,
-                        &plan,
-                        inputs.layout.edition(),
-                        &runtime,
-                    ) {
-                        Ok(made) => object_of(vec![
-                            ("ok", Value::Bool(true)),
-                            (
-                                "made",
-                                serde_json::to_value(&made).expect("made serializes"),
-                            ),
-                            ("tree", snapshot_tree(root_path)),
-                        ]),
-                        Err(error) => failure_outcome(&error, root_path),
-                    },
+                    Ok(plan) => {
+                        match make_the_move(options, &plan, inputs.layout.edition(), &runtime) {
+                            Ok(made) => object_of(vec![
+                                ("ok", Value::Bool(true)),
+                                (
+                                    "made",
+                                    serde_json::to_value(&made).expect("made serializes"),
+                                ),
+                                ("tree", snapshot_tree(root_path)),
+                            ]),
+                            Err(error) => failure_outcome(&error, root_path),
+                        }
+                    }
                     Err(error) => failure_outcome(&error, root_path),
                 }
             }
@@ -386,14 +383,11 @@ pub fn tree_after_case(case_name: &str) -> Value {
         // The options object of this step.
         let spec: &Value = step.get("options").expect("step carries options");
         // The move options for this step.
-        let options: MoveOptions =
-            build_move_options_from_spec(spec, root.as_str(), &environment);
+        let options: MoveOptions = build_move_options_from_spec(spec, root.as_str(), &environment);
         // The normalized actual outcome.
         let actual: Value = execute_operation(operation, &options, root.as_str(), &environment);
         // The captured expected outcome.
-        let expected = step
-            .get("expected")
-            .expect("step carries expected outcome");
+        let expected = step.get("expected").expect("step carries expected outcome");
         assert_outcome_matches(case_name, step_index, expected, &actual);
         last_tree = actual.get("tree").cloned().unwrap_or(Value::Null);
     }

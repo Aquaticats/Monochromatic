@@ -14,6 +14,11 @@ use std::fs;
 /// Import path types for mirror and context folders.
 use std::path::PathBuf;
 
+/// Import the fixture readers and scratch builder.
+use crate::shared_container_base_controls_support::fixture_files::{
+    read_fixture_bytes,
+    scratch_folder,
+};
 /// Import the verification refusal type used by the layers trait.
 use git_policy_cli_container_tests::gate_checks_error::NativeVerificationError;
 /// Import the layers trait and its records.
@@ -23,11 +28,6 @@ use git_policy_cli_container_tests::gate_checks_test_base_layers::{
     TestBaseCommandRequest,
     TestBaseLayers,
     TestBaseLocations,
-};
-/// Import the fixture readers and scratch builder.
-use crate::shared_container_base_controls_support::fixture_files::{
-    read_fixture_bytes,
-    scratch_folder,
 };
 /// Import the temporary directory owner.
 use tempfile::TempDir;
@@ -236,8 +236,5 @@ pub fn normalize_text(
             .collect::<Vec<&str>>()
             .join("<context>");
     }
-    return normalized
-        .split(root)
-        .collect::<Vec<&str>>()
-        .join("<root>");
+    return normalized.split(root).collect::<Vec<&str>>().join("<root>");
 }

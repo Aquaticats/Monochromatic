@@ -50,10 +50,7 @@ pub fn word_defaults() -> WordDefaults {
         .join("..")
         .join("cli");
     // The repository root above the crate root.
-    let repository_root_path: PathBuf = crate_root_path
-        .join("..")
-        .join("..")
-        .join("..");
+    let repository_root_path: PathBuf = crate_root_path.join("..").join("..").join("..");
     return WordDefaults {
         crate_root: crate_root_path.to_string_lossy().into_owned(),
         repository_root: repository_root_path.to_string_lossy().into_owned(),

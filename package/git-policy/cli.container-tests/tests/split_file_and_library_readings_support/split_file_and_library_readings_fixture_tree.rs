@@ -30,8 +30,7 @@ use std::path::{
 /// join(manifestDir, 'fixtures/split-file-and-library-readings');
 /// ```
 pub(super) fn fixture_root() -> PathBuf {
-    return Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("fixtures/split-file-and-library-readings");
+    return Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/split-file-and-library-readings");
 }
 
 /// What:
@@ -66,8 +65,7 @@ pub(super) fn read_fixture_json(relative: &str) -> Value {
     // The absolute path of the fixture JSON file.
     let full: PathBuf = fixture_root().join(relative);
     // The file's whole text.
-    let text: String =
-        fs::read_to_string(full.as_path()).expect("fixture JSON file is readable");
+    let text: String = fs::read_to_string(full.as_path()).expect("fixture JSON file is readable");
     return serde_json::from_str(text.as_str()).expect("fixture JSON file is valid JSON");
 }
 
@@ -101,8 +99,7 @@ fn copy_tree(
         }
         if kind.is_file() {
             // The stored file's bytes, copied unchanged.
-            let bytes: Vec<u8> =
-                fs::read(source_path.as_path()).expect("fixture file is readable");
+            let bytes: Vec<u8> = fs::read(source_path.as_path()).expect("fixture file is readable");
             fs::write(target_path.as_path(), bytes).expect("fixture file is written");
         }
     }
@@ -145,17 +142,14 @@ pub(super) fn string_list(value: &Value) -> Vec<String> {
 /// ```ts
 /// const { temporary, root, caseRecord } = materializeCase(caseName);
 /// ```
-pub(super) fn materialize_case(
-    case_name: &str
-) -> (tempfile::TempDir, PathBuf, Value) {
+pub(super) fn materialize_case(case_name: &str) -> (tempfile::TempDir, PathBuf, Value) {
     // The committed case folder.
     let case_root: PathBuf = fixture_root().join("cases").join(case_name);
     // The case file's whole text.
-    let case_text: String = fs::read_to_string(case_root.join("case.json"))
-        .expect("case file is readable");
+    let case_text: String =
+        fs::read_to_string(case_root.join("case.json")).expect("case file is readable");
     // The parsed case record.
-    let case: Value =
-        serde_json::from_str(case_text.as_str()).expect("case file is valid JSON");
+    let case: Value = serde_json::from_str(case_text.as_str()).expect("case file is valid JSON");
     // The request record the case holds.
     let request: &Value = &case["request"];
     // The disposable directory holding the materialized tree.

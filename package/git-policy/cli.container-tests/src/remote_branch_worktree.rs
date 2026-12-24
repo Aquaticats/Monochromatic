@@ -10,6 +10,8 @@
 //! await ensureWorktreeForBranch({ repositoryRoot, branch, environment, print });
 //! ```
 
+/// Import JavaScript UTF-16 slicing.
+use crate::module_index_text_units::js_slice;
 /// Import the branch command seam and environment.
 use crate::remote_branch_commands::{
     BranchEnvironment,
@@ -17,8 +19,6 @@ use crate::remote_branch_commands::{
 };
 /// Import the branch refusal type.
 use crate::remote_branch_error::RemoteBranchError;
-/// Import JavaScript UTF-16 slicing.
-use crate::module_index_text_units::js_slice;
 /// Import JavaScript whitespace trimming.
 use crate::rented_options_javascript_text::trim_javascript_whitespace;
 /// Import filesystem helpers.
@@ -125,11 +125,7 @@ pub fn main_checkout_of(
     // ```ts
     // const answer = await gitOf({ root, args: ['worktree', 'list', '--porcelain'], environment });
     // ```
-    let answer = commands.git(
-        root,
-        &["worktree", "list", "--porcelain"],
-        environment,
-    );
+    let answer = commands.git(root, &["worktree", "list", "--porcelain"], environment);
     if answer.status != 0 {
         // What: `tail` is the last part of the failed listing's output.
         // Why:  the refusal carries what Git said.
@@ -258,12 +254,8 @@ pub fn ensure_worktree_for_branch(
     // ```ts
     // const standing = await standingWorktreeOf({ repositoryRoot, branch, environment });
     // ```
-    let standing: Option<String> = standing_worktree_of(
-        commands,
-        repository_root,
-        branch,
-        environment,
-    )?;
+    let standing: Option<String> =
+        standing_worktree_of(commands, repository_root, branch, environment)?;
     if let Some(existing) = standing {
         // What: `git_entry` is the path of the worktree's `.git` entry.
         // Why:  a half-removed worktree still appears in the listing without it.
@@ -349,12 +341,8 @@ pub fn ensure_worktree_for_branch(
     // ```ts
     // const madeStanding = await standingWorktreeOf({ repositoryRoot, branch, environment });
     // ```
-    let made_standing: Option<String> = standing_worktree_of(
-        commands,
-        repository_root,
-        branch,
-        environment,
-    )?;
+    let made_standing: Option<String> =
+        standing_worktree_of(commands, repository_root, branch, environment)?;
     let Some(result_path) = made_standing else {
         // What: `error_text` is the last part of the add's standard error.
         // Why:  the refusal names what Git said when no worktree appeared.

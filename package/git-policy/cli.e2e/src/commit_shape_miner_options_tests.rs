@@ -26,7 +26,10 @@ use crate::commit_shape_miner_options::{
 /// const expected = JSON.parse(await readFile(path, 'utf8'));
 /// ```
 fn fixture(name: &str) -> String {
-    let path: String = format!("{}/fixtures/commit-shape-trace/{name}", env!("CARGO_MANIFEST_DIR"));
+    let path: String = format!(
+        "{}/fixtures/commit-shape-trace/{name}",
+        env!("CARGO_MANIFEST_DIR")
+    );
     return std::fs::read_to_string(path).expect("a captured fixture file is readable");
 }
 
@@ -53,7 +56,10 @@ fn rejects_each_captured_bad_limit() {
         let error = parse_commit_limit(raw).expect_err("a bad limit is rejected");
         let expected: Value =
             serde_json::from_str(&fixture(expected_name)).expect("the error fixture is JSON");
-        assert_eq!(error.name(), expected["name"].as_str().expect("a name string"));
+        assert_eq!(
+            error.name(),
+            expected["name"].as_str().expect("a name string")
+        );
         assert_eq!(
             error.message(),
             expected["message"].as_str().expect("a message string")

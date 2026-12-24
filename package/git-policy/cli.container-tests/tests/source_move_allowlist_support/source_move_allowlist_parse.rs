@@ -9,8 +9,6 @@
 //! // JSON.parse(text) then new Map(pairs), new Set(values)
 //! ```
 
-/// Import JSON values for fixture parsing.
-use serde_json::Value;
 /// Import the ordered collections.
 use git_policy_cli_container_tests::source_move_allow_collections::{
     OrderedStringMap,
@@ -36,6 +34,8 @@ use git_policy_cli_container_tests::source_placement_group_record::{
     TargetRow,
     TheGroupOfEachTargetFolder,
 };
+/// Import JSON values for fixture parsing.
+use serde_json::Value;
 /// Import sorted maps for group records.
 use std::collections::BTreeMap;
 
@@ -69,7 +69,12 @@ pub fn strings(value: Option<&Value>) -> Vec<String> {
         None => return found,
     };
     for entry in entries {
-        found.push(entry.as_str().expect("fixture word is a string").to_string());
+        found.push(
+            entry
+                .as_str()
+                .expect("fixture word is a string")
+                .to_string(),
+        );
     }
     return found;
 }
@@ -88,14 +93,8 @@ pub fn map(value: Option<&Value>) -> OrderedStringMap<String> {
     };
     for entry in entries {
         let pair = entry.as_array().expect("map entry is an array");
-        let key: String = pair[0]
-            .as_str()
-            .expect("map key is a string")
-            .to_string();
-        let item: String = pair[1]
-            .as_str()
-            .expect("map value is a string")
-            .to_string();
+        let key: String = pair[0].as_str().expect("map key is a string").to_string();
+        let item: String = pair[1].as_str().expect("map value is a string").to_string();
         found.insert(key, item);
     }
     return found;
@@ -351,10 +350,7 @@ fn graph_edges(value: Option<&Value>) -> OrderedStringMap<OrderedStringSet> {
     };
     for entry in entries {
         let pair = entry.as_array().expect("edge entry is an array");
-        let from: String = pair[0]
-            .as_str()
-            .expect("edge key is a string")
-            .to_string();
+        let from: String = pair[0].as_str().expect("edge key is a string").to_string();
         found.insert(from, set(pair.get(1)));
     }
     return found;

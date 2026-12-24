@@ -33,7 +33,10 @@ use crate::commit_shape_log_parser::{
 /// const text = await readFile(new URL(path, import.meta.url), 'utf8');
 /// ```
 fn fixture(name: &str) -> String {
-    let path: String = format!("{}/fixtures/commit-shape-trace/{name}", env!("CARGO_MANIFEST_DIR"));
+    let path: String = format!(
+        "{}/fixtures/commit-shape-trace/{name}",
+        env!("CARGO_MANIFEST_DIR")
+    );
     return std::fs::read_to_string(path).expect("a captured fixture file is readable");
 }
 
@@ -92,10 +95,16 @@ fn parses_the_captured_batch_check_output() {
 fn rejects_a_batch_check_line_without_a_numeric_size() {
     let input: String = fixture("blob-sizes-missing.input");
     let error = parse_blob_sizes(&input).expect_err("a missing object has no size");
-    let expected: Value =
-        serde_json::from_str(&fixture("blob-sizes-missing.error.json")).expect("the error fixture is JSON");
-    assert_eq!(error.name(), expected["name"].as_str().expect("a name string"));
-    assert_eq!(error.message(), expected["message"].as_str().expect("a message string"));
+    let expected: Value = serde_json::from_str(&fixture("blob-sizes-missing.error.json"))
+        .expect("the error fixture is JSON");
+    assert_eq!(
+        error.name(),
+        expected["name"].as_str().expect("a name string")
+    );
+    assert_eq!(
+        error.message(),
+        expected["message"].as_str().expect("a message string")
+    );
 }
 
 /// What:

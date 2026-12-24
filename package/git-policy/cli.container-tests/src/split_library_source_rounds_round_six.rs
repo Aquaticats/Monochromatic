@@ -12,6 +12,13 @@
 //! // import { roundSix } from './the-crate-split-rounds-left-code-readings.ts';
 //! ```
 
+/// Import the lifted source reader and file filter.
+use crate::split_library_source_rounds_lifted_sources::{
+    lifted_library_files_of,
+    read_lifted_library_sources,
+};
+/// Import the re-export line counter.
+use crate::split_library_source_rounds_re_export_lines::re_export_lines_of;
 /// Import the lifted-package names reader.
 use crate::split_lifted_crate_names_library_names::library_manifest_path_of;
 /// Import the shared reading records and predicates.
@@ -24,13 +31,6 @@ use crate::split_placement_inputs::{
     is_directory,
     manifest_stands,
     source_root_of,
-};
-/// Import the re-export line counter.
-use crate::split_library_source_rounds_re_export_lines::re_export_lines_of;
-/// Import the lifted source reader and file filter.
-use crate::split_library_source_rounds_lifted_sources::{
-    lifted_library_files_of,
-    read_lifted_library_sources,
 };
 /// Import the shared line and path helpers.
 use crate::split_syntax_in_code_lines::{
@@ -175,11 +175,7 @@ pub fn round_six(
         if is_left_alone(path) {
             continue;
         }
-        let text: String = sources
-            .texts
-            .get(path)
-            .cloned()
-            .unwrap_or_default();
+        let text: String = sources.texts.get(path).cloned().unwrap_or_default();
         crate_place_files.push(FileOfAPlace {
             named: name_in_tree(&source_root, path),
             text,
@@ -207,8 +203,7 @@ pub fn round_six(
         }
         let manifest = library_manifest_path_of(&context.root, one.library.as_str());
         if !manifest_stands(&manifest)? {
-            folders_no_package_declares
-                .push(name_in_tree(&context.root, &one.package_folder));
+            folders_no_package_declares.push(name_in_tree(&context.root, &one.package_folder));
         }
     }
     // The counts the sentence prints.

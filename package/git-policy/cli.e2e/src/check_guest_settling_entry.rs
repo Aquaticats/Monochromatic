@@ -45,19 +45,6 @@ use git_policy_cli_container_tests::guest_options_backend_resolution::{
     resolve_guest_backend,
 };
 
-/// Import the shared bounds and guest models.
-/// What:
-///     `FOLDER_MODE` is the owner-only folder mode;
-/// `GuestChosen` names the guest and log folder;
-/// `GuestScriptRefusal` carries step refusals.
-/// Why:
-///     The entry creates the folder with the shared mode and dispatches the shared typed records.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { FOLDER_MODE } from './mvm-guest-bounds.ts';
-/// ```
-use git_policy_cli_container_tests::guest_options_bounds::FOLDER_MODE;
 /// Import the injectable program boundary every command runs through.
 /// What:
 ///     `ProgramRunner` is the trait a runner implements to run steps and host queries.
@@ -81,6 +68,19 @@ use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunne
 /// import type { GuestRunReporter } from './mvm-guest-whole-run.ts';
 /// ```
 use git_policy_cli_container_tests::guest_execution_whole_run::GuestRunReporter;
+/// Import the shared bounds and guest models.
+/// What:
+///     `FOLDER_MODE` is the owner-only folder mode;
+/// `GuestChosen` names the guest and log folder;
+/// `GuestScriptRefusal` carries step refusals.
+/// Why:
+///     The entry creates the folder with the shared mode and dispatches the shared typed records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FOLDER_MODE } from './mvm-guest-bounds.ts';
+/// ```
+use git_policy_cli_container_tests::guest_options_bounds::FOLDER_MODE;
 /// Import the guest facts record the recipe and snapshot helpers take.
 /// What:
 ///     `GuestFacts` holds the guest's name and log folder.
@@ -411,10 +411,8 @@ fn ensure_log_directory(path: &Path) -> Result<(), GuestScriptRefusal> {
     if let Err(error) = std::fs::create_dir_all(path) {
         return Err(GuestScriptRefusal::plain(error.to_string()));
     }
-    if let Err(error) = std::fs::set_permissions(
-        path,
-        std::fs::Permissions::from_mode(FOLDER_MODE),
-    ) {
+    if let Err(error) = std::fs::set_permissions(path, std::fs::Permissions::from_mode(FOLDER_MODE))
+    {
         return Err(GuestScriptRefusal::plain(error.to_string()));
     }
     return Ok(());
@@ -470,11 +468,11 @@ pub fn run_check_guest_settling<Runner: ProgramRunner, Reporter: GuestRunReporte
     // const step = steps.get(runOptions.step);
     // if (step === undefined) throw new GuestDriverError(...);
     // ```
-    let step: CheckGuestSettlingStep =
-        match check_guest_settling_step(options.driver.step.as_str()) {
-            Ok(validated) => validated,
-            Err(error) => return Err(CheckGuestSettlingFailure::Guest(error)),
-        };
+    let step: CheckGuestSettlingStep = match check_guest_settling_step(options.driver.step.as_str())
+    {
+        Ok(validated) => validated,
+        Err(error) => return Err(CheckGuestSettlingFailure::Guest(error)),
+    };
     // Make the log folder before any step runs.
     // Why: Every step writes its host logs inside this folder.
     //
@@ -482,9 +480,7 @@ pub fn run_check_guest_settling<Runner: ProgramRunner, Reporter: GuestRunReporte
     // ```ts
     // await mkdir(runOptions.logDir, { recursive: true, mode: FOLDER_MODE });
     // ```
-    if let Err(error) =
-        ensure_log_directory(Path::new(options.driver.log_dir.as_str()))
-    {
+    if let Err(error) = ensure_log_directory(Path::new(options.driver.log_dir.as_str())) {
         return Err(CheckGuestSettlingFailure::Guest(error));
     }
     // Build the chosen guest and backend words.

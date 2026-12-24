@@ -425,7 +425,10 @@ pub async fn wait_for_listening(
 pub fn kill_outside(pid: u32) {
     let raw: i32 = i32::try_from(pid).expect("the service process number fits");
     let member = match member_read(raw) {
-        MemberRead::Found { member, .. } => member,
+        MemberRead::Found {
+            member,
+            ..
+        } => member,
         _ => panic!("the service process {pid} is present and readable"),
     };
     let pin: Pinned = PinnedMember::open(&member);

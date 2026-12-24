@@ -101,10 +101,8 @@ fn error_kind_and_text_follow_the_two_error_classes() {
     let other: SourceMoveApplyError = SourceMoveApplyError::other(String::from("git failed"));
     assert_eq!(other.name(), "Error");
     assert_eq!(other.message(), "git failed");
-    let io_error: SourceMoveApplyError = SourceMoveApplyError::from_io(std::io::Error::new(
-        std::io::ErrorKind::NotFound,
-        "missing",
-    ));
+    let io_error: SourceMoveApplyError =
+        SourceMoveApplyError::from_io(std::io::Error::new(std::io::ErrorKind::NotFound, "missing"));
     assert_eq!(io_error.name(), "Error");
     assert!(io_error.is_io());
 }
@@ -136,8 +134,8 @@ fn path_helpers_cover_root_and_same_path_edges() {
     let same: String = relative_path_spelling(Path::new("/repo/a"), Path::new("/repo/a"))
         .expect("same path spells");
     assert_eq!(same, "");
-    let target: PathBuf = resolve_from(Path::new("/repo/src/x"), "../y")
-        .expect("parent target resolves");
+    let target: PathBuf =
+        resolve_from(Path::new("/repo/src/x"), "../y").expect("parent target resolves");
     assert_eq!(target, PathBuf::from("/repo/src/y"));
 }
 

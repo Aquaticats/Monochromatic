@@ -10,26 +10,6 @@
 //! ```
 
 /// What:
-///     `fs` is the standard library's file system module.
-/// Why:
-///     The control makes folders and files of its own.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as fs from 'node:fs'
-/// ```
-use std::fs;
-/// What:
-///     `PathBuf` is an owned file system path (its sibling `&Path` only borrows one).
-/// Why:
-///     The control builds paths and keeps them across calls.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type PathBuf = string
-/// ```
-use std::path::PathBuf;
-/// What:
 ///     `super::{entries_of, WalkUnknown}` are the listing under test and the answer of a walk that did not finish.
 /// Why:
 ///     Both the listing and the walk built on it are asked.
@@ -44,6 +24,16 @@ use super::{
     entries_of,
 };
 /// What:
+///     `arm_listing_that_fails_at` arms the switch that fails one entry of one folder.
+/// Why:
+///     No real folder fails part of the way on demand.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { armListingThatFailsAt } from '../failpoints-directory-listing.ts'
+/// ```
+use crate::failpoints::directory_listing::arm_listing_that_fails_at;
+/// What:
 ///     `profile_dirs_of` is the walk that finds a tree's profile directories.
 /// Why:
 ///     It reads through this listing,
@@ -54,16 +44,6 @@ use super::{
 /// import { profileDirsOf } from './profile-directories.ts'
 /// ```
 use crate::lean_build_trees::profile_dirs_of;
-/// What:
-///     `arm_listing_that_fails_at` arms the switch that fails one entry of one folder.
-/// Why:
-///     No real folder fails part of the way on demand.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { armListingThatFailsAt } from '../failpoints-directory-listing.ts'
-/// ```
-use crate::failpoints::directory_listing::arm_listing_that_fails_at;
 /// What:
 ///     `a_deadline_that_does_not_pass` is a deadline far in the future.
 /// Why:
@@ -85,6 +65,26 @@ use crate::lean_test_support::a_deadline_that_does_not_pass;
 /// import { scratch } from './test-scratch.ts'
 /// ```
 use crate::test_scratch::scratch;
+/// What:
+///     `fs` is the standard library's file system module.
+/// Why:
+///     The control makes folders and files of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as fs from 'node:fs'
+/// ```
+use std::fs;
+/// What:
+///     `PathBuf` is an owned file system path (its sibling `&Path` only borrows one).
+/// Why:
+///     The control builds paths and keeps them across calls.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PathBuf = string
+/// ```
+use std::path::PathBuf;
 
 /// What:
 ///     `#[test]` marks a function the test runner calls.
@@ -133,7 +133,10 @@ fn a_listing_that_fails_part_of_the_way_keeps_the_tree() {
         Err(found) => found,
         Ok(found) => panic!("a listing that failed answered {} entries", found.len()),
     };
-    assert_eq!(not_read.folder, tree, "the answer names the folder whose listing failed");
+    assert_eq!(
+        not_read.folder, tree,
+        "the answer names the folder whose listing failed"
+    );
     // What: `contains` asks whether the text holds the piece; `assert!` fails the test with the message when it does not.
     // Why: the line a person reads names the entry that was refused.
     //

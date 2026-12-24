@@ -156,9 +156,8 @@ fn bounded_native_adapter_keeps_program_arguments_and_streams() {
         scratch.path().join("mvm"),
     )
     .expect("native fake link");
-    let mut runner = CliRemoteMachineProgramRunner::with_program_directory(
-        scratch.path().to_path_buf(),
-    );
+    let mut runner =
+        CliRemoteMachineProgramRunner::with_program_directory(scratch.path().to_path_buf());
     let args: Vec<String> = vec![
         String::from("--backend"),
         String::from("ovh"),
@@ -175,16 +174,18 @@ fn bounded_native_adapter_keeps_program_arguments_and_streams() {
     let invocation_text: String =
         fs::read_to_string(scratch.path().join("invocation.json")).expect("invocation record");
     let invocation: Value = serde_json::from_str(&invocation_text).expect("invocation JSON");
-    assert_eq!(invocation["args"], serde_json::to_value(&args).expect("args JSON"));
+    assert_eq!(
+        invocation["args"],
+        serde_json::to_value(&args).expect("args JSON")
+    );
     assert!(invocation["cwd"].as_str().is_some());
 }
 
 #[test]
 fn bounded_native_adapter_refuses_a_missing_program_with_node_text() {
     let scratch = scratch_dir("native-adapter-missing");
-    let mut runner = CliRemoteMachineProgramRunner::with_program_directory(
-        scratch.path().to_path_buf(),
-    );
+    let mut runner =
+        CliRemoteMachineProgramRunner::with_program_directory(scratch.path().to_path_buf());
     let answer = runner.run_command("mvm", &[String::from("list")], 5_000);
     assert_eq!(answer.status, -1);
     assert!(!answer.timed_out);
@@ -197,11 +198,7 @@ fn bounded_native_adapter_refuses_a_missing_program_with_node_text() {
 fn bounded_native_adapter_stops_a_slow_program_within_its_deadline() {
     let mut runner = CliRemoteMachineProgramRunner::new();
     let started: Instant = Instant::now();
-    let answer = runner.run_command(
-        "sleep",
-        &[String::from("30")],
-        100,
-    );
+    let answer = runner.run_command("sleep", &[String::from("30")], 100);
     let elapsed: Duration = started.elapsed();
     assert!(answer.timed_out);
     assert_eq!(answer.status, -1);
@@ -225,8 +222,14 @@ fn a_refused_create_step_holds_the_last_lines_its_mvm_wrote() {
         message.contains("the guest recipe's create step exited 1"),
         "{message}"
     );
-    assert!(message.contains("mvm: The zone has no capacity for n4-highcpu-4"), "{message}");
-    assert!(message.contains("mvm: try another region later"), "{message}");
+    assert!(
+        message.contains("mvm: The zone has no capacity for n4-highcpu-4"),
+        "{message}"
+    );
+    assert!(
+        message.contains("mvm: try another region later"),
+        "{message}"
+    );
 }
 
 /// The failed step's message masks an account name,

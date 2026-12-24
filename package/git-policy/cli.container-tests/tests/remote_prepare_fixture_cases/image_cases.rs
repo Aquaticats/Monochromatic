@@ -27,7 +27,11 @@ fn assert_limits(
     name: &str,
 ) {
     assert_eq!(actual.memory, field(expected, "memory"), "{name} memory");
-    assert_eq!(actual.cpus, expected["cpus"].as_f64().expect("cpus"), "{name} cpus");
+    assert_eq!(
+        actual.cpus,
+        expected["cpus"].as_f64().expect("cpus"),
+        "{name} cpus"
+    );
     assert_eq!(
         actual.pids_limit,
         expected["pidsLimit"].as_u64().expect("pidsLimit"),
@@ -41,15 +45,26 @@ fn gate_image_bounds_cases_match_the_committed_fixture() {
     let expected_bounds: &Value = &fixture["gateBounds"];
     let actual = gate_bounds_for_cpus(4);
     assert_limits(&actual.limits, &expected_bounds["limits"], "limits");
-    assert_limits(&actual.clippy_limits, &expected_bounds["clippyLimits"], "clippyLimits");
-    assert_limits(&actual.build_limits, &expected_bounds["buildLimits"], "buildLimits");
+    assert_limits(
+        &actual.clippy_limits,
+        &expected_bounds["clippyLimits"],
+        "clippyLimits",
+    );
+    assert_limits(
+        &actual.build_limits,
+        &expected_bounds["buildLimits"],
+        "buildLimits",
+    );
     assert_eq!(actual.raised, None);
     let profile_value: &Value = &fixture["syscallProfile"];
     let profile: GateSyscallProfile = GateSyscallProfile {
         arguments: string_list(&profile_value["arguments"]),
         lines: string_list(&profile_value["lines"]),
     };
-    for case in fixture["containerBoundsCases"].as_array().expect("bounds cases") {
+    for case in fixture["containerBoundsCases"]
+        .as_array()
+        .expect("bounds cases")
+    {
         let name: &str = field(case, "name");
         let input: &Value = &case["input"];
         let include_disk_weight: bool = input["includeDiskWeight"]
@@ -92,7 +107,10 @@ fn the_rented_gate_image_bounds_read_this_machines_processor_count() {
     let count: u32 = rented_machine_processor_count();
     let system_threads: usize =
         std::thread::available_parallelism().map_or(1, std::num::NonZeroUsize::get);
-    assert_eq!(count, u32::try_from(system_threads).expect("processor count fits in u32"));
+    assert_eq!(
+        count,
+        u32::try_from(system_threads).expect("processor count fits in u32")
+    );
     assert_eq!(gate_bounds_for_this_run().limits.cpus, f64::from(count));
     assert_eq!(
         gate_bounds_for_this_run().limits.pids_limit,

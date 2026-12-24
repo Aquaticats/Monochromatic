@@ -146,8 +146,8 @@ pub fn the_row_of_a_sidecar(
         _ => None,
     };
     // The targets of the folder the subject stands in.
-    let subject_own: Option<TheFolderAFileStandsIn> = subject_file
-        .map(|found| return the_folder_the_file_stands_in(inputs.data, found, folder));
+    let subject_own: Option<TheFolderAFileStandsIn> =
+        subject_file.map(|found| return the_folder_the_file_stands_in(inputs.data, found, folder));
     // Whether the subject is the index of a folder with no one target folder.
     let subject_is_an_index_of_several: bool = match (subject_file, &subject_own) {
         (Some(found), Some(own_folder)) if is_index(&found.module) => {
@@ -164,17 +164,17 @@ pub fn the_row_of_a_sidecar(
         _ => false,
     };
     // The placement row of a subject outside the folder, when the data holds one.
-    let subject_row: Option<&crate::source_placement::PlacementRow> =
-        match (&subject, subject_file) {
-            (
-                SubjectAnswer::Subject {
-                    module,
-                    ..
-                },
-                None,
-            ) => inputs.data.placements.get(module),
-            _ => None,
-        };
+    let subject_row: Option<&crate::source_placement::PlacementRow> = match (&subject, subject_file)
+    {
+        (
+            SubjectAnswer::Subject {
+                module,
+                ..
+            },
+            None,
+        ) => inputs.data.placements.get(module),
+        _ => None,
+    };
     if let (
         SubjectAnswer::Subject {
             module,
@@ -216,32 +216,31 @@ pub fn the_row_of_a_sidecar(
     // The sidecars this chain has followed so far.
     let followed: BTreeSet<String> = chain.cloned().unwrap_or_default();
     // The subject's placement, following a subject sidecar or the subject's file.
-    let placed: OneFilesPlacement =
-        if is_a_sidecar_that_follows_a_subject(subject_src) {
-            the_row_of_a_subject_sidecar(
-                inputs,
-                folder,
-                files,
-                file,
-                subject_src,
-                own,
-                &followed,
-                place_the_subject,
-                place_the_file,
-            )?
-        } else {
-            let by_callers_order: Option<PlacementRowAnswer> =
-                the_subject_by_the_callers_order(place_the_subject, subject_src);
-            match by_callers_order {
-                Some(row_answer) => OneFilesPlacement::Row(row_answer),
-                None => {
-                    // The subject as a non-sidecar file, placed by its own rules.
-                    let mut subject_not_sidecar: SourceFile = subject_src.clone();
-                    subject_not_sidecar.sidecar = false;
-                    place_the_file(&subject_not_sidecar, None, None)?
-                }
+    let placed: OneFilesPlacement = if is_a_sidecar_that_follows_a_subject(subject_src) {
+        the_row_of_a_subject_sidecar(
+            inputs,
+            folder,
+            files,
+            file,
+            subject_src,
+            own,
+            &followed,
+            place_the_subject,
+            place_the_file,
+        )?
+    } else {
+        let by_callers_order: Option<PlacementRowAnswer> =
+            the_subject_by_the_callers_order(place_the_subject, subject_src);
+        match by_callers_order {
+            Some(row_answer) => OneFilesPlacement::Row(row_answer),
+            None => {
+                // The subject as a non-sidecar file, placed by its own rules.
+                let mut subject_not_sidecar: SourceFile = subject_src.clone();
+                subject_not_sidecar.sidecar = false;
+                place_the_file(&subject_not_sidecar, None, None)?
             }
-        };
+        }
+    };
     let row_answer: PlacementRowAnswer = match placed {
         OneFilesPlacement::Refusal(message) => {
             return Ok(OneFilesPlacement::Refusal(message));
@@ -260,8 +259,8 @@ pub fn the_row_of_a_sidecar(
         _ => return Ok(OneFilesPlacement::ByItsOwnRules),
     };
     // Whether the sidecar's new name follows its subject's new name.
-    let follows_the_name: bool = file.module == format!("{subject_module}_tests")
-        && !is_index(&subject_src.module);
+    let follows_the_name: bool =
+        file.module == format!("{subject_module}_tests") && !is_index(&subject_src.module);
     return Ok(OneFilesPlacement::Row(PlacementRowAnswer {
         row: crate::source_placement::PlacementRow {
             crate_name: row_answer.row.crate_name,

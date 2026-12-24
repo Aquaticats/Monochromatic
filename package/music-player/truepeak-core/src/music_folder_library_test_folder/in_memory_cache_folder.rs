@@ -187,6 +187,9 @@ pub(crate) struct CacheState {
     pub(crate) journal: Journal,
     /// Number the next new file gets.
     pub(crate) next_id: u64,
+    /// Whether files take no additions,
+    /// as on a mount of a drive that only takes whole files.
+    pub(crate) takes_no_additions: bool,
 }
 
 /// What:
@@ -247,6 +250,7 @@ impl InMemoryCache {
                 next_temp: 1,
                 journal: Arc::new(Mutex::new(Vec::new())),
                 next_id: 1,
+                takes_no_additions: false,
             })),
         };
     }
@@ -300,6 +304,12 @@ impl InMemoryCache {
         let guard = self.state.lock().expect("cache state");
         let mut faults = guard.faults.lock().expect("faults");
         faults.fail_with_enospc(fault);
+    }
+
+    /// Refuses from now on every addition to a file,
+    /// and every read through a handle a new file is written by.
+    pub(crate) fn take_no_additions(&self) {
+        self.state.lock().expect("cache state").takes_no_additions = true;
     }
 
     /// What:
@@ -725,6 +735,7 @@ impl CacheFolder for InMemoryCache {
             clock: guard.clock.clone(),
             faults: guard.faults.clone(),
             is_new: false,
+            write_only: false,
             journal: guard.journal.clone(),
         };
         // What:     Box the handle behind the trait object the folder trait returns. Tail expression.
@@ -767,6 +778,10 @@ impl CacheFolder for InMemoryCache {
         // guard.faults.maybe("openAppend");
         // ```
         guard.faults.lock().expect("faults").maybe(Fault::OpenAppend)?;
+        // rclone's mount with its defaults refuses to open an existing file for writing into it.
+        if guard.takes_no_additions {
+            return Err(io::Error::new(io::ErrorKind::PermissionDenied, "files take no additions"));
+        }
         // What:     Look the file up by name and clone its shared handle, or answer not-found early.
         // Why:      the opened handle shares the stored file with the folder.
         //
@@ -789,6 +804,7 @@ impl CacheFolder for InMemoryCache {
             clock: guard.clock.clone(),
             faults: guard.faults.clone(),
             is_new: false,
+            write_only: false,
             journal: guard.journal.clone(),
         };
         // What:     Box the handle behind the trait object the folder trait returns. Tail expression.
@@ -966,6 +982,7 @@ impl CacheFolder for InMemoryCache {
             clock,
             faults: guard.faults.clone(),
             is_new: true,
+            write_only: guard.takes_no_additions,
             journal: guard.journal.clone(),
         };
         // What:     Box the handle and run the caller's write function on it, keeping the result.

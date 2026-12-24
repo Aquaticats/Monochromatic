@@ -64,7 +64,8 @@ fn observe(root: &Path, relative: &str) -> ObservedFile {
 fn wait_event(library: &MusicFolderLibrary) -> MusicFolderEvent {
     let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
     loop {
-        if let Some(event) = library.take_events().into_iter().next() {
+        // The answer a folder without a cache sends before it is ready is passed over.
+        if let Some(event) = library.take_events().into_iter().find(|sent| return !matches!(sent, MusicFolderEvent::NoCacheFolder(_))) {
             return event;
         }
         assert!(Instant::now() < deadline, "no worker event");

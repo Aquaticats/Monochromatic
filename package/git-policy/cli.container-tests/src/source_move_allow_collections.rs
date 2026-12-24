@@ -255,10 +255,7 @@ impl<V> OrderedStringMap<V> {
     /// map.entries();
     /// ```
     pub fn iter(&self) -> impl Iterator<Item = (&String, &V)> {
-        return self
-            .entries
-            .iter()
-            .map(|entry| return (&entry.0, &entry.1));
+        return self.entries.iter().map(|entry| return (&entry.0, &entry.1));
     }
 
     /// Iterate keys in insertion order.
