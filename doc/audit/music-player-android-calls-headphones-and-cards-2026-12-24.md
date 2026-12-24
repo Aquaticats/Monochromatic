@@ -34,7 +34,8 @@ The host was busy with other work the whole time.
 
 1. The app is sometimes closed when the card is pulled while the card's tracks are measured.
 2. A track whose read fails while it plays is said to have failed to open.
-3. A seek into the part that cannot be read leaves the Pause button and a standing position
+3. A seek into the part that cannot be read leaves the player counting as playing,
+   at a standing position,
    for about eight seconds.
 
 ## Faults
@@ -56,8 +57,8 @@ The three other pulls logged it and survived,
 with two to four files closed.
 One pull during measuring with a folder of the card chosen also survived.
 
-In one of the two kills the app could not have been told in time:
-the volume's state `ejecting` appears in the log after the kill.
+In one of the two kills the app may not have been told in time:
+the first log line with the volume's state `ejecting` comes after the kill.
 Whether a physical card or a quieter machine gives the app more time is not shown.
 
 [Film](music-player-android-calls-headphones-and-cards-2026-12-24/app-killed-as-card-pulled-while-measuring.mp4)
@@ -92,7 +93,7 @@ and pull no card.
 ### A seek into an unreadable part stands for about eight seconds
 
 After the seek the position stayed at the old second,
-with the Pause button shown,
+with the media session still `PLAYING`,
 while the read ahead was tried again once a second.
 Then the seek was refused,
 the player paused,
