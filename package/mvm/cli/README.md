@@ -283,11 +283,33 @@ Each host that offers containers has its route:
    without that switch Beam's builder installs a Python with `apt-get`
    into an image that has none,
    which a CachyOS build does not survive.
-   Each such create asks for that build again,
-   and the installed client answers the ID of the image Beam already holds without building
-   (44 seconds for the first create and 3 for the second on 2026-12-23).
-   Beam keeps built images and its CLI has no command to remove one.
-   A build that fails ends the create with Beam's words.
+   No image older than 24 hours is used.
+   The time `mvm` first asked for an image stands inside the Containerfile's one `RUN` line,
+   and this computer records it under `mvm`'s cache folder,
+   in `beam-container-cachyos-plain-images/`.
+   While that time is under 24 hours old,
+   a create asks for the same text,
+   Beam answers the image it already holds,
+   and the create says how old it is.
+   After that,
+   or when nothing is recorded,
+   the record cannot be read,
+   or the clock reads earlier than a time in the record,
+   the create asks for a new text,
+   Beam builds a new image,
+   and the create says so
+   (on 2026-12-23 a create took 44 seconds with a build and 3 without).
+   A clock set back by less than the time since the last create is not noticed,
+   and lengthens that image's day by as much.
+   Creates started at the same moment ask for one image;
+   whether Beam then builds it once or once for each was not measured.
+   Each computer keeps its own record,
+   so two computers ask for two images.
+   A build that fails ends the create with Beam's words,
+   and the next create has it built.
+   **Every image stays at Beam**,
+   one more for each day this computer creates such a container,
+   because its CLI has no command to remove one.
    `--image cachyos` (with the dev tools),
    any other image and any location are refused there.
 - **Google Cloud Run jobs** (`gcloud-run`):
@@ -1272,6 +1294,43 @@ then the unread listing of another provider is a warning.
 The round's tests use stand-ins for all three providers and a disposable record
 folder;
 no test creates a real machine.
+
+### Named images under the virtual provider
+
+A named image is asked only of places that can make it,
+in the order of [The virtual provider](#the-virtual-provider):
+this workstation first,
+then the cloud offers by hourly price.
+Each backend says which images it cannot make,
+and the virtual provider leaves it out before asking it for anything:
+no create is sent to it,
+and its offers are not listed.
+Today:
+
+- **`--image cachyos-plain`**:
+   made by `libvirt`,
+   `podman`,
+   `beam-container` and `gcloud`;
+   `beam` and `gcloud-run` are left out.
+- **`--image cachyos`** (with the dev tools):
+   made by `libvirt` and `podman`;
+   `beam`,
+   `beam-container`,
+   `gcloud` and `gcloud-run` are left out.
+- **Any other image**:
+   only `beam-container` is left out,
+   which takes no image reference.
+
+`--image` does not choose the kind of machine:
+a job that declares no need runs in a container,
+and `--needs-vm` puts it on a virtual machine.
+The reason for each cloud place left out is printed,
+and is part of the answer of a create that succeeds there and of a create that fails;
+the reason for a place on this workstation is printed,
+and is part of the refusal when the create fails.
+When no place of the job's kind can make the image,
+the create is refused at once with every place and its reason,
+before a price is read or a record written.
 
 ## Usage
 

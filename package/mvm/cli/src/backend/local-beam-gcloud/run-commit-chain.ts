@@ -336,6 +336,8 @@ async function buildRunCommitAttempts({
     beamPrices,
     cloudRunOffers,
     cloudRunPrices,
+    // A run-commit names no image, so no place is left out for one.
+    exclusions: new Map(),
     gcloudOffers,
     gcloudPrices,
   },);

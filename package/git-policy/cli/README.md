@@ -2020,27 +2020,28 @@ provided all of these hold:
    never its own working folder,
    so a program that spawns a wrapped merge with a linked worktree as that folder
    leaves the worktree kept by this rule;
-   a process that belongs to this account and hides its working folder is judged by when the worktree was made,
-   which is the birth time of the registration Git wrote as it added it,
-   never the birth time of the worktree's own folder,
-   which a snapshot keeps from the subvolume it was taken from:
-   a worktree made as a snapshot therefore does not read as old as the checkout it came from;
-   a process this account cannot see into whose kernel-shown program name is on the wrapper's short list is gone past
-   instead of keeping the worktree,
-   and the notice names the program and says the removal went on past a listed program rather than that the program is
-   outside the worktree:
-   the list holds `kscreenlocker_g`,
-   the KDE screen locker,
-   and `kscreenlocker_w`,
-   its worker process (issue 7183),
-   which start when the screen locks and are therefore younger than every worktree made before the lock (issue 6321),
-   and `sshd`,
-   the daemon that serves this account's own ssh connections,
-   which starts when a connection arrives and is therefore younger than every worktree made before that connection,
-   adding a program is a change to the wrapper and never a setting,
-   and the list gives up that a listed program which really works in the worktree loses that folder,
-   that nothing measures that either listed program never does,
-   and that an entry fifteen characters long also matches every program whose name begins with those characters;
+   a process whose working folder,
+   root,
+   program or open file is in the worktree keeps it;
+   a process that hides its working folder keeps nothing by itself,
+   whoever it is:
+   the rule reads the evidence the kernel still answers,
+   which is its command line,
+   and only a readable path in the worktree on that command line keeps it;
+   a command line counts for no other process,
+   so typing `git worktree remove <path>`,
+   or running it from a script,
+   is not working in the worktree;
+   nor does it count for a hidden program that led to the removal,
+   a parent of the removing process such as a `sudo` or a shell outside its user namespace,
+   or for one that process started;
+   where a parent ended or its number passed to another process while it was read,
+   no parent is left out;
+   no program's name or kind decides this rule or appears in its reason;
+   a process table that cannot be listed,
+   or whose listing breaks off partway,
+   is no reading and keeps the worktree,
+   the landed sweep keeping it for a later pass and logging one line saying so;
 - no subvolume and no mount point stands below its Git directory that this wrapper did not make,
    because a registration holding one can never be emptied;
    the wrapper's own folder there is taken first,
@@ -2101,6 +2102,18 @@ wakes the commit service of the repository's common Git directory,
 and returns.
 The service runs the sweep by itself,
 examining each candidate worktree and handing its removal either to the fast destroy or to a worktree-removal record.
+A service in a user namespace other than the machine's first one does not judge whether a landed worktree is in use:
+it logs one line saying so and leaves the worktree and its sweep queued for a service in the first namespace that can see the processes.
+The check reads `/proc/self/ns/user`:
+the link spells the namespace inode,
+and the kernel's `include/uapi/linux/nsfs.h` gives the first namespace's inode as `USER_NS_INIT_INO` (`user:[4026531837]`),
+while `namespaces(7)` says the link's text names a namespace's inode
+and `user_namespaces(7)` gives `/proc/self/uid_map`'s initial-only mapping `0 0 4294967295`.
+An answer that cannot be read leaves the worktree and its sweep queued for a service that can read its namespace,
+because a hidden process keeps nothing by itself and judging with an unreadable table could remove a worktree someone works in.
+A container with a user namespace of its own is another such place:
+a service inside it leaves landed worktrees to a service in the machine's first user namespace,
+even though its own PID namespace shows it every process of the container.
 When no service can be reached the merge prints one line saying the sweep is recorded and not woken,
 and the worktrees stay until a later command wakes a service.
 On your next command the repository names once,
@@ -6502,6 +6515,16 @@ the merge returns as soon as the merge is complete.
 The service runs that sweep by itself:
 every linked worktree whose checked-out branch that merge brought in is examined when
 it is recorded as one this program made,
+and a service in a user namespace other than the machine's first one does not judge whether a landed worktree is in use:
+it logs one line saying so and leaves the worktree and its sweep queued for a service in the first namespace that can see the processes.
+The check reads `/proc/self/ns/user`,
+whose link spells the namespace inode,
+and the kernel's `include/uapi/linux/nsfs.h` gives the first namespace's inode as `USER_NS_INIT_INO` (`user:[4026531837]`),
+while `user_namespaces(7)` gives `/proc/self/uid_map`'s initial-only mapping `0 0 4294967295`.
+An answer that cannot be read leaves the worktree and its sweep queued for a service that can read its namespace,
+and a container with a user namespace of its own is another such place:
+a service inside it leaves landed worktrees to a service in the machine's first user namespace,
+even though its own PID namespace shows it every process of the container.
 its branch holds a commit of its own,
 the merge ran in a different worktree,
 no personal lock is present,

@@ -73,6 +73,7 @@ type StandInInstance = {
   readonly disks?: readonly string[];
   readonly image?: string;
   readonly terminationTimestamp?: string;
+  readonly halted?: boolean;
 };
 
 /**
@@ -164,7 +165,10 @@ type StandInWorld = {
   readonly imageCreateFails?: string;
   readonly imageDeleteFails?: string;
   readonly refuseImages?: readonly string[];
-  readonly stopFails?: string;
+  readonly serialPortFails?: string;
+  readonly serialReadsBeforeHalted?: number;
+  readonly guestNeverHalts?: boolean;
+  readonly haltSshExitCode?: number;
   readonly deleteFailsTimes?: number;
   readonly sshCommandFails?: string;
   readonly sshCommandDelayContains?: string;
@@ -1855,63 +1859,85 @@ function quotaDescribe({
 }
 
 /**
- Answers `gcloud compute instances stop <name> --zone=<zone>`.
+ Records that the guest of one machine halted, as the bake's clearing script
+ asks: the machine stays `RUNNING`, as Compute Engine leaves it.
 
- @param argv - this invocation's words
+ @param argv - words of the `ssh` invocation, whose third names the machine
 
  @param world - the scenario's world
  */
-async function stopInstance({
+async function haltGuest({
   argv,
   world,
 }: {
   readonly argv: readonly string[];
   readonly world: StandInWorld;
 },): Promise<void> {
-  if (world.stopFails !== undefined) {
-    fail(`(gcloud.compute.instances.stop) Could not fetch resource: - ${world.stopFails}`,);
-    return;
-  }
   /**
-   Where `stop` stands among the words.
+   Machine name after the login account.
    */
-  const at = argv.indexOf('stop',);
-  /**
-   Machine name after `stop`.
-   */
-  const name = argv[at + 1] ?? '';
-  /**
-   Zone named after `--zone=`.
-   */
-  const zone = flagValue({
-    argv,
-    name: 'zone',
-  },);
-  /**
-   The instance the world holds under that name and zone.
-   */
-  const target = (world.instances ?? []).find(function sameInstance(instance,) {
-    return (instance.name === name) && ((zone === '') || (instance.zone === zone));
-  },);
-  if (target === undefined) {
-    fail(`The resource was not found: ${name} in ${zone}`,);
-    return;
-  }
+  const [, name = '',] = (argv[2] ?? '').split('@',);
   await writeWorld({
     ...world,
-    instances: (world.instances ?? []).map(function stopped(instance,) {
-      if ((instance.name !== name) || (instance.zone !== target.zone))
-        return instance;
-      return {
-        ...instance,
-        status: 'TERMINATED',
-      };
+    instances: (world.instances ?? []).map(function halted(instance,) {
+      return (instance.name === name)
+        ? {
+          ...instance,
+          halted: true,
+        }
+        : instance;
     },),
   },);
-  answerJson({
-    kind: 'compute#operation',
-    status: 'DONE',
+}
+
+/**
+ Answers `gcloud compute instances get-serial-port-output <name>` with a console
+ that says the kernel halted only once the guest was asked to and the scenario's
+ earlier reads are used up.
+
+ @param argv - this invocation's words
+
+ @param world - the scenario's world
+ */
+async function serialPortOutput({
+  argv,
+  world,
+}: {
+  readonly argv: readonly string[];
+  readonly world: StandInWorld;
+},): Promise<void> {
+  if (world.serialPortFails !== undefined) {
+    fail(`(gcloud.compute.instances.get-serial-port-output) Could not fetch serial port output: - ${world.serialPortFails}`,);
+    return;
+  }
+  /**
+   The instance the console belongs to.
+   */
+  const target = (world.instances ?? []).find(function sameInstance(instance,) {
+    return instance.name === argv[3];
   },);
+  if (target === undefined) {
+    fail(`The resource was not found: ${argv[3] ?? ''}`,);
+    return;
+  }
+  /**
+   Reads that still find the guest shutting down.
+   */
+  const pending = world.serialReadsBeforeHalted ?? 0;
+  if ((target.halted !== true) || (pending > 0)) {
+    await writeWorld({
+      ...world,
+      serialReadsBeforeHalted: Math.max(
+        0,
+        pending - 1,
+      ),
+    },);
+    process.stdout
+      .write('[   60.000000] systemd-shutdown[1]: Syncing filesystems and block devices.\n',);
+    return;
+  }
+  process.stdout
+    .write('[   61.000000] reboot: System halted\n',);
 }
 
 /**
@@ -1938,6 +1964,24 @@ async function createImage({
   const name = argv[at + 1] ?? '';
   if (world.imageCreateFails !== undefined) {
     fail(`(gcloud.compute.images.create) Could not fetch resource: - ${world.imageCreateFails}`,);
+    return;
+  }
+  /**
+   Disk the image is read from.
+   */
+  const sourceDisk = flagValue({
+    argv,
+    name: 'source-disk',
+  },);
+  /**
+   Whether a running machine holds that disk; a halted guest leaves its machine
+   running.
+   */
+  const inUse = (world.instances ?? []).some(function holds(instance,) {
+    return ((instance.status ?? 'RUNNING') === 'RUNNING') && (instance.disks ?? []).includes(sourceDisk,);
+  },);
+  if (inUse && (!argv.includes('--force',))) {
+    fail(`(gcloud.compute.images.create) Could not fetch resource: - The disk resource '${sourceDisk}' is already being used by a running instance`,);
     return;
   }
   /**
@@ -2081,6 +2125,14 @@ async function computeSsh({
   },);
   if (readinessProbe)
     return;
+  if (command.includes('systemctl halt',) && (world.guestNeverHalts !== true)) {
+    await haltGuest({
+      argv,
+      world,
+    },);
+    process.exitCode = world.haltSshExitCode ?? 0;
+    return;
+  }
   if (world.sshStdout !== undefined)
     process.stdout
       .write(world.sshStdout,);
@@ -2206,8 +2258,8 @@ else if ((argv[0] === 'compute')
 }
 else if ((argv[0] === 'compute')
   && (argv[1] === 'instances')
-  && (argv[2] === 'stop')) {
-  await stopInstance({
+  && (argv[2] === 'get-serial-port-output')) {
+  await serialPortOutput({
     argv,
     world,
   },);

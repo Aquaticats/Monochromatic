@@ -25,6 +25,19 @@ Say:
 
 A run that went badly belongs here as much as one that went well.
 
+### What "checked" covers
+
+Nobody reads every line of every run here,
+so "every claim that was checked held" is no statement about the rest.
+For the runs of the session on the Git wrapper,
+`cargo-shadow` and `mvm` on 2026-12-23 it means:
+the session read the main source file of the change and the list of changed files,
+it saw the package's checks pass on the merged result,
+and where a provider was involved it ran the thing for real.
+It did not read the tests line by line,
+and it did not repeat the runs with a guard taken out.
+What a review at a gate finds later is added to the run it belongs to.
+
 ## Runs
 
 ### The daily update renews the CachyOS container, 2026-12-23
@@ -157,6 +170,180 @@ A run that went badly belongs here as much as one that went well.
   two,
   the second one 25 minutes.
 
+### Room is made by many hands, 2026-12-23
+
+- **Asked:**
+  `cargo-shadow lean run` removes young build folders faster when room is short.
+- **Time:**
+  131 minutes with three additions that the session sent after it had begun:
+  a finding of the release review,
+  a merge with two other branches,
+  and a test that failed under load.
+- **Done:**
+  everything that was asked.
+  It measured that reading the process table was most of the time and repaired that first.
+  Old and new ran in turns:
+  2.7 to 8.7 times as many folders a minute.
+- **Report against diff:**
+  every claim that was checked held.
+  It says that the rate on real folders is not measured,
+  and names four guards it did not show failing.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one,
+  with the additions.
+
+### The last closure in the wrapper goes, 2026-12-23
+
+- **Asked:**
+  no avoidable closure is left in `package/git-policy`.
+- **Time:**
+  27 minutes,
+  ended by itself.
+- **Done:**
+  the one in the wrapper itself.
+  The brief was wrong about the rest:
+  1,576 warnings of the same rule stand in the three test packages,
+  which it counted,
+  left alone and put into the first sentence of its report.
+- **Report against diff:**
+  every claim that was checked held.
+  It corrected the brief:
+  the tests that use the stop are unit tests and no guest tests.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### No image at Beam older than a day is used, 2026-12-23
+
+- **Asked:**
+  `mvm --backend beam-container create --image cachyos-plain` starts from an image built less than 24 hours ago.
+- **Time:**
+  19 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  with no lock.
+  When one removed guard left every test green,
+  it found the second check that covered it and wrote the missing case.
+- **Report against diff:**
+  every claim that was checked held.
+  It passed on three remarks about the session's own work,
+  one of which corrected this page.
+- **Found by the session:**
+  nothing to send back.
+  Three creates at the real Beam did what the tests said.
+- **Rounds:**
+  one.
+
+### A command that removes a worktree is no evidence of work in it, 2026-12-23
+
+- **Asked:**
+  eleven tests that a whole gate of `package/git-policy/cli` had found red,
+  green by one right rule.
+  The change that broke them came from DeepSeek,
+  before the writers were swapped.
+- **Time:**
+  49 minutes,
+  ended by itself.
+- **Done:**
+  all eleven.
+  The brief guessed at the cause for nine of them and was wrong;
+  it found the real one (the wrapper counted its own command line) and showed it by runs of the old and the new program.
+- **Report against diff:**
+  every claim that was checked held.
+  Its first lines name what is not clean:
+  the case with `sudo` was not run,
+  and one other test failed on a permission.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### A nightly a workspace pins outlives its build folder, 2026-12-23
+
+- **Asked:**
+  `cargo-shadow lean run` keeps every nightly that a workspace still on the computer pins.
+- **Time:**
+  39 minutes for the first round.
+- **Done:**
+  everything that was asked,
+  with a decision of its own that it put up for checking:
+  a folder whose workspace cannot be written down stays.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  that decision.
+  On a full drive nothing can be written down,
+  so nothing would have been removed.
+  It went back to the same agent.
+- **Rounds:**
+  two,
+  the second one running at 2026-12-23T19:10-05:00.
+
+### The choosing provider knows where CachyOS runs, 2026-12-23
+
+- **Asked:**
+  `mvm --backend local-beam-gcloud` asks only places that can make a named image.
+- **Time:**
+  25 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked;
+  each backend says for itself what it cannot make.
+  It also found that the offer for Beam's container dropped the image's name.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### The dev-tools helper at Google has an end, 2026-12-23
+
+- **Asked:**
+  the machine that bakes the dev-tools image is deleted by Google when its program is gone.
+- **Time:**
+  38 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  against a stand-in only.
+  Its first sentence says which assumption only a real machine can confirm.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing to send back.
+  The real bake confirmed the assumption the report had named,
+  and the image from it boots clean.
+- **Rounds:**
+  one.
+
+### No step takes an unread process table for an empty one, 2026-12-23
+
+- **Asked:**
+  three steps of `cargo-shadow lean run` keep a thing when the process table could not be read.
+  A release review by DeepSeek had found it by reading.
+- **Time:**
+  28 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked.
+  It made the defect happen first (all ten controls red on the old code),
+  then changed the type of the answer,
+  so that code which forgets the case does not compile.
+  It found a second listing with the same defect in the toolchain step.
+- **Report against diff:**
+  every claim that was checked held.
+  It named four failing tests outside its change,
+  and for which of them it had not looked at the code before its change.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### Two bakes at once each have a machine of their own, 2026-12-23
 
 - **Asked:**
@@ -202,7 +389,7 @@ A run that went badly belongs here as much as one that went well.
   One of its open points went back to it.
 - **Rounds:**
   two,
-  the second one running at 2026-12-23T18:30-05:00.
+  the second one 16 minutes.
 
 ### The lost tests of the tree listing come back, 2026-12-23
 
@@ -517,6 +704,159 @@ A run that went badly belongs here as much as one that went well.
   It named what it had left open:
   that thread still waits for the cache's own thread in three places,
   and that one can touch the drive.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### A seek starts at the frame asked for, 2026-12-23
+
+- **Asked:**
+  five points in `package/music-player`,
+  both apps:
+  a seek that lands exactly in every format,
+  the levels that follow from it,
+  and a track without any sound counted as unplayable.
+- **Time:**
+  44 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked.
+  It compared each format with a decode from the start,
+  and found by that a defect in symphonia's MP4 reader,
+  which has a troubleshooting document now.
+- **Report against diff:**
+  every claim that was checked held.
+  It said which check had not run,
+  and that one of its tests had passed without its guard until it was made stricter.
+- **Found by the session:**
+  nothing to send back.
+  Counting reads instead of trusting times brought up a fault older than the run:
+  the estimate of a long MP3 reads gigabytes out of a few megabytes.
+- **Rounds:**
+  one.
+
+### Android's engine survives a lost sound output, 2026-12-23
+
+- **Asked:**
+  three faults of `package/music-player/android-app`'s engine,
+  without a phone.
+- **Time:**
+  45 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  with the steps that only a phone can show.
+- **Report against diff:**
+  every claim that was checked held.
+  It told of a mishap of its own:
+  its helper had restored two files from text the output filter had shortened,
+  which it saw,
+  put right before any commit,
+  and named the logs that do not count because of it.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### Every fsync of the music player earns its place, 2026-12-23
+
+- **Asked:**
+  each fsync in three packages gone or with the reason beside it that holds,
+  and proof that a power loss at any moment leaves a store that opens and says nothing false.
+- **Time:**
+  39 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked.
+  Its model of a power loss found four faults older than the task,
+  among them a private cache that deleted all its levels after one.
+- **Report against diff:**
+  every claim that was checked held.
+  It answered two readings of the brief with a reason why they do not hold,
+  and was right in both.
+  It edited the design document,
+  which the brief forbade;
+  the lines were right and stayed.
+- **Found by the session:**
+  one hole in the same place:
+  a start reads what the system still holds in memory,
+  so the manifest it protects may not be on the disk while the forced one gets overwritten.
+  The session added the failing test and the fix.
+- **Rounds:**
+  one.
+
+### The desktop app tried on imitated storage, 2026-12-23
+
+- **Asked:**
+  a command that runs the release app on slow storages in a virtual machine,
+  and a report on what a person would notice.
+  In the middle of the run the owner's three extremes came on top.
+- **Time:**
+  51 minutes,
+  ended by itself.
+- **Done:**
+  the command and figures for nine storages.
+  Not done,
+  and said in its first line:
+  SMB,
+  a disk that really sleeps,
+  a second run of each storage;
+  the phone over MTP was read about only,
+  as the brief allowed.
+- **Report against diff:**
+  every claim that was checked held,
+  and it told its guesses from what it had seen.
+- **Found by the session:**
+  nothing to send back.
+  Reading the code confirmed the causes of four of its findings.
+- **Rounds:**
+  one.
+
+### A folder that cannot be read is not an empty one, 2026-12-23
+
+- **Asked:**
+  on desktop no track leaves the list because a drive gave no answer,
+  with four places named and others to be found
+  (`package/music-player/desktop-app`).
+- **Time:**
+  55 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  in one function that every walk uses,
+  and five more places of the kind.
+- **Report against diff:**
+  every claim that was checked held.
+  It rejected three readings of the brief with reasons that hold.
+  It told that parts of its brief had been cut:
+  it had read the file through the shell,
+  whose display shortens long lines.
+- **Found by the session:**
+  each track was compared with every silent folder,
+  the square of a large library on the controller's thread when a drive goes in the middle of a walk;
+  mended by the session.
+  A prompt says now that a brief is read with the Read tool.
+- **Rounds:**
+  one.
+
+### An answer costs the desktop player only what changed, 2026-12-23
+
+- **Asked:**
+  on the controller's thread of `package/music-player/desktop-app` an answer from the music folder costs time only for
+  what changed,
+  and the thread waits for no other.
+- **Time:**
+  47 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  and four more places of the kind.
+  An answer after one batch had taken 2.5 s of that thread at a million tracks and takes about 25 µs at any size now.
+- **Report against diff:**
+  every claim that was checked held.
+  Its first line names what still grows with the library in code it was told to keep out of,
+  and it says how much of the sources it had read.
 - **Found by the session:**
   nothing to send back.
 - **Rounds:**

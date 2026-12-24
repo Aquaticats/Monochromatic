@@ -24,6 +24,7 @@ import {
   tryProvider,
   type VirtualCreateRequest,
 } from './create-attempt.ts';
+import type { ImageExclusions, } from './image-exclusions.ts';
 
 /**
  What the local container step answered.
@@ -54,28 +55,44 @@ export type LocalContainerStepOutcome =
 
  @param rl - logger
 
+ @param exclusions - places that cannot make the request's image
+
  @returns the container made locally, or that the chain continues with whether local had no room
 
  @throws Error when a local container create failed for a request reason or left an unconfirmed container
 
  @example
  ```ts
- const local = await runLocalContainerStep({ args, ctx, name: 'dev-01', refusals, rl });
+ const local = await runLocalContainerStep({ args, ctx, exclusions, name: 'dev-01', refusals, rl });
  ```
  */
 export async function runLocalContainerStep({
   args,
   ctx,
+  exclusions,
   name,
   refusals,
   rl,
 }: {
   readonly args: VirtualCreateRequest;
   readonly ctx: VirtualContext;
+  readonly exclusions: ImageExclusions;
   readonly name: string;
   readonly refusals: string[];
   readonly rl: { readonly info: (message: string,) => void; };
 },): Promise<LocalContainerStepOutcome> {
+  /**
+   Why Podman cannot make this image, when it cannot.
+   */
+  const leftOut = exclusions.get('podman',);
+  if (leftOut !== undefined) {
+    rl.info(leftOut,);
+    refusals.push(leftOut,);
+    return {
+      capacityRefusal: false,
+      kind: 'continue',
+    };
+  }
   /**
    What the local container toolchain check answered.
    */

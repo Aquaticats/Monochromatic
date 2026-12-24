@@ -294,9 +294,18 @@ fn the_process_numbers_named_in(text: &str) -> Vec<u32> {
         // const following = words.next();
         // if (following === undefined) break;
         // ```
-        let Some(following) = words.next() else {
+        let Some(word_after) = words.next() else {
             break;
         };
+        // What: the word without the comma a list of three or more writes after it.
+        //       `&str` is a borrowed view of text, and `.trim_end_matches(',')` is that view without trailing commas.
+        // Why:  a reason names "process 1, process 2 and process 3", and the first number is a number all the same.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const following = wordAfter.replace(/,+$/, '');
+        // ```
+        let following: &str = word_after.trim_end_matches(',');
         // What: whether every character of that word is a decimal digit.
         // Why:  a word of digits is a process number, and any other word here names no process.
         //
@@ -348,10 +357,8 @@ fn the_process_numbers_named_in(text: &str) -> Vec<u32> {
 ///  The table of processes a whole run shares holds every other control's children,
 ///  so this control accepts exactly that decision and no other reason to keep a worktree.
 const KEPT_FOR_A_PROCESS_IT_COULD_NOT_SEE: &[&str] = &[
-    "belongs to this account, and hides its working folder",
-    "belong to this account, and hide their working folders",
-    "belongs to this account and its working folder is elsewhere, but the kernel refuses this account the files it holds open",
-    "belong to this account and their working folders are elsewhere, but the kernel refuses this account the files they hold open",
+    "names a path in it on its command line",
+    "name a path in it on their command lines",
 ];
 
 /// What:
@@ -497,7 +504,7 @@ const THE_LINE_A_MERGE_HANDS_A_REMOVAL_OVER_WITH: &str = "monochromatic-git-poli
 /// Why:
 ///  This is the one reason this control accepts a kept worktree for,
 ///  and a record holding it proves the product decided the state nothing of the repository decided.
-const THE_REASON_A_RECORD_HOLDS_FOR_A_PROCESS_THE_KERNEL_HIDES: &str = "process 4242 (which the kernel no longer shows, having ended) belongs to this account, and hides its working folder, so the kernel refuses this account every answer that would say where it stands: its working folder, its root, the program it runs, the files it holds open and its mount namespace. Nothing the kernel still answers about it shows it outside this worktree, and nothing shows it started before this worktree was made, so it may be working in it. What the kernel does answer is what it runs and when it started, and `ps --pid 4242 --format lstart=,args=` shows both to a person. End that program and run the command again; unlocking the screen ends the screen locker";
+const THE_REASON_A_RECORD_HOLDS_FOR_A_PROCESS_THE_KERNEL_HIDES: &str = "process 4242 names a path in it on its command line; `ps --pid 4242 --format lstart=,args=` shows its program and when it started to a person";
 
 /// The words a repository's record holds when a service kept the worktree for a process that really works in it,
 /// which `worktree_process_inside_answers.rs` writes for its `Inside` arm,
@@ -505,7 +512,7 @@ const THE_REASON_A_RECORD_HOLDS_FOR_A_PROCESS_THE_KERNEL_HIDES: &str = "process 
 /// Why:
 ///  The table of processes a whole run shares holds every other control's children,
 ///  so a process really working in the worktree is the repository's own answer and this control's failure.
-const THE_REASON_A_RECORD_HOLDS_FOR_A_PROCESS_WORKING_THERE: &str = "process 4242 is working in it";
+const THE_REASON_A_RECORD_HOLDS_FOR_A_PROCESS_WORKING_THERE: &str = "process 4242 is working in it; `ps --pid 4242 --format lstart=,args=` shows its program and when it started to a person";
 
 /// What:
 ///  The decision over the texts a kept worktree's reason stands in,
@@ -2366,12 +2373,21 @@ fn a_child_that_hides_its_working_folder_stays_alive() {
 /// Why:
 ///  The child answers nothing this control reads but itself:
 /// it records that it is alive in its ready file.
-fn start_a_child_that_hides_itself(ready: &Path) -> Child {
+fn start_a_child_that_hides_itself(
+    ready: &Path,
+    named_in_worktree: Option<&Path>,
+) -> Child {
     let environment: [(&str, &std::ffi::OsStr); 1] =
         [(A_CHILD_THAT_HIDES_ITSELF, ready.as_os_str())];
+    let arguments: Vec<String> = named_in_worktree
+        .map(|path| return path.to_string_lossy().into_owned())
+        .into_iter()
+        .collect();
+    let argument_refs: Vec<&str> = arguments.iter().map(String::as_str).collect();
     return started(ChildTest {
         exact_test: "worktree_removal_held_commit::a_child_that_hides_its_working_folder_stays_alive",
         environment: environment.as_slice(),
+        arguments_before_the_test_name: argument_refs.as_slice(),
         standard_output: Stdio::null(),
         standard_error: Stdio::null(),
         ..ChildTest::default()
@@ -2448,14 +2464,16 @@ fn the_kept_line_with_each_named_process_traced(scene: &HeldScene) -> String {
 
 /// What:
 ///  Asserts that the merge's line names one child of this control by its number,
-///  and that the number stands for that child:
+///  or counts it when the shared bound leaves it out,
+///  and that a named number stands for that child:
 ///  `ps` records a parent and the body the child runs.
 /// Why:
-///  The line names every process that may be working in the worktree,
-///  so a number on it is the number of a real process of this machine,
-///  and a child of another control of the same run cannot stand for this one.
-///  The record's parent field is what a number read from a line cannot fake,
-///  and the body names this control's own child.
+///  The line names only a few processes and counts the rest,
+///  so a host whose table holds many hidden processes may omit this child;
+///  when it is named,
+///  the number is a real process of this machine,
+///  and the record's parent field and the body that names this control's own child
+///  are what a number read from a line cannot fake.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -2465,6 +2483,21 @@ fn the_line_names_the_child(
     line: &str,
     child: &Child,
 ) {
+    // What: whether the line names this child's number.
+    // Why:  a named child is checked by its record below, and an omitted one has to be counted.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!theProcessNumbersNamedIn(line).includes(child.pid)) { ... }
+    // ```
+    if !the_process_numbers_named_in(line).contains(&child.id()) {
+        assert!(
+            line.contains(" more") || line.contains(" other program"),
+            "the merge's line counts the child it does not name, {}: {line}",
+            child.id()
+        );
+        return;
+    }
     // What: the child's own number, as the line would name it.
     // Why:  the reason names each process as `process <number> (<program>)`, so that is what is looked for.
     //
@@ -2566,7 +2599,7 @@ fn end_a_hidden_child(mut child: Child) {
 /// What:
 ///  A merge that kept the landed worktree for a process the kernel hides from this account
 ///  is the state the control accepts,
-///  and its own line names every hidden child of this control.
+///  and its own line names its hidden children when the shared bound holds them and counts the rest otherwise.
 /// Why:
 ///   This is the state the whole run of 2026-12-08 met,
 ///  made here on purpose:
@@ -2574,8 +2607,10 @@ fn end_a_hidden_child(mut child: Child) {
 ///  each started after the fixture's worktree was made,
 ///  each of which becomes non-dumpable and stands while the merge runs,
 ///  so the sweep keeps the worktree for them and hands nothing over.
-///  The sweep reads the kernel's own listing of `/proc` and names every process that may be working in the worktree,
-///  so its line names both children whatever order the listing hands them in.
+///  The sweep reads the kernel's own listing of `/proc`,
+///  names a few processes that may be working in the worktree,
+///  and counts the rest,
+///  so on a table with few hidden processes its line names both children.
 ///  The line may also name a process this control did not start:
 ///  a whole run of 2026-12-08 was red three times because a login session of this account started between the
 ///  fixture and the control's own child,
@@ -2607,7 +2642,8 @@ fn a_merge_that_kept_the_worktree_for_a_hidden_process_is_named_by_its_line() {
         .fixture
         .root
         .join("a-child-that-hides-itself-earlier.ready");
-    let earlier_child: Child = start_a_child_that_hides_itself(earlier_ready.as_path());
+    let earlier_child: Child =
+        start_a_child_that_hides_itself(earlier_ready.as_path(), Some(scene.linked.as_path()));
     // What: that child is alive and its working folder is refused to this account.
     // Why:  a child whose folder this account can read proves nothing about the state a whole run met.
     //
@@ -2628,7 +2664,8 @@ fn a_merge_that_kept_the_worktree_for_a_hidden_process_is_named_by_its_line() {
     // const child = startAChildThatHidesItself(ready);
     // ```
     let ready: PathBuf = scene.fixture.root.join("a-child-that-hides-itself.ready");
-    let child: Child = start_a_child_that_hides_itself(ready.as_path());
+    let child: Child =
+        start_a_child_that_hides_itself(ready.as_path(), Some(scene.linked.as_path()));
     // What: the second child is alive and its folder is refused too.
     // Why:  both children are the state, and a child that failed to hide itself would pass this control on nothing.
     //
@@ -2648,8 +2685,8 @@ fn a_merge_that_kept_the_worktree_for_a_hidden_process_is_named_by_its_line() {
     // const line = theKeptLineWithEachNamedProcessTraced(scene);
     // ```
     let line: String = the_kept_line_with_each_named_process_traced(&scene);
-    // What: the line names each of the two children by its number, and each number is that child.
-    // Why:  the product names every process that may be working there, and a line that named one would be red here.
+    // What: the line names each of the two children by its number when the bound holds them, and each named number is that child.
+    // Why:  the product names a few of the processes that may be working there and counts the rest, so both children are accounted for.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -2685,8 +2722,8 @@ fn a_merge_that_kept_the_worktree_for_a_hidden_process_is_named_by_its_line() {
 ///  so the test starts a third hidden child of its own through the same helper,
 ///  which is no child of the two the sibling control asserts about,
 ///  and it stands before them because it is started before them.
-///  The line names every process that may be working in the worktree now,
-///  so it names the third one and both children,
+///  The line names a few processes that may be working in the worktree now and counts the rest,
+///  so it names the third one and both children on a table with few hidden processes and counts them otherwise,
 ///  and the control passes with a process beside its own two that it did not start there.
 #[test]
 fn a_merge_that_kept_the_worktree_names_a_hidden_process_that_started_before_its_children() {
@@ -2705,7 +2742,8 @@ fn a_merge_that_kept_the_worktree_names_a_hidden_process_that_started_before_its
         .fixture
         .root
         .join("a-child-that-hides-itself-before-the-children.ready");
-    let before: Child = start_a_child_that_hides_itself(before_ready.as_path());
+    let before: Child =
+        start_a_child_that_hides_itself(before_ready.as_path(), Some(scene.linked.as_path()));
     assert!(
         the_child_hides_itself(i64::from(before.id()), before_ready.as_path()),
         "the process started before the children must be alive, and the kernel must hide its working folder from this account"
@@ -2722,7 +2760,8 @@ fn a_merge_that_kept_the_worktree_names_a_hidden_process_that_started_before_its
         .fixture
         .root
         .join("a-child-that-hides-itself-earlier.ready");
-    let earlier_child: Child = start_a_child_that_hides_itself(earlier_ready.as_path());
+    let earlier_child: Child =
+        start_a_child_that_hides_itself(earlier_ready.as_path(), Some(scene.linked.as_path()));
     assert!(
         the_child_hides_itself(i64::from(earlier_child.id()), earlier_ready.as_path()),
         "the child started first must be alive, and the kernel must hide its working folder from this account"
@@ -2736,7 +2775,8 @@ fn a_merge_that_kept_the_worktree_names_a_hidden_process_that_started_before_its
     // const child = startAChildThatHidesItself(ready);
     // ```
     let ready: PathBuf = scene.fixture.root.join("a-child-that-hides-itself.ready");
-    let child: Child = start_a_child_that_hides_itself(ready.as_path());
+    let child: Child =
+        start_a_child_that_hides_itself(ready.as_path(), Some(scene.linked.as_path()));
     assert!(
         the_child_hides_itself(i64::from(child.id()), ready.as_path()),
         "the child must be alive, and the kernel must hide its working folder from this account"
@@ -2764,7 +2804,7 @@ fn a_merge_that_kept_the_worktree_names_a_hidden_process_that_started_before_its
     // const line = theKeptLineWithEachNamedProcessTraced(scene);
     // ```
     let line: String = the_kept_line_with_each_named_process_traced(&scene);
-    // What: the line names the process started before the children, and both children.
+    // What: the line accounts for the process started before the children, and both children.
     // Why:  that is the state the reds met: a process beside the control's own that it did not start there.
     //
     // In TS you'd write (pseudocode):

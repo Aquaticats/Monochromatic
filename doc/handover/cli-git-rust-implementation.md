@@ -77,13 +77,6 @@ Still open:
   ([why and how](../troubleshooting/github-actions-cancels-a-macos-job-that-gets-no-machine-within-fifteen-minutes.md)).
   `tsrs-filter` failed once on this workstation with empty output and passed eight uncached runs after that;
   the test now prints why the program did not start.
-- **The repository linter at zero** ([issue 6267](https://github.com/Aquaticats/Monochromatic/issues/6267),
-  rule `LN0`,
-  [answers](../decision/owner-answers-of-2026-12-23-on-the-repository-linter.md)).
-  A run over the whole tree on 2026-12-23 found three errors,
-  all of the closure rule in `package/music-player/desktop-app`,
-  and they are repaired.
-  The issue stays open until GitHub checks that rule too.
 - **Two small leftovers of [issue 7138](https://github.com/Aquaticats/Monochromatic/issues/7138)** lose nothing:
   an add whose restore made or removed a folder is always kept,
   and the wait for a slot record in `add_proof_recovery_slot_cleanup.rs` takes 30 seconds when the root store cannot be read.
@@ -129,30 +122,21 @@ Still open:
   41 and 47 minutes on 2026-12-23,
   against 83 with four processors,
   so the owner's condition for keeping eight is met.
-  Its machine tells Google when to delete it (issue 7258);
-  the issue closes when `mvm --backend gcloud list` showed that time for a gate's machine.
+  Google deletes its machine by itself after a time the gate names.
 - **A second commit service for one checkout** (issue 7253).
   Its first point is on `main`.
   The other two went into issue 7256.
 - **A landed worktree is kept by evidence alone** (issue 7256,
   [the owner's rule](../decision/owner-answers-of-2026-12-23-on-the-full-home-drive.md)):
   branch `fix/git-policy-cli-a-landed-worktree-is-kept-by-evidence-alone`.
-  Its gate of 2026-12-23T17:22:14-05:00 passed 14,797 of 14,808 tests.
-  Nine of the eleven red ones are typed removals refused because a program names the folder on its command line;
-  two are lists of the source tree.
-  A Sonnet run repairs them on the branch,
-  then the next gate.
+  It is on `main`.
+  The eleven tests its gate of 2026-12-23T17:22:14-05:00 found red are repaired;
+  the gate `rg-r13` runs on it since 2026-12-23T19:16:57-05:00,
+  the first with Git 2.98.0.
+  The issue's two extra points on typed removals come later.
 - **A settling clone holds its snapshot for days** (issue 7259):
   branch `fix/git-policy-cli-a-settling-clone-comes-to-its-end`.
   `doctor` listing them is a later task.
-- **The full check of `main` on GitHub**:
-  the run of 2026-12-23T22:15:26Z was red for a bare link in a handover and an outdated list of test names,
-  both repaired on `main` since,
-  and because GitHub had no macOS machine.
-  Run 51460996190 on `e1aab764434` follows it.
-  Only the job "one status for this commit" names what failed.
-  When a run is green,
-  issue 6267 can be judged.
 - **The home drive filled up** at 2026-12-23T12:47-05:00.
   [What the owner decided](../decision/owner-answers-of-2026-12-23-on-the-full-home-drive.md)
   names the causes.
@@ -180,6 +164,9 @@ Still open:
     and one pass of `cargo-shadow-lean.service` watched to its end.
   - The clean of `~/temp` works since 2026-12-23T15:27:12-05:00
     ([why it did not](../troubleshooting/systemd-tmpfiles-cannot-empty-a-folder-its-owner-may-not-write-to.md)).
+- **Mount points that are gone for good keep every old nightly** (issue 7265):
+  branch `fix/cargo-shadow-cli-a-mount-that-is-gone-for-good-is-forgotten`,
+  which follows the release of `cargo-shadow` when it is ready.
 - **An add that has to start again takes minutes** (issue 7264):
   a commit that lands on `main` during `git worktree add` makes the wrapper throw its first copy away,
   and proving that nobody wrote into it took between 210 and 2,560 seconds in the last 14 cases.

@@ -37,13 +37,13 @@ import {
   validateGcloudName,
 } from './config.ts';
 import { PLAIN_CACHYOS_IMAGE_NAME, } from '../../plain-cachyos-image-name.ts';
-import { CACHYOS_IMAGE_NAME, } from '../../cachyos-image-name.ts';
 import { GCLOUD_CACHYOS_ACCOUNT_LABEL, } from './cachyos-guest.ts';
 import { gcloudCachyosImageForCreate, } from './cachyos-image-for-create.ts';
 import {
   gcloudBootImageOf,
   lookUpGcloudStoredImages,
 } from './dev-tools-image-choice.ts';
+import { gcloudImageRefusal, } from './image-refusal.ts';
 import { startGcloudDevToolsImageBake, } from './stored-image-bake-start.ts';
 import { gcloudLabelsOf, } from './create-arguments.ts';
 import { sweepGcloudFoldersOfGoneMachines, } from './leftover-folders.ts';
@@ -147,11 +147,12 @@ export async function gcloudCreate({
     ...(network === undefined ? {} : { network, }),
   },);
   validateGcloudName(name,);
-  if (image === CACHYOS_IMAGE_NAME) {
-    throw new Error(
-      `image "${CACHYOS_IMAGE_NAME}" is not available on Google Cloud yet: the dev-tools CachyOS image is not built there; ask for the plain CachyOS Server Edition machine with --image ${PLAIN_CACHYOS_IMAGE_NAME}`,
-    );
-  }
+  /**
+   Why Google Cloud cannot make this image, or empty text.
+   */
+  const imageRefusal = gcloudImageRefusal({ image: image ?? '', },);
+  if (imageRefusal !== '')
+    throw new Error(imageRefusal,);
   if ((deleteAfter !== undefined) && (deleteAfter.trim() === '')) {
     throw new Error(
       '--delete-after needs a duration such as 30m or 1d2h3m4s, and the one given was empty',

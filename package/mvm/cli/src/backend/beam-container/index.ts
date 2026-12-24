@@ -20,6 +20,7 @@ import {
   beamContainerPush,
   beamContainerShell,
 } from './exec.ts';
+import { beamContainerImageRefusal, } from './image-refusal.ts';
 import {
   beamContainerDestroy,
   beamContainerDestroyAll,
@@ -48,6 +49,7 @@ export const beamContainerBackend: Backend = {
   destroy: beamContainerDestroy,
   destroyAll: beamContainerDestroyAll,
   exec: beamContainerExec,
+  imageRefusal: beamContainerImageRefusal,
   leftovers: function noFolders(): Promise<readonly Leftover[]> {
     return Promise.resolve([],);
   },
@@ -91,3 +93,4 @@ export {
   parseContainerListing,
 } from './lifecycle.ts';
 export { streamBeamContainerCommand, } from './stream-exec.ts';
+export { currentBeamImageAsk, } from './which-cachyos-build-beam-is-asked-for.ts';

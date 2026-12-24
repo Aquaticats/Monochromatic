@@ -219,6 +219,10 @@ and the rules here answer them.
 - On Android everything that needs the library in the folder shares one owner,
   because its parts run in one process and write under one number.
 - A look is whole only when every folder below the opened one was listed without an error.
+  A folder below it that refuses to be read is an answer:
+  it counts as listed and empty.
+  Silence from the drive is no answer:
+  what the list holds there stays.
   Only a whole look marks a file as gone;
   from another one what it found counts,
   and the shown list keeps the tracks of what could not be listed.
@@ -626,8 +630,10 @@ through a folder grant from the system's picker:
 
 - A folder whose name starts with a dot can be made,
   keeps its name and is found again.
-  The media index lists nothing of what the app puts there,
-  and no watcher on the music was woken within four seconds,
+  The media index lists none of it as media;
+  its table of all files has a row for each,
+  as for any file.
+  No watcher on the music was woken within four seconds,
   so writing starts no rescan.
 - A file cannot be replaced in one step.
   Renaming one over another makes "name (1)",
@@ -729,6 +735,19 @@ The owner's choice from these figures on 2026-12-23:
 the player works well up to about one million tracks.
 A larger library still opens and plays,
 only slower and with more memory.
+
+### What the desktop app says when the folder is not there at a start
+
+"The folder “Music” is not there right now.
+It opens by itself when its drive is back."
+
+With the name of the folder that was open.
+The owner approved these words and what they promise on 2026-12-23,
+before seeing them in the app:
+"I'm pre-approving this."
+The choice of the folder,
+the last track and the position stay as they were,
+and the system's music folder does not open in its place.
 
 ### What is measured on a cloud mount or a phone
 

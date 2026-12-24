@@ -1,7 +1,7 @@
 /**
  The `gcloud` argument vectors one dev-tools image bake uses: the small spot
- machine started from the plain Ubuntu family, the image made from its stopped
- boot disk, and the machine's stop.
+ machine started from the plain Ubuntu family, and the image made from its boot
+ disk once the guest has halted.
 
  The bake machine is as small as the plain family allows for the recipe's
  packages: an `e2-medium` (2 vCPUs, 4 GiB) on spot with the delete termination
@@ -97,44 +97,9 @@ export function bakeInstanceCreateArgs({
 }
 
 /**
- Arguments of `gcloud compute instances stop` for one bake machine.
-
- @param fullName - full bake machine name
-
- @param project - project the command runs in
-
- @param zone - zone the machine stands in
-
- @returns the words after `gcloud`
-
- @example
- ```ts
- const args = bakeInstanceStopArgs({ fullName: 'mvm-bake-01234567-1767000000000', project, zone: 'us-central1-a' });
- ```
- */
-export function bakeInstanceStopArgs({
-  fullName,
-  project,
-  zone,
-}: {
-  readonly fullName: string;
-  readonly project: GcloudProject;
-  readonly zone: string;
-},): readonly string[] {
-  return [
-    'compute',
-    'instances',
-    'stop',
-    fullName,
-    `--zone=${zone}`,
-    '--quiet',
-    ...project.projectArgs,
-  ];
-}
-
-/**
  Arguments of `gcloud compute images create` for one dev-tools image from the
- bake machine's stopped boot disk.
+ boot disk of the bake machine, whose guest has halted and which Compute Engine
+ still counts as running.
 
  @param imageName - image name to create
 
@@ -173,6 +138,8 @@ export function bakeImageCreateArgs({
     imageName,
     `--source-disk=${sourceDiskName}`,
     `--source-disk-zone=${zone}`,
+    // Compute Engine refuses a disk of a running machine without this, and a halted guest leaves its machine running.
+    '--force',
     `--labels=${labels}`,
     '--description=mvm dev-tools image baked from the plain Ubuntu family',
     ...project.projectArgs,

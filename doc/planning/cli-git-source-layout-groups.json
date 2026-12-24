@@ -10327,6 +10327,11 @@
         "after_commit_work_of_the_service",
         "service_work_storage_awaited"
       ],
+      "which_user_namespace_the_service_stands_in": [
+        "cli",
+        "after_commit_work_of_the_service",
+        "which_user_namespace_the_service_stands_in"
+      ],
       "settling_absence": [
         "cli",
         "settling_the_records_of_a_zfs_clone",
@@ -14301,6 +14306,16 @@
         "cli",
         "filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there",
         "worktree_process_inside_answers"
+      ],
+      "worktree_process_inside_parents_and_children_of_this_command": [
+        "cli",
+        "filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there",
+        "worktree_process_inside_parents_and_children_of_this_command"
+      ],
+      "worktree_process_inside_parents_and_children_of_this_command_tests": [
+        "cli",
+        "filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there",
+        "worktree_process_inside_parents_and_children_of_this_command_tests"
       ],
       "worktree_process_inside_tests": [
         "cli",

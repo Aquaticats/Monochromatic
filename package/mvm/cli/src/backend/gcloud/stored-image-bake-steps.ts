@@ -1,14 +1,17 @@
 /**
  The Google Cloud calls one dev-tools image bake makes on its small spot
  machine: choosing its zone, creating it from the plain Ubuntu family, waiting
- for SSH, stopping it, and making the image from its stopped boot disk.
+ for SSH, and making the image from its boot disk.
 
  @module
  */
 
+import { MS_PER_SECOND, } from '@monochromatic-dev/const-core/ts';
+
 import { VM_PREFIX, } from '../../config.ts';
 import {
   DELETE_TIMEOUT_MS,
+  LIST_TIMEOUT_MS,
 } from './config.ts';
 import {
   GCLOUD_CREATE_TIMEOUT_MS,
@@ -21,11 +24,15 @@ import {
   runGcloud,
   type GcloudProject,
 } from './runner.ts';
-import { waitForGcloudRunCommitSsh, } from './run-commit-ssh-ready.ts';
+import {
+  GCLOUD_SSH_READY_TIMEOUT_MS,
+  READY_PROBE_TIMEOUT_MS,
+  waitForGcloudRunCommitSsh,
+} from './run-commit-ssh-ready.ts';
+import { GCLOUD_EXEC_TIMEOUT_MS, } from './ssh.ts';
 import {
   bakeImageCreateArgs,
   bakeInstanceCreateArgs,
-  bakeInstanceStopArgs,
 } from './stored-image-bake-arguments.ts';
 import {
   bakeCommandFailure,
@@ -35,6 +42,33 @@ import {
   resolveGcloudTarget,
   type GcloudTarget,
 } from './target.ts';
+
+//region Constants
+
+/**
+ How long Google Cloud lets the dev-tools bake machine run before deleting it
+ and its boot disk, in seconds, so a bake that is killed leaves nothing running
+ and no disk. It is the sum of the bounds of the steps the machine has to
+ outlive, so a bake that is within every one of them never loses its machine:
+ the create, the two listings that find the machine, the wait for SSH and its
+ last probe, the recipe, the clearing script, the wait for the guest to halt and
+ its last console read, and making the image. The machine is never stopped:
+ Compute Engine clears the run limit of a stopped machine
+ (`stored-image-bake-halt.ts`). Compute Engine charges a halted machine as a
+ running one, which this limit ends too.
+ */
+export const BAKE_HELPER_MAX_RUN_SECONDS: number = (GCLOUD_CREATE_TIMEOUT_MS
+  + LIST_TIMEOUT_MS
+  + LIST_TIMEOUT_MS
+  + GCLOUD_SSH_READY_TIMEOUT_MS
+  + READY_PROBE_TIMEOUT_MS
+  + GCLOUD_EXEC_TIMEOUT_MS
+  + GCLOUD_EXEC_TIMEOUT_MS
+  + DELETE_TIMEOUT_MS
+  + LIST_TIMEOUT_MS
+  + GCLOUD_CREATE_TIMEOUT_MS) / MS_PER_SECOND;
+
+//endregion Constants
 
 //region Zone
 
@@ -134,13 +168,17 @@ export async function createBakeMachine({
    What `gcloud compute instances create` answered.
    */
   const answer = await runGcloud({
-    args: bakeInstanceCreateArgs({
-      fullName,
-      project,
-      publicKey,
-      route,
-      zone,
-    },),
+    args: [
+      ...bakeInstanceCreateArgs({
+        fullName,
+        project,
+        publicKey,
+        route,
+        zone,
+      },),
+      // The spot arguments already name the delete action, which this limit needs.
+      `--max-run-duration=${String(BAKE_HELPER_MAX_RUN_SECONDS,)}s`,
+    ],
     deadlineMs: GCLOUD_CREATE_TIMEOUT_MS,
     ...((signal === undefined) ? {} : { signal, }),
   },);
@@ -201,66 +239,7 @@ export async function waitForBakeMachine({
 }
 
 /**
- Stops the bake machine before an image is made from its boot disk.
-
- @param fullName - full bake machine name
-
- @param project - project the commands run in
-
- @param rl - logger
-
- @param signal - abort signal that stops the command
-
- @param zone - zone the bake machine stands in
-
- @throws Error when the stop fails or the bake is interrupted
-
- @example
- ```ts
- await stopBakeMachine({ fullName, project, rl, signal, zone });
- ```
- */
-export async function stopBakeMachine({
-  fullName,
-  project,
-  rl,
-  signal,
-  zone,
-}: {
-  readonly fullName: string;
-  readonly project: GcloudProject;
-  readonly rl: GcloudLog;
-  readonly signal?: AbortSignal;
-  readonly zone: string;
-},): Promise<void> {
-  rl.info(`stopping the bake machine ${fullName} before making its image`,);
-  /**
-   What `gcloud compute instances stop` answered.
-   */
-  const answer = await runGcloud({
-    args: bakeInstanceStopArgs({
-      fullName,
-      project,
-      zone,
-    },),
-    deadlineMs: DELETE_TIMEOUT_MS,
-    ...((signal === undefined) ? {} : { signal, }),
-  },);
-  throwIfAborted({
-    ...((signal === undefined) ? {} : { signal }),
-    step: 'stopping the bake machine',
-  },);
-  if (answer.timedOut || (answer.status !== 0)) {
-    throw new Error(bakeCommandFailure({
-      answer,
-      project,
-      what: 'stopping the bake machine',
-    },),);
-  }
-}
-
-/**
- Makes the dev-tools image from the bake machine's stopped boot disk.
+ Makes the dev-tools image from the boot disk of the bake machine, whose guest has halted.
 
  @param fullName - full bake machine name, which is also its boot disk name
 
@@ -300,7 +279,7 @@ export async function createBakeImage({
   readonly signal?: AbortSignal;
   readonly zone: string;
 },): Promise<void> {
-  rl.info(`making the dev-tools image ${imageName} from ${fullName}'s stopped boot disk`,);
+  rl.info(`making the dev-tools image ${imageName} from ${fullName}'s boot disk`,);
   /**
    What `gcloud compute images create` answered.
    */

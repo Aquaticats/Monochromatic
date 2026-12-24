@@ -296,11 +296,6 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
         "person-path",
     ),
     (
-        "extra_working_folders_for_one_project/filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there/worktree_process_inside.rs",
-        2,
-        "system",
-    ),
-    (
         "extra_working_folders_for_one_project/filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there/worktree_snapshot_source.rs",
         1,
         "git-directory",
