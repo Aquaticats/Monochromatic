@@ -90,6 +90,8 @@ impl Controller {
                 // ```ts
                 // if (this.startOpenRootWithCache(root, select, play)) break; this.openRootPlain(root, select, play);
                 // ```
+                // A chosen folder is saved at once inside a Flatpak (controller_chosen_folder.rs).
+                self.keep_a_chosen_folder(&root, crate::identity::flatpak_id().is_some());
                 if !self.start_open_root_with_cache(&root, select.clone(), play) {
                     self.open_root_plain(root, select, play);
                 }
