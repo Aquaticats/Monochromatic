@@ -67,6 +67,8 @@ function lock(version: string,): string {
 
  @param moveTypes - whether the TypeScript package gets a new lock
 
+ @param moveRoot - whether a lock at the repository root and a manifest change too
+
  @param listingFails - whether preparing the package checks fails
 
  @param checked - tasks the repository offers, every one of the fixture's when absent; naming them also records a
@@ -78,12 +80,14 @@ async function exercise({
   failure = 'none',
   moveRust = true,
   moveTypes = true,
+  moveRoot = false,
   listingFails = false,
   checked,
 }: {
   readonly failure?: 'none' | 'exit' | 'timeout' | 'throw';
   readonly moveRust?: boolean;
   readonly moveTypes?: boolean;
+  readonly moveRoot?: boolean;
   readonly listingFails?: boolean;
   readonly checked?: readonly string[];
 },) {
@@ -117,6 +121,8 @@ async function exercise({
       [`${fuzz}/Cargo.lock`]: existing,
       [`${unchanged}/Cargo.lock`]: existing,
       [`${typesOnly}/Cargo.lock`]: existing,
+      'Cargo.lock': existing,
+      [`${wrapper}/Cargo.toml`]: '[package]',
     },
     checks: onlyOffered(offered,),
     commands: onlyOffered(commands,),
@@ -125,6 +131,7 @@ async function exercise({
         [`${wrapper}/Cargo.lock`]: moveRust ? changed : existing,
         [`${fuzz}/Cargo.lock`]: moveRust ? changed : existing,
         [`${typesOnly}/Cargo.lock`]: moveTypes ? changed : existing,
+        ...(moveRoot ? { 'Cargo.lock': changed, [`${wrapper}/Cargo.toml`]: '[package] # moved', } : {}),
       },
     },
   },);
@@ -210,6 +217,14 @@ await describe({
         const { downloads, world, } = await exercise({ moveRust: false, moveTypes: false, },);
         expect(downloads,).toEqual([],);
         expect(world.notifications,).toEqual([],);
+      },
+    },),
+    it({
+      name: 'names the repository root for a lock that sits there, and no folder for a committed manifest',
+      fn: async () => {
+        const { downloads, world, } = await exercise({ moveRust: false, moveTypes: false, moveRoot: true, },);
+        expect(world.commits.flatMap(commit => commit.paths,),).toContain(`${wrapper}/Cargo.toml`,);
+        expect(downloads,).toEqual([[...acquire, '.',],],);
       },
     },),
     it({
