@@ -845,7 +845,8 @@ made from the same baked Ubuntu base template a local create uses.
 A first run boots that base and saves the machine's clean disk as the template;
 later runs boot an overlay whose hidden backing link names the template's own
 inode,
-then shut the guest down,
+then shut the guest down
+([waiting as a bake does](#how-a-bakes-guest-is-shut-down)),
 convert the machine's disk into a hidden part file and rename it over the
 template while the worktree lock is held,
 so a failed conversion leaves the old template whole.
@@ -3506,8 +3507,50 @@ A Fedora guest's agent starts confined by SELinux and may not run `cloud-init`,
 so until the bake restarts it,
 only the machine and the disk rules apply.
 
-A dev-tools bake also ends after 30 minutes.
+A dev-tools bake's setup also ends after 30 minutes.
 The daily update stops its whole image update unit after four hours.
+
+### How a bake's guest is shut down
+
+When the guest has finished,
+a bake asks it to power off and waits until libvirt reports its machine `shut off`.
+Only then is its disk taken as the template.
+No short time limit ends this wait,
+because giving up throws the whole bake away.
+
+- A guest still running 10 seconds after a request is asked again,
+  so a request it never got is not waited for.
+- A guest counts as hanging when libvirt counted fewer than 16 MiB written to its disks in 20 minutes,
+  and never sooner than 35 minutes after the first request:
+  systemd forces a power-off that has not finished after 30 minutes
+  (`JobTimeoutSec=30min` of `poweroff.target`).
+- A machine that crashed ends the wait at once.
+
+What happens to a hanging guest depends on whether its disk may be booted again.
+
+- A Linux bake gives the disk up.
+  The bake has removed the machine's identity and SSH host keys just before the shutdown,
+  and booting the disk again would make new ones,
+  which every guest made from the template would share.
+  A disk switched off and not booted again would be taken with its file systems unclosed.
+  `qemu-img check` reads only the qcow2 container,
+  so it cannot show that those file systems are whole.
+- A Windows bake switches the machine off and goes on.
+  Windows replays its journal at the next boot inside the bake.
+  After the last shutdown it boots the disk once more for that,
+  and shuts it down again;
+  the template is taken only after a clean power-off,
+  and the disk is given up when the guest hangs a second time.
+  A crashed or paused machine is given up without another boot,
+  because its guest did not stop with its work written out.
+- A ReactOS install shuts itself down,
+  so no request is sent.
+  It is given up after 20 minutes without those writes,
+  or after an hour however much it writes.
+- `run-commit` on `libvirt` keeps the old worktree template
+  and reports that it could not update it;
+  the command's own status and output stand.
+  Saving can therefore take 35 minutes or more when the guest hangs.
 
 ### Windows dev tools layer
 
@@ -3530,7 +3573,8 @@ which the daily update runs;
 the Windows installation itself is never repeated for a tool release.
 The layer boots an overlay of the plain template,
 installs the tools,
-shuts the guest down cleanly,
+shuts the guest down cleanly
+([how](#how-a-bakes-guest-is-shut-down)),
 and publishes a standalone dated template whose name carries the digest,
 such as `template-windows-dev-tools-<digest>-<date>.qcow2`,
 with its release record beside it.
