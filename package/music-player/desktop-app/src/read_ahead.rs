@@ -202,9 +202,11 @@ fn start(
     // `Box::new(move || ...)` is a function on the heap that owns `owned`.
     return HeldFile::start(
         Box::new(move || {
-            // `?` hands the error on; `as Box<dyn Drive>` forgets that it is a `File`.
-            let file = std::fs::File::open(&owned)?;
-            return Ok(Box::new(crate::files_on_the_drive::Counted::new(file)) as Box<dyn Drive>);
+            // What:     `Counted::open` counts the file, refuses while its drive is leaving, and then opens it;
+            //           `?` hands the error on; `as Box<dyn Drive>` forgets that it is a `File`.
+            // Why:      An eject waits for the count, so a file being opened right then must already be in it.
+            let file = crate::files_on_the_drive::Counted::<std::fs::File>::open(&owned)?;
+            return Ok(Box::new(file) as Box<dyn Drive>);
         }),
         room,
         // The function itself is handed over; the reading thread calls it.
