@@ -2240,7 +2240,10 @@ The player notices an output that goes away while it runs and opens one again by
   A sink that goes away is handled by the session manager,
   which moves the stream to another sink,
   or leaves it waiting until there is one;
-  the player is not told and posts nothing.
+  the player is not told and posts nothing,
+  and the position stands until the sound goes on.
+  A stream made while there is no sink is refused ("no target node available"),
+  which counts as a lost output.
 - Windows:
   a change of the default device,
   or the device going,
