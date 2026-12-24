@@ -210,16 +210,14 @@ private fun inPathOrder(rows: PackedRows, places: IntArray): IntArray {
  * function orderWith(rows: PackedRows, sorted: Int32Array, count: number): Int32Array
  * ```
  */
-internal fun orderWith(rows: PackedRows, sorted: IntArray, count: Int): IntArray {
-    // What:     `IntArray(n) { i -> ... }` is `Int32Array.from({ length: n }, (_, i) => ...)`.
-    // Why:      the places not yet ordered, in the order added.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const added = Int32Array.from({ length: count - sorted.length }, (_, i) => sorted.length + i);
-    // ```
-    /** Places not yet in the order, in the order added. */
-    val added = IntArray(count - sorted.size) { sorted.size + it }
+internal fun orderWith(rows: PackedRows, sorted: IntArray, count: Int): IntArray =
+    mergedOrder(rows = rows, sorted = sorted, added = IntArray(count - sorted.size) { sorted.size + it })
+
+/**
+ * Returns a new order holding the places of [sorted], already in path order, and those of [added], in the order they
+ * were added. [added] is written over. An equal path of [sorted] stays in front.
+ */
+internal fun mergedOrder(rows: PackedRows, sorted: IntArray, added: IntArray): IntArray {
     /** The new places, in path order. */
     val source: IntArray = inPathOrder(rows, added)
     if (sorted.isEmpty()) {
@@ -230,7 +228,7 @@ internal fun orderWith(rows: PackedRows, sorted: IntArray, count: Int): IntArray
     /** The path of the row being put in. */
     val right = PackedPathSpan()
     /** The old order with the new places put in. */
-    val merged = IntArray(count)
+    val merged = IntArray(sorted.size + source.size)
     /** How many of the old order have been copied. */
     var taken = 0
     /** Next free position. */

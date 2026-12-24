@@ -91,6 +91,8 @@ import android.os.IBinder
 // import { Looper } from "android/os";
 // ```
 import android.database.ContentObserver
+import dev.monochromatic.musicplayer.core.buildLibrary
+import dev.monochromatic.musicplayer.core.BuiltLibrary
 import dev.monochromatic.musicplayer.core.FolderIndexWalkOverlay
 // What:     `import dev.monochromatic.musicplayer.core.FolderWalkResult` and `tracksAfterWalk` bring the walk result
 //           type and the rule that keeps unlisted folders' tracks.
@@ -651,6 +653,12 @@ class PlaybackService : MediaSessionService() {
         // ```
         /** Folder observer report count when this walk started. */
         val folderChangesAtStart: Long = folderChangeCount
+        /** The list the folder has now, which the walk is compared with, so that no second list of it is built. */
+        val listed: List<Track>? = controller.listedRows()
+        // The listing is held through the walk only where the walk cannot say itself what differs.
+        /** The listing to compare the walk's songs with afterwards, or null when the walk compares as it goes. */
+        val unlisted: List<Track>? =
+            if (listed?.firstOrNull()?.uri?.startsWith("$treeUri/") == true) null else indexed
         backgroundWalkJob = scope.launch {
             // What:     `val markAtStart: MediaStoreMark? = withContext(Dispatchers.IO) { ... }` reads the media index
             //           mark of this folder before the walk queries the folder.
@@ -677,7 +685,7 @@ class PlaybackService : MediaSessionService() {
             // ```
             /** Result of the unseen folder walk, or null when it threw before returning. */
             val walk: FolderWalkResult? = try {
-                SafTreeSource.query(contentResolver, treeUri)
+                SafTreeSource.query(contentResolver, treeUri, listed = listed)
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (expectedFailure: Exception) {
@@ -704,8 +712,8 @@ class PlaybackService : MediaSessionService() {
                     if (fromIndex) {
                         FolderIndexWalkOverlay.record(
                             folderKey = treeUri.toString(),
-                            indexed = indexed,
-                            walked = walk.tracks,
+                            indexed = unlisted,
+                            walk = walk,
                         )
                     }
                     controller.reconcileFromScan(walk.tracks, followCurrent = false)
@@ -732,17 +740,14 @@ class PlaybackService : MediaSessionService() {
                     // const tracks = tracksAfterWalk(walk.tracks, controller.libraryTracks(), false);
                     // ```
                     /** Tracks to show after the incomplete walk. */
-                    val tracks: List<Track> = tracksAfterWalk(
-                        walked = walk.tracks,
-                        previous = controller.libraryTracks(),
-                        complete = false,
+                    val tracks: List<Track> = walk.tracksKeepingMissing(
+                        controller.listedRows() ?: controller.libraryTracks(),
                     )
                     if (fromIndex) {
                         FolderIndexWalkOverlay.record(
                             folderKey = treeUri.toString(),
-                            indexed = indexed,
-                            walked = walk.tracks,
-                            complete = false,
+                            indexed = unlisted,
+                            walk = walk,
                         )
                     }
                     // What:     `FolderWalkGate.forgetFinishedWalk(...)` forgets any earlier finished walk so the next
@@ -760,7 +765,7 @@ class PlaybackService : MediaSessionService() {
                     analyzeNewTracks()
                     Log.w(
                         LOG_TAG,
-                        "the unseen folder walk was not whole; kept unlisted tracks and added ${walk.tracks.size}",
+                        "the unseen folder walk was not whole; kept unlisted tracks and found ${walk.files.size}",
                     )
                 }
             } else {
@@ -804,6 +809,36 @@ class PlaybackService : MediaSessionService() {
      * its source and use.
      */
     private val localBinder: LocalBinder = LocalBinder()
+
+    /**
+     * Reads a folder that is listed already, by walking it against its list: only what differs is kept while the walk
+     * runs, and the list the app holds changes once, when it ends.
+     */
+    private suspend fun walkListedFolder(
+        treeUri: Uri,
+        listed: List<Track>,
+        read: StoredSessionRead,
+        requestAtStart: Int,
+    ) {
+        /** What the walk found, compared with the list as it went. */
+        val walk: FolderWalkResult = LibrarySource.scanRoot(this@PlaybackService, treeUri, listed = listed)
+        /** The folder's songs, with unlisted folders kept while the walk is incomplete. */
+        val tracks: List<Track> = walk.tracksKeepingMissing(controller.listedRows() ?: controller.libraryTracks())
+        TruePeakGain.registerViews(this@PlaybackService, tracks)
+        sessionRestored = true
+        if (!walk.complete && tracks.isEmpty()) {
+            controller.libraryLoadFailed()
+        } else {
+            /** The pages of the new list, made off the main thread. */
+            val built: BuiltLibrary = withContext(Dispatchers.Default) { buildLibrary(tracks) }
+            controller.openBuilt(built, feedSearch = true)
+        }
+        restoreLastPlace(treeUri, read, requestAtStart)
+        Log.i(LOG_TAG, "PlaybackService loaded ${tracks.size} tracks from picked folder, read again")
+        walkFinishedForSelection = walk.complete
+        if (walk.complete) controller.finishPendingSavedSelectionAfterWalk()
+        analyzeNewTracks()
+    }
 
     // What:     `inner class LocalBinder : Binder() { ... }` declares a NESTED class
     //           `LocalBinder` that EXTENDS `Binder`. The `inner` keyword is the crucial
@@ -1922,6 +1957,13 @@ class PlaybackService : MediaSessionService() {
             } else {
                 FolderIndexWalkOverlay.apply(folderKey = treeUri.toString(), indexed = rawIndexed)
             }
+            // A folder that is listed and has no index listing is walked against its list, with no scan beside it.
+            /** The list of this folder, or null when there is none to compare a walk with. */
+            val listed: List<Track>? = if (indexed == null && !showsBatches) controller.listedRows() else null
+            if (listed != null) {
+                walkListedFolder(treeUri = treeUri, listed = listed, read = read, requestAtStart = requestAtStart)
+                return@launchLoad
+            }
             /**
              * Defines tracks value for this music-player component; the TypeScript-oriented notes above explain
              * its source and use.
@@ -2151,14 +2193,11 @@ class PlaybackService : MediaSessionService() {
             val loaded: FolderWalkResult = if (indexed != null) {
                 FolderWalkResult(tracks = indexed, files = emptyList(), complete = true)
             } else {
-                LibrarySource.load(this@PlaybackService)
+                LibrarySource.load(this@PlaybackService, listed = controller.listedRows())
             }
             /** Tracks to show, keeping unlisted folders when the walk was not whole. */
-            val tracks: List<Track> = tracksAfterWalk(
-                walked = loaded.tracks,
-                previous = controller.libraryTracks(),
-                complete = loaded.complete,
-            )
+            val tracks: List<Track> =
+                loaded.tracksKeepingMissing(controller.listedRows() ?: controller.libraryTracks())
             if (!loaded.complete && tracks.isEmpty()) {
                 controller.libraryLoadFailed()
             } else {
