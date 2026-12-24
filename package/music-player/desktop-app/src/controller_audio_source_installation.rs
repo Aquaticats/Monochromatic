@@ -124,7 +124,8 @@ impl Controller {
             // this.watcher?.watch(root);
             // ```
             if let Some(watcher) = self.watcher.as_mut() {
-                watcher.watch(&root);
+                // The walks that follow tell it each folder, so it reads none itself.
+                self.known_folders = Some(watcher.watch_as_read(&root));
             }
         }
     }

@@ -192,6 +192,7 @@ impl Controller {
             events_tx.clone(),
             wake.clone(),
             settled_in,
+            self.known_folders.clone(),
         );
         // `is_some` is read before `sealed` is moved to the keyring's thread.
         let holds_a_sealed_song: bool = sealed.is_some();
