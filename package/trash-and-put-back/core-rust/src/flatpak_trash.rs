@@ -248,8 +248,7 @@ async fn call_trash_file(
 ///     the bus,
 ///     the person's trash,
 ///     the sandbox's own root folder,
-///     and how long
-///     the portal may take.
+///     and how long the portal may take.
 ///     `Option<String>` is "a text or none".
 /// Why:
 ///     The program uses the real ones;
@@ -288,15 +287,13 @@ impl Surroundings {
 
 /// What:
 ///     Asks the portal on a thread of its own and waits at most `bound`.
-///     The answer is a `Result` inside a
-///     `Result`:
+///     The answer is a `Result` inside a `Result`:
 ///     the outer one says whether an answer came,
 ///     the inner one whether it was a number or a refusal.
 /// Why:
 ///     A portal that said no has left the file alone.
 ///     One that said nothing may still move it,
-///     so nothing else
-///     may be tried then.
+///     so nothing else may be tried then.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -333,8 +330,7 @@ fn ask_portal(
 
 /// The second way,
 /// after the portal said no (`refusal` is what it said):
-/// a file below the document portal goes
-/// into the person's trash from here.
+/// a file below the document portal goes into the person's trash from here.
 fn move_without_the_portal(
     path: &Path,
     surroundings: &Surroundings,

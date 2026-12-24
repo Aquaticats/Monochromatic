@@ -486,7 +486,7 @@ fn an_original_that_cannot_be_removed_takes_the_copy_and_the_note_back() {
     set_mode(&music, 0o500);
     let told = flatpak_home_trash::move_into(&stage.trash, &stage.track, Path::new("/host/a.flac"));
     set_mode(&music, 0o700);
-    assert_eq!(told.map(|_entry| return ()), Err(MoveFailure::NotAllowed));
+    assert_eq!(told.err(), Some(MoveFailure::NotAllowed));
     assert!(stage.track.exists());
     assert!(stage.in_trash("files").is_empty() && stage.in_trash("info").is_empty());
 }

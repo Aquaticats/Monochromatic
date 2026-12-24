@@ -3,13 +3,11 @@
 //!
 //! This is the second way,
 //! for a file the portal does not take:
-//! one of a folder the person chose in the system's
-//! dialog,
+//! one of a folder the person chose in the system's dialog,
 //! which the sandbox sees below the document portal.
 //! The order is the note first (`info/<name>.trashinfo`,
 //! made only when the name is free),
-//! then the file under a
-//! temporary name in `files/`,
+//! then the file under a temporary name in `files/`,
 //! then its name there,
 //! and only then the original is removed.
 //! Whatever fails leaves the original where it was,
@@ -148,8 +146,7 @@ pub(crate) fn host_path(path: &Path) -> Option<PathBuf> {
 /// Whether `trash` is a folder the person keeps,
 /// not one of the sandbox's own.
 /// A sandbox may write anywhere in its home,
-/// and all of it is gone when the program ends unless a folder of the
-/// person's was given:
+/// and all of it is gone when the program ends unless a folder of the person's was given:
 /// then that folder is another file system than the sandbox's root.
 pub(crate) fn is_the_persons(
     trash: &Path,
