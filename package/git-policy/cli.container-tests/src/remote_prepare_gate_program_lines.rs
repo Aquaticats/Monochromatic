@@ -40,7 +40,8 @@ pub fn gate_program_lines_of(ready_copy: Option<&str>, gate_log: &str) -> Vec<St
         shell_quote(copy),
         shell_quote(&place)
     ));
-    let probe: String = line_as_the_account(&format!("{} --help", shell_quote(&place)));
+    // `--help` answers at once or the copy is no use, so a hung one is given up too.
+    let probe: String = line_as_the_account(&format!("timeout 60 {} --help", shell_quote(&place)));
     return vec![
         format!("if probe_answer=\"$({{ {install} && {probe}; }} 2>&1)\"; then"),
         format!("gate_program={}", shell_quote(&place)),
