@@ -410,3 +410,14 @@ pub(crate) fn prune_snapshot_beside_destination(
 #[cfg(test)]
 #[path = "worktree_trash_tests.rs"]
 mod tests;
+
+// What:     attaches the file that times one prune of a prepared clone, in test builds only.
+// Why:      The time depends on the filesystem, so it is measured on a guest and not asserted here.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import './worktree_trash_leave_out_measurement.test';
+// ```
+#[cfg(test)]
+#[path = "worktree_trash_leave_out_measurement_tests.rs"]
+mod leave_out_measurement;
