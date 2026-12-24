@@ -12,8 +12,24 @@
 //! // package/git-policy/cli/bin/the-crate-split-rounds-left-sidecars-and-old-index-files.ts
 //! ```
 
+/// Import one file's placement reading.
+use crate::split_file_placement::Placements;
+/// Import the placement row,
+/// target path and crate folding helpers.
+use crate::split_file_placement::{
+    PlacementRow,
+    crate_of_row,
+    target_path_of,
+};
 /// Import the sidecar subject read.
 use crate::split_rust_source_paths::Declaration;
+/// Import the target test reader refusal.
+use crate::split_rust_source_paths::TestTargetsError;
+/// Import the source walk record and sidecar chain cap.
+use crate::split_rust_source_paths::{
+    CrateSources as TreeSources,
+    MOST_SUBJECTS_IN_A_CHAIN,
+};
 /// Import the source path helpers.
 use crate::split_rust_source_paths::{
     PROGRAM_CRATE,
@@ -24,26 +40,10 @@ use crate::split_rust_source_paths::{
     subjects_of_sidecars,
     test_targets_of,
 };
-/// Import the source walk record and sidecar chain cap.
-use crate::split_rust_source_paths::{
-    CrateSources as TreeSources,
-    MOST_SUBJECTS_IN_A_CHAIN,
-};
-/// Import the target test reader refusal.
-use crate::split_rust_source_paths::TestTargetsError;
 /// Import the shared placement data and standings.
 use crate::split_rust_source_paths::{
     PlacementDataWithTheFacts,
     WhereEachTargetFolderStands,
-};
-/// Import one file's placement reading.
-use crate::split_file_placement::Placements;
-/// Import the placement row,
-/// target path and crate folding helpers.
-use crate::split_file_placement::{
-    PlacementRow,
-    crate_of_row,
-    target_path_of,
 };
 /// Import the leftover target folder set.
 use crate::split_sidecar_positions_target_folders::leftover_target_folders_of;
@@ -290,16 +290,9 @@ fn place_of_sidecar(
     chain: &BTreeSet<String>,
 ) -> SidecarPlacement {
     // The subject's path under the crate's `src` folder.
-    let under: String = places
-        .under_of
-        .get(subject)
-        .cloned()
-        .unwrap_or_default();
+    let under: String = places.under_of.get(subject).cloned().unwrap_or_default();
     // The subject's own place inside its crate.
-    let own = crate_and_path_of(
-        under.as_str(),
-        places.stands.crate_of_spelled_folder(),
-    );
+    let own = crate_and_path_of(under.as_str(), places.stands.crate_of_spelled_folder());
     // The folder the subject's placement names.
     let folder: String = folder_of(own.path.as_str());
     // The row that places the subject standing where it stands.
@@ -323,8 +316,8 @@ fn place_of_sidecar(
         return SidecarPlacement::InPlace(in_place);
     }
     if places.test_targets.contains(under.as_str()) {
-        let in_place: bool = sidecar.crate_name == PROGRAM_CRATE
-            && folder_of(sidecar.path.as_str()) == folder;
+        let in_place: bool =
+            sidecar.crate_name == PROGRAM_CRATE && folder_of(sidecar.path.as_str()) == folder;
         return SidecarPlacement::InPlace(in_place);
     }
     if is_sidecar(under.as_str()) {
@@ -339,9 +332,7 @@ fn place_of_sidecar(
 /// ```ts
 /// leftoversRead({ root, sources, data, placements, stands, folded, underOf, inPlace });
 /// ```
-pub fn leftovers_read(
-    input: &LeftoversInput<'_, '_>,
-) -> Result<LeftoversReading, LeftoversError> {
+pub fn leftovers_read(input: &LeftoversInput<'_, '_>) -> Result<LeftoversReading, LeftoversError> {
     // The test target roots the program manifest names.
     let test_targets: BTreeSet<String> = test_targets_of(input.root)?;
     // Each declared file's declaration, by its absolute path.
@@ -353,8 +344,7 @@ pub fn leftovers_read(
         let _ = folders_in_place.insert(folder_of(placed.as_str()));
     }
     // The target folder paths and their shelves.
-    let target_folders: BTreeSet<String> =
-        leftover_target_folders_of(input.data, input.stands);
+    let target_folders: BTreeSet<String> = leftover_target_folders_of(input.data, input.stands);
     // Everything a sidecar's place is read from.
     let places = SidecarPlaces {
         placements: input.placements,
@@ -376,11 +366,7 @@ pub fn leftovers_read(
     let mut old_index_files_left_behind: Vec<String> = Vec::new();
     for file in &input.sources.sources {
         // This file's path under the crate's `src` folder.
-        let under: String = input
-            .under_of
-            .get(file)
-            .cloned()
-            .unwrap_or_default();
+        let under: String = input.under_of.get(file).cloned().unwrap_or_default();
         if is_old_index_file(under.as_str()) {
             old_index_files += 1;
             // The folder the index stands in.
@@ -402,10 +388,7 @@ pub fn leftovers_read(
             .row_of_the_file_standing_here(under.as_str())
             .row;
         if let Some(row) = its_own_row {
-            let own = crate_and_path_of(
-                under.as_str(),
-                input.stands.crate_of_spelled_folder(),
-            );
+            let own = crate_and_path_of(under.as_str(), input.stands.crate_of_spelled_folder());
             if !stands_at_row(&own, &row, input.stands, input.folded) {
                 sidecars_elsewhere.push(under);
             }
@@ -428,10 +411,7 @@ pub fn leftovers_read(
             }
         };
         // The sidecar's own place inside its crate.
-        let sidecar = crate_and_path_of(
-            under.as_str(),
-            input.stands.crate_of_spelled_folder(),
-        );
+        let sidecar = crate_and_path_of(under.as_str(), input.stands.crate_of_spelled_folder());
         // The subjects this sidecar's chain has followed.
         let mut chain: BTreeSet<String> = BTreeSet::new();
         let _ = chain.insert(subject.clone());

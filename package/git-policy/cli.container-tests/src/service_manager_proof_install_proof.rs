@@ -114,18 +114,6 @@ use crate::service_manager_proof_install_parts::{
     waited,
 };
 /// What:
-///  `InstallProofOptions` carries the image,
-///  the candidate and previous wrapper texts and the sleep injected for the proof.
-///  Its sibling positional arguments would let two strings swap places unnoticed.
-/// Why:
-///  the proof entry receives one options record and reads each setting by name.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type InstallProofOptions = { readonly image: string; readonly olderReleaseWrapper: string; ... };
-/// ```
-use crate::service_manager_proof_options::InstallProofOptions;
-/// What:
 ///  `start_machine` starts and provisions the disposable container the proof runs in.
 ///  Its sibling starting the container at each step would lose the loaded units.
 /// Why:
@@ -147,6 +135,18 @@ use crate::service_manager_proof_machine::start_machine;
 /// type Machine = { readonly container: string; readonly units: number };
 /// ```
 use crate::service_manager_proof_machine_types::Machine;
+/// What:
+///  `InstallProofOptions` carries the image,
+///  the candidate and previous wrapper texts and the sleep injected for the proof.
+///  Its sibling positional arguments would let two strings swap places unnoticed.
+/// Why:
+///  the proof entry receives one options record and reads each setting by name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type InstallProofOptions = { readonly image: string; readonly olderReleaseWrapper: string; ... };
+/// ```
+use crate::service_manager_proof_options::InstallProofOptions;
 /// What:
 ///  `make_worktrees` creates the two worktrees the upgrade's concurrent commits run in.
 ///  Its sibling creating them inline would repeat the commands in the middle of the proof.
@@ -229,9 +229,7 @@ fn prove_install(
         "systemctl --user restart 'monochromatic-git-policy-cli@*' 2>&1 | tail -n 3; sleep 2; systemctl --user is-active 'monochromatic-git-policy-cli@*' 2>&1 | sort | uniq -c",
     )?;
     let restarted_text: String = trim_javascript_whitespace(restarted.as_str()).replace('\n', "; ");
-    context.line(
-        format!("every instance started again by the manager: {restarted_text}").as_str(),
-    );
+    context.line(format!("every instance started again by the manager: {restarted_text}").as_str());
     let second: String = commit(
         context,
         machine,
@@ -272,13 +270,7 @@ fn prove_install(
         )
         .as_str(),
     );
-    context.line(
-        format!(
-            "units that reached the start limit: {}",
-            counts.limits
-        )
-        .as_str(),
-    );
+    context.line(format!("units that reached the start limit: {}", counts.limits).as_str());
     if counts.starts == 0 {
         return Err(ServiceManagerProofError::new(
             "the journal this run read holds no start of a wrapper service",
@@ -425,13 +417,13 @@ pub fn run_install_proof(
     options: &InstallProofOptions,
     candidate: &str,
 ) -> Result<(), ServiceManagerProofError> {
-    let machine: Machine = start_machine(context, options.image.as_str(), INSTALL_MACHINE_UNITS as f64)?;
-    let problems: Vec<String> = prove(
+    let machine: Machine = start_machine(
         context,
-        &machine,
-        candidate,
-        options.older_wrapper.as_str(),
+        options.image.as_str(),
+        INSTALL_MACHINE_UNITS as f64,
     )?;
+    let problems: Vec<String> =
+        prove(context, &machine, candidate, options.older_wrapper.as_str())?;
     if !problems.is_empty() {
         return Err(ServiceManagerProofError::new(format!(
             "THE PROOF FAILED: {}",

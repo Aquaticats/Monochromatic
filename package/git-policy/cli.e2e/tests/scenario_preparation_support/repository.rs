@@ -151,10 +151,7 @@ pub fn base_environment(root: &Path) -> BTreeMap<String, String> {
         String::from("E2E_MARKER_DIR"),
         path_text(&root.join("markers")),
     );
-    environment.insert(
-        String::from("E2E_LOG_DIR"),
-        path_text(&root.join("logs")),
-    );
+    environment.insert(String::from("E2E_LOG_DIR"), path_text(&root.join("logs")));
     environment.insert(
         String::from("E2E_CAPTURE_LOG"),
         path_text(&root.join("capture.log")),
@@ -200,14 +197,7 @@ pub fn wrapper_environment(root: &Path) -> BTreeMap<String, String> {
 ///  tools,
 ///  runtime and repository directories.
 pub fn create_layout(root: &Path) {
-    for directory in [
-        "home",
-        "markers",
-        "logs",
-        "tools",
-        "run",
-        "repo",
-    ] {
+    for directory in ["home", "markers", "logs", "tools", "run", "repo"] {
         fs::create_dir_all(root.join(directory)).expect("a fixture directory is made");
     }
 }

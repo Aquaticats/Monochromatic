@@ -30,18 +30,6 @@ use crate::gate_scope_run::{
     GateCommandOutcome,
     run_gate_command_or_throw,
 };
-/// Import the gate refusal type.
-///
-/// What:
-///     `NativeGateError` is the refusal a failed unit start returns.
-/// Why:
-///     callers report a refused start in their own words through this type.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { NativeGateError } from './native-gate-error.ts';
-/// ```
-use crate::gate_verdict_error::NativeGateError;
 /// Import the shared `systemd-run` program word.
 ///
 /// What:
@@ -54,6 +42,18 @@ use crate::gate_verdict_error::NativeGateError;
 /// import { systemdRunProgram } from '@monochromatic-dev/mutation-test-cli-cargo-mutants/ts/constants.ts';
 /// ```
 use crate::gate_scope_unit::SYSTEMD_RUN_PROGRAM;
+/// Import the gate refusal type.
+///
+/// What:
+///     `NativeGateError` is the refusal a failed unit start returns.
+/// Why:
+///     callers report a refused start in their own words through this type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { NativeGateError } from './native-gate-error.ts';
+/// ```
+use crate::gate_verdict_error::NativeGateError;
 
 /// The one operation that queues a transient systemd unit.
 ///

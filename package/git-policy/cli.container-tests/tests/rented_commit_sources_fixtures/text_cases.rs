@@ -1,3 +1,7 @@
+use super::fixture_files_environment_and_programs::object_value;
+use super::fixture_files_environment_and_programs::read_fixture;
+use super::fixture_files_environment_and_programs::string_array;
+use super::fixture_files_environment_and_programs::strings;
 use git_policy_cli_container_tests::rented_commit_address::AnonymousRemoteUrl;
 use git_policy_cli_container_tests::rented_commit_address::anonymous_remote_url_of;
 use git_policy_cli_container_tests::rented_commit_address::is_full_commit_hash_of;
@@ -7,10 +11,6 @@ use git_policy_cli_container_tests::rented_commit_checkout::anonymous_git_enviro
 use git_policy_cli_container_tests::rented_commit_checkout::commit_checkout_lines_of;
 use git_policy_cli_container_tests::rented_commit_checkout::commit_fetch_script_of;
 use git_policy_cli_container_tests::rented_commit_remote::push_command_of;
-use super::fixture_files_environment_and_programs::object_value;
-use super::fixture_files_environment_and_programs::read_fixture;
-use super::fixture_files_environment_and_programs::string_array;
-use super::fixture_files_environment_and_programs::strings;
 use serde_json::Value;
 
 fn address_value(value: AnonymousRemoteUrl) -> Value {
@@ -71,10 +71,7 @@ fn checkout_text_cases_match_the_committed_fixture() {
             let repository_dir: &str = input["repositoryDir"].as_str().expect("repositoryDir");
             let remote_url: &str = input["remoteUrl"].as_str().expect("remoteUrl");
             let commit: &str = input["commit"].as_str().expect("commit");
-            let git_prefix: &str = input
-                .get("gitPrefix")
-                .and_then(Value::as_str)
-                .unwrap_or("");
+            let git_prefix: &str = input.get("gitPrefix").and_then(Value::as_str).unwrap_or("");
             let before_init_lines: Vec<String> = match input.get("beforeInitLines") {
                 Some(value) => strings(value),
                 None => Vec::new(),

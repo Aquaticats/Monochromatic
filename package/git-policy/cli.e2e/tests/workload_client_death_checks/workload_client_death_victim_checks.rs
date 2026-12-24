@@ -35,6 +35,21 @@ use crate::workload_client_death_test_support::workload_client_death_test_proces
     FakeLogFailure,
     FakeProcess,
 };
+/// Import attempt and outcome records.
+/// What:
+///     `AttemptRecord` is the victim input and `ProcessOutcome` fills its required outcome.
+/// Why:
+///     The lookup reads only the token but constructs one complete record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// { token: 'E2E-TOKEN-victim', ... }
+/// ```
+use git_policy_cli_e2e::concurrent_report_ledger_model::{
+    AttemptMode,
+    AttemptRecord,
+    ProcessOutcome,
+};
 /// Import repository records and the default option builder.
 /// What:
 ///     `ScenarioRepository` and `RepositoryOptions` build a minimal target for victim outcome reads.
@@ -50,21 +65,6 @@ use git_policy_cli_e2e::concurrent_repository_model::{
     RepositoryOptions,
     ScenarioRepository,
     ScenarioService as ScenarioServiceRecord,
-};
-/// Import attempt and outcome records.
-/// What:
-///     `AttemptRecord` is the victim input and `ProcessOutcome` fills its required outcome.
-/// Why:
-///     The lookup reads only the token but constructs one complete record.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// { token: 'E2E-TOKEN-victim', ... }
-/// ```
-use git_policy_cli_e2e::concurrent_report_ledger_model::{
-    AttemptMode,
-    AttemptRecord,
-    ProcessOutcome,
 };
 /// Import the random option overrides helper.
 /// What:
@@ -281,16 +281,20 @@ async fn victim_outcome_cases_match_capture() {
     let rejection = &root["victimOutcome"]["rejection"];
     let failure = FakeLogFailure {
         exit_code: rejection["exitCode"].as_i64().expect("exit code") as i32,
-        stdout: rejection["landedStdout"].as_str().expect("rejection stdout").to_owned(),
-        stderr: rejection["landedStderr"].as_str().expect("rejection stderr").to_owned(),
+        stdout: rejection["landedStdout"]
+            .as_str()
+            .expect("rejection stdout")
+            .to_owned(),
+        stderr: rejection["landedStderr"]
+            .as_str()
+            .expect("rejection stderr")
+            .to_owned(),
     };
     let process = FakeProcess::new(FakeBehavior {
         log_failure: Some(failure),
         ..FakeBehavior::default()
     });
-    let outcome = victim_outcome_word(
-        rejection["outcome"].as_str().expect("rejection outcome"),
-    );
+    let outcome = victim_outcome_word(rejection["outcome"].as_str().expect("rejection outcome"));
     let error = victim_outcome(&process, &repository, outcome, &attempt)
         .await
         .expect_err("a nonzero real Git read rejects the victim outcome");

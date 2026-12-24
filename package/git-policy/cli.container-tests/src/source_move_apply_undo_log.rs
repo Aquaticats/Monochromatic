@@ -18,10 +18,10 @@ use crate::source_move_apply_commit::{
 };
 /// Import the shared failure type.
 use crate::source_move_apply_error::SourceMoveApplyError;
-/// Import the shared Git backend trait.
-use crate::source_move_apply_git_command::GitBackend;
 /// Import the missing-path answer check.
 use crate::source_move_apply_folders::is_missing_path_error;
+/// Import the shared Git backend trait.
+use crate::source_move_apply_git_command::GitBackend;
 /// Import the narrow Git context.
 use crate::source_move_apply_options::GitContext;
 /// Import serialization for the captured undo answer shape.
@@ -219,17 +219,25 @@ fn undo_step(
     paths: &mut Vec<String>,
 ) -> Result<(), SourceMoveApplyError> {
     match step {
-        UndoStep::Write { path, before } => {
+        UndoStep::Write {
+            path,
+            before,
+        } => {
             write_before(crate_root, path.as_str(), before.as_str())?;
             paths.push(path.clone());
             return Ok(());
         }
-        UndoStep::WriteCreated { path } => {
+        UndoStep::WriteCreated {
+            path,
+        } => {
             removed_or_gone(crate_root.join(path.as_str()).as_path())?;
             paths.push(path.clone());
             return Ok(());
         }
-        UndoStep::Rename { from, to } => {
+        UndoStep::Rename {
+            from,
+            to,
+        } => {
             // What: The rename back from the new path to the old path.
             // Why: A failed rename propagates and stops the reversal as the TypeScript does.
             //
@@ -237,15 +245,16 @@ fn undo_step(
             // ```ts
             // await rename(join(crateRoot, to), join(crateRoot, from));
             // ```
-            fs::rename(
-                crate_root.join(to.as_str()),
-                crate_root.join(from.as_str()),
-            )
-            .map_err(SourceMoveApplyError::from_io)?;
+            fs::rename(crate_root.join(to.as_str()), crate_root.join(from.as_str()))
+                .map_err(SourceMoveApplyError::from_io)?;
             paths.push(from.clone());
             return Ok(());
         }
-        UndoStep::Link { from, to, target } => {
+        UndoStep::Link {
+            from,
+            to,
+            target,
+        } => {
             removed_or_gone(crate_root.join(to.as_str()).as_path())?;
             let old_path: PathBuf = crate_root.join(from.as_str());
             removed_or_gone(old_path.as_path())?;
@@ -254,24 +263,34 @@ fn undo_step(
             paths.push(from.clone());
             return Ok(());
         }
-        UndoStep::FolderMade { path } => {
+        UndoStep::FolderMade {
+            path,
+        } => {
             emptied_or_kept(crate_root.join(path.as_str()).as_path());
             return Ok(());
         }
-        UndoStep::LinkMade { path } => {
+        UndoStep::LinkMade {
+            path,
+        } => {
             removed_or_gone(crate_root.join(path.as_str()).as_path())?;
             paths.push(path.clone());
             return Ok(());
         }
-        UndoStep::LinkRemoved { path, target } => {
+        UndoStep::LinkRemoved {
+            path,
+            target,
+        } => {
             let link_path: PathBuf = crate_root.join(path.as_str());
             make_parent(link_path.as_path())?;
             symlink(target.as_str(), link_path.as_path()).map_err(SourceMoveApplyError::from_io)?;
             paths.push(path.clone());
             return Ok(());
         }
-        UndoStep::FolderRemoved { path } => {
-            fs::create_dir_all(crate_root.join(path.as_str())).map_err(SourceMoveApplyError::from_io)?;
+        UndoStep::FolderRemoved {
+            path,
+        } => {
+            fs::create_dir_all(crate_root.join(path.as_str()))
+                .map_err(SourceMoveApplyError::from_io)?;
             return Ok(());
         }
     }
@@ -298,7 +317,9 @@ impl UndoLog {
     /// undoLog();
     /// ```
     pub fn new() -> Self {
-        return Self { steps: Vec::new() };
+        return Self {
+            steps: Vec::new(),
+        };
     }
 
     /// Record a rename from the old path to the new path.
@@ -307,7 +328,10 @@ impl UndoLog {
         from: String,
         to: String,
     ) {
-        self.steps.push(UndoStep::Rename { from, to });
+        self.steps.push(UndoStep::Rename {
+            from,
+            to,
+        });
     }
 
     /// Record a text write and its before text when the path already stood.
@@ -317,8 +341,13 @@ impl UndoLog {
         before: Option<String>,
     ) {
         match before {
-            Some(text) => self.steps.push(UndoStep::Write { path, before: text }),
-            None => self.steps.push(UndoStep::WriteCreated { path }),
+            Some(text) => self.steps.push(UndoStep::Write {
+                path,
+                before: text,
+            }),
+            None => self.steps.push(UndoStep::WriteCreated {
+                path,
+            }),
         }
     }
 
@@ -329,22 +358,41 @@ impl UndoLog {
         to: String,
         target: String,
     ) {
-        self.steps.push(UndoStep::Link { from, to, target });
+        self.steps.push(UndoStep::Link {
+            from,
+            to,
+            target,
+        });
     }
 
     /// Record a folder the move made.
-    pub fn folder_made(&mut self, path: String) {
-        self.steps.push(UndoStep::FolderMade { path });
+    pub fn folder_made(
+        &mut self,
+        path: String,
+    ) {
+        self.steps.push(UndoStep::FolderMade {
+            path,
+        });
     }
 
     /// Record a folder the move emptied and removed.
-    pub fn folder_removed(&mut self, path: String) {
-        self.steps.push(UndoStep::FolderRemoved { path });
+    pub fn folder_removed(
+        &mut self,
+        path: String,
+    ) {
+        self.steps.push(UndoStep::FolderRemoved {
+            path,
+        });
     }
 
     /// Record a `uses` link the move wrote.
-    pub fn link_made(&mut self, path: String) {
-        self.steps.push(UndoStep::LinkMade { path });
+    pub fn link_made(
+        &mut self,
+        path: String,
+    ) {
+        self.steps.push(UndoStep::LinkMade {
+            path,
+        });
     }
 
     /// Record a `uses` link the move removed with its target spelling.
@@ -353,7 +401,10 @@ impl UndoLog {
         path: String,
         target: String,
     ) {
-        self.steps.push(UndoStep::LinkRemoved { path, target });
+        self.steps.push(UndoStep::LinkRemoved {
+            path,
+            target,
+        });
     }
 
     /// What:
@@ -406,6 +457,9 @@ impl UndoLog {
         // index: await unstagePaths({ options, startCommit, written })
         // ```
         let index: GitAnswer = unstage_paths(crate_root, context, start_commit, written, backend)?;
-        return Ok(UndoAnswer { paths, index });
+        return Ok(UndoAnswer {
+            paths,
+            index,
+        });
     }
 }

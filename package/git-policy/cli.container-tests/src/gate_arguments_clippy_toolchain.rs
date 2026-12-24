@@ -42,13 +42,8 @@ use std::process::Command;
 use std::time::Duration;
 
 /// Programs the mounted sysroot must hold beside its `rustc`.
-pub const CLIPPY_TOOLCHAIN_PROGRAMS: [&str; 5] = [
-    "cargo",
-    "cargo-clippy",
-    "clippy-driver",
-    "rustc",
-    "rustdoc",
-];
+pub const CLIPPY_TOOLCHAIN_PROGRAMS: [&str; 5] =
+    ["cargo", "cargo-clippy", "clippy-driver", "rustc", "rustdoc"];
 /// The two programs the toolchain's Clippy component installs.
 const CLIPPY_COMPONENT_PROGRAMS: [&str; 2] = ["cargo-clippy", "clippy-driver"];
 /// Permission bits any runnable program needs.

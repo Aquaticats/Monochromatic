@@ -13,14 +13,14 @@
 
 /// Import the group record and its refusal.
 use crate::source_groups_group_record::OrderedGroupRecord;
+/// Import the placement lists.
+use crate::source_groups_group_row_sources::PlacementLists;
 /// Import the sentence rules.
 use crate::source_groups_group_sentence_rules::{
     begins_as_placeholder,
     is_one_sentence,
     only_repeats_the_folder_name,
 };
-/// Import the placement lists.
-use crate::source_groups_group_row_sources::PlacementLists;
 /// Import the shelf kind and shared refusal.
 use crate::source_placement_group_record::ShelfKind;
 /// Import the shared refusal type.
@@ -114,9 +114,13 @@ pub fn findings_of_the_group(
             ));
         }
         match row.what_it_holds.as_deref() {
-            None => findings.push(format!("the row {key} holds no sentence saying what it holds")),
+            None => findings.push(format!(
+                "the row {key} holds no sentence saying what it holds"
+            )),
             Some(sentence) if sentence.trim().is_empty() => {
-                findings.push(format!("the row {key} holds no sentence saying what it holds"));
+                findings.push(format!(
+                    "the row {key} holds no sentence saying what it holds"
+                ));
             }
             Some(sentence) => {
                 if !is_one_sentence(sentence) {
@@ -188,8 +192,7 @@ pub fn findings_of_the_group(
                 ));
             }
         }
-        if shelf.kind == ShelfKind::Entry
-            && (children.len() != 1 || children.first() != Some(name))
+        if shelf.kind == ShelfKind::Entry && (children.len() != 1 || children.first() != Some(name))
         {
             findings.push(format!(
                 "the entry {name} is no entry of one folder named for itself"

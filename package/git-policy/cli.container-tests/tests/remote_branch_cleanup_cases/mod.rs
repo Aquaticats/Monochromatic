@@ -8,19 +8,30 @@
 use crate::remote_branch_fixture_support as support;
 
 use git_policy_cli_container_tests::guest_options_backend::{
-    guest_backend_of, kind_of, kind_word,
+    guest_backend_of,
+    kind_of,
+    kind_word,
 };
 use git_policy_cli_container_tests::remote_branch_cleanup::{
-    CleanupState, MachineNames, list_prefix_of, machine_cleanup_of,
+    CleanupState,
+    MachineNames,
+    list_prefix_of,
+    machine_cleanup_of,
 };
 use git_policy_cli_container_tests::remote_branch_commands::BranchEnvironment;
 use serde_json::Value;
 use support::remote_branch_scripted_commands::ScriptedCommands;
 use support::{
-    fixture_cases, normalize_value, object_of, scratch_root, value_of_strings,
+    fixture_cases,
+    normalize_value,
+    object_of,
+    scratch_root,
+    value_of_strings,
 };
 
-fn backend_of_word(word: &str) -> git_policy_cli_container_tests::guest_options_backend::GuestBackend {
+fn backend_of_word(
+    word: &str
+) -> git_policy_cli_container_tests::guest_options_backend::GuestBackend {
     return guest_backend_of(kind_of(word).expect("known backend kind"));
 }
 
@@ -49,11 +60,14 @@ fn cleanup_cases_match_the_captured_corpus() {
                     &backend,
                 );
                 let actual: Value = object_of(vec![
-                    ("listed", object_of(vec![
-                        ("status", Value::from(listed.status)),
-                        ("output", Value::String(listed.output)),
-                        ("names", value_of_strings(listed.names.as_slice())),
-                    ])),
+                    (
+                        "listed",
+                        object_of(vec![
+                            ("status", Value::from(listed.status)),
+                            ("output", Value::String(listed.output)),
+                            ("names", value_of_strings(listed.names.as_slice())),
+                        ]),
+                    ),
                     ("calls", Value::Array(commands.mvm_calls.borrow().clone())),
                 ]);
                 assert_eq!(normalize_value(&actual, temp.path()), *expected, "{id}");
@@ -65,7 +79,9 @@ fn cleanup_cases_match_the_captured_corpus() {
                 let print = |line: String| {
                     printed.borrow_mut().push(line);
                 };
-                let mut state = CleanupState { proved: true };
+                let mut state = CleanupState {
+                    proved: true,
+                };
                 let cleanup_commands = commands.with_task_answers(&Value::Array(vec![
                     object_of(vec![("status", Value::from(0))]),
                     object_of(vec![("status", Value::from(0))]),
@@ -95,15 +111,24 @@ fn cleanup_cases_match_the_captured_corpus() {
                         return object_of(vec![
                             ("action", Value::String(asked.action.clone())),
                             ("slot", Value::String(asked.slot.word().to_owned())),
-                            ("backendKind", Value::String(kind_word(asked.backend.kind).to_owned())),
+                            (
+                                "backendKind",
+                                Value::String(kind_word(asked.backend.kind).to_owned()),
+                            ),
                         ]);
                     })
                     .collect();
                 let actual: Value = object_of(vec![
-                    ("state", object_of(vec![("proved", Value::Bool(state.proved))])),
+                    (
+                        "state",
+                        object_of(vec![("proved", Value::Bool(state.proved))]),
+                    ),
                     ("printed", value_of_strings(printed.borrow().as_slice())),
                     ("requests", Value::Array(requests)),
-                    ("calls", Value::Array(cleanup_commands.mvm_calls.borrow().clone())),
+                    (
+                        "calls",
+                        Value::Array(cleanup_commands.mvm_calls.borrow().clone()),
+                    ),
                 ]);
                 assert_eq!(normalize_value(&actual, temp.path()), *expected, "{id}");
             }

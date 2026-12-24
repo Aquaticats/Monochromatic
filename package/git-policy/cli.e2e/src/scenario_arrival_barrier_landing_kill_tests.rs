@@ -170,11 +170,13 @@ async fn kill_when_landed_cases_match_capture() {
         fixture.source.revision,
         "3e909bc1768f735e07e4d451267076a5b4a006cc"
     );
-    assert!(fixture
-        .source
-        .files
-        .iter()
-        .any(|file| return file.ends_with("landing-kill-fixture.ts")));
+    assert!(
+        fixture
+            .source
+            .files
+            .iter()
+            .any(|file| return file.ends_with("landing-kill-fixture.ts"))
+    );
     assert!(!fixture.normalization.note.is_empty());
     for test_case in &fixture.kill_when_landed {
         let scratch = fresh_root("scenario-arrival-barrier-kill-");
@@ -253,10 +255,7 @@ async fn kill_when_landed_cases_match_capture() {
                 );
             }
         }
-        let recorded: Vec<String> = events
-            .lock()
-            .expect("the event lock is healthy")
-            .clone();
+        let recorded: Vec<String> = events.lock().expect("the event lock is healthy").clone();
         assert_eq!(recorded, test_case.output.events, "{}", test_case.name);
         assert_eq!(
             victim.settled_calls.load(Ordering::SeqCst),

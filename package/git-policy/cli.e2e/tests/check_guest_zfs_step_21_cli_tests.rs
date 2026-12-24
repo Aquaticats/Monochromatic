@@ -90,8 +90,7 @@ fn run_binary(
     // ```ts
     // const command = spawnSync(process.execPath, argv);
     // ```
-    let mut command: Command =
-        Command::new(env!("CARGO_BIN_EXE_check_guest_zfs_step_21"));
+    let mut command: Command = Command::new(env!("CARGO_BIN_EXE_check_guest_zfs_step_21"));
     command.args(argument_words);
     // Clear inherited variables so no host setting reaches the run.
     // Why: A real user's MVM_BACKEND,
@@ -109,10 +108,7 @@ fn run_binary(
     // ```ts
     // env.PATH = `${join(caseDir, 'bin')}:/usr/bin:/bin`;
     // ```
-    let path_text: String = format!(
-        "{}:/usr/bin:/bin",
-        case_dir.join("bin").to_string_lossy()
-    );
+    let path_text: String = format!("{}:/usr/bin:/bin", case_dir.join("bin").to_string_lossy());
     command.env("PATH", path_text);
     // Give the child disposable home and runtime folders.
     // Why: Even an accidental child program cannot touch real user state.
@@ -193,7 +189,8 @@ fn create_step_runs_the_inert_recipe_and_makes_owner_only_logs() {
     // ```ts
     // symlinkSync('/usr/bin/true', join(caseDir, 'bin', 'node'));
     // ```
-    let _linked: std::path::PathBuf = support_cli_stand_in::install_stand_in(case_dir, "node", SUCCEEDS);
+    let _linked: std::path::PathBuf =
+        support_cli_stand_in::install_stand_in(case_dir, "node", SUCCEEDS);
     // Build the log folder and command words.
     // Why: The caller passes the same shared flags as the TypeScript driver.
     //
@@ -266,7 +263,8 @@ fn recipe_failure_prints_the_guest_driver_error() {
     // ```ts
     // symlinkSync('/usr/bin/false', join(caseDir, 'bin', 'node'));
     // ```
-    let _linked: std::path::PathBuf = support_cli_stand_in::install_stand_in(case_dir, "node", FAILS);
+    let _linked: std::path::PathBuf =
+        support_cli_stand_in::install_stand_in(case_dir, "node", FAILS);
     // Invoke prepare with the disposable log folder.
     // Why: The caller reads the refusal sentence on stderr.
     //
@@ -297,7 +295,11 @@ fn recipe_failure_prints_the_guest_driver_error() {
     // expect(output.status).toBe(1); expect(output.stderr).toBe("GuestDriverError: the guest recipe's prepare step exited 1\n");
     // ```
     assert_eq!(output.status.code(), Some(1), "refused recipe exit status");
-    assert_eq!(stream_text(output.stdout.as_slice()), "", "refused recipe stdout");
+    assert_eq!(
+        stream_text(output.stdout.as_slice()),
+        "",
+        "refused recipe stdout"
+    );
     assert_eq!(
         stream_text(output.stderr.as_slice()),
         "GuestDriverError: the guest recipe's prepare step exited 1\n",
@@ -348,14 +350,25 @@ fn missing_and_unknown_backend_refuse_with_the_captured_sentences() {
     // ```ts
     // expect(output.stderr).toBe('Error: no backend named: ...');
     // ```
-    assert_eq!(missing_output.status.code(), Some(1), "missing backend status");
-    assert_eq!(stream_text(missing_output.stdout.as_slice()), "", "missing backend stdout");
+    assert_eq!(
+        missing_output.status.code(),
+        Some(1),
+        "missing backend status"
+    );
+    assert_eq!(
+        stream_text(missing_output.stdout.as_slice()),
+        "",
+        "missing backend stdout"
+    );
     assert_eq!(
         stream_text(missing_output.stderr.as_slice()),
         "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",
         "missing backend stderr"
     );
-    assert!(!no_backend_logs.exists(), "missing backend leaves no log folder");
+    assert!(
+        !no_backend_logs.exists(),
+        "missing backend leaves no log folder"
+    );
     // Run the unknown-backend case in its own disposable folder.
     // Why: The shared resolver names the typed word and every allowed kind.
     //
@@ -387,14 +400,25 @@ fn missing_and_unknown_backend_refuse_with_the_captured_sentences() {
     // ```ts
     // expect(output.stderr).toBe("Error: unknown backend 'hetzner': ...");
     // ```
-    assert_eq!(unknown_output.status.code(), Some(1), "unknown backend status");
-    assert_eq!(stream_text(unknown_output.stdout.as_slice()), "", "unknown backend stdout");
+    assert_eq!(
+        unknown_output.status.code(),
+        Some(1),
+        "unknown backend status"
+    );
+    assert_eq!(
+        stream_text(unknown_output.stdout.as_slice()),
+        "",
+        "unknown backend stdout"
+    );
     assert_eq!(
         stream_text(unknown_output.stderr.as_slice()),
         "Error: unknown backend 'hetzner': a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",
         "unknown backend stderr"
     );
-    assert!(!unknown_logs.exists(), "unknown backend leaves no log folder");
+    assert!(
+        !unknown_logs.exists(),
+        "unknown backend leaves no log folder"
+    );
 }
 
 /// Check the unknown step refusal and absent log folder.
@@ -446,7 +470,11 @@ fn unknown_step_refuses_before_making_the_log_folder() {
     // expect(output.stderr).toBe("Error: unknown step 'nope'; use create, prepare, tools, build, run, destroy or all\n");
     // ```
     assert_eq!(output.status.code(), Some(1), "unknown step status");
-    assert_eq!(stream_text(output.stderr.as_slice()), "Error: unknown step 'nope'; use create, prepare, tools, build, run, destroy or all\n", "unknown step stderr");
+    assert_eq!(
+        stream_text(output.stderr.as_slice()),
+        "Error: unknown step 'nope'; use create, prepare, tools, build, run, destroy or all\n",
+        "unknown step stderr"
+    );
     assert!(!logs.exists(), "unknown step leaves no log folder");
 }
 
@@ -478,7 +506,8 @@ fn tools_shared_folder_failure_prints_the_plain_error() {
     // ```ts
     // symlinkSync('/usr/bin/false', join(caseDir, 'bin', 'mvm'));
     // ```
-    let _linked: std::path::PathBuf = support_cli_stand_in::install_stand_in(case_dir, "mvm", FAILS);
+    let _linked: std::path::PathBuf =
+        support_cli_stand_in::install_stand_in(case_dir, "mvm", FAILS);
     // Invoke the tools step on the ovh backend.
     // Why: Ovh makes its shared folder before pushing scripts.
     //
@@ -509,9 +538,16 @@ fn tools_shared_folder_failure_prints_the_plain_error() {
     // expect(output.status).toBe(1); expect(output.stderr).toContain('Error: mvm --backend ovh exec guest-a');
     // ```
     assert_eq!(output.status.code(), Some(1), "tools failure status");
-    assert_eq!(stream_text(output.stdout.as_slice()), "", "tools failure stdout");
+    assert_eq!(
+        stream_text(output.stdout.as_slice()),
+        "",
+        "tools failure stdout"
+    );
     let stderr: String = stream_text(output.stderr.as_slice());
-    assert!(!stderr.contains("install failed"), "empty log adds no mvm-said part");
+    assert!(
+        !stderr.contains("install failed"),
+        "empty log adds no mvm-said part"
+    );
     assert!(
         stderr.contains(
             "Error: mvm --backend ovh exec guest-a -- sudo --non-interactive -- install --directory --owner ubuntu --group ubuntu --mode 0755 /mnt/shared exited 1: the machine did not make /mnt/shared"
@@ -563,7 +599,10 @@ fn malformed_flag_is_refused_by_clap() {
     assert_eq!(output.status.code(), Some(1), "malformed flag status");
     let stderr: String = stream_text(output.stderr.as_slice());
     assert!(stderr.contains("--name"), "clap names --name: {stderr}");
-    assert!(stderr.contains("value"), "clap says a value is required: {stderr}");
+    assert!(
+        stderr.contains("value"),
+        "clap says a value is required: {stderr}"
+    );
 }
 
 /// What:
@@ -588,7 +627,11 @@ fn unknown_step_without_a_backend_refuses_with_the_missing_backend_message() {
         &[],
     );
     assert_eq!(output.status.code(), Some(1), "missing backend status");
-    assert_eq!(stream_text(output.stdout.as_slice()), "", "missing backend stdout");
+    assert_eq!(
+        stream_text(output.stdout.as_slice()),
+        "",
+        "missing backend stdout"
+    );
     assert_eq!(
         stream_text(output.stderr.as_slice()),
         "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",

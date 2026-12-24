@@ -57,8 +57,7 @@ use crate::check_guest_checkout_boot_constants::{
 pub const ENCLOSED_UNIT_TEST: &str = "zfs_enclosed_unit_guest::zfs_enclosed_unit_guest";
 
 /// The enclosed unit arm's marker line.
-pub const ENCLOSED_UNIT_MARKER: &str =
-    "ENCLOSED-UNIT arm=idle-copy worktree=gone clone=gone";
+pub const ENCLOSED_UNIT_MARKER: &str = "ENCLOSED-UNIT arm=idle-copy worktree=gone clone=gone";
 
 /// The two refused-removal tests.
 pub const REFUSED_REMOVAL_TESTS: [&str; 2] = [
@@ -79,8 +78,7 @@ pub const BUILT_REMOVAL_MARKER: &str =
     "BUILT-REMOVAL root-copy=answered unmount=reached clone=gone slot=unmounted";
 
 /// The stop-line guest test name.
-pub const STOP_TEST: &str =
-    "zfs_shutdown_stop_line_guest::the_shutdown_stop_line_guest_arm";
+pub const STOP_TEST: &str = "zfs_shutdown_stop_line_guest::the_shutdown_stop_line_guest_arm";
 
 /// The holder unit the shutdown arm plants.
 pub const HOLDER_UNIT: &str = "step19-stop-holder.service";

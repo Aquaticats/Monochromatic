@@ -26,11 +26,11 @@ use crate::lean_podman_cleanup::{
 };
 use crate::lean_podman_real::RealPodman;
 use crate::lean_policy::FOLDER_AGE_BAR_SECONDS;
-use crate::test_scratch::scratch;
 use crate::lean_test_support::{
     DAY,
     NOW,
 };
+use crate::test_scratch::scratch;
 
 /// The Podman stand-in and rows of the cleanup's other tests.
 use super::lean_podman_cleanup_tests::{
@@ -107,7 +107,11 @@ fn a_working_container_goes_after_the_same_day() {
         working_container("at-bar", "image-b", FOLDER_AGE_BAR_SECONDS),
     ];
     let (outcome, _) = a_pass(&fake, false);
-    assert_eq!(outcome.containers, vec![String::from("older")], "{outcome:?}");
+    assert_eq!(
+        outcome.containers,
+        vec![String::from("older")],
+        "{outcome:?}"
+    );
 }
 
 #[test]
@@ -215,7 +219,11 @@ fn a_build_that_appears_in_the_process_table_during_the_pass_loses_no_further_im
         &spare_time(),
         &mut log,
     );
-    assert_eq!(outcome.images, vec![String::from("aaaaaaaaaaaa")], "{log:?}");
+    assert_eq!(
+        outcome.images,
+        vec![String::from("aaaaaaaaaaaa")],
+        "{log:?}"
+    );
     let asked: String =
         std::fs::read_to_string(root.path().join("calls.log")).expect("the calls of the stand-in");
     let removals: Vec<&str> = asked
@@ -223,7 +231,11 @@ fn a_build_that_appears_in_the_process_table_during_the_pass_loses_no_further_im
         .filter(|line| return line.starts_with("rmi "))
         .collect();
     assert_eq!(removals, vec!["rmi aaaaaaaaaaaa"], "{asked}");
-    assert_eq!(outcome.kept_images[0].1, KeepCause::BuildRunning, "{outcome:?}");
+    assert_eq!(
+        outcome.kept_images[0].1,
+        KeepCause::BuildRunning,
+        "{outcome:?}"
+    );
 }
 
 /// The names of an image and the room of Podman's drive are read from what the program says,
@@ -300,7 +312,11 @@ fn room_running_short_takes_the_images_within_the_day_oldest_first_until_there_i
     );
     assert_eq!(outcome.images_for_room, 2, "{outcome:?}");
     assert_eq!(outcome.kept_images.len(), 1, "{outcome:?}");
-    assert_eq!(outcome.kept_images[0].1, KeepCause::WithinADay, "{outcome:?}");
+    assert_eq!(
+        outcome.kept_images[0].1,
+        KeepCause::WithinADay,
+        "{outcome:?}"
+    );
     // With room enough, and with room that cannot be read, none of them goes.
     for room in [drive(100), None] {
         let mut full: Fake = Fake::with_images(images.clone());

@@ -42,22 +42,86 @@ use tempfile::{
 };
 
 const CRATE_ENTRIES: [(&str, &[&str]); 16] = [
-    ("git-policy/cli", &[".config", "Cargo.toml", "Cargo.lock", "README.md", "SPEC.md", "clippy.toml", "e2e", "layout-allow-list", "layout-placement", "src"]),
-    ("disposable-test-folders/core-rust", &["Cargo.toml", "Cargo.lock", "README.md", "src"]),
-    ("jsonc-edit/core-rust", &["Cargo.toml", "Cargo.lock", "src", "fixtures"]),
-    ("catalog-specifier/core-rust", &["Cargo.toml", "Cargo.lock", "src", "fixtures"]),
-    ("dependent-version-bump-check/core-rust", &["Cargo.toml", "Cargo.lock", "src"]),
-    ("parallel-work-within-a-budget/core-rust", &["Cargo.toml", "Cargo.lock", "src"]),
-    ("starting-and-watching-programs/core-rust", &["Cargo.toml", "Cargo.lock", "src"]),
-    ("fix-packages-after-copying-a-folder/core-rust", &["Cargo.toml", "Cargo.lock", "src"]),
-    ("forbidden-strings/cli", &["Cargo.toml", "Cargo.lock", "build.rs", "src", "data"]),
-    ("forbidden-strings/core", &["Cargo.toml", "Cargo.lock", "src"]),
-    ("linter/monochromatic-lint", &["Cargo.toml", "Cargo.lock", "src"]),
-    ("zfs/request-to-openzfs-kernel-device", &["Cargo.toml", "Cargo.lock", "src"]),
-    ("git-policy/cli.container-tests", &["Cargo.toml", "Cargo.lock", "src"]),
-    ("git-policy/cli.e2e", &["Cargo.toml", "Cargo.lock", "src", "fixtures/concurrent-commit-suite/current-service/catalog.json"]),
-    ("git-policy/cli.mutation", &["Cargo.toml", "Cargo.lock", "src"]),
-    ("mutation-test/cli-cargo-mutants", &["Cargo.toml", "Cargo.lock", "src"]),
+    (
+        "git-policy/cli",
+        &[
+            ".config",
+            "Cargo.toml",
+            "Cargo.lock",
+            "README.md",
+            "SPEC.md",
+            "clippy.toml",
+            "e2e",
+            "layout-allow-list",
+            "layout-placement",
+            "src",
+        ],
+    ),
+    (
+        "disposable-test-folders/core-rust",
+        &["Cargo.toml", "Cargo.lock", "README.md", "src"],
+    ),
+    (
+        "jsonc-edit/core-rust",
+        &["Cargo.toml", "Cargo.lock", "src", "fixtures"],
+    ),
+    (
+        "catalog-specifier/core-rust",
+        &["Cargo.toml", "Cargo.lock", "src", "fixtures"],
+    ),
+    (
+        "dependent-version-bump-check/core-rust",
+        &["Cargo.toml", "Cargo.lock", "src"],
+    ),
+    (
+        "parallel-work-within-a-budget/core-rust",
+        &["Cargo.toml", "Cargo.lock", "src"],
+    ),
+    (
+        "starting-and-watching-programs/core-rust",
+        &["Cargo.toml", "Cargo.lock", "src"],
+    ),
+    (
+        "fix-packages-after-copying-a-folder/core-rust",
+        &["Cargo.toml", "Cargo.lock", "src"],
+    ),
+    (
+        "forbidden-strings/cli",
+        &["Cargo.toml", "Cargo.lock", "build.rs", "src", "data"],
+    ),
+    (
+        "forbidden-strings/core",
+        &["Cargo.toml", "Cargo.lock", "src"],
+    ),
+    (
+        "linter/monochromatic-lint",
+        &["Cargo.toml", "Cargo.lock", "src"],
+    ),
+    (
+        "zfs/request-to-openzfs-kernel-device",
+        &["Cargo.toml", "Cargo.lock", "src"],
+    ),
+    (
+        "git-policy/cli.container-tests",
+        &["Cargo.toml", "Cargo.lock", "src"],
+    ),
+    (
+        "git-policy/cli.e2e",
+        &[
+            "Cargo.toml",
+            "Cargo.lock",
+            "src",
+            "fixtures/concurrent-commit-suite/current-service/catalog.json",
+        ],
+    ),
+    (
+        "git-policy/cli.mutation",
+        &["Cargo.toml", "Cargo.lock", "src"],
+    ),
+    (
+        "mutation-test/cli-cargo-mutants",
+        &["Cargo.toml", "Cargo.lock", "src"],
+    ),
 ];
 const DIRECTORY_ENTRIES: [&str; 7] = [
     ".config",
@@ -155,8 +219,7 @@ fn install_stand_ins(bin: &Path) {
 }
 
 pub fn make_project(prefix: &str) -> DisposableProject {
-    let base: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("target/fuzz-command-tests");
+    let base: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("target/fuzz-command-tests");
     fs::create_dir_all(&base).expect("fixture base exists");
     let temporary: TempDir = Builder::new()
         .prefix(prefix)
@@ -177,8 +240,11 @@ pub fn make_project(prefix: &str) -> DisposableProject {
     ] {
         fs::create_dir_all(directory).expect("case directory is created");
     }
-    fs::set_permissions(runtime_directory.as_path(), fs::Permissions::from_mode(0o700))
-        .expect("runtime folder is private");
+    fs::set_permissions(
+        runtime_directory.as_path(),
+        fs::Permissions::from_mode(0o700),
+    )
+    .expect("runtime folder is private");
     materialize_package_tree(root.as_path());
     install_stand_ins(bin.as_path());
     let source: PathBuf = root.join("package/git-policy/cli.fuzz");

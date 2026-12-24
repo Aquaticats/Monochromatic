@@ -69,6 +69,19 @@ use std::process::ExitCode;
 /// // runConcurrentImageFromArguments(argv, request, layers, output)
 /// ```
 use crate::concurrent_image_actions::run_concurrent_image_from_arguments;
+/// Import the production monotonic clock.
+///
+/// What:
+///     `SystemClock` reads monotonic milliseconds for the base action line;
+///     its sibling a bare `Instant` would not satisfy the request's clock seam.
+/// Why:
+///     the CLI prints real elapsed seconds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// performance.now()
+/// ```
+use crate::concurrent_image_clock::SystemClock;
 /// Import the typed request and consumer choice.
 ///
 /// What:
@@ -87,19 +100,6 @@ use crate::concurrent_image_request::{
     ConcurrentImageRequest,
     ConcurrentSuiteConsumer,
 };
-/// Import the production monotonic clock.
-///
-/// What:
-///     `SystemClock` reads monotonic milliseconds for the base action line;
-///     its sibling a bare `Instant` would not satisfy the request's clock seam.
-/// Why:
-///     the CLI prints real elapsed seconds.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// performance.now()
-/// ```
-use crate::concurrent_image_clock::SystemClock;
 
 /// Import the production layer binding.
 ///
@@ -235,12 +235,7 @@ pub fn run_image_command(
         clock: &clock,
     };
     let mut output = ProcessOutput;
-    return match run_concurrent_image_from_arguments(
-        arguments,
-        &request,
-        &layers,
-        &mut output,
-    ) {
+    return match run_concurrent_image_from_arguments(arguments, &request, &layers, &mut output) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             eprintln!("{}", error.report());

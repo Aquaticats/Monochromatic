@@ -118,7 +118,10 @@ pub(super) fn summary_lines(
     // What: `values().sum()` adds every count.
     // Why: the total kept.
     let kept: usize = tally.kept.values().sum();
-    let mut lines: Vec<String> = vec![format!("podman pause processes: {verb} {}; kept {kept}", tally.ended)];
+    let mut lines: Vec<String> = vec![format!(
+        "podman pause processes: {verb} {}; kept {kept}",
+        tally.ended
+    )];
     if !tally.kept.is_empty() {
         let mut reasons: Vec<String> = Vec::new();
         // What: `(reason, count)` takes each pair of the map.

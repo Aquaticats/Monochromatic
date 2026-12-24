@@ -33,11 +33,9 @@ fn every_captured_cli_case_matches_the_rust_campaign() {
         let project = make_project(id);
         let (status, stdout, stderr) =
             run_campaign(&project, arguments.as_slice(), case_environment);
-        let actual: Value =
-            outcome_value(&project, status, stdout.as_str(), stderr.as_str());
+        let actual: Value = outcome_value(&project, status, stdout.as_str(), stderr.as_str());
         assert_eq!(
-            actual,
-            case["outcome"],
+            actual, case["outcome"],
             "captured case {id} must match its normalized outcome"
         );
     }

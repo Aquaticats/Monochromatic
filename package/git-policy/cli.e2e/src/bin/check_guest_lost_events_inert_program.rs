@@ -88,8 +88,8 @@ fn trace(args: &[String]) {
 
 /// The control file path inside the disposable controls folder.
 fn control_path(name: &str) -> PathBuf {
-    let directory = std::env::var_os("CHECK_GUEST_LOST_EVENTS_CONTROLS")
-        .unwrap_or_else(|| return ".".into());
+    let directory =
+        std::env::var_os("CHECK_GUEST_LOST_EVENTS_CONTROLS").unwrap_or_else(|| return ".".into());
     return Path::new(&directory).join(name);
 }
 
@@ -172,7 +172,8 @@ fn handle_tar(rest: &[String]) {
         if let Some(parent) = destination.parent() {
             let _ = fs::create_dir_all(parent);
         }
-        let kind: String = control_text("tar.extract.kind").unwrap_or_else(|| return String::from("file"));
+        let kind: String =
+            control_text("tar.extract.kind").unwrap_or_else(|| return String::from("file"));
         match kind.trim() {
             "directory" => {
                 let _ = fs::create_dir_all(destination.as_path());
@@ -266,7 +267,8 @@ fn handle_mvm(rest: &[String]) {
     }
     let control: &str = if last.contains("sha256sum --check") {
         "install-zed-test.log"
-    } else if last.contains("--exact zfs_lost_event_triggers_guest::zfs_lost_event_triggers_guest") {
+    } else if last.contains("--exact zfs_lost_event_triggers_guest::zfs_lost_event_triggers_guest")
+    {
         "lost-event-judge.log"
     } else if last.contains("zpool create zfsr9") {
         "lost-event-arm.log"
@@ -287,7 +289,11 @@ fn main() {
     let args: Vec<String> = std::env::args().collect();
     trace(args.as_slice());
     let program: String = basename(args.first().map(|word| return word.as_str()).unwrap_or(""));
-    let rest: &[String] = if args.is_empty() { &args[..] } else { &args[1..] };
+    let rest: &[String] = if args.is_empty() {
+        &args[..]
+    } else {
+        &args[1..]
+    };
     if program.starts_with("native_binary-") {
         handle_binary_list();
     }

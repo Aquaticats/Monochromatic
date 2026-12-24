@@ -18,12 +18,17 @@ pub fn repository_root() -> PathBuf {
 }
 
 pub fn load_fixture(name: &str) -> Value {
-    let path = repository_root().join("package/git-policy/cli.container-tests/fixtures/machine-preparation").join(name);
+    let path = repository_root()
+        .join("package/git-policy/cli.container-tests/fixtures/machine-preparation")
+        .join(name);
     let text: String = fs::read_to_string(path).expect("fixture file is readable");
     return serde_json::from_str(text.as_str()).expect("fixture is JSON");
 }
 
-pub fn field<'a>(value: &'a Value, key: &str) -> &'a str {
+pub fn field<'a>(
+    value: &'a Value,
+    key: &str,
+) -> &'a str {
     return value[key].as_str().expect("field is a string");
 }
 

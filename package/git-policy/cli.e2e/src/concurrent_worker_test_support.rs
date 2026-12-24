@@ -186,7 +186,10 @@ pub(crate) fn normalize_root(
     root: &Path,
 ) -> String {
     let root_text: String = root.to_string_lossy().into_owned();
-    return text.split(root_text.as_str()).collect::<Vec<&str>>().join("<root>");
+    return text
+        .split(root_text.as_str())
+        .collect::<Vec<&str>>()
+        .join("<root>");
 }
 
 /// Replace the temporary root in a path and spell it as text.
@@ -222,7 +225,10 @@ pub(crate) fn normalized_snapshot(snapshot: &LedgerSnapshot) -> ExpectedSnapshot
     entries.sort_by(|left, right| return left.0.cmp(&right.0));
     let mut worktree: Vec<ExpectedWorktreeEntry> = Vec::with_capacity(entries.len());
     for (path, content) in entries {
-        worktree.push(ExpectedWorktreeEntry { path, content });
+        worktree.push(ExpectedWorktreeEntry {
+            path,
+            content,
+        });
     }
     let mut staged: Vec<String> = snapshot.staged.clone();
     staged.sort();
@@ -300,8 +306,8 @@ pub(crate) fn write_input_files(
     let entries = files.as_array().expect("input files are a list");
     for file in entries {
         let relative = file["path"].as_str().expect("a file names its path");
-        let bytes: Vec<u8> = serde_json::from_value(file["bytes"].clone())
-            .expect("file bytes are a byte array");
+        let bytes: Vec<u8> =
+            serde_json::from_value(file["bytes"].clone()).expect("file bytes are a byte array");
         let absolute = worktree.join(relative);
         if let Some(parent) = absolute.parent() {
             fs::create_dir_all(parent).expect("the file parent is made");

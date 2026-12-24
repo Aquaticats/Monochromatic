@@ -36,8 +36,7 @@ fn crate_sources_of(
     entries: &[(&str, &str)],
 ) -> CrateSources {
     let mut paths: Vec<String> = Vec::new();
-    let mut texts: std::collections::BTreeMap<String, String> =
-        std::collections::BTreeMap::new();
+    let mut texts: std::collections::BTreeMap<String, String> = std::collections::BTreeMap::new();
     for (relative, text) in entries {
         let absolute: String = format!("{source_root}/{relative}");
         paths.push(absolute.clone());
@@ -65,7 +64,8 @@ fn file_at<'a>(
 /// a child's path to a module a sibling line declares names that module's library,
 /// not the folder above.
 #[test]
-fn a_child_s_path_to_a_module_a_sibling_line_declares_names_that_module_s_library_not_the_folder_above() {
+fn a_child_s_path_to_a_module_a_sibling_line_declares_names_that_module_s_library_not_the_folder_above()
+ {
     let source_root = "/repo/package/git-policy/cli/src";
     let sources = crate_sources_of(
         source_root,
@@ -74,7 +74,10 @@ fn a_child_s_path_to_a_module_a_sibling_line_declares_names_that_module_s_librar
                 "native/repair/a_declaring_module.rs",
                 "#[path = \"a_declaring_module_a_sibling.rs\"]\nmod a_sibling;\n#[path = \"a_declaring_module_a_reader.rs\"]\nmod a_reader;\n",
             ),
-            ("native/repair/a_declaring_module_a_sibling.rs", "//! Sibling.\n"),
+            (
+                "native/repair/a_declaring_module_a_sibling.rs",
+                "//! Sibling.\n",
+            ),
             (
                 "native/repair/a_declaring_module_a_reader.rs",
                 "//! Reader.\n",
@@ -96,7 +99,10 @@ fn a_child_s_path_to_a_module_a_sibling_line_declares_names_that_module_s_librar
     );
     assert_eq!(declaration.module.as_deref(), Some("a_sibling"));
     assert_eq!(
-        module_chain_of("native/repair/a_declaring_module_a_sibling.rs", &tree.subjects),
+        module_chain_of(
+            "native/repair/a_declaring_module_a_sibling.rs",
+            &tree.subjects
+        ),
         vec![
             "native".to_string(),
             "repair".to_string(),
@@ -135,7 +141,10 @@ fn a_child_s_bare_path_names_the_module_of_the_file_that_declares_it() {
     );
     assert_eq!(declaration.module.as_deref(), Some("a_reader"));
     assert_eq!(
-        module_chain_of("native/repair/a_declaring_module_a_reader.rs", &tree.subjects),
+        module_chain_of(
+            "native/repair/a_declaring_module_a_reader.rs",
+            &tree.subjects
+        ),
         vec![
             "native".to_string(),
             "repair".to_string(),
@@ -161,10 +170,7 @@ fn a_file_a_mod_line_of_the_folders_index_file_declares_still_stands_inside_the_
                 "native/repair/a_module_of_the_folder.rs",
                 "pub const ONE: u8 = 1;\n",
             ),
-            (
-                "native/repair/a_sidecar_tests.rs",
-                "//! Sidecar.\n",
-            ),
+            ("native/repair/a_sidecar_tests.rs", "//! Sidecar.\n"),
         ],
     );
     let tree = placement_tree_of(&sources, Path::new(source_root));
@@ -223,9 +229,7 @@ fn a_sidecar_still_follows_the_subject_whose_path_line_declares_it() {
     assert_eq!(declaration.module.as_deref(), Some("tests"));
     assert_eq!(
         tree.declarers.get("a_subject_of_a_sidecar_tests.rs"),
-        Some(&vec![
-            "native/repair/a_subject_of_a_sidecar.rs".to_string()
-        ])
+        Some(&vec!["native/repair/a_subject_of_a_sidecar.rs".to_string()])
     );
     let files = files_of_each_folder_of(&tree, &BTreeSet::new());
     let folder_files = files
@@ -257,7 +261,10 @@ fn a_path_child_is_still_placed_by_its_own_row_in_the_library_that_row_names() {
                 "native/repair/a_declaring_module.rs",
                 "#[path = \"a_declaring_module_a_sibling.rs\"]\nmod a_sibling;\n#[path = \"a_declaring_module_a_reader.rs\"]\nmod a_reader;\n",
             ),
-            ("native/repair/a_declaring_module_a_sibling.rs", "//! Sibling.\n"),
+            (
+                "native/repair/a_declaring_module_a_sibling.rs",
+                "//! Sibling.\n",
+            ),
             (
                 "native/repair/a_declaring_module_a_reader.rs",
                 "//! Reader.\n",
@@ -313,7 +320,8 @@ fn reads_the_sources_and_the_decided_rows_so_a_reading_that_reached_neither_says
 /// every queued folder and the mover's own placements,
 /// so a reading that reached nothing says so.
 #[test]
-fn reads_every_source_file_every_queued_folder_and_the_mover_s_own_placements_so_a_reading_that_reached_nothing_says_so() {
+fn reads_every_source_file_every_queued_folder_and_the_mover_s_own_placements_so_a_reading_that_reached_nothing_says_so()
+ {
     let (_temporary, root, _case) = materialize_tree("full-facts");
     let context: ReadingContext = ReadingContext::new(root);
     let data = placement_data_of(&context).expect("the fixture placement data reads");

@@ -33,8 +33,8 @@ use git_policy_cli_container_tests::fuzz_controls_planted_inputs::{
     own_input_entries,
 };
 use git_policy_cli_container_tests::fuzz_controls_planted_run::SupervisedGeneratorControls;
-use git_policy_cli_container_tests::fuzz_options_snapshot::wrapper_snapshot_entries;
 use git_policy_cli_container_tests::fuzz_controls_planted_workflow::run_planted_controls_in_copy;
+use git_policy_cli_container_tests::fuzz_options_snapshot::wrapper_snapshot_entries;
 use serde_json::Value;
 use std::fs;
 use std::path::{
@@ -131,21 +131,15 @@ fn fuzz_controls_planted_cases_match_capture() {
             panic!("{case_id}: copy inputs failed: {error}");
         }
         let program_directory: PathBuf = parent.path().join("bin");
-        let program: PathBuf = write_stand_in(
-            program_directory.as_path(),
-            field(case_value, "outcomes"),
-        );
+        let program: PathBuf =
+            write_stand_in(program_directory.as_path(), field(case_value, "outcomes"));
         let program_text: &str = match program.to_str() {
             Some(text) => text,
             None => panic!("{case_id}: stand-in path is UTF-8"),
         };
         let controls: SupervisedGeneratorControls =
             SupervisedGeneratorControls::program(program_text, Duration::from_secs(30));
-        let result = run_planted_controls_in_copy(
-            root.as_path(),
-            evidence.as_path(),
-            &controls,
-        );
+        let result = run_planted_controls_in_copy(root.as_path(), evidence.as_path(), &controls);
         let expected: &Value = field(case_value, "expected");
         let expected_status: i64 = match field(expected, "status").as_i64() {
             Some(status) => status,
@@ -161,8 +155,10 @@ fn fuzz_controls_planted_cases_match_capture() {
             Ok(report) => report.lines.clone(),
             Err(failure) => failure.lines.clone(),
         };
-        let normalized_stdout: String =
-            replace_text(lines_stdout(actual_lines.as_slice()).as_str(), &replacements);
+        let normalized_stdout: String = replace_text(
+            lines_stdout(actual_lines.as_slice()).as_str(),
+            &replacements,
+        );
         assert_eq!(
             normalized_stdout,
             string(field(expected, "stdout")),
@@ -221,7 +217,10 @@ fn fuzz_controls_planted_cases_match_capture() {
         // ```
         assert_eq!(
             evidence_files(evidence.as_path(), &replacements),
-            crate::captured_results_at_current_locations::with_current_locations(field(expected, "evidenceFiles")),
+            crate::captured_results_at_current_locations::with_current_locations(field(
+                expected,
+                "evidenceFiles"
+            )),
             "{case_id}"
         );
         // What: Compare every stand-in invocation after replacing the disposable root.
@@ -233,8 +232,7 @@ fn fuzz_controls_planted_cases_match_capture() {
         // ```ts
         // assert.deepEqual(await readInvocations(programDir), expected.invocations);
         // ```
-        let invocations: Vec<Value> =
-            read_invocations(program_directory.as_path());
+        let invocations: Vec<Value> = read_invocations(program_directory.as_path());
         let mut normalized: Vec<Value> = Vec::<Value>::new();
         for invocation in &invocations {
             normalized.push(replace_strings(invocation, &replacements));
@@ -298,7 +296,10 @@ fn fuzz_controls_input_lists_and_copy_match() {
         .join("git-policy")
         .join("cli.e2e")
         .join("Cargo.toml");
-    assert!(verification_manifest.exists(), "verification manifest copied");
+    assert!(
+        verification_manifest.exists(),
+        "verification manifest copied"
+    );
     let verification_asset: PathBuf = context
         .path()
         .join("package")
@@ -308,7 +309,10 @@ fn fuzz_controls_input_lists_and_copy_match() {
         .join("concurrent-commit-suite")
         .join("current-service")
         .join("catalog.json");
-    assert!(verification_asset.exists(), "verification compile asset copied");
+    assert!(
+        verification_asset.exists(),
+        "verification compile asset copied"
+    );
 }
 
 #[test]
@@ -322,10 +326,8 @@ fn fuzz_controls_copy_failure_counts_every_missing_entry() {
     // ```
     let repository = disposable("fuzz-controls-copy-missing-repo-");
     let context = disposable("fuzz-controls-copy-missing-context-");
-    let expected_wrapper = wrapper_snapshot_entries(
-        repository.path().join("package").as_path(),
-        context.path(),
-    );
+    let expected_wrapper =
+        wrapper_snapshot_entries(repository.path().join("package").as_path(), context.path());
     let expected_count: usize = expected_wrapper.len() + OWN_INPUTS.len();
     let error: git_policy_cli_container_tests::fuzz_options_inputs::FuzzInputsError =
         match copy_planted_inputs(repository.path(), context.path()) {
@@ -355,7 +357,10 @@ fn fuzz_controls_copy_refuses_a_missing_verification_entry() {
         .join("current-service")
         .join("catalog.json");
     if let Err(error) = fs::remove_file(missing.as_path()) {
-        panic!("remove verification compile asset {}: {error}", missing.display());
+        panic!(
+            "remove verification compile asset {}: {error}",
+            missing.display()
+        );
     }
     let error: git_policy_cli_container_tests::fuzz_options_inputs::FuzzInputsError =
         match copy_planted_inputs(repository.path(), context.path()) {

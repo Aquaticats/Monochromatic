@@ -13,10 +13,10 @@
 //! // import { sourceTreeFiles } from './source-tree-files.ts';
 //! ```
 
-/// Import the existing no-link walk so this module adds no second scanner.
-use crate::source_placement_reading_the_source_tree::source_tree_files as walk_source_tree_files;
 /// Import the shared UTF-16 string comparison.
 use crate::module_index_text_units::compare_utf16;
+/// Import the existing no-link walk so this module adds no second scanner.
+use crate::source_placement_reading_the_source_tree::source_tree_files as walk_source_tree_files;
 /// Import the filesystem error returned by the walk.
 use std::io;
 /// Import path types for the root and results.

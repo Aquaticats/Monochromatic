@@ -13,19 +13,6 @@
 //! // baselineProof, beforeBuild, afterReport, manifest of mutate-native-container.ts
 //! ```
 
-/// Import the shared campaign hook trait and its records.
-use monochromatic_mutation_test_cli_cargo_mutants::mutation_plan_campaign_definition::{
-    BeforeBuildContext,
-    BoxFuture,
-    CampaignHooks,
-    ManifestFacts,
-};
-/// Import the ordered JSON value type.
-use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_json::JsValue;
-/// Import the shared container limit for the baseline proof.
-use git_policy_cli_container_tests::gate_proof::ExecutionLimits;
-/// Import the planted controls unit state record.
-use crate::planted_units_control_unit::UnitState;
 /// Import the campaign preparation the manifest summarizes.
 use crate::git_mutation_container_campaign::GitMutationCampaignPreparation;
 /// Import the planted decision and its input call record.
@@ -50,6 +37,8 @@ use crate::planted_evidence_obligation_validation::{
     earlier_pass_owes,
     validate_planted_into,
 };
+/// Import the planted controls unit state record.
+use crate::planted_units_control_unit::UnitState;
 /// Import the coordination variable name and reader.
 use crate::planted_units_control_units::{
     PLANTED_UNITS_ENVIRONMENT_VARIABLE,
@@ -61,8 +50,26 @@ use crate::run_git_container_campaign_effects::GitContainerCampaignEffects;
 use crate::run_git_container_campaign_lines::GitContainerCampaignLines;
 /// Import the ordered manifest builder.
 use crate::run_git_container_campaign_manifest::manifest_value;
+/// Import the shared container limit for the baseline proof.
+use git_policy_cli_container_tests::gate_proof::ExecutionLimits;
+/// Import the ordered JSON value type.
+use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_json::JsValue;
+/// Import the shared campaign hook trait and its records.
+use monochromatic_mutation_test_cli_cargo_mutants::mutation_plan_campaign_definition::{
+    BeforeBuildContext,
+    BoxFuture,
+    CampaignHooks,
+    ManifestFacts,
+};
 /// Import the sorted environment map and shared references.
 use std::collections::BTreeMap;
+/// Import the writer trait for proof diagnostic lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// console.log(message)
+/// ```
+use std::io::Write;
 /// What:
 /// `Arc` is the shared-ownership pointer that lets the hooks and effects share one record,
 /// and `Mutex` is the mutual-exclusion lock guarding their shared state;
@@ -73,13 +80,6 @@ use std::sync::{
     Arc,
     Mutex,
 };
-/// Import the writer trait for proof diagnostic lines.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// console.log(message)
-/// ```
-use std::io::Write;
 
 /// Environment variable that requests skipping the planted controls.
 const SKIP_PLANTED_VARIABLE: &str = "NATIVE_MUTATION_SKIP_PLANTED";
@@ -107,7 +107,10 @@ struct ProofLogWriter<'effects> {
 /// Implement line-buffered forwarding to the campaign's output callback.
 impl Write for ProofLogWriter<'_> {
     /// Append bytes and emit every completed line.
-    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+    fn write(
+        &mut self,
+        bytes: &[u8],
+    ) -> std::io::Result<usize> {
         let text: String = String::from_utf8_lossy(bytes).into_owned();
         let pieces: Vec<&str> = text.split('\n').collect();
         for (index, piece) in pieces.iter().enumerate() {
@@ -216,11 +219,8 @@ impl GitContainerCampaignHooks {
             .map(String::as_str)
             .unwrap_or("");
         let mut parse_lines: GitContainerCampaignLines = GitContainerCampaignLines::new();
-        let units = planted_unit_for_into(
-            context.base_image.as_str(),
-            beside_text,
-            &mut parse_lines,
-        );
+        let units =
+            planted_unit_for_into(context.base_image.as_str(), beside_text, &mut parse_lines);
         parse_lines.flush_to(self.effects.as_ref(), true);
         let beside = units.into_iter().next();
         let skip_requested: bool = self
@@ -282,7 +282,10 @@ impl GitContainerCampaignHooks {
                 ..
             } => None,
         };
-        *self.outstanding.lock().expect("outstanding obligation lock") = deferred;
+        *self
+            .outstanding
+            .lock()
+            .expect("outstanding obligation lock") = deferred;
         return Ok(decision);
     }
 
@@ -292,7 +295,10 @@ impl GitContainerCampaignHooks {
         evidence: &str,
     ) -> Result<Vec<Validation>, PlantedEvidenceError> {
         let expected: Vec<PlantedObligation> = {
-            let guard = self.outstanding.lock().expect("outstanding obligation lock");
+            let guard = self
+                .outstanding
+                .lock()
+                .expect("outstanding obligation lock");
             match guard.as_ref() {
                 Some(obligation) => vec![obligation.clone()],
                 None => Vec::new(),
@@ -322,8 +328,14 @@ impl GitContainerCampaignHooks {
     }
 
     /// Build the ordered manifest record the shared runner writes for one pass.
-    pub fn manifest_value(&self, facts: &ManifestFacts) -> JsValue {
-        let outstanding = self.outstanding.lock().expect("outstanding obligation lock");
+    pub fn manifest_value(
+        &self,
+        facts: &ManifestFacts,
+    ) -> JsValue {
+        let outstanding = self
+            .outstanding
+            .lock()
+            .expect("outstanding obligation lock");
         return manifest_value(&self.preparation, outstanding.as_ref(), facts);
     }
 }
@@ -362,7 +374,10 @@ impl CampaignHooks for GitContainerCampaignHooks {
     }
 
     /// Return the ordered product manifest.
-    fn manifest(&self, facts: &ManifestFacts) -> JsValue {
+    fn manifest(
+        &self,
+        facts: &ManifestFacts,
+    ) -> JsValue {
         return self.manifest_value(facts);
     }
 

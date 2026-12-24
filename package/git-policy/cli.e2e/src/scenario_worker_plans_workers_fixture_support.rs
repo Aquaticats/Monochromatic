@@ -172,26 +172,38 @@ pub(crate) fn fixture() -> Value {
 
 /// Parse plans from one captured case.
 pub(crate) fn plans_from_case(case: &Value) -> Vec<WorkerPlan> {
-    let rows = case["plans"].as_array().expect("state case plans are a list");
+    let rows = case["plans"]
+        .as_array()
+        .expect("state case plans are a list");
     let mut plans: Vec<WorkerPlan> = Vec::with_capacity(rows.len());
     for row in rows {
-        let label: String = row["label"].as_str().expect("a plan names its label").to_owned();
-        let paths: Vec<String> = serde_json::from_value(row["paths"].clone())
-            .expect("plan paths are strings");
-        plans.push(WorkerPlan { label, paths });
+        let label: String = row["label"]
+            .as_str()
+            .expect("a plan names its label")
+            .to_owned();
+        let paths: Vec<String> =
+            serde_json::from_value(row["paths"].clone()).expect("plan paths are strings");
+        plans.push(WorkerPlan {
+            label,
+            paths,
+        });
     }
     return plans;
 }
 
 /// Parse a case seed as an unsigned 32-bit seed.
 pub(crate) fn seed_from_case(case: &Value) -> u32 {
-    let seed: u64 = case["seed"].as_u64().expect("a state case has an unsigned seed");
+    let seed: u64 = case["seed"]
+        .as_u64()
+        .expect("a state case has an unsigned seed");
     return u32::try_from(seed).expect("the state case seed fits u32");
 }
 
 /// Parse jitter milliseconds from one captured case.
 pub(crate) fn jitter_from_case(case: &Value) -> f64 {
-    return case["maxJitterMs"].as_f64().expect("a state case names maxJitterMs");
+    return case["maxJitterMs"]
+        .as_f64()
+        .expect("a state case names maxJitterMs");
 }
 
 /// Materialize captured setup writes and directories under the worktree.
@@ -230,8 +242,12 @@ pub(crate) fn check_files(
     let worktree: PathBuf = root.join("repo");
     let rows = files.as_array().expect("state case files are a list");
     for row in rows {
-        let relative: &str = row["path"].as_str().expect("an inspected file names its path");
-        let state: &str = row["state"].as_str().expect("an inspected file names its state");
+        let relative: &str = row["path"]
+            .as_str()
+            .expect("an inspected file names its path");
+        let state: &str = row["state"]
+            .as_str()
+            .expect("an inspected file names its state");
         let absolute = worktree.join(relative);
         if state == "present" {
             let bytes: Vec<u8> = fs::read(&absolute)
@@ -316,22 +332,37 @@ pub(crate) fn assert_rejection(
     name: &str,
 ) {
     if expected.is_null() {
-        assert!(actual.is_none(), "{name} expects no rejection but got {actual:?}");
+        assert!(
+            actual.is_none(),
+            "{name} expects no rejection but got {actual:?}"
+        );
         return;
     }
     let error: &ScenarioWorkerPlansError = actual
         .as_ref()
         .unwrap_or_else(|| panic!("{name} expected a rejection"));
-    let expected_name: &str = expected["name"].as_str().expect("rejection names its class");
-    let expected_message: &str = expected["message"].as_str().expect("rejection names its message");
+    let expected_name: &str = expected["name"]
+        .as_str()
+        .expect("rejection names its class");
+    let expected_message: &str = expected["message"]
+        .as_str()
+        .expect("rejection names its message");
     match error {
         ScenarioWorkerPlansError::SeededRandom(seeded_error) => {
             assert_eq!(expected_name, "SeededRandomError", "{name} rejection class");
-            assert_eq!(seeded_error.message(), expected_message, "{name} rejection message");
+            assert_eq!(
+                seeded_error.message(),
+                expected_message,
+                "{name} rejection message"
+            );
         }
         ScenarioWorkerPlansError::Rejected(message) => {
             if expected_name == "FixtureCommandError" {
-                assert_eq!(message.as_str(), expected_message, "{name} start refusal message");
+                assert_eq!(
+                    message.as_str(),
+                    expected_message,
+                    "{name} start refusal message"
+                );
             } else {
                 let errno: i64 = expected["errno"]
                     .as_i64()

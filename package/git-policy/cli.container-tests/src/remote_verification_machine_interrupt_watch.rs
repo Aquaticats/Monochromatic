@@ -23,6 +23,11 @@ use std::sync::atomic::{
     AtomicUsize,
     Ordering,
 };
+/// Import the lock and one-time cell that keep the watch state and the started pipe installed once.
+use std::sync::{
+    Mutex,
+    OnceLock,
+};
 /// Import the sleeps and clock of the bounded waits.
 /// What:
 ///  `Duration` is a length of time and `Instant` a clock reading.
@@ -33,21 +38,13 @@ use std::sync::atomic::{
 /// ```ts
 /// const started = performance.now();
 /// ```
-use std::time::{
-    Duration,
-};
-/// Import the lock and one-time cell that keep the watch state and the started pipe installed once.
-use std::sync::{
-    Mutex,
-    OnceLock,
-};
+use std::time::Duration;
 
 /// Import the process calls that end the process by the signal that arrived.
 use rustix::process::{
     getpid,
     kill_process,
 };
-
 
 /// Import the signal enum that names the three terminating signals and converts a raw number to one.
 use crate::guest_execution_live_steps::InterruptSignal;
@@ -59,14 +56,12 @@ use crate::guest_options_backend::{
 };
 /// Import the guest facts record naming the guest the notice names.
 use crate::guest_options_guest_facts::GuestFacts;
-/// Import the shared line builder that spells the interrupt notice and its delete command.
-use crate::remote_verification_machine_interrupt_end::end_the_machines;
 /// Import the shared line builder that spells the interrupt notice.
-use crate::remote_machine_interrupt_notice::{
-    interrupt_notice_line,
-};
+use crate::remote_machine_interrupt_notice::interrupt_notice_line;
 /// Import the gate's watch trait that the returned handle implements.
 use crate::remote_verdict_machine_operations::RemoteGateWatch;
+/// Import the shared line builder that spells the interrupt notice and its delete command.
+use crate::remote_verification_machine_interrupt_end::end_the_machines;
 
 unsafe extern "C" {
     /// Install or restore one signal action and answer the previous action.
@@ -222,12 +217,19 @@ pub struct MachineInterruptWatch {
 /// the trait has no methods of its own.
 impl RemoteGateWatch for MachineInterruptWatch {
     /// Note that an interrupt destroys the machine.
-    fn destroy_on_interrupt(&self, keep_machine: bool) {
+    fn destroy_on_interrupt(
+        &self,
+        keep_machine: bool,
+    ) {
         with_the_notice(|notice| notice.destroys = Some(keep_machine));
     }
 
     /// Note the checks call an interrupt ends.
-    fn end_the_checks_on_interrupt(&self, checks_machine: &str, process_group: Option<i32>) {
+    fn end_the_checks_on_interrupt(
+        &self,
+        checks_machine: &str,
+        process_group: Option<i32>,
+    ) {
         with_the_notice(|notice| {
             notice.checks = Some(ChecksToEnd {
                 name: checks_machine.to_string(),
@@ -345,11 +347,8 @@ extern "C" fn note_signal(raw: c_int) {
         let byte: u8 = 1;
         // SAFETY: `c_write` takes one open descriptor and a valid byte pointer.
         unsafe {
-            let _written: isize = c_write(
-                descriptor,
-                std::ptr::from_ref(&byte).cast::<c_void>(),
-                1,
-            );
+            let _written: isize =
+                c_write(descriptor, std::ptr::from_ref(&byte).cast::<c_void>(), 1);
         }
     }
 }
@@ -368,9 +367,10 @@ fn start_the_watch_pipe() {
     if PIPE_STARTED.get().is_some() {
         return;
     }
-    let Ok((mut reader, writer)): Result<(std::io::PipeReader, std::io::PipeWriter), std::io::Error> =
-        std::io::pipe()
-    else {
+    let Ok((mut reader, writer)): Result<
+        (std::io::PipeReader, std::io::PipeWriter),
+        std::io::Error,
+    > = std::io::pipe() else {
         return;
     };
     PIPE_WRITE_FD.store(writer.as_raw_fd(), Ordering::SeqCst);

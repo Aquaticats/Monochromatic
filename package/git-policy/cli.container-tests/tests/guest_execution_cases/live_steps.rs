@@ -63,9 +63,7 @@ fn wait_for_path(
 /// ```ts
 /// const ending = await endedWithin(child, 10_000);
 /// ```
-fn wait_for_probe(
-    probe: &mut Child,
-) -> std::process::ExitStatus {
+fn wait_for_probe(probe: &mut Child) -> std::process::ExitStatus {
     // Poll the probe's status until it ends, killing it on timeout.
     // Why: A broken handler must fail the test instead of hanging it.
     //
@@ -126,10 +124,7 @@ fn ending_value(status: std::process::ExitStatus) -> Value {
     // return { code: status.code, signal: status.signal };
     // ```
     if let Some(code) = status.code() {
-        return support::object_of(vec![
-            ("code", Value::from(code)),
-            ("signal", Value::Null),
-        ]);
+        return support::object_of(vec![("code", Value::from(code)), ("signal", Value::Null)]);
     }
     let signal_name: Value = match status.signal() {
         Some(raw) if raw == Signal::HUP.as_raw() => Value::String(String::from("SIGHUP")),
@@ -268,7 +263,8 @@ fn run_interrupt_case(
             ]);
         }
     }
-    let mut probe_command: Command = Command::new(env!("CARGO_BIN_EXE_guest_execution_live_step_probe"));
+    let mut probe_command: Command =
+        Command::new(env!("CARGO_BIN_EXE_guest_execution_live_step_probe"));
     probe_command
         .args(arguments.as_slice())
         .env_clear()
@@ -279,8 +275,7 @@ fn run_interrupt_case(
     // SAFETY: `setpgid` and error conversion are async-signal-safe; the child touches no parent memory.
     unsafe {
         probe_command.pre_exec(|| {
-            rustix::process::setpgid(None, None)
-                .map_err(std::io::Error::from)?;
+            rustix::process::setpgid(None, None).map_err(std::io::Error::from)?;
             return Ok(());
         });
     }
@@ -324,9 +319,7 @@ fn run_interrupt_case(
     let mut gone: Vec<Value> = Vec::new();
     for pid in pids.as_slice() {
         let is_gone: bool = crate::support::process_is_gone(*pid);
-        if !is_gone
-            && let Some(process_id) = Pid::from_raw(*pid as i32)
-        {
+        if !is_gone && let Some(process_id) = Pid::from_raw(*pid as i32) {
             let _killed: Result<(), rustix::io::Errno> =
                 kill_process_group(process_id, Signal::KILL);
         }
@@ -335,12 +328,12 @@ fn run_interrupt_case(
     return support::object_of(vec![
         ("ending", ending_value(status)),
         ("stdout", Value::String(stdout_text)),
-        ("stderr", Value::String(normalized_stderr(stderr_text.as_str(), pids.as_slice()))),
-        ("pidsGone", Value::Array(gone)),
         (
-            "logFile",
-            support::file_record(case_dir, "logs/step.log"),
+            "stderr",
+            Value::String(normalized_stderr(stderr_text.as_str(), pids.as_slice())),
         ),
+        ("pidsGone", Value::Array(gone)),
+        ("logFile", support::file_record(case_dir, "logs/step.log")),
     ]);
 }
 

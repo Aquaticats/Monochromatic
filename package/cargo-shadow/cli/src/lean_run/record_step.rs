@@ -20,8 +20,6 @@ use crate::lean_policy::{
     RECORD_PROTECT_SECONDS,
     RECORD_RETENTION_SECONDS,
 };
-/// The one call that applies the retention to a directory.
-use crate::lean_run_records_glue::sweep_records_directory;
 /// What:
 ///     `UnreadTable` says the process table was not read whole,
 ///     and `unread_table_line` is the line a step prints for what it then kept.
@@ -36,6 +34,8 @@ use crate::lean_proc_scan::{
     UnreadTable,
     unread_table_line,
 };
+/// The one call that applies the retention to a directory.
+use crate::lean_run_records_glue::sweep_records_directory;
 /// The figures a summary line shows.
 use crate::lean_run_report::gib;
 /// The borrowed and owned path types the directories are named by.

@@ -58,11 +58,10 @@ pub fn actual_of(
             let root: &Path = scratch.path();
             materialize_sysroot(root, input.get("entries"));
             let sysroot: String = root.join("sysroot").to_string_lossy().into_owned();
-            let missing: Vec<String> =
-                match missing_clippy_toolchain_programs(sysroot.as_str()) {
-                    Ok(found) => found,
-                    Err(error) => panic!("case {id}: unreadable sysroot: {error}"),
-                };
+            let missing: Vec<String> = match missing_clippy_toolchain_programs(sysroot.as_str()) {
+                Ok(found) => found,
+                Err(error) => panic!("case {id}: unreadable sysroot: {error}"),
+            };
             return Some(string_array(missing.as_slice()));
         }
         "rustupToolchainSysroot" => {
@@ -158,8 +157,7 @@ pub fn actual_of(
             let calls: Value = read_calls(&log_file);
             let outcome: Value = match result {
                 Ok(resolved) => {
-                    let sysroot: String =
-                        normalize_message(resolved.sysroot.as_str(), root, None);
+                    let sysroot: String = normalize_message(resolved.sysroot.as_str(), root, None);
                     ok_value(object_of(vec![
                         ("toolchain", Value::String(resolved.toolchain)),
                         ("sysroot", Value::String(sysroot)),

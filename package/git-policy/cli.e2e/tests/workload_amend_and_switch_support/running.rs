@@ -47,7 +47,9 @@ impl ReplayRunning {
         // ```ts
         // return { outcome };
         // ```
-        return Self { outcome };
+        return Self {
+            outcome,
+        };
     }
 }
 

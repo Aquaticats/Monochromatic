@@ -144,12 +144,20 @@ fn disagreements(source: &Inputs) -> Result<Vec<String>, String> {
 }
 
 /// Compare the observed output to the actual result of the old guard.
-fn check(source: &Inputs, case: &Value) {
+fn check(
+    source: &Inputs,
+    case: &Value,
+) {
     let expected = &case["outcome"];
     match disagreements(source) {
         Ok(lines) => {
             assert_eq!(expected["kind"], "disagreements", "case {}", case["name"]);
-            assert_eq!(Value::from(lines), expected["disagreements"], "case {}", case["name"]);
+            assert_eq!(
+                Value::from(lines),
+                expected["disagreements"],
+                "case {}",
+                case["name"]
+            );
         }
         Err(message) => {
             assert_eq!(expected["kind"], "error", "case {}", case["name"]);
@@ -176,7 +184,9 @@ fn cargo_the_archive_the_release_check_and_chromapm_agree() {
 #[test]
 fn compare_every_small_fixture_to_its_typescript_result() {
     let cases = corpus();
-    let samples = cases["smallExample"]["cases"].as_array().expect("small examples");
+    let samples = cases["smallExample"]["cases"]
+        .as_array()
+        .expect("small examples");
     assert!(!samples.is_empty());
     for case in samples {
         check(&inputs(&case["inputs"]), case);
@@ -203,7 +213,9 @@ fn repeat_the_planted_changes_to_the_real_release_inputs() {
             }
             "stale-releasable-check-bins" => source.release[name]["checkBins"] = old,
             "absent-job" => {
-                source.workflow = source.workflow.replace(BUILD, "  gpc-build-binary-removed:");
+                source.workflow = source
+                    .workflow
+                    .replace(BUILD, "  gpc-build-binary-removed:");
             }
             "empty-job" => {
                 source.workflow = format!("{BUILD}\n{NEXT}\n");

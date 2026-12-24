@@ -37,9 +37,7 @@ use std::collections::BTreeMap;
 // Rebuild the edge tree and scans the direct resolution vectors were captured with.
 fn edge_context_data() -> (ModuleTree, BTreeMap<String, OneFileScan>, Vec<String>) {
     let tree_json: Value = support::read_fixture_json("trees/edge.json");
-    let sources: &Vec<Value> = tree_json["sources"]
-        .as_array()
-        .expect("edge sources");
+    let sources: &Vec<Value> = tree_json["sources"].as_array().expect("edge sources");
     let mut texts: BTreeMap<String, String> = BTreeMap::new();
     let mut files: Vec<String> = Vec::new();
     for source in sources {
@@ -128,11 +126,7 @@ fn direct_resolution_and_defining_file_vectors_match_the_capture() {
         };
         let actual = uses_of_path(&path, &support::text_field(input, "here"), &context);
         let actual_value: Value = serde_json::to_value(actual).expect("result serializes");
-        assert_eq!(
-            actual_value,
-            item["outcome"]["value"],
-            "uses_of_path {at}"
-        );
+        assert_eq!(actual_value, item["outcome"]["value"], "uses_of_path {at}");
     }
     for (at, item) in expected["defining_files"]
         .as_array()
@@ -156,10 +150,6 @@ fn direct_resolution_and_defining_file_vectors_match_the_capture() {
         };
         let actual: DefiningResult = defining_files_of(&reached, &context);
         let actual_value: Value = serde_json::to_value(actual).expect("result serializes");
-        assert_eq!(
-            actual_value,
-            item["outcome"],
-            "defining_files {at}"
-        );
+        assert_eq!(actual_value, item["outcome"], "defining_files {at}");
     }
 }

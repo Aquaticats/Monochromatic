@@ -56,7 +56,10 @@ fn isolate_environment(
         .env("XDG_RUNTIME_DIR", runtime)
         .env_remove("DBUS_SESSION_BUS_ADDRESS")
         .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", git_policy_cli_e2e::fixture_global_git_configuration::FIXTURE_GLOBAL_CONFIG)
+        .env(
+            "GIT_CONFIG_GLOBAL",
+            git_policy_cli_e2e::fixture_global_git_configuration::FIXTURE_GLOBAL_CONFIG,
+        )
         .env("GIT_CONFIG_SYSTEM", "/dev/null");
 }
 
@@ -106,7 +109,12 @@ fn create_toy_repository(
     fs::create_dir_all(toy.join("bin")).expect("create bin");
     fs::create_dir_all(toy.join("docs")).expect("create docs");
     fs::create_dir_all(toy.join("nested/deep")).expect("create nested folder");
-    run_git(&toy, &["-c", "init.defaultBranch=main", "init", "--quiet"], home, runtime);
+    run_git(
+        &toy,
+        &["-c", "init.defaultBranch=main", "init", "--quiet"],
+        home,
+        runtime,
+    );
     fs::write(
         toy.join("src/one.ts"),
         "export const one = 1;\nexport const two = 2;\nexport const three = 3;\n",
@@ -114,14 +122,21 @@ fn create_toy_repository(
     .expect("write src/one.ts");
     let tool: PathBuf = toy.join("bin/tool");
     fs::write(&tool, b"#!/bin/sh\0binary payload\n").expect("write bin/tool");
-    fs::set_permissions(&tool, fs::Permissions::from_mode(0o755)).expect("make bin/tool executable");
+    fs::set_permissions(&tool, fs::Permissions::from_mode(0o755))
+        .expect("make bin/tool executable");
     symlink("src/one.ts", toy.join("link")).expect("create symlink");
     fs::write(toy.join("docs/guide.md"), "# Guide\nalpha\nbeta\n").expect("write guide");
     fs::write(toy.join("old.txt"), "remove me\n").expect("write old.txt");
     run_git(
         &toy,
         &[
-            "add", "--", "src/one.ts", "bin/tool", "link", "docs/guide.md", "old.txt",
+            "add",
+            "--",
+            "src/one.ts",
+            "bin/tool",
+            "link",
+            "docs/guide.md",
+            "old.txt",
         ],
         home,
         runtime,
@@ -160,7 +175,13 @@ fn create_toy_repository(
     run_git(
         &toy,
         &[
-            "add", "--", "src/one.ts", "bin/tool", "docs/guide.md", "docs/handbook.md", "old.txt",
+            "add",
+            "--",
+            "src/one.ts",
+            "bin/tool",
+            "docs/guide.md",
+            "docs/handbook.md",
+            "old.txt",
         ],
         home,
         runtime,
@@ -180,8 +201,14 @@ fn create_toy_repository(
     run_git(&toy, &second_commit, home, runtime);
     fs::remove_file(toy.join("link")).expect("remove symlink");
     fs::write(toy.join("link"), "now a regular file\n").expect("write regular link");
-    fs::write(toy.join("nested/deep/file.txt"), "deep file\nsecond line\n").expect("write nested file");
-    run_git(&toy, &["add", "--", "link", "nested/deep/file.txt"], home, runtime);
+    fs::write(toy.join("nested/deep/file.txt"), "deep file\nsecond line\n")
+        .expect("write nested file");
+    run_git(
+        &toy,
+        &["add", "--", "link", "nested/deep/file.txt"],
+        home,
+        runtime,
+    );
     let mut third_commit: Vec<&str> = commit_prefix.to_vec();
     third_commit.extend([
         "--quiet",
@@ -283,10 +310,23 @@ fn writes_the_captured_toy_traces_for_each_limit() {
     let runtime: PathBuf = repro.path().join("runtime");
     fs::create_dir_all(&home).expect("create isolated home");
     fs::create_dir_all(&runtime).expect("create isolated runtime");
-    fs::set_permissions(&runtime, fs::Permissions::from_mode(0o700)).expect("protect runtime folder");
+    fs::set_permissions(&runtime, fs::Permissions::from_mode(0o700))
+        .expect("protect runtime folder");
     let toy: PathBuf = create_toy_repository(repro.path(), &home, &runtime);
-    assert_miner_output(&toy, &["--limit", "4000"], "toy-repository.trace.json", &home, &runtime);
-    assert_miner_output(&toy, &["--limit", "5"], "toy-repository.trace.json", &home, &runtime);
+    assert_miner_output(
+        &toy,
+        &["--limit", "4000"],
+        "toy-repository.trace.json",
+        &home,
+        &runtime,
+    );
+    assert_miner_output(
+        &toy,
+        &["--limit", "5"],
+        "toy-repository.trace.json",
+        &home,
+        &runtime,
+    );
     assert_miner_output(
         &toy,
         &["--limit", "1"],
@@ -308,7 +348,16 @@ fn writes_the_captured_toy_traces_for_each_limit() {
     let repository = toy.to_str().expect("the disposable repository");
     assert_miner_output(
         &toy,
-        &["--repository", repository, "--output", destination_text, "--limit", "2", "--limit", "1"],
+        &[
+            "--repository",
+            repository,
+            "--output",
+            destination_text,
+            "--limit",
+            "2",
+            "--limit",
+            "1",
+        ],
         "toy-repository.trace.limit-1.json",
         &home,
         &runtime,
@@ -334,18 +383,27 @@ fn rejects_bad_limits_and_an_empty_repository() {
     let runtime: PathBuf = repro.path().join("runtime");
     fs::create_dir_all(&home).expect("create isolated home");
     fs::create_dir_all(&runtime).expect("create isolated runtime");
-    fs::set_permissions(&runtime, fs::Permissions::from_mode(0o700)).expect("protect runtime folder");
+    fs::set_permissions(&runtime, fs::Permissions::from_mode(0o700))
+        .expect("protect runtime folder");
     let toy: PathBuf = create_toy_repository(repro.path(), &home, &runtime);
     let empty: PathBuf = repro.path().join("empty-repository");
     fs::create_dir_all(&empty).expect("create empty repository folder");
-    run_git(&empty, &["-c", "init.defaultBranch=main", "init", "--quiet"], &home, &runtime);
+    run_git(
+        &empty,
+        &["-c", "init.defaultBranch=main", "init", "--quiet"],
+        &home,
+        &runtime,
+    );
     let output_path: PathBuf = repro.path().join("rejected-trace.json");
     let limit_cases: [(&[&str], &str); 5] = [
         (&["--limit=0"], "limit-0.error.json"),
         (&["--limit=abc"], "limit-abc.error.json"),
         (&["--limit=-1"], "limit-negative.error.json"),
         (&["--limit=1.5"], "limit-fraction.error.json"),
-        (&["--limit=9007199254740992"], "limit-unsafe-integer.error.json"),
+        (
+            &["--limit=9007199254740992"],
+            "limit-unsafe-integer.error.json",
+        ),
     ];
     for (limit_args, fixture_name) in limit_cases {
         let mut arguments: Vec<String> = vec![

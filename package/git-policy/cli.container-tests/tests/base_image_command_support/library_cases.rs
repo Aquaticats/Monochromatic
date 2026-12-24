@@ -33,9 +33,7 @@ fn limits_from_json(value: &Value) -> ContainerLimits {
             .expect("memory is a string")
             .to_owned(),
         cpus: value["cpus"].as_f64().expect("cpus is a number"),
-        pids_limit: value["pidsLimit"]
-            .as_u64()
-            .expect("pids limit is a number"),
+        pids_limit: value["pidsLimit"].as_u64().expect("pids limit is a number"),
     };
 }
 
@@ -93,17 +91,13 @@ pub fn captured_base_image_cases_match() {
         let mut stderr: Vec<u8> = Vec::new();
         let function_name: &str = case["fn"].as_str().expect("function name is a string");
         let actual_result: Value = match function_name {
-            "ensureTestBase" => {
-                run_ensure(&case, &environment, &mut stderr, false)
-            }
-            "ensureEndToEndBase" => {
-                run_ensure(&case, &environment, &mut stderr, true)
-            }
+            "ensureTestBase" => run_ensure(&case, &environment, &mut stderr, false),
+            "ensureEndToEndBase" => run_ensure(&case, &environment, &mut stderr, true),
             "pullCachyosLatest" => {
                 match pull_cachyos_latest_writing(Some(&environment), &mut stderr) {
                     Ok(pulled) => {
-                        let value: Value = serde_json::to_value(&pulled)
-                            .expect("PulledCachyos serializes");
+                        let value: Value =
+                            serde_json::to_value(&pulled).expect("PulledCachyos serializes");
                         ok_value(value)
                     }
                     Err(error) => error_value(&error),
@@ -115,8 +109,7 @@ pub fn captured_base_image_cases_match() {
                     .expect("image argument is a string");
                 match local_image_ids(image, Some(&environment)) {
                     Ok(ids) => {
-                        let value: Value = serde_json::to_value(&ids)
-                            .expect("ID list serializes");
+                        let value: Value = serde_json::to_value(&ids).expect("ID list serializes");
                         ok_value(value)
                     }
                     Err(error) => error_value(&error),
@@ -124,11 +117,8 @@ pub fn captured_base_image_cases_match() {
             }
             other => panic!("unknown fixture function {other}"),
         };
-        let normalized_result: Value = normalize_value(
-            &actual_result,
-            repo.as_path(),
-            standin.root.path(),
-        );
+        let normalized_result: Value =
+            normalize_value(&actual_result, repo.as_path(), standin.root.path());
         assert_eq!(normalized_result, case["result"], "{name} result");
         assert_eq!(
             standin.read_calls(),
@@ -146,9 +136,7 @@ pub fn captured_base_image_cases_match() {
             repo.as_path(),
             standin.root.path(),
         );
-        let expected_stderr: &str = case["stderr"]
-            .as_str()
-            .expect("stderr is a string");
+        let expected_stderr: &str = case["stderr"].as_str().expect("stderr is a string");
         if name == "ensure-test-base-refuses-failed-build" {
             assert_eq!(actual_stderr, "", "{name} captured stderr buffer");
             assert_eq!(

@@ -14,9 +14,7 @@ use std::path::PathBuf;
 
 /// Import the guest backend record and kind and their helpers,
 /// which give the provider name and the sizing kind of a resolved backend.
-use crate::guest_options_backend::{
-    GuestBackend,
-};
+use crate::guest_options_backend::GuestBackend;
 /// Import the backend word reader and resolver that turn the call's words and `MVM_BACKEND` into the backend record.
 use crate::guest_options_backend_resolution::{
     guest_backend_word_of,
@@ -26,23 +24,6 @@ use crate::guest_options_backend_resolution::{
 use crate::guest_options_bounds::FOLDER_MODE;
 /// Import the guest facts record naming the guest and log folder the call works for.
 use crate::guest_options_guest_facts::GuestFacts;
-/// Import the console trait the call prints its lines and reads its clock through.
-use crate::remote_verdict_console::RemoteGateConsole;
-/// Import the steps after the machine,
-/// and the sizing kind of a backend.
-use crate::remote_verdict_machine_end::finish_the_machine;
-/// Import the steps after the machine,
-/// and the sizing kind of a backend.
-use crate::remote_verdict_gate_call::{
-    run_the_gate_call_after_the_machine,
-    sizing_kind_of,
-};
-/// Import the gate's refusal type this call answers with.
-use crate::remote_verdict_error::RemoteVerdictError;
-/// Import the machine operations trait the call runs its machine steps through.
-use crate::remote_verdict_machine_operations::{
-    RemoteGateMachineOperations,
-};
 /// Import the running build of the gate's program.
 use crate::remote_ready_program_thread::RunningProgramBuild;
 /// Import the words and records of a checks call beside a gate.
@@ -55,11 +36,26 @@ use crate::remote_verdict_checks_process::{
     HAD_MARKER,
     write_checks_machine_file,
 };
+/// Import the console trait the call prints its lines and reads its clock through.
+use crate::remote_verdict_console::RemoteGateConsole;
+/// Import the gate's refusal type this call answers with.
+use crate::remote_verdict_error::RemoteVerdictError;
 /// Import what the gate does with the checks call beside it.
 use crate::remote_verdict_gate_beside::{
     ChecksBeside,
     end_the_checks_call,
 };
+/// Import the steps after the machine,
+/// and the sizing kind of a backend.
+use crate::remote_verdict_gate_call::{
+    run_the_gate_call_after_the_machine,
+    sizing_kind_of,
+};
+/// Import the steps after the machine,
+/// and the sizing kind of a backend.
+use crate::remote_verdict_machine_end::finish_the_machine;
+/// Import the machine operations trait the call runs its machine steps through.
+use crate::remote_verdict_machine_operations::RemoteGateMachineOperations;
 /// Import the plain Git query that reads the branch and commit the snapshot is made from.
 use crate::rented_commit_git_query::PlainGit;
 /// Import the commit source record and its reader that decide which commit the machine fetches.
@@ -76,9 +72,7 @@ use crate::rented_options_command_line::{
     rented_gate_options_of,
 };
 /// Import the machine image words builder and its two printed image and kernel lines.
-use crate::rented_options_machine_image::{
-    gate_machine_create_words_with,
-};
+use crate::rented_options_machine_image::gate_machine_create_words_with;
 /// Import the machine size and flavor judgment and its printed lines.
 use crate::rented_options_machine_size::{
     GateFlavorVerdict,
@@ -115,7 +109,10 @@ pub struct RemoteGateCall {
 
 /// The backend words one option line named,
 /// plus the step word first.
-fn backend_argv_of(argv: &[String], step: &str) -> Vec<String> {
+fn backend_argv_of(
+    argv: &[String],
+    step: &str,
+) -> Vec<String> {
     let after_step: &[String] = match argv.first() {
         Some(first) if first == step => &argv[1..],
         _other => argv,
@@ -188,13 +185,14 @@ pub fn remote_gate_main<Machine: RemoteGateMachineOperations + ?Sized>(
             },
         };
     });
-    let source: RentedCommitSource = match named_by_the_gate.as_ref().or(call.commit_source.as_ref()) {
-        Some(given) => given.clone(),
-        None => {
-            let root_text: String = call.root.to_string_lossy().into_owned();
-            commit_source_of(&PlainGit::new(), root_text.as_str())?
-        }
-    };
+    let source: RentedCommitSource =
+        match named_by_the_gate.as_ref().or(call.commit_source.as_ref()) {
+            Some(given) => given.clone(),
+            None => {
+                let root_text: String = call.root.to_string_lossy().into_owned();
+                commit_source_of(&PlainGit::new(), root_text.as_str())?
+            }
+        };
     if let RentedCommitSource::Push {
         reason,
     } = &source
@@ -219,7 +217,11 @@ pub fn remote_gate_main<Machine: RemoteGateMachineOperations + ?Sized>(
         } else {
             None
         };
-    let create_words: Vec<String> = gate_machine_create_words_with(sizing_kind_of(&backend), options.checks_deadline_seconds, options.keep_machine);
+    let create_words: Vec<String> = gate_machine_create_words_with(
+        sizing_kind_of(&backend),
+        options.checks_deadline_seconds,
+        options.keep_machine,
+    );
     let made_now: bool = match &beside_gate {
         Some(gate) => {
             let made: bool = machine.make_the_checks_machine(
@@ -245,21 +247,20 @@ pub fn remote_gate_main<Machine: RemoteGateMachineOperations + ?Sized>(
         )?,
     };
     let mut checks: Option<ChecksBeside> = None;
-    let outcome: Result<i32, RemoteVerdictError> =
-        run_the_gate_call_after_the_machine(
-            machine,
-            call,
-            &options,
-            &source,
-            &chosen,
-            &backend,
-            made_now,
-            watch.as_ref(),
-            beside_gate.as_ref(),
-            &mut checks,
-            building,
-            console,
-        );
+    let outcome: Result<i32, RemoteVerdictError> = run_the_gate_call_after_the_machine(
+        machine,
+        call,
+        &options,
+        &source,
+        &chosen,
+        &backend,
+        made_now,
+        watch.as_ref(),
+        beside_gate.as_ref(),
+        &mut checks,
+        building,
+        console,
+    );
     return match outcome {
         Ok(status) => Ok(status),
         Err(error) => {
@@ -268,13 +269,8 @@ pub fn remote_gate_main<Machine: RemoteGateMachineOperations + ?Sized>(
             if let Some(beside) = checks.take() {
                 let _may_bill: bool = end_the_checks_call(machine, beside, &backend, console);
             }
-            let _machine_may_bill: bool = finish_the_machine(
-                machine,
-                &chosen,
-                &backend,
-                options.keep_machine,
-                console,
-            );
+            let _machine_may_bill: bool =
+                finish_the_machine(machine, &chosen, &backend, options.keep_machine, console);
             Err(error)
         }
     };

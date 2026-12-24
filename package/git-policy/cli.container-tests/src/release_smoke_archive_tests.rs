@@ -87,8 +87,10 @@ fn normalize_captured(
         let remaining: &str = &normalized[position + marker.len()..];
         // `as_bytes` reads the next six bytes to test the random suffix shape.
         let bytes: &[u8] = remaining.as_bytes();
-        let has_suffix: bool =
-            bytes.len() >= 6 && bytes[..6].iter().all(|byte| return byte.is_ascii_alphanumeric());
+        let has_suffix: bool = bytes.len() >= 6
+            && bytes[..6]
+                .iter()
+                .all(|byte| return byte.is_ascii_alphanumeric());
         if has_suffix {
             // `push_str` replaces the six-character suffix with the marker.
             scanned.push_str("<random>");

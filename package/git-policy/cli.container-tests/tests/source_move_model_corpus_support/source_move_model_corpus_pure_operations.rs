@@ -1,5 +1,6 @@
 //! Pure operations of the source move model replayed from captured requests.
 
+use super::object_of;
 use super::source_move_model_corpus_shapes::sample_move_report;
 use super::source_move_model_corpus_shapes::sample_write_plan;
 use super::source_move_model_corpus_values::file_placement;
@@ -9,10 +10,13 @@ use super::source_move_model_corpus_values::split_index;
 use super::source_move_model_corpus_values::string_map;
 use super::source_move_model_corpus_values::strings;
 use super::source_move_model_corpus_values::target_blocks;
-use super::object_of;
 use super::string_array;
+use git_policy_cli_container_tests::sidecar_locks_collation::sort_code_units;
 use git_policy_cli_container_tests::source_move_model::AllowLineAnswer;
+use git_policy_cli_container_tests::source_move_model::AllowLineContext;
+use git_policy_cli_container_tests::source_move_model::AllowLineOptions;
 use git_policy_cli_container_tests::source_move_model::DOC_LINE_TEXT_LIMIT;
+use git_policy_cli_container_tests::source_move_model::FolderModulePaths;
 use git_policy_cli_container_tests::source_move_model::NO_GIT_ANSWER;
 use git_policy_cli_container_tests::source_move_model::NoAllowLineAnswer;
 use git_policy_cli_container_tests::source_move_model::NoFileAtThePath;
@@ -24,23 +28,21 @@ use git_policy_cli_container_tests::source_move_model::THE_FILE_KEYED_MOVERS_TES
 use git_policy_cli_container_tests::source_move_model::THE_FILE_SUFFIXES_A_MOVE_READS;
 use git_policy_cli_container_tests::source_move_model::THE_REMOVED_ITEM_MARKER;
 use git_policy_cli_container_tests::source_move_model::THIS_TOOLS_OWN_FILE_STEM;
-use git_policy_cli_container_tests::source_move_model::AllowLineContext;
-use git_policy_cli_container_tests::source_move_model::AllowLineOptions;
-use git_policy_cli_container_tests::source_move_model::FolderModulePaths;
 use git_policy_cli_container_tests::source_move_model::TestFileNames;
-use git_policy_cli_container_tests::source_move_model_folder_paths_of_a_move::nested_folder_rewrites_of;
-use git_policy_cli_container_tests::source_move_model_folder_paths_of_a_move::NestedFolderRewritesInput;
+use git_policy_cli_container_tests::source_move_model_files_a_folder_keeps::SidecarsInput;
+use git_policy_cli_container_tests::source_move_model_files_a_folder_keeps::TheFilesKept;
+use git_policy_cli_container_tests::source_move_model_files_a_folder_keeps::staying_placement;
+use git_policy_cli_container_tests::source_move_model_files_a_folder_keeps::the_files_a_folder_keeps;
+use git_policy_cli_container_tests::source_move_model_files_a_folder_keeps::the_sidecars_that_follow;
+use git_policy_cli_container_tests::source_move_model_files_a_target_folder_holds::FilesOfTargetFolderInput;
 use git_policy_cli_container_tests::source_move_model_files_a_target_folder_holds::files_of_target_folder;
 use git_policy_cli_container_tests::source_move_model_files_a_target_folder_holds::merged_index;
 use git_policy_cli_container_tests::source_move_model_files_a_target_folder_holds::names_of_block;
 use git_policy_cli_container_tests::source_move_model_files_a_target_folder_holds::sentence_of_block;
 use git_policy_cli_container_tests::source_move_model_files_a_target_folder_holds::test_only_names_of;
-use git_policy_cli_container_tests::source_move_model_files_a_target_folder_holds::FilesOfTargetFolderInput;
-use git_policy_cli_container_tests::source_move_model_files_a_folder_keeps::the_files_a_folder_keeps;
-use git_policy_cli_container_tests::source_move_model_files_a_folder_keeps::the_sidecars_that_follow;
-use git_policy_cli_container_tests::source_move_model_files_a_folder_keeps::staying_placement;
-use git_policy_cli_container_tests::source_move_model_files_a_folder_keeps::SidecarsInput;
-use git_policy_cli_container_tests::source_move_model_files_a_folder_keeps::TheFilesKept;
+use git_policy_cli_container_tests::source_move_model_folder_paths_of_a_move::NestedFolderRewritesInput;
+use git_policy_cli_container_tests::source_move_model_folder_paths_of_a_move::nested_folder_rewrites_of;
+use git_policy_cli_container_tests::source_move_model_path_of_each_move::LinkTargetAfterTheMoveInput;
 use git_policy_cli_container_tests::source_move_model_path_of_each_move::folder_after_the_move;
 use git_policy_cli_container_tests::source_move_model_path_of_each_move::last_segment;
 use git_policy_cli_container_tests::source_move_model_path_of_each_move::link_target_after_the_move;
@@ -48,15 +50,13 @@ use git_policy_cli_container_tests::source_move_model_path_of_each_move::module_
 use git_policy_cli_container_tests::source_move_model_path_of_each_move::target_folder_paths;
 use git_policy_cli_container_tests::source_move_model_path_of_each_move::targets_of;
 use git_policy_cli_container_tests::source_move_model_path_of_each_move::without_level;
-use git_policy_cli_container_tests::source_move_model_path_of_each_move::LinkTargetAfterTheMoveInput;
-use git_policy_cli_container_tests::source_move_model_records::UndoAnswer;
-use git_policy_cli_container_tests::source_move_model_records::UndoAnswerIndex;
-use git_policy_cli_container_tests::source_move_model_records::UndoStep;
 use git_policy_cli_container_tests::source_move_model_reading_the_target_blocks::line_of;
 use git_policy_cli_container_tests::source_move_model_reading_the_target_blocks::reported_indexes;
 use git_policy_cli_container_tests::source_move_model_reading_the_target_blocks::word_of;
+use git_policy_cli_container_tests::source_move_model_records::UndoAnswer;
+use git_policy_cli_container_tests::source_move_model_records::UndoAnswerIndex;
+use git_policy_cli_container_tests::source_move_model_records::UndoStep;
 use git_policy_cli_container_tests::source_move_model_report_records::AddedAllowLine;
-use git_policy_cli_container_tests::sidecar_locks_collation::sort_code_units;
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::collections::BTreeSet;
@@ -89,13 +89,13 @@ struct LocalTestFileNames;
 /// Whether a crate-root path is a file only tests compile.
 impl TestFileNames for LocalTestFileNames {
     /// Read the four test-only shapes the layout rules leave out.
-    fn is_a_test_file(&self, path: &str) -> bool {
+    fn is_a_test_file(
+        &self,
+        path: &str,
+    ) -> bool {
         let segments: Vec<&str> = path.split('/').collect();
         let name: &str = segments.last().copied().unwrap_or("");
-        if name.ends_with("_tests.rs")
-            || name.ends_with("_test.rs")
-            || name == "tests.rs"
-        {
+        if name.ends_with("_tests.rs") || name.ends_with("_test.rs") || name == "tests.rs" {
             return true;
         }
         if segments.len() > 1 {
@@ -125,10 +125,9 @@ pub fn run_pure(
         "reported-indexes" => Ok(run_reported_indexes(request)),
         "line-of" => {
             let lines: Vec<String> = strings(&request["lines"]);
-            let position: usize = usize::try_from(
-                request["position"].as_u64().expect("line position"),
-            )
-            .expect("position fits usize");
+            let position: usize =
+                usize::try_from(request["position"].as_u64().expect("line position"))
+                    .expect("position fits usize");
             match line_of(lines.as_slice(), position) {
                 Ok(line) => Ok(Value::String(line)),
                 Err(error) => Err(error.into()),
@@ -136,10 +135,9 @@ pub fn run_pure(
         }
         "word-of" => {
             let words: Vec<String> = strings(&request["words"]);
-            let position: usize = usize::try_from(
-                request["position"].as_u64().expect("word position"),
-            )
-            .expect("position fits usize");
+            let position: usize =
+                usize::try_from(request["position"].as_u64().expect("word position"))
+                    .expect("position fits usize");
             match word_of(words.as_slice(), position) {
                 Ok(word) => Ok(Value::String(word)),
                 Err(error) => Err(error.into()),
@@ -153,7 +151,10 @@ pub fn run_pure(
 /// Serialize the runtime constants and sentinel descriptions.
 fn run_constants() -> Value {
     return object_of(vec![
-        ("OLD_TOP_DOCS_PAGE", Value::String(OLD_TOP_DOCS_PAGE.to_string())),
+        (
+            "OLD_TOP_DOCS_PAGE",
+            Value::String(OLD_TOP_DOCS_PAGE.to_string()),
+        ),
         (
             "THE_REMOVED_ITEM_MARKER",
             Value::String(THE_REMOVED_ITEM_MARKER.to_string()),
@@ -213,7 +214,10 @@ fn run_path_of_each_move(request: &Value) -> Value {
         ));
     }
     let mut moved_folders: Vec<String> = Vec::new();
-    for entry in request["folderAfterTheMove"].as_array().expect("folderAfterTheMove") {
+    for entry in request["folderAfterTheMove"]
+        .as_array()
+        .expect("folderAfterTheMove")
+    {
         moved_folders.push(folder_after_the_move(
             entry["path"].as_str().expect("path"),
             entry["levelTake"].as_bool().expect("levelTake"),
@@ -225,8 +229,12 @@ fn run_path_of_each_move(request: &Value) -> Value {
         prefixes.push(module_prefix_of(path.as_str()));
     }
     let mut folder_paths: Vec<Value> = Vec::new();
-    for entry in request["targetFolderPaths"].as_array().expect("targetFolderPaths") {
-        let mut placements: Vec<git_policy_cli_container_tests::source_placement::FilePlacement> = Vec::new();
+    for entry in request["targetFolderPaths"]
+        .as_array()
+        .expect("targetFolderPaths")
+    {
+        let mut placements: Vec<git_policy_cli_container_tests::source_placement::FilePlacement> =
+            Vec::new();
         for placement in entry["placements"].as_array().expect("placements") {
             placements.push(file_placement(placement));
         }
@@ -239,7 +247,8 @@ fn run_path_of_each_move(request: &Value) -> Value {
     }
     let mut target_lists: Vec<Value> = Vec::new();
     for entry in request["targetsOf"].as_array().expect("targetsOf") {
-        let mut placements: Vec<git_policy_cli_container_tests::source_placement::FilePlacement> = Vec::new();
+        let mut placements: Vec<git_policy_cli_container_tests::source_placement::FilePlacement> =
+            Vec::new();
         for placement in entry["placements"].as_array().expect("placements") {
             placements.push(file_placement(placement));
         }
@@ -248,10 +257,7 @@ fn run_path_of_each_move(request: &Value) -> Value {
     return object_of(vec![
         ("lastSegment", string_array(last_segments.as_slice())),
         ("withoutLevel", string_array(without_levels.as_slice())),
-        (
-            "folderAfterTheMove",
-            string_array(moved_folders.as_slice()),
-        ),
+        ("folderAfterTheMove", string_array(moved_folders.as_slice())),
         ("modulePrefixOf", string_array(prefixes.as_slice())),
         ("targetFolderPaths", Value::Array(folder_paths)),
         ("targetsOf", Value::Array(target_lists)),
@@ -282,16 +288,21 @@ fn run_link_targets(request: &Value) -> Value {
 fn run_folder_maps(request: &Value) -> Value {
     let mut answers: Vec<Value> = Vec::new();
     for entry in request["cases"].as_array().expect("folder map cases") {
-        let mut placements: Vec<git_policy_cli_container_tests::source_placement::FilePlacement> = Vec::new();
+        let mut placements: Vec<git_policy_cli_container_tests::source_placement::FilePlacement> =
+            Vec::new();
         for placement in entry["placements"].as_array().expect("placements") {
             placements.push(file_placement(placement));
         }
-        let mut placement_moved: Vec<git_policy_cli_container_tests::source_move_model_records::MovedPath> = Vec::new();
+        let mut placement_moved: Vec<
+            git_policy_cli_container_tests::source_move_model_records::MovedPath,
+        > = Vec::new();
         for moved in entry["placementMoved"].as_array().expect("placementMoved") {
-            placement_moved.push(git_policy_cli_container_tests::source_move_model_records::MovedPath {
-                from: moved["from"].as_str().expect("from").to_string(),
-                to: moved["to"].as_str().expect("to").to_string(),
-            });
+            placement_moved.push(
+                git_policy_cli_container_tests::source_move_model_records::MovedPath {
+                    from: moved["from"].as_str().expect("from").to_string(),
+                    to: moved["to"].as_str().expect("to").to_string(),
+                },
+            );
         }
         let maps = git_policy_cli_container_tests::source_move_model_folder_paths_of_a_move::the_folder_maps_of(
             &git_policy_cli_container_tests::source_move_model_folder_paths_of_a_move::FolderMapsInput {
@@ -308,11 +319,14 @@ fn run_folder_maps(request: &Value) -> Value {
 fn run_nested_rewrites(request: &Value) -> Value {
     let mut answers: Vec<Value> = Vec::new();
     for entry in request["cases"].as_array().expect("nested cases") {
-        let mut placements: Vec<git_policy_cli_container_tests::source_placement::FilePlacement> = Vec::new();
+        let mut placements: Vec<git_policy_cli_container_tests::source_placement::FilePlacement> =
+            Vec::new();
         for placement in entry["placements"].as_array().expect("placements") {
             placements.push(file_placement(placement));
         }
-        let mut standing: Vec<git_policy_cli_container_tests::source_move_model_records::PathRewrite> = Vec::new();
+        let mut standing: Vec<
+            git_policy_cli_container_tests::source_move_model_records::PathRewrite,
+        > = Vec::new();
         for rewrite in entry["standing"].as_array().expect("standing") {
             standing.push(path_rewrite(rewrite));
         }
@@ -332,7 +346,8 @@ fn run_nested_rewrites(request: &Value) -> Value {
 
 /// Run the target-folder file list cases.
 fn run_files_of_target_folder(request: &Value) -> Value {
-    let mut placements: Vec<git_policy_cli_container_tests::source_placement::FilePlacement> = Vec::new();
+    let mut placements: Vec<git_policy_cli_container_tests::source_placement::FilePlacement> =
+        Vec::new();
     for placement in request["placements"].as_array().expect("placements") {
         placements.push(file_placement(placement));
     }
@@ -362,12 +377,19 @@ fn run_block_helpers(request: &Value) -> Value {
     let blocks = target_blocks(&request["blocks"]);
     let mut names: Vec<Value> = Vec::new();
     for query in request["nameQueries"].as_array().expect("nameQueries") {
-        let block = query["block"].as_str().and_then(|key| return blocks.get(key));
+        let block = query["block"]
+            .as_str()
+            .and_then(|key| return blocks.get(key));
         names.push(string_array(names_of_block(block).as_slice()));
     }
     let mut sentences: Vec<Value> = Vec::new();
-    for query in request["sentenceQueries"].as_array().expect("sentenceQueries") {
-        let block = query["block"].as_str().and_then(|key| return blocks.get(key));
+    for query in request["sentenceQueries"]
+        .as_array()
+        .expect("sentenceQueries")
+    {
+        let block = query["block"]
+            .as_str()
+            .and_then(|key| return blocks.get(key));
         sentences.push(Value::String(sentence_of_block(
             block,
             query["name"].as_str().expect("sentence query name"),
@@ -393,7 +415,10 @@ fn run_files_a_folder_keeps(request: &Value) -> Value {
     for entry in request["cases"].as_array().expect("keeps cases") {
         // The placement answer the keeps reader filters.
         let answer = placement_answer(&entry["answer"]);
-        let kept = the_files_a_folder_keeps(&answer, entry["sourceFolder"].as_str().expect("sourceFolder"));
+        let kept = the_files_a_folder_keeps(
+            &answer,
+            entry["sourceFolder"].as_str().expect("sourceFolder"),
+        );
         match kept {
             TheFilesKept::Files(files) => answers.push(object_of(vec![
                 ("noFilesKept", Value::Bool(false)),
@@ -402,10 +427,9 @@ fn run_files_a_folder_keeps(request: &Value) -> Value {
                     serde_json::to_value(&files).expect("files serialize"),
                 ),
             ])),
-            TheFilesKept::NoFilesKept(_sentinel) => answers.push(object_of(vec![(
-                "noFilesKept",
-                Value::Bool(true),
-            )])),
+            TheFilesKept::NoFilesKept(_sentinel) => {
+                answers.push(object_of(vec![("noFilesKept", Value::Bool(true))]))
+            }
         }
     }
     return Value::Array(answers);
@@ -462,7 +486,9 @@ fn run_test_only_names(request: &Value) -> Value {
 
 /// Run the reported index cases.
 fn run_reported_indexes(request: &Value) -> Value {
-    let mut split_indexes: Vec<git_policy_cli_container_tests::source_placement::SplitIndexPlacement> = Vec::new();
+    let mut split_indexes: Vec<
+        git_policy_cli_container_tests::source_placement::SplitIndexPlacement,
+    > = Vec::new();
     for entry in request["splitIndexes"].as_array().expect("splitIndexes") {
         split_indexes.push(split_index(entry));
     }

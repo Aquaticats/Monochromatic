@@ -22,7 +22,11 @@ use crate::crate_loop_module_declarations::declarations_of;
 /// Import the compiler-style file locator.
 use crate::crate_loop_module_file_location::locate;
 /// Import ordered maps and sets for deterministic lookup.
-use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::collections::{
+    BTreeMap,
+    BTreeSet,
+    VecDeque,
+};
 
 /// Where the module tree puts one file.
 ///
@@ -88,7 +92,10 @@ impl ModuleTree {
     /// ```ts
     /// tree.positionOfFile.get(file);
     /// ```
-    pub fn position_of(&self, file: &str) -> Option<&TreePosition> {
+    pub fn position_of(
+        &self,
+        file: &str,
+    ) -> Option<&TreePosition> {
         return self.position_of_file.get(file);
     }
 
@@ -98,7 +105,10 @@ impl ModuleTree {
     /// ```ts
     /// tree.fileOfChain.get(chain);
     /// ```
-    pub fn file_of(&self, chain: &str) -> Option<&String> {
+    pub fn file_of(
+        &self,
+        chain: &str,
+    ) -> Option<&String> {
         return self.file_of_chain.get(chain);
     }
 }

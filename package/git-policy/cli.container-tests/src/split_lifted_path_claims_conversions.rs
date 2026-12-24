@@ -108,10 +108,7 @@ fn tree_sources_from_parts(
     // Each source text keyed by its path text.
     let mut source_texts: BTreeMap<String, String> = BTreeMap::new();
     for (path, text) in texts {
-        let _ = source_texts.insert(
-            path.to_string_lossy().into_owned(),
-            text.clone(),
-        );
+        let _ = source_texts.insert(path.to_string_lossy().into_owned(), text.clone());
     }
     return TreeCrateSources {
         files: file_paths,

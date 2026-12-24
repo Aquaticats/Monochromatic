@@ -29,7 +29,8 @@ const MOUNT_POINT_JOINED_FORM: &str = "fatal: not a git repository (or any paren
 ///  The sentence Git prints when discovery reaches the root folder.
 /// Why:
 ///  Both forms map to this one recorded sentence so comparisons do not depend on the file system layout.
-const PARENT_DIRECTORIES_FORM: &str = "fatal: not a git repository (or any of the parent directories): .git";
+const PARENT_DIRECTORIES_FORM: &str =
+    "fatal: not a git repository (or any of the parent directories): .git";
 
 /// What:
 ///  `normalize_git_not_a_repository_sentence` turns both mount-point spellings into Git's root-folder sentence.

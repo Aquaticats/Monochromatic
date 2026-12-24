@@ -17,8 +17,6 @@ use git_policy_cli_container_tests::split_file_and_library_readings::{
     SplitFileAndLibraryReadingsError,
     round_eleven,
 };
-/// Import round thirteen.
-use git_policy_cli_container_tests::split_program_dependencies::round_thirteen;
 /// Import the reading context,
 /// source record and source walk.
 use git_policy_cli_container_tests::split_placement_inputs::{
@@ -26,6 +24,8 @@ use git_policy_cli_container_tests::split_placement_inputs::{
     ReadingContext,
     read_crate_sources,
 };
+/// Import round thirteen.
+use git_policy_cli_container_tests::split_program_dependencies::round_thirteen;
 /// Import JSON values for captured outcome envelopes.
 use serde_json::Value;
 /// Import the borrowed path type for the disposable root.
@@ -103,12 +103,7 @@ pub fn thirteen_outcome(root: &Path) -> Value {
             Ok(value) => success_outcome(value),
             Err(error) => panic!("round thirteen reading serializes as JSON: {error}"),
         },
-        Err(error) => refused_outcome(
-            error.name(),
-            error.message(),
-            error.code(),
-            error.path(),
-        ),
+        Err(error) => refused_outcome(error.name(), error.message(), error.code(), error.path()),
     };
 }
 
@@ -158,11 +153,6 @@ pub fn eleven_outcome(root: &Path) -> Value {
             Ok(value) => success_outcome(value),
             Err(error) => panic!("round eleven reading serializes as JSON: {error}"),
         },
-        Err(error) => refused_outcome(
-            error.name(),
-            error.message(),
-            error.code(),
-            error.path(),
-        ),
+        Err(error) => refused_outcome(error.name(), error.message(), error.code(), error.path()),
     };
 }

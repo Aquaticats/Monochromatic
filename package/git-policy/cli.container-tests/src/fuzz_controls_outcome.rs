@@ -268,8 +268,7 @@ pub fn parse_controls_outcome(
     // ```ts
     // const passed = resultLines({ output, keyword: 'PASS' }).length;
     // ```
-    let passed: usize =
-        result_lines_of(output.as_str(), NextestResultKind::Pass).len();
+    let passed: usize = result_lines_of(output.as_str(), NextestResultKind::Pass).len();
     // What: Return the four-field outcome record.
     // Why:  Callers inspect status, failed names, pass count and output together.
     //

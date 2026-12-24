@@ -1,6 +1,8 @@
 //! The command tests and full source moves use the same native Git stand-in.
 //! The disposable directory holds only the program under test and its recorded calls.
 
+/// Import deserialization for one recorded stand-in call line.
+use serde::Deserialize;
 /// Import filesystem operations for the tool folder.
 use std::fs;
 /// Import owner execute permission for the copied `git` stand-in.
@@ -10,8 +12,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-/// Import deserialization for one recorded stand-in call line.
-use serde::Deserialize;
 
 /// What:
 ///  One recorded stand-in Git call parsed from the fixture log.

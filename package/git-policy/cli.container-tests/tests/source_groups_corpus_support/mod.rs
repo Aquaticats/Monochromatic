@@ -1,7 +1,7 @@
 //! Shared fixture helpers and tests for the source-group-map reference corpus.
 
-pub mod source_groups_fixture_tree;
 pub mod source_groups_fixture_index_test;
+pub mod source_groups_fixture_tree;
 pub mod source_groups_live_repository_cases;
 pub mod source_groups_normalization;
 pub mod source_groups_ordered_group_serialization;

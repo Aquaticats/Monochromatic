@@ -57,7 +57,9 @@ use std::path::Path;
 #[tokio::test(flavor = "multi_thread")]
 async fn worker_state_cases_match_captured_cases() {
     let root_value: Value = fixture();
-    let cases = root_value["cases"].as_array().expect("worker state cases are a list");
+    let cases = root_value["cases"]
+        .as_array()
+        .expect("worker state cases are a list");
     for case in cases {
         let name: &str = case["name"].as_str().expect("a state case names itself");
         let kind: &str = case["kind"].as_str().expect("a state case names its kind");
@@ -100,8 +102,9 @@ async fn worker_state_cases_match_captured_cases() {
                         Err(error) => rejection = Some(error),
                         Ok(records) => attempts = Some(normalize_records(records)),
                     }
-                    let finish_twice: bool =
-                        case.get("repeatedAttempts").is_some_and(|value| return !value.is_null());
+                    let finish_twice: bool = case
+                        .get("repeatedAttempts")
+                        .is_some_and(|value| return !value.is_null());
                     if finish_twice && rejection.is_none() {
                         match finish_all(started.as_slice(), &mut ledger).await {
                             Err(error) => rejection = Some(error),
@@ -160,7 +163,11 @@ async fn worker_state_cases_match_captured_cases() {
             panic!("unknown worker state case kind {kind}");
         }
         assert_eq!(tokens, optional_tokens(case), "{name} tokens");
-        assert_eq!(attempts, optional_attempts(case, "attempts"), "{name} attempts");
+        assert_eq!(
+            attempts,
+            optional_attempts(case, "attempts"),
+            "{name} attempts"
+        );
         assert_eq!(
             repeated_attempts,
             optional_attempts(case, "repeatedAttempts"),
@@ -192,6 +199,5 @@ fn normalize_records(records: Vec<AttemptRecord>) -> Vec<AttemptRecord> {
 
 /// Parse the expected normalized ledger snapshot from one case.
 fn expected_snapshot(case: &Value) -> ExpectedSnapshot {
-    return serde_json::from_value(case["ledger"].clone())
-        .expect("the expected ledger parses");
+    return serde_json::from_value(case["ledger"].clone()).expect("the expected ledger parses");
 }

@@ -138,6 +138,36 @@ pub enum RentedCommitSource {
     },
 }
 
+/// The commit a call with this source fetches.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const fetchedCommitOf = (source: RentedCommitSource) => source.kind === 'fetch' ? source : undefined;
+/// ```
+impl RentedCommitSource {
+    /// What:
+    ///  `&self` borrows the source;
+    ///  the answer is `None` or a borrow of the commit inside it.
+    /// Why:
+    ///  The preparation and the scripts each ask whether there is a commit to fetch.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function fetchedCommit(this: RentedCommitSource): RentedFetchedCommit | undefined
+    /// ```
+    pub fn fetched_commit(&self) -> Option<&RentedFetchedCommit> {
+        // `match` picks by the kind of source.
+        match self {
+            Self::Fetch {
+                fetched,
+            } => return Some(fetched),
+            Self::Push {
+                ..
+            } => return None,
+        }
+    }
+}
+
 /// Decide whether a rented call fetches the commit from its remote or pushes the archive.
 ///
 /// In TS you'd write (pseudocode):

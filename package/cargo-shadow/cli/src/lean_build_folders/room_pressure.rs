@@ -27,14 +27,14 @@ use super::candidate::{
 };
 /// How many folders one batch holds.
 use super::deletion_workers::worker_count;
+/// The deletion of a batch of claims and the record of each outcome.
+use super::job_report::delete_and_record;
 /// The job state and its pending claim type.
 use super::removal_job::{
     JobState,
     PendingClaim,
     YoungCandidate,
 };
-/// The deletion of a batch of claims and the record of each outcome.
-use super::job_report::delete_and_record;
 /// The verdict and keep types.
 use super::verdicts::{
     FolderKeepCause,
@@ -149,7 +149,9 @@ fn claim_next_batch(
             // ```ts
             // return 'the deadline passed while ...'
             // ```
-            return Some("the deadline passed while the process table was scanned before the room rule");
+            return Some(
+                "the deadline passed while the process table was scanned before the room rule",
+            );
         };
         let candidate: &YoungCandidate = &young[*next];
         state.serial += 1;
@@ -183,8 +185,12 @@ fn claim_next_batch(
                 reason: _,
                 claim: None,
             } => FolderVerdict::Skip(String::from("the folder was not claimed into the trash")),
-            ClaimAttempt::Kept { reason } => FolderVerdict::Keep(reason),
-            ClaimAttempt::Skipped { why } => FolderVerdict::Skip(why),
+            ClaimAttempt::Kept {
+                reason,
+            } => FolderVerdict::Keep(reason),
+            ClaimAttempt::Skipped {
+                why,
+            } => FolderVerdict::Skip(why),
             ClaimAttempt::Cut => {
                 return Some("the deadline passed before the room rule reached it");
             }

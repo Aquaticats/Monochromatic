@@ -323,7 +323,7 @@ fn signal_word(signal: Option<i32>) -> String {
 /// return await runCommand(request);
 /// ```
 pub fn run_verification_program_command(
-    request: &ProgramCommandRequest,
+    request: &ProgramCommandRequest
 ) -> Result<i32, RemoteVerdictError> {
     let mut output: ProcessProgramOutput = ProcessProgramOutput;
     let outcome: ProgramCommandOutcome =
@@ -352,9 +352,8 @@ pub fn run_verification_program_command_with(
     let deadline_milliseconds: i64 = request
         .deadline_milliseconds
         .unwrap_or(HOST_COMMAND_TIMEOUT_MS);
-    let deadline: Duration = Duration::from_millis(
-        u64::try_from(deadline_milliseconds.max(1)).unwrap_or(u64::MAX),
-    );
+    let deadline: Duration =
+        Duration::from_millis(u64::try_from(deadline_milliseconds.max(1)).unwrap_or(u64::MAX));
     let mut command: Command = Command::new(request.program.as_str());
     command.args(request.args.as_slice());
     command.stdin(Stdio::null());

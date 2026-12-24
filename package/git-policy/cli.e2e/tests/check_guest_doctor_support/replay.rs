@@ -71,9 +71,7 @@ fn prepare_case(test_case: &Value) -> PreparedCase {
     let raw_argv: Vec<String> = string_list(&input["argv"]);
     let mut argv: Vec<String> = Vec::new();
     for word in &raw_argv {
-        argv.push(
-            word.replace("<case>", case_directory.to_string_lossy().as_ref()),
-        );
+        argv.push(word.replace("<case>", case_directory.to_string_lossy().as_ref()));
     }
     let mut environment_map: BTreeMap<String, String> = BTreeMap::new();
     for (name, value) in case_environment(case_directory.as_path()) {
@@ -118,17 +116,13 @@ fn prepare_case(test_case: &Value) -> PreparedCase {
 
 /// Read a snapshot sample file and assert its bytes survived the copy.
 fn assert_sample_bytes(snapshot_directory: &Path) {
-    let copied_manifest: String = fs::read_to_string(
-        snapshot_directory
-            .join("package/git-policy/cli/Cargo.toml"),
-    )
-    .expect("the copied sample manifest is readable");
+    let copied_manifest: String =
+        fs::read_to_string(snapshot_directory.join("package/git-policy/cli/Cargo.toml"))
+            .expect("the copied sample manifest is readable");
     assert_eq!(copied_manifest, SAMPLE_MANIFEST, "sample manifest");
-    let copied_library: String = fs::read_to_string(
-        snapshot_directory
-            .join("package/git-policy/cli/src/lib.rs"),
-    )
-    .expect("the copied sample library is readable");
+    let copied_library: String =
+        fs::read_to_string(snapshot_directory.join("package/git-policy/cli/src/lib.rs"))
+            .expect("the copied sample library is readable");
     assert_eq!(copied_library, SAMPLE_LIBRARY, "sample library");
 }
 
@@ -151,8 +145,7 @@ fn observe_case(
     } else {
         "<case>/logs"
     };
-    let log_directory_record: Value =
-        file_record(log_root.as_path(), display_log_root);
+    let log_directory_record: Value = file_record(log_root.as_path(), display_log_root);
     let files: Value = list_log_entries(log_root.as_path());
     let snapshot_directory: PathBuf = log_root.join("snapshot");
     let snapshot_exists: bool = snapshot_directory.exists();
@@ -195,17 +188,15 @@ fn check_home_tree_of(prepared: &PreparedCase) -> Value {
 /// Run one captured case through the reusable library entry.
 pub fn replay_case(test_case: &Value) -> Value {
     let prepared: PreparedCase = prepare_case(test_case);
-    let cli_package_directory: PathBuf = prepared
-        .case_directory
-        .join("repo/package/git-policy/cli");
+    let cli_package_directory: PathBuf =
+        prepared.case_directory.join("repo/package/git-policy/cli");
     let default_log_directory: String =
         default_check_guest_doctor_log_directory(cli_package_directory.as_path());
     let package_root: PathBuf = tiny_package_root(prepared.case_directory.as_path());
-    let environment: CheckGuestDoctorEnvironment =
-        CheckGuestDoctorEnvironment::with_values(
-            prepared.case_directory.join("home"),
-            prepared.provider_override.clone(),
-        );
+    let environment: CheckGuestDoctorEnvironment = CheckGuestDoctorEnvironment::with_values(
+        prepared.case_directory.join("home"),
+        prepared.provider_override.clone(),
+    );
     let mut stdout: Vec<u8> = Vec::new();
     let mut stderr: Vec<u8> = Vec::new();
     let outcome = run_check_guest_doctor(
@@ -241,9 +232,8 @@ pub fn replay_case_through_binary(test_case: &Value) -> Value {
         !prepared.uses_default_log_directory,
         "binary replay uses an explicit case log folder"
     );
-    let cli_package_directory: PathBuf = prepared
-        .case_directory
-        .join("repo/package/git-policy/cli");
+    let cli_package_directory: PathBuf =
+        prepared.case_directory.join("repo/package/git-policy/cli");
     let default_log_directory: String =
         default_check_guest_doctor_log_directory(cli_package_directory.as_path());
     let outcome: CliOutcome = run_cli_binary(

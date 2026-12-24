@@ -10,6 +10,18 @@
 //! // import { endCappedScope } from './native-capped-scope-command.ts';
 //! ```
 
+/// Import the systemctl program word.
+///
+/// What:
+///     `SYSTEMCTL_PROGRAM` is `systemctl`.
+/// Why:
+///     the default stop program is the one the TypeScript names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { systemctlProgram } from './native-capped-scope-command.ts';
+/// ```
+use crate::bounded_check_command_scope_names::SYSTEMCTL_PROGRAM;
 /// Import the shared bounded command runner.
 ///
 /// What:
@@ -22,6 +34,31 @@
 /// import { runGateCommand } from './native-gate-run.ts';
 /// ```
 use crate::check_results_commit_line::run_commit_command;
+/// Import the process environment reader.
+///
+/// What:
+///     `process_environment` copies this process's environment into an ordered map.
+/// Why:
+///     an omitted environment defaults to this process's,
+///     as the TypeScript does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.env
+/// ```
+use crate::gate_scope_paths::process_environment;
+/// Import ECMAScript trimming for the manager's printed answer.
+///
+/// What:
+///     `trim_javascript_whitespace` trims with the same whitespace set as JavaScript.
+/// Why:
+///     the TypeScript builds `detail` with `.trim()`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// `${outcome.stderr}\n${outcome.stdout}`.trim()
+/// ```
+use crate::rented_options_javascript_text::trim_javascript_whitespace;
 /// Import the command outcome record.
 ///
 /// What:
@@ -36,30 +73,6 @@ use crate::check_results_commit_line::run_commit_command;
 /// type GateCommandOutcome = { status: number; stdout: string; stderr: string; timedOut: boolean; problem?: string };
 /// ```
 use crate::scope_accounting_command_outcome::ScopeCommandOutcome;
-/// Import the systemctl program word.
-///
-/// What:
-///     `SYSTEMCTL_PROGRAM` is `systemctl`.
-/// Why:
-///     the default stop program is the one the TypeScript names.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { systemctlProgram } from './native-capped-scope-command.ts';
-/// ```
-use crate::bounded_check_command_scope_names::SYSTEMCTL_PROGRAM;
-/// Import ECMAScript trimming for the manager's printed answer.
-///
-/// What:
-///     `trim_javascript_whitespace` trims with the same whitespace set as JavaScript.
-/// Why:
-///     the TypeScript builds `detail` with `.trim()`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// `${outcome.stderr}\n${outcome.stdout}`.trim()
-/// ```
-use crate::rented_options_javascript_text::trim_javascript_whitespace;
 /// Import the ordered environment map.
 ///
 /// What:
@@ -72,19 +85,6 @@ use crate::rented_options_javascript_text::trim_javascript_whitespace;
 /// NodeJS.ProcessEnv
 /// ```
 use std::collections::BTreeMap;
-/// Import the process environment reader.
-///
-/// What:
-///     `process_environment` copies this process's environment into an ordered map.
-/// Why:
-///     an omitted environment defaults to this process's,
-///     as the TypeScript does.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// process.env
-/// ```
-use crate::gate_scope_paths::process_environment;
 
 /// Milliseconds one scope stop is given.
 ///
@@ -169,12 +169,8 @@ pub struct EndCappedScopeInput<'a> {
 /// ```ts
 /// (program, args, deadlineMilliseconds, environment) => Promise<GateCommandOutcome>
 /// ```
-pub type ScopeStopRunner<'a> = &'a mut dyn FnMut(
-    &str,
-    &[String],
-    u64,
-    &BTreeMap<String, String>,
-) -> ScopeCommandOutcome;
+pub type ScopeStopRunner<'a> =
+    &'a mut dyn FnMut(&str, &[String], u64, &BTreeMap<String, String>) -> ScopeCommandOutcome;
 
 /// Build the systemctl argument array that ends one scope.
 ///
@@ -251,13 +247,7 @@ pub fn end_capped_scope(input: EndCappedScopeInput<'_>) -> ScopeStop {
         // ```ts
         // return await runGateCommand({ program, args: arguments, deadlineMilliseconds: deadline_milliseconds, environment });
         // ```
-        return run_commit_command(
-            program,
-            arguments,
-            deadline_milliseconds,
-            environment,
-            None,
-        );
+        return run_commit_command(program, arguments, deadline_milliseconds, environment, None);
     };
     // What: `return end_capped_scope_with(...)` delegates to the seam with the fixed deadline.
     // Why:  tests exercise the timeout branch without waiting sixty seconds.
@@ -316,8 +306,12 @@ pub fn end_capped_scope_with(
     // ```ts
     // const ended = await runner(program, args, deadlineMilliseconds, environment);
     // ```
-    let ended: ScopeCommandOutcome =
-        runner(program, arguments.as_slice(), deadline_milliseconds, environment);
+    let ended: ScopeCommandOutcome = runner(
+        program,
+        arguments.as_slice(),
+        deadline_milliseconds,
+        environment,
+    );
     // What: `combined` joins stderr then stdout with the newline the TypeScript adds.
     // Why:  the manager's message can appear on either stream.
     //
@@ -333,8 +327,7 @@ pub fn end_capped_scope_with(
     // ```ts
     // const printed = combined.trim();
     // ```
-    let printed: String =
-        trim_javascript_whitespace(combined.as_str()).to_string();
+    let printed: String = trim_javascript_whitespace(combined.as_str()).to_string();
     // What: `detail` is the timeout sentence or the trimmed manager output.
     // Why:  a stop that timed out says which program missed the bound.
     //
@@ -343,9 +336,7 @@ pub fn end_capped_scope_with(
     // const detail = ended.timedOut ? `${program} --user kill did not answer within ${deadlineMilliseconds} ms` : printed;
     // ```
     let detail: String = if ended.timed_out {
-        format!(
-            "{program} --user kill did not answer within {deadline_milliseconds} ms"
-        )
+        format!("{program} --user kill did not answer within {deadline_milliseconds} ms")
     } else {
         printed
     };
@@ -357,8 +348,7 @@ pub fn end_capped_scope_with(
     // return { ended: ended.status === 0 || ended.status === unitNotLoadedStatus, detail };
     // ```
     return ScopeStop {
-        ended: ended.status == 0
-            || ended.status == UNIT_NOT_LOADED_STATUS,
+        ended: ended.status == 0 || ended.status == UNIT_NOT_LOADED_STATUS,
         detail,
     };
 }

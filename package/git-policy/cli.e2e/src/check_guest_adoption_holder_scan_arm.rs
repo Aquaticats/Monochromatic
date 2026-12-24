@@ -221,20 +221,14 @@ pub fn holder_scan_arms<Runner: ProgramRunner>(
         scan_timeout,
         scan_timeout + FINISH_MARGIN_MILLISECONDS,
     )?;
-    let pulled_path: String = join_posix(&[
-        chosen.log_dir.clone(),
-        String::from(ARM_LOG),
-    ]);
+    let pulled_path: String = join_posix(&[chosen.log_dir.clone(), String::from(ARM_LOG)]);
     let log_folder: GuestLogFolder = GuestLogFolder {
         log_dir: chosen.log_dir.clone(),
     };
     let mut pull_words: Vec<String> = target.backend.mvm_argument_words.clone();
     pull_words.push(String::from("pull"));
     pull_words.push(chosen.name.clone());
-    pull_words.push(format!(
-        "{}/{}",
-        target.words.guest_shared_folder, ARM_LOG
-    ));
+    pull_words.push(format!("{}/{}", target.words.guest_shared_folder, ARM_LOG));
     pull_words.push(pulled_path.clone());
     host(
         runner,

@@ -91,10 +91,7 @@ pub fn workload_random(
     name: &str,
     seed: u32,
 ) -> SeededRandom {
-    let derived = derive_seed_from_number(
-        f64::from(seed),
-        format!("{name}@2.56.1"),
-    );
+    let derived = derive_seed_from_number(f64::from(seed), format!("{name}@2.56.1"));
     let scenario = SeededRandom::new(derived);
     return scenario.fork("workload");
 }
@@ -142,9 +139,13 @@ pub fn assert_matches_live_reports(
         include_str!("../../fixtures/concurrent-commit-suite/current-service/seed-4294967295.json"),
     ];
     for report_text in reports {
-        let row = report_row(report_text, scenario)
-            .expect("the live report holds the assigned scenario");
-        assert_eq!(row["result"].as_str(), Some("PASS"), "{scenario} live report status");
+        let row =
+            report_row(report_text, scenario).expect("the live report holds the assigned scenario");
+        assert_eq!(
+            row["result"].as_str(),
+            Some("PASS"),
+            "{scenario} live report status"
+        );
         let exits = row["exits"].as_array().expect("report exits are a list");
         assert_eq!(exits.len(), attempts.len(), "{scenario} exit label count");
         let mut expected: BTreeMap<String, String> = BTreeMap::new();

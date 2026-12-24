@@ -6,14 +6,20 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::io::Write;
 use std::os::unix::fs::symlink;
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 use std::rc::Rc;
 
 use git_policy_cli_container_tests::remote_verdict_error::RemoteVerdictError;
 use git_policy_cli_container_tests::remote_verification_program_command::ProgramCommandOutput;
 use serde_json::Value;
 
-use crate::fixture_support::{normalize_string, object_value};
+use crate::fixture_support::{
+    normalize_string,
+    object_value,
+};
 
 /// Link the compiled native stand-in under one program name in a case bin folder.
 pub fn link_stand_in(
@@ -51,7 +57,10 @@ pub fn environment_pairs(
         (String::from("PATH"), path_value),
         (
             String::from("RV_SCENARIO"),
-            case_root.join("scenario.json").to_string_lossy().into_owned(),
+            case_root
+                .join("scenario.json")
+                .to_string_lossy()
+                .into_owned(),
         ),
         (
             String::from("RV_CALLS"),

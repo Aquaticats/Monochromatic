@@ -233,11 +233,7 @@ pub fn replace_narrow_visibility(line: &str) -> Option<String> {
         let found: Option<usize> = line[search..].find("pub(");
         let at: usize = search + found?;
         if let Some(end) = narrow_visibility_end(line, at) {
-            return Some(format!(
-                "{}pub(crate){}",
-                &line[..at],
-                &line[end..]
-            ));
+            return Some(format!("{}pub(crate){}", &line[..at], &line[end..]));
         }
         search = at + 1;
     }

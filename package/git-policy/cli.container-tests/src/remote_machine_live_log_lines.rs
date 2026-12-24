@@ -6,6 +6,19 @@
 //!  a long mvm create prints its wait and refusal lines into `mvm-create.log`,
 //!  so the task must pass those lines on while it waits.
 
+/// Import the standard map for per-log byte offsets and partial-line buffers.
+///
+/// What:
+///     `HashMap` looks up one log's state by its path;
+///     its sibling `BTreeMap` would sort paths the tailer does not order across files.
+/// Why:
+///     each log file keeps its own offset and incomplete line between polls.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const state = new Map<string, { offset: number; pending: string }>();
+/// ```
+use std::collections::HashMap;
 /// Import the filesystem reader and file handle for logs a running step writes.
 ///
 /// What:
@@ -41,19 +54,6 @@ use std::io::{
     Seek,
     SeekFrom,
 };
-/// Import the standard map for per-log byte offsets and partial-line buffers.
-///
-/// What:
-///     `HashMap` looks up one log's state by its path;
-///     its sibling `BTreeMap` would sort paths the tailer does not order across files.
-/// Why:
-///     each log file keeps its own offset and incomplete line between polls.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const state = new Map<string, { offset: number; pending: string }>();
-/// ```
-use std::collections::HashMap;
 /// Import the borrowed and owned path types for log paths.
 ///
 /// What:
@@ -86,9 +86,7 @@ use std::path::{
 /// }
 /// ```
 pub(crate) fn log_directory_of(args: &[String]) -> Option<PathBuf> {
-    let at: usize = args
-        .iter()
-        .position(|word| return word == "--log-dir")?;
+    let at: usize = args.iter().position(|word| return word == "--log-dir")?;
     let value: &str = args.get(at.saturating_add(1))?;
     return Some(PathBuf::from(value));
 }
@@ -249,10 +247,7 @@ impl LogTail {
         path: &Path,
         on_line: &mut dyn FnMut(&str),
     ) {
-        while let Some(at) = buffer
-            .iter()
-            .position(|byte| return *byte == b'\n')
-        {
+        while let Some(at) = buffer.iter().position(|byte| return *byte == b'\n') {
             let mut line: Vec<u8> = buffer.drain(..=at).collect();
             line.pop();
             emit_line(line.as_slice(), on_line);
@@ -273,7 +268,10 @@ impl LogTail {
     /// ```ts
     /// for (const bytes of pending.values()) report(decode(bytes));
     /// ```
-    pub(crate) fn flush_partial_lines(&mut self, on_line: &mut dyn FnMut(&str)) {
+    pub(crate) fn flush_partial_lines(
+        &mut self,
+        on_line: &mut dyn FnMut(&str),
+    ) {
         let mut leftovers: Vec<(PathBuf, Vec<u8>)> = self.pending.drain().collect();
         leftovers.sort_by(|left, right| return left.0.cmp(&right.0));
         for (_, bytes) in leftovers {

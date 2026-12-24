@@ -124,12 +124,18 @@ impl RecordingPrinter {
 
 impl ProofPrinter for RecordingPrinter {
     /// Push one ordinary line.
-    fn line(&mut self, text: &str) {
+    fn line(
+        &mut self,
+        text: &str,
+    ) {
         self.record.lines.borrow_mut().push(text.to_owned());
     }
 
     /// Push one error line.
-    fn error(&mut self, text: &str) {
+    fn error(
+        &mut self,
+        text: &str,
+    ) {
         self.record.errors.borrow_mut().push(text.to_owned());
     }
 }
@@ -153,7 +159,10 @@ impl RecordingSleeper {
 
 impl ProofSleeper for RecordingSleeper {
     /// Record one requested wait.
-    fn sleep(&mut self, duration: Duration) {
+    fn sleep(
+        &mut self,
+        duration: Duration,
+    ) {
         self.durations.borrow_mut().push(duration);
     }
 }
@@ -162,7 +171,11 @@ impl ProofSleeper for RecordingSleeper {
 ///  `normalize_text` replaces the derived container name and scratch path with placeholders.
 /// Why:
 ///  Those are the only fields the captured corpus normalized.
-pub fn normalize_text(text: &str, container: &str, scratch: &Path) -> String {
+pub fn normalize_text(
+    text: &str,
+    container: &str,
+    scratch: &Path,
+) -> String {
     let scratch_text: String = scratch.to_string_lossy().into_owned();
     let with_scratch: String = text.replace(scratch_text.as_str(), "<scratch>");
     return with_scratch.replace(container, "<container>");

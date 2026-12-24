@@ -348,10 +348,7 @@ pub fn build_doctor_snapshot<Runner: ProgramRunner>(
     chosen: &GuestChosen,
     package_root: &Path,
 ) -> Result<(), GuestScriptRefusal> {
-    let context_text: String = join_posix(&[
-        chosen.log_dir.clone(),
-        String::from("snapshot"),
-    ]);
+    let context_text: String = join_posix(&[chosen.log_dir.clone(), String::from("snapshot")]);
     let context: PathBuf = PathBuf::from(context_text.as_str());
     remove_old_snapshot(context.as_path())?;
     if let Err(error) = create_dir_all(context.as_path()) {
@@ -366,10 +363,7 @@ pub fn build_doctor_snapshot<Runner: ProgramRunner>(
     let log_folder: GuestLogFolder = GuestLogFolder {
         log_dir: chosen.log_dir.clone(),
     };
-    let tarball: String = join_posix(&[
-        chosen.log_dir.clone(),
-        String::from("subject.tar.gz"),
-    ]);
+    let tarball: String = join_posix(&[chosen.log_dir.clone(), String::from("subject.tar.gz")]);
     let tar_words: Vec<String> = vec![
         String::from("--create"),
         String::from("--gzip"),
@@ -455,11 +449,5 @@ pub fn complete_detached_doctor_script<Runner: ProgramRunner>(
     log: &str,
     finish_timeout_milliseconds: i64,
 ) -> Result<String, GuestScriptRefusal> {
-    return complete_detached_with_runner(
-        runner,
-        words,
-        chosen,
-        log,
-        finish_timeout_milliseconds,
-    );
+    return complete_detached_with_runner(runner, words, chosen, log, finish_timeout_milliseconds);
 }

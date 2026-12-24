@@ -30,8 +30,7 @@ use std::path::{
 /// join(manifestDir, 'fixtures/split-placement-tree');
 /// ```
 pub(super) fn fixture_root() -> PathBuf {
-    return Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("fixtures/split-placement-tree");
+    return Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/split-placement-tree");
 }
 
 /// What:
@@ -142,11 +141,10 @@ fn apply_request(
 /// ```
 pub(super) fn materialize_tree(case_name: &str) -> (tempfile::TempDir, PathBuf, Value) {
     // The disposable directory and its root path.
-    let temporary: tempfile::TempDir =
-        tempfile::Builder::new()
-            .prefix("split-placement-tree-")
-            .tempdir_in(scratch_parent())
-            .expect("disposable fixture directory is created");
+    let temporary: tempfile::TempDir = tempfile::Builder::new()
+        .prefix("split-placement-tree-")
+        .tempdir_in(scratch_parent())
+        .expect("disposable fixture directory is created");
     let root: PathBuf = temporary.path().to_path_buf();
     // The committed case folder and its case record.
     let case_directory: PathBuf = fixture_root().join("trees").join(case_name);

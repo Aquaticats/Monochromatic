@@ -11,10 +11,10 @@ use crate::private_build_home_mount_rows::{
     mount_rows,
     mounts_to_make_private,
 };
-/// Imports the borrowed path type for the mount targets.
-use std::path::Path;
 /// Imports the scratch directories.
 use crate::test_scratch::scratch;
+/// Imports the borrowed path type for the mount targets.
+use std::path::Path;
 
 #[test]
 fn build_test_lint_and_metadata_verbs_are_private() {
@@ -42,10 +42,7 @@ fn mountinfo_escapes_spaces_and_backslashes_of_a_worktree_mount_point() {
         "{}/My\\040Checkout/.claude/worktrees/a\\134b",
         home.display()
     ));
-    assert_eq!(
-        decoded,
-        home.join("My Checkout/.claude/worktrees/a\\b")
-    );
+    assert_eq!(decoded, home.join("My Checkout/.claude/worktrees/a\\b"));
 }
 
 #[test]
@@ -88,10 +85,7 @@ fn the_deepest_shared_mount_holding_a_target_is_made_private_once() {
     let registry_source = home.join(".cargo/registry/src");
     let targets: [&Path; 3] = [&state, &package_cache, &registry_source];
     let selected = mounts_to_make_private(&targets, &mountinfo);
-    assert_eq!(
-        selected,
-        vec![home.clone(), home.join(".cargo/registry")],
-    );
+    assert_eq!(selected, vec![home.clone(), home.join(".cargo/registry")],);
 }
 
 #[test]

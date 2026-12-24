@@ -95,11 +95,7 @@ pub(super) fn movers_reading_outcome(
 ) -> Value {
     let crate_root = root.join(child["crateRoot"].as_str().expect("crateRoot is text"));
     let data_path = root.join(child["dataPath"].as_str().expect("dataPath is text"));
-    let decided_path = root.join(
-        child["decidedPath"]
-            .as_str()
-            .expect("decidedPath is text"),
-    );
+    let decided_path = root.join(child["decidedPath"].as_str().expect("decidedPath is text"));
     let group_path = root.join(child["groupPath"].as_str().expect("groupPath is text"));
     return match the_movers_reading_of(
         crate_root.as_path(),

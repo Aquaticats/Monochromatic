@@ -243,12 +243,9 @@ fn host_and_port(
         };
         let inner: &str = &bracketed[1..bracketed.len() - 1];
         if inner.is_empty()
-            || !inner
-                .chars()
-                .all(|character| {
-                    return character.is_ascii_hexdigit()
-                        || matches!(character, ':' | '.');
-                })
+            || !inner.chars().all(|character| {
+                return character.is_ascii_hexdigit() || matches!(character, ':' | '.');
+            })
         {
             return None;
         }
@@ -262,10 +259,7 @@ fn host_and_port(
         return build_host(hostname, port_text, special, protocol);
     }
     let (raw_host, port_text): (&str, Option<&str>) = match host_port.find(':') {
-        Some(colon_at) => (
-            &host_port[..colon_at],
-            Some(&host_port[colon_at + 1..]),
-        ),
+        Some(colon_at) => (&host_port[..colon_at], Some(&host_port[colon_at + 1..])),
         None => (host_port, None),
     };
     let kept: String = decode_host(raw_host)?;
@@ -354,11 +348,9 @@ pub fn parse_url(raw: &str) -> Option<ParsedWebUrl> {
     if !first_character.is_ascii_alphabetic() {
         return None;
     }
-    if !scheme_characters
-        .all(|character| {
-            return character.is_ascii_alphanumeric() || matches!(character, '+' | '-' | '.');
-        })
-    {
+    if !scheme_characters.all(|character| {
+        return character.is_ascii_alphanumeric() || matches!(character, '+' | '-' | '.');
+    }) {
         return None;
     }
     // What: `format!` builds the lowercase protocol with its colon.

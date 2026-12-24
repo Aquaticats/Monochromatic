@@ -14,6 +14,9 @@
 use super::error::Error;
 /// The typed request numbers.
 use super::operation::Operation;
+/// The name check under another name,
+/// for the second name a request binds.
+use super::request::checked_name as check_field_name;
 /// The request value,
 /// the name check and the flag list builder.
 use super::request::{
@@ -23,9 +26,6 @@ use super::request::{
 };
 /// The field a request name is bound for.
 use crate::names::NameField;
-/// The name check under another name,
-/// for the second name a request binds.
-use super::request::checked_name as check_field_name;
 /// The boolean list builder for an input that names a value.
 use crate::nvlist::NvList;
 
@@ -36,12 +36,7 @@ use crate::nvlist::NvList;
 ///
 /// [`Error::Name`] when the pool name does not fit `zc_name`.
 pub fn pool_get_props(pool: &str) -> Result<Request, Error> {
-    let name = checked_name(
-        Operation::PoolGetProps,
-        pool,
-        NameField::CommandName,
-        pool,
-    )?;
+    let name = checked_name(Operation::PoolGetProps, pool, NameField::CommandName, pool)?;
     return Ok(Request::new(Operation::PoolGetProps, name));
 }
 
@@ -165,12 +160,7 @@ pub fn space_written(
 /// [`Error::Name`] when the pool name does not fit `zc_name`,
 /// or [`Error::Encode`] when the input list cannot be packed.
 pub fn pool_sync(pool: &str) -> Result<Request, Error> {
-    let name = checked_name(
-        Operation::PoolSync,
-        pool,
-        NameField::CommandName,
-        pool,
-    )?;
+    let name = checked_name(Operation::PoolSync, pool, NameField::CommandName, pool)?;
     let mut request: Request = Request::new(Operation::PoolSync, name);
     let mut input: NvList = NvList::new();
     input.add_boolean("force", false);

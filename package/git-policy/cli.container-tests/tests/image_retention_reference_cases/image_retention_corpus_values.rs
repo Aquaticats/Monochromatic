@@ -79,8 +79,8 @@ pub fn load_cases() -> Vec<Value> {
     // ```ts
     // const fixturePath = join(manifestDir, 'fixtures/image-retention/cases.json');
     // ```
-    let fixture_path: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("fixtures/image-retention/cases.json");
+    let fixture_path: PathBuf =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/image-retention/cases.json");
     // What: `bytes` is the fixture file content.
     // Why:  serde_json parses bytes directly.
     //
@@ -88,7 +88,8 @@ pub fn load_cases() -> Vec<Value> {
     // ```ts
     // const text = readFileSync(fixturePath, 'utf8');
     // ```
-    let bytes: Vec<u8> = fs::read(fixture_path.as_path()).expect("the committed corpus is readable");
+    let bytes: Vec<u8> =
+        fs::read(fixture_path.as_path()).expect("the committed corpus is readable");
     // What: `document` is the parsed root JSON value.
     // Why:  the schema check and cases array sit at named fields.
     //
@@ -375,7 +376,10 @@ pub fn disposable_parent() -> PathBuf {
     // ```
     let target: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("target");
     if let Err(error) = fs::create_dir_all(target.as_path()) {
-        panic!("disposable test parent {} is created: {error}", target.display());
+        panic!(
+            "disposable test parent {} is created: {error}",
+            target.display()
+        );
     }
     return target;
 }

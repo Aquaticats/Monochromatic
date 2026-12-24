@@ -6,15 +6,25 @@
 //!  placement reading and plan application each declare typed seams,
 //!  and this composition module connects each seam to the existing sibling implementation without copying its rules.
 
-/// Import sorted sets for child folder records.
-use std::collections::BTreeSet;
-/// Import path types for absolute paths.
-use std::path::Path;
-/// Import the model error family.
-use crate::source_move_model_error::{
-    SourceFolderMoveRefusalError,
-    SourceMoveError,
-    SourceMoveFailure,
+/// Import the allow-list folder walker.
+use crate::source_move_allow_folders::source_folders_inside;
+/// Import the conversions that share record shapes.
+use crate::source_move_composition_conversions::{
+    index_leaving_files,
+    model_carried_from_path,
+    model_rewrite_from_index,
+    model_rewrite_from_path,
+    path_rewrite_from_model,
+};
+/// Import the index re-export planner and its input record.
+use crate::source_move_index_old_index_reexports::{
+    ReexportsForTheMovedIndexesInput,
+    reexports_for_the_moved_indexes,
+};
+/// Import the index error family and leaving record.
+use crate::source_move_index_types::{
+    LeavingFiles as IndexLeavingFiles,
+    SourceMoveIndexError as IndexError,
 };
 /// Import the model boundary traits and records.
 use crate::source_move_model_boundaries::{
@@ -25,13 +35,17 @@ use crate::source_move_model_boundaries::{
     RewritePathsInput,
     TheMovePathBoundaries,
 };
+/// Import the model error family.
+use crate::source_move_model_error::{
+    SourceFolderMoveRefusalError,
+    SourceMoveError,
+    SourceMoveFailure,
+};
 /// Import the model record types.
 use crate::source_move_model_records::{
     CarriedFolder,
     PathRewrite,
 };
-/// Import the placement records.
-use crate::source_placement::PlacementAnswer;
 /// Import the path rewrite family.
 use crate::source_move_path_path_attributes_declared::declared_pairs_of_the_placed_files;
 /// What:
@@ -62,13 +76,8 @@ use crate::source_move_path_rewrites::{
     carried_folders_of,
     rewrite_paths,
 };
-/// Import the allow-list folder walker.
-use crate::source_move_allow_folders::source_folders_inside;
-/// Import the index re-export planner and its input record.
-use crate::source_move_index_old_index_reexports::{
-    ReexportsForTheMovedIndexesInput,
-    reexports_for_the_moved_indexes,
-};
+/// Import the path record family.
+use crate::source_move_path_types::PathRewrite as PathPathRewrite;
 /// Import the visibility collision checks.
 use crate::source_move_visibility_taken_targets::{
     a_retired_index_whose_child_still_stands,
@@ -86,21 +95,12 @@ use crate::source_move_visibility_taken_targets::{
 /// const retired: RetiredIndexReference = { ... };
 /// ```
 use crate::source_move_visibility_types::RetiredIndexReference;
-/// Import the index error family and leaving record.
-use crate::source_move_index_types::{
-    LeavingFiles as IndexLeavingFiles,
-    SourceMoveIndexError as IndexError,
-};
-/// Import the path record family.
-use crate::source_move_path_types::PathRewrite as PathPathRewrite;
-/// Import the conversions that share record shapes.
-use crate::source_move_composition_conversions::{
-    index_leaving_files,
-    model_carried_from_path,
-    model_rewrite_from_index,
-    model_rewrite_from_path,
-    path_rewrite_from_model,
-};
+/// Import the placement records.
+use crate::source_placement::PlacementAnswer;
+/// Import sorted sets for child folder records.
+use std::collections::BTreeSet;
+/// Import path types for absolute paths.
+use std::path::Path;
 
 /// Map one index error into the shared move model error.
 fn model_error_from_index(error: IndexError) -> SourceMoveError {
@@ -118,13 +118,15 @@ fn model_error_from_index(error: IndexError) -> SourceMoveError {
 
 /// Map one visibility error into the shared move model error.
 fn model_error_from_visibility(
-    error: crate::source_move_visibility_types::SourceMoveVisibilityError,
+    error: crate::source_move_visibility_types::SourceMoveVisibilityError
 ) -> SourceMoveError {
     return match error.name() {
-        "SourceFolderMoveRefusalError" => {
-            SourceMoveError::Refusal(SourceFolderMoveRefusalError::new(error.message().to_string()))
+        "SourceFolderMoveRefusalError" => SourceMoveError::Refusal(
+            SourceFolderMoveRefusalError::new(error.message().to_string()),
+        ),
+        other => {
+            SourceMoveError::Failure(SourceMoveFailure::new(other, error.message().to_string()))
         }
-        other => SourceMoveError::Failure(SourceMoveFailure::new(other, error.message().to_string())),
     };
 }
 
@@ -160,9 +162,8 @@ impl MoveTargetChecks for ConcreteMoveTargetChecks {
         let mut placements: Vec<crate::source_move_visibility_types::VisibilityPlacement> =
             Vec::new();
         for placement in &answer.placements {
-            placements.push(crate::source_move_composition_conversions::visibility_placement(
-                placement,
-            ));
+            placements
+                .push(crate::source_move_composition_conversions::visibility_placement(placement));
         }
         return refuse_collisions(crate_root, placements.as_slice())
             .map_err(|error| return model_error_from_visibility(error));
@@ -178,9 +179,8 @@ impl MoveTargetChecks for ConcreteMoveTargetChecks {
         let mut placements: Vec<crate::source_move_visibility_types::VisibilityPlacement> =
             Vec::new();
         for placement in &answer.placements {
-            placements.push(crate::source_move_composition_conversions::visibility_placement(
-                placement,
-            ));
+            placements
+                .push(crate::source_move_composition_conversions::visibility_placement(placement));
         }
         // Each retired index with the child folders it declared.
         let mut retired: Vec<RetiredIndexReference> = Vec::new();

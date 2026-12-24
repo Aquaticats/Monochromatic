@@ -91,7 +91,8 @@ const STEP_NAME: &str = "git -C";
 /// ```ts
 /// export const promptlessGitSettings = { GIT_ASKPASS: '', GIT_TERMINAL_PROMPT: '0' };
 /// ```
-const PROMPTLESS_GIT_SETTINGS: [(&str, &str); 2] = [("GIT_ASKPASS", ""), ("GIT_TERMINAL_PROMPT", "0")];
+const PROMPTLESS_GIT_SETTINGS: [(&str, &str); 2] =
+    [("GIT_ASKPASS", ""), ("GIT_TERMINAL_PROMPT", "0")];
 
 /// What:
 ///  `last_lines` returns the last ten non-blank lines of a failed command's output,
@@ -274,14 +275,13 @@ pub fn git_common_directory_within(
     // ```ts
     // args: ['-C', repository, 'rev-parse', '--path-format=absolute', '--git-common-dir']
     // ```
-    command
-        .args([
-            "-C",
-            repository,
-            "rev-parse",
-            "--path-format=absolute",
-            "--git-common-dir",
-        ]);
+    command.args([
+        "-C",
+        repository,
+        "rev-parse",
+        "--path-format=absolute",
+        "--git-common-dir",
+    ]);
     // What: `.env_clear()` removes the parent's environment so only explicit pairs reach the child.
     // Why:
     //  A threaded control cannot change process-wide variables, and each query states its own.
@@ -408,7 +408,8 @@ pub fn git_common_directory_within(
         // ```ts
         // const stdoutText = output.stdout.toString('utf8');
         // ```
-        let stdout_text: std::borrow::Cow<'_, str> = String::from_utf8_lossy(output.stdout.as_slice());
+        let stdout_text: std::borrow::Cow<'_, str> =
+            String::from_utf8_lossy(output.stdout.as_slice());
         // What: `stderr_text` decodes the captured standard error stream.
         // Why:  Git's refusal is usually on standard error.
         //
@@ -416,7 +417,8 @@ pub fn git_common_directory_within(
         // ```ts
         // const stderrText = output.stderr.toString('utf8');
         // ```
-        let stderr_text: std::borrow::Cow<'_, str> = String::from_utf8_lossy(output.stderr.as_slice());
+        let stderr_text: std::borrow::Cow<'_, str> =
+            String::from_utf8_lossy(output.stderr.as_slice());
         // What:
         //  `refusal_for_status` builds the captured failed-command sentence and wraps it in `Err`.
         // Why:

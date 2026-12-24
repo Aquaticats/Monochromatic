@@ -9,6 +9,21 @@
 //! leftoversRead({ root, sources, data, placements, stands, folded, underOf, inPlace });
 //! ```
 
+/// Import the shared root helper.
+use git_policy_cli_container_tests::split_placement_inputs::source_root_of;
+/// Import the placement tree and data readers.
+use git_policy_cli_container_tests::split_placement_tree::{
+    placement_data_of,
+    placement_tree_of,
+};
+/// Import the source path helpers.
+use git_policy_cli_container_tests::split_rust_source_paths::{
+    crate_and_path_of,
+    folder_of,
+    is_old_index_file,
+    is_sidecar,
+    name_in_tree,
+};
 /// Import the public sidecar operations and records.
 use git_policy_cli_container_tests::split_sidecar_positions::{
     CrateSources as InputSources,
@@ -26,21 +41,6 @@ use git_policy_cli_container_tests::split_sidecar_positions::{
     standing_twice_under,
     target_path_of,
     tree_sources_of_input,
-};
-/// Import the shared root helper.
-use git_policy_cli_container_tests::split_placement_inputs::source_root_of;
-/// Import the placement tree and data readers.
-use git_policy_cli_container_tests::split_placement_tree::{
-    placement_data_of,
-    placement_tree_of,
-};
-/// Import the source path helpers.
-use git_policy_cli_container_tests::split_rust_source_paths::{
-    crate_and_path_of,
-    folder_of,
-    is_old_index_file,
-    is_sidecar,
-    name_in_tree,
 };
 /// Import JSON values for the envelope.
 use serde_json::Value;
@@ -61,9 +61,7 @@ use super::split_sidecar_positions_envelopes::{
 };
 
 // Build the sidecar leftover inputs from a real materialized tree.
-fn leftovers_of_tree(
-    root: &Path,
-) -> Result<LeftoversReading, String> {
+fn leftovers_of_tree(root: &Path) -> Result<LeftoversReading, String> {
     let context = ReadingContext::new(root.to_path_buf());
     let input_sources: InputSources =
         read_crate_sources(&context).map_err(|error| return error.message())?;

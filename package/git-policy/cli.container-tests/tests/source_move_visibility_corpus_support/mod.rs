@@ -61,8 +61,7 @@ pub(super) fn materialize_tree(
         if file_type.is_symlink() {
             let link_target: PathBuf =
                 fs::read_link(&path).expect("fixture symlink target is readable");
-            std::os::unix::fs::symlink(link_target, &target)
-                .expect("fixture symlink is created");
+            std::os::unix::fs::symlink(link_target, &target).expect("fixture symlink is created");
             continue;
         }
         let bytes: Vec<u8> = fs::read(&path).expect("fixture file is readable");
@@ -73,16 +72,16 @@ pub(super) fn materialize_tree(
 /// Run one capture case from the committed corpus.
 pub(super) fn run_case(case_name: &str) {
     let case_root: PathBuf = fixture_root().join("cases").join(case_name);
-    let case_text: String = fs::read_to_string(case_root.join("case.json"))
-        .expect("case file is readable");
+    let case_text: String =
+        fs::read_to_string(case_root.join("case.json")).expect("case file is readable");
     let case: Value = serde_json::from_str(&case_text).expect("case file is valid JSON");
     let request: &Value = &case["request"];
     let base: &str = request["base"].as_str().expect("base is a string");
     let operation: &str = request["operation"]
         .as_str()
         .expect("operation is a string");
-    let temp = tempfile::tempdir_in(scratch_parent())
-        .expect("disposable fixture directory is created");
+    let temp =
+        tempfile::tempdir_in(scratch_parent()).expect("disposable fixture directory is created");
     materialize_tree(&fixture_root().join("bases").join(base), temp.path());
     let overlay: PathBuf = case_root.join("files");
     if overlay.is_dir() {
@@ -104,10 +103,13 @@ pub(super) fn run_case(case_name: &str) {
 #[test]
 fn a_partial_move_after_lifting_the_source_level_keeps_the_reader_link() {
     let name: &str = "link-moves-leaving-files";
-    let recorded: String = fs::read_to_string(fixture_root().join("cases").join(name).join("case.json"))
-        .expect("partial move record");
+    let recorded: String =
+        fs::read_to_string(fixture_root().join("cases").join(name).join("case.json"))
+            .expect("partial move record");
     let original: Value = serde_json::from_str(&recorded).expect("move fixture");
-    let level: &str = original["request"]["sourceRoot"].as_str().expect("named source level");
+    let level: &str = original["request"]["sourceRoot"]
+        .as_str()
+        .expect("named source level");
     assert!(!level.is_empty());
     let rebased_paths: String = recorded.replace(&format!("{level}/"), "");
     let rebased: String = rebased_paths.replace(&format!("{level}::"), "");
@@ -118,7 +120,14 @@ fn a_partial_move_after_lifting_the_source_level_keeps_the_reader_link() {
     let temp = tempfile::tempdir_in(scratch_parent()).expect("disposable source tree");
     let src: PathBuf = temp.path().join("src");
     fs::create_dir(&src).expect("new source folder");
-    materialize_tree(&fixture_root().join("bases").join(base).join("src").join(level), &src);
+    materialize_tree(
+        &fixture_root()
+            .join("bases")
+            .join(base)
+            .join("src")
+            .join(level),
+        &src,
+    );
     let actual: Value = outcome_of("linkMoves", request, temp.path());
     assert_eq!(actual, case["expected"], "same links under the lifted root");
 }

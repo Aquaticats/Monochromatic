@@ -9,16 +9,18 @@
 //! const fixture = JSON.parse(await readFile(path, 'utf8'));
 //! ```
 
-/// Import the naming hook trait the fixture provider implements.
-use git_policy_cli_container_tests::gate_child_naming_hook::GateChildContainerNaming;
-/// Import the memory watch trait.
-use git_policy_cli_container_tests::gate_child_memory_hook::GateChildMemoryWatch;
 /// Import the memory meter trait.
 use git_policy_cli_container_tests::gate_child_memory_hook::GateChildMemoryMeter;
+/// Import the memory watch trait.
+use git_policy_cli_container_tests::gate_child_memory_hook::GateChildMemoryWatch;
+/// Import the naming hook trait the fixture provider implements.
+use git_policy_cli_container_tests::gate_child_naming_hook::GateChildContainerNaming;
 /// Import the identity type.
 use git_policy_cli_container_tests::gate_child_types::GateChildContainerIdentity;
 /// Import the role type.
 use git_policy_cli_container_tests::gate_child_types::GateChildContainerRole;
+/// Import JSON values.
+use serde_json::Value;
 /// Import interior mutability for recorded hook calls.
 use std::cell::Cell;
 use std::cell::RefCell;
@@ -29,8 +31,6 @@ use std::path::Path;
 use std::path::PathBuf;
 /// Import reference-counted hook state.
 use std::rc::Rc;
-/// Import JSON values.
-use serde_json::Value;
 
 /// The committed fixture directory.
 pub fn fixture_dir() -> PathBuf {
@@ -307,7 +307,10 @@ pub fn memory_from_fixture(killed_line: Option<String>) -> FixtureMemory {
 /// Start one fixture watch and record the container ID.
 impl GateChildMemoryMeter for FixtureMemory {
     /// Record the ID and return a watch carrying the captured line.
-    fn watch(&self, container_id: &str) -> Box<dyn GateChildMemoryWatch> {
+    fn watch(
+        &self,
+        container_id: &str,
+    ) -> Box<dyn GateChildMemoryWatch> {
         self.watched.borrow_mut().push(container_id.to_owned());
         return Box::new(FixtureMemoryWatch {
             killed_line: self.killed_line.clone(),

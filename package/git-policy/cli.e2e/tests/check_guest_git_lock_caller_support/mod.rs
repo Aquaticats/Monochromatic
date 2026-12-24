@@ -209,7 +209,10 @@ pub fn answer(
 }
 
 /// Build one stand-in program's answer array map.
-pub fn standins(program: &str, answers: Vec<Value>) -> Value {
+pub fn standins(
+    program: &str,
+    answers: Vec<Value>,
+) -> Value {
     let mut fields: Map<String, Value> = Map::new();
     fields.insert(String::from(program), Value::Array(answers));
     return Value::Object(fields);

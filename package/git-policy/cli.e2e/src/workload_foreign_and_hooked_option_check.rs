@@ -60,7 +60,9 @@ pub(super) fn compare_options(
 ) {
     assert_eq!(
         actual.worktree.as_str(),
-        expected["worktree"].as_str().expect("expected worktree word"),
+        expected["worktree"]
+            .as_str()
+            .expect("expected worktree word"),
         "{name} worktree"
     );
     assert_eq!(
@@ -87,7 +89,9 @@ pub(super) fn compare_options(
     );
     assert_eq!(
         actual.signing,
-        expected["signing"].as_bool().expect("expected signing flag"),
+        expected["signing"]
+            .as_bool()
+            .expect("expected signing flag"),
         "{name} signing"
     );
     assert_eq!(
@@ -103,7 +107,11 @@ pub(super) fn compare_options(
     let expected_seed_rows = expected["seedFiles"]
         .as_array()
         .expect("expected seed files are a list");
-    assert_eq!(actual.seed_files.len(), expected_seed_rows.len(), "{name} seed count");
+    assert_eq!(
+        actual.seed_files.len(),
+        expected_seed_rows.len(),
+        "{name} seed count"
+    );
     for (index, expected_file) in expected_seed_rows.iter().enumerate() {
         let actual_file: &SeedFile = &actual.seed_files[index];
         assert_eq!(

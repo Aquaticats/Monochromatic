@@ -65,7 +65,9 @@ pub fn editor_attempt_for_worker(
         let text = match value.into_string() {
             Ok(text) => text,
             Err(_) => {
-                return Err(format!("the editor environment value for {name} is not UTF-8"));
+                return Err(format!(
+                    "the editor environment value for {name} is not UTF-8"
+                ));
             }
         };
         environment.insert(name, text);

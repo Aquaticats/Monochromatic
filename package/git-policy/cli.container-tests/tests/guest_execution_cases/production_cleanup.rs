@@ -202,9 +202,7 @@ fn wait_for_path(
 /// ```ts
 /// const ending = await endedWithin(child, 10_000);
 /// ```
-fn wait_for_child(
-    child: &mut Child,
-) -> std::process::ExitStatus {
+fn wait_for_child(child: &mut Child) -> std::process::ExitStatus {
     // Poll the child's status until it ends, killing it on timeout.
     // Why: A broken signal handler must fail its control instead of hanging it.
     //
@@ -297,8 +295,10 @@ fn timeout_stops_a_sigterm_ignoring_child_and_its_descendant_holding_a_pipe() {
         log: String::from("step.log"),
         timeout_milliseconds: 2_000,
     };
-    let result: Result<i32, git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal> =
-        run_step_command(&mut runner, &request);
+    let result: Result<
+        i32,
+        git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal,
+    > = run_step_command(&mut runner, &request);
     let step: String = step_text_of("stand-in-step", &request.argument_words);
     assert_deadline_refusal(result, step.as_str(), 2_000);
     let child_pid: u32 = read_pid(child_pid_path.as_path());
@@ -347,12 +347,14 @@ fn quiet_and_visible_timeouts_stop_their_children() {
             argument_words: Vec::new(),
             timeout_milliseconds: 2_000,
         };
-        let result: Result<i32, git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal> =
-            if visible {
-                run_visible_step_command(&mut runner, &request)
-            } else {
-                run_quiet_step_command(&mut runner, &request)
-            };
+        let result: Result<
+            i32,
+            git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal,
+        > = if visible {
+            run_visible_step_command(&mut runner, &request)
+        } else {
+            run_quiet_step_command(&mut runner, &request)
+        };
         let step: String = step_text_of("stand-in-step", &request.argument_words);
         assert_deadline_refusal(result, step.as_str(), 2_000);
         assert_gone(read_pid(pid_path.as_path()), name);
@@ -389,8 +391,10 @@ fn required_step_timeout_refuses_with_deadline_and_writes_no_failed_copy() {
         log: String::from("step.log"),
         timeout_milliseconds: 2_000,
     };
-    let result: Result<(), git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal> =
-        run_required_step_command(&mut runner, &request);
+    let result: Result<
+        (),
+        git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal,
+    > = run_required_step_command(&mut runner, &request);
     let refusal = result.expect_err("a stopped required step refuses");
     let step: String = step_text_of("stand-in-step", &request.argument_words);
     assert_eq!(refusal.name(), "GuestDriverError");
@@ -498,8 +502,8 @@ fn exit_status_signal_and_start_refusal_stay_distinct_from_timeout() {
         log: String::from("missing.log"),
         timeout_milliseconds: 2_000,
     };
-    let missing_refusal = run_step_command(&mut runner, &missing_request)
-        .expect_err("an unstartable step refuses");
+    let missing_refusal =
+        run_step_command(&mut runner, &missing_request).expect_err("an unstartable step refuses");
     assert_eq!(missing_refusal.name(), "Error");
     assert!(!missing_refusal.message().is_empty());
     let host_failed_request: GuestHostCommandRequest = GuestHostCommandRequest {
@@ -507,8 +511,9 @@ fn exit_status_signal_and_start_refusal_stay_distinct_from_timeout() {
         args: Vec::new(),
         timeout_milliseconds: 2_000,
     };
-    let host_failed: GuestHostCommandOutcome = answer_of_host_command(&mut runner, &host_failed_request)
-        .expect("a failed host command returns its outcome");
+    let host_failed: GuestHostCommandOutcome =
+        answer_of_host_command(&mut runner, &host_failed_request)
+            .expect("a failed host command returns its outcome");
     assert_eq!(host_failed.status, 5);
     assert!(!host_failed.timed_out);
     assert_eq!(host_failed.problem, None);
@@ -670,7 +675,8 @@ fn interrupted_driver_stops_a_sigterm_ignoring_step_and_its_pipe_holding_descend
         String::from("--timeout-ms"),
         String::from("7200000"),
     ];
-    let mut probe_command: Command = Command::new(env!("CARGO_BIN_EXE_guest_execution_live_step_probe"));
+    let mut probe_command: Command =
+        Command::new(env!("CARGO_BIN_EXE_guest_execution_live_step_probe"));
     probe_command
         .args(arguments.as_slice())
         .env_clear()
@@ -681,18 +687,23 @@ fn interrupted_driver_stops_a_sigterm_ignoring_step_and_its_pipe_holding_descend
     // SAFETY: `setpgid` and error conversion are async-signal-safe; the child touches no parent memory.
     unsafe {
         probe_command.pre_exec(|| {
-            rustix::process::setpgid(None, None)
-                .map_err(std::io::Error::from)?;
+            rustix::process::setpgid(None, None).map_err(std::io::Error::from)?;
             return Ok(());
         });
     }
     let mut probe: Child = probe_command.spawn().expect("live-step probe starts");
     let probe_pid: u32 = probe.id();
     wait_for_path(child_pid_path.as_path(), "the step child pid file");
-    wait_for_path(descendant_pid_path.as_path(), "the step descendant pid file");
+    wait_for_path(
+        descendant_pid_path.as_path(),
+        "the step descendant pid file",
+    );
     let child_pid: u32 = read_pid(child_pid_path.as_path());
     let descendant_pid: u32 = read_pid(descendant_pid_path.as_path());
-    assert!(process_is_alive(child_pid), "the step child was alive before the signal");
+    assert!(
+        process_is_alive(child_pid),
+        "the step child was alive before the signal"
+    );
     assert!(
         process_is_alive(descendant_pid),
         "the step descendant was alive before the signal"
@@ -700,8 +711,7 @@ fn interrupted_driver_stops_a_sigterm_ignoring_step_and_its_pipe_holding_descend
     let Some(probe_process) = Pid::from_raw(probe_pid as i32) else {
         panic!("the probe has a process number");
     };
-    let _sent: Result<(), rustix::io::Errno> =
-        kill_process_group(probe_process, Signal::TERM);
+    let _sent: Result<(), rustix::io::Errno> = kill_process_group(probe_process, Signal::TERM);
     let status: std::process::ExitStatus = wait_for_child(&mut probe);
     let mut stderr_text: String = String::new();
     if let Some(mut pipe) = probe.stderr.take() {
@@ -775,7 +785,9 @@ fn missing_log_and_backend_refusals_are_typed() {
     assert!(refusal.message().contains("no backend named"));
     let unknown_backend =
         select_guest_cli(&[String::from("run")], "guest-a", "/logs", Some("hetzner"));
-    let unknown = unknown_backend.backend.expect_err("unknown backend refuses");
+    let unknown = unknown_backend
+        .backend
+        .expect_err("unknown backend refuses");
     assert_eq!(unknown.name(), "Error");
     assert!(unknown.message().contains("hetzner"));
 }

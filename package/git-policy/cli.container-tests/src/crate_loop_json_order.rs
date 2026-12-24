@@ -11,7 +11,13 @@
 //! ```
 
 /// Import serde's deserializer traits to keep JSON member order.
-use serde::de::{Deserialize, Deserializer, MapAccess, SeqAccess, Visitor};
+use serde::de::{
+    Deserialize,
+    Deserializer,
+    MapAccess,
+    SeqAccess,
+    Visitor,
+};
 /// Import formatting for the visitor's error type.
 use std::fmt;
 
@@ -112,7 +118,10 @@ impl OrderedJson {
     /// ```ts
     /// value[name];
     /// ```
-    pub fn member(&self, name: &str) -> Option<&OrderedJson> {
+    pub fn member(
+        &self,
+        name: &str,
+    ) -> Option<&OrderedJson> {
         for (key, value) in self.members() {
             if key == name {
                 return Some(value);
@@ -196,7 +205,10 @@ impl<'de> Visitor<'de> for OrderedVisitor {
     /// ```ts
     /// 'any JSON value';
     /// ```
-    fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn expecting(
+        &self,
+        formatter: &mut fmt::Formatter<'_>,
+    ) -> fmt::Result {
         return formatter.write_str("any JSON value");
     }
 
@@ -235,7 +247,10 @@ impl<'de> Visitor<'de> for OrderedVisitor {
     /// ```ts
     /// true;
     /// ```
-    fn visit_bool<E>(self, value: bool) -> Result<OrderedJson, E> {
+    fn visit_bool<E>(
+        self,
+        value: bool,
+    ) -> Result<OrderedJson, E> {
         return Ok(OrderedJson::Bool(value));
     }
 
@@ -249,7 +264,10 @@ impl<'de> Visitor<'de> for OrderedVisitor {
     /// ```ts
     /// JSON.parse('-51');
     /// ```
-    fn visit_i64<E>(self, value: i64) -> Result<OrderedJson, E> {
+    fn visit_i64<E>(
+        self,
+        value: i64,
+    ) -> Result<OrderedJson, E> {
         return Ok(OrderedJson::Number(value as f64));
     }
 
@@ -263,7 +281,10 @@ impl<'de> Visitor<'de> for OrderedVisitor {
     /// ```ts
     /// JSON.parse('51');
     /// ```
-    fn visit_u64<E>(self, value: u64) -> Result<OrderedJson, E> {
+    fn visit_u64<E>(
+        self,
+        value: u64,
+    ) -> Result<OrderedJson, E> {
         return Ok(OrderedJson::Number(value as f64));
     }
 
@@ -276,7 +297,10 @@ impl<'de> Visitor<'de> for OrderedVisitor {
     /// ```ts
     /// 1.5;
     /// ```
-    fn visit_f64<E>(self, value: f64) -> Result<OrderedJson, E> {
+    fn visit_f64<E>(
+        self,
+        value: f64,
+    ) -> Result<OrderedJson, E> {
         return Ok(OrderedJson::Number(value));
     }
 
@@ -290,7 +314,10 @@ impl<'de> Visitor<'de> for OrderedVisitor {
     /// ```ts
     /// String(value);
     /// ```
-    fn visit_str<E>(self, value: &str) -> Result<OrderedJson, E> {
+    fn visit_str<E>(
+        self,
+        value: &str,
+    ) -> Result<OrderedJson, E> {
         return Ok(OrderedJson::String(value.to_string()));
     }
 
@@ -304,7 +331,10 @@ impl<'de> Visitor<'de> for OrderedVisitor {
     /// ```ts
     /// value;
     /// ```
-    fn visit_string<E>(self, value: String) -> Result<OrderedJson, E> {
+    fn visit_string<E>(
+        self,
+        value: String,
+    ) -> Result<OrderedJson, E> {
         return Ok(OrderedJson::String(value));
     }
 
@@ -318,7 +348,10 @@ impl<'de> Visitor<'de> for OrderedVisitor {
     /// ```ts
     /// const items = []; while (seq.hasNext()) items.push(seq.next()); return items;
     /// ```
-    fn visit_seq<A>(self, mut sequence: A) -> Result<OrderedJson, A::Error>
+    fn visit_seq<A>(
+        self,
+        mut sequence: A,
+    ) -> Result<OrderedJson, A::Error>
     where
         A: SeqAccess<'de>,
     {
@@ -338,7 +371,10 @@ impl<'de> Visitor<'de> for OrderedVisitor {
     /// ```ts
     /// const members = []; while (map.hasNext()) { const [k, v] = map.next(); members.push([k, v]); } return Object.fromEntries(members);
     /// ```
-    fn visit_map<A>(self, mut map_access: A) -> Result<OrderedJson, A::Error>
+    fn visit_map<A>(
+        self,
+        mut map_access: A,
+    ) -> Result<OrderedJson, A::Error>
     where
         A: MapAccess<'de>,
     {

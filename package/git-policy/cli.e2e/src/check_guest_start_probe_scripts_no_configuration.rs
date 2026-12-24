@@ -58,12 +58,18 @@ pub fn no_configuration_script() -> String {
         String::from("cat /root/no-configuration-absent-record.txt"),
         String::from("check 'verdict blocked' /root/no-configuration-absent-record.txt"),
         String::from("echo \"NO-CONFIGURATION absent-dataset-blocks\""),
-        String::from("check 'step attach-exclusive-create not-exercised errno ENOENT reason missing-source' /root/no-configuration-absent-record.txt"),
+        String::from(
+            "check 'step attach-exclusive-create not-exercised errno ENOENT reason missing-source' /root/no-configuration-absent-record.txt",
+        ),
         String::from("echo \"NO-CONFIGURATION absent-dataset-names-its-cause\""),
-        String::from("if grep --quiet --fixed-strings \"zfs create\" /root/no-configuration-absent-run.log && grep --quiet --fixed-strings \"zfs snapshot\" /root/no-configuration-absent-run.log; then"),
+        String::from(
+            "if grep --quiet --fixed-strings \"zfs create\" /root/no-configuration-absent-run.log && grep --quiet --fixed-strings \"zfs snapshot\" /root/no-configuration-absent-run.log; then",
+        ),
         String::from("  echo \"NO-CONFIGURATION absent-dataset-names-the-setup-commands\""),
         String::from("else"),
-        String::from("  echo \"MISSING the setup commands in the mode line\"; cat /root/no-configuration-absent-run.log; exit 1"),
+        String::from(
+            "  echo \"MISSING the setup commands in the mode line\"; cat /root/no-configuration-absent-run.log; exit 1",
+        ),
         String::from("fi"),
         format!("zfs rename {PROBE_DATASET}-absent {PROBE_DATASET}"),
         String::from("echo \"NO-CONFIGURATION done\""),

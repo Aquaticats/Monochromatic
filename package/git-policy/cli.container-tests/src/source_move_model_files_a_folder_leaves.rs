@@ -12,70 +12,6 @@
 //! // import { filesLeavingWith, readFilesLeaving } from './native-source-folder-move-the-files-a-folder-leaves.ts';
 //! ```
 
-/// Import the placement records and answer the writer reads.
-use crate::source_placement::FilePlacement;
-/// What:
-///  `PlacementAnswer` is every placement one read answered,
-///  with the files refused and the split indexes.
-///  Its sibling `PlacementData` is the planning rows the placements came from.
-/// Why:
-///  the leaving reader returns one answer with the files that leave it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const answer: PlacementAnswer = placeSourceFiles({ ... });
-/// ```
-use crate::source_placement::PlacementAnswer;
-/// What:
-///  `PlacementData` is the plan's placement data as the placement step holds it.
-///  Its sibling `PlacementRow` is one row of that data.
-/// Why:
-///  the leaving reader takes the rows already loaded instead of re-reading them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const data: PlacementData = readPlacementData({ path });
-/// ```
-use crate::source_placement::PlacementData;
-/// What:
-///  `PlacementRow` is one placement row:
-///  crate,
-///  module,
-///  target folder and rules.
-///  Its sibling `PlacementData` is the whole plan's rows.
-/// Why:
-///  the leaving reader matches each file's row to the folder it stands in.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const row: PlacementRow = data.rows[0];
-/// ```
-use crate::source_placement::PlacementRow;
-/// What:
-///  `RefusedFile` is one file the data places nothing for,
-///  with its refusal sentence.
-///  Its sibling `SourceFile` is one file the walk read whether placed or not.
-/// Why:
-///  the leaving reader carries each refused file into its answer.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const refused: RefusedFile = { path, message };
-/// ```
-use crate::source_placement::RefusedFile;
-/// What:
-///  `SourceFile` is one Rust source file of a source folder,
-///  with its path,
-///  text and declared modules.
-///  Its sibling `FilePlacement` is where the rules send that file.
-/// Why:
-///  the leaving reader walks the folder's source files to decide which leave.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const file: SourceFile = tree.files[0];
-/// ```
-use crate::source_placement::SourceFile;
 /// Import the boundary traits and the layout facts.
 use crate::source_move_model_boundaries::MoveTargetChecks;
 /// What:
@@ -168,6 +104,17 @@ use crate::source_move_model_files_a_folder_keeps::staying_placement;
 /// ```
 use crate::source_move_model_files_a_folder_keeps::the_sidecars_that_follow;
 /// What:
+///  `node_join` joins path parts with Node's POSIX `path.join` rules.
+///  Its sibling `node_relative` spells one path relative to another instead.
+/// Why:
+///  the leaving reader joins the crate root and source folder into the folder path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// join(crateRoot, 'src', folder);
+/// ```
+use crate::source_move_model_node_paths::node_join;
+/// What:
 ///  `last_segment` is the final slash-separated segment of one path.
 ///  Its sibling `dirname_of` is the folder part of that path instead.
 /// Why:
@@ -180,6 +127,72 @@ use crate::source_move_model_files_a_folder_keeps::the_sidecars_that_follow;
 use crate::source_move_model_path_of_each_move::last_segment;
 /// Import the placement phase that reads the source folder and its rows.
 use crate::source_move_model_reading_the_placement::refuse_rows_that_place_nothing;
+/// Import the placement records and answer the writer reads.
+use crate::source_placement::FilePlacement;
+/// What:
+///  `PlacementAnswer` is every placement one read answered,
+///  with the files refused and the split indexes.
+///  Its sibling `PlacementData` is the planning rows the placements came from.
+/// Why:
+///  the leaving reader returns one answer with the files that leave it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer: PlacementAnswer = placeSourceFiles({ ... });
+/// ```
+use crate::source_placement::PlacementAnswer;
+/// What:
+///  `PlacementData` is the plan's placement data as the placement step holds it.
+///  Its sibling `PlacementRow` is one row of that data.
+/// Why:
+///  the leaving reader takes the rows already loaded instead of re-reading them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const data: PlacementData = readPlacementData({ path });
+/// ```
+use crate::source_placement::PlacementData;
+/// What:
+///  `PlacementRow` is one placement row:
+///  crate,
+///  module,
+///  target folder and rules.
+///  Its sibling `PlacementData` is the whole plan's rows.
+/// Why:
+///  the leaving reader matches each file's row to the folder it stands in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const row: PlacementRow = data.rows[0];
+/// ```
+use crate::source_placement::PlacementRow;
+/// What:
+///  `RefusedFile` is one file the data places nothing for,
+///  with its refusal sentence.
+///  Its sibling `SourceFile` is one file the walk read whether placed or not.
+/// Why:
+///  the leaving reader carries each refused file into its answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const refused: RefusedFile = { path, message };
+/// ```
+use crate::source_placement::RefusedFile;
+/// What:
+///  `SourceFile` is one Rust source file of a source folder,
+///  with its path,
+///  text and declared modules.
+///  Its sibling `FilePlacement` is where the rules send that file.
+/// Why:
+///  the leaving reader walks the folder's source files to decide which leave.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const file: SourceFile = tree.files[0];
+/// ```
+use crate::source_placement::SourceFile;
+/// Import the group record and Node path joining.
+use crate::source_placement_group_record::TheGroupOfEachTargetFolder;
 /// What:
 ///  `PlaceSourceFilesInput` is what placing every file of one source folder is given,
 ///  and `place_source_files` places them by the data and the rules.
@@ -258,19 +271,6 @@ use crate::source_placement_reading_the_source_tree::read_source_files;
 /// const folder = dirname(path);
 /// ```
 use crate::source_placement_reading_where_a_file_stands::dirname_of;
-/// Import the group record and Node path joining.
-use crate::source_placement_group_record::TheGroupOfEachTargetFolder;
-/// What:
-///  `node_join` joins path parts with Node's POSIX `path.join` rules.
-///  Its sibling `node_relative` spells one path relative to another instead.
-/// Why:
-///  the leaving reader joins the crate root and source folder into the folder path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// join(crateRoot, 'src', folder);
-/// ```
-use crate::source_move_model_node_paths::node_join;
 /// Import sorted sets for leaving paths.
 use std::collections::BTreeSet;
 /// Import paths for the crate root and data files.
@@ -429,11 +429,7 @@ pub fn files_leaving_with(
     // The files the move takes out of the folder.
     let leaving_paths: BTreeSet<String> = match input.files {
         None => sent_elsewhere.into_iter().collect(),
-        Some(named) => named_leaving_paths(
-            input.crate_root,
-            named,
-            read.files.as_slice(),
-        )?,
+        Some(named) => named_leaving_paths(input.crate_root, named, read.files.as_slice())?,
     };
     // The folder's own index, when the folder holds one.
     let index_path: String = format!("{}/mod.rs", input.folder);
@@ -450,10 +446,9 @@ pub fn files_leaving_with(
         None => false,
     };
     if the_folder_goes
-        && !placed
-            .placements
-            .iter()
-            .any(|placement| return Some(&placement.source) == index_file.map(|file| return &file.path))
+        && !placed.placements.iter().any(|placement| {
+            return Some(&placement.source) == index_file.map(|file| return &file.path);
+        })
     {
         return Err(SourceFolderMoveRefusalError::new(format!(
             "every file of '{}' would leave it, and the folder's own index is one the data splits across target folders: a folder whose index splits is moved as a folder",
@@ -479,7 +474,10 @@ pub fn files_leaving_with(
         .placements
         .iter()
         .map(|placement| {
-            if leaving.iter().any(|one| return one.source == placement.source) {
+            if leaving
+                .iter()
+                .any(|one| return one.source == placement.source)
+            {
                 return placement.clone();
             }
             let file_opt: Option<&SourceFile> = read

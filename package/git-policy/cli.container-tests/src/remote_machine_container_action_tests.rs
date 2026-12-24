@@ -122,7 +122,10 @@ fn only_a_compiling_action_on_the_combined_backend_rents_a_container() {
     assert!(!runs_in_a_container(RentedAction::Test, &combined));
     assert!(!runs_in_a_container(RentedAction::TestBinary, &combined));
     for word in ["beam", "gcloud", "libvirt", "ovh"] {
-        assert!(!runs_in_a_container(RentedAction::Check, &backend(word)), "{word}");
+        assert!(
+            !runs_in_a_container(RentedAction::Check, &backend(word)),
+            "{word}"
+        );
     }
 }
 
@@ -132,13 +135,23 @@ fn only_a_compiling_action_on_the_combined_backend_rents_a_container() {
 /// which a Cloud Run job cannot be handed.
 #[test]
 fn the_line_fetches_the_commit_and_runs_the_action_with_the_pinned_rust() {
-    let check: String = container_line_of(RentedAction::Check, &fetched(), "nightly-2000-01-01", &[]);
+    let check: String =
+        container_line_of(RentedAction::Check, &fetched(), "nightly-2000-01-01", &[]);
     let clippy: String =
         container_line_of(RentedAction::Clippy, &fetched(), "nightly-2000-01-01", &[]);
     for line in [&check, &clippy] {
-        assert!(line.starts_with("set -eu; mkdir /work; cd /work; "), "{line}");
-        assert!(line.contains("'https://example.invalid/a repository; false.git'"), "{line}");
-        assert!(line.contains("export RUSTUP_TOOLCHAIN='nightly-2000-01-01'"), "{line}");
+        assert!(
+            line.starts_with("set -eu; mkdir /work; cd /work; "),
+            "{line}"
+        );
+        assert!(
+            line.contains("'https://example.invalid/a repository; false.git'"),
+            "{line}"
+        );
+        assert!(
+            line.contains("export RUSTUP_TOOLCHAIN='nightly-2000-01-01'"),
+            "{line}"
+        );
         assert!(!line.contains(','), "{line}");
     }
     assert!(check.contains("'cargo' 'check'"), "{check}");
@@ -169,7 +182,9 @@ fn one_mvm_run_answers_the_actions_own_status_and_output() {
         &mut |text: &str| written.push_str(text),
     )
     .expect("the container answered");
-    let pinned: String = rented_machine_pins(None).expect("this checkout's pins").rust;
+    let pinned: String = rented_machine_pins(None)
+        .expect("this checkout's pins")
+        .rust;
     assert_eq!(status, 101);
     assert_eq!(
         runner.calls,
@@ -188,7 +203,10 @@ fn one_mvm_run_answers_the_actions_own_status_and_output() {
         ]]
     );
     assert_eq!(written, "printed by the action\n");
-    assert!(reported.iter().any(|line| return line == "a warning"), "{reported:?}");
+    assert!(
+        reported.iter().any(|line| return line == "a warning"),
+        "{reported:?}"
+    );
 }
 
 /// A call without an answer is no pass,
@@ -212,7 +230,9 @@ fn a_call_that_never_ended_is_refused_and_names_the_listing() {
     );
     let failure: RemoteMachineFailure = refused.expect_err("no answer is a refusal");
     assert!(
-        failure.message().contains("mvm --backend local-beam-gcloud list"),
+        failure
+            .message()
+            .contains("mvm --backend local-beam-gcloud list"),
         "{}",
         failure.message()
     );

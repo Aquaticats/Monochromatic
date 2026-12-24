@@ -12,6 +12,9 @@
 /// Import the SHA-256 helper for fixture digest verification.
 use git_policy_cli_container_tests::container_image_sha256::sha256_hex;
 
+/// Import the workflow's protocol controls.
+#[path = "test_container_workflow_support/test_container_workflow_controls.rs"]
+mod test_container_workflow_controls;
 /// Import fixture readers.
 #[path = "test_container_workflow_support/test_container_workflow_fixtures.rs"]
 mod test_container_workflow_fixtures;
@@ -24,9 +27,6 @@ mod test_container_workflow_normalize;
 /// Import the replay and expected-value builders.
 #[path = "test_container_workflow_support/test_container_workflow_replay.rs"]
 mod test_container_workflow_replay;
-/// Import the workflow's protocol controls.
-#[path = "test_container_workflow_support/test_container_workflow_controls.rs"]
-mod test_container_workflow_controls;
 
 /// Import the helpers used by these tests.
 use test_container_workflow_fixtures::{
@@ -54,7 +54,11 @@ fn fixture_index_digests_match_committed_files() {
         let expected_sha: &str = entry["sha256"].as_str().expect("digest is a string");
         let expected_bytes: u64 = entry["bytes"].as_u64().expect("size is a number");
         let bytes: Vec<u8> = read_fixture_bytes(path);
-        assert_eq!(sha256_hex(bytes.as_slice()), expected_sha, "digest of {path}");
+        assert_eq!(
+            sha256_hex(bytes.as_slice()),
+            expected_sha,
+            "digest of {path}"
+        );
         assert_eq!(bytes.len() as u64, expected_bytes, "size of {path}");
     }
     assert!(fixture_directory().is_dir(), "fixture directory exists");
@@ -64,16 +68,17 @@ fn fixture_index_digests_match_committed_files() {
 #[test]
 fn captured_test_container_workflow_cases_match() {
     let corpus: serde_json::Value = read_fixture_json("cases.json");
-    let cases: &Vec<serde_json::Value> = corpus["cases"]
-        .as_array()
-        .expect("cases array");
+    let cases: &Vec<serde_json::Value> = corpus["cases"].as_array().expect("cases array");
     assert!(!cases.is_empty(), "corpus holds cases");
     let mut replayed: usize = 0;
     for case in cases {
         let name: &str = case["name"].as_str().expect("case name is a string");
         let actual: serde_json::Value = replay_case(case);
         let expected: serde_json::Value = expected_case_value(case);
-        assert_eq!(actual, expected, "case {name} matches the captured TS result");
+        assert_eq!(
+            actual, expected,
+            "case {name} matches the captured TS result"
+        );
         replayed += 1;
     }
     assert_eq!(replayed, cases.len(), "every case replayed");
@@ -118,7 +123,11 @@ fn rejected_option_cases_match_without_commands() {
         let actual: serde_json::Value = replay_case(case);
         let expected: serde_json::Value = expected_case_value(case);
         assert_eq!(actual, expected, "option rejection {name} matches");
-        assert_eq!(actual["stdout"].as_str(), Some(""), "no stdout before refusal");
+        assert_eq!(
+            actual["stdout"].as_str(),
+            Some(""),
+            "no stdout before refusal"
+        );
         assert_eq!(
             actual["calls"].as_array().map(Vec::len),
             Some(0),
@@ -131,14 +140,14 @@ fn rejected_option_cases_match_without_commands() {
 #[test]
 fn rejected_partial_evidence_cases_match() {
     let corpus: serde_json::Value = read_fixture_json("cases.json");
-    for name in [
-        "rejected-stale-sidecar-lock",
-        "rejected-missing-toolchain",
-    ] {
+    for name in ["rejected-stale-sidecar-lock", "rejected-missing-toolchain"] {
         let case: &serde_json::Value = case_named(&corpus, name);
         let actual: serde_json::Value = replay_case(case);
         let expected: serde_json::Value = expected_case_value(case);
-        assert_eq!(actual, expected, "partial evidence rejection {name} matches");
+        assert_eq!(
+            actual, expected,
+            "partial evidence rejection {name} matches"
+        );
     }
 }
 

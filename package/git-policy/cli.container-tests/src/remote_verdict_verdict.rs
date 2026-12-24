@@ -106,9 +106,7 @@ fn answer_line_of(
 ) -> AnswerLine {
     let Some(status_word) = status else {
         return AnswerLine {
-            line: format!(
-                "check {name}: left no answer in the checks' log{NOT_GREEN_SUFFIX}"
-            ),
+            line: format!("check {name}: left no answer in the checks' log{NOT_GREEN_SUFFIX}"),
             passed: false,
         };
     };
@@ -178,11 +176,8 @@ pub fn checks_answer_lines_of(
                 break;
             }
         }
-        let answer: AnswerLine = answer_line_of(
-            name.as_str(),
-            last_status,
-            checks_deadline_seconds,
-        );
+        let answer: AnswerLine =
+            answer_line_of(name.as_str(), last_status, checks_deadline_seconds);
         if !answer.passed {
             every_check_passed = false;
         }

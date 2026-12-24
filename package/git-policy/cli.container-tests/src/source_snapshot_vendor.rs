@@ -10,15 +10,15 @@
 //! ```
 
 /// What:
-///  `SourceSnapshotError` carries the Cargo refusal and the missing mapping refusal.
+///  `path_text` spells paths with forward slashes for JSON and message text.
 /// Why:
-///  Fixtures compare the exact error name and sentence.
+///  The mapping rewrite compares the JSON spelling of the host vendor path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // import { NativeVerificationError } from './native-verification-process.ts';
+/// // JSON.stringify(vendor)
 /// ```
-use crate::source_snapshot_error::SourceSnapshotError;
+use crate::fuzz_options_paths::path_text;
 /// What:
 ///  `run_command` runs Cargo without a shell through the shared supervisor.
 /// Why:
@@ -32,18 +32,18 @@ use crate::source_snapshot_command::{
     CommandOutput,
     run_command_in_environment,
 };
-/// Import ordered maps for an explicit child environment.
-use std::collections::BTreeMap;
 /// What:
-///  `path_text` spells paths with forward slashes for JSON and message text.
+///  `SourceSnapshotError` carries the Cargo refusal and the missing mapping refusal.
 /// Why:
-///  The mapping rewrite compares the JSON spelling of the host vendor path.
+///  Fixtures compare the exact error name and sentence.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // JSON.stringify(vendor)
+/// // import { NativeVerificationError } from './native-verification-process.ts';
 /// ```
-use crate::fuzz_options_paths::path_text;
+use crate::source_snapshot_error::SourceSnapshotError;
+/// Import ordered maps for an explicit child environment.
+use std::collections::BTreeMap;
 /// What:
 ///  `Path` is a borrowed filesystem path.
 /// Why:
@@ -195,7 +195,9 @@ pub(crate) fn vendor_locked_dependencies_for_manifests(
     // Rewrite every JSON spelling of the host vendor path to the image vendor path.
     let host_json: String = json_path_string(&vendor);
     let image_json: String = json_path_string(Path::new(IMAGE_VENDOR_DIRECTORY));
-    let mapping: String = vendored.stdout.replace(host_json.as_str(), image_json.as_str());
+    let mapping: String = vendored
+        .stdout
+        .replace(host_json.as_str(), image_json.as_str());
     // Refuse output that lacks the expected image directory line.
     let expected_directory: String = format!("directory = {image_json}");
     if !mapping.contains(expected_directory.as_str()) {

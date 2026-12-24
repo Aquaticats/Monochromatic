@@ -13,6 +13,11 @@
 //! // for (const testCase of fixture.cases.filter((c) => c.operation === 'hook')) compare(await runHooks(testCase), testCase.expected);
 //! ```
 
+/// Import the recording effects setup and workflow builder.
+use crate::run_git_container_campaign_case_workflow::{
+    build_case_workflow,
+    recording_effects,
+};
 /// Import fixture readers and comparison helpers.
 use crate::run_git_container_campaign_fixture_values::{
     assert_json_equal,
@@ -26,11 +31,8 @@ use crate::run_git_container_campaign_fixture_values::{
     text,
     write_case_file,
 };
-/// Import the recording effects setup and workflow builder.
-use crate::run_git_container_campaign_case_workflow::{
-    build_case_workflow,
-    recording_effects,
-};
+/// Import the planted control setting record.
+use git_policy_cli_mutation::planted_evidence_ensure::PlantedControlSetting;
 /// Import the shared manifest facts,
 /// compact writer,
 /// evidence writer and pass number.
@@ -44,8 +46,6 @@ use monochromatic_mutation_test_cli_cargo_mutants::mutation_plan_campaign_defini
     BeforeBuildContext,
     ManifestFacts,
 };
-/// Import the planted control setting record.
-use git_policy_cli_mutation::planted_evidence_ensure::PlantedControlSetting;
 /// Import JSON values and maps.
 use serde_json::{
     Map,
@@ -57,19 +57,30 @@ use std::path::Path;
 
 /// Convert a text list to a JSON array value.
 fn strings_json(items: &[String]) -> Value {
-    return Value::Array(items.iter().map(|item| return Value::String(item.clone())).collect());
+    return Value::Array(
+        items
+            .iter()
+            .map(|item| return Value::String(item.clone()))
+            .collect(),
+    );
 }
 
 /// Convert one planted control setting to its captured JSON shape.
 fn run_call_value(setting: &PlantedControlSetting) -> Value {
     let mut object: Map<String, Value> = Map::new();
     object.insert(String::from("base"), Value::String(setting.base.clone()));
-    object.insert(String::from("context"), Value::String(setting.context.clone()));
+    object.insert(
+        String::from("context"),
+        Value::String(setting.context.clone()),
+    );
     object.insert(
         String::from("evidence"),
         Value::String(setting.evidence.clone()),
     );
-    object.insert(String::from("limits"), strings_json(setting.limits.as_slice()));
+    object.insert(
+        String::from("limits"),
+        strings_json(setting.limits.as_slice()),
+    );
     return Value::Object(object);
 }
 
@@ -80,7 +91,10 @@ fn error_value(
 ) -> Value {
     let mut object: Map<String, Value> = Map::new();
     object.insert(String::from("name"), Value::String(String::from(name)));
-    object.insert(String::from("message"), Value::String(String::from(message)));
+    object.insert(
+        String::from("message"),
+        Value::String(String::from(message)),
+    );
     return Value::Object(object);
 }
 
@@ -106,9 +120,10 @@ fn facts_of(
         Some(_found) => strings(&entry["command"]),
         None => command.to_vec(),
     };
-    let baseline_proof: Option<String> = entry.get("baselineProof").and_then(Value::as_str).map(
-        |proof| return replace_root(proof, root_text),
-    );
+    let baseline_proof: Option<String> = entry
+        .get("baselineProof")
+        .and_then(Value::as_str)
+        .map(|proof| return replace_root(proof, root_text));
     let pass: Option<CampaignPasses> = match entry.get("pass").and_then(Value::as_u64) {
         Some(1) => Some(CampaignPasses::One),
         Some(2) => Some(CampaignPasses::Two),
@@ -177,8 +192,8 @@ pub fn replay(fixture: &Value) {
         let root_text: String = root.to_string_lossy().into_owned();
         let repo_root: String = repository_root_text();
         let (state, effects) = recording_effects(fixture, case_input);
-        let workflow = build_case_workflow(case_input, root, effects)
-            .expect("a hook case composes");
+        let workflow =
+            build_case_workflow(case_input, root, effects).expect("a hook case composes");
         let context_input: &Value = &case_input["context"];
         let context: BeforeBuildContext = BeforeBuildContext {
             base_image: String::from(text(context_input, "baseImage")),
@@ -211,7 +226,11 @@ pub fn replay(fixture: &Value) {
         let mut manifest_values: Vec<Value> = Vec::new();
         if let Some(entries) = case_input["manifests"].as_array() {
             for entry in entries {
-                let facts = facts_of(entry, workflow.definition.command.as_slice(), root_text.as_str());
+                let facts = facts_of(
+                    entry,
+                    workflow.definition.command.as_slice(),
+                    root_text.as_str(),
+                );
                 let manifest_js: JsValue = workflow.hooks.manifest_value(&facts);
                 if entry["write"].as_bool() == Some(true) {
                     fs::create_dir_all(context.evidence.as_str())
@@ -291,8 +310,11 @@ pub fn replay(fixture: &Value) {
             String::from("files"),
             read_tree(root, root_text.as_str(), repo_root.as_str()),
         );
-        let normalized: Value =
-            normalize_value(&Value::Object(result), root_text.as_str(), repo_root.as_str());
+        let normalized: Value = normalize_value(
+            &Value::Object(result),
+            root_text.as_str(),
+            repo_root.as_str(),
+        );
         let mut expected: Value = test_case["expected"].clone();
         let stderr_before: Option<Value> = expected.get("stderr").cloned();
         if let Some(stderr) = stderr_before

@@ -10,17 +10,17 @@
 //! throw PlacementDataError | SourceLayoutError | TheGroupOfEachTargetFolderError | Error;
 //! ```
 
-/// Import formatting for the failure display.
-use std::fmt;
-/// Import the planning data refusal.
-use crate::source_placement::PlacementDataError;
 /// Import the layout refusal and full-read failure.
 use crate::source_layout_error::{
     SourceLayoutError,
     SourceLayoutReadError,
 };
+/// Import the planning data refusal.
+use crate::source_placement::PlacementDataError;
 /// Import the group record refusal.
 use crate::source_placement_reading_the_group_record::GroupRecordError;
+/// Import formatting for the failure display.
+use std::fmt;
 
 /// What:
 ///  One failure while reading the placement facts of a repair fixture.
@@ -93,7 +93,9 @@ impl RepairLayoutError {
             RepairLayoutError::PlacementData(error) => error.name(),
             RepairLayoutError::SourceLayout(error) => error.name(),
             RepairLayoutError::GroupRecord(error) => error.name(),
-            RepairLayoutError::Io { .. } => "Error",
+            RepairLayoutError::Io {
+                ..
+            } => "Error",
             RepairLayoutError::Message(_) => "Error",
         };
     }
@@ -209,9 +211,7 @@ impl From<SourceLayoutReadError> for RepairLayoutError {
     ///  The repair readers use the same names and sentences.
     fn from(error: SourceLayoutReadError) -> Self {
         return match error {
-            SourceLayoutReadError::PlacementData(inner) => {
-                RepairLayoutError::PlacementData(inner)
-            }
+            SourceLayoutReadError::PlacementData(inner) => RepairLayoutError::PlacementData(inner),
             SourceLayoutReadError::Layout(inner) => RepairLayoutError::SourceLayout(inner),
             SourceLayoutReadError::ManifestRead {
                 path,

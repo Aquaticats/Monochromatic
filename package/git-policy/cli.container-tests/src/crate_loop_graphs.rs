@@ -14,7 +14,10 @@
 //! ```
 
 /// Import the directed graph and its strongly connected sets.
-use crate::crate_loop_graph_sets::{Graph, strongly_connected_sets_of};
+use crate::crate_loop_graph_sets::{
+    Graph,
+    strongly_connected_sets_of,
+};
 /// Import ordered maps for deterministic lookup.
 use std::collections::BTreeMap;
 
@@ -73,7 +76,10 @@ impl LoopMembers {
     /// ```ts
     /// loopOfFile.get(node);
     /// ```
-    pub fn get(&self, node: &str) -> Option<&Vec<String>> {
+    pub fn get(
+        &self,
+        node: &str,
+    ) -> Option<&Vec<String>> {
         return self.by_node.get(node);
     }
 }
@@ -93,7 +99,10 @@ pub fn loop_member_of(loops: &[Vec<String>]) -> LoopMembers {
             let _ = by_node.insert(node.clone(), loop_members.clone());
         }
     }
-    return LoopMembers { order, by_node };
+    return LoopMembers {
+        order,
+        by_node,
+    };
 }
 
 /// Every pair of nodes that use each other,

@@ -19,7 +19,10 @@ mod pins_cases;
 mod wait_and_detached_tests;
 
 use serde_json::Value;
-use support::{fixture_document, value_strings};
+use support::{
+    fixture_document,
+    value_strings,
+};
 
 #[test]
 fn machine_controls_corpus_has_expected_shape() {
@@ -37,7 +40,9 @@ fn machine_controls_corpus_has_expected_shape() {
         0
     );
     let source_files: Vec<String> = value_strings(&document["sourceFiles"]);
-    assert!(source_files.contains(&String::from("package/git-policy/cli/bin/native-rented-machine.ts")));
+    assert!(source_files.contains(&String::from(
+        "package/git-policy/cli/bin/native-rented-machine.ts"
+    )));
     let source_tests: Vec<String> = value_strings(&document["sourceTestFiles"]);
     assert!(source_tests.contains(&String::from(
         "package/git-policy/cli/bin/native-rented-machine-log-follow.unit.test.ts"
@@ -59,10 +64,15 @@ fn replays_every_committed_machine_controls_case() {
         let handled_orchestration: bool =
             orchestration_cases::replay(operation, input, expected, id);
         let handled_pins: bool = pins_cases::replay(operation, input, expected, id);
-        let handled_count: usize = [handled_text, handled_commands, handled_orchestration, handled_pins]
-            .into_iter()
-            .filter(|handled| return *handled)
-            .count();
+        let handled_count: usize = [
+            handled_text,
+            handled_commands,
+            handled_orchestration,
+            handled_pins,
+        ]
+        .into_iter()
+        .filter(|handled| return *handled)
+        .count();
         assert_eq!(
             handled_count, 1,
             "case {id}: exactly one replay module must handle {operation}"

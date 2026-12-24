@@ -262,10 +262,7 @@ where
     base_env.insert("E2E_MARKER_DIR".to_owned(), path_text(&markers));
     base_env.insert("E2E_LOG_DIR".to_owned(), path_text(&logs));
     if let Some(hook_mode) = options.hook_mode {
-        base_env.insert(
-            "E2E_HOOK_MODE".to_owned(),
-            hook_mode.as_str().to_owned(),
-        );
+        base_env.insert("E2E_HOOK_MODE".to_owned(), hook_mode.as_str().to_owned());
     }
     // What: form the real-Git environment by adding the system PATH.
     // Why:  fixture Git runs must bypass the wrapper.
@@ -324,22 +321,15 @@ where
             "work".to_owned(),
             worktree_word,
         ];
-        let _worktree_stdout: String =
-            real_git(runner, &bootstrap, &add_worktree, None).await?;
+        let _worktree_stdout: String = real_git(runner, &bootstrap, &add_worktree, None).await?;
         let linked_target: RealGitTarget<'_> = RealGitTarget {
             real_git: bootstrap.real_git,
             real_env: bootstrap.real_env,
             worktree: &worktree,
         };
-        let push_work: Vec<String> = git_arguments(&[
-            "push",
-            "--quiet",
-            "--set-upstream",
-            "origin",
-            "work",
-        ]);
-        let _push_stdout: String =
-            real_git(runner, &linked_target, &push_work, None).await?;
+        let push_work: Vec<String> =
+            git_arguments(&["push", "--quiet", "--set-upstream", "origin", "work"]);
+        let _push_stdout: String = real_git(runner, &linked_target, &push_work, None).await?;
     }
     // What: determine this worktree's own Git directory and the common directory.
     // Why:  the service binds one worktree and work records live in its own Git directory.
@@ -369,8 +359,8 @@ where
     // ```ts
     // const programs = await installPrograms(tools);
     // ```
-    let installed: InstalledPrograms = install_programs(&tools, helper_sources)
-        .map_err(|error| return error.to_string())?;
+    let installed: InstalledPrograms =
+        install_programs(&tools, helper_sources).map_err(|error| return error.to_string())?;
     // What: form the wrapper environment with wrapper PATH and service runtime.
     // Why:  wrapper invocations resolve the native `git` and find the scenario service.
     //
@@ -383,10 +373,7 @@ where
         "PATH".to_owned(),
         format!("{WRAPPER_BIN}:{SYSTEM_GIT_DIRECTORY}:{SYSTEM_PATH}"),
     );
-    wrapper_env.insert(
-        "XDG_RUNTIME_DIR".to_owned(),
-        path_text(&service.runtime),
-    );
+    wrapper_env.insert("XDG_RUNTIME_DIR".to_owned(), path_text(&service.runtime));
     // What: keep the hook path while moving installed editor paths into the handle.
     // Why:  install_extras registers the hook after the repository record exists.
     //

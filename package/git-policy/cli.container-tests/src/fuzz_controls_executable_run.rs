@@ -14,17 +14,6 @@
 //! ```
 
 /// What:
-///  `Duration` is the controls run ceiling handed to the supervised runner.
-///  Its sibling `Instant` would be a clock reading rather than a bound.
-/// Why:
-///  Every supported controls child run has a deadline so no caller waits indefinitely.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const deadlineMilliseconds = 60_000;
-/// ```
-use std::time::Duration;
-/// What:
 ///  `FuzzCommandOutput`,
 ///  `stderr_line` and `stdout_line` write the report to an injectable sink.
 ///  Their sibling `println!` would write only to this process's streams and hide test output.
@@ -92,6 +81,17 @@ use crate::fuzz_controls_planted_run::RunsGeneratorControls;
 /// // top-level await of planted-controls.ts
 /// ```
 use crate::fuzz_controls_planted_workflow::run_planted_controls;
+/// What:
+///  `Duration` is the controls run ceiling handed to the supervised runner.
+///  Its sibling `Instant` would be a clock reading rather than a bound.
+/// Why:
+///  Every supported controls child run has a deadline so no caller waits indefinitely.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const deadlineMilliseconds = 60_000;
+/// ```
+use std::time::Duration;
 
 /// What:
 ///  `GENERATOR_CONTROLS_DEADLINE_SECONDS` bounds one controls child run,

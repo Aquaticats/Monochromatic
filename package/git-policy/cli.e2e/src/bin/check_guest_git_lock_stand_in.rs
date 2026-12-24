@@ -187,9 +187,7 @@ fn answers_of(
     case_dir: &Path,
     program: &str,
 ) -> Vec<Value> {
-    let answers_path: PathBuf = case_dir
-        .join("standins")
-        .join(format!("{program}.json"));
+    let answers_path: PathBuf = case_dir.join("standins").join(format!("{program}.json"));
     let text: String = match read_to_string(answers_path.as_path()) {
         Ok(read) => read,
         Err(_missing) => return Vec::new(),
@@ -271,7 +269,11 @@ fn main() {
         .unwrap_or_else(|| return String::from("stand-in"));
     let argument_words: Vec<String> = argv.into_iter().skip(1).collect();
     let case_dir: PathBuf = case_directory();
-    record_call(case_dir.as_path(), program.as_str(), argument_words.as_slice());
+    record_call(
+        case_dir.as_path(),
+        program.as_str(),
+        argument_words.as_slice(),
+    );
     let answers: Vec<Value> = answers_of(case_dir.as_path(), program.as_str());
     let answer: Value = next_answer(case_dir.as_path(), program.as_str(), answers.as_slice());
     if let Some(stdout_text) = text_field(&answer, "stdout") {

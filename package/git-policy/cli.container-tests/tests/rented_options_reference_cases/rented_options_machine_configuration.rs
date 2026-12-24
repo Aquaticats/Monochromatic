@@ -115,20 +115,12 @@ fn replay_flavor_verdict(
 ) {
     match verdict {
         GateFlavorVerdict::Allowed => {
-            assert_eq!(
-                expected["kind"].as_str(),
-                Some("allowed"),
-                "case {id}"
-            );
+            assert_eq!(expected["kind"].as_str(), Some("allowed"), "case {id}");
         }
         GateFlavorVerdict::Refused {
             problem,
         } => {
-            assert_eq!(
-                expected["kind"].as_str(),
-                Some("refused"),
-                "case {id}"
-            );
+            assert_eq!(expected["kind"].as_str(), Some("refused"), "case {id}");
             assert_eq!(
                 problem,
                 expected["problem"]
@@ -185,14 +177,8 @@ pub fn replay(
         }
         "ovhFlavorInEffect" => {
             let flavor: Option<&str> = input.get("flavor").and_then(Value::as_str);
-            let environment: Option<&str> = input
-                .get("environmentFlavor")
-                .and_then(Value::as_str);
-            assert_text(
-                &ovh_flavor_in_effect(flavor, environment),
-                expected,
-                id,
-            );
+            let environment: Option<&str> = input.get("environmentFlavor").and_then(Value::as_str);
+            assert_text(&ovh_flavor_in_effect(flavor, environment), expected, id);
             return true;
         }
         "gateFlavorVerdict" => {
@@ -214,10 +200,7 @@ pub fn replay(
         }
         "gateMachineImageLineOf" => {
             assert_text(
-                &gate_machine_image_line_of(
-                    backend_from_input(input),
-                    input_text(input, "name"),
-                ),
+                &gate_machine_image_line_of(backend_from_input(input), input_text(input, "name")),
                 expected,
                 id,
             );

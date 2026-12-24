@@ -108,20 +108,12 @@ fn assert_word_verdict(
 ) {
     match verdict {
         WordVerdict::Allowed => {
-            assert_eq!(
-                expected["kind"].as_str(),
-                Some("allowed"),
-                "case {id}"
-            );
+            assert_eq!(expected["kind"].as_str(), Some("allowed"), "case {id}");
         }
         WordVerdict::Refused {
             problem,
         } => {
-            assert_eq!(
-                expected["kind"].as_str(),
-                Some("refused"),
-                "case {id}"
-            );
+            assert_eq!(expected["kind"].as_str(), Some("refused"), "case {id}");
             assert_eq!(
                 problem,
                 expected["problem"]
@@ -172,11 +164,17 @@ fn replay_configuration(expected: &Value) {
     );
     assert_eq!(
         RENTED_GATE_DEFAULT_OVH_FLAVOR,
-        expected["defaultOvhFlavor"].as_str().expect("default flavor"),
+        expected["defaultOvhFlavor"]
+            .as_str()
+            .expect("default flavor"),
         "case {id}"
     );
     assert_number(f64::from(RENTED_GATE_VCPUS), &expected["vcpus"], id);
-    assert_number(f64::from(RENTED_GATE_BEAM_VCPUS), &expected["beamVcpus"], id);
+    assert_number(
+        f64::from(RENTED_GATE_BEAM_VCPUS),
+        &expected["beamVcpus"],
+        id,
+    );
     assert_number(
         f64::from(RENTED_GATE_GCLOUD_VCPUS),
         &expected["gcloudVcpus"],
@@ -213,7 +211,9 @@ fn replay_configuration(expected: &Value) {
     );
     assert_eq!(
         CONTROL_NOT_RUN_MARK,
-        expected["controlNotRunMark"].as_str().expect("control mark"),
+        expected["controlNotRunMark"]
+            .as_str()
+            .expect("control mark"),
         "case {id}"
     );
     assert_number(
@@ -250,11 +250,7 @@ fn replay_options(
             assert_eq!(options.name, input_text(value, "name"), "case {id}");
             match (&options.flavor, value.get("flavor")) {
                 (Some(actual), Some(wanted)) => {
-                    assert_eq!(
-                        actual,
-                        wanted.as_str().expect("flavor string"),
-                        "case {id}"
-                    );
+                    assert_eq!(actual, wanted.as_str().expect("flavor string"), "case {id}");
                 }
                 (None, None) => {}
                 (actual, wanted) => {

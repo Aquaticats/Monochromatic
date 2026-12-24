@@ -296,6 +296,32 @@ class BackgroundSweepRunTest {
         assertEquals("nothing to write", 0, folderFlushes)
     }
 
+    /** What a case looks at while the run measures one track. */
+    private var whileMeasuring: (Track) -> Unit = {}
+
+    /** A worker has no player's list: what the measuring asks by address comes from the run's own listing. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theRunsOwnListAnswersForTheSongsItMeasures() {
+        /** Held folder tree URI. */
+        val tree = folderTree()
+        grantHeld(tree)
+        media.rows = rows("One.flac")
+        /** The one song's address. */
+        val one: String = uriOf(tree, "One.flac")
+        /** What the measuring was told. */
+        val told: MutableList<Pair<String?, Long>> = mutableListOf()
+        whileMeasuring = { track ->
+            told.add(TrackCacheMetadata.of(track.uri)?.name to TrackSignatures.of(track.uri))
+        }
+        assertEquals(BackgroundSweepResult.SWEPT_COMPLETE, sweep())
+        /** The signature of the row's size and time. */
+        val signature: Long = TrackSignatures.signatureOf(sizeBytes = 100L, modifiedMs = MODIFIED_SECONDS * 1_000L)
+        assertEquals(listOf<Pair<String?, Long>>("One.flac" to signature), told)
+        assertEquals("the list is let go with the run", 0L, TrackSignatures.of(one))
+        mark = MediaStoreMark(version = INDEX_VERSION, generation = FIRST_GENERATION + 1)
+        assertEquals("the ledger holds that signature", BackgroundSweepResult.NOTHING_NEW, sweep())
+    }
+
     /** Runs one background sweep with the case's counted seams. */
     private fun sweep(): BackgroundSweepResult = runBlocking {
         /** The run under test with every cache and file seam replaced by a counter. */
@@ -324,6 +350,7 @@ class BackgroundSweepRunTest {
             },
             measure = { _, track, _ ->
                 measured.add(track.uri)
+                whileMeasuring(track)
                 when (track.uri) {
                     in skippedUris -> SweepOutcome.SKIPPED
                     in failingUris -> SweepOutcome.FAILED

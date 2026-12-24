@@ -10,6 +10,17 @@
 //! // compare SCENARIO_CATALOG with fixture/concurrent-commit-suite/seed-*.json
 //! ```
 
+/// Import catalog validation.
+/// What:
+///     `validate_scenario_catalog` rejects empty and duplicate catalogs.
+/// Why:
+///     A report cannot be checked against an ambiguous catalog.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // validate catalog before comparison
+/// ```
+use crate::concurrent_catalog_scenario_catalog::validate_scenario_catalog;
 /// Import the catalog entry and Git fit decision.
 /// What:
 ///     `ScenarioDefinition` carries catalog metadata,
@@ -26,17 +37,6 @@ use crate::concurrent_catalog_scenario_types::{
     ScenarioGitFit,
     scenario_git_fit,
 };
-/// Import catalog validation.
-/// What:
-///     `validate_scenario_catalog` rejects empty and duplicate catalogs.
-/// Why:
-///     A report cannot be checked against an ambiguous catalog.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // validate catalog before comparison
-/// ```
-use crate::concurrent_catalog_scenario_catalog::validate_scenario_catalog;
 /// Import serde deserialization for saved reports.
 /// What:
 ///     `Deserialize` maps saved JSON field names to typed rows.
@@ -161,10 +161,7 @@ fn validate_report_rows(
     }
     for entry in catalog {
         if !seen.contains(&entry.name.as_str()) {
-            return Err(format!(
-                "saved report is missing scenario {}",
-                entry.name
-            ));
+            return Err(format!("saved report is missing scenario {}", entry.name));
         }
     }
     for (index, entry) in catalog.iter().enumerate() {
@@ -199,10 +196,7 @@ fn validate_row_outcome(
             row.scenario, row.result
         ));
     }
-    let expected_planted: &[String] = definition
-        .expected_violations
-        .as_deref()
-        .unwrap_or(&[]);
+    let expected_planted: &[String] = definition.expected_violations.as_deref().unwrap_or(&[]);
     if row.planted != expected_planted {
         return Err(format!(
             "saved report row {} planted {:?}, expected {:?}",

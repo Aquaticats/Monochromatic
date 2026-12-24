@@ -352,7 +352,10 @@ pub(crate) fn empty_trace() -> CommitShapeTrace {
 }
 
 /// Build the ordinary fake configuration of one scenario.
-pub(crate) fn fake_config(scenario: &str, git_dir: PathBuf) -> FakeConfig {
+pub(crate) fn fake_config(
+    scenario: &str,
+    git_dir: PathBuf,
+) -> FakeConfig {
     return FakeConfig {
         scenario: scenario.to_owned(),
         missing_wrapper_start: false,

@@ -17,6 +17,8 @@ use std::collections::VecDeque;
 /// Import owned paths for scratch contexts.
 use std::path::PathBuf;
 
+/// Import the runner's extended layer trait.
+use git_policy_cli_container_tests::concurrent_image_layers::ConcurrentImageLayers;
 /// Import the verification refusal type used by the layer trait.
 use git_policy_cli_container_tests::gate_checks_error::NativeVerificationError;
 /// Import the test base layer records and trait.
@@ -26,8 +28,6 @@ use git_policy_cli_container_tests::gate_checks_test_base_layers::{
     TestBaseCommandRequest,
     TestBaseLayers,
 };
-/// Import the runner's extended layer trait.
-use git_policy_cli_container_tests::concurrent_image_layers::ConcurrentImageLayers;
 /// Import the snapshot error returned by vendor methods.
 use git_policy_cli_container_tests::source_snapshot_error::SourceSnapshotError;
 
@@ -118,8 +118,7 @@ impl TestBaseLayers for ScriptedConcurrentImageLayers {
         &self,
         prefix: &str,
     ) -> Result<BuildContext, NativeVerificationError> {
-        std::fs::create_dir_all(self.scratch_base.as_path())
-            .expect("scripted scratch base exists");
+        std::fs::create_dir_all(self.scratch_base.as_path()).expect("scripted scratch base exists");
         let directory = tempfile::Builder::new()
             .prefix(prefix)
             .tempdir_in(self.scratch_base.as_path())
@@ -140,7 +139,9 @@ impl ConcurrentImageLayers for ScriptedConcurrentImageLayers {
         _working_directory: &std::path::Path,
         _extra_manifest: Option<&str>,
     ) -> Result<(), SourceSnapshotError> {
-        self.vendor_contexts.borrow_mut().push(context.to_path_buf());
+        self.vendor_contexts
+            .borrow_mut()
+            .push(context.to_path_buf());
         return Ok(());
     }
 }

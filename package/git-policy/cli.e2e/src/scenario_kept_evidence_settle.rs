@@ -290,13 +290,8 @@ pub async fn settled_kept_references_with_timing<R: RunningRealGit + ?Sized>(
             // for (const [name, object] of refs) kept.push(await readKeptReference({ context, name, object }));
             // ```
             for (name, object) in &refs {
-                let read = read_kept_reference(
-                    runner,
-                    repository,
-                    name.as_str(),
-                    object.as_str(),
-                )
-                .await?;
+                let read =
+                    read_kept_reference(runner, repository, name.as_str(), object.as_str()).await?;
                 kept.push(read);
             }
             // What: Read the pruned kept reference log.

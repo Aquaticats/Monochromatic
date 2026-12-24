@@ -42,13 +42,13 @@ use monochromatic_mutation_test_cli_cargo_mutants::container_options_disk_weight
 use git_policy_cli_container_tests::container_image_gate_limits::GateLimits;
 /// Import the Clippy toolchain record.
 use git_policy_cli_container_tests::gate_arguments_clippy_toolchain::ClippyToolchain;
+/// Import the check pair options.
+use git_policy_cli_container_tests::gate_checks_pair::GateChecksOptions;
 /// Import the child run container builder.
 use git_policy_cli_container_tests::gate_child_run_containers::{
     GateChildRunContainers,
     gate_run_containers_of as child_run_containers_of,
 };
-/// Import the check pair options.
-use git_policy_cli_container_tests::gate_checks_pair::GateChecksOptions;
 /// Import the public live pair contract and production naming adapter.
 use git_policy_cli_container_tests::gate_live_pair::{
     GateLivePairInputs,
@@ -124,7 +124,11 @@ pub async fn replay_case(case: &Value) -> ReplayOutput {
         serde_json::to_string(&input["scenario"]).expect("scenario serializes as JSON");
     let mut environment: BTreeMap<String, String> = BTreeMap::new();
     insert_environment(&mut environment, "PATH", bin_dir.to_string_lossy().as_ref());
-    insert_environment(&mut environment, "HOME", home_dir.to_string_lossy().as_ref());
+    insert_environment(
+        &mut environment,
+        "HOME",
+        home_dir.to_string_lossy().as_ref(),
+    );
     insert_environment(
         &mut environment,
         "XDG_RUNTIME_DIR",
@@ -167,12 +171,9 @@ pub async fn replay_case(case: &Value) -> ReplayOutput {
     let filter_owned: Option<String> = input["filter"].as_str().map(str::to_string);
     let limits: GateLimits = limits_from_input(input);
     let shared: Vec<String> = strings_at(&input["shared"]);
-    let disk_environment: BTreeMap<String, String> = BTreeMap::from([(
-        DISK_WEIGHT_SWITCH.to_string(),
-        DISK_WEIGHT_OFF.to_string(),
-    )]);
-    let mut disk_options: DiskWeightOptions<'_> =
-        disabled_disk_weight_options(&disk_environment);
+    let disk_environment: BTreeMap<String, String> =
+        BTreeMap::from([(DISK_WEIGHT_SWITCH.to_string(), DISK_WEIGHT_OFF.to_string())]);
+    let mut disk_options: DiskWeightOptions<'_> = disabled_disk_weight_options(&disk_environment);
     let bounds = bounds_from_input(shared.as_slice(), &limits);
     let naming = GateLivePairNaming;
     let run: GateChildRunContainers = child_run_containers_of(evidence.as_str(), &naming);
@@ -194,7 +195,9 @@ pub async fn replay_case(case: &Value) -> ReplayOutput {
         run: manifest_run,
         user: string_at(manifest_fields_value, "user"),
     });
-    manifest.write_manifest().expect("initial manifest is written");
+    manifest
+        .write_manifest()
+        .expect("initial manifest is written");
     let mut options = GateChecksOptions::default();
     if let Some(deadline) = input.get("deadlineMilliseconds").and_then(Value::as_u64) {
         options.deadline_milliseconds = deadline;
@@ -223,7 +226,9 @@ pub async fn replay_case(case: &Value) -> ReplayOutput {
     let answer = run_gate_live_pair(&inputs, &mut disk_options, options, &mut print).await;
     let elapsed: Duration = started.elapsed();
     drop(print);
-    manifest.write_manifest().expect("final manifest is written");
+    manifest
+        .write_manifest()
+        .expect("final manifest is written");
     let mut actual = Map::new();
     match answer {
         Ok(()) => {
@@ -234,10 +239,16 @@ pub async fn replay_case(case: &Value) -> ReplayOutput {
             actual.insert("error".to_string(), error_value(&error, root));
         }
     }
-    actual.insert("printed".to_string(), printed_value(printed.as_slice(), root));
-    actual.insert("calls".to_string(), recorded_calls(log_path.as_path(), root));
-    let manifest_text: String = fs::read_to_string(manifest_path.as_str())
-        .expect("final manifest is readable");
+    actual.insert(
+        "printed".to_string(),
+        printed_value(printed.as_slice(), root),
+    );
+    actual.insert(
+        "calls".to_string(),
+        recorded_calls(log_path.as_path(), root),
+    );
+    let manifest_text: String =
+        fs::read_to_string(manifest_path.as_str()).expect("final manifest is readable");
     actual.insert(
         "manifestText".to_string(),
         Value::String(normalize_root(manifest_text.as_str(), root)),

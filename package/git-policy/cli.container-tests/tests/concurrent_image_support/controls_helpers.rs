@@ -110,7 +110,9 @@ pub fn expected_run_arguments(
             format!("{}:/fixture/caught-value:ro,z", caught.to_string_lossy()),
         ]);
     }
-    arguments.push(String::from("localhost/cli-git-concurrent-e2e-native:custom"));
+    arguments.push(String::from(
+        "localhost/cli-git-concurrent-e2e-native:custom",
+    ));
     if rust_consumer {
         arguments.push(String::from("/opt/native/bin/concurrent-suite-consumer"));
         arguments.push(String::from("--seed"));

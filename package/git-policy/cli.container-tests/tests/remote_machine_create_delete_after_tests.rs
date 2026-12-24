@@ -3,7 +3,8 @@
 //! on every other backend they are what they were.
 
 use git_policy_cli_container_tests::guest_options_backend::{
-    guest_backend_of, kind_of,
+    guest_backend_of,
+    kind_of,
 };
 use git_policy_cli_container_tests::guest_options_bounds::RECIPE_STEP_TIMEOUT_MS;
 use git_policy_cli_container_tests::guest_options_guest_facts::GuestFacts;
@@ -51,7 +52,10 @@ impl RemoteMachineProgramRunner for CreateRunner {
 
 /// The words the guest recipe's create step got,
 /// with the words a caller gave or the default ones.
-fn recipe_words_of(backend_word: &str, create_words: Option<&[String]>) -> Vec<String> {
+fn recipe_words_of(
+    backend_word: &str,
+    create_words: Option<&[String]>,
+) -> Vec<String> {
     let backend = guest_backend_of(kind_of(backend_word).expect("known backend"));
     let chosen: GuestFacts = GuestFacts {
         name: String::from("zq-r1"),
@@ -69,12 +73,19 @@ fn recipe_words_of(backend_word: &str, create_words: Option<&[String]>) -> Vec<S
     )
     .expect("create succeeds");
     assert!(made, "{backend_word}: a machine was made");
-    assert_eq!(runner.recipe_words.len(), 1, "{backend_word}: one recipe step");
+    assert_eq!(
+        runner.recipe_words.len(),
+        1,
+        "{backend_word}: one recipe step"
+    );
     return runner.recipe_words.remove(0);
 }
 
 fn owned(words: &[&str]) -> Vec<String> {
-    return words.iter().map(|word| return (*word).to_string()).collect();
+    return words
+        .iter()
+        .map(|word| return (*word).to_string())
+        .collect();
 }
 
 /// Four actions,
@@ -113,7 +124,10 @@ fn every_other_backend_keeps_its_create_words() {
     for (backend_word, before) in [
         ("beam", owned(&["--vcpus", "4", "--memory", "16"])),
         ("libvirt", owned(&["--vcpus", "8", "--memory", "16"])),
-        ("local-beam-gcloud", owned(&["--vcpus", "8", "--memory", "32"])),
+        (
+            "local-beam-gcloud",
+            owned(&["--vcpus", "8", "--memory", "32"]),
+        ),
         ("ovh", Vec::new()),
     ] {
         assert_eq!(

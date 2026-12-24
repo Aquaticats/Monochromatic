@@ -10,17 +10,17 @@
 //! // materialize mirror; write responses; spawn binary with isolated env; compare normalized outputs
 //! ```
 
+/// Import JSON values for inputs and expectations.
+use serde_json::Value;
 /// Import the ordered environment map.
 use std::collections::BTreeMap;
+/// Import borrowed paths.
+use std::path::Path;
 /// Import process spawning for one isolated case.
 use std::process::{
     Command,
     Output,
 };
-/// Import borrowed paths.
-use std::path::Path;
-/// Import JSON values for inputs and expectations.
-use serde_json::Value;
 
 /// Import corpus field readers.
 use crate::fixture_json::{
@@ -184,9 +184,8 @@ pub fn assert_captured_case(case: &Value) {
     let output: Output = spawn_runner(root, arguments.as_slice(), &environment);
     let stdout_raw: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
     let stderr_raw: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
-    let stdout: String = normalize_elapsed_seconds(
-        normalize_text(stdout_raw.as_str(), root).as_str(),
-    );
+    let stdout: String =
+        normalize_elapsed_seconds(normalize_text(stdout_raw.as_str(), root).as_str());
     assert_eq!(
         stdout,
         text(expected, "stdout"),

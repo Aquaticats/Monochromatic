@@ -18,6 +18,11 @@ use crate::source_placement::{
     PlacementRow,
     SourceFile,
 };
+/// Import the directory helper and level key spelling.
+use crate::source_placement_data_path_level::{
+    key_of_standing_path,
+    level_of_data_paths,
+};
 /// Import the old-index parser for declared names.
 use crate::source_placement_old_index_parse::parse_old_index;
 /// Import the shape of one item of an old index's body.
@@ -34,11 +39,6 @@ use crate::source_placement_old_index_parse::parse_old_index;
 /// import type { OldItem } from './native-one-index-per-target-folder-parts.ts';
 /// ```
 use crate::source_placement_old_index_parts::OldItem;
-/// Import the directory helper and level key spelling.
-use crate::source_placement_data_path_level::{
-    key_of_standing_path,
-    level_of_data_paths,
-};
 /// Import the directory part of a forward-slash path.
 ///
 /// What:

@@ -228,16 +228,9 @@ fn attempt_body<R>(
     words: &SweepWords,
     layout: &LayoutNames,
     folder: &str,
-    refuse_dirty_tree: &mut dyn for<'r> FnMut(
-        &MoveCall<'r>,
-        &str,
-    ) -> Result<(), SweepFailure>,
-    read_placement: &mut dyn for<'r> FnMut(
-        &MoveCall<'r>,
-    ) -> Result<PlacementAnswer, SweepFailure>,
-    move_source_folder: &mut dyn for<'r> FnMut(
-        &MoveCall<'r>,
-    ) -> Result<R, SweepFailure>,
+    refuse_dirty_tree: &mut dyn for<'r> FnMut(&MoveCall<'r>, &str) -> Result<(), SweepFailure>,
+    read_placement: &mut dyn for<'r> FnMut(&MoveCall<'r>) -> Result<PlacementAnswer, SweepFailure>,
+    move_source_folder: &mut dyn for<'r> FnMut(&MoveCall<'r>) -> Result<R, SweepFailure>,
 ) -> Result<AttemptOutcome<R>, SweepFailure> {
     // The commit message this folder's move is given.
     let message: String = format!(
@@ -266,11 +259,8 @@ fn attempt_body<R>(
     // The files the data places for this folder.
     let placed_count: usize = answer.placements.len();
     // Whether every placed file already stands at its target.
-    let at_target: bool = already_at_its_target(
-        Path::new(&words.crate_root),
-        &answer,
-    )
-    .map_err(|error| return SweepFailure::Other(error.to_string()))?;
+    let at_target: bool = already_at_its_target(Path::new(&words.crate_root), &answer)
+        .map_err(|error| return SweepFailure::Other(error.to_string()))?;
     if at_target {
         return Ok(AttemptOutcome::Already {
             files: placed_count,
@@ -293,16 +283,9 @@ fn attempt_one_folder<R>(
     words: &SweepWords,
     layout: &LayoutNames,
     folder: &str,
-    refuse_dirty_tree: &mut dyn for<'r> FnMut(
-        &MoveCall<'r>,
-        &str,
-    ) -> Result<(), SweepFailure>,
-    read_placement: &mut dyn for<'r> FnMut(
-        &MoveCall<'r>,
-    ) -> Result<PlacementAnswer, SweepFailure>,
-    move_source_folder: &mut dyn for<'r> FnMut(
-        &MoveCall<'r>,
-    ) -> Result<R, SweepFailure>,
+    refuse_dirty_tree: &mut dyn for<'r> FnMut(&MoveCall<'r>, &str) -> Result<(), SweepFailure>,
+    read_placement: &mut dyn for<'r> FnMut(&MoveCall<'r>) -> Result<PlacementAnswer, SweepFailure>,
+    move_source_folder: &mut dyn for<'r> FnMut(&MoveCall<'r>) -> Result<R, SweepFailure>,
 ) -> Result<AttemptOutcome<R>, SweepFailure> {
     // The folder's path under the crate's `src/`.
     let folder_path = Path::new(&words.crate_root).join("src").join(folder);
@@ -345,16 +328,9 @@ pub fn walk_the_folders<R>(
     words: &SweepWords,
     layout: &LayoutNames,
     ordered: &[String],
-    refuse_dirty_tree: &mut dyn for<'r> FnMut(
-        &MoveCall<'r>,
-        &str,
-    ) -> Result<(), SweepFailure>,
-    read_placement: &mut dyn for<'r> FnMut(
-        &MoveCall<'r>,
-    ) -> Result<PlacementAnswer, SweepFailure>,
-    move_source_folder: &mut dyn for<'r> FnMut(
-        &MoveCall<'r>,
-    ) -> Result<R, SweepFailure>,
+    refuse_dirty_tree: &mut dyn for<'r> FnMut(&MoveCall<'r>, &str) -> Result<(), SweepFailure>,
+    read_placement: &mut dyn for<'r> FnMut(&MoveCall<'r>) -> Result<PlacementAnswer, SweepFailure>,
+    move_source_folder: &mut dyn for<'r> FnMut(&MoveCall<'r>) -> Result<R, SweepFailure>,
 ) -> Result<WalkOfOneRun<R>, SweepFailure> {
     // The folders the data names that this crate does not hold.
     let mut missing: Vec<String> = Vec::new();

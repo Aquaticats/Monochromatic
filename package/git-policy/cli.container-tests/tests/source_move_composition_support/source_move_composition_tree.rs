@@ -4,6 +4,8 @@
 //!  Captured outcomes hold file bytes,
 //!  link targets and directory entries with only the fixture root and forty-character commit hashes normalized.
 
+/// Import JSON values.
+use serde_json::Value;
 /// Import filesystem operations.
 use std::fs;
 /// Import path types.
@@ -11,8 +13,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-/// Import JSON values.
-use serde_json::Value;
 
 /// Build the JSON object one tree snapshot entry needs.
 ///

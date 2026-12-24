@@ -102,44 +102,48 @@ pub fn run_launch(
         let mut units_inner: Vec<String> = Vec::new();
         let mut stdout_bytes: Vec<u8> = Vec::new();
         {
-            let mut inspect_image = |tag: &str| -> Result<PlantedImageResolution, PlantedEvidenceError> {
-                tags_inner.push(tag.to_string());
-                let answer = images.get(tag);
-                match answer {
-                    Some(Value::String(image)) => {
-                        return Ok(PlantedImageResolution::Image(image.clone()));
+            let mut inspect_image =
+                |tag: &str| -> Result<PlantedImageResolution, PlantedEvidenceError> {
+                    tags_inner.push(tag.to_string());
+                    let answer = images.get(tag);
+                    match answer {
+                        Some(Value::String(image)) => {
+                            return Ok(PlantedImageResolution::Image(image.clone()));
+                        }
+                        Some(Value::Object(object)) => {
+                            let failure: String = match object.get("failure") {
+                                Some(Value::String(text)) => text.clone(),
+                                _other => panic!("failure answer is text"),
+                            };
+                            return Ok(PlantedImageResolution::Failure(failure));
+                        }
+                        _other => {
+                            return Ok(PlantedImageResolution::Failure(format!(
+                                "no such image {tag}"
+                            )));
+                        }
                     }
-                    Some(Value::Object(object)) => {
-                        let failure: String = match object.get("failure") {
-                            Some(Value::String(text)) => text.clone(),
-                            _other => panic!("failure answer is text"),
-                        };
-                        return Ok(PlantedImageResolution::Failure(failure));
-                    }
-                    _other => {
-                        return Ok(PlantedImageResolution::Failure(format!("no such image {tag}")));
-                    }
-                }
-            };
-            let mut start_unit = |unit: &str, args: &[String]| -> Result<PlantedUnitStart, PlantedEvidenceError> {
-                let mut call: Map<String, Value> = Map::new();
-                call.insert("unit".to_string(), Value::String(unit.to_string()));
-                let mut arguments: Vec<Value> = Vec::new();
-                for argument in args.iter() {
-                    arguments.push(Value::String(argument.clone()));
-                }
-                call.insert("systemdRunArguments".to_string(), Value::Array(arguments));
-                starts_inner.push(Value::Object(call));
-                let line: String = if start_accepted {
-                    format!("{unit}: started")
-                } else {
-                    format!("{unit}: Failed to start transient service unit")
                 };
-                return Ok(PlantedUnitStart {
-                    started: start_accepted,
-                    line,
-                });
-            };
+            let mut start_unit =
+                |unit: &str, args: &[String]| -> Result<PlantedUnitStart, PlantedEvidenceError> {
+                    let mut call: Map<String, Value> = Map::new();
+                    call.insert("unit".to_string(), Value::String(unit.to_string()));
+                    let mut arguments: Vec<Value> = Vec::new();
+                    for argument in args.iter() {
+                        arguments.push(Value::String(argument.clone()));
+                    }
+                    call.insert("systemdRunArguments".to_string(), Value::Array(arguments));
+                    starts_inner.push(Value::Object(call));
+                    let line: String = if start_accepted {
+                        format!("{unit}: started")
+                    } else {
+                        format!("{unit}: Failed to start transient service unit")
+                    };
+                    return Ok(PlantedUnitStart {
+                        started: start_accepted,
+                        line,
+                    });
+                };
             let mut inspect_unit = |unit: &str| -> Result<UnitState, PlantedEvidenceError> {
                 units_inner.push(unit.to_string());
                 if let Some(map) = unit_states.and_then(Value::as_object)

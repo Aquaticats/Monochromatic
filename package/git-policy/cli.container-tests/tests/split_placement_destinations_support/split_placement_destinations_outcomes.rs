@@ -161,30 +161,23 @@ pub(super) fn outcome_of(case: &Value) -> Value {
             return object_of(optional_value("path", answer));
         }
         "wholeFolderAtOf" => {
-            let data: PlacementData =
-                data_from_value(input.get("data").expect("data is present"));
+            let data: PlacementData = data_from_value(input.get("data").expect("data is present"));
             let found = whole_folder_at_of(&data);
             return object_of(vec![("value", rows_value(&found))]);
         }
         "placementIndexIn" => {
-            let data: PlacementData =
-                data_from_value(input.get("data").expect("data is present"));
+            let data: PlacementData = data_from_value(input.get("data").expect("data is present"));
             let index: PlacementIndex = placement_index_in(&data);
             return object_of(vec![("value", index_value(&index))]);
         }
         "splitFrom" => {
-            let data: PlacementData =
-                data_from_value(input.get("data").expect("data is present"));
+            let data: PlacementData = data_from_value(input.get("data").expect("data is present"));
             return split_value(&data, input);
         }
         "oneTargetOf" => {
-            let data: PlacementData =
-                data_from_value(input.get("data").expect("data is present"));
-            let answer = one_target_of(
-                &data,
-                str_field(input, "folder"),
-                str_field(input, "level"),
-            );
+            let data: PlacementData = data_from_value(input.get("data").expect("data is present"));
+            let answer =
+                one_target_of(&data, str_field(input, "folder"), str_field(input, "level"));
             return match answer {
                 Some(row) => object_of(vec![("row", row_value(&row))]),
                 None => object_of(Vec::new()),
@@ -201,8 +194,7 @@ pub(super) fn outcome_of(case: &Value) -> Value {
             )]);
         }
         "placementIn" => {
-            let data: PlacementData =
-                data_from_value(input.get("data").expect("data is present"));
+            let data: PlacementData = data_from_value(input.get("data").expect("data is present"));
             return placement_value(&data, input);
         }
         "targetPathOf" => {
@@ -220,21 +212,16 @@ pub(super) fn outcome_of(case: &Value) -> Value {
         "crateOfRow" => {
             let row: PlacementRow = row_from_value(input.get("row").expect("row is present"));
             let folded = folded_from_value(input.get("folded").expect("folded is present"));
-            return object_of(vec![(
-                "value",
-                Value::String(crate_of_row(&row, &folded)),
-            )]);
+            return object_of(vec![("value", Value::String(crate_of_row(&row, &folded)))]);
         }
         "lastNameOf" => object_of(vec![(
             "value",
             Value::String(last_name_of(str_field(input, "path"))),
         )]),
         "faultsOf" => {
-            let data: PlacementData =
-                data_from_value(input.get("data").expect("data is present"));
-            let paths: Vec<String> = strings_from_value(
-                input.get("pathsUnderSource").expect("paths are present"),
-            );
+            let data: PlacementData = data_from_value(input.get("data").expect("data is present"));
+            let paths: Vec<String> =
+                strings_from_value(input.get("pathsUnderSource").expect("paths are present"));
             let faults = faults_of(&data, paths.as_slice());
             return object_of(vec![("value", faults_value(&faults))]);
         }

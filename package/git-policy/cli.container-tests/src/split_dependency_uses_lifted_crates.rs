@@ -223,10 +223,7 @@ fn tree_sources_of(one: &LiftedLibrarySources) -> TreeSources {
     // Each source's text keyed by its path text.
     let mut texts: BTreeMap<String, String> = BTreeMap::new();
     for (path, text) in &one.texts {
-        let _ = texts.insert(
-            path.to_string_lossy().into_owned(),
-            text.clone(),
-        );
+        let _ = texts.insert(path.to_string_lossy().into_owned(), text.clone());
     }
     return TreeSources {
         files,

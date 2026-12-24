@@ -219,11 +219,7 @@ pub fn run_arguments(argv: &[String]) -> RunArguments {
     // ```ts
     // const afterStep = argv.slice(1);
     // ```
-    let after_step: &[String] = if argv.len() > 1 {
-        &argv[1..]
-    } else {
-        &[]
-    };
+    let after_step: &[String] = if argv.len() > 1 { &argv[1..] } else { &[] };
     // What: `BTreeMap::new()` makes an empty ordered map of flag values.
     // Why: First occurrence of each flag is inserted and kept.
     //
@@ -341,7 +337,11 @@ pub fn run_arguments(argv: &[String]) -> RunArguments {
 ///   return read.values.get(flag) ?? fallback;
 /// }
 /// ```
-pub fn flag_word(read: &RunArguments, flag: &str, fallback: &str) -> String {
+pub fn flag_word(
+    read: &RunArguments,
+    flag: &str,
+    fallback: &str,
+) -> String {
     // What: `read.values.get(flag)` borrows the optional stored value; match
     // copies the present value or copies the fallback.
     // Why: A missing flag leaves the caller's default standing.

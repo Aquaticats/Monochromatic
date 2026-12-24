@@ -128,8 +128,8 @@ fn linked_crates(package_root: &Path) -> BTreeSet<String> {
     let mut pending: Vec<String> = vec![String::from(SUBJECT_CRATE)];
     while let Some(crate_folder) = pending.pop() {
         let manifest: PathBuf = package_root.join(&crate_folder).join("Cargo.toml");
-        let text: String = std::fs::read_to_string(&manifest)
-            .expect("fixture crate manifest is readable");
+        let text: String =
+            std::fs::read_to_string(&manifest).expect("fixture crate manifest is readable");
         for line in text.split('\n') {
             if let Some(linked) = path_dependency_of(line)
                 && reached.insert(linked.clone())
@@ -167,7 +167,11 @@ fn snapshot_manifests_and_entries_match_live_repository() {
         .map(|entry| return path_text(&entry.to))
         .collect();
     for entry in &entries {
-        assert!(entry.from.exists(), "existing source {}", path_text(&entry.from));
+        assert!(
+            entry.from.exists(),
+            "existing source {}",
+            path_text(&entry.from)
+        );
     }
     for crate_folder in [SUBJECT_CRATE]
         .iter()

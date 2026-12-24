@@ -18,10 +18,13 @@ fn check_entries(
         let relative: &str = entry["path"].as_str().expect("entry has a path");
         let expected_bytes: u64 = entry["bytes"].as_u64().expect("entry has a byte count");
         let expected_sha: &str = entry["sha256"].as_str().expect("entry has a digest");
-        let bytes: Vec<u8> =
-            fs::read(base.join(relative)).expect("indexed file is readable");
+        let bytes: Vec<u8> = fs::read(base.join(relative)).expect("indexed file is readable");
         assert_eq!(bytes.len() as u64, expected_bytes, "size of {relative}");
-        assert_eq!(sha256_hex(bytes.as_slice()), expected_sha, "digest of {relative}");
+        assert_eq!(
+            sha256_hex(bytes.as_slice()),
+            expected_sha,
+            "digest of {relative}"
+        );
     }
 }
 
@@ -33,7 +36,6 @@ fn fixture_index_digests_match_committed_files() {
         Some("ed8b96805ecc855b16cfc8b14467d8f2feaca7a6"),
         "capture revision"
     );
-    let fixtures: &Vec<Value> =
-        index["fixtures"].as_array().expect("fixtures are an array");
+    let fixtures: &Vec<Value> = index["fixtures"].as_array().expect("fixtures are an array");
     check_entries(fixtures, fixture_directory().as_path());
 }

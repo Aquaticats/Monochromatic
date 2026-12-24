@@ -95,10 +95,7 @@ fn seed_files_for(
     random: &SeededRandom,
     paths: &[&str],
 ) -> Result<Vec<SeedFile>, String> {
-    let owned_paths: Vec<String> = paths
-        .iter()
-        .map(|path| return (*path).to_owned())
-        .collect();
+    let owned_paths: Vec<String> = paths.iter().map(|path| return (*path).to_owned()).collect();
     return seed_texts(random, owned_paths.as_slice())
         .map_err(|error| return error.message().to_owned());
 }
@@ -117,8 +114,7 @@ pub(super) fn repository_options_for_scenario(
     random: &mut SeededRandom,
 ) -> Result<RepositoryOptions, String> {
     let overrides: RepositoryOverrides = if name == EDITOR_TRAILER_SCENARIO {
-        let files: Vec<SeedFile> =
-            seed_files_for(random, &[FIRST_PATH, SECOND_PATH])?;
+        let files: Vec<SeedFile> = seed_files_for(random, &[FIRST_PATH, SECOND_PATH])?;
         RepositoryOverrides {
             worktree: None,
             hooks: None,
@@ -130,8 +126,7 @@ pub(super) fn repository_options_for_scenario(
             seed_files: files,
         }
     } else if name == SIGKILL_AFTER_LANDING_SCENARIO {
-        let files: Vec<SeedFile> =
-            seed_files_for(random, &[FIRST_PATH, SECOND_PATH])?;
+        let files: Vec<SeedFile> = seed_files_for(random, &[FIRST_PATH, SECOND_PATH])?;
         RepositoryOverrides {
             worktree: None,
             hooks: None,
@@ -143,8 +138,7 @@ pub(super) fn repository_options_for_scenario(
             seed_files: files,
         }
     } else if name == HOOKS_CONFIG_SCENARIO {
-        let files: Vec<SeedFile> =
-            seed_files_for(random, &[FIRST_PATH, SECOND_PATH])?;
+        let files: Vec<SeedFile> = seed_files_for(random, &[FIRST_PATH, SECOND_PATH])?;
         RepositoryOverrides {
             worktree: None,
             hooks: Some(RepositoryHooks::Config),
@@ -156,8 +150,7 @@ pub(super) fn repository_options_for_scenario(
             seed_files: files,
         }
     } else if name == SSH_SIGNING_SCENARIO {
-        let files: Vec<SeedFile> =
-            seed_files_for(random, &[FIRST_PATH, SECOND_PATH])?;
+        let files: Vec<SeedFile> = seed_files_for(random, &[FIRST_PATH, SECOND_PATH])?;
         RepositoryOverrides {
             worktree: None,
             hooks: None,

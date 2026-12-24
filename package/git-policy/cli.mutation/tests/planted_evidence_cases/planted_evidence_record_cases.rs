@@ -8,13 +8,6 @@
 //! Why:
 //!  Records must stay byte-compatible and rejection paths must leave no partial file.
 
-use std::fs;
-use std::os::unix::fs::PermissionsExt;
-use std::path::{
-    Path,
-    PathBuf,
-};
-use std::process::Command;
 use crate::planted_evidence_support::{
     assert_json_matches,
     controls_of_value,
@@ -26,15 +19,6 @@ use crate::planted_evidence_support::{
     string_field,
     string_list,
 };
-use serde_json::{
-    Map,
-    Value,
-};
-use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_json::{
-    JsObject,
-    JsValue,
-};
-use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_json_write::stringify_compact;
 use git_policy_cli_mutation::planted_evidence_error::PlantedEvidenceError;
 use git_policy_cli_mutation::planted_evidence_record::{
     PLANTED_CONTROLS_RECORD_NAME,
@@ -48,6 +32,22 @@ use git_policy_cli_mutation::planted_evidence_record_write::{
     write_file_atomically_with_sync,
     write_planted_controls_record,
 };
+use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_json::{
+    JsObject,
+    JsValue,
+};
+use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_json_write::stringify_compact;
+use serde_json::{
+    Map,
+    Value,
+};
+use std::fs;
+use std::os::unix::fs::PermissionsExt;
+use std::path::{
+    Path,
+    PathBuf,
+};
+use std::process::Command;
 
 /// Build a compact JSON text of a fixture value.
 ///
@@ -200,10 +200,7 @@ fn record_fixture_matches_digest_key_shape_writer_and_sync_rejections() {
                     Err(error) => {
                         let mut actual: Map<String, Value> = Map::new();
                         actual.insert("error".to_string(), error_value(&error));
-                        actual.insert(
-                            "entries".to_string(),
-                            listing_value(root.path(), ""),
-                        );
+                        actual.insert("entries".to_string(), listing_value(root.path(), ""));
                         assert_json_matches(
                             name.as_str(),
                             root.path(),
@@ -233,7 +230,7 @@ fn record_fixture_matches_digest_key_shape_writer_and_sync_rejections() {
 /// { sha256: key.sha256, names: key.names }
 /// ```
 fn controls_key_value(
-    key: &git_policy_cli_mutation::planted_evidence_record::ControlsKey,
+    key: &git_policy_cli_mutation::planted_evidence_record::ControlsKey
 ) -> Value {
     let mut object: Map<String, Value> = Map::new();
     object.insert("sha256".to_string(), Value::String(key.sha256.clone()));
@@ -257,9 +254,12 @@ fn controls_key_value(
 /// ```ts
 /// await readdir(dir)
 /// ```
-fn listing_value(root: &Path, relative: &str) -> Value {
-    let names: Vec<String> = crate::planted_evidence_support::listing_or_absent(root, relative)
-        .unwrap_or_default();
+fn listing_value(
+    root: &Path,
+    relative: &str,
+) -> Value {
+    let names: Vec<String> =
+        crate::planted_evidence_support::listing_or_absent(root, relative).unwrap_or_default();
     let mut items: Vec<Value> = Vec::new();
     for name in names.iter() {
         items.push(Value::String(name.clone()));
@@ -280,7 +280,11 @@ fn listing_value(root: &Path, relative: &str) -> Value {
 /// ```ts
 /// writeFileAtomically({ file, text, runSync })
 /// ```
-fn run_atomic_case(name: &str, input: &Value, expected: &Value) {
+fn run_atomic_case(
+    name: &str,
+    input: &Value,
+    expected: &Value,
+) {
     let root = scratch("record-atomic-");
     materialize(root.path(), input);
     let relative: String = string_field(input, "fileRelative");
@@ -306,8 +310,8 @@ fn run_atomic_case(name: &str, input: &Value, expected: &Value) {
     let mut actual: Map<String, Value> = Map::new();
     match result {
         Ok(()) => {
-            let written: String = fs::read_to_string(file.as_path())
-                .expect("atomic destination is readable");
+            let written: String =
+                fs::read_to_string(file.as_path()).expect("atomic destination is readable");
             actual.insert(
                 "entries".to_string(),
                 listing_value(root.path(), parent_relative(relative.as_str()).as_str()),
@@ -318,10 +322,7 @@ fn run_atomic_case(name: &str, input: &Value, expected: &Value) {
                     sync_path.expect("sync callback received the temporary path");
                 let deadline: u64 = sync_deadline.expect("sync callback received the deadline");
                 let command = sync_command_for(captured_path.as_path());
-                let program: String = command
-                    .get_program()
-                    .to_string_lossy()
-                    .into_owned();
+                let program: String = command.get_program().to_string_lossy().into_owned();
                 let mut args: Vec<Value> = Vec::new();
                 for argument in command.get_args() {
                     args.push(Value::String(argument.to_string_lossy().into_owned()));
@@ -344,18 +345,13 @@ fn run_atomic_case(name: &str, input: &Value, expected: &Value) {
                 listing_value(root.path(), parent_relative(relative.as_str()).as_str()),
             );
             if expected.get("priorText").is_some() {
-                let prior: String = fs::read_to_string(file.as_path())
-                    .expect("prior destination is readable");
+                let prior: String =
+                    fs::read_to_string(file.as_path()).expect("prior destination is readable");
                 actual.insert("priorText".to_string(), Value::String(prior));
             }
         }
     }
-    assert_json_matches(
-        name,
-        root.path(),
-        &Value::Object(actual),
-        expected,
-    );
+    assert_json_matches(name, root.path(), &Value::Object(actual), expected);
 }
 
 /// Return the parent directory spelling of one relative fixture path.

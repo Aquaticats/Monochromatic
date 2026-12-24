@@ -10,8 +10,7 @@ use serde_json::Value;
 
 /// Root folder of the committed remote verification machine fixtures.
 pub fn fixture_root() -> PathBuf {
-    return Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("fixtures/remote-verification-machine");
+    return Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/remote-verification-machine");
 }
 
 /// Read and parse the committed corpus.
@@ -35,8 +34,8 @@ pub fn repository_root() -> PathBuf {
 /// The daily toolchain update moves it,
 /// so the corpus names it `<lockedRust>` and the normalizer puts that name where a script holds the release.
 pub fn rust_release_of_the_repository_lock() -> String {
-    let lock_text: String =
-        fs::read_to_string(repository_root().join("chromapm.lock.json")).expect("the repository lock is readable");
+    let lock_text: String = fs::read_to_string(repository_root().join("chromapm.lock.json"))
+        .expect("the repository lock is readable");
     return git_policy_cli_container_tests::container_image_base_image::locked_rust_toolchain_from_text(
         lock_text.as_str(),
     )

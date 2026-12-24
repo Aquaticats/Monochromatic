@@ -10,18 +10,18 @@
 //! // import { checkTreeCase } from './support/runner.ts';
 //! ```
 
-/// Disposable fixture-tree materialization helpers.
-#[path = "fixture_tree.rs"]
-pub mod fixture_tree;
-/// Outcome normalization helpers.
-#[path = "outcome.rs"]
-pub mod outcome;
-/// Recording linter runner and round two request replay helpers.
-#[path = "linter_replay.rs"]
-pub mod linter_replay;
-/// Case replay helpers.
-#[path = "runner.rs"]
-pub mod runner;
 /// Fixture index integrity checks.
 #[path = "checks.rs"]
 pub mod checks;
+/// Disposable fixture-tree materialization helpers.
+#[path = "fixture_tree.rs"]
+pub mod fixture_tree;
+/// Recording linter runner and round two request replay helpers.
+#[path = "linter_replay.rs"]
+pub mod linter_replay;
+/// Outcome normalization helpers.
+#[path = "outcome.rs"]
+pub mod outcome;
+/// Case replay helpers.
+#[path = "runner.rs"]
+pub mod runner;

@@ -246,7 +246,10 @@ fn pin_started_process(pid: u32) -> Pinned {
         Err(_) => return Pinned::Unproven,
     };
     let member = match member_read(raw) {
-        MemberRead::Found { member, .. } => member,
+        MemberRead::Found {
+            member,
+            ..
+        } => member,
         // What: `MemberRead::Gone` and `MemberRead::Unreadable` both give `Pinned::Unproven`.
         // Why:  Neither answer proves which process the number names, so no signal may be sent.
         //
@@ -339,8 +342,7 @@ pub(crate) async fn spawn_service(
         .stdout(Stdio::null())
         .stderr(standard_error)
         .env_clear();
-    let environment: BTreeMap<String, String> =
-        service_environment(&config.environment, fault);
+    let environment: BTreeMap<String, String> = service_environment(&config.environment, fault);
     for (name, value) in &environment {
         command.env(name, value);
     }

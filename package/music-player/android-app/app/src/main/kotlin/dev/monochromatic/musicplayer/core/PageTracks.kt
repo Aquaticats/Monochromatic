@@ -20,7 +20,7 @@ import dev.monochromatic.musicplayer.Track
  */
 internal class PageTracks(
     private val items: List<PageEntry>,
-    private val uris: List<String>,
+    val uris: List<String>,
 ) : AbstractList<Track>(), RandomAccess {
     /** Entries of the page that have an address. */
     override val size: Int = addressed()
@@ -43,6 +43,9 @@ internal class PageTracks(
         }
         return low
     }
+
+    /** The load-order index in the library of the track at [index]. */
+    fun libraryIndexAt(index: Int): Int = items.trackIndexAt(index)
 
     /** The track at this position, made now. */
     override fun get(index: Int): Track {

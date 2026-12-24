@@ -10,10 +10,6 @@
 //! // import { planAllowList } from './native-source-folder-move-planning-the-allow-list.ts';
 //! ```
 
-/// Import filesystem reading for the allow-list file.
-use std::fs;
-/// Import paths for the crate root.
-use std::path::Path;
 /// Import the ordered collections.
 use crate::source_move_allow_collections::{
     OrderedStringMap,
@@ -55,13 +51,13 @@ use crate::source_move_allow_model::{
     AddedAllowLine,
     AllowLineAnswer,
     AllowLineResult,
+    AllowListReport,
     PlanAllowListInput,
     PlannedAllowList,
     PostMoveFolderGraphInput,
     ReconcileUseLinesInput,
     RefuseLinesInput,
     RenamedAllowLine,
-    AllowListReport,
 };
 /// What:
 ///  `reconcile_use_lines` adds the lines a split makes necessary,
@@ -95,11 +91,15 @@ use crate::source_move_allow_reconcile::{
 /// ```
 use crate::source_move_allow_text::{
     SourceFolderMoveRefusalError,
-    folder_after_the_move,
     first_of_each as keep_first_of_each,
+    folder_after_the_move,
     sort_code_units,
     without_level,
 };
+/// Import filesystem reading for the allow-list file.
+use std::fs;
+/// Import paths for the crate root.
+use std::path::Path;
 
 /// What the folder rule's allow list becomes,
 /// and what the move did to each line.
@@ -109,7 +109,7 @@ use crate::source_move_allow_text::{
 /// async function planAllowList(input) { ... }
 /// ```
 pub fn plan_allow_list(
-    input: &PlanAllowListInput,
+    input: &PlanAllowListInput
 ) -> Result<PlannedAllowList, SourceFolderMoveRefusalError> {
     let path = Path::new(&input.crate_root)
         .join("layout-allow-list")
@@ -186,14 +186,8 @@ pub fn plan_allow_list(
         if !input.level_take {
             return line.clone();
         }
-        let under_src: String = line.replace(
-            &format!("src/{}/", input.source_root),
-            "src/",
-        );
-        return under_src.replace(
-            &format!("{}/", input.source_root),
-            "",
-        );
+        let under_src: String = line.replace(&format!("src/{}/", input.source_root), "src/");
+        return under_src.replace(&format!("{}/", input.source_root), "");
     };
     let link_paths_now_values: Vec<String> = match link_paths_now(Path::new(&input.crate_root)) {
         Ok(found) => found,
@@ -233,10 +227,7 @@ pub fn plan_allow_list(
     for folder_path in input.folder_paths.values() {
         target_paths.insert(format!("src/{folder_path}"));
     }
-    let kept_with_level: Vec<String> = kept
-        .iter()
-        .map(without_the_level)
-        .collect();
+    let kept_with_level: Vec<String> = kept.iter().map(without_the_level).collect();
     let graph = post_move_folder_graph(&PostMoveFolderGraphInput {
         placements: input.placements.clone(),
         new_source_text: input.new_source_text.clone(),
@@ -260,10 +251,7 @@ pub fn plan_allow_list(
     let mut stood_on: OrderedStringMap<String> = OrderedStringMap::new();
     for entry in &renamed {
         for line in &entry.to {
-            stood_on.insert(
-                without_the_level(line),
-                without_the_level(&entry.from),
-            );
+            stood_on.insert(without_the_level(line), without_the_level(&entry.from));
         }
     }
     let old_path: String = folder_after_the_move(

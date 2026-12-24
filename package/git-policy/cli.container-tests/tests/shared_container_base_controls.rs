@@ -10,6 +10,34 @@
 
 mod shared_container_base_controls_support;
 
+use crate::shared_container_base_controls_support::containerfile_checks::{
+    base_argument_base_problem,
+    browserslist_lock_problems,
+    missing_installed_tools,
+    rust_toolchain_problems,
+};
+use crate::shared_container_base_controls_support::fixture_files::{
+    read_fixture_bytes,
+    read_fixture_json,
+    read_fixture_text,
+    read_other_fixture_json,
+    read_other_fixture_text,
+    scratch_folder,
+    string_list,
+};
+use crate::shared_container_base_controls_support::marker_lock::{
+    RecordedInvocation,
+    exit_response,
+    make_marker_mirror,
+    normalize_text,
+    scripted_layers,
+};
+use crate::shared_container_base_controls_support::sidecar_source_guard::{
+    materialize_fixture_case,
+    read_sidecar_folders,
+    sidecar_source_violations,
+};
+use crate::shared_container_base_controls_support::source_sentinel::source_sentinel_problems;
 use git_policy_cli_container_tests::container_image_base_image::{
     TestBaseTagInput,
     test_base_tag,
@@ -41,34 +69,6 @@ use git_policy_cli_container_tests::gate_checks_test_base_layers::TestBaseError;
 use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::ContainerLimits;
 use serde_json::Value;
 use std::fs;
-use crate::shared_container_base_controls_support::containerfile_checks::{
-    base_argument_base_problem,
-    browserslist_lock_problems,
-    missing_installed_tools,
-    rust_toolchain_problems,
-};
-use crate::shared_container_base_controls_support::fixture_files::{
-    read_fixture_bytes,
-    read_fixture_json,
-    read_fixture_text,
-    read_other_fixture_json,
-    read_other_fixture_text,
-    scratch_folder,
-    string_list,
-};
-use crate::shared_container_base_controls_support::marker_lock::{
-    RecordedInvocation,
-    exit_response,
-    make_marker_mirror,
-    normalize_text,
-    scripted_layers,
-};
-use crate::shared_container_base_controls_support::sidecar_source_guard::{
-    materialize_fixture_case,
-    read_sidecar_folders,
-    sidecar_source_violations,
-};
-use crate::shared_container_base_controls_support::source_sentinel::source_sentinel_problems;
 
 /// Build a tag input from one fixture record.
 fn tag_input_from_json(value: &Value) -> TestBaseTagInput<'_> {
@@ -120,7 +120,8 @@ fn containerfile_case_text(case: &Value) -> String {
 
 /// Read the Rust toolchain from the captured container-image lock text.
 fn locked_rust_toolchain_from_captured_lock() -> String {
-    let lock_text: String = read_other_fixture_text("container-image/inputs/chromapm.lock.json.fixture");
+    let lock_text: String =
+        read_other_fixture_text("container-image/inputs/chromapm.lock.json.fixture");
     return git_policy_cli_container_tests::container_image_base_image::locked_rust_toolchain_from_text(
         lock_text.as_str(),
     )
@@ -207,14 +208,20 @@ fn test_base_tag_changes_when_containerfile_text_changes() {
     let changed: String = test_base_tag(&tag_input_from_json(&test_case["input"]));
     let baseline: String = test_base_tag(&tag_input_from_json(&test_case["differentFrom"]));
     assert_eq!(changed, expected);
-    assert_ne!(changed, baseline, "changed Containerfile text changes the tag");
+    assert_ne!(
+        changed, baseline,
+        "changed Containerfile text changes the tag"
+    );
 }
 
 #[test]
 fn test_base_tag_without_arguments_matches_containerfile_only_tag() {
     let fixture: Value = read_other_fixture_json("container-image/base/tag-vectors.json");
     let cases: &Vec<Value> = fixture["cases"].as_array().expect("cases are a list");
-    let test_case: &Value = named_case(cases, "empty build arguments keep the Containerfile-only tag");
+    let test_case: &Value = named_case(
+        cases,
+        "empty build arguments keep the Containerfile-only tag",
+    );
     let expected: &str = test_case["output"]
         .as_str()
         .expect("expected tag is a string");
@@ -268,13 +275,16 @@ fn test_base_tag_changes_when_build_arguments_change() {
 
 #[test]
 fn gate_containerfile_reads_browserslist_lock_through_argument_without_typing_values() {
-    let text: String = fs::read_to_string(gate_containerfile_path())
-        .expect("gate Containerfile is readable");
-    let lock_bytes: Vec<u8> = fs::read(browserslist_data_lock_path())
-        .expect("browserslist lock is readable");
-    let lock: Value = serde_json::from_slice(lock_bytes.as_slice())
-        .expect("browserslist lock is valid JSON");
-    assert_eq!(browserslist_lock_problems(text.as_str(), &lock), Vec::<String>::new());
+    let text: String =
+        fs::read_to_string(gate_containerfile_path()).expect("gate Containerfile is readable");
+    let lock_bytes: Vec<u8> =
+        fs::read(browserslist_data_lock_path()).expect("browserslist lock is readable");
+    let lock: Value =
+        serde_json::from_slice(lock_bytes.as_slice()).expect("browserslist lock is valid JSON");
+    assert_eq!(
+        browserslist_lock_problems(text.as_str(), &lock),
+        Vec::<String>::new()
+    );
     let first_name: &str = lock
         .as_object()
         .expect("browserslist lock is an object")
@@ -284,15 +294,17 @@ fn gate_containerfile_reads_browserslist_lock_through_argument_without_typing_va
     let broken_text: String = format!("{text}\nRUN echo {first_name}\n");
     let problems: Vec<String> = browserslist_lock_problems(broken_text.as_str(), &lock);
     assert!(
-        problems.iter().any(|problem| return problem.contains(first_name)),
+        problems
+            .iter()
+            .any(|problem| return problem.contains(first_name)),
         "the broken copy is refused for naming {first_name}: {problems:?}"
     );
 }
 
 #[test]
 fn gate_containerfile_compiles_with_locked_rust_toolchain_from_argument() {
-    let text: String = fs::read_to_string(gate_containerfile_path())
-        .expect("gate Containerfile is readable");
+    let text: String =
+        fs::read_to_string(gate_containerfile_path()).expect("gate Containerfile is readable");
     assert_eq!(rust_toolchain_problems(text.as_str()), Vec::<String>::new());
     let broken_text: String = text.replace("\"rustup\"", "\"rust\"");
     assert_ne!(broken_text, text, "the control replaced the pacman package");
@@ -307,7 +319,8 @@ fn gate_containerfile_compiles_with_locked_rust_toolchain_from_argument() {
 
 #[test]
 fn rust_toolchain_check_reports_distribution_package_and_untyped_install() {
-    let distribution: &str = "FROM x\nRUN [\"pacman\", \"--sync\", \"--needed\", \"base-devel\", \"rust\", \"git\"]\n";
+    let distribution: &str =
+        "FROM x\nRUN [\"pacman\", \"--sync\", \"--needed\", \"base-devel\", \"rust\", \"git\"]\n";
     let through_argument: &str = "FROM x\nARG RUST_TOOLCHAIN\nRUN [\"pacman\", \"--sync\", \"--needed\", \"base-devel\", \"rustup\", \"git\"]\nRUN rustup toolchain install \"$RUST_TOOLCHAIN\" --profile minimal --no-self-update\nRUN [\"sh\", \"-c\", \"rustc --version --verbose\"]\n";
     let distribution_problems: Vec<String> = rust_toolchain_problems(distribution);
     assert!(
@@ -327,10 +340,8 @@ fn rust_toolchain_check_reports_distribution_package_and_untyped_install() {
         rust_toolchain_problems(through_argument),
         Vec::<String>::new()
     );
-    let broken_argument: String = through_argument.replace(
-        "RUN [\"sh\", \"-c\", \"rustc --version --verbose\"]\n",
-        "",
-    );
+    let broken_argument: String =
+        through_argument.replace("RUN [\"sh\", \"-c\", \"rustc --version --verbose\"]\n", "");
     assert_eq!(
         rust_toolchain_problems(broken_argument.as_str()),
         vec![String::from("the build never prints the compiler it got")]
@@ -339,8 +350,8 @@ fn rust_toolchain_check_reports_distribution_package_and_untyped_install() {
 
 #[test]
 fn gate_containerfile_installs_tools_the_tests_start() {
-    let text: String = fs::read_to_string(gate_containerfile_path())
-        .expect("gate Containerfile is readable");
+    let text: String =
+        fs::read_to_string(gate_containerfile_path()).expect("gate Containerfile is readable");
     let tools: [&str; 6] = [
         "git",
         "git-lfs",
@@ -393,15 +404,14 @@ fn gate_base_uses_mirror_marker_lock_version_in_build_arguments() {
     let responses = vec![
         exit_response(1, "", "no such image\n"),
         exit_response(0, "", ""),
-        exit_response(
-            0,
-            format!("sha256:{image_id}\n").as_str(),
-            "",
-        ),
+        exit_response(0, format!("sha256:{image_id}\n").as_str(), ""),
     ];
     let layer = scripted_layers(
         responses,
-        marker.locations.package_directory.join("node_modules/.monochromatic"),
+        marker
+            .locations
+            .package_directory
+            .join("node_modules/.monochromatic"),
     );
     let source = PulledCachyos {
         cachyos_image: cachyos_image.to_owned(),
@@ -418,11 +428,19 @@ fn gate_base_uses_mirror_marker_lock_version_in_build_arguments() {
         Err(error) => panic!("marker lock ensure_test_base refused: {error}"),
     };
     let expected: &Value = &fixture["outcome"];
-    assert_eq!(base.id, expected["id"].as_str().expect("outcome id is a string"));
-    assert_eq!(base.tag, expected["tag"].as_str().expect("outcome tag is a string"));
+    assert_eq!(
+        base.id,
+        expected["id"].as_str().expect("outcome id is a string")
+    );
+    assert_eq!(
+        base.tag,
+        expected["tag"].as_str().expect("outcome tag is a string")
+    );
     assert_eq!(
         base.built,
-        expected["built"].as_bool().expect("outcome built is a boolean")
+        expected["built"]
+            .as_bool()
+            .expect("outcome built is a boolean")
     );
     assert_eq!(
         base.cachyos_image,
@@ -437,11 +455,17 @@ fn gate_base_uses_mirror_marker_lock_version_in_build_arguments() {
             .expect("outcome image id is a string")
     );
     assert!(
-        base.tag != fixture["baseline"]["tag"].as_str().expect("baseline tag is a string"),
+        base.tag
+            != fixture["baseline"]["tag"]
+                .as_str()
+                .expect("baseline tag is a string"),
         "the marker lock produces a different tag from the repository lock"
     );
     assert!(warnings.is_empty(), "no warning expected: {warnings:?}");
-    assert!(layer.responses_empty(), "every scripted response is consumed");
+    assert!(
+        layer.responses_empty(),
+        "every scripted response is consumed"
+    );
     let expected_invocations: &Vec<Value> = fixture["recordedInvocations"]
         .as_array()
         .expect("recorded invocations are a list");
@@ -472,7 +496,9 @@ fn gate_base_uses_mirror_marker_lock_version_in_build_arguments() {
             .collect();
         if actual_invocation.program == "podman"
             && actual_args.first().map(String::as_str) == Some("build")
-            && actual_args.iter().any(|word| return word == &expected_argument)
+            && actual_args
+                .iter()
+                .any(|word| return word == &expected_argument)
         {
             saw_marker_argument = true;
         }
@@ -514,8 +540,7 @@ fn native_test_base_source_reads_lock_without_date_literal() {
     let broken: &str = fixture["brokenControl"]["text"]
         .as_str()
         .expect("broken control text is text");
-    let expected_broken: Vec<String> =
-        string_list(&fixture["brokenControl"]["expectedProblems"]);
+    let expected_broken: Vec<String> = string_list(&fixture["brokenControl"]["expectedProblems"]);
     assert_eq!(
         source_sentinel_problems(broken, required.as_slice(), forbidden),
         expected_broken
@@ -524,11 +549,13 @@ fn native_test_base_source_reads_lock_without_date_literal() {
 
 #[test]
 fn gate_containerfile_takes_base_from_cachyos_image_argument_on_latest_tag() {
-    let text: String = fs::read_to_string(gate_containerfile_path())
-        .expect("gate Containerfile is readable");
+    let text: String =
+        fs::read_to_string(gate_containerfile_path()).expect("gate Containerfile is readable");
     assert_eq!(base_argument_base_problem(text.as_str()), None);
-    let broken_stage: String =
-        text.replace("FROM ${CACHYOS_IMAGE}", "FROM docker.io/cachyos/cachyos:latest");
+    let broken_stage: String = text.replace(
+        "FROM ${CACHYOS_IMAGE}",
+        "FROM docker.io/cachyos/cachyos:latest",
+    );
     assert_ne!(base_argument_base_problem(broken_stage.as_str()), None);
     let broken_digest: String = format!("{text}\n# @sha256:abc\n");
     assert_ne!(base_argument_base_problem(broken_digest.as_str()), None);
@@ -539,8 +566,10 @@ fn end_to_end_containerfile_takes_base_from_cachyos_image_argument_on_latest_tag
     let text: String = fs::read_to_string(end_to_end_containerfile_path())
         .expect("end-to-end Containerfile is readable");
     assert_eq!(base_argument_base_problem(text.as_str()), None);
-    let broken_stage: String =
-        text.replace("FROM ${CACHYOS_IMAGE}", "FROM docker.io/cachyos/cachyos:latest");
+    let broken_stage: String = text.replace(
+        "FROM ${CACHYOS_IMAGE}",
+        "FROM docker.io/cachyos/cachyos:latest",
+    );
     assert_ne!(base_argument_base_problem(broken_stage.as_str()), None);
     let broken_digest: String = format!("{text}\n# @sha256:abc\n");
     assert_ne!(base_argument_base_problem(broken_digest.as_str()), None);
@@ -636,7 +665,10 @@ fn base_image_name_problem_accepts_every_cachyos_reference_on_latest_tag() {
         let input: &str = test_case["input"].as_str().expect("input is a string");
         assert_eq!(base_image_name_problem(input), None, "{input}");
     }
-    assert!(accepted_count >= 3, "every resolver CachyOS reference is accepted");
+    assert!(
+        accepted_count >= 3,
+        "every resolver CachyOS reference is accepted"
+    );
 }
 
 #[test]
@@ -684,7 +716,10 @@ fn base_image_name_problem_refuses_other_tag_registry_and_digest() {
         let problem: String = base_image_name_problem(input).expect("invalid reference is refused");
         assert_eq!(problem, message, "{input}");
     }
-    assert!(rejected_count >= 3, "non-latest, foreign and digest cases are refused");
+    assert!(
+        rejected_count >= 3,
+        "non-latest, foreign and digest cases are refused"
+    );
 }
 
 #[test]
@@ -710,7 +745,10 @@ fn containerfile_base_problem_accepts_argument_only_containerfile() {
             "{name}"
         );
     }
-    assert!(accepted_count >= 2, "captured and synthetic accepted cases are checked");
+    assert!(
+        accepted_count >= 2,
+        "captured and synthetic accepted cases are checked"
+    );
 }
 
 #[test]
@@ -746,8 +784,8 @@ fn containerfile_base_problem_refuses_second_stage_written_out() {
         .as_str()
         .expect("Containerfile name is a string");
     let text: String = containerfile_case_text(test_case);
-    let problem: String = containerfile_base_problem(containerfile, text.as_str())
-        .expect("second stage is refused");
+    let problem: String =
+        containerfile_base_problem(containerfile, text.as_str()).expect("second stage is refused");
     assert!(problem.contains("base instructions"));
     assert_eq!(
         problem.as_str(),
@@ -766,9 +804,8 @@ fn containerfile_base_problem_refuses_digest_and_bare_id_elsewhere() {
     let digest_case: &Value = named_case(cases, "digest in a later instruction");
     let digest_text: String = containerfile_case_text(digest_case);
     assert!(digest_text.contains("RUN [\"echo\""));
-    let digest_problem: String =
-        containerfile_base_problem("Containerfile", digest_text.as_str())
-            .expect("digest in a RUN instruction is refused");
+    let digest_problem: String = containerfile_base_problem("Containerfile", digest_text.as_str())
+        .expect("digest in a RUN instruction is refused");
     assert_eq!(
         digest_problem.as_str(),
         digest_case["outcome"]["message"]
@@ -788,9 +825,8 @@ fn containerfile_base_problem_refuses_digest_and_bare_id_elsewhere() {
     let run_case: &Value = named_case(cases, "bare image ID in a RUN JSON-array instruction");
     let run_text: String = containerfile_case_text(run_case);
     assert!(run_text.contains("RUN [\"echo\""));
-    let run_problem: String =
-        containerfile_base_problem("Containerfile", run_text.as_str())
-            .expect("bare image ID in a RUN instruction is refused");
+    let run_problem: String = containerfile_base_problem("Containerfile", run_text.as_str())
+        .expect("bare image ID in a RUN instruction is refused");
     assert_eq!(
         run_problem.as_str(),
         run_case["outcome"]["message"]
@@ -870,7 +906,9 @@ fn fuzz_sidecar_source_guard_rejects_planted_pinned_line_and_other_defects() {
                 "the planted fixture holds the pinned line"
             );
             assert!(
-                actual.iter().any(|violation| return violation.contains(planted_line)),
+                actual
+                    .iter()
+                    .any(|violation| return violation.contains(planted_line)),
                 "the walker names the planted line: {actual:?}"
             );
         }

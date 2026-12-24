@@ -9,12 +9,12 @@
 //!  A typed failure keeps that boundary explicit for callers connecting concrete movers.
 //!  Captured from `native-move-every-source-folder-a-refusal-this-walk-records.ts`.
 
-/// Import display formatting for the failure sentence.
-use std::fmt;
 /// Import the placement data refusal type already in this crate.
 use crate::source_placement::PlacementDataError;
 /// Import the group record refusal type already in this crate.
 use crate::source_placement_reading_the_group_record::GroupRecordError;
+/// Import display formatting for the failure sentence.
+use std::fmt;
 
 /// One failure crossing the sweep and runner boundary.
 ///

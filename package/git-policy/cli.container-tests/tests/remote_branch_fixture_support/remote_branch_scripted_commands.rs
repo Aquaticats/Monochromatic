@@ -11,6 +11,15 @@
 //! const commands = { git: ..., rentedTask: ..., listPrefix: ..., landing: ... };
 //! ```
 
+/// Import path placeholder materialization.
+use super::materialize_placeholders;
+/// Import shared JSON object and string array builders.
+use super::{
+    object_of,
+    value_of_strings,
+};
+/// Import the backend kind word.
+use git_policy_cli_container_tests::guest_options_backend::kind_word;
 /// Import the branch command seam,
 /// outcome and request records.
 use git_policy_cli_container_tests::remote_branch_commands::{
@@ -23,21 +32,12 @@ use git_policy_cli_container_tests::remote_branch_commands::{
 };
 /// Import the branch refusal type.
 use git_policy_cli_container_tests::remote_branch_error::RemoteBranchError;
-/// Import the backend kind word.
-use git_policy_cli_container_tests::guest_options_backend::kind_word;
 /// Import JSON values for recorded call shapes.
 use serde_json::Value;
 /// Import interior mutability for trait methods taking `&self`.
 use std::cell::RefCell;
 /// Import ordered answer queues.
 use std::collections::VecDeque;
-/// Import path placeholder materialization.
-use super::materialize_placeholders;
-/// Import shared JSON object and string array builders.
-use super::{
-    object_of,
-    value_of_strings,
-};
 /// Import the temporary root path type.
 use std::path::Path;
 
@@ -106,10 +106,7 @@ fn answer_text(
     // ```ts
     // answer[key] ?? '';
     // ```
-    return entry[key]
-        .as_str()
-        .unwrap_or("")
-        .to_owned();
+    return entry[key].as_str().unwrap_or("").to_owned();
 }
 
 /// Materialize scripted answers from one fixture array.
@@ -171,11 +168,18 @@ impl ScriptedCommands {
                 .as_array()
                 .expect("scripted git args")
                 .iter()
-                .map(|word| return materialize_placeholders(word.as_str().expect("word"), root_text.as_str()))
+                .map(|word| {
+                    return materialize_placeholders(
+                        word.as_str().expect("word"),
+                        root_text.as_str(),
+                    );
+                })
                 .collect();
             let status: i32 = entry["status"].as_i64().unwrap_or(0) as i32;
-            let stdout: String = materialize_placeholders(answer_text(entry, "stdout").as_str(), root_text.as_str());
-            let stderr: String = materialize_placeholders(answer_text(entry, "stderr").as_str(), root_text.as_str());
+            let stdout: String =
+                materialize_placeholders(answer_text(entry, "stdout").as_str(), root_text.as_str());
+            let stderr: String =
+                materialize_placeholders(answer_text(entry, "stderr").as_str(), root_text.as_str());
             self.git_answers.borrow_mut().push(GitAnswer {
                 args,
                 status,
@@ -305,10 +309,7 @@ impl RemoteBranchCommands for ScriptedCommands {
         // ```ts
         // const words = [...args];
         // ```
-        let words: Vec<String> = args
-            .iter()
-            .map(|word| return (*word).to_owned())
-            .collect();
+        let words: Vec<String> = args.iter().map(|word| return (*word).to_owned()).collect();
         // What: `recorded` stores this invocation for fixture comparison.
         // Why:  the expected `calls` arrays list every Git argument array.
         //
@@ -464,15 +465,15 @@ impl RemoteBranchCommands for ScriptedCommands {
         // ```ts
         // const answer = answers.shift() ?? { status: 0 };
         // ```
-        let answer: LandingAnswer = self
-            .landing_answers
-            .borrow_mut()
-            .pop_front()
-            .unwrap_or(LandingAnswer {
-                status: 0,
-                stdout: String::new(),
-                stderr: String::new(),
-            });
+        let answer: LandingAnswer =
+            self.landing_answers
+                .borrow_mut()
+                .pop_front()
+                .unwrap_or(LandingAnswer {
+                    status: 0,
+                    stdout: String::new(),
+                    stderr: String::new(),
+                });
         return Ok(CommandOutcome {
             status: answer.status,
             stdout: answer.stdout,

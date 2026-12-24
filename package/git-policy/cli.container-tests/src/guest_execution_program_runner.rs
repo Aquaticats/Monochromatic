@@ -335,8 +335,7 @@ impl SupervisorProgramRunner {
         // SAFETY: `setpgid` and error conversion are async-signal-safe; no memory of the parent is touched.
         unsafe {
             command.pre_exec(|| {
-                rustix::process::setpgid(None, None)
-                    .map_err(std::io::Error::from)?;
+                rustix::process::setpgid(None, None).map_err(std::io::Error::from)?;
                 return Ok(());
             });
         }
@@ -365,10 +364,7 @@ impl ProgramRunner for SupervisorProgramRunner {
         // const output = await open(join(logDirectory, log), 'w', LOG_FILE_MODE);
         // const child = spawn(program, argumentWords, { detached: true, stdio: ['pipe', output.fd, output.fd] });
         // ```
-        let log_path: String = join_posix(&[
-            request.log_directory.clone(),
-            request.log.clone(),
-        ]);
+        let log_path: String = join_posix(&[request.log_directory.clone(), request.log.clone()]);
         let output_file = match OpenOptions::new()
             .write(true)
             .create(true)
@@ -404,11 +400,7 @@ impl ProgramRunner for SupervisorProgramRunner {
             wait_for_a_grouped_child(child, request.timeout_milliseconds);
         drop(held);
         drop(watching);
-        return status_of_grouped_wait(
-            waited,
-            step_text.as_str(),
-            request.timeout_milliseconds,
-        );
+        return status_of_grouped_wait(waited, step_text.as_str(), request.timeout_milliseconds);
     }
 
     /// Run one step with its output discarded.
@@ -449,11 +441,7 @@ impl ProgramRunner for SupervisorProgramRunner {
             wait_for_a_grouped_child(child, request.timeout_milliseconds);
         drop(held);
         drop(watching);
-        return status_of_grouped_wait(
-            waited,
-            step_text.as_str(),
-            request.timeout_milliseconds,
-        );
+        return status_of_grouped_wait(waited, step_text.as_str(), request.timeout_milliseconds);
     }
 
     /// Run one step with its output on the caller's own terminal.
@@ -494,11 +482,7 @@ impl ProgramRunner for SupervisorProgramRunner {
             wait_for_a_grouped_child(child, request.timeout_milliseconds);
         drop(held);
         drop(watching);
-        return status_of_grouped_wait(
-            waited,
-            step_text.as_str(),
-            request.timeout_milliseconds,
-        );
+        return status_of_grouped_wait(waited, step_text.as_str(), request.timeout_milliseconds);
     }
 
     /// Run one host query through the shared capture and grouped bounded wait.
@@ -519,7 +503,8 @@ impl ProgramRunner for SupervisorProgramRunner {
         // const capture = new Capture();
         // spawn(program, args, { detached: true, stdio: ['null', capture.out, capture.err] });
         // ```
-        let mut command: Command = self.command_of(request.program.as_str(), request.args.as_slice());
+        let mut command: Command =
+            self.command_of(request.program.as_str(), request.args.as_slice());
         command.stdin(Stdio::null());
         let capture: Capture = match Capture::new() {
             Ok(created) => created,
@@ -569,13 +554,15 @@ impl ProgramRunner for SupervisorProgramRunner {
                         timed_out: false,
                         problem: None,
                     }),
-                    StepEnd::Ended(ChildOutcome::Signaled(_signal)) => Ok(GuestHostCommandOutcome {
-                        status: -1,
-                        stdout,
-                        stderr,
-                        timed_out: false,
-                        problem: None,
-                    }),
+                    StepEnd::Ended(ChildOutcome::Signaled(_signal)) => {
+                        Ok(GuestHostCommandOutcome {
+                            status: -1,
+                            stdout,
+                            stderr,
+                            timed_out: false,
+                            problem: None,
+                        })
+                    }
                     StepEnd::TimedOut => Ok(GuestHostCommandOutcome {
                         status: -1,
                         stdout,

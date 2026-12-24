@@ -149,7 +149,10 @@ fn text_list_of(
     // ```
     let value: Option<&Value> = raw.get(key);
     let Some(entry) = value else {
-        return Ok(fallback.iter().map(|word| return (*word).to_owned()).collect());
+        return Ok(fallback
+            .iter()
+            .map(|word| return (*word).to_owned())
+            .collect());
     };
     let entries: Option<&Vec<Value>> = entry.as_array();
     let Some(list) = entries else {
@@ -197,9 +200,7 @@ fn boolean_of(
 }
 
 /// Read the land field as one name or a list of names.
-fn land_entries_of(
-    raw: &serde_json::Map<String, Value>,
-) -> Result<Vec<String>, RemoteBranchError> {
+fn land_entries_of(raw: &serde_json::Map<String, Value>) -> Result<Vec<String>, RemoteBranchError> {
     // What: `value` is the land field's JSON value.
     // Why:  a single text becomes a one-item list and an array must hold texts.
     //
@@ -230,9 +231,7 @@ fn land_entries_of(
 }
 
 /// Read and check one branch settings file.
-pub fn branch_settings_of(
-    settings_path: &str,
-) -> Result<BranchSettings, RemoteBranchError> {
+pub fn branch_settings_of(settings_path: &str) -> Result<BranchSettings, RemoteBranchError> {
     // What: `text` is the whole settings file text.
     // Why:  a missing or unreadable file refuses with the Node-style message.
     //
@@ -251,9 +250,9 @@ pub fn branch_settings_of(
             // throw new RentedMachineError(`the settings file '${path}' could not be read: ${caughtValueText(error)}`);
             // ```
             let detail: String = match error.kind() {
-                std::io::ErrorKind::NotFound => format!(
-                    "ENOENT: no such file or directory, open '{settings_path}'"
-                ),
+                std::io::ErrorKind::NotFound => {
+                    format!("ENOENT: no such file or directory, open '{settings_path}'")
+                }
                 std::io::ErrorKind::PermissionDenied => {
                     format!("EACCES: permission denied, open '{settings_path}'")
                 }

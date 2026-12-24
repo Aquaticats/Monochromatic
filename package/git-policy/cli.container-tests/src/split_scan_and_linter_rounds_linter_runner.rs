@@ -12,13 +12,13 @@
 
 /// Import the shared command refusal.
 use crate::base_image_command_error::BaseImageCommandError;
+/// Import the shared supervisor runner under a local name.
+use crate::base_image_command_process::run_command as run_shared_command;
 /// Import the shared command request and outcome records.
 use crate::base_image_command_process::{
     CommandOutcome,
     CommandRequest,
 };
-/// Import the shared supervisor runner under a local name.
-use crate::base_image_command_process::run_command as run_shared_command;
 
 /// What:
 ///  One runner of the repository linter command.
@@ -44,7 +44,7 @@ pub trait LinterRunner {
     /// ```
     fn run(
         &self,
-        request: &CommandRequest<'_>
+        request: &CommandRequest<'_>,
     ) -> Result<CommandOutcome, BaseImageCommandError>;
 }
 
@@ -84,7 +84,7 @@ impl LinterRunner for SharedLinterRunner {
     /// ```
     fn run(
         &self,
-        request: &CommandRequest<'_>
+        request: &CommandRequest<'_>,
     ) -> Result<CommandOutcome, BaseImageCommandError> {
         return run_shared_command(request);
     }

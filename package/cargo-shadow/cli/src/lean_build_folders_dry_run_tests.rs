@@ -10,49 +10,6 @@
 //! ```
 
 /// What:
-///     `PathBuf` is an owned file system path (its sibling `&Path` only borrows one).
-/// Why:
-///     The control builds paths and keeps them across calls.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type PathBuf = string
-/// ```
-use std::path::PathBuf;
-/// What:
-///     `File` is an open file.
-/// Why:
-///     The control holds a build's lock through one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { openSync } from 'node:fs'
-/// ```
-use std::fs::File;
-/// What:
-///     `fs` removes a file.
-/// Why:
-///     One fixture has no lock file.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { rmSync } from 'node:fs'
-/// ```
-use std::fs;
-/// What:
-///     `flock` takes a file lock and `FlockOperation` says which kind.
-/// Why:
-///     Cargo holds such a lock while it builds.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { flockSync } from 'fs-ext'
-/// ```
-use rustix::fs::{
-    FlockOperation,
-    flock,
-};
-/// What:
 ///     `collect` runs the step over listed folders and `verdict_of` reads one verdict.
 /// Why:
 ///     Several controls of the step share them.
@@ -117,6 +74,49 @@ use crate::lean_test_support::{
 /// import { scratch } from './test-scratch.ts'
 /// ```
 use crate::test_scratch::scratch;
+/// What:
+///     `flock` takes a file lock and `FlockOperation` says which kind.
+/// Why:
+///     Cargo holds such a lock while it builds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { flockSync } from 'fs-ext'
+/// ```
+use rustix::fs::{
+    FlockOperation,
+    flock,
+};
+/// What:
+///     `fs` removes a file.
+/// Why:
+///     One fixture has no lock file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { rmSync } from 'node:fs'
+/// ```
+use std::fs;
+/// What:
+///     `File` is an open file.
+/// Why:
+///     The control holds a build's lock through one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { openSync } from 'node:fs'
+/// ```
+use std::fs::File;
+/// What:
+///     `PathBuf` is an owned file system path (its sibling `&Path` only borrows one).
+/// Why:
+///     The control builds paths and keeps them across calls.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PathBuf = string
+/// ```
+use std::path::PathBuf;
 
 /// What:
 ///     A folder a build holds and a folder whose profile directory has no lock file get from a dry run the verdict a real
@@ -158,7 +158,10 @@ fn a_dry_run_judges_a_held_and_a_lockless_folder_as_a_real_run_does() {
     let trees = list_trees(&base, &a_deadline_that_does_not_pass()).expect("listed whole");
 
     let dry = collect(&base, &trees, true, &a_deadline_that_does_not_pass());
-    assert!(held.exists() && lockless.exists(), "a dry run removes nothing");
+    assert!(
+        held.exists() && lockless.exists(),
+        "a dry run removes nothing"
+    );
     let real = collect(&base, &trees, false, &a_deadline_that_does_not_pass());
 
     assert_eq!(verdict_of(&dry, &held), verdict_of(&real, &held));

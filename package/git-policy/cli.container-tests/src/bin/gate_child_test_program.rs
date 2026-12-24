@@ -10,24 +10,24 @@
 //! // a disposable Node program started first on PATH for each fixture case
 //! ```
 
-/// Import process exit codes.
-use std::process::ExitCode;
-/// Import spawning the helper's own descendant for the held-pipe case.
-use std::process::Command;
-/// Import output writing for the scripted command scenarios.
-use std::io::Write;
-/// Import filesystem append for the argument log.
-use std::fs::OpenOptions;
-/// Import input/output results of writes that a killed child may refuse.
-use std::io;
-/// Import thread sleep for the waiting scenarios.
-use std::time::Duration;
 /// Import rustix's self signal for the signal-ended command scenario.
 use rustix::process::{
     Signal,
     getpid,
     kill_process,
 };
+/// Import filesystem append for the argument log.
+use std::fs::OpenOptions;
+/// Import input/output results of writes that a killed child may refuse.
+use std::io;
+/// Import output writing for the scripted command scenarios.
+use std::io::Write;
+/// Import spawning the helper's own descendant for the held-pipe case.
+use std::process::Command;
+/// Import process exit codes.
+use std::process::ExitCode;
+/// Import thread sleep for the waiting scenarios.
+use std::time::Duration;
 
 // What: The C library's signal function, used only to ignore `SIGTERM` in a stand-in.
 // Why: The grace-then-kill path needs a child that does not end on the polite signal.
@@ -122,11 +122,7 @@ fn append_argument_log(args: &[String]) {
         Ok(serialized) => serialized,
         Err(_) => return,
     };
-    let mut file = match OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(log_path)
-    {
+    let mut file = match OpenOptions::new().create(true).append(true).open(log_path) {
         Ok(found) => found,
         Err(_) => return,
     };
@@ -301,10 +297,7 @@ fn command_answer() -> ExitCode {
         }
         "print-cwd" => {
             if let Ok(directory) = std::env::current_dir() {
-                write_quietly(
-                    std::io::stdout(),
-                    directory.to_string_lossy().as_bytes(),
-                );
+                write_quietly(std::io::stdout(), directory.to_string_lossy().as_bytes());
             }
             return ExitCode::SUCCESS;
         }

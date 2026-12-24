@@ -38,8 +38,7 @@ async fn workload_cases_match_captured_expectations_ledger_files_and_invocations
     let max_jitter_ms: f64 = options_root["constants"]["MAX_JITTER_MS"]
         .as_f64()
         .expect("the fixture records MAX_JITTER_MS");
-    let root: Value =
-        serde_json::from_str(WORKLOAD_FIXTURE).expect("the workload fixture is JSON");
+    let root: Value = serde_json::from_str(WORKLOAD_FIXTURE).expect("the workload fixture is JSON");
     for (index, case) in root["cases"]
         .as_array()
         .expect("workload cases are a list")

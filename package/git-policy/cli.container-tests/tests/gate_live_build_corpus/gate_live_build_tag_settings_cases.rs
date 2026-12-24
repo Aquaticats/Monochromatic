@@ -44,16 +44,26 @@ fn tag_fixture_cases_match() {
         let name: &str = case["name"].as_str().expect("case name");
         let environment = string_map(&case["environment"]);
         let tag: String = gate_image_tag_of(&environment);
-        assert_eq!(Some(tag.as_str()), case["imageTag"].as_str(), "{name}: image tag");
+        assert_eq!(
+            Some(tag.as_str()),
+            case["imageTag"].as_str(),
+            "{name}: image tag"
+        );
         let test_image: String = format!("{NATIVE_TEST_IMAGE_REPOSITORY}:{tag}");
-        assert_eq!(Some(test_image.as_str()), case["testImage"].as_str(), "{name}: test image");
+        assert_eq!(
+            Some(test_image.as_str()),
+            case["testImage"].as_str(),
+            "{name}: test image"
+        );
     }
 }
 
 #[test]
 fn settings_fixture_cases_match() {
     let fixture: Value = read_fixture_json("settings.json");
-    let cases: &Vec<Value> = fixture["cases"].as_array().expect("settings cases are an array");
+    let cases: &Vec<Value> = fixture["cases"]
+        .as_array()
+        .expect("settings cases are an array");
     for case in cases {
         let name: &str = case["name"].as_str().expect("case name");
         let scratch = scratch_case("settings-");
@@ -89,7 +99,9 @@ fn after_images_template(input: &Value) -> Value {
 #[test]
 fn replaced_image_fixture_cases_match() {
     let fixture: Value = read_fixture_json("replaced-image.json");
-    let cases: &Vec<Value> = fixture["cases"].as_array().expect("replaced cases are an array");
+    let cases: &Vec<Value> = fixture["cases"]
+        .as_array()
+        .expect("replaced cases are an array");
     for case in cases {
         let name: &str = case["name"].as_str().expect("case name");
         let input: &Value = &case["input"];
@@ -121,8 +133,11 @@ fn replaced_image_fixture_cases_match() {
             ("podmanRm", input["podmanRm"].clone()),
         ]);
         write_responses(case_directory.as_path(), &responses);
-        let before: Vec<ImageName> =
-            image_names(input["beforeOutput"].as_str().expect("beforeOutput is text"));
+        let before: Vec<ImageName> = image_names(
+            input["beforeOutput"]
+                .as_str()
+                .expect("beforeOutput is text"),
+        );
         let name_text: &str = input["name"].as_str().expect("image name is text");
         let cleanup: GateLiveBuildCleanup<'_> = GateLiveBuildCleanup {
             podman_program: "podman",
@@ -144,7 +159,10 @@ fn replaced_image_fixture_cases_match() {
             case_directory.to_string_lossy().into_owned(),
             String::from("<WORK>"),
         )];
-        let calls: Value = normalize_paths(&Value::Array(read_calls(case_directory.as_path())), &replacements);
+        let calls: Value = normalize_paths(
+            &Value::Array(read_calls(case_directory.as_path())),
+            &replacements,
+        );
         assert_eq!(&calls, &case["calls"], "{name}: recorded cleanup calls");
     }
 }

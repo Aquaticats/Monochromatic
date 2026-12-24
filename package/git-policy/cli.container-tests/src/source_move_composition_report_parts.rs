@@ -3,6 +3,13 @@
 //! Why:
 //!  Both moves convert the plan's item list and widening answer into the same report records.
 
+/// Import the shared report conversions.
+use crate::source_move_composition_conversions::{
+    model_widened_field_from_path,
+    model_widened_field_from_visibility,
+    model_widened_from_path,
+    model_widened_from_visibility,
+};
 /// Import the plan and report records.
 use crate::source_move_model_records::WritePlan;
 /// What:
@@ -24,6 +31,11 @@ use crate::source_move_model_report_records::{
     WidenedField,
     WideningSummary,
 };
+/// Import the path widening records.
+use crate::source_move_path_types::{
+    Widened as PathWidened,
+    WidenedField as PathWidenedField,
+};
 /// Import the visibility widening answer and summary.
 use crate::source_move_visibility_types::{
     WidenedField as VisibilityWidenedField,
@@ -41,18 +53,6 @@ use crate::source_move_visibility_types::{
 /// const summary = wideningSummaryOf(answer);
 /// ```
 use crate::source_move_visibility_widenings_of_move::widening_summary_of;
-/// Import the path widening records.
-use crate::source_move_path_types::{
-    Widened as PathWidened,
-    WidenedField as PathWidenedField,
-};
-/// Import the shared report conversions.
-use crate::source_move_composition_conversions::{
-    model_widened_field_from_path,
-    model_widened_field_from_visibility,
-    model_widened_from_path,
-    model_widened_from_visibility,
-};
 
 /// Build the shared report item list from one plan.
 ///
@@ -77,7 +77,7 @@ pub fn item_list_report(plan: &WritePlan) -> Option<ReportItemList> {
 /// { widened, widenedFields, widening }
 /// ```
 pub fn widening_parts(
-    answer: WideningOfMoveAnswer,
+    answer: WideningOfMoveAnswer
 ) -> (Vec<Widened>, Vec<WidenedField>, WideningSummary) {
     // Each item in the shared report shape.
     let widened: Vec<Widened> = answer
@@ -141,10 +141,7 @@ pub fn path_widening_parts(
         fields: field_count,
     } = widening_summary_of(visibility_widened.as_slice(), visibility_fields.as_slice());
     // The widened items in the shared report shape.
-    let widened_items: Vec<Widened> = widened
-        .into_iter()
-        .map(model_widened_from_path)
-        .collect();
+    let widened_items: Vec<Widened> = widened.into_iter().map(model_widened_from_path).collect();
     // The widened fields in the shared report shape.
     let widened_fields: Vec<WidenedField> = fields
         .into_iter()

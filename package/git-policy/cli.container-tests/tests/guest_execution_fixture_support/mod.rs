@@ -28,6 +28,10 @@ use serde_json::{
 // ```ts
 // import { mkdirSync, writeFileSync } from 'node:fs';
 // ```
+use rustix::process::{
+    Pid,
+    test_kill_process,
+};
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{
@@ -37,10 +41,6 @@ use std::path::{
 use std::time::{
     Duration,
     Instant,
-};
-use rustix::process::{
-    Pid,
-    test_kill_process,
 };
 
 /// The workspace fixture directory.

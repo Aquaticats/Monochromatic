@@ -356,31 +356,22 @@ fn build_image<L: ConcurrentImageLayers + ?Sized>(
         let mut warn = |line: &str| {
             stderr_line(output, line);
         };
-        ensure_test_base(
-            limits,
-            Some(&pulled),
-            request.locations,
-            layers,
-            &mut warn,
-        )?
+        ensure_test_base(limits, Some(&pulled), request.locations, layers, &mut warn)?
     };
     let end_to_end_base = {
         let mut warn = |line: &str| {
             stderr_line(output, line);
         };
-        ensure_end_to_end_base(
-            limits,
-            Some(&pulled),
-            request.locations,
-            layers,
-            &mut warn,
-        )?
+        ensure_end_to_end_base(limits, Some(&pulled), request.locations, layers, &mut warn)?
     };
     let context = layers.create_build_context(IMAGE_CONTEXT_PREFIX)?;
     let package_root: PathBuf = request.locations.repository_root.join("package");
     let compiled = matches!(request.consumer, ConcurrentSuiteConsumer::RustEntry { .. });
     let extra_manifest = if compiled {
-        crate::concurrent_image_programs::copy_compiled_suite_sources(&package_root, context.path())?;
+        crate::concurrent_image_programs::copy_compiled_suite_sources(
+            &package_root,
+            context.path(),
+        )?;
         Some(crate::concurrent_image_programs::SUITE_MANIFEST)
     } else {
         copy_end_to_end_snapshot(package_root.as_path(), context.path())?;
@@ -479,7 +470,10 @@ fn run_suite<L: ConcurrentImageLayers + ?Sized>(
     match request.consumer {
         ConcurrentSuiteConsumer::TypeScriptEntry => {
             let e2e = resolve_lexically(request.working_directory, Path::new("e2e"));
-            let caught = resolve_lexically(request.working_directory, Path::new("../../caught-value/core"));
+            let caught = resolve_lexically(
+                request.working_directory,
+                Path::new("../../caught-value/core"),
+            );
             arguments.extend([
                 String::from("--volume"),
                 format!("{}:/fixture/e2e:ro,z", path_text(&e2e)),
@@ -487,7 +481,9 @@ fn run_suite<L: ConcurrentImageLayers + ?Sized>(
                 format!("{}:/fixture/caught-value:ro,z", path_text(&caught)),
             ]);
         }
-        ConcurrentSuiteConsumer::RustEntry { .. } => {
+        ConcurrentSuiteConsumer::RustEntry {
+            ..
+        } => {
             // Killing a service can orphan Git processes. Podman's init reaps them throughout the run.
             arguments.push(String::from("--init"));
         }
@@ -525,7 +521,9 @@ pub fn run_concurrent_image<L: ConcurrentImageLayers + ?Sized>(
 ) -> Result<(), ConcurrentImageError> {
     return match invocation.action {
         ConcurrentImageActionKind::Base => build_base(&invocation.limits, request, layers, output),
-        ConcurrentImageActionKind::Image => build_image(&invocation.limits, request, layers, output),
+        ConcurrentImageActionKind::Image => {
+            build_image(&invocation.limits, request, layers, output)
+        }
         ConcurrentImageActionKind::Run => run_suite(&invocation.limits, request, layers, output),
     };
 }

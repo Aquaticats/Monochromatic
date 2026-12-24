@@ -12,21 +12,21 @@
 //! evidenceDirectoryOf({ logText }); appendedLogText({ logPath, fromByte }); readContainerId({ evidence, role });
 //! ```
 
-/// Import the operating system's absent-file answer.
-use crate::scope_accounting_file_error_codes::is_missing;
-/// Import JavaScript-compatible whitespace trimming.
-use crate::installation_javascript_text::javascript_trimmed;
 /// Import the container role type.
 use crate::gate_measurements_types::GateContainerRole;
+/// Import JavaScript-compatible whitespace trimming.
+use crate::installation_javascript_text::javascript_trimmed;
+/// Import the operating system's absent-file answer.
+use crate::scope_accounting_file_error_codes::is_missing;
 /// Import filesystem metadata and file opening.
 use std::fs;
+/// Import seek positions for reading only appended bytes.
+use std::io::Seek;
 /// Import the input/output error and reading traits.
 use std::io::{
     self,
     Read,
 };
-/// Import seek positions for reading only appended bytes.
-use std::io::Seek;
 /// Import path types naming the log and evidence directory.
 use std::path::Path;
 
@@ -44,10 +44,8 @@ pub const GATE_EVIDENCE_LINE_PREFIX: &str = "Native wrapper verification evidenc
 /// ```ts
 /// const gatePeakRoles = ['suite', 'clippy'];
 /// ```
-pub const GATE_PEAK_ROLES: [GateContainerRole; 2] = [
-    GateContainerRole::Suite,
-    GateContainerRole::Clippy,
-];
+pub const GATE_PEAK_ROLES: [GateContainerRole; 2] =
+    [GateContainerRole::Suite, GateContainerRole::Clippy];
 
 /// The evidence directory a gate log names,
 /// or nothing while the log holds no such line.

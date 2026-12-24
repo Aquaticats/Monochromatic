@@ -23,18 +23,10 @@ fn plan_trace_operations_matches_every_captured_window() {
             parse_window(array(row, "window"));
         let expected: TraceReplayPlan = parse_plan(field(row, "plan"));
         let actual: TraceReplayPlan = plan_trace_operations(&window);
-        assert_eq!(
-            actual,
-            expected,
-            "{}",
-            text(row, "id")
-        );
+        assert_eq!(actual, expected, "{}", text(row, "id"));
         assert_eq!(
             window,
-            parse_window(array(
-                plan_windows,
-                text(row, "id")
-            )),
+            parse_window(array(plan_windows, text(row, "id"))),
             "{} input mirrors its named window",
             text(row, "id")
         );

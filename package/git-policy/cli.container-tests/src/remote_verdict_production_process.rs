@@ -127,9 +127,8 @@ pub fn run_watched_host(
     args: &[String],
     deadline_milliseconds: i64,
 ) -> std::io::Result<Output> {
-    let deadline: Duration = Duration::from_millis(
-        u64::try_from(deadline_milliseconds.max(1)).unwrap_or(u64::MAX),
-    );
+    let deadline: Duration =
+        Duration::from_millis(u64::try_from(deadline_milliseconds.max(1)).unwrap_or(u64::MAX));
     let mut command: Command = Command::new(program);
     command.args(args);
     command.stdin(Stdio::null());

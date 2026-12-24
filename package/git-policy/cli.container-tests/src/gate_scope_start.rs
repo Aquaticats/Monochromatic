@@ -14,30 +14,6 @@
 //! // import { startGateUnit } from './native-gate-start.ts';
 //! ```
 
-/// Import path handling for resolving the log folder.
-///
-/// What:
-///     `Path` is Rust's borrowed filesystem path.
-/// Why:
-///     the log directory is resolved before it is created.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { resolve } from 'node:path';
-/// ```
-use std::path::Path;
-/// Import the gate refusal type.
-///
-/// What:
-///     `NativeGateError` is the gate commands' person-actionable refusal.
-/// Why:
-///     a bad label or worktree is reported as one sentence.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { NativeGateError } from './native-gate-error.ts';
-/// ```
-use crate::gate_verdict_error::NativeGateError;
 /// Import the gate caps record.
 ///
 /// What:
@@ -68,25 +44,18 @@ use crate::gate_scope_paths::{
     gate_worktree_path,
     path_kind_of,
 };
-/// Import the local moment and unit naming rules.
+/// Import the command outcome type carried by a launcher answer.
 ///
 /// What:
-///     `LocalMoment`,
-///     `local_stamp`,
-///     `gate_unit_name` and `gate_label_problems` build and validate the unit name.
+///     `GateCommandOutcome` holds the start's status and output streams.
 /// Why:
-///     the label and stamp are refused before the unit is queued.
+///     the start reads the lines a queued unit printed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { gateLabelProblems, gateUnitName, localStamp } from './native-gate-unit-name.ts';
+/// type GateCommandOutcome = { status: number; stdout: string; stderr: string; timedOut: boolean };
 /// ```
-use crate::gate_scope_unit_name::{
-    LocalMoment,
-    gate_label_problems,
-    gate_unit_name,
-    local_stamp,
-};
+use crate::gate_scope_run::GateCommandOutcome;
 /// Import the unit argument builder.
 ///
 /// What:
@@ -114,18 +83,37 @@ use crate::gate_scope_unit_launcher::{
     SharedUnitLauncher,
     UnitLauncher,
 };
-/// Import the command outcome type carried by a launcher answer.
+/// Import the local moment and unit naming rules.
 ///
 /// What:
-///     `GateCommandOutcome` holds the start's status and output streams.
+///     `LocalMoment`,
+///     `local_stamp`,
+///     `gate_unit_name` and `gate_label_problems` build and validate the unit name.
 /// Why:
-///     the start reads the lines a queued unit printed.
+///     the label and stamp are refused before the unit is queued.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type GateCommandOutcome = { status: number; stdout: string; stderr: string; timedOut: boolean };
+/// import { gateLabelProblems, gateUnitName, localStamp } from './native-gate-unit-name.ts';
 /// ```
-use crate::gate_scope_run::GateCommandOutcome;
+use crate::gate_scope_unit_name::{
+    LocalMoment,
+    gate_label_problems,
+    gate_unit_name,
+    local_stamp,
+};
+/// Import the gate refusal type.
+///
+/// What:
+///     `NativeGateError` is the gate commands' person-actionable refusal.
+/// Why:
+///     a bad label or worktree is reported as one sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { NativeGateError } from './native-gate-error.ts';
+/// ```
+use crate::gate_verdict_error::NativeGateError;
 /// Import the lexical path resolver.
 ///
 /// What:
@@ -150,6 +138,18 @@ use crate::release_smoke_paths::resolve_path;
 /// line.trim() !== ''
 /// ```
 use crate::rented_options_javascript_text::trim_javascript_whitespace;
+/// Import path handling for resolving the log folder.
+///
+/// What:
+///     `Path` is Rust's borrowed filesystem path.
+/// Why:
+///     the log directory is resolved before it is created.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { resolve } from 'node:path';
+/// ```
+use std::path::Path;
 
 /// Milliseconds a start may take before it is stopped.
 ///
@@ -317,10 +317,8 @@ pub fn start_gate_unit_with_launcher(
         log.as_str(),
         input.caps,
     );
-    let started: GateCommandOutcome = launcher.launch(
-        arguments.as_slice(),
-        GATE_START_DEADLINE_MILLISECONDS,
-    )?;
+    let started: GateCommandOutcome =
+        launcher.launch(arguments.as_slice(), GATE_START_DEADLINE_MILLISECONDS)?;
     for line in started.stdout.split('\n') {
         if !trim_javascript_whitespace(line).is_empty() {
             (input.print)(line);

@@ -11,25 +11,25 @@
 //! // for (const testCase of fixture.cases) assert.deepEqual(await run(testCase), testCase.expected);
 //! ```
 
-/// Shared fixture readers and normalizers.
-#[path = "run_git_container_campaign_support/run_git_container_campaign_fixture_values.rs"]
-mod run_git_container_campaign_fixture_values;
-/// Local inert effects for isolated workflow cases.
-#[path = "run_git_container_campaign_support/run_git_container_campaign_recording_effects.rs"]
-mod run_git_container_campaign_recording_effects;
+/// Baseline gate proof cases.
+#[path = "run_git_container_campaign_cases/run_git_container_campaign_baseline_cases.rs"]
+mod run_git_container_campaign_baseline_cases;
 /// Shared case workflow composition helper.
 #[path = "run_git_container_campaign_support/run_git_container_campaign_case_workflow.rs"]
 mod run_git_container_campaign_case_workflow;
 /// Definition composition cases.
 #[path = "run_git_container_campaign_cases/run_git_container_campaign_definition_cases.rs"]
 mod run_git_container_campaign_definition_cases;
-/// Baseline gate proof cases.
-#[path = "run_git_container_campaign_cases/run_git_container_campaign_baseline_cases.rs"]
-mod run_git_container_campaign_baseline_cases;
+/// Shared fixture readers and normalizers.
+#[path = "run_git_container_campaign_support/run_git_container_campaign_fixture_values.rs"]
+mod run_git_container_campaign_fixture_values;
 /// Hook,
 /// manifest and refusal cases.
 #[path = "run_git_container_campaign_cases/run_git_container_campaign_hook_cases.rs"]
 mod run_git_container_campaign_hook_cases;
+/// Local inert effects for isolated workflow cases.
+#[path = "run_git_container_campaign_support/run_git_container_campaign_recording_effects.rs"]
+mod run_git_container_campaign_recording_effects;
 
 /// Replay every captured workflow definition case.
 #[test]

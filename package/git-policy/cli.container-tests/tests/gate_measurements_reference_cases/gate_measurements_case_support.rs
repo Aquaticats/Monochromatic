@@ -4,17 +4,6 @@
 //! Why:
 //!  Every replay test builds the same disposable files and compares normalized readings.
 
-/// Import serde's parsed JSON document type.
-use serde_json::Value;
-/// Import ordered map construction for expected records.
-use serde_json::Map;
-/// Import filesystem helpers for disposable fixture trees.
-use std::fs;
-/// Import path types.
-use std::path::{
-    Path,
-    PathBuf,
-};
 /// Import the memory kill line type.
 use git_policy_cli_container_tests::gate_measurements_memory::MemoryKillLine;
 /// Import the normalized counter record.
@@ -24,6 +13,17 @@ use git_policy_cli_container_tests::gate_measurements_types::NamedCounters;
 use git_policy_cli_container_tests::gate_measurements_types::{
     ContainerMemoryRead,
     ContainerMemorySample,
+};
+/// Import ordered map construction for expected records.
+use serde_json::Map;
+/// Import serde's parsed JSON document type.
+use serde_json::Value;
+/// Import filesystem helpers for disposable fixture trees.
+use std::fs;
+/// Import path types.
+use std::path::{
+    Path,
+    PathBuf,
 };
 
 /// Build a JSON object from named fields.
@@ -47,10 +47,11 @@ pub fn json_object(fields: Vec<(&str, Value)>) -> Value {
 /// JSON.parse(readFileSync('fixtures/gate-resource-readings/cases.json'));
 /// ```
 pub fn corpus_cases() -> Vec<Value> {
-    let path: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("fixtures/gate-resource-readings/cases.json");
+    let path: PathBuf =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/gate-resource-readings/cases.json");
     let bytes: Vec<u8> = fs::read(&path).expect("gate resource cases fixture is readable");
-    let document: Value = serde_json::from_slice(&bytes).expect("gate resource cases fixture is JSON");
+    let document: Value =
+        serde_json::from_slice(&bytes).expect("gate resource cases fixture is JSON");
     return document["cases"]
         .as_array()
         .expect("gate resource cases list exists")
@@ -64,8 +65,8 @@ pub fn corpus_cases() -> Vec<Value> {
 /// mkdtemp(join(target, prefix))
 /// ```
 pub fn target_scratch(prefix: &str) -> tempfile::TempDir {
-    let base: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("target/gate-measurements-tests");
+    let base: PathBuf =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("target/gate-measurements-tests");
     fs::create_dir_all(&base).expect("gate measurement scratch base exists");
     return tempfile::Builder::new()
         .prefix(prefix)
@@ -250,12 +251,14 @@ pub fn read_to_json(
     case_dir: &Path,
 ) -> Value {
     return match read {
-        ContainerMemoryRead::CgroupNotThere => {
-            json_object(vec![("kind", Value::String(String::from("cgroup-not-there")))])
-        }
-        ContainerMemoryRead::ReadingNotWhole => {
-            json_object(vec![("kind", Value::String(String::from("reading-not-whole")))])
-        }
+        ContainerMemoryRead::CgroupNotThere => json_object(vec![(
+            "kind",
+            Value::String(String::from("cgroup-not-there")),
+        )]),
+        ContainerMemoryRead::ReadingNotWhole => json_object(vec![(
+            "kind",
+            Value::String(String::from("reading-not-whole")),
+        )]),
         ContainerMemoryRead::Sample(sample) => json_object(vec![
             ("kind", Value::String(String::from("sample"))),
             ("sample", sample_to_json(sample.as_ref(), case_dir)),
@@ -294,10 +297,13 @@ pub fn error_outcome(error: &std::io::Error) -> Value {
     };
     return json_object(vec![
         ("ok", Value::Bool(false)),
-        ("error", json_object(vec![
-            ("code", code_value),
-            ("name", Value::String(String::from("Error"))),
-        ])),
+        (
+            "error",
+            json_object(vec![
+                ("code", code_value),
+                ("name", Value::String(String::from("Error"))),
+            ]),
+        ),
     ]);
 }
 
@@ -405,16 +411,10 @@ pub fn scope_path_of(
 pub fn write_fixture_run(tree: &Path) -> PathBuf {
     let evidence: PathBuf = tree.join("evidence/native-HZPg8O");
     fs::create_dir_all(&evidence).expect("fixture evidence directory is made");
-    fs::write(
-        evidence.join("suite.cid"),
-        format!("{}\n", container_id()),
-    )
-    .expect("suite cid file writes");
-    fs::write(
-        evidence.join("clippy.cid"),
-        format!("{}\n", clippy_id()),
-    )
-    .expect("clippy cid file writes");
+    fs::write(evidence.join("suite.cid"), format!("{}\n", container_id()))
+        .expect("suite cid file writes");
+    fs::write(evidence.join("clippy.cid"), format!("{}\n", clippy_id()))
+        .expect("clippy cid file writes");
     let log_path: PathBuf = tree.join("gate.log");
     fs::write(
         &log_path,

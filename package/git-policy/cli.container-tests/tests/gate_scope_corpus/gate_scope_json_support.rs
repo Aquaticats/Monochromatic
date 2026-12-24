@@ -20,7 +20,11 @@ pub fn text(value: &str) -> Value {
 
 /// One JSON number value with whole numbers kept as integers.
 pub fn number(value: f64) -> Value {
-    if value.is_finite() && value.fract() == 0.0 && value >= i64::MIN as f64 && value <= i64::MAX as f64 {
+    if value.is_finite()
+        && value.fract() == 0.0
+        && value >= i64::MIN as f64
+        && value <= i64::MAX as f64
+    {
         return Value::Number(serde_json::Number::from(value as i64));
     }
     return serde_json::Number::from_f64(value)
@@ -39,7 +43,12 @@ pub fn object(entries: Vec<(&str, Value)>) -> Value {
 
 /// A JSON array of strings.
 pub fn text_list(values: &[String]) -> Value {
-    return Value::Array(values.iter().map(|value| return text(value.as_str())).collect());
+    return Value::Array(
+        values
+            .iter()
+            .map(|value| return text(value.as_str()))
+            .collect(),
+    );
 }
 
 /// Convert one JSON string array into an array of vectors for comparisons.
@@ -164,9 +173,7 @@ fn check_answer_json(answer: &CheckAnswer) -> Value {
 /// Render read gate check answers in the captured JSON shape.
 pub fn gate_check_answers_json(answers: &GateCheckAnswers) -> Value {
     return match answers {
-        GateCheckAnswers::NotStarted => {
-            object(vec![("kind", text("not-started"))])
-        }
+        GateCheckAnswers::NotStarted => object(vec![("kind", text("not-started"))]),
         GateCheckAnswers::Started {
             gate,
             unit,

@@ -24,8 +24,6 @@ use std::collections::BTreeMap;
 /// ```
 use std::collections::BTreeSet;
 
-/// Import the source line splitter.
-use crate::source_placement_text_lines::lines_of;
 /// Import the narrow item scanner.
 use crate::source_move_visibility_narrow_items::narrow_items_of;
 /// Import the restricted field scanner.
@@ -68,6 +66,8 @@ use crate::source_move_visibility_types::WidenedItem;
 /// const answer: WidenedText = { text, widened, widenedFields };
 /// ```
 use crate::source_move_visibility_types::WidenedText;
+/// Import the source line splitter.
+use crate::source_placement_text_lines::lines_of;
 
 /// The inputs one moved file's widening reads.
 ///

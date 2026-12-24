@@ -86,11 +86,7 @@ pub fn value_strings(value: &Value) -> Vec<String> {
     let items = value.as_array().expect("a JSON string list");
     let mut output: Vec<String> = Vec::new();
     for item in items {
-        output.push(
-            item.as_str()
-                .expect("a JSON string item")
-                .to_string(),
-        );
+        output.push(item.as_str().expect("a JSON string item").to_string());
     }
     return output;
 }
@@ -128,11 +124,7 @@ pub fn assert_text(
     expected: &Value,
     id: &str,
 ) {
-    assert_eq!(
-        actual,
-        expected_text(expected, id),
-        "case {id}"
-    );
+    assert_eq!(actual, expected_text(expected, id), "case {id}");
 }
 
 /// What:

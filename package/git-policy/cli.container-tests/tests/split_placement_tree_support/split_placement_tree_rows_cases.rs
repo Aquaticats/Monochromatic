@@ -36,7 +36,9 @@ fn placement_rows_in_reads_an_array_map_by_index_and_skips_bad_rows() {
     let holder = ordered_json_from_str(text).expect("test JSON parses");
     let rows = placement_rows_in(&holder, "placements").expect("rows read");
     assert_eq!(rows.len(), 2);
-    let first = rows.get("0").expect("the first array row is keyed by index");
+    let first = rows
+        .get("0")
+        .expect("the first array row is keyed by index");
     assert_eq!(first.crate_name, "cli");
     assert_eq!(first.folder, "folder_a");
     assert_eq!(first.file, "file_a");
@@ -61,13 +63,7 @@ fn folder_targets_in_skips_non_arrays_and_non_string_targets() {
     let text = "{\"folder_placement\":{\"a_folder\":[{\"target\":\"cli/a\"},{\"target\":42},null,[\"nested\"],\"scalar\"],\"not_array\":\"skip\",\"mixed\":[null,{\"target\":\"cli/mixed\"}]}}";
     let holder = ordered_json_from_str(text).expect("test JSON parses");
     let targets = folder_targets_in(&holder).expect("folder targets read");
-    assert_eq!(
-        targets.get("a_folder"),
-        Some(&vec!["cli/a".to_string()])
-    );
+    assert_eq!(targets.get("a_folder"), Some(&vec!["cli/a".to_string()]));
     assert!(!targets.contains_key("not_array"));
-    assert_eq!(
-        targets.get("mixed"),
-        Some(&vec!["cli/mixed".to_string()])
-    );
+    assert_eq!(targets.get("mixed"), Some(&vec!["cli/mixed".to_string()]));
 }

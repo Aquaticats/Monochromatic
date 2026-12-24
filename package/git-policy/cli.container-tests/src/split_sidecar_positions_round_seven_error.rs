@@ -9,10 +9,10 @@
 //! // thrown errors from placementDataOf, placementsIn and testTargetsOf
 //! ```
 
-/// Import the placement data and tree refusal.
-use crate::split_placement_tree::SplitPlacementTreeError;
 /// Import the one-file placement refusal.
 use crate::split_file_placement::PlacementError;
+/// Import the placement data and tree refusal.
+use crate::split_placement_tree::SplitPlacementTreeError;
 /// Import the sidecar reading refusal.
 use crate::split_sidecar_positions_leftovers::LeftoversError;
 /// Import formatting for the round refusal.

@@ -137,113 +137,19 @@ use std::time::{
     UNIX_EPOCH,
 };
 
-/// What:
-///  `ProofPrinter` receives the proof's printed report and diagnostic lines.
-/// Why:
-///  Binary runs print to the terminal and tests capture the exact lines.
+/// Publish the printer and the sleeper under this module's name,
+/// where their users ask for them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ProofPrinter = { line(text: string): void; error(text: string): void };
+/// export * from './service_manager_proof_printer_and_sleeper.ts';
 /// ```
-pub trait ProofPrinter {
-    /// Print one ordinary report line.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// console.log(text);
-    /// ```
-    fn line(&mut self, text: &str);
-    /// Print one diagnostic error line.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// console.error(text);
-    /// ```
-    fn error(&mut self, text: &str);
-}
-
-/// What:
-///  `StandardPrinter` writes report lines to standard output and errors to standard error.
-/// Why:
-///  The runnable proof commands keep the TypeScript console contract.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// console.log(text); console.error(text);
-/// ```
-#[derive(Clone, Copy, Debug, Default)]
-pub struct StandardPrinter;
-
-/// What:
-///  `impl ProofPrinter for StandardPrinter` makes the terminal printer usable behind the trait object.
-/// Why:
-///  the context takes a `Box<dyn ProofPrinter>`,
-///  terminal writer in production and recorder in tests.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class StandardPrinter implements ProofPrinter { ... }
-/// ```
-impl ProofPrinter for StandardPrinter {
-    /// Print to standard output.
-    fn line(&mut self, text: &str) {
-        println!("{text}");
-    }
-
-    /// Print to standard error.
-    fn error(&mut self, text: &str) {
-        eprintln!("{text}");
-    }
-}
-
-/// What:
-///  `ProofSleeper` waits between bounded attempts and desktop reads.
-/// Why:
-///  Tests inject a recorder so a retry or planted-reload wait runs without spending wall time or adding host load.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type ProofSleeper = { sleep(milliseconds: number): Promise<void> };
-/// ```
-pub trait ProofSleeper {
-    /// Wait for one duration.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// await new Promise((resolve) => setTimeout(resolve, milliseconds));
-    /// ```
-    fn sleep(&mut self, duration: Duration);
-}
-
-/// What:
-///  `SystemSleeper` waits with the host thread sleep.
-/// Why:
-///  Production keeps the TypeScript pause durations between retries.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// await new Promise((resolve) => setTimeout(resolve, milliseconds));
-/// ```
-#[derive(Clone, Copy, Debug, Default)]
-pub struct SystemSleeper;
-
-/// What:
-///  `impl ProofSleeper for SystemSleeper` makes the host thread sleep usable behind the trait object.
-/// Why:
-///  the context takes a `Box<dyn ProofSleeper>`,
-///  host sleep in production and a recorder in tests.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class SystemSleeper implements ProofSleeper { ... }
-/// ```
-impl ProofSleeper for SystemSleeper {
-    /// Sleep the requested duration.
-    fn sleep(&mut self, duration: Duration) {
-        std::thread::sleep(duration);
-    }
-}
+pub use crate::service_manager_proof_printer_and_sleeper::{
+    ProofPrinter,
+    ProofSleeper,
+    StandardPrinter,
+    SystemSleeper,
+};
 
 /// What:
 ///  `ProofContextSetup` carries the effect-free settings of one proof context.
@@ -354,12 +260,18 @@ impl ProofContext {
     }
 
     /// Print one report line.
-    pub fn line(&mut self, text: &str) {
+    pub fn line(
+        &mut self,
+        text: &str,
+    ) {
         self.printer.line(text);
     }
 
     /// Print one diagnostic error line.
-    pub fn error(&mut self, text: &str) {
+    pub fn error(
+        &mut self,
+        text: &str,
+    ) {
         self.printer.error(text);
     }
 
@@ -385,7 +297,11 @@ impl ProofContext {
     }
 
     /// Record one started machine for cleanup.
-    pub(crate) fn keep(&mut self, machine: Machine, identity: PathBuf) {
+    pub(crate) fn keep(
+        &mut self,
+        machine: Machine,
+        identity: PathBuf,
+    ) {
         self.kept.push(KeptMachine {
             machine,
             identity,
@@ -393,7 +309,10 @@ impl ProofContext {
     }
 
     /// Wait through the injected sleeper.
-    pub fn sleep(&mut self, duration: Duration) {
+    pub fn sleep(
+        &mut self,
+        duration: Duration,
+    ) {
         self.sleeper.sleep(duration);
     }
 
@@ -406,10 +325,17 @@ impl ProofContext {
     /// ```ts
     /// async function run({ args }) { const [command] = args; if (command === undefined) throw ...; const outcome = await runCommand({ command, args: args.slice(1), capture: true, deadlineMilliseconds: 900_000 }); return { status: outcome.status ?? 1, stdout: outcome.stdout.trim() }; }
     /// ```
-    pub fn run(&mut self, args: &[String]) -> Result<RunAnswer, ServiceManagerProofError> {
+    pub fn run(
+        &mut self,
+        args: &[String],
+    ) -> Result<RunAnswer, ServiceManagerProofError> {
         let program: &str = match args.first() {
             Some(value) => value.as_str(),
-            None => return Err(ServiceManagerProofError::new("a command needs a program to run")),
+            None => {
+                return Err(ServiceManagerProofError::new(
+                    "a command needs a program to run",
+                ));
+            }
         };
         let arguments: &[String] = &args[1..];
         let outcome: CommandOutcome = invoke_bounded_command(
@@ -469,7 +395,11 @@ impl ProofContext {
     /// ```ts
     /// try { return await inside({ machine, script }); } catch (error) { if (error instanceof NativeVerificationError) return ''; throw error; }
     /// ```
-    pub fn asked_or_nothing(&mut self, machine: &Machine, script: &str) -> String {
+    pub fn asked_or_nothing(
+        &mut self,
+        machine: &Machine,
+        script: &str,
+    ) -> String {
         return self.inside(machine, script).unwrap_or_default();
     }
 
@@ -504,10 +434,13 @@ impl ProofContext {
         let status: i32 = outcome.status.unwrap_or(1);
         if status != 0 {
             let stderr: &str = trim_javascript_whitespace(outcome.stderr.as_str());
-            self.printer.error(format!(
-                "the container {} could not be removed: {stderr}",
-                machine.container
-            ).as_str());
+            self.printer.error(
+                format!(
+                    "the container {} could not be removed: {stderr}",
+                    machine.container
+                )
+                .as_str(),
+            );
         }
         match std::fs::remove_file(identity) {
             Ok(()) => {}
@@ -531,10 +464,9 @@ impl ProofContext {
         let held: Vec<KeptMachine> = std::mem::take(&mut self.kept);
         if self.keep_containers {
             for item in held {
-                self.printer.line(format!(
-                    "machine {} was kept for diagnosis",
-                    item.machine.container
-                ).as_str());
+                self.printer.line(
+                    format!("machine {} was kept for diagnosis", item.machine.container).as_str(),
+                );
             }
             return Ok(());
         }
@@ -562,7 +494,10 @@ impl ProofContext {
 /// ```ts
 /// ['podman', 'exec', `--user=${containerUser}`, `--env=XDG_RUNTIME_DIR=${containerRuntimeDirectory}`, '--env=HOME=/root', `--env=DBUS_SESSION_BUS_ADDRESS=unix:path=${containerRuntimeDirectory}/bus`, machine.container, '/bin/sh', '-ec', script]
 /// ```
-pub fn inside_arguments(container: &str, script: &str) -> Vec<String> {
+pub fn inside_arguments(
+    container: &str,
+    script: &str,
+) -> Vec<String> {
     return vec![
         String::from("podman"),
         String::from("exec"),

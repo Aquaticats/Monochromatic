@@ -17,6 +17,7 @@ use crate::concurrent_git_read_target::{
     checked_stdout,
 };
 use crate::concurrent_repository_real_git::git_arguments;
+use crate::git_not_a_repository_sentence::normalize_git_not_a_repository_sentence;
 use crate::scenario_kept_evidence_constants::PRUNED_KEPT_REFERENCE_LOG_NAME;
 use crate::scenario_kept_evidence_git_fixture::{
     TestRepository,
@@ -30,7 +31,6 @@ use crate::scenario_kept_evidence_reads::{
     recovered_kept_references,
     side_refs,
 };
-use crate::git_not_a_repository_sentence::normalize_git_not_a_repository_sentence;
 use crate::scenario_kept_evidence_settle::{
     KeptReferenceSettleTiming,
     settled_kept_references_with_timing,
@@ -79,9 +79,7 @@ fn write_pruned_log(
     repository: &TestRepository,
     text: &str,
 ) {
-    let path = repository
-        .common_dir
-        .join(PRUNED_KEPT_REFERENCE_LOG_NAME);
+    let path = repository.common_dir.join(PRUNED_KEPT_REFERENCE_LOG_NAME);
     fs::write(path.as_path(), text.as_bytes()).expect("the fixture pruning log is written");
 }
 
@@ -260,7 +258,8 @@ async fn git_cases_match_captured_fixture() {
             "branchReachableCommits" => {
                 let _parsed: EmptyInput =
                     serde_json::from_value(input).expect("branchReachableCommits input parses");
-                let result = branch_reachable_commits(&WatchedRealGitRunner, &live_repository).await;
+                let result =
+                    branch_reachable_commits(&WatchedRealGitRunner, &live_repository).await;
                 assert_git_result(&repository, operation, name, result, expected);
             }
             "recoveredKeptReferences" => {
@@ -279,18 +278,14 @@ async fn git_cases_match_captured_fixture() {
                 let _parsed: EmptyInput =
                     serde_json::from_value(input).expect("settledKeptReferences input parses");
                 let timing: KeptReferenceSettleTiming = match name {
-                    "settled-kept-removed-during-wait" => {
-                        KeptReferenceSettleTiming::new(
-                            Duration::from_millis(1),
-                            Duration::from_millis(500),
-                        )
-                    }
-                    "settled-kept-timeout" => {
-                        KeptReferenceSettleTiming::new(
-                            Duration::from_millis(1),
-                            Duration::from_millis(5),
-                        )
-                    }
+                    "settled-kept-removed-during-wait" => KeptReferenceSettleTiming::new(
+                        Duration::from_millis(1),
+                        Duration::from_millis(500),
+                    ),
+                    "settled-kept-timeout" => KeptReferenceSettleTiming::new(
+                        Duration::from_millis(1),
+                        Duration::from_millis(5),
+                    ),
                     _ => KeptReferenceSettleTiming::new(
                         Duration::from_millis(1),
                         Duration::from_millis(100),
@@ -298,11 +293,8 @@ async fn git_cases_match_captured_fixture() {
                 };
                 let delete_handle = if name == "settled-kept-removed-during-wait" {
                     let target = repository.git_target();
-                    let delete_arguments: Vec<String> = git_arguments(&[
-                        "update-ref",
-                        "-d",
-                        "refs/cli-git/kept/9",
-                    ]);
+                    let delete_arguments: Vec<String> =
+                        git_arguments(&["update-ref", "-d", "refs/cli-git/kept/9"]);
                     Some(tokio::spawn(async move {
                         tokio::time::sleep(Duration::from_millis(30)).await;
                         let cwd = target.worktree.clone();

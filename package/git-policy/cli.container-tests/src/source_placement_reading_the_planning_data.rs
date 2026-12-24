@@ -92,10 +92,7 @@ pub fn folder_named(target: &str) -> Result<(String, String), PlacementDataError
     let slash: Option<usize> = target.find('/');
     match slash {
         Some(at) if at > 0 && at + 1 < target.len() => {
-            return Ok((
-                target[..at].to_string(),
-                target[at + 1..].to_string(),
-            ));
+            return Ok((target[..at].to_string(), target[at + 1..].to_string()));
         }
         _ => {
             return Err(PlacementDataError::new(format!(
@@ -243,7 +240,10 @@ pub fn read_placement_data(path: &Path) -> Result<PlacementData, PlacementDataEr
     }
     // The row names whose files are gone, keeping only string entries.
     let mut gone: Vec<String> = Vec::new();
-    if let Some(entries) = after.get("rows_whose_file_is_gone").and_then(Value::as_array) {
+    if let Some(entries) = after
+        .get("rows_whose_file_is_gone")
+        .and_then(Value::as_array)
+    {
         for entry in entries {
             if let Some(name) = entry.as_str() {
                 gone.push(name.to_string());

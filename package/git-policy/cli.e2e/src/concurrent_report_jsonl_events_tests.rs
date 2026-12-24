@@ -11,12 +11,12 @@
 //! // jsonl-event.unit.test.ts cases plus rejected malformed inputs
 //! ```
 
-use crate::concurrent_report_model::EventExtraction;
 use crate::concurrent_report_jsonl_events::{
     ExitConsistencyCheck,
     check_exit_consistency,
     extract_policy_events,
 };
+use crate::concurrent_report_model::EventExtraction;
 use serde_json::Value;
 
 /// What:
@@ -86,7 +86,11 @@ fn string_lines(value: &Value) -> Vec<String> {
     let items: &Vec<Value> = value.as_array().expect("the output is an array");
     let mut lines: Vec<String> = Vec::new();
     for item in items {
-        lines.push(item.as_str().expect("a contract breach is text").to_string());
+        lines.push(
+            item.as_str()
+                .expect("a contract breach is text")
+                .to_string(),
+        );
     }
     return lines;
 }
@@ -143,9 +147,8 @@ fn check_exit_consistency_matches_captured_cases() {
         let name: &str = test_case["name"]
             .as_str()
             .expect("the exit contract case has a name");
-        let input: ExitConsistencyCheck =
-            serde_json::from_value(test_case["input"].clone())
-                .expect("the exit contract input parses");
+        let input: ExitConsistencyCheck = serde_json::from_value(test_case["input"].clone())
+            .expect("the exit contract input parses");
         let expected: Vec<String> = string_lines(&test_case["output"]);
         assert_eq!(check_exit_consistency(&input), expected, "{name}");
     }
@@ -164,7 +167,11 @@ fn check_exit_consistency_matches_captured_cases() {
 fn malformed_json_line_is_rejected() {
     let extraction = extract_policy_events("{not json\n");
     assert!(extraction.events.is_empty(), "no event is decoded");
-    assert_eq!(extraction.issues.len(), 1, "one malformed-line issue is reported");
+    assert_eq!(
+        extraction.issues.len(),
+        1,
+        "one malformed-line issue is reported"
+    );
     assert!(
         extraction.issues[0].starts_with("malformed JSONL line ("),
         "the issue names the parser failure"

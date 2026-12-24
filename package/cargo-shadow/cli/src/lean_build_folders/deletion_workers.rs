@@ -16,6 +16,8 @@
 //! export type ClaimDeleter = (path: string, identity: ClaimIdentity) => Deleted
 //! export function deleteOrdered(items: OrderedItem[], deleter: ClaimDeleter, deadline: Deadline): DeletionResult[]
 //! ```
+/// Imports the run's deadline.
+use crate::lean_identity::Deadline;
 /// Imports the identity a trash entry's name records and the identity of a claim.
 use crate::lean_removal::ClaimIdentity;
 /// Imports the deletion,
@@ -26,8 +28,6 @@ use crate::lean_removal::{
     allocated_bytes_of,
     delete_claimed,
 };
-/// Imports the run's deadline.
-use crate::lean_identity::Deadline;
 /// Imports the path types.
 use std::path::{
     Path,
@@ -159,16 +159,18 @@ where
             let work_ref = &work;
             let next_ref = &next;
             let results_ref = &results;
-            scope.spawn(move || loop {
-                let index: usize = next_ref.fetch_add(1, Ordering::Relaxed);
-                if index >= count {
-                    break;
+            scope.spawn(move || {
+                loop {
+                    let index: usize = next_ref.fetch_add(1, Ordering::Relaxed);
+                    if index >= count {
+                        break;
+                    }
+                    let produced: T = work_ref(index);
+                    results_ref
+                        .lock()
+                        .expect("deletion result lock is not poisoned")
+                        .push((index, produced));
                 }
-                let produced: T = work_ref(index);
-                results_ref
-                    .lock()
-                    .expect("deletion result lock is not poisoned")
-                    .push((index, produced));
             });
         }
     });
@@ -204,12 +206,16 @@ pub fn delete_ordered(
         }
         let item: &OrderedItem = &items[index];
         return match deleter(&item.path, item.identity) {
-            Ok(deleted) => DeletionResult::Removed { deleted },
+            Ok(deleted) => DeletionResult::Removed {
+                deleted,
+            },
             Err(Refusal::Gone(_)) => DeletionResult::Gone,
             Err(Refusal::PartlyRemoved {
                 deleted,
                 ..
-            }) => DeletionResult::PartlyRemoved { deleted },
+            }) => DeletionResult::PartlyRemoved {
+                deleted,
+            },
             Err(refusal) => DeletionResult::Refused {
                 reason: refusal.to_string(),
             },

@@ -78,10 +78,7 @@ const UNORDERED_INVOCATION_NAMES: [&str; 3] = [
 /// ```ts
 /// const CONCURRENT_NAMES = new Set(['concurrent-disjoint-paths', 'concurrent-trace-replay']);
 /// ```
-const CONCURRENT_NAMES: [&str; 2] = [
-    "concurrent-disjoint-paths",
-    "concurrent-trace-replay",
-];
+const CONCURRENT_NAMES: [&str; 2] = ["concurrent-disjoint-paths", "concurrent-trace-replay"];
 
 /// What:
 ///  Whether a scenario name is in one fixed slice.
@@ -121,8 +118,7 @@ fn contains_name(
 /// const expectations: Expectations = row.expectations;
 /// ```
 fn expectations_of(value: &Value) -> Expectations {
-    return serde_json::from_value(value.clone())
-        .expect("the captured expectations deserialize");
+    return serde_json::from_value(value.clone()).expect("the captured expectations deserialize");
 }
 
 /// What:
@@ -135,8 +131,7 @@ fn expectations_of(value: &Value) -> Expectations {
 /// const ledger: FixtureLedger = row.ledger;
 /// ```
 fn ledger_of(value: &Value) -> FixtureLedger {
-    return serde_json::from_value(value.clone())
-        .expect("the captured ledger deserializes");
+    return serde_json::from_value(value.clone()).expect("the captured ledger deserializes");
 }
 
 /// What:
@@ -149,8 +144,7 @@ fn ledger_of(value: &Value) -> FixtureLedger {
 /// const files: FixtureFile[] = row.files;
 /// ```
 fn files_of(value: &Value) -> Vec<FixtureFile> {
-    return serde_json::from_value(value.clone())
-        .expect("the captured files deserialize");
+    return serde_json::from_value(value.clone()).expect("the captured files deserialize");
 }
 
 /// What:
@@ -164,8 +158,7 @@ fn files_of(value: &Value) -> Vec<FixtureFile> {
 /// const invocations: FixtureInvocation[] = row.invocations;
 /// ```
 fn invocations_of(value: &Value) -> Vec<FixtureInvocation> {
-    return serde_json::from_value(value.clone())
-        .expect("the captured invocations deserialize");
+    return serde_json::from_value(value.clone()).expect("the captured invocations deserialize");
 }
 
 /// What:
@@ -266,8 +259,7 @@ fn assert_row_matches(
     // ```ts
     // expect(normalizeLedger(ledger.snapshot())).toEqual(row.ledger);
     // ```
-    let sort_labels: bool =
-        contains_name(&CONCURRENT_NAMES, name) || !row["error"].is_null();
+    let sort_labels: bool = contains_name(&CONCURRENT_NAMES, name) || !row["error"].is_null();
     let actual_ledger: FixtureLedger =
         normalized_fixture_ledger(ledger_snapshot, root, sort_labels);
     let expected_ledger: FixtureLedger = ledger_of(&row["ledger"]);
@@ -293,11 +285,7 @@ fn assert_row_matches(
     // ```
     let actual_files: Vec<FixtureFile> = snapshot_fixture_files(repository.worktree.as_path())
         .expect("the final fixture files are readable");
-    assert_eq!(
-        actual_files,
-        files_of(&row["files"]),
-        "{label} final files"
-    );
+    assert_eq!(actual_files, files_of(&row["files"]), "{label} final files");
     // What: Compare recorded process invocations with captured rows.
     // Why: Arguments,
     //  directory and complete environment prove the workload drove the worker boundary correctly.
@@ -306,8 +294,7 @@ fn assert_row_matches(
     // ```ts
     // expect(normalizedInvocations(process, root)).toEqual(row.invocations);
     // ```
-    let mut actual_invocations: Vec<FixtureInvocation> =
-        normalized_invocations(process, root);
+    let mut actual_invocations: Vec<FixtureInvocation> = normalized_invocations(process, root);
     if contains_name(&UNORDERED_INVOCATION_NAMES, name) {
         sort_invocations_by_json(&mut actual_invocations);
     }
@@ -389,17 +376,10 @@ pub(super) fn run_fixture_case(
     // const process = new NativeWorkerProcess({ ... });
     // ```
     let (fail_realgit, missing_wrapper): (Option<&str>, bool) = match setup {
-        Some(setup_value) => (
-            setup_value.fail_realgit,
-            setup_value.missing_wrapper,
-        ),
+        Some(setup_value) => (setup_value.fail_realgit, setup_value.missing_wrapper),
         None => (None, false),
     };
-    let process = NativeWorkerProcess::fixture(
-        fail_realgit,
-        false,
-        missing_wrapper,
-    );
+    let process = NativeWorkerProcess::fixture(fail_realgit, false, missing_wrapper);
     // What: Derive the workload random source and build a fresh ledger.
     // Why: The suite forks workload from the scenario root seed for this label.
     //
@@ -452,13 +432,7 @@ pub(super) fn run_fixture_case(
     // ```ts
     // expect(actual).toEqual(row);
     // ```
-    assert_row_matches(
-        row,
-        &result,
-        &layout,
-        &process,
-        &snapshot,
-    );
+    assert_row_matches(row, &result, &layout, &process, &snapshot);
     // What: Also check repository options through the public entry for option fixture rows.
     // Why: Option rows include options inside the row and must match the option builder too.
     //
@@ -467,8 +441,7 @@ pub(super) fn run_fixture_case(
     // if (row.options !== undefined) expect(repository_options(name, random)).toEqual(options);
     // ```
     if row.get("options").is_some() {
-        let mut mutable_random: SeededRandom =
-            SeededRandom::new(root_seed).fork("repository");
+        let mut mutable_random: SeededRandom = SeededRandom::new(root_seed).fork("repository");
         let built = repository_options(name, &mut mutable_random)
             .expect("the fixture option scenario name is known");
         assert_eq!(built, options, "{name} seed {seed} options");
@@ -498,7 +471,9 @@ fn option_value_for(
     let fixture: Value = parse_fixture(include_str!(
         "../fixtures/workload-standard-commits/repository_options.json"
     ));
-    let rows = fixture["rows"].as_array().expect("repository option rows are a list");
+    let rows = fixture["rows"]
+        .as_array()
+        .expect("repository option rows are a list");
     // What: Find the row matching both scenario name and seed.
     // Why: Options depend on both the path list and seeded bytes.
     //
@@ -507,9 +482,7 @@ fn option_value_for(
     // const row = rows.find(row => row.name === name && row.seed === seed);
     // ```
     for row in rows {
-        if row["name"].as_str() == Some(name)
-            && row["seed"].as_f64() == Some(seed)
-        {
+        if row["name"].as_str() == Some(name) && row["seed"].as_f64() == Some(seed) {
             return row["options"].clone();
         }
     }
@@ -538,7 +511,9 @@ fn captured_repository_option_rows_match_public_entry() {
     let fixture: Value = parse_fixture(include_str!(
         "../fixtures/workload-standard-commits/repository_options.json"
     ));
-    let rows = fixture["rows"].as_array().expect("repository option rows are a list");
+    let rows = fixture["rows"]
+        .as_array()
+        .expect("repository option rows are a list");
     for row in rows {
         // What: Read scenario name,
         //  seed,
@@ -553,8 +528,7 @@ fn captured_repository_option_rows_match_public_entry() {
         let seed: f64 = row["seed"].as_f64().expect("row seed is numeric");
         let label: &str = row["label"].as_str().expect("row label is text");
         let root_seed: u32 = derive_seed_from_number(seed, label);
-        let mut repository_random: SeededRandom =
-            SeededRandom::new(root_seed).fork("repository");
+        let mut repository_random: SeededRandom = SeededRandom::new(root_seed).fork("repository");
         // What: Build options through the public entry and compare every field.
         // Why: This is the repository seed oracle the runtime will call.
         //
@@ -592,7 +566,9 @@ fn captured_workload_rows_match_public_entry() {
     let fixture: Value = parse_fixture(include_str!(
         "../fixtures/workload-standard-commits/workload_runs.json"
     ));
-    let rows = fixture["rows"].as_array().expect("workload rows are a list");
+    let rows = fixture["rows"]
+        .as_array()
+        .expect("workload rows are a list");
     for row in rows {
         run_fixture_case(row, None);
     }

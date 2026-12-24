@@ -7,22 +7,6 @@
 //!  Git guard connect through typed callbacks.
 //!  Captured from `native-move-source-folder.ts`.
 
-/// Import `Parser` for the clap folder-runner grammar.
-use clap::Parser;
-/// Import clap error kinds and context for refusal mapping.
-use clap::error::{
-    ContextKind,
-    ContextValue,
-    ErrorKind,
-};
-/// Import the folder runner's printer.
-use crate::source_move_sweep_folder_report::print_source_folder_report;
-/// Import the boundary failure and refusal classifier.
-use crate::source_move_sweep_failure::{
-    CaughtRefusal,
-    SweepFailure,
-    refusal_of,
-};
 /// Import boundary callbacks and the narrow move call.
 use crate::source_move_sweep_boundary::{
     LayoutNames,
@@ -30,6 +14,16 @@ use crate::source_move_sweep_boundary::{
     MoveCall,
     SourceFolderCallbacks,
 };
+/// Import the boundary failure and refusal classifier.
+use crate::source_move_sweep_failure::{
+    CaughtRefusal,
+    SweepFailure,
+    refusal_of,
+};
+/// Import the runner outcome record.
+use crate::source_move_sweep_file_runner::RunnerOutcome;
+/// Import the folder runner's printer.
+use crate::source_move_sweep_folder_report::print_source_folder_report;
 /// Import the default path helpers and parser refusal.
 use crate::source_move_sweep_options::{
     SweepOptionRefusal,
@@ -40,8 +34,14 @@ use crate::source_move_sweep_options::{
 };
 /// Import the report view trait.
 use crate::source_move_sweep_report_views::MoveReportView;
-/// Import the runner outcome record.
-use crate::source_move_sweep_file_runner::RunnerOutcome;
+/// Import `Parser` for the clap folder-runner grammar.
+use clap::Parser;
+/// Import clap error kinds and context for refusal mapping.
+use clap::error::{
+    ContextKind,
+    ContextValue,
+    ErrorKind,
+};
 
 /// The words one single-folder run reads.
 ///
@@ -313,19 +313,13 @@ fn refusal_of_clap(error: &clap::Error) -> SweepOptionRefusal {
         ));
     }
     if error.kind() == ErrorKind::TooManyValues && flag.starts_with('-') {
-        return SweepOptionRefusal::new(format!(
-            "Option '{flag}' does not take an argument"
-        ));
+        return SweepOptionRefusal::new(format!("Option '{flag}' does not take an argument"));
     }
     if rendered.contains("a value is required") && flag.starts_with('-') {
-        return SweepOptionRefusal::new(format!(
-            "Option '{flag} <value>' argument missing"
-        ));
+        return SweepOptionRefusal::new(format!("Option '{flag} <value>' argument missing"));
     }
     if rendered.contains("unexpected value") && flag.starts_with('-') {
-        return SweepOptionRefusal::new(format!(
-            "Option '{flag}' does not take an argument"
-        ));
+        return SweepOptionRefusal::new(format!("Option '{flag}' does not take an argument"));
     }
     if flag.starts_with('-') {
         return SweepOptionRefusal::new(format!("Unknown option '{flag}'"));

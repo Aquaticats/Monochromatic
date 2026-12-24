@@ -10,17 +10,17 @@
 //! // const ok = (value) => ({ ok: true, value }); const fail = (error) => ({ ok: false, error });
 //! ```
 
-/// Import filesystem helpers for disposable fixtures.
-use std::fs;
-/// Import paths for fixture folders.
-use std::path::Path;
-/// Import JSON building for outcomes.
-use serde_json::Map;
-use serde_json::Value;
 /// Import the ordered map type for entry encoding.
 use git_policy_cli_container_tests::source_move_allow_collections::OrderedStringMap;
 /// Import the refusal type for failure outcomes.
 use git_policy_cli_container_tests::source_move_allow_refusal::SourceFolderMoveRefusalError;
+/// Import JSON building for outcomes.
+use serde_json::Map;
+use serde_json::Value;
+/// Import filesystem helpers for disposable fixtures.
+use std::fs;
+/// Import paths for fixture folders.
+use std::path::Path;
 
 /// Build a JSON object from key and value pairs.
 ///
@@ -43,10 +43,7 @@ pub fn object_of(pairs: Vec<(&str, Value)>) -> Value {
 /// { ok: true, value };
 /// ```
 pub fn success_outcome(value: Value) -> Value {
-    return object_of(vec![
-        ("ok", Value::Bool(true)),
-        ("value", value),
-    ]);
+    return object_of(vec![("ok", Value::Bool(true)), ("value", value)]);
 }
 
 /// The typed refusal outcome wrapper.
@@ -116,11 +113,9 @@ pub fn ordered_entries_json(entries: &OrderedStringMap<String>) -> Value {
 /// await mkdtemp(join(target, 'source-move-allowlist-'));
 /// ```
 pub fn fixture_folder() -> tempfile::TempDir {
-    let parent: std::path::PathBuf =
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("target");
+    let parent: std::path::PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("target");
     fs::create_dir_all(&parent).expect("package target directory is created");
-    return tempfile::tempdir_in(parent)
-        .expect("disposable fixture directory is created");
+    return tempfile::tempdir_in(parent).expect("disposable fixture directory is created");
 }
 
 /// Materialize the recorded files,
@@ -137,8 +132,7 @@ pub fn materialize(
     if let Some(folders) = request.get("directories").and_then(Value::as_array) {
         for folder in folders {
             let name: &str = folder.as_str().expect("directory is a string");
-            fs::create_dir_all(root.join(name))
-                .expect("fixture directory is created");
+            fs::create_dir_all(root.join(name)).expect("fixture directory is created");
         }
     }
     if let Some(files) = request.get("files").and_then(Value::as_array) {
@@ -149,12 +143,10 @@ pub fn materialize(
                 .to_string();
             let path = root.join(&relative);
             if let Some(parent) = path.parent() {
-                fs::create_dir_all(parent)
-                    .expect("fixture parent directory is created");
+                fs::create_dir_all(parent).expect("fixture parent directory is created");
             }
             if let Some(target) = file.get("symlinkTo").and_then(Value::as_str) {
-                std::os::unix::fs::symlink(target, &path)
-                    .expect("fixture symlink is created");
+                std::os::unix::fs::symlink(target, &path).expect("fixture symlink is created");
             } else {
                 let body: String = match file.get("text").and_then(Value::as_str) {
                     Some(found) => found.to_string(),
@@ -176,11 +168,9 @@ pub fn materialize(
                 .to_string();
             let path = root.join(&relative);
             if let Some(parent) = path.parent() {
-                fs::create_dir_all(parent)
-                    .expect("fixture parent directory is created");
+                fs::create_dir_all(parent).expect("fixture parent directory is created");
             }
-            std::os::unix::fs::symlink(target, &path)
-                .expect("fixture symlink is created");
+            std::os::unix::fs::symlink(target, &path).expect("fixture symlink is created");
         }
     }
 }

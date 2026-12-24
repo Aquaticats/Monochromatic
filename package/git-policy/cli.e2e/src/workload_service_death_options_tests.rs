@@ -59,10 +59,7 @@ fn constants_and_definitions_match_capture() {
         constants["KILLED_SERVICE_AGENTS"].as_f64(),
         Some(KILLED_SERVICE_AGENTS)
     );
-    assert_eq!(
-        constants["CLAIM_LEASE_MS"].as_u64(),
-        Some(CLAIM_LEASE_MS)
-    );
+    assert_eq!(constants["CLAIM_LEASE_MS"].as_u64(), Some(CLAIM_LEASE_MS));
     assert_eq!(
         constants["CLAIM_RECOVERY_MARGIN_MS"].as_u64(),
         Some(CLAIM_RECOVERY_MARGIN_MS)
@@ -71,18 +68,26 @@ fn constants_and_definitions_match_capture() {
         constants["CLAIM_RECOVERY_BUDGET_MS"].as_u64(),
         Some(CLAIM_RECOVERY_BUDGET_MS)
     );
-    assert_eq!(CLAIM_RECOVERY_BUDGET_MS, CLAIM_LEASE_MS + CLAIM_RECOVERY_MARGIN_MS);
+    assert_eq!(
+        CLAIM_RECOVERY_BUDGET_MS,
+        CLAIM_LEASE_MS + CLAIM_RECOVERY_MARGIN_MS
+    );
     assert_eq!(FAULT_POINTS.len(), 5);
     let definitions = scenario_definitions();
     assert_eq!(definitions.len(), 8);
-    let cases = root["cases"].as_array().expect("captured option cases are a list");
+    let cases = root["cases"]
+        .as_array()
+        .expect("captured option cases are a list");
     let first_seed: Vec<&Value> = cases
         .iter()
         .filter(|case| return case["seed"].as_u64() == Some(0))
         .collect();
     for (definition, case) in definitions.iter().zip(first_seed.iter()) {
         let expected: &Value = &case["definition"];
-        assert_eq!(definition.name, expected["name"].as_str().expect("definition name"));
+        assert_eq!(
+            definition.name,
+            expected["name"].as_str().expect("definition name")
+        );
         assert_eq!(
             definition.summary,
             expected["summary"].as_str().expect("definition summary")
@@ -93,8 +98,7 @@ fn constants_and_definitions_match_capture() {
             Some(ReplayPlumbingDependency::Unused)
         );
         assert_eq!(definition.expected_violations, None);
-        let actual_value: Value =
-            serde_json::to_value(definition).expect("definition serializes");
+        let actual_value: Value = serde_json::to_value(definition).expect("definition serializes");
         assert_eq!(actual_value["group"], expected["group"]);
     }
 }
@@ -103,7 +107,9 @@ fn constants_and_definitions_match_capture() {
 #[test]
 fn repository_options_match_captured_forks() {
     let root: Value = repository_options_fixture();
-    let cases = root["cases"].as_array().expect("captured option cases are a list");
+    let cases = root["cases"]
+        .as_array()
+        .expect("captured option cases are a list");
     assert_eq!(cases.len(), 24);
     for case in cases {
         let seed: u32 = u32::try_from(case["seed"].as_u64().expect("case seed is unsigned"))
@@ -117,18 +123,24 @@ fn repository_options_match_captured_forks() {
         let root_seed: u32 = derive_seed(seed, format!("{name}@{git_version}"));
         assert_eq!(
             u64::from(root_seed),
-            case["scenarioSeed"].as_u64().expect("case records root seed")
+            case["scenarioSeed"]
+                .as_u64()
+                .expect("case records root seed")
         );
         let scenario_random: SeededRandom = SeededRandom::new(root_seed);
         let mut repository_random: SeededRandom = scenario_random.fork("repository");
         let workload_random: SeededRandom = scenario_random.fork("workload");
         assert_eq!(
             u64::from(repository_random.seed_u32()),
-            case["repositorySeed"].as_u64().expect("case records repository seed")
+            case["repositorySeed"]
+                .as_u64()
+                .expect("case records repository seed")
         );
         assert_eq!(
             u64::from(workload_random.seed_u32()),
-            case["workloadSeed"].as_u64().expect("case records workload seed")
+            case["workloadSeed"]
+                .as_u64()
+                .expect("case records workload seed")
         );
         let actual = repository_options(name, &mut repository_random)
             .expect("captured scenario name is known");
@@ -153,7 +165,10 @@ fn repository_options_match_captured_forks() {
         } else {
             None
         };
-        assert_eq!(actual_offset, expected_offset, "{name} seed {seed} kill offset");
+        assert_eq!(
+            actual_offset, expected_offset,
+            "{name} seed {seed} kill offset"
+        );
     }
 }
 
