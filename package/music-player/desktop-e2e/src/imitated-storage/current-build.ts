@@ -21,7 +21,7 @@ import {
  */
 function pathsOf(line: string,): string[] {
   return line.replaceAll(
-    '\\ ',
+    String.raw`\ `,
     '\0',
   )
     .split(' ',)

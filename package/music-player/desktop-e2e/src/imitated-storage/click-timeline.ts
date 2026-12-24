@@ -2,10 +2,17 @@
  What the app logged and asked of the clicked folder between a click and its sound, so that a slow click can be
  told apart from a fast one after the guest is gone.
 
- This file imports nothing: the guest of the imitated storage run gets this folder alone.
+ This file imports only Node's own modules: the guest of the imitated storage run gets this folder alone.
 
  @packageDocumentation
  */
+
+import { readFile, } from 'node:fs/promises';
+
+/**
+ Folder of the made library that holds the tracks a click plays.
+ */
+const CLICKED_FOLDER = '00 first';
 
 /**
  Time kept before the click and after the sound.
@@ -76,7 +83,7 @@ function ends(lines: readonly string[],): string[] {
  clickTimeline({ log: [], trace: '', from: Date.now(), heardMs: 100, path: '00 first', },);
  ```
  */
-export function clickTimeline(
+function clickTimeline(
   {
     log,
     trace,
@@ -155,4 +162,46 @@ export function clickTimeline(
         return [`+${String(at - from,)} ${thread} ${call.join(' ',)}`,];
       },),),
   };
+}
+
+/**
+ Reads a start's trace and gives the timeline of one click in it.
+
+ @param app - the app of that start
+
+ @param tracePath - where its trace lies
+
+ @param click - when the click was given and when sound came
+
+ @returns the timeline of the clicked folder
+
+ @example
+ ```ts
+ await timelineOfClick({ app: first.app, tracePath: first.trace, click, },);
+ ```
+ */
+export async function timelineOfClick(
+  {
+    app,
+    tracePath,
+    click,
+  }: {
+    readonly app: { readonly log: () => string[] };
+    readonly tracePath: string;
+    readonly click: {
+      readonly from: number;
+      readonly heardMs: number;
+    };
+  },
+): Promise<ReturnType<typeof clickTimeline>> {
+  return clickTimeline({
+    log: app.log(),
+    trace: await readFile(
+      tracePath,
+      'utf8',
+    ),
+    from: click.from,
+    heardMs: click.heardMs,
+    path: CLICKED_FOLDER,
+  },);
 }

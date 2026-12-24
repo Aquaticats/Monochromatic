@@ -5,18 +5,17 @@
  */
 
 import {
-  mkdtemp,
-  rm,
+  mkdtempDisposable,
   utimes,
   writeFile,
 } from 'node:fs/promises';
-import { tmpdir, } from 'node:os';
 import { join, } from 'node:path';
 
 import {
   describe,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import { requireCurrentBuild, } from './current-build.ts';
 
@@ -39,7 +38,7 @@ const BUILT = 2_000_000;
 async function verdict({
   sourceAge,
   namedBinary = 'player',
-  listed = 'main\\ file.rs',
+  listed = String.raw`main\ file.rs`,
 }: {
   readonly sourceAge: number;
   readonly namedBinary?: string;
@@ -48,10 +47,14 @@ async function verdict({
   /**
    Folder of this case.
    */
-  const folder = await mkdtemp(join(
-    tmpdir(),
+  await using directory = await mkdtempDisposable(join(
+    scratchRoot(),
     'current-build-',
   ),);
+  /**
+   Its path.
+   */
+  const folder = directory.path;
   /**
    The made binary.
    */
@@ -97,15 +100,6 @@ async function verdict({
   }
   catch (error: unknown) {
     return String(error,);
-  }
-  finally {
-    await rm(
-      folder,
-      {
-        recursive: true,
-        force: true,
-      },
-    );
   }
 }
 
