@@ -21,6 +21,7 @@ import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.test.core.app.ApplicationProvider
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
@@ -37,6 +38,12 @@ private const val CHOSEN: String = "chosen"
 
 /** How often the writing thread swaps a track's facts while another reads them. */
 private const val SWAPS: Int = 20_000
+
+/** Tracks of a list long enough that answers arrive while it is being taken up. */
+private const val LONG_LIST: Int = 20_000
+
+/** How often the long list is made anew. */
+private const val ROUNDS: Int = 5
 
 /** Where known levels stand, and that they follow the app's list. */
 @RunWith(RobolectricTestRunner::class)
@@ -246,6 +253,65 @@ class LevelsStandInThePackedListTest {
             waiting.removeAt(0).invoke()
         }
         assertEquals("the newer answer was carried over", quiet, inColumns(next, numbered(7)))
+    }
+
+    /** An opening's answer is the whole of what the file holds, so nothing from before it stays. */
+    @Test
+    fun theOpeningsAnswerLeavesNothingFromBeforeIt() {
+        /** The app's list. */
+        val list: PackedTracks = listOfTracks(*everyForm())
+        known.adopt(list)
+        answer(mapOf(numbered(7) to loud, uriOf("Elsewhere.flac") to loud))
+        known.opened(CHOSEN, emptyMap(), failed = false)
+        assertNull(known.trackOf(numbered(7)))
+        assertNull(known.trackOf(uriOf("Elsewhere.flac")))
+    }
+
+    /**
+     * While a long list is taken up on its own thread, every track keeps being answered, and what arrives meanwhile
+     * is what stays.
+     */
+    @Test(timeout = 60_000L)
+    fun whatArrivesWhileAListIsTakenUpStays() {
+        /** Threads the facts started. */
+        val started: MutableList<Thread> = CopyOnWriteArrayList()
+        /** Facts carrying over on a thread of their own, as the app's do. */
+        val busy = MusicFolderKnownLevels { action -> started.add(thread { action() }) }
+            .also { made -> made.switched(CHOSEN) }
+        /** Every track, by address and path. */
+        val tracks: Array<Pair<String, String>> =
+            Array(LONG_LIST) { number -> numbered(number) to "%06d.flac".format(number) }
+        busy.adopt(listOfTracks(*tracks))
+        busy.opened(CHOSEN, tracks.associate { (uri, _) -> uri to loud }, failed = false)
+        for (round in 0 until ROUNDS) {
+            started.forEach { it.join() }
+            /** The next list. */
+            val next: PackedTracks = listOfTracks(*tracks)
+            busy.adopt(next)
+            // Read from the far end while the carrying over goes from the near one.
+            for ((uri, _) in tracks.reversed()) {
+                assertTrue("$uri lost its level", busy.trackOf(uri) != null)
+            }
+            started.forEach { it.join() }
+            /** A list after that, during whose taking up every second track changes and the rest are forgotten. */
+            val after: PackedTracks = listOfTracks(*tracks)
+            busy.adopt(after)
+            /** What this round's answer says. */
+            val answered: Map<String, KnownTrack> = tracks.indices.associate { number ->
+                tracks[number].first to if (number % 2 == 0) quiet else KnownTrack()
+            }
+            busy.answered(CHOSEN, answered, emptyList(), looked = true, failed = false, worked = false)
+            started.forEach { it.join() }
+            for (number in tracks.indices) {
+                /** What stands now. */
+                val expected: KnownTrack? = if (number % 2 == 0) quiet else null
+                assertEquals("round $round track $number", expected, busy.trackOf(tracks[number].first))
+            }
+            busy.answered(
+                CHOSEN, tracks.associate { (uri, _) -> uri to loud }, emptyList(), looked = true, failed = false,
+                worked = false,
+            )
+        }
     }
 
     /** A library the controller installs is where the levels of its tracks are kept. */
