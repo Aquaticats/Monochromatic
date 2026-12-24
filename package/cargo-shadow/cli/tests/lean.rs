@@ -2494,4 +2494,132 @@ fn a_dry_run_judges_as_if_the_dead_mount_point_were_forgotten_and_changes_nothin
     assert!(!started(&world).contains("toolchain uninstall"), "{printed}");
 }
 
+
+/// A worktree on a mount of its own,
+/// registered and remembered,
+/// whose pin is the only thing that names the installed nightly.
+/// The mount is real:
+/// the run is started in a user and mount namespace of its own,
+/// with a `tmpfs` at the worktree's folder.
+struct MountedWorktree {
+    world: World,
+    worktree: PathBuf,
+    registration: PathBuf,
+}
+
+/// Builds that world.
+/// A host that gives this account no user namespace cannot mount anything,
+/// and the test says so.
+fn a_world_with_a_worktree_on_its_own_mount(test: &str) -> MountedWorktree {
+    let probe: Output = Command::new("unshare")
+        .args(["--user", "--map-root-user", "--mount", "true"])
+        .output()
+        .expect("start unshare");
+    assert!(
+        probe.status.success(),
+        "cargo-shadow tests: not run [{test}]: this host gives no user and mount namespace ({})",
+        everything(&probe).trim()
+    );
+    let world: World = make_mount_world();
+    add_installed_nightly(&world);
+    std::fs::create_dir_all(base_of(&world)).expect("the build base");
+    std::fs::write(base_of(&world).join("a-neighbour"), b"").expect("the base holds something");
+    let worktree: PathBuf = world.repository.join(".claude/worktrees/one");
+    std::fs::create_dir_all(&worktree).expect("the worktree's folder");
+    let registration: PathBuf = world.repository.join(".git/worktrees/one");
+    std::fs::create_dir_all(&registration).expect("a worktree registration");
+    std::fs::write(
+        registration.join("gitdir"),
+        format!("{}/.git\n", worktree.display()),
+    )
+    .expect("the path Git registers");
+    let list: PathBuf = world.state_directory().join(REMEMBERED_FOLDER);
+    std::fs::create_dir_all(&list).expect("the list of remembered workspaces");
+    std::fs::write(list.join("entry"), worktree.display().to_string()).expect("an entry");
+    return MountedWorktree {
+        world,
+        worktree,
+        registration,
+    };
+}
+
+/// One real run in the namespace,
+/// with the worktree mounted and its pin file written before the run starts.
+fn run_with_the_worktree_mounted(mounted: &MountedWorktree) -> String {
+    let path: String = format!(
+        "{}:{}",
+        mounted.world.fakes.display(),
+        std::env::var("PATH").unwrap_or_default()
+    );
+    let start: String = format!(
+        "mount -t tmpfs fixture \"$1\" && printf '[toolchain]\\nchannel = \"{THE_NIGHTLY}\"\\n' > \"$1/rust-toolchain.toml\" && shift && exec \"$@\""
+    );
+    let output: Output = Command::new("unshare")
+        .args(["--user", "--map-root-user", "--mount", "--propagation", "private"])
+        .args(["sh", "-c", &start, "sh"])
+        .arg(&mounted.worktree)
+        .arg(built_executable())
+        .args(["lean", "run", "--only", "trees,podman,toolchains"])
+        .current_dir(&mounted.world.repository)
+        .env("PATH", path)
+        .env("CARGO_HOME", &mounted.world.cargo_home)
+        .env("HOME", mounted.world.root())
+        .env("RUSTUP_HOME", &mounted.world.rustup_home)
+        .env("XDG_STATE_HOME", &mounted.world.state_home)
+        .env_remove("RUSTUP_TOOLCHAIN")
+        .output()
+        .expect("start the binary in a namespace");
+    let printed: String = everything(&output);
+    assert_eq!(output.status.code(), Some(0), "{printed}");
+    return printed;
+}
+
+/// The control of the test that removes the worktree during the run:
+/// while the worktree stays,
+/// its pin keeps the nightly.
+#[test]
+fn a_worktree_that_stays_mounted_through_a_run_keeps_the_nightly_it_pins() {
+    let mounted: MountedWorktree = a_world_with_a_worktree_on_its_own_mount(
+        "a_worktree_that_stays_mounted_through_a_run_keeps_the_nightly_it_pins",
+    );
+    let printed: String = run_with_the_worktree_mounted(&mounted);
+    assert!(printed.contains("retired 0"), "{printed}");
+    assert!(printed.contains("a pin file of a checkout"), "{printed}");
+    assert!(!started(&mounted.world).contains("toolchain uninstall"), "{printed}");
+}
+
+/// The worktree is unmounted and removed after the run began and before the nightlies are judged:
+/// the fake `podman` does it,
+/// and the Podman step comes before the toolchain step.
+/// The line is forgotten when the judging begins,
+/// so the nightly goes in this run.
+#[test]
+fn a_worktree_removed_during_a_run_no_longer_holds_its_nightly_in_that_run() {
+    let mounted: MountedWorktree = a_world_with_a_worktree_on_its_own_mount(
+        "a_worktree_removed_during_a_run_no_longer_holds_its_nightly_in_that_run",
+    );
+    let folder: std::path::Display<'_> = mounted.worktree.display();
+    std::fs::write(
+        mounted.world.fakes.join("podman"),
+        format!(
+            "#!/bin/sh\nif umount '{folder}' 2>/dev/null; then rmdir '{folder}' && rm -r '{}'; echo removed-the-worktree >> '{}'; fi\nexit 0\n",
+            mounted.registration.display(),
+            mounted.world.log.display()
+        ),
+    )
+    .expect("a podman that removes the worktree");
+    let printed: String = run_with_the_worktree_mounted(&mounted);
+    assert!(started(&mounted.world).contains("removed-the-worktree"), "{printed}");
+    assert!(
+        printed.contains(&format!("mount record: forgot {:?}", mounted.worktree)),
+        "{printed}"
+    );
+    assert!(!printed.contains("mount lost during this pass"), "{printed}");
+    assert!(
+        started(&mounted.world)
+            .contains(&format!("rustup toolchain uninstall {THE_INSTALLED_NIGHTLY}")),
+        "the nightly is retired in the same run: {printed}"
+    );
+}
+
 //endregion
