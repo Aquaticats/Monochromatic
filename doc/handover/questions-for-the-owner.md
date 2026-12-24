@@ -58,6 +58,47 @@ marked `Held`.
 The hold ended with the reboot of 2026-12-19T20:51:57-05:00,
 so an entry marked `Held` is open to work.
 
+## Do stopped containers go by themselves? (2026-12-24)
+
+`cargo-shadow` now removes container images without a name and the working containers of ended builds after a day.
+It leaves every container that was started with `podman run` and has ended.
+Four of those stand here:
+two of the linter's fuzz build of 2026-12-19 with 3.7 GB each,
+and two of the Git wrapper's tests of 2026-11-20 and 2026-11-24 with a few kilobytes.
+All four came from test runs.
+
+A stopped container can be started again with `podman start`,
+and what was written inside it is only there.
+So this is the difference to an image:
+an image can be made again,
+the files in a stopped container cannot.
+
+- **A:
+  seven days after it ended (recommended).**
+  The same time that images with a name and volumes already get.
+  Of the four,
+  the two of November go at the next pass and the two of 2026-12-19 on 2026-12-26.
+  Gives up:
+  a container you stopped and wanted to start again after more than a week is gone with its files.
+- **B:
+  only containers of this repository's own images** (`localhost/git-policy…`,
+  `localhost/monochromatic…`),
+  a day after they ended.
+  All four go at the next pass,
+  and nothing of yours is ever touched.
+  Gives up:
+  stopped containers of other images stay forever.
+- **C:
+  never.**
+  They stay until somebody runs `podman container prune`.
+
+Ranking:
+A before B,
+because it covers everything you may run and not only what this repository names;
+B before C,
+because the leftovers that take room today are this repository's.
+A and B can also be taken together.
+
 ## May crash reports of the wrapper's test helpers lose line numbers in dependencies? (2026-12-24)
 
 Each new worktree that builds the wrapper's container tests writes about 4 GB of build folder
