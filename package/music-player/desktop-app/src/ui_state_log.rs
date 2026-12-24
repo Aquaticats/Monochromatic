@@ -143,6 +143,9 @@ struct StateSnapshot {
     zone: &'static str,
     /// Name of the element that holds keyboard focus.
     focus: String,
+    /// Name of the Settings row the keyboard position is on while the Settings list has the keyboard,
+    /// empty otherwise.
+    settings_row: String,
     /// Whether the window is on the unfolded layout.
     unfolded: bool,
     /// Whether the folder picker overlay is open.
@@ -263,6 +266,11 @@ pub(crate) fn emit(
             route: format!("{:?}", state.route),
             zone: zone_name(zone),
             focus: window.global::<Focus>().get_label().to_string(),
+            settings_row: if zone == FocusZone::SettingsList {
+                window.global::<Focus>().get_settings_row().to_string()
+            } else {
+                String::new()
+            },
             unfolded: window.get_unfolded(),
             picker_open: state.picker_open,
             menu_open: window.get_menu_open(),

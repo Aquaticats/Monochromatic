@@ -41,9 +41,12 @@ import {
 } from './music-folder-cache-library.ts';
 import {
   type CachedCacheFile,
+  isLibraryMark,
   lastListeningOf,
+  LIBRARY_MARK_NAME,
   liveFactsOf,
   parseCacheFileName,
+  readLibraryMark,
 } from './music-folder-cache-files.ts';
 import {
   cacheFolderOf,
@@ -287,6 +290,10 @@ export async function runFirstOpenStep(
     cacheNames = [];
   }
   /**
+   Content of the library's mark, empty when the folder holds none that can be read.
+   */
+  const markText = await readLibraryMark(cache.cacheFolder,);
+  /**
    Installation number the folder's files carry.
    */
   const {
@@ -325,13 +332,17 @@ export async function runFirstOpenStep(
         },);
         expect({
           condition: cacheNames.every(function exactName(name,): boolean {
-            return parseCacheFileName(name,) !== undefined;
+            return (name === LIBRARY_MARK_NAME) || (parseCacheFileName(name,) !== undefined);
           },),
           message: `the hidden folder holds files that are not the app's exact form: ${
           JSON.stringify(cacheNames.filter(function notExact(name,): boolean {
-            return parseCacheFileName(name,) === undefined;
+            return (name !== LIBRARY_MARK_NAME) && (parseCacheFileName(name,) === undefined);
           },),)
         }`,
+        },);
+        expect({
+          condition: isLibraryMark(markText,),
+          message: `the library mark is not thirty-two lowercase hex digits and nothing else: ${JSON.stringify(markText,)}`,
         },);
         expect({
           condition: cache.files

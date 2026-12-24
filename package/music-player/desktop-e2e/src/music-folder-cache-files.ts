@@ -20,7 +20,16 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-import { parseCacheFileName, } from './music-folder-cache-bytes.ts';
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import {
+  logger,
+  tagged,
+} from '@monochromatic-dev/logger-core/ts';
+
+import {
+  LIBRARY_MARK_NAME,
+  parseCacheFileName,
+} from './music-folder-cache-bytes.ts';
 import { readAppendedRecords, } from './music-folder-cache-records.ts';
 import type {
   CachedCacheFile,
@@ -40,8 +49,44 @@ export type {
   CacheHeader,
 } from './music-folder-cache-types.ts';
 
-export { parseCacheFileName, } from './music-folder-cache-bytes.ts';
+export {
+  isLibraryMark,
+  LIBRARY_MARK_NAME,
+  parseCacheFileName,
+} from './music-folder-cache-bytes.ts';
 export { readAppendedRecords, } from './music-folder-cache-records.ts';
+
+/**
+ Reads the library's mark from the hidden folder.
+
+ @param cacheFolder - path of `.monochromatic-music-player`
+
+ @returns whole content of the mark's file, or the empty string when it cannot be read
+
+ @example
+ ```ts
+ const mark = await readLibraryMark('/work/library/.monochromatic-music-player',);
+ ```
+ */
+export async function readLibraryMark(cacheFolder: string,): Promise<string> {
+  try {
+    return await readFile(
+      join(
+        cacheFolder,
+        LIBRARY_MARK_NAME,
+      ),
+      'utf8',
+    );
+  }
+  catch (error: unknown) {
+    tagged({
+      tag: readLibraryMark.name,
+      l: logger,
+    },)
+      .warn(`the library mark could not be read: ${caughtValueText(error,)}`,);
+    return '';
+  }
+}
 
 /**
  Lists the hidden folder and reads every file whose name is the app's exact form.
