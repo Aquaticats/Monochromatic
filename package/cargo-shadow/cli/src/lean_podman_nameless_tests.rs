@@ -7,20 +7,26 @@
 //! an image another one that stays is built on,
 //! and every image while a build of this account runs.
 
-use std::collections::{
-    HashMap,
-    HashSet,
+use std::{
+    collections::{
+        HashMap,
+        HashSet,
+    },
+    os::unix::fs::PermissionsExt,
 };
 
 use crate::lean_podman_cleanup::{
     Image,
     KeepCause,
+    PodmanApi,
     PodmanOutcome,
     Volume,
     clean_podman,
     summary_lines,
 };
+use crate::lean_podman_real::RealPodman;
 use crate::lean_policy::FOLDER_AGE_BAR_SECONDS;
+use crate::test_scratch::scratch;
 use crate::lean_test_support::{
     DAY,
     NOW,
@@ -32,6 +38,7 @@ use super::lean_podman_cleanup_tests::{
     image,
     spare_time,
     working_container,
+    write_process,
 };
 
 /// The grace period of named images and volumes in these tests.
@@ -153,6 +160,103 @@ fn no_image_goes_while_a_build_of_this_account_runs_or_cannot_be_ruled_out() {
         assert!(fake.removal_calls.borrow().is_empty());
         assert_eq!(outcome.kept_images.len(), 1, "{outcome:?}");
     }
+}
+
+/// A stand-in `podman` with two old images that carry no name,
+/// whose first removal makes a `podman build` appear in the process table it is given.
+fn a_podman_beside_which_a_build_starts(
+    root: &std::path::Path,
+    proc_root: &std::path::Path,
+) -> std::path::PathBuf {
+    let program: std::path::PathBuf = root.join("podman");
+    let account: u32 = rustix::process::geteuid().as_raw();
+    let created: i64 = NOW - 3 * DAY;
+    let images: String = format!(
+        "[{{\"Id\":\"aaaaaaaaaaaa\",\"Created\":{created}}},{{\"Id\":\"bbbbbbbbbbbb\",\"Created\":{created}}}]"
+    );
+    write_process(proc_root, "10", account, &["/usr/bin/podman", "images"]);
+    let started: std::path::PathBuf = root.join("a-build");
+    write_process(&started, "11", account, &["/usr/bin/podman", "build", "."]);
+    std::fs::write(
+        &program,
+        format!(
+            "#!/bin/sh\n\
+             printf '%s\\n' \"$*\" >> \"{calls}\"\n\
+             case \"$1 $2\" in\n\
+             'images '*) printf '%s\\n' '{images}' ;;\n\
+             'ps '*|'volume '*) printf '%s\\n' '[]' ;;\n\
+             'image exists') exit 0 ;;\n\
+             'image inspect') if [ \"$4\" = '{{{{json .RepoTags}}}}' ]; then printf '[]\\n'; else printf 'sha256:%s\\n' \"$5\"; fi ;;\n\
+             'rmi '*) cp -R '{started}/11' '{proc}/11' ;;\n\
+             *) exit 99 ;;\n\
+             esac\n",
+            calls = root.join("calls.log").display(),
+            started = started.display(),
+            proc = proc_root.display()
+        ),
+    )
+    .expect("write the stand-in podman");
+    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).expect("executable");
+    return program;
+}
+
+#[test]
+fn a_build_that_appears_in_the_process_table_during_the_pass_loses_no_further_image() {
+    let root = scratch();
+    let proc_root: std::path::PathBuf = root.path().join("proc");
+    let program: std::path::PathBuf = a_podman_beside_which_a_build_starts(root.path(), &proc_root);
+    let mut log: Vec<String> = Vec::new();
+    let outcome: PodmanOutcome = clean_podman(
+        &RealPodman::running_with_proc_root(&program, &proc_root),
+        &HashSet::new(),
+        GRACE,
+        NOW,
+        false,
+        &spare_time(),
+        &mut log,
+    );
+    assert_eq!(outcome.images, vec![String::from("aaaaaaaaaaaa")], "{log:?}");
+    let asked: String =
+        std::fs::read_to_string(root.path().join("calls.log")).expect("the calls of the stand-in");
+    let removals: Vec<&str> = asked
+        .lines()
+        .filter(|line| return line.starts_with("rmi "))
+        .collect();
+    assert_eq!(removals, vec!["rmi aaaaaaaaaaaa"], "{asked}");
+    assert_eq!(outcome.kept_images[0].1, KeepCause::BuildRunning, "{outcome:?}");
+}
+
+/// The names of an image and the room of Podman's drive are read from what the program says,
+/// and a program that says nothing usable gives neither.
+#[test]
+fn the_names_of_an_image_and_the_room_of_podmans_drive_are_read_from_its_answers() {
+    let root = scratch();
+    let program: std::path::PathBuf = root.path().join("podman");
+    std::fs::write(
+        &program,
+        format!(
+            "#!/bin/sh\n\
+             case \"$1\" in\n\
+             info) printf '%s\\n' '{storage}' ;;\n\
+             image) if [ \"$5\" = named ]; then printf '[\"localhost/gate:s1\"]\\n'; else printf 'null\\n'; fi ;;\n\
+             esac\n",
+            storage = root.path().display()
+        ),
+    )
+    .expect("write the stand-in podman");
+    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).expect("executable");
+    let podman: RealPodman = RealPodman::running(&program);
+    assert_eq!(
+        podman.names_of("named"),
+        Ok(vec![String::from("localhost/gate:s1")])
+    );
+    assert_eq!(podman.names_of("bare"), Ok(Vec::new()));
+    assert!(podman.storage_room().is_some());
+    assert!(
+        RealPodman::running(std::path::Path::new("/nonexistent/podman"))
+            .storage_room()
+            .is_none()
+    );
 }
 
 /// A drive of 400 GiB,
