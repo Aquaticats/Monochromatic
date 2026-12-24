@@ -412,3 +412,24 @@ fn a_bus_without_udisks_cannot_tell() {
     let reason = started.err().expect("must fail");
     assert!(reason.starts_with("UDisks does not answer"), "{reason}");
 }
+
+/// Dropping the watch ends both threads:
+/// the queue's sending end goes with them.
+#[test]
+fn dropping_the_watch_ends_its_threads() {
+    let test = played();
+    let Played {
+        notices,
+        _session: session,
+        _bus: bus,
+        ..
+    } = test;
+    drop(session);
+    // What: `Disconnected` is what a queue answers once no sender is left; `matches!` tests for that shape.
+    // Why: the worker thread holds the only sender, so this shows that it ended.
+    assert!(matches!(
+        notices.recv_timeout(PATIENCE),
+        Err(mpsc::RecvTimeoutError::Disconnected)
+    ));
+    drop(bus);
+}

@@ -164,10 +164,10 @@ const TIMER: usize = 1;
 /// is not announced by itself.
 const LOOK_AGAIN_MILLISECONDS: u32 = 500;
 /// How many such looks follow one arrival,
-/// which makes ten seconds;
-/// on a virtual disk the mount point was there
-/// within the first second.
-/// An arrival of another volume just starts the count again.
+/// which makes ten seconds.
+/// The trial on a virtual disk had the mount point back within the four seconds it waits after attaching;
+/// ten leaves room for a slow drive.
+/// An arrival of another volume starts the count again.
 const LOOKS: u32 = 20;
 
 /// What the window thread knows.
