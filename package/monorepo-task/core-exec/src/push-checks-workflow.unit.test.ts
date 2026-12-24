@@ -1515,7 +1515,7 @@ await describe({
              */
             const tmux = steps[tmuxAt];
             expect(tmux?.fields.get('if',) ?? '',).toContain('needs.quick.outputs.check-bash-poke-tui-runs == \'true\'',);
-            expect((tmux?.lines ?? []).join('\n',),).toContain('apt-get install -y --no-install-recommends tmux',);
+            expect((tmux?.lines ?? []).join('\n',),).toContain('apt-get install --yes --no-install-recommends tmux',);
           },
         },),
         it({
@@ -1549,7 +1549,7 @@ await describe({
             expect(managerAt,).toBeGreaterThan(namespaceAt,);
             expect(managerEnvAt,).toBeGreaterThan(managerAt,);
             expect(suiteAt,).toBeGreaterThan(managerEnvAt,);
-            expect((steps[toolsAt]?.lines ?? []).join('\n',),).toContain('apt-get install -y --no-install-recommends strace sqlite3',);
+            expect((steps[toolsAt]?.lines ?? []).join('\n',),).toContain('apt-get install --yes --no-install-recommends strace sqlite3',);
             expect((steps[namespaceAt]?.lines ?? []).join('\n',),).toContain('sudo sysctl --write kernel.apparmor_restrict_unprivileged_userns=0',);
             expect(steps[managerAt]?.fields.get('run',),).toBe('sudo loginctl enable-linger "$USER"',);
             expect(steps[managerEnvAt]?.fields.get('run',),).toBe('node package/monorepo-task/core-exec/src/ci-push-checks-cargo-shadow-user-manager.ts',);

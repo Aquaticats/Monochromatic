@@ -1749,6 +1749,31 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### A song on a cloud drive plays on without a cache, 2026-12-24
+
+- **Asked:**
+  the version the session had chosen,
+  brought onto main,
+  and the name of the thread that reads the same song at once.
+- **Time:**
+  the last run about 35 minutes,
+  after a handover.
+- **Done:**
+  the click sounds after 447 ms and not after 921,
+  medians of seven rounds in turns.
+  It found that a second reader slipped in while the song was being opened,
+  and closed that window with a test seen failing.
+- **Report against diff:**
+  it marks what it only infers,
+  says that the slow runs are not explained,
+  and names the Android suite as not run.
+- **Found by the session:**
+  nothing to send back.
+  The session read the whole diff before the merge.
+- **Rounds:**
+  three,
+  two of them by handover.
+
 ### Nothing on Android copies the whole library, 2026-12-24
 
 - **Asked:**
@@ -4893,5 +4918,86 @@ which did the same for the container tests.
   It ended within a minute of the message,
   with a clean tree,
   and gave four facts the next writer needs.
+- **Rounds:**
+  None.
+
+### The fetch that cargo-shadow advises works (issue 7213), 2026-12-24
+
+- **Asked:**
+  A command that is refused by the tool that advises it,
+  without opening a way around the dependency policy.
+- **Time:**
+  40 minutes,
+  321 tool calls.
+- **Done:**
+  Four commits,
+  with nine cases against the real Cargo and a registry on the loopback address.
+- **Report against diff:**
+  They agree.
+  It says that the whole suite ran before the last commits,
+  and which shell could not run four of the later tests.
+- **Found by the session:**
+  Nothing to change.
+  One question of the session,
+  whether a skipped step drops the note about an unchecked lockfile,
+  was answered by the source:
+  the one skip that gets there has no lockfile.
+- **What to watch:**
+  It saw that the plain fix would have let a build take an unchecked release,
+  and built the guard for it unasked,
+  naming it as that.
+  Its page is a hundred lines shorter than before.
+- **Rounds:**
+  None.
+
+### Everything for the report to Git except its text, 2026-12-24
+
+- **Asked:**
+  Facts,
+  a recreation,
+  the patch tried on three versions and a guide for sending,
+  with no sentence that could be taken for the report.
+- **Time:**
+  52 minutes,
+  374 tool calls.
+- **Done:**
+  Four commits,
+  three pages and a script that runs as written.
+- **Report against diff:**
+  They agree.
+  It says which suite did not end clean and which of its reds stood before,
+  and that the commit service had pushed the branch although the brief said "nothing on a host".
+- **Found by the session:**
+  The guide stood in the wrong folder,
+  because the brief had named one scope;
+  it was moved.
+  The AppArmor denial was a guess from the message and was confirmed,
+  mended and tried to the end by the session.
+- **What to watch:**
+  It found rules in an unmerged branch of Git that change the advice:
+  the report goes alone first.
+  It did not say so itself and left it as a note to tell the owner.
+- **Rounds:**
+  None.
+
+### No debug information of used packages in two test packages, 2026-12-24
+
+- **Asked:**
+  Two lines in two manifests,
+  with sizes and times before and after in turns.
+- **Time:**
+  52 minutes,
+  204 tool calls.
+- **Done:**
+  Two commits,
+  both suites green.
+- **Report against diff:**
+  They agree.
+  The first line of the report says that the promised faster build did not show.
+- **Found by the session:**
+  Nothing to change.
+  The builds of all tests are several times larger than the build the owner had been told about.
+- **What to watch:**
+  It wrote the page around what holds now and put the older measurements under one heading.
 - **Rounds:**
   None.

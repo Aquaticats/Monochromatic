@@ -242,6 +242,34 @@ await describe({
       },
     },),
     it({
+      name: 'makes the runs folder of a computer that has started no run yet',
+      fn: async () => {
+        await using folder = await makeBriefsFolder();
+        await writeBriefsFile({
+          path: join(folder.path, 'briefs.json',),
+          briefs: [A_WHOLE_BRIEF,],
+        },);
+        /**
+         The test's folder with a runs folder nothing has made.
+         */
+        const fresh = { ...folder, runs: join(folder.path, 'no-runs-yet',), };
+        /**
+         What the command printed.
+         */
+        const ran = await runTheCommand({
+          folder: fresh,
+          words: wordsFor({ folder: fresh, }),
+        },);
+        expect(ran.stderr,).toBe('',);
+        expect(ran.status,).toBe(0,);
+        expect(await readFile(join(fresh.runs, 'a-round-prompt.md',), 'utf8',),).toContain('# A round that adds the command',);
+        expect((await batchFileOf({
+          folder: fresh,
+          name: 'a-round',
+        },)).path,).toBeDefined();
+      },
+    },),
+    it({
       name: 'writes a brief that waits, prints that it is not held with the rounds it waits for, and holds nothing for it',
       fn: async () => {
         await using folder = await makeBriefsFolder();

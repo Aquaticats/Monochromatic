@@ -431,6 +431,33 @@ await describe({
           },
         },),
         it({
+          name: 'makes the runs folder of a computer that has started no run yet',
+          fn: async () => {
+            await using folder = await makeFolder();
+            /**
+             A runs folder nothing has made.
+             */
+            const runs = join(folder.path, 'no-runs-yet',);
+            /**
+             What the command printed.
+             */
+            const ran = await runTheCommand({
+              folder,
+              words: [
+                ...wordsFor({
+                  folder: { ...folder, runs, },
+                  frame: 'read-only-round',
+                },),
+                `--batch-file=${join(runs, 'batch.json',)}`,
+              ],
+            },);
+            expect(ran.stderr,).toBe('',);
+            expect(ran.status,).toBe(0,);
+            expect(await readFile(join(runs, 'routing-eleven-open-issues-prompt.md',), 'utf8',),).toContain('# Routing: eleven open issues',);
+            expect(await readFile(join(runs, 'batch.json',), 'utf8',),).toContain('routing-eleven-open-issues-prompt.md',);
+          },
+        },),
+        it({
           name: 'names the limits the caller gave in the entry, and no limit the caller left out',
           fn: async () => {
             await using folder = await makeFolder();

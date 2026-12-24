@@ -36,6 +36,8 @@ struct Book {
     /// How many of the next reads fail,
     /// after which they work again.
     fail_next: usize,
+    /// How long each read takes.
+    delay: Duration,
     /// How long the drive takes before it says that a read failed.
     refusal_takes: Duration,
     /// Stands for the file's time:
@@ -66,6 +68,7 @@ impl Pretended {
                     failing: false,
                     fail_from: u64::MAX,
                     fail_next: 0,
+                    delay: Duration::ZERO,
                     refusal_takes: Duration::ZERO,
                     version: 1,
                 }),
@@ -155,6 +158,7 @@ impl Drive for Pretended {
         }
         book.permits -= 1;
         book.reads.push(offset);
+        std::thread::sleep(book.delay);
         let once = book.fail_next > 0;
         book.fail_next = book.fail_next.saturating_sub(1);
         if book.failing || once || offset >= book.fail_from {
@@ -452,6 +456,33 @@ fn the_sign_is_up_while_there_is_something_to_read_and_down_afterwards() {
     until(&mut || return Arc::strong_count(&sign) < 3);
 }
 
+/// A click starts to read a song ahead,
+/// and opening it takes a round trip to the drive:
+/// another reader that asks for its own next piece only while the sign is down gets none in that time.
+#[test]
+fn no_other_reader_takes_a_piece_while_the_song_is_being_opened() {
+    let drive = Pretended::new(LENGTH);
+    // Whoever holds a clone of the pointer holds the sign up.
+    let sign = Arc::new(());
+    let raised = Arc::clone(&sign);
+    let other_reads = Arc::new(Mutex::new(0_usize));
+    let (seen, counted) = (Arc::clone(&sign), Arc::clone(&other_reads));
+    let held = HeldFile::start(
+        Box::new(move || {
+            // Two pointers are the test's and the raising function's; this one is this closure's.
+            // With no more than these the sign is down, and the other reader takes its piece.
+            if Arc::strong_count(&seen) == 3 {
+                *counted.lock().expect("counted") += 1;
+            }
+            return Ok(Box::new(drive) as Box<dyn Drive>);
+        }),
+        AMPLE,
+        Box::new(move || return Box::new(Arc::clone(&raised))),
+    );
+    until(&mut || return held.is_whole());
+    assert_eq!(*other_reads.lock().expect("counted"), 0, "another reader read while the song was opened");
+}
+
 /// Letting a file go closes it for every holder of it:
 /// held bytes can still be read and others are an error.
 #[test]
@@ -551,4 +582,43 @@ fn a_drive_slow_to_refuse_is_told_once_its_tries_took_about_a_second() {
             asked.elapsed()
         );
     }
+}
+
+/// On a slow drive that readers share,
+/// a reader that does not come first is answered only when the leading one has a reserve ahead,
+/// and then at once:
+/// its place far in the file does not make the drive jump while the sound has little to go on.
+#[test]
+fn another_reader_waits_until_the_leading_one_has_a_reserve() {
+    let delay = Duration::from_millis(20);
+    let far = PIECE_BYTES * 9;
+    let reserve = usize::try_from(held_pieces::PIECES_BEFORE_OTHERS).expect("small");
+    let drive = Pretended::new(LENGTH);
+    drive.set(0, false);
+    drive.book.0.lock().expect("book").delay = delay;
+    let held = drive.held(AMPLE);
+    let mut other = held.reader();
+    let asking = std::thread::spawn(move || {
+        check_bytes(&mut other, far, 10);
+        return Instant::now();
+    });
+    // The first read is still waiting for its permit, so the ask is there before anything was read.
+    until(&mut || return !held.handle.shared.lock().wanted.is_empty());
+    let asked = Instant::now();
+    drive.set(usize::MAX, false);
+    let waited = asking.join().expect("the other reader").duration_since(asked);
+    let reads = drive.reads();
+    let place = reads.iter().position(|offset| return *offset == far as u64).expect("read");
+    assert_eq!(place, reserve, "pieces read before the far one: {reads:?}");
+    // It waited for the reserve and its own piece, and not for the rest of the file.
+    assert!(waited >= delay * 9, "{waited:?}");
+    assert!(waited < delay * 9 + Duration::from_secs(5), "{waited:?}");
+}
+
+/// A room too small for the reserve still answers the other reader.
+#[test]
+fn a_small_room_still_answers_another_reader() {
+    let drive = Pretended::new(LENGTH);
+    let held = drive.held(PIECE_BYTES * FEWEST_PIECES);
+    check_bytes(&mut held.reader(), PIECE_BYTES * 9, 10);
 }
