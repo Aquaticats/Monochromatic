@@ -21,11 +21,15 @@
 ///     The format already checks each record when it is read,
 ///     so a file cut off by the end of the process gives the records before the cut.
 /// In TS you'd write (pseudocode):
-/// import { appendRecords,
-/// readRecords,
-/// writeNewFileUnforced,
-/// Record,
-/// TrackFact } from "truepeak-core";
+/// ```ts
+/// import {
+///     appendRecords,
+///     readRecords,
+///     writeNewFileUnforced,
+///     Record,
+///     TrackFact,
+/// } from "truepeak-core";
+/// ```
 use truepeak_core::appended_records::{
     Record,
     TrackFact,
@@ -40,7 +44,9 @@ use truepeak_core::appended_records::{
 ///     A level of an older version is measured again,
 ///     not written.
 /// In TS you'd write (pseudocode):
+/// ```ts
 /// import type { CacheIdentity } from "truepeak-core";
+/// ```
 use truepeak_core::CacheIdentity;
 /// Imports a measured level.
 /// What:
@@ -49,7 +55,9 @@ use truepeak_core::CacheIdentity;
 /// Why:
 ///     It is what is kept.
 /// In TS you'd write (pseudocode):
+/// ```ts
 /// import type { Decision } from "truepeak-core";
+/// ```
 use truepeak_core::Decision;
 /// Imports a file as a walk sees it.
 /// What:
@@ -58,7 +66,9 @@ use truepeak_core::Decision;
 /// Why:
 ///     A level belongs to these.
 /// In TS you'd write (pseudocode):
+/// ```ts
 /// import type { ObservedFile } from "truepeak-core";
+/// ```
 use truepeak_core::facts_of_a_library::ObservedFile;
 /// Imports the session record for its saving thread.
 /// What:
@@ -68,7 +78,9 @@ use truepeak_core::facts_of_a_library::ObservedFile;
 ///     The caller never waits for a disk,
 ///     and a quit already waits shortly for that thread.
 /// In TS you'd write (pseudocode):
+/// ```ts
 /// import { Session } from "../session";
+/// ```
 use crate::session::Session;
 /// Imports the path types.
 /// What:
@@ -76,7 +88,9 @@ use crate::session::Session;
 /// Why:
 ///     The functions read lent paths and keep their own.
 /// In TS you'd write (pseudocode):
+/// ```ts
 /// // Built in: a path is a `string`.
+/// ```
 use std::path::{
     Path,
     PathBuf,
@@ -91,10 +105,12 @@ const KEPT_FOLDER: &str = "levels-not-yet-in-the-folder";
 /// Why:
 ///     A file another process may still append to is deleted only when it is as long as when it was read.
 /// In TS you'd write (pseudocode):
-/// type Kept = { path:
-///     string;
-///     readLength?:
-///     number };
+/// ```ts
+/// type Kept = {
+///     path: string;
+///     readLength?: number;
+/// };
+/// ```
 pub(super) struct Kept {
     /// The file.
     path: PathBuf,
@@ -110,9 +126,9 @@ impl Kept {
     /// Why:
     ///     Such a file is deleted whatever its length.
     /// In TS you'd write (pseudocode):
-    /// const sent = (path:
-    ///     string):
-    ///     Kept => ({ path });
+    /// ```ts
+    /// const sent = (path: string): Kept => ({ path });
+    /// ```
     pub(super) fn sent(path: PathBuf) -> Kept {
         return Kept { path, read_length: None };
     }
@@ -126,8 +142,12 @@ impl Kept {
 ///     The handle's request methods take `&self`,
 ///     and they count the files and note whether the present one holds anything.
 /// In TS you'd write (pseudocode):
-/// class OwedLevels { segment = 0;
-///     used = false; }
+/// ```ts
+/// class OwedLevels {
+///     segment = 0;
+///     used = false;
+/// }
+/// ```
 pub(super) struct OwedLevels {
     /// Where the files of this opened folder lie.
     folder: PathBuf,
@@ -145,15 +165,67 @@ pub(super) struct OwedLevels {
 /// Why:
 ///     Levels of one music folder are never written into another.
 /// In TS you'd write (pseudocode):
-/// const keptFolder = (app:
-///     string,
-///     opened:
-///     string) => join(app,
-///     KEPT_FOLDER,
-///     hash(opened));
+/// ```ts
+/// const keptFolder = (app: string, opened: string) => join(app, KEPT_FOLDER, hash(opened));
+/// ```
 pub(super) fn kept_folder(app_folder: &Path, opened_folder: &Path) -> PathBuf {
     let name: String = crate::session::hash_of_a_track(opened_folder.as_os_str().as_encoded_bytes());
     return app_folder.join(KEPT_FOLDER).join(name);
+}
+
+/// What:
+///     `fn write_at_the_end(path: &Path, records: &[Record]) -> std::io::Result<()>` does the writing of `append`
+///     and hands its failure back.
+///     `&[..]` is a lent list.
+/// Why:
+///     Each step may fail,
+///     and one place logs whichever did.
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeAtTheEnd(path: string, records: Record[]): void
+/// ```
+fn write_at_the_end(path: &Path, records: &[Record]) -> std::io::Result<()> {
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    let file = std::fs::OpenOptions::new().read(true).write(true).create(true).truncate(false).open(path)?;
+    if file.metadata()?.len() == 0 {
+        return write_new_file_unforced(&file, records);
+    }
+    return append_records(&file, records);
+}
+
+/// What:
+///     `fn last_written(path: &PathBuf) -> Option<std::time::SystemTime>` is when a file was last written,
+///     or nothing when the system does not say.
+/// Why:
+///     The files of kept levels are read in that order.
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lastWritten = (path: string): Date | undefined => statSync(path).mtime;
+/// ```
+fn last_written(path: &PathBuf) -> Option<std::time::SystemTime> {
+    // `let .. else` leaves at once when there is no answer; `ok()` turns a failure into none.
+    let Ok(about) = std::fs::metadata(path) else {
+        return None;
+    };
+    return about.modified().ok();
+}
+
+/// What:
+///     `fn length_of(path: &Path) -> Option<u64>` is a file's length in bytes,
+///     or nothing when there is no such file.
+/// Why:
+///     A file that grew since it was read is not deleted.
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lengthOf = (path: string): number | undefined => statSync(path, { throwIfNoEntry: false })?.size;
+/// ```
+fn length_of(path: &Path) -> Option<u64> {
+    let Ok(about) = std::fs::metadata(path) else {
+        return None;
+    };
+    return Some(about.len());
 }
 
 /// What:
@@ -164,22 +236,11 @@ pub(super) fn kept_folder(app_folder: &Path, opened_folder: &Path) -> PathBuf {
 ///     A failure is only logged:
 ///     the levels are then measured again if the folder does not get them.
 /// In TS you'd write (pseudocode):
-/// function append(path:
-///     string,
-///     records:
-///     Record[]):
-///     void
+/// ```ts
+/// function append(path: string, records: Record[]): void
+/// ```
 fn append(path: PathBuf, records: Vec<Record>) {
-    let written: std::io::Result<()> = (|| {
-        if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent)?;
-        }
-        let file = std::fs::OpenOptions::new().read(true).write(true).create(true).truncate(false).open(&path)?;
-        if file.metadata()?.len() == 0 {
-            return write_new_file_unforced(&file, &records);
-        }
-        return append_records(&file, &records);
-    })();
+    let written: std::io::Result<()> = write_at_the_end(&path, &records);
     if let Err(error) = written {
         tracing::warn!(?error, path = %path.display(), "could not keep measured levels on this computer");
     }
@@ -191,12 +252,9 @@ fn append(path: PathBuf, records: Vec<Record>) {
 /// Why:
 ///     The batch of a measurement and the gathering of old files write the same records.
 /// In TS you'd write (pseudocode):
-/// const recordsOf = (files:
-///     [ObservedFile,
-///     Decision][],
-///     identity:
-///     CacheIdentity):
-///     Record[] => files.map(toRecord);
+/// ```ts
+/// const recordsOf = (files: [ObservedFile, Decision][], identity: CacheIdentity): Record[] => files.map(toRecord);
+/// ```
 fn records_of(files: &[(ObservedFile, Decision)], identity: CacheIdentity) -> Vec<Record> {
     let mut records: Vec<Record> = Vec::with_capacity(files.len());
     for (file, decision) in files {
@@ -227,8 +285,9 @@ impl OwedLevels {
     ///     in this process or another,
     ///     gets the same names.
     /// In TS you'd write (pseudocode):
-    /// new OwedLevels(appFolder,
-    ///     openedFolder)
+    /// ```ts
+    /// new OwedLevels(appFolder, openedFolder)
+    /// ```
     pub(super) fn new(app_folder: &Path, opened_folder: &Path) -> OwedLevels {
         let now: u64 = crate::controller_listening_state::now_ns_u64();
         return OwedLevels {
@@ -251,12 +310,9 @@ impl OwedLevels {
     /// Why:
     ///     The batch is on this computer whatever the drive then does.
     /// In TS you'd write (pseudocode):
-    /// keep(files:
-    ///     [ObservedFile,
-    ///     Decision][],
-    ///     identity:
-    ///     CacheIdentity):
-    ///     void
+    /// ```ts
+    /// keep(files: [ObservedFile, Decision][], identity: CacheIdentity): void
+    /// ```
     pub(super) fn keep(&self, files: &[(ObservedFile, Decision)], identity: CacheIdentity) {
         let records: Vec<Record> = records_of(files, identity);
         self.used.set(true);
@@ -271,8 +327,9 @@ impl OwedLevels {
     ///     The request to write the folder carries the name,
     ///     so only what was sent before that request is deleted after it.
     /// In TS you'd write (pseudocode):
-    /// closePresent():
-    ///     string | undefined
+    /// ```ts
+    /// closePresent(): string | undefined
+    /// ```
     pub(super) fn close_present(&self) -> Option<PathBuf> {
         if !self.used.replace(false) {
             return None;
@@ -293,13 +350,9 @@ impl OwedLevels {
 ///     A level of another version of the measuring code is left out,
 ///     and of two levels of one file the one written later counts.
 /// In TS you'd write (pseudocode):
-/// function readKept(folder:
-///     string,
-///     identity:
-///     CacheIdentity):
-///     [Kept[],
-///     [ObservedFile,
-///     Decision][]]
+/// ```ts
+/// function readKept(folder: string, identity: CacheIdentity): [Kept[], [ObservedFile, Decision][]]
+/// ```
 pub(super) fn read_kept(folder: &Path, identity: CacheIdentity) -> (Vec<Kept>, Vec<(ObservedFile, Decision)>) {
     let mut kept: Vec<Kept> = Vec::new();
     let mut levels: std::collections::BTreeMap<Vec<u8>, (ObservedFile, Decision)> = std::collections::BTreeMap::new();
@@ -307,18 +360,28 @@ pub(super) fn read_kept(folder: &Path, identity: CacheIdentity) -> (Vec<Kept>, V
         return (kept, Vec::new());
     };
     // The files in the order they were last written, so a later level of a file replaces an earlier one.
-    // `sort_by_key` orders the list by what the closure gives for each entry.
-    let mut paths: Vec<PathBuf> = entries.flatten().map(|entry| return entry.path()).collect();
-    paths.sort_by_key(|path| return std::fs::metadata(path).and_then(|about| return about.modified()).ok());
+    // `sort_by_key` orders the list by what the function gives for each path.
+    let mut paths: Vec<PathBuf> = Vec::new();
+    for entry in entries.flatten() {
+        paths.push(entry.path());
+    }
+    paths.sort_by_key(last_written);
     for path in paths {
         // The length is taken before the reading, so a record appended meanwhile keeps the file.
-        let Ok(file) = std::fs::File::open(&path) else {
+        let Ok(opened) = std::fs::File::open(&path) else {
             continue;
         };
-        let Ok(about) = file.metadata() else {
+        let Ok(about) = opened.metadata() else {
             continue;
         };
-        let read = read_records(&file, |record| {
+        #[cfg_attr(
+            dylint_lib = "monochromatic_lint_closure",
+            expect(
+                avoidable_closure,
+                reason = "read_records hands each record to a callback, which here fills the levels of this call"
+            )
+        )]
+        let read = read_records(&opened, |record| {
             let Record::Fact(fact) = record else {
                 return;
             };
@@ -350,13 +413,9 @@ pub(super) fn read_kept(folder: &Path, identity: CacheIdentity) -> (Vec<Kept>, V
 /// Why:
 ///     A folder that never takes a write would otherwise gain files at each start without end.
 /// In TS you'd write (pseudocode):
-/// function gatherKept(folder:
-///     string,
-///     identity:
-///     CacheIdentity):
-///     [Kept[],
-///     [ObservedFile,
-///     Decision][]]
+/// ```ts
+/// function gatherKept(folder: string, identity: CacheIdentity): [Kept[], [ObservedFile, Decision][]]
+/// ```
 pub(super) fn gather_kept(folder: &Path, identity: CacheIdentity) -> (Vec<Kept>, Vec<(ObservedFile, Decision)>) {
     let (kept, levels) = read_kept(folder, identity);
     if kept.len() < 2 {
@@ -379,16 +438,16 @@ pub(super) fn gather_kept(folder: &Path, identity: CacheIdentity) -> (Vec<Kept>,
 ///     After the appends handed over before it,
 ///     so no late append makes a deleted file again.
 /// In TS you'd write (pseudocode):
-/// function forget(kept:
-///     Kept[]):
-///     void
+/// ```ts
+/// function forget(kept: Kept[]): void
+/// ```
 pub(super) fn forget(kept: Vec<Kept>) {
     if kept.is_empty() {
         return;
     }
     Session::on_the_saving_thread(move || {
         for one in kept {
-            let now: Option<u64> = std::fs::metadata(&one.path).ok().map(|about| return about.len());
+            let now: Option<u64> = length_of(&one.path);
             if now.is_none() || (one.read_length.is_some() && one.read_length != now) {
                 continue;
             }
