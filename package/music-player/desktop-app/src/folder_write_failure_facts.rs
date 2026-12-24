@@ -424,39 +424,54 @@ fn system_reason_text(error: &std::io::Error) -> String {
 }
 
 /// What:
-/// `classify_error` maps a Linux write error into the classes the decision reads.
+/// `classify_error` maps a write error into the classes the decision reads,
+/// on each system,
+/// by the standard library's `ErrorKind`,
+/// its own name for what each system's error number means.
 /// Why:
-/// the design recognizes the full drive and the turned-read-only drive by their errors.
+/// the design recognizes the full drive and the turned-read-only drive by their errors,
+/// and a full drive is error 28 on Linux and macOS and error 112 on Windows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function classifyError(error: Error): WriteFailureErrorKind { ... }
 /// ```
-#[cfg(target_os = "linux")]
 fn classify_error(error: &std::io::Error) -> WriteFailureErrorKind {
-    // What:     `raw_os_error()` returns the OS error number if the error came from an OS call.
-    // Why:      the Linux error numbers tell no-space, quota, read-only, I/O and permission apart.
+    // What:     `match error.kind()` picks a branch by the kind; `::` names one kind, and `|` accepts either of two.
+    // Why:      `StorageFull` is a full drive and `QuotaExceeded` a used-up quota, and both leave no room.
     //
     // In TS you'd write (pseudocode):
-    // const code = (error as NodeJS.ErrnoException).errno;
-    let code: Option<i32> = error.raw_os_error();
-    // What:     Match the optional error number against the known Linux constants.
-    // Why:      each constant maps to one class the design names.
-    //
-    // In TS you'd write (pseudocode):
-    // switch (code) { case ENOSPC: case EDQUOT: return "storageFull"; ... }
-    return match code {
-        Some(number) if number == libc::ENOSPC || number == libc::EDQUOT => {
+    // ```ts
+    // switch (error.code) { case "ENOSPC": case "EDQUOT": return "storageFull"; ... }
+    // ```
+    return match error.kind() {
+        std::io::ErrorKind::StorageFull | std::io::ErrorKind::QuotaExceeded => {
             WriteFailureErrorKind::StorageFull
         }
-        Some(number) if number == libc::EROFS => WriteFailureErrorKind::ReadOnlyFileSystem,
-        Some(number) if number == libc::EIO => WriteFailureErrorKind::InputOutput,
-        Some(number) if number == libc::EACCES || number == libc::EPERM => {
-            WriteFailureErrorKind::PermissionDenied
+        std::io::ErrorKind::ReadOnlyFilesystem => WriteFailureErrorKind::ReadOnlyFileSystem,
+        std::io::ErrorKind::PermissionDenied => WriteFailureErrorKind::PermissionDenied,
+        // What:     `_` takes every other kind. `raw_os_error()` gives the system's number as `Some(number)`, or
+        //           `None` for an error no system call made.
+        // Why:      The standard library has no stable kind for a failed input or output, so its number is compared.
+        _ => {
+            if error.raw_os_error() == Some(INPUT_OUTPUT_ERROR_NUMBER) {
+                WriteFailureErrorKind::InputOutput
+            } else {
+                WriteFailureErrorKind::Other
+            }
         }
-        _ => WriteFailureErrorKind::Other,
     };
 }
+
+/// The number for a failed input or output:
+/// `EIO` on Linux and macOS.
+#[cfg(unix)]
+const INPUT_OUTPUT_ERROR_NUMBER: i32 = libc::EIO;
+
+/// The number for a failed input or output on Windows:
+/// `ERROR_IO_DEVICE`.
+#[cfg(windows)]
+const INPUT_OUTPUT_ERROR_NUMBER: i32 = 1117;
 
 /// What:
 /// `mount_for_folder` reads the mountinfo entry that the folder currently lies on.
@@ -762,8 +777,12 @@ pub fn gather_folder_write_failure_facts(
 /// What:
 /// `gather_folder_write_failure_facts` on macOS and Windows gathers only the error and the earlier-write flag.
 /// Why:
-/// those systems' situations are not built yet,
-/// so every answer is the general text with the system's own reason.
+/// the signs a mount table and a device give on Linux are not read there,
+/// so only the error and the earlier write decide:
+/// a full drive,
+/// a drive that turned read-only,
+/// a folder that could be written before,
+/// and otherwise the general text with the system's own reason.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -782,10 +801,10 @@ pub fn gather_folder_write_failure_facts(
     // const systemReason = systemReasonText(error);
     let system_reason: String = system_reason_text(error);
     // What:     Return a record with every platform sign unknown. Tail expression.
-    // Why:      the pure decision then falls back to anything else without guessing.
+    // Why:      the pure decision then answers from the error and the earlier write without guessing.
     //
     // In TS you'd write (pseudocode):
-    // return { fileSystem: undefined, ..., errorKind: "other", systemReason, earlierWriteWorked };
+    // return { fileSystem: undefined, ..., errorKind: classifyError(error), systemReason, earlierWriteWorked };
     return FolderWriteFailureFacts {
         file_system: None,
         mount_read_only: None,
@@ -795,7 +814,7 @@ pub fn gather_folder_write_failure_facts(
         device_type: None,
         read_only_subvolume: None,
         owner_is_current_user: None,
-        error_kind: WriteFailureErrorKind::Other,
+        error_kind: classify_error(error),
         system_reason,
         earlier_write_worked,
     };
