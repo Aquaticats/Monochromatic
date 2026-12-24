@@ -451,7 +451,8 @@ pub fn run_test_container_workflow(
     //
     // In TS you'd write (pseudocode):
     // const answer = await runCommand({ command: 'podman', args: gitReleaseQuestionOf({ image, limits: bounds.suite }), capture: true, allowFailure: true });
-    let git_question: Vec<String> = git_release_question_of(image.as_str(), bounds.suite.as_slice());
+    let git_question: Vec<String> =
+        git_release_question_of(image.as_str(), bounds.suite.as_slice());
     let git_answer: CommandOutcome = run_command(&CommandRequest {
         program: input.podman_program,
         args: git_question.as_slice(),
