@@ -3,6 +3,12 @@
  Check the owner of the listening socket before allocating a disk and at every
  define or start, including reconnects in a long-lived client (issue 7136).
 
+ A daemon can leave at any moment of that check, as an idle one does, and then
+ its socket, its process or its unit is missing. That says nothing about who
+ would receive a guest, so mvm starts a daemon and checks again;
+ `session-daemon-socket-listener.ts` tells that case from a listener that is
+ there and fails the check.
+
  @module
  */
 
@@ -25,6 +31,7 @@ import { GuestPlacementError, } from './guest-placement-error.ts';
 import { probeDeadlineMs, } from './session-daemon-question.ts';
 import { ensureSessionDaemon, } from './session-daemon.ts';
 import { peerPid, } from './socket-peer-process.ts';
+import { listenerHasLeft, } from './session-daemon-socket-listener.ts';
 import { spawn, } from './spawn.ts';
 
 //region Proving which daemon would receive a guest
@@ -273,19 +280,137 @@ async function provePlacement({
 //region Pinning a socket for the lifetime of one operation
 
 /**
+ Listener checks one launch makes before it gives up, with the daemon asked for
+ again, and started where none answers, before every check but the first.
+
+ Basis: a daemon that reached its idle timeout leaves once, and the one started
+ in its place cannot reach that timeout (two minutes) before the check that
+ follows it. The second check answers that departure; the third allows for a
+ daemon that still answered while it was leaving, so that nothing was started
+ before the second. A daemon gone a third time is failing or being stopped,
+ which another start does not mend.
+ */
+const LISTENER_CHECKS = 3;
+
+/**
+ A checked listener held for one operation.
+ */
+type PinnedListener = AsyncDisposable & { readonly uri: string; };
+
+/**
+ What a check found when no daemon was left to be judged.
+ */
+type DaemonGone = {
+  /**
+   What the check saw, for the message that gives up.
+   */
+  readonly gone: string;
+};
+
+/**
+ Pins the listener at the public path and proves its placement, once.
+
  A hard link to the checked socket keeps a delayed virsh call from following a
  replacement at the public path. Keep the alias shorter than virtqemud-sock.
 
+ @param path - socket libvirt normally opens
+
+ @param runtime - session directory the alias is made in
+
+ @returns the pinned listener, or what showed that the daemon is gone
+
+ @throws GuestPlacementError when a listener is there and mvm cannot identify or pin it
+ */
+async function pinOnce({
+  path,
+  runtime,
+}: {
+  readonly path: string;
+  readonly runtime: string;
+},): Promise<DaemonGone | PinnedListener> {
+  /**
+   Logger scoped to the placement check.
+   */
+  const rl = tagged({ tag: pinOnce.name, },);
+  /**
+   Private directory in the same runtime filesystem.
+   */
+  const folder = await mkdtemp(join(
+    runtime,
+    'mvm-',
+  ),);
+  /**
+   Short socket name valid for this operation.
+   */
+  const pinned = join(
+    folder,
+    's',
+  );
+  /**
+   Removes the alias and its directory.
+   */
+  async function unpin(): Promise<void> {
+    await rm(
+      folder,
+      { recursive: true, },
+    );
+  }
+  try {
+    await link(
+      path,
+      pinned,
+    );
+  }
+  catch (error) {
+    await unpin();
+    rl.debug(String(error,),);
+    // No name at the public path: the daemon removed its socket as it left, or none has run.
+    if ((error instanceof Error) && ('code' in error) && (error.code === 'ENOENT'))
+      return { gone: String(error,), };
+    throw new GuestPlacementError(`Could not verify ${path}. ${String(error,)}`,);
+  }
+  try {
+    await provePlacement({
+      path,
+      pinned,
+    },);
+  }
+  catch (error) {
+    rl.debug(String(error,),);
+    /**
+     Whether the daemon left during the proof, which then says nothing about it.
+     */
+    const left = await listenerHasLeft(pinned,);
+    await unpin();
+    if (left)
+      return { gone: String(error,), };
+    if (error instanceof GuestPlacementError)
+      throw error;
+    throw new GuestPlacementError(`Could not verify ${path}. ${String(error,)}`,);
+  }
+  return {
+    uri: `qemu+unix:///session?socket=${encodeURIComponent(pinned,)}`,
+    [Symbol.asyncDispose]: unpin,
+  };
+}
+
+/**
+ Pins the session daemon's listener after proving where it runs, starting the
+ daemon again when it left during the check, up to {@link LISTENER_CHECKS}
+ checks. A listener that is there and fails the proof is refused at once.
+
  @returns explicit connection URI and cleanup owned by this call
 
- @throws GuestPlacementError when mvm cannot identify or pin the listener
+ @throws GuestPlacementError when mvm cannot identify or pin the listener, or the daemon was gone at every check
+
+ @throws {@link SessionDaemonStartError} when a daemon that left could not be started again
 
  @example
  ```ts
  await using connection = await pinGuestListener();
  ```
  */
-export async function pinGuestListener(): Promise<AsyncDisposable & { readonly uri: string }> {
+export async function pinGuestListener(): Promise<PinnedListener> {
   /**
    Session directory shared by libvirt and its clients.
    */
@@ -302,52 +427,29 @@ export async function pinGuestListener(): Promise<AsyncDisposable & { readonly u
     'virtqemud-sock',
   );
   /**
-   Private directory in the same runtime filesystem.
+   What each check that found no daemon saw.
    */
-  const folder = await mkdtemp(join(
-    runtime,
-    'mvm-',
-  ),);
-  /**
-   Short socket name valid for this operation.
-   */
-  const pinned = join(
-    folder,
-    's',
-  );
-  try {
-    await link(
-      path,
-      pinned,
-    );
-    await provePlacement({
-      path,
-      pinned,
-    },);
-    return {
-      uri: `qemu+unix:///session?socket=${encodeURIComponent(pinned,)}`,
-      async [Symbol.asyncDispose](): Promise<void> {
-        await rm(
-          folder,
-          { recursive: true, },
-        );
-      },
-    };
-  }
-  catch (error) {
-    await rm(
-      folder,
-      { recursive: true, },
-    );
-    if (error instanceof GuestPlacementError)
-      throw error;
+  const departures: string[] = [];
+  while (departures.length < LISTENER_CHECKS) {
+    if (departures.length > 0) {
+      // oxlint-disable-next-line no-await-in-loop -- the daemon has to answer before the next check
+      await ensureSessionDaemon({ force: true, },);
+    }
     /**
-     Logger scoped to the placement check.
+     What this check found.
      */
-    const rl = tagged({ tag: pinGuestListener.name, },);
-    rl.debug(String(error,),);
-    throw new GuestPlacementError(`Could not verify ${path}. ${String(error,)}`,);
+    // oxlint-disable-next-line no-await-in-loop -- each check follows the one that found no daemon
+    const found = await pinOnce({
+      path,
+      runtime,
+    },);
+    if ('uri' in found)
+      return found;
+    departures.push(found.gone,);
   }
+  throw new GuestPlacementError(
+    `The session daemon did not stay to be checked: the listener at ${path} was gone in each of ${String(LISTENER_CHECKS,)} checks, and before each check after the first mvm asked libvirt again and started ${unit} again where nothing answered. The last check saw: ${departures.at(-1,) ?? ''} Read journalctl --user-unit=${unit} for why it leaves.`,
+  );
 }
 
 /**

@@ -50,14 +50,12 @@ import {
  Step of an `mvm` run after which, or before which, the daemon leaves.
 
  - `after-the-question`: after `virsh list --all` answered mvm's question
- - `after-the-name-listing`: after the listing that shows a create its name is free
  - `before-ss`: after mvm pinned the socket, before `ss` lists it
  - `after-ss`: after `ss` named the listener, before the unit is asked
  - `before-peer`: before the kernel is asked for the peer process
  - `at-define`: after mvm proved the listener, before `virsh define` connects
  */
 export type LeavingStep =
-  | 'after-the-name-listing'
   | 'after-the-question'
   | 'after-ss'
   | 'at-define'
@@ -148,7 +146,6 @@ function virshBody(state: string,): string {
     '}',
     `const answer = spawnSync(process.execPath, [${JSON.stringify(FAKE_VIRSH_PATH,)}, ...args], { stdio: 'inherit' });`,
     'if (operation === \'list --all\' && daemon.armed(\'after-the-question\')) daemon.ask(\'leave\');',
-    'if (operation === \'list --all --name\' && daemon.armed(\'after-the-name-listing\')) daemon.ask(\'leave\');',
     'process.exitCode = answer.status ?? 1;',
   ].join('\n',);
 }

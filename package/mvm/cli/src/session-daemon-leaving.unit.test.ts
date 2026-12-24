@@ -9,7 +9,12 @@
  */
 
 import { existsSync, } from 'node:fs';
-import { readdir, } from 'node:fs/promises';
+import {
+  mkdir,
+  readdir,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
 import {
   delimiter,
   join,
@@ -23,6 +28,8 @@ import {
 
 import {
   createSandbox,
+  fakeVirshEnv,
+  installFakeSystemdRun,
   runCli,
   systemdRunCalls,
 } from './fixture.cli-harness.ts';
@@ -131,12 +138,12 @@ await describe({
     ...([
       {
         name: 'its socket is gone before mvm pins it',
-        step: 'after-the-name-listing',
+        step: 'after-the-question',
       },
       {
         manner: 'killed',
         name: 'it was killed and left its socket file before mvm pins it',
-        step: 'after-the-name-listing',
+        step: 'after-the-question',
       },
       {
         name: 'it leaves between the pin and the listing of its listener',
@@ -182,6 +189,7 @@ await describe({
         expect(run.result.exitCode,).toBe(1,);
         expect(run.result.stderr,).toContain(`gone in each of ${String(CHECKS,)} checks`,);
         expect(run.result.stderr,).toContain('started mvm-libvirt-session.service again',);
+        expect(run.result.stderr,).toContain('journalctl --user-unit=mvm-libvirt-session.service',);
         expect(run.starts,).toBe(CHECKS - 1,);
         expect(run.operations,).not.toContain('define',);
         expect(run.machines,).toStrictEqual([],);
@@ -193,7 +201,7 @@ await describe({
       fn: async () => {
         const run = await createWhileLeaving({
           env: { MVM_FIXTURE_PLACEMENT: 'another-scope', },
-          step: 'after-the-name-listing',
+          step: 'after-the-question',
         },);
         expect(run.result.exitCode,).toBe(1,);
         expect(run.result.stderr,).toContain('/other.service',);
@@ -213,6 +221,61 @@ await describe({
         expect(run.starts,).toBe(0,);
         expect(run.operations,).not.toContain('define',);
       },
+    },),
+
+    ...([
+      {
+        message: 'is not a Unix socket',
+        name: 'a plain file',
+        put: async (path: string,) => {
+          await writeFile(
+            path,
+            '',
+          );
+        },
+      },
+      {
+        message: 'Could not verify',
+        name: 'a folder, which cannot be pinned',
+        put: async (path: string,) => {
+          await mkdir(path,);
+        },
+      },
+    ] as const).map(function refusesWhatIsThere(row,) {
+      return it({
+        name: `refuses ${row.name} at the socket path at once, starting nothing`,
+        fn: async () => {
+          await using sandbox = await createSandbox({},);
+          await writeTemplate(sandbox,);
+          await installFakeSystemdRun({ sandbox, },);
+          /**
+           Socket libvirt normally opens, replaced by what the row puts there.
+           */
+          const path = join(
+            sandbox.home,
+            'libvirt',
+            'virtqemud-sock',
+          );
+          await rm(path,);
+          await row.put(path,);
+          const result = await runCli({
+            args: [
+              'create',
+              'not-a-socket',
+            ],
+            env: fakeVirshEnv(sandbox,),
+            sandbox,
+          },);
+          await rm(
+            path,
+            { recursive: true, },
+          );
+          expect(result.exitCode,).toBe(1,);
+          expect(result.stderr,).toContain(row.message,);
+          expect(await systemdRunCalls(sandbox,),).toHaveLength(0,);
+          expect(await virshOperations(sandbox,),).not.toContain('define',);
+        },
+      },);
     },),
 
     //endregion What is still refused
