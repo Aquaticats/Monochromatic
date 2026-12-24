@@ -275,6 +275,7 @@ object LibrarySource {
             // ```ts
             // return onBatch === null ? await withPlainLists(walk) : walk;
             // ```
+            /** The folder walk's answer, its rows not made yet. */
             val walk: FolderWalkResult = scanRoot(context, root, onBatch)
             if (onBatch == null) walk.withPlainLists() else walk
             }

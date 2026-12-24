@@ -187,6 +187,7 @@ internal class FolderWalkList(
         // ```ts
         // if (onBatch === null) return;
         // ```
+        /** The callback of a streaming walk. */
         val receiver: suspend (List<Track>) -> Unit = onBatch ?: return
         if (batch.isEmpty()) {
             return

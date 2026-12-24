@@ -143,6 +143,7 @@ class LibraryScanner(
                 // ```ts
                 // const returned = (await withPlainLists(loaded)).tracks;
                 // ```
+                /** The source's sorted list, made plain. */
                 val returned: List<Track> = loaded.withPlainLists().tracks
                 ensureCurrent(token)
                 handedOver = true

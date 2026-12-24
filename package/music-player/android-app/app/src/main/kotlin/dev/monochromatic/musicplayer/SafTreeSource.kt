@@ -535,7 +535,7 @@ object SafTreeSource {
                 // ```
                 continue
             }
-            // What:     `scanDirectory(resolver = ..., treeUri = ..., frame = ..., pending = ..., found = ..., folderLocks = ...)`
+            // What:     `scanDirectory(resolver = ..., treeUri = ..., frame = ..., pending = ..., found = ...)`
             //           calls the private helper with NAMED ARGUMENTS (`paramName = value`),
             //           which label each argument at the call site. It lists one directory:
             //           pushing subdirectories onto `pending`, adding audio files to
@@ -584,8 +584,8 @@ object SafTreeSource {
         found.handOverRest()
         Log.i(SOURCE_TAG, "scanned ${found.size} audio files under $treeUri")
         // What:     `found.result(complete)` builds the walk result: the songs and the files as two views of the one
-        //           packed list, sorted by path in code point order, with the completeness flag. `.also { walk -> ... }`
-        //           runs the block with the value and still answers the value.
+        //           packed list, sorted by path in code point order, with the completeness flag. `.also`
+        //           is followed by a `{ walk -> ... }` block, which it runs with the value before answering it.
         // Why:      callers get everything the walk found and whether every folder was listed in one value.
         //
         // In TS you'd write (pseudocode):
