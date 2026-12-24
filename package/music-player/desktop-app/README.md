@@ -2264,8 +2264,7 @@ A folder found under another path is not looked for.
 
 One thread looks at the folder's own entry as often as the waiting looks for a folder that is away
 (`folder_presence.rs`),
-because not every system reports that the watched folder itself went:
-Windows says nothing of its rename.
+so that nothing rests on the system reporting that the watched folder itself went.
 A folder counts as gone when it does not answer as a folder,
 or when it is empty and lies on another drive than before,
 which is what an unmounted drive leaves at its mount point.

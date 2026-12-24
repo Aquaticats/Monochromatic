@@ -2,8 +2,7 @@
 //! on a thread of its own,
 //! that the open folder is still there
 //!
-//! A renamed folder and a detached drive do not always send the watcher anything
-//! (Windows tells nothing of a rename of the watched folder itself),
+//! A renamed folder or a detached drive cannot be counted on to send the watcher anything,
 //! so one thread looks at the folder's own entry,
 //! no more often than the waiting at a start looks for a folder that is away.
 
