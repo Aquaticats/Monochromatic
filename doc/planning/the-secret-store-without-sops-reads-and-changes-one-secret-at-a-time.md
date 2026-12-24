@@ -32,6 +32,19 @@ The research and the leanings on this page are **Written by Claude**.
   its language brings no unavoidable delay of 20 ms or more,
   and it is not Go.
 - Moving to a new key is fine.
+- fnox's weak spots
+  (a swapped entry goes unnoticed,
+  its size,
+  settings merged from parent folders)
+  "kinda bother" the owner.
+- The tool can say which secrets are always or never put into the shell,
+  and in which folders,
+  and fills and clears them on `cd`,
+  "and more".
+  The reason is what Mise did from `~/.bashrc`:
+  it put every secret,
+  decrypted,
+  into every shell.
 
 The first round of questions,
 answered 2026-12-24,
@@ -104,6 +117,20 @@ The search's own page will be
   it still read the healthy one.
 - With two entries' ciphertext swapped,
   it returned the wrong secret with no message.
+- Its shell hook was run in Bash and fish on 2026-12-24:
+  it set the secrets on entering a folder and cleared them on leaving.
+  By default it sets every secret,
+  which is what Mise did.
+  With `env = "exec"` at the top of `fnox.toml`,
+  only secrets marked `env = true` reached the shell,
+  and one marked `env = false` reached neither the shell nor `fnox exec`.
+- A subfolder cannot change only that setting:
+  a `fnox.toml` there holding just `env = true` for a secret replaced the whole entry,
+  and the secret was no longer found.
+  The encrypted value has to be copied into each folder.
+- `fnox exec --only NAME` limits what one command gets.
+- Its guide tells the reader to review the settings of an unfamiliar checkout before using the shell hook.
+  No approval step was found in its guides.
 - Its guide says `fnox set` stores plain text when no provider is configured;
   this version refused instead.
 - It merges the configuration of parent folders,
@@ -222,6 +249,32 @@ The Rust program made no connection attempt while reading.
 The finished program needs a test of its own that times a read against `true`,
 so the limit stays met.
 
+### Which programs and folders get a secret
+
+A secret goes nowhere by itself unless a rule names it.
+A rule names secrets,
+and either folders,
+where the shell gets them,
+or programs,
+which get them when started.
+
+- A folder's rule covers the folders inside it,
+  the rule for the nearest folder wins,
+  and "never" wins over everything.
+- A hook for Bash and fish runs the program when the folder changes.
+  It sets what the new folder allows,
+  clears what it does not,
+  and puts back any value a variable had before.
+- It prints the names it set and cleared,
+  never the values.
+- When a shell starts,
+  a stored secret inherited from the program that started it is cleared too,
+  unless a rule allows it there.
+
+What this cannot do:
+a program already running keeps the secrets it was started with,
+and a program that can read the key file can read any secret.
+
 ### Readers
 
 `readEnvLocalJson({ keys })` already asks for secrets by name,
@@ -269,7 +322,11 @@ where fnox would bring its commands ready made.
 
 ## Open
 
-- What the search finds.
+- What the search finds,
+  and which of those tools control what reaches the shell.
+- Where the rules are kept,
+  what happens to agents started from a shell holding secrets,
+  and which extra features to leave out.
 - Then the choice between a found tool and the design of our own.
 - After that:
   the name of the program,
