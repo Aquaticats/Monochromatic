@@ -271,7 +271,14 @@ impl AnalysisNotifier {
             }
         };
         if let Some(handle) = taken
-            && handle.join().is_err()
+            // A thread that has not ended in time is left: the process ends without it.
+            && matches!(
+                crate::joining_no_longer_than::join_within(
+                    handle,
+                    crate::joining_no_longer_than::NOTIFIER_END_WAIT
+                ),
+                Some(Err(_))
+            )
         {
             tracing::warn!("analysis notifier thread panicked");
         }

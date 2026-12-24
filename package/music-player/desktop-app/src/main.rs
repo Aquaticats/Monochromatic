@@ -322,27 +322,6 @@ mod ui_font_scale;
 /// ```
 mod ui_deck_labels;
 
-/// What:
-///      `use std::path::PathBuf;`.
-///  The OWNED filesystem path type:
-///  a heap- allocated,
-///  growable path buffer.
-///  Sibling:
-///  `&Path`,
-///  a BORROWED view
-///           that does not own its bytes (the `String` vs `&str` distinction,
-///  but
-///           for paths).
-/// Why:
-///       Picked folders and the music dir become owned `PathBuf`s,
-///  and the two path helpers below return `Option<PathBuf>`;
-///  `PathBuf` (not `&Path`) because these paths outlive the calls that produce them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // no import needed; a path is just a string
-/// ```
-use std::path::PathBuf;
 
 /// What:
 ///      `use anyhow::Result;` imports `anyhow`'s one-parameter application result alias.
@@ -1099,105 +1078,76 @@ fn main() -> Result<()> {
     ui_wire::wire(&app, &engine);
     ui_window_focus::wire_lost_front(&app, &engine);
 
-    // What:     `match cli.path { Some(path) => ..., None => ... }`. The single optional
-    //           positional path was parsed into `cli` at the top of `main`. A CLI path
-    //           takes precedence over a saved session; with no path, restore the session.
-    // Why:      Opening a path explicitly should override resuming.
+    // What:     `match cli.path { Some(path) => ..., None => ... }`. The single optional positional path.
+    // Why:      A named path takes precedence over the saved session.
+    //           Nothing here asks the music's drive: the engine does that on a thread of its own,
+    //           so the window comes at once.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // if (cli.path) { ... } else { ... }
     // ```
     match cli.path {
-        // What:     `Some(path) => { ... }`. A CLI path: `open_target` turns a directory into
-        //           the Source Root with nothing selected, and a file into its parent folder as
-        //           the Source Root with the path the walk queues preselected.
-        // Why:      Exactly one directory Source Root, and a bare relative filename opens the
-        //           working folder rather than the empty path `""`.
+        // What:     `Some(path) => ...`, a path was named.
+        // Why:      The engine tells a folder from a file.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const [root, select] = openTarget(path);
-        // engine.send(OpenRoot({ root, select, play: cli.start_playing }));
+        // engine.send({ kind: 'openPath', path, play: cli.startPlaying });
         // ```
         Some(path) => {
-            let (root, select): (PathBuf, Option<PathBuf>) = music_player::cli::open_target(&path);
-            engine.send(Command::OpenRoot {
-                root,
-                select,
+            engine.send(Command::OpenPath {
+                path,
                 play: cli.start_playing,
             });
         }
-        // What:     `None => { ... }`. No CLI path: restore the saved session, falling back
-        //           to the music directory.
-        // Why:      Resume where the user left off when nothing was named on the CLI.
+        // What:     `None => { ... }`, nothing was named.
+        // Why:      Resume where the user left off.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // else { /* restore or auto-load music dir */ }
+        // else { /* restore or open the music folder */ }
         // ```
         None => {
-            // What:     `let session = Session::load();`. Read the saved session (defaults
-            //           if none/corrupt). It no longer prunes; the engine re-scans the root.
-            // Why:      Resume where the user left off.
+            // What:     `Session::load()` reads the saved session, defaults if none.
+            // Why:      It lies in the app's own folder, not on the music's drive.
             //
             // In TS you'd write (pseudocode):
             // ```ts
             // const session = Session.load();
             // ```
             let session = Session::load();
-            // What:     `let root = match session.source_root.clone() { Some(saved) if saved.is_dir() =>
-            //           Some(saved), _ => None };` keeps the saved Source Root only when it is still a folder.
-            // Why:      A missing root falls back to the music directory (and is replaced on
-            //           the next save), so a non-directory root is treated as absent.
+            crate::keystore_notices::launch_folder_reopened(&app);
+            // What:     `if let Some(root) = session.source_root { ... } else { ... }` runs the first block
+            //           when a folder is saved.
+            // Why:      A saved folder is waited for while it is away and never replaced by the music folder:
+            //           the music folder is for a player that never had one.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const root = (session.sourceRoot && isDir(session.sourceRoot)) ? session.sourceRoot : null;
+            // if (session.sourceRoot) restoreWhenThere(...); else restoreDefault(musicDir, ...);
             // ```
-            let root = match session.source_root.clone() {
-                Some(saved) if saved.is_dir() => Some(saved),
-                _ => None,
-            };
-            // What:     `if let Some(saved_root) = root { ... } else if let Some(music_dir) = music_dir() { ... }`.
-            //           Restore the saved root with its Selected Track and position, else
-            //           restore the music directory carrying the saved settings but no
-            //           selection, else leave the queue empty. The present path keeps its
-            //           own name so it never shadows the filtered `Option`.
-            // Why:      Keep the user's settings even when the saved root is gone, and never
-            //           leave a usable launch empty when a music directory exists.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // if (root) restore(root, session.selected, ...);
-            // else if (musicDir()) restore(musicDir(), null, settingsOnly);
-            // ```
-            if let Some(saved_root) = root {
-                crate::keystore_notices::launch_folder_reopened(&app);
-                engine.send(Command::Restore {
-                    root: saved_root,
+            if let Some(root) = session.source_root {
+                engine.send(Command::RestoreWhenThere {
+                    root,
                     selected: session.selected,
                     position: session.position_secs,
                     volume: session.volume,
                     playback_mode: session.playback_mode,
                 });
-            } else if let Some(music_dir) = music_dir() {
-                crate::keystore_notices::launch_folder_reopened(&app);
-                engine.send(Command::Restore {
-                    root: music_dir,
-                    selected: None,
-                    position: 0.0,
+            } else {
+                // What:     `music_dir` without parentheses hands over the function itself.
+                // Why:      It asks the drive, so the looking thread calls it.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // engine.send({ kind: 'restoreDefault', find: musicDir });
+                // ```
+                engine.send(Command::RestoreDefault {
+                    find: music_dir,
                     volume: session.volume,
                     playback_mode: session.playback_mode,
                 });
-            } else {
-                // What:     `engine.send(Command::NoLibrary);`. Say that there is nothing to open.
-                // Why:      The window shows "No folder is open" only when told so (EM1); the engine no longer says it
-                //           at start, before this decision.
-                tracing::info!(
-                    "no saved folder and no music folder; the window offers to open one"
-                );
-                engine.send(Command::NoLibrary);
             }
         }
     }
@@ -1223,6 +1173,21 @@ fn main() -> Result<()> {
         Ok(()) => app.run(),
         Err(error) => Err(error),
     };
+    // What:     `end_the_process_after` starts a thread that ends the process after that time.
+    // Why:      The window is closed; a thread that waits for a drive or the session bus must not keep the process.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // setTimeout(() => process.exit(0), processExitWait).unref();
+    // ```
+    music_player::engine::end_the_process_after(music_player::engine::PROCESS_EXIT_WAIT);
+    // What:     `engine.quit()` stops the sound and saves the session, within its stated time.
+    // Why:      It comes first of all the closing, so nothing that can stall stands before it.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // engine.quit();
+    // ```
+    engine.quit();
+
     analysis_notifier.shutdown();
     unplayable_notifier.shutdown();
     folder_write_notifier.shutdown();

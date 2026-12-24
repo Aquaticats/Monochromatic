@@ -1,0 +1,356 @@
+//! What the player does while the folder it should open has not answered or is not there
+
+/// Import the controller this file adds methods to.
+/// What:
+///     The type that owns playback and the open library.
+/// Why:
+///     The wait lives beside the library it will open.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Controller } from './controller.ts';
+/// ```
+use crate::controller::Controller;
+
+/// Import the playback mode.
+/// What:
+///     In order,
+/// repeat or one of the shuffles.
+/// Why:
+///     The saved mode applies while the folder is still away.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PlaybackMode } from './command.ts';
+/// ```
+use crate::command::PlaybackMode;
+
+/// Import the updates for the window.
+/// What:
+///     The messages the engine sends to the window.
+/// Why:
+///     The window is told that the folder is away.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Update } from './command.ts';
+/// ```
+use crate::command::Update;
+
+/// Import the session record.
+/// What:
+///     What the player saves between runs.
+/// Why:
+///     A save must not replace a place the player does not know yet.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Session } from './session.ts';
+/// ```
+use crate::session::Session;
+
+/// Import the waiter.
+/// What:
+///     The thread that looks for a folder and what it reports.
+/// Why:
+///     The engine thread itself must not ask the drive.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Waiting, Heard, Looked, lookAtSavedFolder } from './waiting_for_a_folder.ts';
+/// ```
+use crate::waiting_for_a_folder::{
+    Heard,
+    LOOK_AGAIN_AFTER,
+    Looked,
+    SILENCE_WORTH_TELLING,
+    Waiting,
+    look_at_saved_folder,
+};
+
+/// Import the path type.
+/// What:
+///     An owned file path.
+/// Why:
+///     Commands carry the paths they name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import path from 'node:path';
+/// ```
+use std::path::PathBuf;
+
+/// What happens once the folder answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type OnceThere = { restore: { selected?: string; position: number } } | { open: { play: boolean } };
+/// ```
+enum OnceThere {
+    /// Go back to the saved track and position,
+    /// paused.
+    Restore {
+        /// Saved selected track.
+        selected: Option<PathBuf>,
+        /// Saved position in seconds.
+        position: f64,
+    },
+    /// Open what the command line named.
+    Open {
+        /// Whether to start playing.
+        play: bool,
+    },
+}
+
+/// The one wait the controller can hold.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type FolderWait = { waiting: Waiting; name: string; then: OnceThere };
+/// ```
+pub(crate) struct FolderWait {
+    /// The looking thread.
+    waiting: Waiting,
+    /// Folder name the window shows.
+    name: String,
+    /// What to do with the answer.
+    then: OnceThere,
+}
+
+/// Put the folder before a track saved below it;
+/// a whole path stays as it is.
+/// The restore without a music-folder cache matches whole paths.
+fn track_in_folder(
+    root: &std::path::Path,
+    track: Option<PathBuf>,
+) -> Option<PathBuf> {
+    // What:     `?` leaves with `None` when no track is saved; `root.join(..)` puts the folder before it.
+    // Why:      A session stores the track below its folder.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return track && path.resolve(root, track);
+    // ```
+    let below: PathBuf = track?;
+    return Some(root.join(below));
+}
+
+/// The waiting methods of the controller.
+impl Controller {
+    /// Open the saved folder at its saved place when it is there,
+    /// and wait for it while it is not.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// restoreWhenThere(root: string, selected: string | undefined, position: number): void
+    /// ```
+    pub(crate) fn restore_when_there(
+        &mut self,
+        root: PathBuf,
+        selected: Option<PathBuf>,
+        position: f64,
+    ) {
+        // What:     `is_some()` asks whether a track is saved.
+        // Why:      Only a folder with a saved place is taken as away when it is empty.
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const holdsAPlace = selected !== undefined || position > 0;
+        // ```
+        let holds_a_place: bool = selected.is_some() || position > 0.0;
+        let name: String = crate::controller_measures::display_name_of(&root);
+        let whole_path: Option<PathBuf> = track_in_folder(&root, selected);
+        self.wait_for_a_folder(
+            name,
+            OnceThere::Restore {
+                selected: whole_path,
+                position,
+            },
+            move || return look_at_saved_folder(&root, holds_a_place),
+        );
+    }
+
+    /// Open the system's music folder,
+    /// for a player that never had a folder.
+    /// `find` asks the drive,
+    /// so the looking thread calls it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// restoreDefaultFolder(find: () => string | undefined): void
+    /// ```
+    pub(crate) fn restore_default_folder(
+        &mut self,
+        find: fn() -> Option<PathBuf>,
+    ) {
+        self.wait_for_a_folder(
+            "Music".to_string(),
+            OnceThere::Restore {
+                selected: None,
+                position: 0.0,
+            },
+            move || match find() {
+                Some(root) => return Looked::Found {
+                    root,
+                    select: None,
+                },
+                None => return Looked::NothingToOpen,
+            },
+        );
+    }
+
+    /// Open the folder or file the command line named.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// openPath(path: string, play: boolean): void
+    /// ```
+    pub(crate) fn open_path(
+        &mut self,
+        path: PathBuf,
+        play: bool,
+    ) {
+        let name: String = crate::controller_measures::display_name_of(&path);
+        self.wait_for_a_folder(name, OnceThere::Open { play }, move || {
+            let (root, select) = crate::cli::open_target(&path);
+            return Looked::Found {
+                root,
+                select,
+            }
+        });
+    }
+
+    /// Hold a new wait,
+    /// which ends any wait before it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// waitForAFolder(name: string, then: OnceThere, look: () => Looked): void
+    /// ```
+    fn wait_for_a_folder(
+        &mut self,
+        name: String,
+        then: OnceThere,
+        look: impl FnMut() -> Looked + Send + 'static,
+    ) {
+        self.folder_wait = Some(FolderWait {
+            waiting: Waiting::start(
+                look,
+                LOOK_AGAIN_AFTER,
+                SILENCE_WORTH_TELLING,
+                std::thread::current(),
+            ),
+            name,
+            then,
+        });
+    }
+
+    /// Act on what the wait heard,
+    /// and say whether it heard anything.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// pollFolderWait(): boolean
+    /// ```
+    pub(crate) fn poll_folder_wait(&mut self) -> bool {
+        // What:     `let Some(x) = ... else { return }` takes the value out of an `Option` or leaves.
+        //           `as_mut()` borrows it so it can be changed in place.
+        // Why:      Most of the time there is no wait.
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const wait = this.folderWait; if (!wait) return false;
+        // ```
+        let Some(wait) = self.folder_wait.as_mut() else {
+            return false;
+        };
+        let Some(heard) = wait.waiting.poll() else {
+            return false;
+        };
+        let name: String = wait.name.clone();
+        match heard {
+            Heard::NotAnswering => self.emit(Update::FolderAway {
+                name,
+                answering: false,
+            }),
+            Heard::Answered(Looked::Away) => self.emit(Update::FolderAway {
+                name,
+                answering: true,
+            }),
+            Heard::Answered(Looked::NothingToOpen) => {
+                self.folder_wait = None;
+                self.emit_source_root();
+            }
+            Heard::Answered(Looked::Found { root, select }) => {
+                // `take()` moves the wait out and leaves `None`.
+                let Some(finished) = self.folder_wait.take() else {
+                    return false;
+                };
+                match finished.then {
+                    OnceThere::Restore {
+                        selected,
+                        position,
+                    } => {
+                        let mode: PlaybackMode = self.queue.playback_mode();
+                        self.start_restore(root, selected, position, self.volume, mode);
+                    }
+                    OnceThere::Open { play } => {
+                        if !self.start_open_root_with_cache(&root, select.clone(), play) {
+                            self.open_root_plain(root, select, play);
+                        }
+                    }
+                }
+            }
+        }
+        return true
+    }
+
+    /// Take the saved volume and mode at once,
+    /// so they are shown and saved as they are while the folder is away.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// takeSavedSettings(volume: number, mode: PlaybackMode): void
+    /// ```
+    pub(crate) fn take_saved_settings(
+        &mut self,
+        volume: f32,
+        mode: PlaybackMode,
+    ) {
+        self.volume = volume;
+        self.queue.set_playback_mode(mode);
+        self.emit(Update::Volume(volume));
+        self.emit(Update::PlaybackMode(mode));
+    }
+
+    /// Put back into a session about to be saved what the player does not know better.
+    /// With no folder open the saved folder,
+    /// track and position all stay.
+    /// With the saved folder open and no track yet,
+    /// the position stays,
+    /// so a quit while the track is still being looked for does not lose it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// keepingWhatIsNotKnown(stored: Session, next: Session): Session
+    /// ```
+    pub(crate) fn keeping_what_is_not_known(
+        &self,
+        stored: Session,
+        mut next: Session,
+    ) -> Session {
+        let no_folder: bool = self.source_root.is_none();
+        let no_track_in_the_saved_folder: bool =
+            self.queue.current_path().is_none() && stored.source_root == self.source_root;
+        if no_folder {
+            next.source_root = stored.source_root;
+        }
+        if no_folder || no_track_in_the_saved_folder {
+            next.position_secs = stored.position_secs;
+            next.position_written_at_nanos = stored.position_written_at_nanos;
+        }
+        return next
+    }
+}
+
+/// Tests of the wait through the engine.
+#[cfg(test)]
+#[path = "controller_waiting_for_the_folder_tests.rs"]
+mod tests;

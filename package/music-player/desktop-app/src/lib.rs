@@ -32,6 +32,28 @@ pub mod command;
 pub mod cli;
 
 /// What:
+///     `pub mod waiting_for_a_folder;` declares the module that looks for a folder on a thread of its own.
+/// Why:
+///     A start must not ask the music's drive on the window's thread or the engine's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as waitingForAFolder from "./waiting_for_a_folder";
+/// ```
+pub mod waiting_for_a_folder;
+
+/// What:
+///     `pub mod joining_no_longer_than;` declares the bounded wait for a thread.
+/// Why:
+///     Nothing on the way out may wait for a thread that asks a drive.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as joiningNoLongerThan from "./joining_no_longer_than";
+/// ```
+pub mod joining_no_longer_than;
+
+/// What:
 ///      `pub mod licenses;` declares the license-notice module (`src/licenses.rs`).
 /// Why:
 ///       The binary carries the license notices of everything compiled into it and prints them for `--licenses`.
@@ -1050,6 +1072,9 @@ pub(crate) mod folder_question;
 /// Why:
 /// nothing that plays waits for the folder.
 pub(crate) mod controller_folder_questions;
+
+/// The controller methods for a folder that has not answered or is not there.
+pub(crate) mod controller_waiting_for_the_folder;
 
 /// What:
 /// `refresh_test_support`,

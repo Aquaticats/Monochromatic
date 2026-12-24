@@ -86,6 +86,11 @@ pub enum FirstRunState {
     /// The opened folder is still being read,
     /// so its tracks are not known yet.
     Reading,
+    /// The folder to open is not there now;
+    /// it opens by itself when it is back.
+    FolderAway,
+    /// The drive of the folder to open has not answered yet.
+    FolderNotAnswering,
 }
 
 /// Methods of `FirstRunState`.
@@ -100,12 +105,14 @@ impl FirstRunState {
     /// ```ts
     /// const ALL: readonly FirstRunState[] = ["DECLINED", "SYSTEM_NO_AUDIO", "FOLDER_NO_AUDIO", "NO_FOLDER_OPEN", "READING"];
     /// ```
-    pub const ALL: [FirstRunState; 5] = [
+    pub const ALL: [FirstRunState; 7] = [
         FirstRunState::Declined,
         FirstRunState::SystemNoAudio,
         FirstRunState::FolderNoAudio,
         FirstRunState::NoFolderOpen,
         FirstRunState::Reading,
+        FirstRunState::FolderAway,
+        FirstRunState::FolderNotAnswering,
     ];
 }
 
@@ -226,6 +233,8 @@ pub fn first_run_copy(
         FirstRunState::FolderNoAudio => folder_no_audio_copy(folder_name),
         FirstRunState::NoFolderOpen => Ok(no_folder_open_copy()),
         FirstRunState::Reading => Ok(reading_copy()),
+        FirstRunState::FolderAway => waited_for_copy(folder_name, true),
+        FirstRunState::FolderNotAnswering => waited_for_copy(folder_name, false),
     };
 }
 
@@ -329,6 +338,48 @@ fn non_blank_folder_name(folder_name: Option<&str>) -> Result<&str, FirstRunErro
         Some(name) if !name.trim().is_empty() => Ok(name),
         _ => Err(FirstRunError::BlankFolderName),
     };
+}
+
+/// What:
+///     `waited_for_copy` builds the words for a folder that is not open yet.
+///     `Result` is either the copy or the error for a missing name,
+///  and `?` passes that error on.
+/// Why:
+///     The person has to know which folder is missing and that nothing needs doing when it returns.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function waitedForCopy(folderName: string, answering: boolean): FirstRunCopy
+/// ```
+fn waited_for_copy(
+    folder_name: Option<&str>,
+    answering: bool,
+) -> Result<FirstRunCopy, FirstRunError> {
+    let name = non_blank_folder_name(folder_name)?;
+    // What:     `format!` builds an owned `String` with the name put into it.
+    // Why:      The first pair of sentences was approved by the owner as it stands.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const title = answering ? `The folder “${name}” is not there right now.` : ...;
+    // ```
+    let (title, body) = if answering {
+        (
+            format!("The folder “{name}” is not there right now."),
+            "It opens by itself when its drive is back.",
+        )
+    } else {
+        (
+            format!("The folder “{name}” is not answering yet."),
+            "It opens by itself when its drive answers.",
+        )
+    };
+    return Ok(FirstRunCopy {
+        title,
+        body: body.to_owned(),
+        primary_action: Some(OPEN_FOLDER_LABEL),
+        secondary_actions: vec![SETTINGS_LABEL],
+        explains_analysis: false,
+    });
 }
 
 /// Unit tests in `first_run_tests.rs`,

@@ -559,6 +559,8 @@ pub(crate) struct Controller {
     /// a refresh and a plain open must not hold up this thread,
     /// which fills the audio ring.
     pub(crate) folder_questions: crate::controller_folder_questions::FolderQuestions,
+    /// The wait for a folder that has not answered or is not there.
+    pub(crate) folder_wait: Option<crate::controller_waiting_for_the_folder::FolderWait>,
     /// Listening state waiting for the debounce to end.
     pub(crate) listening_pending: Option<truepeak_core::appended_records::ListeningState>,
     /// Nanosecond time when the waiting listening state is due.
@@ -673,6 +675,7 @@ impl Controller {
             listening_unsealed: None,
             music_folder_start: crate::controller_music_folder::MusicFolderStart::new(),
             folder_questions: crate::controller_folder_questions::FolderQuestions::default(),
+            folder_wait: None,
             listening_pending: None,
             listening_due_nanos: None,
             listening_last_sent: None,

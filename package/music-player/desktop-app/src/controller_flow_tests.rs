@@ -454,11 +454,20 @@ fn opening_a_folder_says_it_is_being_read_before_the_queue_arrives() {
 }
 
 #[test]
-fn no_library_command_says_no_folder_is_open() {
+fn a_player_with_no_folder_and_no_music_folder_says_no_folder_is_open() {
     let library = Library::new("no-library", &[]);
     let mut controller = library.controller();
-    controller.handle_command(Command::NoLibrary);
-    assert_eq!(library.updates(), vec!["root None".to_string()]);
+    controller.handle_command(Command::RestoreDefault {
+        find: || return None,
+        volume: 1.0,
+        playback_mode: crate::command::PlaybackMode::InOrder,
+    });
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    while !controller.poll_folder_wait() {
+        assert!(std::time::Instant::now() < deadline, "the look answers");
+        std::thread::park_timeout(std::time::Duration::from_millis(10));
+    }
+    assert_eq!(library.updates().last(), Some(&"root None".to_string()));
 }
 
 #[test]

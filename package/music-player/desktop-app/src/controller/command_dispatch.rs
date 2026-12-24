@@ -71,6 +71,18 @@ impl Controller {
                 select,
                 play,
             } => {
+                // What:     `take()` moves the wait out and leaves none; `is_some()` says whether there was one.
+                // Why:      A chosen folder replaces the one waited for,
+                //           and the window leaves the words about it at once.
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (this.folderWait) { this.folderWait = undefined; this.emit({ kind: 'reading', name }); }
+                // ```
+                if self.folder_wait.take().is_some() {
+                    self.emit(Update::Reading {
+                        name: crate::controller_measures::display_name_of(&root),
+                    });
+                }
                 // What:     Start the async cached open when the folder has a cache beside it.
                 // Why:      the saved list shows before any walk, and a slow folder never blocks the engine.
                 //
@@ -307,9 +319,36 @@ impl Controller {
             // case "quit": break; // handled in run()'s drain loop
             // ```
             Command::SweepReport(report) => self.handle_sweep_report(report),
-            // What:     `Command::NoLibrary => self.emit_source_root()`. Say that no folder is open.
-            // Why:      The launch found neither a saved folder nor a music folder; the window then offers to open one.
-            Command::NoLibrary => self.emit_source_root(),
+            // What:     The arm takes the saved place apart into its named parts.
+            // Why:      The settings apply at once; the folder is restored when the looking thread finds it.
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // this.takeSavedSettings(volume, mode); this.restoreWhenThere(root, selected, position);
+            // ```
+            Command::RestoreWhenThere {
+                root,
+                selected,
+                position,
+                volume,
+                playback_mode,
+            } => {
+                self.take_saved_settings(volume, playback_mode);
+                self.restore_when_there(root, selected, position);
+            }
+            // The same for a player that never had a folder.
+            Command::RestoreDefault {
+                find,
+                volume,
+                playback_mode,
+            } => {
+                self.take_saved_settings(volume, playback_mode);
+                self.restore_default_folder(find);
+            }
+            // The command line's path is told apart on the looking thread.
+            Command::OpenPath {
+                path,
+                play,
+            } => self.open_path(path, play),
             Command::RetryKeystoreUnlock => self.peaks.retry_unlock(),
             Command::Quit => {}
             Command::WindowLostFront => self.flush_listening_state_now(),
