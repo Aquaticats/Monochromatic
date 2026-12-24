@@ -211,7 +211,7 @@ fn build(
         install(app, make(order), wanted);
         return;
     }
-    let order = Order {
+    let ahead = Order {
         lines_at: drawn::last_asked(),
         ..order
     };
@@ -220,7 +220,7 @@ fn build(
         .name("folder-picker".to_string())
         .spawn(move || {
             // The window may no longer want it, which drops the receiving end.
-            let _unwanted = send.send(make(order));
+            let _unwanted = send.send(make(ahead));
         });
     if let Err(error) = spawned {
         tracing::error!(%error, "no thread for the folder picker, which keeps the list it had");
@@ -231,8 +231,8 @@ fn build(
     let window = app.as_weak();
     POLLER.with(|poller| {
         poller.start(slint::TimerMode::Repeated, POLL, move || {
-            if let Some(app) = window.upgrade() {
-                take_finished(&app);
+            if let Some(shown) = window.upgrade() {
+                take_finished(&shown);
             }
         });
     });
@@ -253,8 +253,8 @@ pub(crate) fn finish_building(app: &AppWindow) {
         let made = PENDING.with_borrow(|pending| {
             return pending.as_ref().map(|(wanted, receive)| return (wanted.clone(), receive.recv().ok()));
         });
-        if let Some((wanted, made)) = made {
-            take(app, wanted, made);
+        if let Some((wanted, received)) = made {
+            take(app, wanted, received);
         }
     }
 }
@@ -285,7 +285,7 @@ fn take(
 ) {
     finish_pending(app);
     match made {
-        Some(made) => install(app, made, wanted),
+        Some(finished) => install(app, finished, wanted),
         None => {
             tracing::error!("the folder picker's thread ended without a list");
             // Asked for again only when the list or the size changes.

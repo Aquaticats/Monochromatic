@@ -182,8 +182,8 @@ impl Flow {
             };
         }
         let mut x: f32 = 0.0;
-        for before in self.line_rows[line] as usize..row {
-            x += row_width(rows.widths[before], self.line_width) + SPACING;
+        for before in &rows.widths[self.line_rows[line] as usize..row] {
+            x += row_width(*before, self.line_width) + SPACING;
         }
         return Place {
             x,
