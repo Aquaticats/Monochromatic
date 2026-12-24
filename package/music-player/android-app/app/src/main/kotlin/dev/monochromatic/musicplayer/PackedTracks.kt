@@ -260,7 +260,8 @@ internal class PackedTracks(
         // ```
         /** Places holding the address. */
         val matches = ArrayList<Int>()
-        for (place in order.indices) {
+        // An order that lost songs holds places beyond its size, and places below it that are no song of it.
+        for (place in order) {
             /** How its address is made. */
             val form: Byte = rows.addressForm(place)
             /** Whether this row's address is the one looked for. */

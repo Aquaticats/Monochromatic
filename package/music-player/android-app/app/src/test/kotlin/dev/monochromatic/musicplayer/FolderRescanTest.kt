@@ -74,7 +74,11 @@ class FolderRescanTest {
     )
 
     /** Makes the provider answer [songs], each in its folder, and no rows for the folders in [failing]. */
-    private fun holding(songs: List<Song>, failing: Set<String> = emptySet()) {
+    private fun holding(
+        songs: List<Song>,
+        failing: Set<String> = emptySet(),
+        idOf: ((String) -> String)? = null,
+    ) {
         /** The songs of each folder. */
         val folders: Map<String, List<Song>> = songs.groupBy { song -> song.folder }
         val answers = HashMap<String, FolderAnswer>()
@@ -86,7 +90,7 @@ class FolderRescanTest {
         for ((folder, held) in folders) {
             answers["primary:Music/$folder"] = FolderAnswer.Rows(
                 held.map { song ->
-                    row("primary:Music/$folder/${song.name}", song.name, "audio/flac", song.size)
+                    row(idOf?.invoke(song.name) ?: "primary:Music/$folder/${song.name}", song.name, "audio/flac", song.size)
                 },
             )
         }
@@ -194,6 +198,22 @@ class FolderRescanTest {
         assertEquals(5, right.tracks.size)
         assertEquals(5, left.tracks.size)
         assertEquals(4, first.tracks.size)
+    }
+
+    /** After songs went, every song left is still found by an address that does not follow from its path. */
+    @Test
+    fun songsAreFoundByAddressAfterOthersWent() {
+        for (idOf in listOf<(String) -> String>({ name -> "msf:${name.length}" }, { name -> "opaque-$name" })) {
+            holding(small(), idOf = idOf)
+            val first: FolderWalkResult = walk()
+            holding(small().filter { song -> song.name != "one.flac" } + Song("B", "one more.flac"), idOf = idOf)
+            val again: FolderWalkResult = walk(first.tracks)
+            val packed: PackedTracks = (again.tracks as LibraryRows).packed
+            assertEquals(4, packed.size)
+            for (position in 0 until packed.size) {
+                assertEquals(position, packed.positionOfUri(packed.uriAt(position)))
+            }
+        }
     }
 
     /** A list of the same rows that fails when a song of it is read. */
