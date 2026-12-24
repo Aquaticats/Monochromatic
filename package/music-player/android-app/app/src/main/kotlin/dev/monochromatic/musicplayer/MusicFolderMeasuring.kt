@@ -9,6 +9,15 @@ package dev.monochromatic.musicplayer
 // import { open } from 'node:fs/promises';
 // ```
 import android.content.Context
+
+// What:     `import android.database.Cursor` is the rows a query answers with, read one row and column at a time.
+// Why:      The row of one document is read from it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type Row = Record<string, unknown>;
+// ```
+import android.database.Cursor
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
@@ -286,6 +295,44 @@ internal object MusicFolderMeasuring {
     }
 }
 
+/**
+ * The stamp in the row [cursor] stands on, or null when the row gives no name.
+ * The columns are found by name, since a provider may answer its own columns in its own order.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * function stampOfRow(row: Record<string, unknown>): FileStamp | null
+ * ```
+ */
+private fun stampOfRow(cursor: Cursor): FileStamp? {
+    // What:     `getColumnIndex` finds a column by its name, or answers -1 when the row has none; `?: return null`
+    //           leaves when the text that follows it is `null`.
+    // Why:      Without its name a file's format cannot be told.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const name = row["_display_name"] ?? null; if (name === null) return null;
+    // ```
+    /** Where the name stands in the row. */
+    val nameColumn: Int = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+    /** The file's name. */
+    val name: String = (if (nameColumn < 0) null else cursor.getString(nameColumn)) ?: return null
+    return FileStamp(
+        name = name,
+        sizeBytes = numberInRow(cursor, DocumentsContract.Document.COLUMN_SIZE),
+        modifiedMs = numberInRow(cursor, DocumentsContract.Document.COLUMN_LAST_MODIFIED),
+    )
+}
+
+/** The number in [column] of the row, zero when the row leaves the column out or gives null, as a listing does. */
+private fun numberInRow(cursor: Cursor, column: String): Long {
+    // What:     `Long` is a 64-bit whole number (`Int` would hold no size above 2 GB); `||` stops at the first true.
+    // Why:      Asking for a column that is not there throws.
+    /** Where the column stands in the row. */
+    val index: Int = cursor.getColumnIndex(column)
+    return if (index < 0 || cursor.isNull(index)) 0L else cursor.getLong(index)
+}
+
 /** Asks the provider for one document's name, size and time. */
 private fun documentStamp(context: Context, uri: Uri): FileStamp? =
     try {
@@ -300,7 +347,7 @@ private fun documentStamp(context: Context, uri: Uri): FileStamp? =
             null,
             null,
         )?.use { cursor ->
-            if (cursor.moveToFirst()) FileStamp(cursor.getString(0), cursor.getLong(1), cursor.getLong(2)) else null
+            if (cursor.moveToFirst()) stampOfRow(cursor) else null
         }
     } catch (expectedFailure: RuntimeException) {
         Log.w(MEASURING_LOG_TAG, "a track's size and time could not be read", expectedFailure)
