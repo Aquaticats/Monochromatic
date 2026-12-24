@@ -5378,3 +5378,28 @@ a player without playback controls until there are tracks;
 only the new starting point,
 which leaves the smallest window without a word;
 a strip above the controls and a mark beside the play buttons for the sound output.
+
+### D151. A permission is asked for once, and a refusal costs nothing else (2026-12-24)
+
+The owner:
+"I had to use many really bad Android apps that keep asking for permissions even after being denied.
+Some of them restrict core app functions even because of that.
+Some of them even uses algorithms and cloud to find out if we didn't really grant the permission
+but made it look like we granted it."
+
+- The app opens a permission prompt by itself one time in its life for each permission:
+  for the music of the device at the first start without a folder,
+  for notifications at the first measuring (D107).
+  After an answer only the person's own press asks,
+  such as `Allow access`.
+  Until this day the app asked for the music a second time by itself,
+  at the next start after a refusal,
+  because Android still showed the prompt then.
+- A refusal takes away what the permission is needed for and nothing else.
+  Without the music of the device a chosen folder plays everything;
+  without notifications nothing is told (D148).
+- The app takes a grant at its word.
+  When the music of the device comes back empty,
+  it says that no audio was found and offers a folder;
+  it does not look for the reason.
+  It has no permission for the network.
