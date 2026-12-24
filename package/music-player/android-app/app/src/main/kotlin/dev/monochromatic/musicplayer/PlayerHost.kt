@@ -91,6 +91,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 
+// What:     `SideEffect` runs a block after each successful drawing.
+// Why:      the controller is told how to ask for the first row on screen.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { useEffect } from "react";
+// ```
+import androidx.compose.runtime.SideEffect
+
 // What:     `import androidx.compose.runtime.saveable.rememberSaveable` keeps state across configuration changes.
 // Why:      The route, the query, and the picker flag survive a rotation.
 //
@@ -719,6 +728,14 @@ fun playerHost(
     val firstVisibleTrack: MutableIntState = remember { mutableIntStateOf(NO_VISIBLE_TRACK) }
     /** Count of track rows on screen, which a page too wide for one read looks up first. */
     val visibleTrackCount: MutableIntState = remember { mutableIntStateOf(0) }
+    // What:     `SideEffect` runs its block after each successful drawing of this function.
+    // Why:      a list that takes the shown one's place asks the screen which row a person looks at.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // useEffect(() => { controller.lookedAtRow = () => firstVisibleTrack.value; });
+    // ```
+    SideEffect { controller.lookedAtRow = { firstVisibleTrack.intValue } }
     /** Library indices of the track rows laid out on screen, collected from the track list. */
     val visibleTrackIndices: MutableState<List<Int>> = remember { mutableStateOf(emptyList()) }
     /** Indices of Search result rows laid out on screen, collected from the Search list. */
@@ -2125,6 +2142,7 @@ fun playerHost(
                             LocalTrackRowMenuOpener provides { index, anchor -> openMenu(index, anchor) },
                             LocalTrackRowLines provides rowLines,
                             LocalPlayingIndex provides state.currentIndex,
+                            LocalKeptInView provides state.keptInView,
                             LocalOpeningIndex provides waitedFor?.takeIf { row -> row == state.openingIndex },
                             LocalFirstVisibleTrack provides firstVisibleTrack,
                             LocalVisibleTrackCount provides visibleTrackCount,
