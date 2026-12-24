@@ -13,6 +13,7 @@
 /// Imports the formatting traits that render `FileActionError` as text.
 use std::fmt;
 
+/// Imports the cut in the middle of a long path or system detail that a message shows.
 use music_player::shortened_in_the_middle::{
     SHOWN_DETAIL_MOST_CLUSTERS,
     SHOWN_NAME_MOST_CLUSTERS,
@@ -65,6 +66,14 @@ pub enum FileActionError {
     ),
 }
 
+/// What:
+/// `detail_shown` cuts a line the system wrote down to what a message shows.
+/// Why:
+/// the line can be any length.
+fn detail_shown(detail: &str) -> String {
+    return shortened_in_the_middle(detail, SHOWN_DETAIL_MOST_CLUSTERS);
+}
+
 /// Text of a `FileActionError`,
 /// which is the plain sentence the window shows.
 impl fmt::Display for FileActionError {
@@ -75,9 +84,6 @@ impl fmt::Display for FileActionError {
         formatter: &mut fmt::Formatter<'_>,
     ) -> fmt::Result {
         // A path and a line the system wrote can be any length; the whole of each is logged where the error is shown.
-        let detail_shown = |detail: &str| {
-            return shortened_in_the_middle(detail, SHOWN_DETAIL_MOST_CLUSTERS);
-        };
         return match self {
             Self::NoParent(path) => write!(
                 formatter,
