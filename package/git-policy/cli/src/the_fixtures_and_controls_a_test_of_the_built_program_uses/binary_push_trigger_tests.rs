@@ -419,19 +419,260 @@ fn a_merge_into_a_diverged_branch_is_not_pushed() {
     remove_settled(&world.fixture);
 }
 
-/// A branch without an upstream is not handed over by a merge:
-/// the first push of a branch is a commit's business.
-#[test]
-fn a_merge_into_a_branch_without_an_upstream_is_not_pushed() {
-    let world: World = world("trigger-no-upstream");
+/// Create `loose`,
+/// a branch with no upstream,
+/// at `main`,
+/// and check it out.
+fn new_branch(world: &World) {
     git(
         &world.fixture,
         &world.repo,
         &["switch", "--quiet", "--create", "loose"],
     );
-    let remote_before: String = tip(&world, world.remote.as_path(), "main");
+}
+
+/// Whether the remote holds a branch `loose`.
+fn remote_has_loose(world: &World) -> bool {
+    return !git(
+        &world.fixture,
+        world.remote.as_path(),
+        &["for-each-ref", "refs/heads/loose"],
+    )
+    .stdout
+    .is_empty();
+}
+
+/// The configuration of `loose`'s upstream,
+/// as `remote merge`,
+/// and nothing when it names none.
+fn upstream_of_loose(world: &World) -> String {
+    return String::from_utf8_lossy(
+        &git(
+            &world.fixture,
+            &world.repo,
+            &[
+                "for-each-ref",
+                "--format=%(upstream:remotename) %(upstream:remoteref)",
+                "refs/heads/loose",
+            ],
+        )
+        .stdout,
+    )
+    .trim()
+    .to_owned();
+}
+
+/// What the trigger recorded in the repository under test.
+fn trigger_record(world: &World) -> String {
+    return std::fs::read_to_string(
+        world
+            .repo
+            .join(".git/monochromatic-git-policy-cli-push-trigger.jsonl"),
+    )
+    .expect("the trigger's record");
+}
+
+/// Assert the command succeeded,
+/// wait for the service,
+/// and assert `loose` stands on the remote at the local tip with its upstream set.
+fn assert_loose_pushed(
+    world: &World,
+    observed: &Observed,
+) {
+    let text: String = String::from_utf8_lossy(observed.stderr.as_slice()).into_owned();
+    assert_eq!(observed.code, Some(0), "{text}");
+    settle_service_work(world.repo.as_path());
+    assert!(remote_has_loose(world), "the branch is on the remote: {text}");
+    assert_eq!(
+        tip(world, world.remote.as_path(), "loose"),
+        tip(world, world.repo.as_path(), "loose"),
+        "{text}"
+    );
+    assert_eq!(upstream_of_loose(world), "origin refs/heads/loose", "{text}");
+    assert!(
+        trigger_record(world).contains("\"reason\":\"no-upstream\""),
+        "{}",
+        trigger_record(world)
+    );
+}
+
+/// A new branch that only got merges stands on the remote with its upstream set:
+/// a fast-forward onto unpublished commits,
+/// then a merge commit,
+/// each pushed.
+#[test]
+fn a_new_branch_that_only_got_merges_is_pushed_with_its_upstream() {
+    let world: World = world("trigger-no-upstream");
+    git(
+        &world.fixture,
+        &world.repo,
+        &["switch", "--quiet", "--create", "side", "topic"],
+    );
+    std::fs::write(world.repo.join("c.txt"), "side\n").expect("c");
+    git(&world.fixture, &world.repo, &["add", "c.txt"]);
+    git(
+        &world.fixture,
+        &world.repo,
+        &["commit", "--quiet", "--message=side work"],
+    );
+    git(&world.fixture, &world.repo, &["switch", "--quiet", "main"]);
+    new_branch(&world);
+    let forwarded: Observed = run(&world, &["merge", "--ff-only", "topic"]);
+    assert_loose_pushed(&world, &forwarded);
+    let merged: Observed = run(&world, &["merge", "--no-ff", "--no-edit", "side"]);
+    assert_loose_pushed(&world, &merged);
+    remove_settled(&world.fixture);
+}
+
+/// A pull into a new branch is a merge of it,
+/// and is pushed the same way.
+#[test]
+fn a_pull_into_a_branch_without_an_upstream_is_pushed() {
+    let world: World = world("trigger-no-upstream-pull");
+    new_branch(&world);
+    let observed: Observed = run(&world, &["pull", "--no-ff", "--no-edit", ".", "topic"]);
+    assert_loose_pushed(&world, &observed);
+    remove_settled(&world.fixture);
+}
+
+/// The merge the wrapper completes from objects,
+/// over staged changes,
+/// is pushed from a new branch too.
+#[test]
+fn a_completed_merge_into_a_branch_without_an_upstream_is_pushed() {
+    let world: World = world("trigger-no-upstream-isolated");
+    new_branch(&world);
+    std::fs::write(world.repo.join("own.txt"), "own\n").expect("file");
+    git(&world.fixture, &world.repo, &["add", "own.txt"]);
+    git(
+        &world.fixture,
+        &world.repo,
+        &["commit", "--quiet", "--message=own side"],
+    );
+    std::fs::write(world.repo.join("staged.txt"), "staged\n").expect("file");
+    git(&world.fixture, &world.repo, &["add", "staged.txt"]);
     let observed: Observed = run(&world, &["merge", "--no-ff", "--no-edit", "topic"]);
+    assert_loose_pushed(&world, &observed);
+    remove_settled(&world.fixture);
+}
+
+/// A fast-forward of a new branch onto a commit the remote already holds adds nothing to back up:
+/// no remote branch is made and no upstream is set.
+#[test]
+fn a_new_branch_brought_to_a_published_commit_is_not_pushed() {
+    let world: World = world("trigger-no-upstream-published");
+    new_branch(&world);
+    git(&world.fixture, &world.repo, &["switch", "--quiet", "main"]);
+    git(
+        &world.fixture,
+        &world.repo,
+        &["merge", "--quiet", "--ff-only", "topic"],
+    );
+    git(
+        &world.fixture,
+        &world.repo,
+        &["push", "--quiet", "origin", "main"],
+    );
+    git(&world.fixture, &world.repo, &["switch", "--quiet", "loose"]);
+    let observed: Observed = run(&world, &["merge", "--ff-only", "main"]);
+    let text: String = String::from_utf8_lossy(observed.stderr.as_slice()).into_owned();
+    assert_eq!(observed.code, Some(0), "{text}");
+    settle_service_work(world.repo.as_path());
+    assert!(
+        trigger_record(&world).contains("\"reason\":\"no-upstream\""),
+        "the service was asked"
+    );
+    assert!(!remote_has_loose(&world), "no branch of nothing new");
+    assert_eq!(upstream_of_loose(&world), "");
+    remove_settled(&world.fixture);
+}
+
+/// The branch of its own name standing at the merged commit already:
+/// the push creates nothing and gives the branch its upstream.
+#[test]
+fn a_new_branch_the_remote_holds_under_its_own_name_takes_it_as_upstream() {
+    let world: World = world("trigger-no-upstream-own-name");
+    git(
+        &world.fixture,
+        &world.repo,
+        &["push", "--quiet", "origin", "topic:loose"],
+    );
+    new_branch(&world);
+    let observed: Observed = run(&world, &["merge", "--ff-only", "topic"]);
+    assert_loose_pushed(&world, &observed);
+    remove_settled(&world.fixture);
+}
+
+/// A repository without a remote has nowhere to push:
+/// the merge says nothing and no push stays queued.
+#[test]
+fn a_merge_in_a_repository_without_a_remote_says_nothing() {
+    let world: World = world("trigger-no-remote");
+    git(&world.fixture, &world.repo, &["remote", "remove", "origin"]);
+    new_branch(&world);
+    let observed: Observed = run(&world, &["merge", "--no-ff", "--no-edit", "topic"]);
+    let text: String = String::from_utf8_lossy(observed.stderr.as_slice()).into_owned();
+    assert_eq!(observed.code, Some(0), "{text}");
+    settle_service_work(world.repo.as_path());
+    assert!(trigger_record(&world).contains("\"reason\":\"no-upstream\""));
+    let later: Observed = run(&world, &["status"]);
+    let said: String = String::from_utf8_lossy(later.stderr.as_slice()).into_owned();
+    assert!(!said.contains("auto-push"), "{said}");
+    let work: PathBuf = world.repo.join(".git/monochromatic-git-policy-cli/work");
+    for state in ["pending", "claimed", "failed"] {
+        let left: usize = std::fs::read_dir(work.join(state)).map_or(0, |listing| {
+            return listing.count();
+        });
+        assert_eq!(left, 0, "nothing stays in {state}");
+    }
+    remove_settled(&world.fixture);
+}
+
+/// Under a `push.default` that sends a branch with no upstream nowhere,
+/// the merge pushes nothing and the next command says why.
+fn a_merge_is_skipped_under(
+    name: &str,
+    mode: &str,
+) {
+    let world: World = world(name);
+    git(&world.fixture, &world.repo, &["config", "push.default", mode]);
+    new_branch(&world);
+    let observed: Observed = run(&world, &["merge", "--no-ff", "--no-edit", "topic"]);
+    assert_eq!(observed.code, Some(0));
+    settle_service_work(world.repo.as_path());
+    assert!(!remote_has_loose(&world), "{mode} pushes nothing");
+    assert_eq!(upstream_of_loose(&world), "");
+    let later: Observed = run(&world, &["status"]);
+    let said: String = String::from_utf8_lossy(later.stderr.as_slice()).into_owned();
+    assert!(
+        said.contains(format!("`push.default` is `{mode}`").as_str()),
+        "{said}"
+    );
+    remove_settled(&world.fixture);
+}
+
+/// `nothing` pushes no branch.
+#[test]
+fn a_merge_on_a_new_branch_is_skipped_under_push_default_nothing() {
+    a_merge_is_skipped_under("trigger-no-upstream-nothing", "nothing");
+}
+
+/// `upstream` pushes a branch only to the branch it tracks.
+#[test]
+fn a_merge_on_a_new_branch_is_skipped_under_push_default_upstream() {
+    a_merge_is_skipped_under("trigger-no-upstream-upstream", "upstream");
+}
+
+/// A cherry-pick on a new branch is not handed over:
+/// its push comes with the branch's next commit.
+#[test]
+fn a_cherry_pick_on_a_branch_without_an_upstream_is_not_pushed() {
+    let world: World = world("trigger-no-upstream-pick");
+    new_branch(&world);
+    let remote_before: String = tip(&world, world.remote.as_path(), "main");
+    let observed: Observed = run(&world, &["cherry-pick", "topic"]);
     assert_not_pushed(&world, &observed, remote_before.as_str());
+    assert!(!remote_has_loose(&world));
     remove_settled(&world.fixture);
 }
 

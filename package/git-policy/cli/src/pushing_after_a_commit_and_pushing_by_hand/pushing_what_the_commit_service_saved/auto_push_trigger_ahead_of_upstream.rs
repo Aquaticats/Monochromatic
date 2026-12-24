@@ -92,16 +92,17 @@ fn branch_values(
 }
 
 /// The tip the upstream tracking ref of the branch holds,
-/// or the step that found no single plain upstream on a remote.
+/// nothing when the settings name no upstream at all,
+/// or the step that found an upstream that is not a single plain one on a remote.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function upstreamTip(watch: TipWatch, refs: Refs): string | Declined;
+/// function upstreamTip(watch: TipWatch, refs: Refs): string | undefined | Declined;
 /// ```
 fn upstream_tip(
     watch: &TipWatch,
     refs: &Refs,
-) -> Result<String, Declined> {
+) -> Result<Option<String>, Declined> {
     let Some(name) = watch.branch_ref().strip_prefix("refs/heads/") else {
         return Err(declined(
             "upstream-no-branch-name",
@@ -125,6 +126,16 @@ fn upstream_tip(
     };
     let remotes: Vec<String> = branch_values(listed.as_slice(), name, "remote");
     let merges: Vec<String> = branch_values(listed.as_slice(), name, "merge");
+    // What:     No `merge` value, or no `remote` value, is a branch whose settings name no upstream.
+    // Why:      The same reading the service's push plan makes (`names_an_upstream`): Git needs both.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if ((remotes.length === 0 || merges.length === 0) && !remotes.includes('.')) return undefined;
+    // ```
+    if (remotes.is_empty() || merges.is_empty()) && remotes.iter().all(|remote| return remote != ".") {
+        return Ok(None);
+    }
     let ([remote], [merge]) = (remotes.as_slice(), merges.as_slice()) else {
         return Err(declined(
             "upstream-not-single",
@@ -150,7 +161,22 @@ fn upstream_tip(
     let Some(tip) = refs.resolve(tracking.as_str()) else {
         return Err(declined("upstream-tracking-ref-missing", tracking));
     };
-    return Ok(tip);
+    return Ok(Some(tip));
+}
+
+/// A tip to hand over,
+/// and the stable word that says why it is handed over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ToPush = { tip: string; reason: 'ahead-of-upstream' | 'no-upstream' };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ToPush {
+    /// The branch's tip after the command.
+    pub tip: String,
+    /// The word the trigger's record names.
+    pub reason: &'static str,
 }
 
 /// What:
@@ -210,12 +236,20 @@ pub fn reaches(
 /// its tip must have moved forward from the old tip (a rewritten branch is a rebase),
 ///  and the new tip must be ahead of its upstream and not diverged:
 /// the upstream tip is an ancestor of it and not it.
+///   A `merge` or a `pull` on a branch whose settings name no upstream is handed over once the tip moved forward
+/// (the owner's answer of 2026-11-16):
+/// there is no upstream to be ahead of,
+/// and whether the remote already holds the tip is the service's question,
+/// asked of Git there and not in front of the person.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function tipToPushOrWhy(watch: TipWatch): string | Declined;
+/// function tipToPushOrWhy(watch: TipWatch, command: string): ToPush | Declined;
 /// ```
-pub fn tip_to_push_or_why(watch: &TipWatch) -> Result<String, Declined> {
+pub fn tip_to_push_or_why(
+    watch: &TipWatch,
+    command: &str,
+) -> Result<ToPush, Declined> {
     let (branch_ref, after): (String, String) = current_branch(watch.layout())?;
     if branch_ref != watch.branch_ref() {
         return Err(declined(
@@ -236,8 +270,15 @@ pub fn tip_to_push_or_why(watch: &TipWatch) -> Result<String, Declined> {
         watch.layout().common_dir.as_path(),
         watch.layout().object_format.hex_length(),
     );
-    let upstream: String = upstream_tip(watch, &refs)?;
-    if upstream == after {
+    let upstream: Option<String> = upstream_tip(watch, &refs)?;
+    // The answer of 2026-11-16 is about merges; a pick, a revert or an applied patch on such a branch waits for a commit.
+    if upstream.is_none() && command != "merge" && command != "pull" {
+        return Err(declined(
+            "upstream-not-single",
+            format!("{branch_ref} has no upstream and {command} is no merge"),
+        ));
+    }
+    if upstream.as_deref() == Some(after.as_str()) {
         return Err(declined(
             "upstream-equals-tip",
             format!("{after} is already the upstream tip"),
@@ -272,6 +313,12 @@ pub fn tip_to_push_or_why(watch: &TipWatch) -> Result<String, Declined> {
             ),
         ));
     }
+    let Some(upstream) = upstream else {
+        return Ok(ToPush {
+            tip: after,
+            reason: "no-upstream",
+        });
+    };
     let Some(ahead) = reaches(
         &database,
         watch.layout(),
@@ -290,10 +337,16 @@ pub fn tip_to_push_or_why(watch: &TipWatch) -> Result<String, Declined> {
             format!("the upstream tip {upstream} is not an ancestor of {after}: diverged"),
         ));
     }
-    return Ok(after);
+    return Ok(ToPush {
+        tip: after,
+        reason: "ahead-of-upstream",
+    });
 }
 
-/// `tip_to_push_or_why` without the reason.
+/// The tip `tip_to_push_or_why` answers for a merge,
+/// without the reason.
 pub fn tip_to_push(watch: &TipWatch) -> Option<String> {
-    return tip_to_push_or_why(watch).ok();
+    return tip_to_push_or_why(watch, "merge")
+        .ok()
+        .map(|found| return found.tip);
 }

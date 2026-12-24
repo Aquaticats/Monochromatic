@@ -187,7 +187,7 @@ fn a_rewritten_branch_is_not_handed_over() {
 }
 
 /// A branch that has diverged from the tracking ref is not handed over,
-/// and neither is one without an upstream.
+/// and one without an upstream is handed over after a merge or a pull only.
 #[test]
 fn a_diverged_branch_and_a_branch_without_an_upstream_are_not_handed_over() {
     let (root, repo) = repository("atr-diverged");
@@ -197,7 +197,24 @@ fn a_diverged_branch_and_a_branch_without_an_upstream_are_not_handed_over() {
         &repo,
         &["commit", "--quiet", "--allow-empty", "--message=more"],
     );
-    assert_eq!(tip_to_push(&loose), None, "no upstream");
+    let grown: String = oid(&repo, "HEAD");
+    for command in ["merge", "pull"] {
+        assert_eq!(
+            tip_to_push_or_why(&loose, command).map(|found| return (found.tip, found.reason)),
+            Ok((grown.clone(), "no-upstream")),
+            "{command}"
+        );
+    }
+    for command in ["cherry-pick", "revert", "am"] {
+        assert_eq!(
+            tip_to_push_or_why(&loose, command).map_err(|declined| return declined.reason),
+            Err("upstream-not-single"),
+            "{command}"
+        );
+    }
+    // A branch that tracks a local branch names an upstream, on no remote.
+    git(&repo, &["config", "branch.loose.remote", "."]);
+    assert_eq!(tip_to_push(&loose), None, "a local upstream");
     git(&repo, &["switch", "--quiet", "main"]);
     let watched = watch(&repo);
     git(
@@ -281,7 +298,7 @@ fn a_merge_is_handed_over_for_a_user_with(
         &repo,
         &["merge", "--quiet", "--no-ff", "--no-edit", "topic"],
     );
-    assert_eq!(tip_to_push_or_why(&watched), Ok(oid(&repo, "HEAD")));
+    assert_eq!(tip_to_push(&watched), Some(oid(&repo, "HEAD")));
     remove(&root);
 }
 
@@ -321,7 +338,9 @@ fn a_user_level_fsmonitor_true_lets_the_reader_answer_and_the_trigger_start() {
 fn every_decline_names_its_reason() {
     let (root, repo) = repository("atr-reasons");
     let reason = |watched: &TipWatch| -> &'static str {
-        return tip_to_push_or_why(watched).expect_err("declined").reason;
+        return tip_to_push_or_why(watched, "merge")
+            .expect_err("declined")
+            .reason;
     };
     let at_base: TipWatch = watch(&repo);
     assert_eq!(reason(&at_base), "tip-unchanged");
@@ -354,7 +373,7 @@ fn every_decline_names_its_reason() {
         ],
     );
     assert_eq!(reason(&rewritten), "not-ahead");
-    git(&repo, &["config", "--unset", "branch.main.merge"]);
+    git(&repo, &["config", "--add", "branch.main.merge", "refs/heads/other"]);
     assert_eq!(reason(&rewritten), "upstream-not-single");
     git(&repo, &["switch", "--quiet", "--detach"]);
     assert_eq!(reason(&rewritten), "head-detached");

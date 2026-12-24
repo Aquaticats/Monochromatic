@@ -11,6 +11,8 @@
 //!  and not diverged from it,
 //! and that a rebase does not,
 //! because a rebased branch would need a forced push.
+//!  A merge or a pull on a branch with no upstream is handed over too (2026-11-16),
+//!  and the service sends it as it sends a landed commit of such a branch.
 //!  The check reads the branch,
 //! its upstream tracking ref and the commit parents from the files,
 //! with no Git process:
@@ -37,7 +39,10 @@ use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_
     Route,
     route_from_environment,
 };
-use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_trigger_ahead_of_upstream::tip_to_push_or_why;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_trigger_ahead_of_upstream::{
+    ToPush,
+    tip_to_push_or_why,
+};
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_trigger_watched_branch::Declined;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_trigger_watched_branch::TipWatch;
 /// Import the push record's shape,
@@ -99,7 +104,8 @@ fn record_ending(
 
 /// What:
 ///  After a command that succeeded:
-/// hand the push over when the branch grew and is ahead of its upstream.
+/// hand the push over when the branch grew and is ahead of its upstream,
+/// or grew with no upstream under a merge or a pull.
 /// Why:
 ///   The person's command already finished;
 /// a service that cannot be reached is said plainly and changes nothing.
@@ -118,8 +124,11 @@ pub fn hand_over_if_ahead(
     stderr: &mut dyn Write,
 ) {
     let branch: &str = watch.branch_ref();
-    let tip: String = match tip_to_push_or_why(watch) {
-        Ok(tip) => tip,
+    let ToPush {
+        tip,
+        reason: why,
+    } = match tip_to_push_or_why(watch, command) {
+        Ok(found) => found,
         Err(Declined {
             reason,
             detail,
@@ -237,7 +246,7 @@ pub fn hand_over_if_ahead(
         watch,
         command,
         Outcome::HandedOver,
-        "ahead-of-upstream",
+        why,
         format!("pushed {tip} of {branch}").as_str(),
     );
 }
