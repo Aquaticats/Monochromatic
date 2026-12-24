@@ -519,11 +519,14 @@ adhoc_tool(
 )
 
 # task //package/git-policy/cli:format:rust:check
+# Part of test.unit, which each push that touches this package and the rented gate run.
+# The rustfmt is the one of the toolchain chromapm.lock.json names: the `cargo` found on PATH runs rustup's default,
+# and a stable one ignores the layout settings of the root rustfmt.toml.
 # Workspace: Cargo reads the package in the checkout; it changes no file
 adhoc_tool(
     name="format.rust.check",
-    runnable="//:cargo",
-    args=["fmt", "--check"],
+    runnable="//:node",
+    args=["--input-type=module-typescript", "-e", "const { readFileSync } = await import('node:fs')\nconst { execFileSync, spawnSync } = await import('node:child_process')\nconst toolchain = JSON.parse(readFileSync('../../../chromapm.lock.json', 'utf8')).tools.rust.version\nconst rustfmt = execFileSync('rustup', ['which', '--toolchain', toolchain, 'rustfmt'], { encoding: 'utf8' }).trim()\nprocess.stdout.write(`format check of the toolchain chromapm.lock.json names, ${toolchain}: ${execFileSync(rustfmt, ['--version'], { encoding: 'utf8' })}`)\nconst check = spawnSync('rustup', ['run', toolchain, 'cargo', 'fmt', '--check'], { stdio: 'inherit', env: { ...process.env, RUSTFMT: rustfmt } })\nif (check.error) throw check.error\nprocess.exit(check.status ?? 1)"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",
@@ -1011,7 +1014,7 @@ adhoc_tool(
     name="test.unit",
     runnable="//:node",
     args=["-e", ""],
-    execution_dependencies=[":sources", "//:gitignore", "//package/git-policy/cli.container-tests:test", "//package/git-policy/cli.e2e:test", "//package/git-policy/cli.mutation:test"],
+    execution_dependencies=[":sources", "//:gitignore", ":format.rust.check", "//package/git-policy/cli.container-tests:test", "//package/git-policy/cli.e2e:test", "//package/git-policy/cli.mutation:test"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
