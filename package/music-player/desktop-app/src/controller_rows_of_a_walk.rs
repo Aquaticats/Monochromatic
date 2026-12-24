@@ -47,19 +47,6 @@ use crate::controller::Controller;
 /// import { PreparedList } from "./prepared_track_list";
 /// ```
 use crate::prepared_track_list::PreparedList;
-/// Import the file path type.
-/// What:
-///     `PathBuf` is the standard library's owned file path;
-/// `&Path` is its borrowed sibling.
-/// Why:
-///     The folder's path goes to the thread that names the list,
-/// which outlives the call.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: a path is a string.
-/// ```
-use std::path::PathBuf;
 /// Import the channel between two threads.
 /// What:
 ///     `mpsc` is the standard library's queue with many senders and one receiver;
