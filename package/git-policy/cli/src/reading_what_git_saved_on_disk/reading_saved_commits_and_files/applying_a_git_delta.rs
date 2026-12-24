@@ -29,7 +29,7 @@ use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::obje
 /// One delta size varint at `cursor`:
 /// seven bits per byte,
 /// low first.
-fn delta_size(
+pub(crate) fn delta_size(
     delta: &[u8],
     cursor: &mut usize,
 ) -> Option<usize> {

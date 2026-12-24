@@ -147,6 +147,35 @@ fn lint_worker<'slice, 'request>(
 }
 
 /// What:
+<<<<<<< HEAD
+=======
+///  The number of workers a batch of `items` candidates uses.
+/// Why:
+///   One candidate or a host whose budget gives one worker stays on the calling thread;
+///  a long run works on several files at once.
+///  The memory estimate is two `MAX_FIXED_BYTES` bounds,
+///  one for the source and one for the fixed result the linter may produce.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lintWorkers = (items) => items <= 1 ? 1 : workerBudget({ items, perItemMemory: 2 * MAX_FIXED_BYTES, host: HostResources.read() });
+/// ```
+fn lint_workers_for(items: usize) -> usize {
+    if items <= 1 {
+        return 1;
+    }
+    let per_item_memory: u64 = (MAX_FIXED_BYTES as u64).saturating_mul(2);
+    return worker_budget(&BudgetRequest {
+        items,
+        per_item_memory,
+        ceiling: None,
+        cap: None,
+        host: &HostResources::read(),
+    });
+}
+
+/// What:
+>>>>>>> fix/git-policy-cli-a-large-ordinary-file-starts-no-lfs-push
 ///  The linter's engine:
 ///  what fixes a source,
 ///  its limits,

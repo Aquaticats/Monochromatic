@@ -43,6 +43,9 @@
 //!   in-process repository reads:
 //!   the object database of a repository,
 //!   its packs and alternates.
+//! - `reading_no_further_than_a_short_object.rs`:
+//!   an object read whole only when it is short,
+//!   and answered by its kind alone when it is longer.
 //! - `short_object_names.rs`:
 //!   the abbreviated object name Git prints (`core.abbrev`,
 //!   the automatic length,
@@ -105,6 +108,11 @@ pub mod whether_the_refs_or_objects_are_kept_elsewhere;
 /// its packs and alternates.
 #[cfg(unix)]
 pub mod the_object_database;
+
+/// An object read whole only when it is short,
+/// and answered by its kind alone when it is longer.
+#[cfg(unix)]
+pub mod reading_no_further_than_a_short_object;
 
 /// One pack index and one multi-pack-index of an object directory,
 /// read for the count and the sorted names they hold.
