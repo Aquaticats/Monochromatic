@@ -1505,9 +1505,21 @@ a message in the app whenever no notification could be posted.
 The owner:
 "consider running on a system that can't show a notification at all or notification denied user error
 and let what's going to happen happen" (UXN).
-The substitute was a second way for every message,
-with a decision and tests of its own,
-for people who had switched the first way off.
+The reason goes beyond the needless work:
+"It's the system standard interface for sending users things they might want to know about.
+If a user denies or uses a system that doesn't have it,
+then we can assume the user does not want to receive things they might want to know about.
+Going around the system standard interface for sending users things they might want to know about,
+even in the app,
+can be considered a dark pattern."
+The music player's D123 had said "No fallback" two months before;
+the session had not looked it up when it asked for the substitute.
+
+What a person finds where they look is not told to them:
+a line in Settings,
+or "No sound output" at the playback controls.
+It comes to nobody,
+covers nothing and asks for nothing.
 
 "Most" is meant:
 a state that a row,

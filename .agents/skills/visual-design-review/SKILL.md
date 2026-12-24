@@ -129,11 +129,13 @@ not again after a dismissal,
 and withdraws it at its end.
 
 UXN:
-A system that can show no notification,
-or a person who denied them,
-is a user error:
-nothing in the app takes the notification's place.
-An app that lacks the code for a system is our gap.
+Whoever denies notifications,
+or uses a system without them,
+does not want to be told:
+going around that,
+even in the app,
+counts as a dark pattern.
+A platform our app lacks code for is our gap.
 
 ## Target size
 
