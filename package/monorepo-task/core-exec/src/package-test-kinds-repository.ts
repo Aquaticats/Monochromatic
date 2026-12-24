@@ -8,6 +8,11 @@
 import { posix, } from 'node:path';
 
 import {
+  importedPathOf,
+  packageNamesOf,
+  type PackageNames,
+} from './package-test-kinds-imports.ts';
+import {
   cargoManifestOf,
   nodeManifestOf,
   STATEMENT_FILE,
@@ -20,12 +25,14 @@ import {
   rustFactsOf,
   type RustFacts,
 } from './package-test-kinds-rust.ts';
+import { scriptFactsFrom, } from './package-test-kinds-script-facts.ts';
 import {
   namedPathsOf,
   taskTargetsOf,
   type TaskTarget,
 } from './package-test-kinds-tasks.ts';
 import {
+  isFixtureCrateFile,
   isScript,
   isTestData,
   packageFolderOf,
@@ -36,10 +43,7 @@ import {
   textsOf,
   type CheckoutTree,
 } from './package-test-kinds-tree.ts';
-import {
-  typeScriptFactsOf,
-  type TypeScriptFacts,
-} from './package-test-kinds-typescript.ts';
+import type { TypeScriptFacts, } from './package-test-kinds-typescript.ts';
 
 //region Shapes
 
@@ -86,6 +90,10 @@ export type Repository = {
    */
   readonly packages: ReadonlyMap<string, PackageFolder>;
   /**
+   Each workspace package's folder by its name.
+   */
+  readonly names: PackageNames;
+  /**
    Every target that runs something.
    */
   readonly targets: readonly TaskTarget[];
@@ -111,229 +119,9 @@ export type Repository = {
   readonly unreadable: readonly string[];
 };
 
-/**
- Packages the workspace names, by their package name.
- */
-export type PackageNames = ReadonlyMap<string, string>;
-
-/**
- The start of every workspace package's name.
- */
-const WORKSPACE_SCOPE = '@monochromatic-dev/';
-
 //endregion Shapes
 
-//region Fixture crates
-
-/**
- Whether a Rust file belongs to a crate that stands under another crate's `tests/` folder, which is data a test builds.
-
- @param path - a path
-
- @param crateFolders - every crate's folder
-
- @returns true for a file of such a crate
-
- @example
- ```ts
- isFixtureCrateFile({ path: 'package/a/b/tests/c/src/lib.rs', crateFolders: ['package/a/b/tests/c'] }); // true
- ```
- */
-function isFixtureCrateFile({
-  path,
-  crateFolders,
-}: {
-  readonly path: string;
-  readonly crateFolders: readonly string[];
-},): boolean {
-  return crateFolders.some(function holds(folder,): boolean {
-    return folder.includes('/tests/',) && path.startsWith(`${folder}/`,);
-  },);
-}
-
-//endregion Fixture crates
-
-//region Resolving imports
-
-/**
- The tracked file an import specifier names, empty when it names none: a relative path, or a workspace package's subpath.
-
- @param specifier - the specifier as written
-
- @param importer - the file that imports it
-
- @param paths - every tracked path
-
- @param names - each workspace package's folder by its name
-
- @param packages - the packages
-
- @returns the path, or an empty text
-
- @example
- ```ts
- importedPathOf({ specifier: './a.ts', importer: 'package/a/b/src/c.ts', paths, names, packages });
- ```
- */
-export function importedPathOf({
-  specifier,
-  importer,
-  paths,
-  names,
-  packages,
-}: {
-  readonly specifier: string;
-  readonly importer: string;
-  readonly paths: ReadonlySet<string>;
-  readonly names: PackageNames;
-  readonly packages: ReadonlyMap<string, PackageFolder>;
-},): string {
-  /**
-   The paths the specifier may stand for.
-   */
-  const candidates: string[] = [];
-  if (specifier.startsWith('.',)) {
-    /**
-     The path as written.
-     */
-    const written = posix.join(
-      posix.dirname(importer,),
-      specifier,
-    );
-    candidates.push(
-      written,
-      `${written}.ts`,
-      posix.join(
-        written,
-        'index.ts',
-      ),
-      written.endsWith('.js',) ? `${written.slice(
-        0,
-        -'.js'.length,
-      )}.ts` : written,
-    );
-  }
-  else if (specifier.startsWith(WORKSPACE_SCOPE,)) {
-    /**
-     Where the subpath begins.
-     */
-    const slashAt = specifier.indexOf(
-      '/',
-      WORKSPACE_SCOPE.length,
-    );
-    /**
-     The package's name and the subpath after it.
-     */
-    const name = slashAt === (-1) ? specifier : specifier.slice(
-      0,
-      slashAt,
-    );
-    /**
-     The subpath, empty for the package itself.
-     */
-    const subpath = slashAt === (-1) ? '' : specifier.slice(slashAt + 1,);
-    /**
-     The package's folder.
-     */
-    const folder = names.get(name,) ?? '';
-    if (folder === '') return '';
-    if ((subpath === 'ts') || (subpath === '')) candidates.push(posix.join(
-      folder,
-      'src/index.ts',
-    ),);
-    else if (subpath.startsWith('ts/',)) candidates.push(posix.join(
-      folder,
-      'src',
-      subpath.slice('ts/'.length,),
-    ),);
-    else candidates.push(...(packages.get(folder,)
-      ?.node
-      ?.exports[`./${subpath}`] ?? []).map(function inFolder(path,): string {
-      return posix.join(
-        folder,
-        path,
-      );
-    },),);
-  }
-  return candidates.find(function isTracked(path,): boolean {
-    return paths.has(path,);
-  },) ?? '';
-}
-
-//endregion Resolving imports
-
 //region Loading
-
-/**
- The facts of the script test files and of everything they import inside the repository.
-
- @param tree - the checkout
-
- @param roots - the test files
-
- @param resolve - names the file an import stands for
-
- @returns the facts by path
-
- @example
- ```ts
- await scriptFactsFrom({ tree, roots, resolve });
- ```
- */
-async function scriptFactsFrom({
-  tree,
-  roots,
-  resolve,
-}: {
-  readonly tree: CheckoutTree;
-  readonly roots: readonly string[];
-  readonly resolve: (specifier: string, importer: string,) => string;
-},): Promise<ReadonlyMap<string, TypeScriptFacts>> {
-  /**
-   The facts read and the files still to read.
-   */
-  const state = {
-    facts: new Map<string, TypeScriptFacts>(),
-    queue: roots,
-  };
-  while (state.queue
-    .length > 0) {
-    /**
-     The texts of this round's files.
-     */
-    // oxlint-disable-next-line eslint/no-await-in-loop -- each round reads what the round before it named.
-    const texts = await textsOf({
-      tree,
-      paths: state.queue,
-    },);
-    /**
-     The files the round's imports name and no round has read.
-     */
-    const found = new Set<string>();
-    for (const [path, text,] of texts) state.facts
-      .set(
-        path,
-        typeScriptFactsOf({ sourceText: text, },),
-      );
-    for (const path of texts.keys()) {
-      for (const specifier of state.facts
-        .get(path,)
-        ?.imports ?? []) {
-        /**
-         The imported file.
-         */
-        const imported = resolve(
-          specifier,
-          path,
-        );
-        if ((imported !== '') && isScript(imported,) && (!state.facts
-          .has(imported,))) found.add(imported,);
-      }
-    }
-    state.queue = [...found,];
-  }
-  return state.facts;
-}
 
 /**
  Loads everything the check reads.
@@ -385,9 +173,10 @@ export async function repositoryOf({ tree, }: { readonly tree: CheckoutTree; },)
          Whether it stands directly in a package folder.
          */
         const atPackage = posix.dirname(path,) === packageFolderOf(path,);
-        return (name === 'BUILD') && ((path === 'BUILD') || path.startsWith('package/',))
+        return ((name === 'BUILD') && ((path === 'BUILD') || path.startsWith('package/',)))
           || ((name === 'Cargo.toml') && path.startsWith('package/',))
-          || (atPackage && ((name === 'package.json') || (name === 'README.md') || (name === STATEMENT_FILE)));
+          || (atPackage && ((name === 'package.json') || (name === 'README.md')
+            || (name === STATEMENT_FILE)));
       },),
   },);
   /**
@@ -401,51 +190,64 @@ export async function repositoryOf({ tree, }: { readonly tree: CheckoutTree; },)
 
    @param parse - reads its text
 
-   @returns the parsed form, absent when there is no file or it cannot be read
+   @returns the parsed form alone, or nothing when there is no file or it cannot be read
 
    @example
    ```ts
-   parsed('package/a/b/package.json', nodeManifestOf);
+   parsed({ path: 'package/a/b/package.json', parse: nodeManifestOf });
    ```
    */
-  function parsed<const Parsed,>(
-    path: string,
-    parse: (input: { readonly text: string; },) => Parsed,
-  ): Parsed | undefined {
+  function parsed<const Parsed,>({
+    path,
+    parse,
+  }: {
+    readonly path: string;
+    readonly parse: (input: { readonly text: string; },) => Parsed;
+  },): readonly Parsed[] {
     /**
      The file's text.
      */
     const text = texts.get(path,);
-    if (text === undefined) return undefined;
+    if (text === undefined) return [];
     try {
-      return parse({ text, },);
+      return [parse({ text, },),];
     }
     catch (error) {
       unreadable.push(`${path}: ${String(error,)}`,);
-      return undefined;
+      return [];
     }
   }
   /**
    Each package with what it declares.
    */
-  const packages = new Map<string, PackageFolder>([...files,].map(function loadPackage([folder, ownFiles,],): [
+  const packages = new Map<string, PackageFolder>([...files,].map(function loadPackage([folder, ownFiles,]: readonly [
+    string,
+    readonly string[],
+  ],): [
     string,
     PackageFolder,
   ] {
     /**
-     The two manifests.
+     The package's own manifest, when it has one.
      */
-    const node = parsed(
-      `${folder}/package.json`,
-      nodeManifestOf,
-    );
+    const [node,] = parsed({
+      path: `${folder}/package.json`,
+      parse: nodeManifestOf,
+    },);
     /**
-     The crate's manifest.
+     The crate's manifest, when it has one.
      */
-    const cargo = parsed(
-      `${folder}/Cargo.toml`,
-      cargoManifestOf,
-    );
+    const [cargo,] = parsed({
+      path: `${folder}/Cargo.toml`,
+      parse: cargoManifestOf,
+    },);
+    /**
+     The package's statement, when it has one.
+     */
+    const [statement,] = parsed({
+      path: `${folder}/${STATEMENT_FILE}`,
+      parse: packageStatementOf,
+    },);
     return [
       folder,
       {
@@ -453,10 +255,7 @@ export async function repositoryOf({ tree, }: { readonly tree: CheckoutTree; },)
         files: ownFiles,
         ...(node === undefined ? {} : { node, }),
         ...(cargo === undefined ? {} : { cargo, }),
-        statement: parsed(
-          `${folder}/${STATEMENT_FILE}`,
-          packageStatementOf,
-        ) ?? {
+        statement: statement ?? {
           alsoIs: [],
           largeOrHostileInputTests: [],
         },
@@ -467,16 +266,7 @@ export async function repositoryOf({ tree, }: { readonly tree: CheckoutTree; },)
   /**
    Each workspace package's folder by its name.
    */
-  const names = new Map([...packages.values(),].flatMap(function nameOf(entry,): [
-    string,
-    string,
-  ][] {
-    return entry.node === undefined ? [] : [[
-      entry.node
-        .name,
-      entry.folder,
-    ],];
-  },),);
+  const names = packageNamesOf(packages,);
   /**
    The Rust sources.
    */
@@ -490,7 +280,10 @@ export async function repositoryOf({ tree, }: { readonly tree: CheckoutTree; },)
   /**
    Their facts.
    */
-  const rust = new Map([...rustTexts,].map(function factsOfFile([path, text,],): [
+  const rust = new Map([...rustTexts,].map(function factsOfFile([path, text,]: readonly [
+    string,
+    string,
+  ],): [
     string,
     RustFacts,
   ] {
@@ -523,7 +316,7 @@ export async function repositoryOf({ tree, }: { readonly tree: CheckoutTree; },)
        What the name says.
        */
       const byName = testLanguageByName(path,);
-      if (byName !== '') return isFixtureCrateFile({
+      if (byName !== 'none') return isFixtureCrateFile({
         path,
         crateFolders,
       },)
@@ -533,7 +326,9 @@ export async function repositoryOf({ tree, }: { readonly tree: CheckoutTree; },)
           byName,
         ],];
       return (rust.get(path,)
-          ?.holdsTests === true) && (!isTestData(path,)) && (!isFixtureCrateFile({
+        ?.holdsTests
+        === true) && (!isTestData(path,))
+        && (!isFixtureCrateFile({
           path,
           crateFolders,
         },))
@@ -546,10 +341,16 @@ export async function repositoryOf({ tree, }: { readonly tree: CheckoutTree; },)
   /**
    Every target that runs something.
    */
-  const targets = [...texts,].filter(function isTaskFile([path,],): boolean {
+  const targets = [...texts,].filter(function isTaskFile([path,]: readonly [
+    string,
+    string,
+  ],): boolean {
     return posix.basename(path,) === 'BUILD';
   },)
-    .flatMap(function targetsOfFile([path, text,],): readonly TaskTarget[] {
+    .flatMap(function targetsOfFile([path, text,]: readonly [
+      string,
+      string,
+    ],): readonly TaskTarget[] {
       return taskTargetsOf({
         folder: path === 'BUILD' ? '' : posix.dirname(path,),
         buildText: text,
@@ -558,6 +359,7 @@ export async function repositoryOf({ tree, }: { readonly tree: CheckoutTree; },)
   return {
     paths,
     packages,
+    names,
     targets,
     crates: new Map([...texts.keys(),].filter(function isCrate(path,): boolean {
       return posix.basename(path,) === 'Cargo.toml';
@@ -566,27 +368,35 @@ export async function repositoryOf({ tree, }: { readonly tree: CheckoutTree; },)
         string,
         CargoManifest,
       ][] {
-        /**
-         The crate's manifest.
-         */
-        const manifest = parsed(
+        return parsed({
           path,
-          cargoManifestOf,
-        );
-        return manifest === undefined ? [] : [[
-          posix.dirname(path,),
-          manifest,
-        ],];
+          parse: cargoManifestOf,
+        },)
+          .map(function atFolder(manifest,): [
+            string,
+            CargoManifest,
+          ] {
+            return [
+              posix.dirname(path,),
+              manifest,
+            ];
+          },);
       },),),
     rust,
     scripts: await scriptFactsFrom({
       tree,
       roots: [
         ...new Set([
-          ...[...testFiles,].filter(function isScriptTest([, language,],): boolean {
+          ...[...testFiles,].filter(function isScriptTest([, language,]: readonly [
+            string,
+            TestLanguage,
+          ],): boolean {
             return language === 'typescript';
           },)
-            .map(function pathOf([path,],): string {
+            .map(function pathOf([path,]: readonly [
+              string,
+              TestLanguage,
+            ],): string {
               return path;
             },),
           ...targets.flatMap(function scriptsNamed(target,): readonly string[] {
@@ -597,7 +407,10 @@ export async function repositoryOf({ tree, }: { readonly tree: CheckoutTree; },)
           },),
         ],),
       ],
-      resolve: function resolveImport(specifier, importer,): string {
+      resolve: function resolveImport(
+        specifier,
+        importer,
+      ): string {
         return importedPathOf({
           specifier,
           importer,

@@ -8,13 +8,13 @@
  @module
  */
 
-import { execFile, } from 'node:child_process';
 import {
   lstat,
   readFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
-import { promisify, } from 'node:util';
+
+import { runProgram, } from './ci-push-checks-program-run.ts';
 
 //region The tree
 
@@ -36,11 +36,6 @@ export type CheckoutTree = {
  How many files are read side by side, so a walk of thousands of files stays under the open file limit.
  */
 const FILES_READ_SIDE_BY_SIDE = 64;
-
-/**
- Most bytes `git ls-files` may print before it is cut off.
- */
-const MOST_LISTING_BYTES = 67_108_864;
 
 /**
  The `git ls-files --stage` modes that are files to read: a symbolic link and a submodule are not.
@@ -148,18 +143,18 @@ export async function checkoutTreeOf({ root, }: { readonly root: string; },): Pr
     /**
      The finished call.
      */
-    const { stdout, } = await promisify(execFile,)(
-      'git',
-      [
+    const answer = await runProgram({
+      program: 'git',
+      args: [
         '-C',
         root,
         'ls-files',
         '-z',
         ...flags,
       ],
-      { maxBuffer: MOST_LISTING_BYTES, },
-    );
-    return stdout;
+    },);
+    if (answer.code !== 0) throw new Error(`git ls-files in ${root} ended with ${String(answer.code,)}: ${answer.stderr}`,);
+    return answer.stdout;
   }
   /**
    The tracked entries with their modes, those deleted from the working copy, and the untracked files.
@@ -232,7 +227,7 @@ export function plantedTreeOf({ files, }: { readonly files: Readonly<Record<stri
        */
       const text = files[path];
       if (text === undefined) throw new Error(`no planted file at ${path}`,);
-      return text;
+      return await Promise.resolve(text,);
     },
   };
 }

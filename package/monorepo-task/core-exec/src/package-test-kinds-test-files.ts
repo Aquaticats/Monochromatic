@@ -127,19 +127,45 @@ export function isScript(path: string,): boolean {
 }
 
 /**
- The language of a file whose name says it is a test file, empty otherwise.
+ Whether a Rust file belongs to a crate that stands under another crate's `tests/` folder, which is data a test builds.
+
+ @param path - a path
+
+ @param crateFolders - every crate's folder
+
+ @returns true for a file of such a crate
+
+ @example
+ ```ts
+ isFixtureCrateFile({ path: 'package/a/b/tests/c/src/lib.rs', crateFolders: ['package/a/b/tests/c'] }); // true
+ ```
+ */
+export function isFixtureCrateFile({
+  path,
+  crateFolders,
+}: {
+  readonly path: string;
+  readonly crateFolders: readonly string[];
+},): boolean {
+  return crateFolders.some(function holds(folder,): boolean {
+    return folder.includes('/tests/',) && path.startsWith(`${folder}/`,);
+  },);
+}
+
+/**
+ The language of a file whose name says it is a test file.
 
  @param path - a path from the repository root
 
- @returns the language, or an empty text
+ @returns the language, `none` for a file whose name does not say it
 
  @example
  ```ts
  testLanguageByName('package/a/b/src/c.unit.test.ts'); // 'typescript'
  ```
  */
-export function testLanguageByName(path: string,): TestLanguage | '' {
-  if (isTestData(path,)) return '';
+export function testLanguageByName(path: string,): TestLanguage | 'none' {
+  if (isTestData(path,)) return 'none';
   /**
    The name without its extension.
    */
@@ -151,13 +177,15 @@ export function testLanguageByName(path: string,): TestLanguage | '' {
     return stem.endsWith(ending,);
   },)
     ? 'typescript'
-    : '';
+    : 'none';
   if (path.endsWith('.kt',)) return ((stem.endsWith('Test',) || stem.endsWith('Tests',))
-      && (path.includes('/src/test/',) || path.includes('/src/androidTest/',)))
+    && (path.includes('/src/test/',) || path.includes('/src/androidTest/',)))
     ? 'kotlin'
-    : '';
-  if (!path.endsWith('.rs',)) return '';
-  return (path.includes('/tests/',) || stem.endsWith('_test',) || stem.endsWith('_tests',) || (stem === 'tests'))
+    : 'none';
+  if (!path.endsWith('.rs',)) return 'none';
+  return (path.includes('/tests/',) || stem.endsWith('_test',)
+    || stem.endsWith('_tests',)
+    || (stem === 'tests'))
     ? 'rust'
-    : '';
+    : 'none';
 }

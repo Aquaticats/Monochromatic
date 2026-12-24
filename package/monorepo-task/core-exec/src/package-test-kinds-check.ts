@@ -13,95 +13,30 @@ import {
   type Excuse,
   type ExcuseList,
 } from './package-test-kinds-excuses.ts';
+import { hasCode, } from './package-test-kinds-needs.ts';
 import {
-  commandsOf,
-  hasCode,
-  isPluginOrServer,
-  isWebPage,
-  readsText,
-  type TestKind,
-} from './package-test-kinds-needs.ts';
+  exampleTestFile,
+  isPartOfAnother,
+  MANIFEST_NAMES,
+  needsOf,
+  testExtensionFor,
+  type Finding,
+} from './package-test-kinds-judging.ts';
 import { runTestFiles, } from './package-test-kinds-reach.ts';
 import {
   repositoryOf,
   type PackageFolder,
-  type PackageNames,
-  type Repository,
 } from './package-test-kinds-repository.ts';
 import {
   suppliedTo,
   type Supplied,
 } from './package-test-kinds-supplied.ts';
-import {
-  FIXTURE_CATEGORY,
-  packageFolderOf,
-} from './package-test-kinds-test-files.ts';
+import { packageFolderOf, } from './package-test-kinds-test-files.ts';
 import type { CheckoutTree, } from './package-test-kinds-tree.ts';
 
+export type { Finding, } from './package-test-kinds-judging.ts';
+
 //region Shapes
-
-/**
- Sidecar packages: each is part of its sibling's tests, so it needs no kinds of its own.
- */
-const SIDECAR_KINDS: ReadonlySet<string> = new Set([
-  'bench',
-  'conformance',
-  'container-tests',
-  'e2e',
-  'fixture',
-  'fuzz',
-  'matrix',
-  'mutation',
-],);
-
-/**
- The manifests that say what a package with code is.
- */
-const MANIFEST_NAMES: readonly string[] = [
-  'package.json',
-  'Cargo.toml',
-  'build.gradle',
-  'build.gradle.kts',
-  '.claude-plugin/plugin.json',
-  'package-kind.json',
-];
-
-/**
- One package or entry the check refuses.
- */
-export type Finding =
-  | {
-    readonly problem: 'missing';
-    readonly folder: string;
-    readonly kind: TestKind;
-    /**
-     The command no test starts, empty for every other kind.
-     */
-    readonly command: string;
-    /**
-     The test file of another package to copy, empty when none supplies the kind.
-     */
-    readonly example: string;
-  }
-  | {
-    readonly problem: 'unrun';
-    readonly folder: string;
-    readonly files: readonly string[];
-  }
-  | {
-    readonly problem: 'stale';
-    readonly folder: string;
-    readonly excuse: Excuse;
-  }
-  | {
-    readonly problem: 'unclear';
-    readonly folder: string;
-  }
-  | {
-    readonly problem: 'unreadable';
-    readonly detail: string;
-  };
-
 /**
  What the check found.
  */
@@ -117,145 +52,6 @@ export type CheckResult = {
 };
 
 //endregion Shapes
-
-//region Judging one package
-
-/**
- Whether a package is another's sidecar, or a fixture of other tests.
-
- @param repository - the loaded repository
-
- @param folder - the package folder
-
- @returns true when it needs no tests of its own
-
- @example
- ```ts
- isPartOfAnother({ repository, folder: 'package/a/b.fuzz' });
- ```
- */
-function isPartOfAnother({
-  repository,
-  folder,
-}: {
-  readonly repository: Repository;
-  readonly folder: string;
-},): boolean {
-  /**
-   Where the sidecar's kind begins.
-   */
-  const dotAt = folder.lastIndexOf('.',);
-  return folder.startsWith(`package/${FIXTURE_CATEGORY}/`,)
-    || ((dotAt > folder.lastIndexOf('/',)) && SIDECAR_KINDS.has(folder.slice(dotAt + 1,),)
-      && repository.packages
-        .has(folder.slice(
-          0,
-          dotAt,
-        ),));
-}
-
-/**
- Every kind a package needs, with the command each command kind is for.
-
- @param entry - the package
-
- @returns the needs
-
- @example
- ```ts
- needsOf(entry);
- ```
- */
-function needsOf(entry: PackageFolder,): readonly {
-  readonly kind: TestKind;
-  readonly command: string;
-}[] {
-  /**
-   Whether it holds code.
-   */
-  const code = hasCode(entry,);
-  return [
-    ...(code
-      ? [{
-        kind: 'own-tests',
-        command: '',
-      } as const,]
-      : []),
-    ...commandsOf(entry,)
-      .map(function startNeed(command,): {
-        kind: TestKind;
-        command: string;
-      } {
-        return {
-          kind: 'starts-the-command',
-          command: command.name,
-        };
-      },),
-    ...((code && isPluginOrServer(entry,))
-      ? [{
-        kind: 'uses-the-built-file',
-        command: '',
-      } as const,]
-      : []),
-    ...((code && isWebPage(entry,))
-      ? [{
-        kind: 'runs-in-a-browser',
-        command: '',
-      } as const,]
-      : []),
-    ...((code && readsText(entry,))
-      ? [{
-        kind: 'large-or-hostile-input',
-        command: '',
-      } as const,]
-      : []),
-  ];
-}
-
-/**
- The language a package's missing test would be written in.
-
- @param entry - the package
-
- @param kind - the kind
-
- @param command - the command, for the command kind
-
- @returns the file extension of such a test
-
- @example
- ```ts
- testExtensionFor({ entry, kind: 'own-tests', command: '' }); // '.ts'
- ```
- */
-function testExtensionFor({
-  entry,
-  kind,
-  command,
-}: {
-  readonly entry: PackageFolder;
-  readonly kind: TestKind;
-  readonly command: string;
-},): string {
-  if (kind === 'starts-the-command') return commandsOf(entry,)
-    .some(function isCrateCommand(one,): boolean {
-      return (one.name === command) && one.entries
-        .some(function isBinary(path,): boolean {
-          return path.startsWith('target/',);
-        },);
-    },)
-    ? '.rs'
-    : '.ts';
-  if (entry.cargo !== undefined) return '.rs';
-  return entry.files
-    .some(function isKotlin(path,): boolean {
-      return path.endsWith('.kt',);
-    },)
-    ? '.kt'
-    : '.ts';
-}
-
-//endregion Judging one package
 
 //region The check
 
@@ -274,9 +70,9 @@ function testExtensionFor({
 async function excusesOf(tree: CheckoutTree,): Promise<ExcuseList> {
   if (!tree.paths
     .includes(EXCUSE_LIST,)) return {
-    excuses: [],
-    problems: [],
-  };
+      excuses: [],
+      problems: [],
+    };
   return excuseListOf({ text: await tree.textOf(EXCUSE_LIST,), },);
 }
 
@@ -306,23 +102,12 @@ export async function checkPackageTestKinds({ tree, }: { readonly tree: Checkout
    */
   const list = await excusesOf(tree,);
   /**
-   Each workspace package's folder by name.
-   */
-  const names: PackageNames = new Map([...repository.packages
-    .values(),].flatMap(function nameOf(one,): [
-    string,
-    string,
-  ][] {
-    return one.node === undefined ? [] : [[
-      one.node
-        .name,
-      one.folder,
-    ],];
-  },),);
-  /**
    The packages judged: every one but sidecars and fixtures.
    */
-  const judged = [...repository.packages,].filter(function needsTests([folder,],): boolean {
+  const judged = [...repository.packages,].filter(function needsTests([folder,]: readonly [
+    string,
+    PackageFolder,
+  ],): boolean {
     return !isPartOfAnother({
       repository,
       folder,
@@ -332,7 +117,10 @@ export async function checkPackageTestKinds({ tree, }: { readonly tree: Checkout
    What each judged package's run tests supply.
    */
   const supplied = new Map<string, readonly Supplied[]>(judged
-    .map(function supplies([folder, entry,],): [
+    .map(function supplies([folder, entry,]: readonly [
+      string,
+      PackageFolder,
+    ],): [
       string,
       readonly Supplied[],
     ] {
@@ -342,68 +130,9 @@ export async function checkPackageTestKinds({ tree, }: { readonly tree: Checkout
           repository,
           run,
           entry,
-          names,
         },),
       ];
     },),);
-  /**
-   The length of a test file, to name the shortest one as the example.
-
-   @param path - a test file or driver
-
-   @returns its length
-
-   @example
-   ```ts
-   lengthOf('package/a/b/src/c.unit.test.ts');
-   ```
-   */
-  function lengthOf(path: string,): number {
-    return repository.scripts
-      .get(path,)
-      ?.length ?? repository.rust
-      .get(path,)
-      ?.length ?? Number.POSITIVE_INFINITY;
-  }
-  /**
-   The shortest test file of any package that supplies a kind, in one language.
-
-   @param kind - the kind
-
-   @param extension - the language's extension
-
-   @returns its path, empty when none does
-
-   @example
-   ```ts
-   exampleOf({ kind: 'own-tests', extension: '.ts' });
-   ```
-   */
-  function exampleOf({
-    kind,
-    extension,
-  }: {
-    readonly kind: TestKind;
-    readonly extension: string;
-  },): string {
-    return [...supplied.values(),].flat()
-      .filter(function isOfKind(one,): boolean {
-        return (one.kind === kind) && one.by
-          .endsWith(extension,)
-          && repository.testFiles
-            .has(one.by,)
-          && supplied.has(packageFolderOf(one.by,),);
-      },)
-      .map(function fileOf(one,): string {
-        return one.by;
-      },)
-      .toSorted(function shorterFirst(
-        left,
-        right,
-      ): number {
-        return (lengthOf(left,) - lengthOf(right,)) || left.localeCompare(right,);
-      },)[0] ?? '';
-  }
   /**
    Everything refused, and the excuses that excused something.
    */
@@ -430,13 +159,13 @@ export async function checkPackageTestKinds({ tree, }: { readonly tree: Checkout
 
    @param kind - the kind
 
-   @param name - the command or file pattern
+   @param covers - whether an entry's command or file pattern covers what is asked about
 
-   @returns the excuses that cover it
+   @returns whether an entry excuses it
 
    @example
    ```ts
-   excusing({ folder: 'package/a/b', kind: 'own-tests', name: '' });
+   excusing({ folder: 'package/a/b', kind: 'own-tests', covers: () => true });
    ```
    */
   function excusing({
@@ -453,7 +182,8 @@ export async function checkPackageTestKinds({ tree, }: { readonly tree: Checkout
      */
     const found = list.excuses
       .filter(function isFor(excuse,): boolean {
-        return (excuse.folder === folder) && (excuse.kind === kind) && covers(excuse.name,);
+        return (excuse.folder === folder) && (excuse.kind === kind)
+          && covers(excuse.name,);
       },);
     for (const excuse of found) used.add(excuse,);
     return found.length > 0;
@@ -472,7 +202,10 @@ export async function checkPackageTestKinds({ tree, }: { readonly tree: Checkout
     const has = new Set((supplied.get(folder,) ?? []).map(function keyOf(one,): string {
       return `${one.kind} ${one.command}`;
     },),);
-    for (const { kind, command, } of needsOf(entry,)) {
+    for (const {
+      kind,
+      command,
+    } of needsOf(entry,)) {
       if (has.has(`${kind} ${command}`,) || excusing({
         folder,
         kind,
@@ -485,7 +218,9 @@ export async function checkPackageTestKinds({ tree, }: { readonly tree: Checkout
         folder,
         kind,
         command,
-        example: exampleOf({
+        example: exampleTestFile({
+          repository,
+          supplied,
           kind,
           extension: testExtensionFor({
             entry,

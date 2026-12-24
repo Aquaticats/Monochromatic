@@ -130,7 +130,9 @@ function lineOf(finding: Finding,): string {
  */
 async function refusedIn(files: Readonly<Record<string, string>>,): Promise<readonly string[]> {
   return (await checkPackageTestKinds({ tree: plantedTreeOf({ files, },), },)).findings
-    .map(lineOf,)
+    .map(function asLine(finding,): string {
+      return lineOf(finding,);
+    },)
     .toSorted();
 }
 
@@ -158,27 +160,33 @@ await describe({
         it({
           name: 'is refused without a test of its own',
           fn: async () => {
-            expect(await refusedIn(inPackage({
-              'package.json': '{"name":"a"}',
-              'src/index.ts': 'export const one = 1;',
-            },),),).toEqual([`missing ${FOLDER} own-tests`,],);
+            expect(
+              await refusedIn(inPackage({
+                'package.json': '{"name":"a"}',
+                'src/index.ts': 'export const one = 1;',
+              },),),
+            ).toEqual([`missing ${FOLDER} own-tests`,],);
           },
         },),
         it({
           name: 'passes with a unit test a task discovers',
           fn: async () => {
-            expect(await refusedIn(testedPackage(),),).toEqual([],);
+            expect(
+              await refusedIn(testedPackage(),),
+            ).toEqual([],);
           },
         },),
         it({
           name: 'needs nothing when it holds no code',
           fn: async () => {
-            expect(await refusedIn(inPackage({
-              'package.json': '{"name":"a"}',
-              'preset.json': '{}',
-              'rolldown.node.config.ts': 'export default {};',
-              'doc/page.html': '<p>x</p>',
-            },),),).toEqual([],);
+            expect(
+              await refusedIn(inPackage({
+                'package.json': '{"name":"a"}',
+                'preset.json': '{}',
+                'rolldown.node.config.ts': 'export default {};',
+                'doc/page.html': '<p>x</p>',
+              },),),
+            ).toEqual([],);
           },
         },),
         it({
@@ -244,27 +252,31 @@ await describe({
           },
           {
             name: 'passes when a helper starts it by a name it builds the file from',
-            test: "import { execFile } from 'node:child_process';\nrun('tool');\nfunction run(name) { execFile('node', [`${name}.ts`]); }\n",
+            test: `import { execFile } from 'node:child_process';\nrun('tool');\nfunction run(name) { execFile('node', [\`\${name}.ts\`]); }\n`,
             refused: false,
           },
         ].map(function commandCase({ name, test, refused, },) {
           return it({
             name,
             fn: async () => {
-              expect(await refusedIn(testedPackage({
-                'package.json': '{"name":"a","bin":{"tool":"./dist/final/node/cli.mjs"}}',
-                'src/cli.unit.test.ts': test,
-              },),),).toEqual(refused ? [`missing ${FOLDER} starts-the-command tool`,] : [],);
+              expect(
+                await refusedIn(testedPackage({
+                  'package.json': '{"name":"a","bin":{"tool":"./dist/final/node/cli.mjs"}}',
+                  'src/cli.unit.test.ts': test,
+                },),),
+              ).toEqual(refused ? [`missing ${FOLDER} starts-the-command tool`,] : [],);
             },
           },);
         },),
         it({
           name: 'is judged command by command',
           fn: async () => {
-            expect(await refusedIn(testedPackage({
-              'package.json': '{"name":"a","bin":{"one":"src/one.ts","two":"src/two.ts"}}',
-              'src/cli.unit.test.ts': "import { spawn } from 'node:child_process';\nspawn('node', ['src/one.ts']);\n",
-            },),),).toEqual([`missing ${FOLDER} starts-the-command two`,],);
+            expect(
+              await refusedIn(testedPackage({
+                'package.json': '{"name":"a","bin":{"one":"src/one.ts","two":"src/two.ts"}}',
+                'src/cli.unit.test.ts': "import { spawn } from 'node:child_process';\nspawn('node', ['src/one.ts']);\n",
+              },),),
+            ).toEqual([`missing ${FOLDER} starts-the-command two`,],);
           },
         },),
       ],
@@ -272,31 +284,31 @@ await describe({
     describe({
       name: 'a binary of a crate',
       children: [
-        ...[
-          {
-            name: 'passes when an integration test starts it',
-            test: '#[test]\nfn starts() { Command::new(env!("CARGO_BIN_EXE_tool")).status(); }\n',
-            refused: false,
-          },
-          {
-            name: 'is refused when only comments start it',
-            test: '// Command::new(env!("CARGO_BIN_EXE_tool"))\n/* env!("CARGO_BIN_EXE_tool") /* nested */ */\n#[test]\nfn starts() {}\n',
-            refused: true,
-          },
-        ].map(function crateCase({ name, test, refused, },) {
-          return it({
-            name,
-            fn: async () => {
-              expect(await refusedIn(inPackage({
+        {
+          name: 'passes when an integration test starts it',
+          test: '#[test]\nfn starts() { Command::new(env!("CARGO_BIN_EXE_tool")).status(); }\n',
+          refused: false,
+        },
+        {
+          name: 'is refused when only comments start it',
+          test: '// Command::new(env!("CARGO_BIN_EXE_tool"))\n/* env!("CARGO_BIN_EXE_tool") /* nested */ */\n#[test]\nfn starts() {}\n',
+          refused: true,
+        },
+      ].map(function crateCase({ name, test, refused, },) {
+        return it({
+          name,
+          fn: async () => {
+            expect(
+              await refusedIn(inPackage({
                 'Cargo.toml': '[package]\nname = "tool"\n',
                 BUILD: buildFileOf([{ name: 'test', runnable: 'cargo', args: ['nextest', 'run',], },],),
                 'src/main.rs': 'fn main() {}\n',
                 'tests/cli.rs': test,
-              },),),).toEqual(refused ? [`missing ${FOLDER} starts-the-command tool`,] : [],);
-            },
-          },);
-        },),
-      ],
+              },),),
+            ).toEqual(refused ? [`missing ${FOLDER} starts-the-command tool`,] : [],);
+          },
+        },);
+      },),
     },),
 
     //endregion Commands
@@ -309,34 +321,42 @@ await describe({
         it({
           name: 'is refused when its test imports the source rather than the built file',
           fn: async () => {
-            expect(await refusedIn(testedPackage({
-              'package.json': '{"name":"a","pi":{"extensions":["./dist/final/node/index.mjs"]}}',
-            },),),).toEqual([`missing ${FOLDER} uses-the-built-file`,],);
+            expect(
+              await refusedIn(testedPackage({
+                'package.json': '{"name":"a","pi":{"extensions":["./dist/final/node/index.mjs"]}}',
+              },),),
+            ).toEqual([`missing ${FOLDER} uses-the-built-file`,],);
           },
         },),
         it({
           name: 'passes when its test imports the built file',
           fn: async () => {
-            expect(await refusedIn(testedPackage({
-              'package.json': '{"name":"a","pi":{"extensions":["./dist/final/node/index.mjs"]}}',
-              'src/index.unit.test.ts': "import { one } from '../dist/final/node/index.mjs';\n",
-            },),),).toEqual([],);
+            expect(
+              await refusedIn(testedPackage({
+                'package.json': '{"name":"a","pi":{"extensions":["./dist/final/node/index.mjs"]}}',
+                'src/index.unit.test.ts': "import { one } from '../dist/final/node/index.mjs';\n",
+              },),),
+            ).toEqual([],);
           },
         },),
         it({
           name: 'passes when the file its users get is the source its test imports',
           fn: async () => {
-            expect(await refusedIn(testedPackage({
-              'package.json': '{"name":"a","pi":{"extensions":["./src/index.ts"]}}',
-            },),),).toEqual([],);
+            expect(
+              await refusedIn(testedPackage({
+                'package.json': '{"name":"a","pi":{"extensions":["./src/index.ts"]}}',
+              },),),
+            ).toEqual([],);
           },
         },),
         it({
           name: 'is known by a server library it depends on',
           fn: async () => {
-            expect(await refusedIn(testedPackage({
-              'package.json': '{"name":"a","dependencies":{"h3":"catalog:"}}',
-            },),),).toEqual([`missing ${FOLDER} uses-the-built-file`,],);
+            expect(
+              await refusedIn(testedPackage({
+                'package.json': '{"name":"a","dependencies":{"h3":"catalog:"}}',
+              },),),
+            ).toEqual([`missing ${FOLDER} uses-the-built-file`,],);
           },
         },),
       ],
@@ -347,7 +367,9 @@ await describe({
         it({
           name: 'is refused without a test in a browser',
           fn: async () => {
-            expect(await refusedIn(testedPackage({ 'rolldown.client.config.ts': 'export default {};', },),),)
+            expect(
+              await refusedIn(testedPackage({ 'rolldown.client.config.ts': 'export default {};', },),),
+            )
               .toEqual([`missing ${FOLDER} runs-in-a-browser`,],);
           },
         },),
@@ -366,10 +388,12 @@ await describe({
         it({
           name: 'is refused when no task runs its browser test',
           fn: async () => {
-            expect(await refusedIn(testedPackage({
-              'src/index.html': '<p></p>',
-              'src/page.browser.test.ts': "import { test } from '@playwright/test';\n",
-            },),),).toEqual([
+            expect(
+              await refusedIn(testedPackage({
+                'src/index.html': '<p></p>',
+                'src/page.browser.test.ts': "import { test } from '@playwright/test';\n",
+              },),),
+            ).toEqual([
               `missing ${FOLDER} runs-in-a-browser`,
               `unrun ${FOLDER} src/page.browser.test.ts`,
             ],);
@@ -411,16 +435,18 @@ await describe({
           return it({
             name,
             fn: async () => {
-              expect(await refusedIn(inPackage(
-                {
-                  'package.json': '{"name":"a"}',
-                  BUILD: buildFileOf([UNIT_TESTS,],),
-                  'src/index.ts': 'export const one = 1;\n',
-                  'src/index.unit.test.ts': 'export {};\n',
-                  ...files,
-                },
-                'package/demo/toml',
-              ),),).toEqual(refused ? ['missing package/demo/toml large-or-hostile-input',] : [],);
+              expect(
+                await refusedIn(inPackage(
+                  {
+                    'package.json': '{"name":"a"}',
+                    BUILD: buildFileOf([UNIT_TESTS,],),
+                    'src/index.ts': 'export const one = 1;\n',
+                    'src/index.unit.test.ts': 'export {};\n',
+                    ...files,
+                  },
+                  'package/demo/toml',
+                ),),
+              ).toEqual(refused ? ['missing package/demo/toml large-or-hostile-input',] : [],);
             },
           },);
         },),
@@ -444,7 +470,9 @@ await describe({
         it({
           name: 'is what a package says it is when its name does not',
           fn: async () => {
-            expect(await refusedIn(testedPackage({ 'package-kind.json': '{"alsoIs":["reads-text"]}', },),),)
+            expect(
+              await refusedIn(testedPackage({ 'package-kind.json': '{"alsoIs":["reads-text"]}', },),),
+            )
               .toEqual([`missing ${FOLDER} large-or-hostile-input`,],);
           },
         },),
@@ -498,11 +526,13 @@ await describe({
           return it({
             name,
             fn: async () => {
-              expect(await refusedIn(testedPackage({
-                BUILD: buildFileOf([UNIT_TESTS, target,],),
-                'bin/a.test.ts': 'export {};\n',
-                'bin/b.test.ts': 'export {};\n',
-              },),),).toEqual(refused ? [`unrun ${FOLDER} bin/b.test.ts`,] : [],);
+              expect(
+                await refusedIn(testedPackage({
+                  BUILD: buildFileOf([UNIT_TESTS, target,],),
+                  'bin/a.test.ts': 'export {};\n',
+                  'bin/b.test.ts': 'export {};\n',
+                },),),
+              ).toEqual(refused ? [`unrun ${FOLDER} bin/b.test.ts`,] : [],);
             },
           },);
         },),
@@ -517,30 +547,36 @@ await describe({
               'src/parts_tests.rs': '#[test]\nfn a() {}\n',
               'src/lost_tests.rs': '#[test]\nfn b() {}\n',
             };
-            expect(await refusedIn(inPackage(crate,),),).toEqual([`unrun ${FOLDER} src/lost_tests.rs`,],);
+            expect(
+              await refusedIn(inPackage(crate,),),
+            ).toEqual([`unrun ${FOLDER} src/lost_tests.rs`,],);
           },
         },),
         it({
           name: 'of Rust is refused when cargo is told to test the library only',
           fn: async () => {
-            expect(await refusedIn(inPackage({
-              'Cargo.toml': '[package]\nname = "a"\n',
-              BUILD: buildFileOf([{ name: 'test', runnable: 'cargo', args: ['nextest', 'run', '--lib',], },],),
-              'src/lib.rs': '#[cfg(test)]\nmod tests { #[test] fn a() {} }\n',
-              'tests/other.rs': '#[test]\nfn b() {}\n',
-            },),),).toEqual([`unrun ${FOLDER} tests/other.rs`,],);
+            expect(
+              await refusedIn(inPackage({
+                'Cargo.toml': '[package]\nname = "a"\n',
+                BUILD: buildFileOf([{ name: 'test', runnable: 'cargo', args: ['nextest', 'run', '--lib',], },],),
+                'src/lib.rs': '#[cfg(test)]\nmod tests { #[test] fn a() {} }\n',
+                'tests/other.rs': '#[test]\nfn b() {}\n',
+              },),),
+            ).toEqual([`unrun ${FOLDER} tests/other.rs`,],);
           },
         },),
         it({
           name: 'of Kotlin is refused when the only Gradle task filters to another class',
           fn: async () => {
-            expect(await refusedIn(inPackage({
-              'build.gradle.kts': '',
-              BUILD: buildFileOf([{ name: 'test', runnable: 'sh', args: ['-c', "./gradlew :app:testDebugUnitTest --tests '*.ATest'",], },],),
-              'app/src/main/kotlin/A.kt': '',
-              'app/src/test/kotlin/ATest.kt': '',
-              'app/src/test/kotlin/BTest.kt': '',
-            },),),).toEqual([`unrun ${FOLDER} app/src/test/kotlin/BTest.kt`,],);
+            expect(
+              await refusedIn(inPackage({
+                'build.gradle.kts': '',
+                BUILD: buildFileOf([{ name: 'test', runnable: 'sh', args: ['-c', "./gradlew :app:testDebugUnitTest --tests '*.ATest'",], },],),
+                'app/src/main/kotlin/A.kt': '',
+                'app/src/test/kotlin/ATest.kt': '',
+                'app/src/test/kotlin/BTest.kt': '',
+              },),),
+            ).toEqual([`unrun ${FOLDER} app/src/test/kotlin/BTest.kt`,],);
           },
         },),
       ],
@@ -625,7 +661,10 @@ await describe({
                 },
               },),
             },);
-            const message = findings.map(messageOf,).join('\n',);
+            const message = findings.map(function wordsOf(finding,): string {
+              return messageOf(finding,);
+            },)
+              .join('\n',);
             for (const part of [
               'package/demo/other',
               'no test starts the command (VB1): other',

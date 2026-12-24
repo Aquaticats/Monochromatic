@@ -74,13 +74,16 @@ async function plantRepository({
 
  @returns its status and everything it printed
  */
-function judge(root: string,): { readonly status: number | null; readonly printed: string; } {
+function judge(root: string,): {
+  readonly status: string;
+  readonly printed: string;
+} {
   const result = spawnSync(process.execPath, [PROGRAM, root,], {
     env: fixtureGitEnvironment(),
     encoding: 'utf8',
   },);
   return {
-    status: result.status,
+    status: String(result.status,),
     printed: `${result.stdout}${result.stderr}`,
   };
 }
@@ -131,7 +134,7 @@ await describe({
         await plantRepository({ root: folder.path, added: TESTED_PACKAGE, },);
         const answer = judge(folder.path,);
         expect(answer.printed,).toContain('all 1 packages have the tests their kind needs',);
-        expect(answer.status,).toBe(0,);
+        expect(answer.status,).toBe('0',);
       },
     },),
     it({
@@ -148,7 +151,7 @@ await describe({
         },);
         const answer = judge(folder.path,);
         expect(answer.printed,).toContain('package/demo/new: holds code and no test of its own runs (PKG)',);
-        expect(answer.status,).toBe(1,);
+        expect(answer.status,).toBe('1',);
       },
     },),
     it({
@@ -159,7 +162,7 @@ await describe({
         await rm(join(folder.path, 'package/demo/thing/src/index.unit.test.ts',),);
         const answer = judge(folder.path,);
         expect(answer.printed,).toContain('package/demo/thing: holds code and no test of its own runs (PKG)',);
-        expect(answer.status,).toBe(1,);
+        expect(answer.status,).toBe('1',);
       },
     },),
     describe({
@@ -170,7 +173,7 @@ await describe({
           {
             name: 'TypeScript',
             read: typeScriptFactsOf,
-            line: "spawn('node', ['a.mjs', `${name}.ts`]); // comment /* and */ join(x, \"y\")\n",
+            line: `spawn('node', ['a.mjs', \`\${name}.ts\`]); // comment /* and */ join(x, "y")\n`,
           },
           {
             name: 'Rust',
@@ -183,8 +186,12 @@ await describe({
             fn: async () => {
               const small = line.repeat(5_000,);
               const large = small.repeat(INPUT_GROWTH,);
-              const smallTime = quickest(() => { read({ sourceText: small, },); },);
-              const largeTime = quickest(() => { read({ sourceText: large, },); },);
+              const smallTime = quickest(() => {
+                read({ sourceText: small, },);
+              },);
+              const largeTime = quickest(() => {
+                read({ sourceText: large, },);
+              },);
               expect(largeTime,).toBeLessThan(smallTime * INPUT_GROWTH * NOISE_ALLOWANCE,);
             },
           },);

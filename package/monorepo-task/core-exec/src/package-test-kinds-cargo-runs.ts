@@ -1,8 +1,6 @@
 /**
- Which Rust and Kotlin test files the targets compile and run.
-
- A Rust file is run when a target that tests its crate selects a crate root that reaches it. A Kotlin test is run when a
- Gradle test task, unfiltered or filtered to its class, or the instrumented runner, runs in its project.
+ Which Rust files the targets compile into tests: a target that tests a crate selects crate roots, and a file is run when
+ a selected root reaches it, or reads it as data from a folder of `tests/` it names.
 
  @module
  */
@@ -13,8 +11,6 @@ import type { CargoManifest, } from './package-test-kinds-manifests.ts';
 import type { Repository, } from './package-test-kinds-repository.ts';
 import { compiledRustFiles, } from './package-test-kinds-rust.ts';
 import type { TaskTarget, } from './package-test-kinds-tasks.ts';
-
-//region Cargo
 
 /**
  What one `cargo test` or `cargo nextest` invocation selects.
@@ -70,14 +66,20 @@ function testingStartOf({
   /**
    Where `nextest run` or `nextest archive` stands.
    */
-  const nextestAt = group.findIndex(function isNextestRun(word, at,): boolean {
+  const nextestAt = group.findIndex(function isNextestRun(
+    word,
+    at,
+  ): boolean {
     return (word === 'nextest') && ((group[at + 1] === 'run') || (group[at + 1] === 'archive'));
   },);
   if (nextestAt !== (-1)) return nextestAt + 2;
   /**
    Where `cargo test` stands.
    */
-  const testAt = group.findIndex(function isCargoTest(word, at,): boolean {
+  const testAt = group.findIndex(function isCargoTest(
+    word,
+    at,
+  ): boolean {
     return (word === 'test') && ((group[at - 1] === 'cargo') || ((at === 0) && (before.at(-1,) === 'cargo')));
   },);
   return testAt === (-1) ? (-1) : testAt + 1;
@@ -97,7 +99,10 @@ function testingStartOf({
  */
 function cargoInvocationsOf({ target, }: { readonly target: TaskTarget; },): readonly CargoInvocation[] {
   return target.groups
-    .flatMap(function invocationOf(group, index,): CargoInvocation[] {
+    .flatMap(function invocationOf(
+      group,
+      index,
+    ): CargoInvocation[] {
       /**
        Where the selection words begin.
        */
@@ -123,7 +128,10 @@ function cargoInvocationsOf({ target, }: { readonly target: TaskTarget; },): rea
        ```
        */
       function valuesOf(name: string,): readonly string[] {
-        return words.flatMap(function valueAfter(word, at,): string[] {
+        return words.flatMap(function valueAfter(
+          word,
+          at,
+        ): string[] {
           if (word !== name) return [];
           /**
            The value, when one follows.
@@ -149,7 +157,7 @@ function cargoInvocationsOf({ target, }: { readonly target: TaskTarget; },): rea
        */
       const binaries = words.includes('--bins',);
       return [{
-        manifestPath: group[group.indexOf('--manifest-path',) + 1] !== undefined && group.includes('--manifest-path',)
+        manifestPath: (group[group.indexOf('--manifest-path',) + 1] !== undefined) && group.includes('--manifest-path',)
           ? group[group.indexOf('--manifest-path',) + 1] ?? ''
           : '',
         library,
@@ -157,11 +165,25 @@ function cargoInvocationsOf({ target, }: { readonly target: TaskTarget; },): rea
         binaryNames,
         testNames,
         everything: words.includes('--all-targets',) || words.includes('--tests',)
-          || (!(library || binaries) && (binaryNames.length === 0)
+          || ((!(library || binaries)) && (binaryNames.length === 0)
             && (testNames.length === 0)),
       },];
     },);
 }
+
+/**
+ One binary or integration test a crate compiles: its name and its root.
+ */
+type CrateTarget = {
+  /**
+   The target's name.
+   */
+  readonly name: string;
+  /**
+   Its root file.
+   */
+  readonly path: string;
+};
 
 /**
  The crate roots one invocation compiles.
@@ -194,6 +216,15 @@ function rootsOf({
 },): readonly string[] {
   /**
    A path of the crate from the repository root.
+
+   @param path - a path from the crate's folder
+
+   @returns the path from the repository root
+
+   @example
+   ```ts
+   inCrate('src/lib.rs');
+   ```
    */
   function inCrate(path: string,): string {
     return posix.join(
@@ -213,18 +244,12 @@ function rootsOf({
    found('tests');
    ```
    */
-  function found(inside: string,): readonly {
-    name: string;
-    path: string;
-  }[] {
+  function found(inside: string,): readonly CrateTarget[] {
     /**
      The folder with its trailing slash.
      */
     const prefix = `${inCrate(inside,)}/`;
-    return files.flatMap(function rootAt(path,): {
-      name: string;
-      path: string;
-    }[] {
+    return files.flatMap(function rootAt(path,): CrateTarget[] {
       if (!path.startsWith(prefix,)) return [];
       /**
        The path below the folder.
@@ -251,10 +276,7 @@ function rootsOf({
    */
   const binaries = [
     ...manifest.binaries
-      .map(function declared(target,): {
-        name: string;
-        path: string;
-      } {
+      .map(function declared(target,): CrateTarget {
         return {
           name: target.name,
           path: inCrate(target.path === ''
@@ -277,10 +299,7 @@ function rootsOf({
    */
   const tests = [
     ...manifest.tests
-      .map(function declared(target,): {
-        name: string;
-        path: string;
-      } {
+      .map(function declared(target,): CrateTarget {
         return {
           name: target.name,
           path: inCrate(target.path === '' ? `tests/${target.name}.rs` : target.path,),
@@ -294,18 +313,21 @@ function rootsOf({
   const library = inCrate(manifest.libraryPath === '' ? 'src/lib.rs' : manifest.libraryPath,);
   return [
     ...((invocation.everything || invocation.library) ? [library,] : []),
-    ...binaries.filter(function selected(target,): boolean {
-      return invocation.everything || invocation.binaries || invocation.binaryNames
-        .includes(target.name,);
+    ...binaries.filter(function selected(target: CrateTarget,): boolean {
+      return invocation.everything
+        || invocation.binaries
+        || invocation.binaryNames
+          .includes(target.name,);
     },)
-      .map(function pathOf(target,): string {
+      .map(function pathOf(target: CrateTarget,): string {
         return target.path;
       },),
-    ...tests.filter(function selected(target,): boolean {
-      return invocation.everything || invocation.testNames
-        .includes(target.name,);
+    ...tests.filter(function selected(target: CrateTarget,): boolean {
+      return invocation.everything
+        || invocation.testNames
+          .includes(target.name,);
     },)
-      .map(function pathOf(target,): string {
+      .map(function pathOf(target: CrateTarget,): string {
         return target.path;
       },),
   ];
@@ -347,15 +369,15 @@ function testedCratesOf({
       .has(folder,);
   },)
     .slice(
-      0,
-      1,
+    0,
+    1,
     );
   if (repository.crates
     .has(target.folder,)) return [target.folder,];
   return [...repository.crates
     .keys(),].filter(function isBelow(folder,): boolean {
-    return folder.startsWith(`${target.folder}/`,);
-  },);
+      return folder.startsWith(`${target.folder}/`,);
+    },);
 }
 
 /**
@@ -427,7 +449,8 @@ export function rustFilesRun({ repository, }: { readonly repository: Repository;
         const dataFolders = [...compiled,].flatMap(function namedBy(path,): string[] {
           return (repository.rust
             .get(path,)
-            ?.strings ?? []).filter(function isTestFolder(text,): boolean {
+            ?.strings
+            ?? []).filter(function isTestFolder(text,): boolean {
               return text.startsWith('tests/',);
             },)
             .map(function inCrate(text,): string {
@@ -437,7 +460,7 @@ export function rustFilesRun({ repository, }: { readonly repository: Repository;
               )}/`;
             },);
         },);
-        for (const path of [
+        for (const compiledPath of [
           ...compiled,
           ...(dataFolders.length === 0 ? [] : files.filter(function isData(path,): boolean {
             return dataFolders.some(function holds(dataFolder,): boolean {
@@ -445,8 +468,8 @@ export function rustFilesRun({ repository, }: { readonly repository: Repository;
             },);
           },)),
         ]) {
-          if (!run.has(path,)) run.set(
-            path,
+          if (!run.has(compiledPath,)) run.set(
+            compiledPath,
             `//${target.folder}:${target.name}`,
           );
         }
@@ -455,117 +478,3 @@ export function rustFilesRun({ repository, }: { readonly repository: Repository;
   }
   return run;
 }
-
-//endregion Cargo
-
-//region Gradle
-
-/**
- The Gradle tasks that run a project's host unit tests.
- */
-const HOST_TEST_TASKS: ReadonlySet<string> = new Set([
-  'test',
-  'testDebugUnitTest',
-  'testReleaseUnitTest',
-  'check',
-  'build',
-],);
-
-/**
- The class a `--tests` filter names: its first part ending as a test class's name does.
-
- @param filter - the filter
-
- @returns the class name, or the whole filter when no part ends so
-
- @example
- ```ts
- filteredClassOf('*.ATest.method'); // 'ATest'
- ```
- */
-function filteredClassOf(filter: string,): string {
-  return filter.split('.',)
-    .find(function isClass(part,): boolean {
-      return part.endsWith('Test',) || part.endsWith('Tests',);
-    },) ?? filter;
-}
-
-/**
- The Kotlin test files the targets run, each with a target that does.
-
- @param repository - the loaded repository
-
- @returns the task by file
-
- @example
- ```ts
- kotlinFilesRun({ repository });
- ```
- */
-export function kotlinFilesRun({ repository, }: { readonly repository: Repository; },): ReadonlyMap<string, string> {
-  /**
-   Every Kotlin test file.
-   */
-  const files = [...repository.testFiles,].filter(function isKotlin([, language,],): boolean {
-    return language === 'kotlin';
-  },)
-    .map(function pathOf([path,],): string {
-      return path;
-    },);
-  /**
-   The task by file.
-   */
-  const run = new Map<string, string>();
-  for (const target of repository.targets) {
-    for (const group of target.groups) {
-      /**
-       Where the Gradle wrapper stands.
-       */
-      const gradleAt = group.findIndex(function isGradle(word,): boolean {
-        return posix.basename(word,) === 'gradlew';
-      },);
-      /**
-       Whether this group starts the instrumented runner.
-       */
-      const instrumented = group.some(function isRunner(word,): boolean {
-        return word.endsWith('instrumented-runner.ts',);
-      },);
-      if ((gradleAt === (-1)) && (!instrumented)) continue;
-      /**
-       The words after the wrapper.
-       */
-      const words = gradleAt === (-1) ? [] : group.slice(gradleAt + 1,);
-      /**
-       The classes the filters name.
-       */
-      const classes = words.flatMap(function classAfter(word, at,): string[] {
-        return word === '--tests' ? [filteredClassOf(words[at + 1] ?? '',),] : [];
-      },);
-      /**
-       Whether a host unit test task runs.
-       */
-      const hostTests = words.some(function isHostTest(word,): boolean {
-        return HOST_TEST_TASKS.has(word.slice(word.lastIndexOf(':',) + 1,),);
-      },);
-      for (const path of files) {
-        /**
-         Whether this group runs the file.
-         */
-        const runs = path.startsWith(`${target.folder}/`,)
-          && (path.includes('/src/androidTest/',)
-            ? instrumented
-            : hostTests && ((classes.length === 0) || classes.includes(posix.basename(
-              path,
-              '.kt',
-            ),)));
-        if (runs && (!run.has(path,))) run.set(
-          path,
-          `//${target.folder}:${target.name}`,
-        );
-      }
-    }
-  }
-  return run;
-}
-
-//endregion Gradle

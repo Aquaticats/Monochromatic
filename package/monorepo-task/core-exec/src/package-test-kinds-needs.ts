@@ -144,6 +144,16 @@ const PLUGIN_MANIFESTS: readonly string[] = [
   'wrangler.toml',
 ];
 
+/**
+ How many path segments name a binary cargo finds as one file, `src/bin/<name>.rs`.
+ */
+const BINARY_FILE_SEGMENTS = 3;
+
+/**
+ How many path segments name a binary cargo finds as a folder, `src/bin/<name>/main.rs`.
+ */
+const BINARY_FOLDER_SEGMENTS = 4;
+
 //endregion Shapes
 
 //region Reading a package
@@ -164,7 +174,8 @@ export function ownPathsOf(entry: PackageFolder,): readonly string[] {
   return entry.files
     .map(function insideFolder(path,): string {
       return path.slice(entry.folder
-        .length + 1,);
+        .length
+        + 1,);
     },);
 }
 
@@ -187,14 +198,15 @@ export function hasCode(entry: PackageFolder,): boolean {
        The path inside the package.
        */
       const segments = path.slice(entry.folder
-        .length + 1,)
+        .length
+        + 1,)
         .split('/',);
       /**
        The file's own name.
        */
       const name = segments.at(-1,) ?? '';
       return (isScript(path,) || OTHER_CODE_EXTENSIONS.has(posix.extname(path,),))
-        && (testLanguageByName(path,) === '')
+        && (testLanguageByName(path,) === 'none')
         && (!isTestData(path,))
         && (!((segments.length === 1) && name.includes('.config.',)))
         && (!segments.slice(
@@ -224,8 +236,12 @@ export function commandsOf(entry: PackageFolder,): readonly PackageCommand[] {
    The commands of `package.json`: the path it names, and the source of a built one or the build of a source one.
    */
   const fromNode = Object.entries(entry.node
-    ?.bins ?? {},)
-    .map(function scriptCommand([name, path,],): {
+    ?.bins
+    ?? {},)
+    .map(function scriptCommand([name, path,]: readonly [
+      string,
+      string,
+    ],): {
       name: string;
       entries: readonly string[];
     } {
@@ -280,10 +296,11 @@ export function commandsOf(entry: PackageFolder,): readonly PackageCommand[] {
     ...ownPathsOf(entry,)
       .flatMap(function foundBinary(path,): string[] {
         // A declared target already names this file.
-        if ((!cargo.findsBinaries) || cargo.binaries
-          .some(function declares(target,): boolean {
-            return target.path === path;
-          },)) return [];
+        if ((!cargo.findsBinaries)
+          || cargo.binaries
+            .some(function declares(target,): boolean {
+              return target.path === path;
+            },)) return [];
         if ((path === 'src/main.rs') && (!cargo.binaries
           .some(function declaresMain(target,): boolean {
             return (target.path === '') || (target.path === path);
@@ -292,8 +309,10 @@ export function commandsOf(entry: PackageFolder,): readonly PackageCommand[] {
          The path's segments.
          */
         const segments = path.split('/',);
-        return ((segments[0] === 'src') && (segments[1] === 'bin') && path.endsWith('.rs',)
-            && ((segments.length === 3) || ((segments.length === 4) && (segments[3] === 'main.rs'))))
+        return ((segments[0] === 'src') && (segments[1] === 'bin')
+          && path.endsWith('.rs',)
+          && ((segments.length === BINARY_FILE_SEGMENTS)
+            || ((segments.length === BINARY_FOLDER_SEGMENTS) && (segments.at(-1,) === 'main.rs'))))
           ? [posix.basename(
             segments[2] ?? '',
             '.rs',
@@ -342,9 +361,11 @@ export function isPluginOrServer(entry: PackageFolder,): boolean {
    */
   const dependencies = [
     ...(entry.node
-      ?.dependencies ?? []),
+      ?.dependencies
+      ?? []),
     ...(entry.cargo
-      ?.dependencies ?? []),
+      ?.dependencies
+      ?? []),
   ];
   /**
    Its own files, among which a plugin's manifest stands.
@@ -355,7 +376,8 @@ export function isPluginOrServer(entry: PackageFolder,): boolean {
     .includes('plugin-or-server',)
     || ((entry.node
       ?.piExtensions
-      .length ?? 0) > 0)
+      .length
+      ?? 0) > 0)
     || dependencies.includes('@oxlint/plugins',)
     || dependencies.some(function serves(dependency,): boolean {
       return SERVER_DEPENDENCIES.has(dependency,);
@@ -388,7 +410,8 @@ export function isWebPage(entry: PackageFolder,): boolean {
       .some(function isPageSource(path,): boolean {
         return (path === 'index.html') || (path === 'src/index.html')
           || (path === 'rolldown.client.config.ts')
-          || (path.startsWith('src/',) && (path.endsWith('.astro',) || path.endsWith('.svelte',) || path.endsWith('.vue',)));
+          || (path.startsWith('src/',) && (path.endsWith('.astro',) || path.endsWith('.svelte',)
+            || path.endsWith('.vue',)));
       },);
 }
 

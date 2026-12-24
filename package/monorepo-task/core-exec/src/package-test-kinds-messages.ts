@@ -30,7 +30,7 @@ const HOW_TO_SUPPLY: Readonly<Record<TestKind, string>> = {
   'runs-in-a-browser': 'a *.browser.test.ts, a test that drives Playwright or agent-browser, or a Wayland window test',
   'large-or-hostile-input':
     'a test file named for it (large, huge, hostile, adversarial, growth, broken, malformed, deep or fuzz), a test using '
-    + 'fast-check or proptest, a .fuzz sidecar, or its path under "largeOrHostileInputTests" in the package\'s package-kind.json',
+      + 'fast-check or proptest, a .fuzz sidecar, or its path under "largeOrHostileInputTests" in the package\'s package-kind.json',
 };
 
 /**
@@ -70,16 +70,18 @@ export function messageOf(finding: Finding,): string {
     `${finding.folder}: no Pants target runs these test files, so they can fail without anyone seeing it:`,
     ...finding.files
       .slice(
-        0,
-        MOST_FILES_LISTED,
+      0,
+      MOST_FILES_LISTED,
       )
       .map(function indented(file,): string {
         return `    ${file}`;
       },),
     ...(finding.files
-      .length > MOST_FILES_LISTED
+      .length
+      > MOST_FILES_LISTED
       ? [`    and ${String(finding.files
-        .length - MOST_FILES_LISTED,)} more`,]
+        .length
+        - MOST_FILES_LISTED,)} more`,]
       : []),
     '  Name each file in a test target of its BUILD, or add to',
     `  ${EXCUSE_LIST}: "${finding.folder}": { "unrun-test-files": { "<file or pattern>": "<why no task runs it>" } }`,
@@ -90,13 +92,13 @@ export function messageOf(finding: Finding,): string {
   const examplePackage = finding.example
     .split('/',)
     .slice(
-      0,
-      -1,
+    0,
+    -1,
     );
   return [
     `${finding.folder}: ${KIND_WORDS[finding.kind]}${finding.command === '' ? '' : `: ${finding.command}`}.`,
     `  Write ${HOW_TO_SUPPLY[finding.kind]}.`,
-    ...(finding.example === '' || examplePackage.length === 0 ? [] : [`  One to copy from: ${finding.example}`,]),
+    ...((finding.example === '') || (examplePackage.length === 0) ? [] : [`  One to copy from: ${finding.example}`,]),
     `  Or, when there is nothing to test, add to ${EXCUSE_LIST}:`,
     finding.kind === 'starts-the-command'
       ? `    "${finding.folder}": { "${finding.kind}": { "${finding.command}": "<why>" } }`

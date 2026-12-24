@@ -36,18 +36,19 @@ export async function reportPackageTestKinds({ root, }: { readonly root: string;
    */
   const result = await checkPackageTestKinds({ tree: await checkoutTreeOf({ root, },), },);
   if (result.findings
-    .length === 0) {
+    .length
+    === 0) {
     console.log(`package test kinds: all ${String(result.packages,)} packages have the tests their kind needs, or an entry that says why`,);
     return false;
   }
   console.error(result.findings
-    .map(messageOf,)
+    .map(function wordsOf(finding,): string {
+      return messageOf(finding,);
+    },)
     .join('\n\n',),);
   console.error(`\npackage test kinds: ${String(result.findings
     .length,)} finding(s) in ${String(result.packages,)} packages`,);
   return true;
 }
 
-if (import.meta.main) {
-  if (await reportPackageTestKinds({ root: resolve(process.argv[2] ?? '.',), },)) process.exitCode = 1;
-}
+if (import.meta.main && (await reportPackageTestKinds({ root: resolve(process.argv[2] ?? '.',), },))) process.exitCode = 1;

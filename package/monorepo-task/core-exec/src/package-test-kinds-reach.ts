@@ -11,19 +11,18 @@
 
 import { posix, } from 'node:path';
 
-import {
-  kotlinFilesRun,
-  rustFilesRun,
-} from './package-test-kinds-compiled-runs.ts';
-import {
-  importedPathOf,
-  type Repository,
-} from './package-test-kinds-repository.ts';
+import { rustFilesRun, } from './package-test-kinds-cargo-runs.ts';
+import { kotlinFilesRun, } from './package-test-kinds-gradle-runs.ts';
+import { importedPathOf, } from './package-test-kinds-imports.ts';
+import type { Repository, } from './package-test-kinds-repository.ts';
 import {
   namedPathsOf,
   type TaskTarget,
 } from './package-test-kinds-tasks.ts';
-import { packageFolderOf, } from './package-test-kinds-test-files.ts';
+import {
+  packageFolderOf,
+  type TestLanguage,
+} from './package-test-kinds-test-files.ts';
 
 /**
  The program that finds unit tests by itself.
@@ -116,14 +115,20 @@ function scriptFilesOfTarget({
    The endings of the Playwright configs it runs.
    */
   const endings = Object.entries(PLAYWRIGHT_CONFIGS,)
-    .flatMap(function endingOf([config, ending,],): string[] {
+    .flatMap(function endingOf([config, ending,]: readonly [
+      string,
+      string,
+    ],): string[] {
       return words.includes(config,) ? [ending,] : [];
     },);
   // Most targets build or lint; one that names nothing and discovers nothing has no file to look for.
-  if ((named.length === 0) && (!discovers) && (endings.length === 0)
-    && (mounted.length === 0) && (built.size === 0)
+  if ((named.length === 0) && (!discovers)
+    && (endings.length === 0)
+    && (mounted.length === 0)
+    && (built.size === 0)
     && (target.listings
-      .length === 0)) return [];
+      .length
+      === 0)) return [];
   return testFiles.filter(function isRun(path,): boolean {
     /**
      Whether the file stands in the target's own folder.
@@ -155,7 +160,7 @@ function scriptFilesOfTarget({
         return path.endsWith(ending,);
       },)
       || (discovers && path.endsWith('.unit.test.ts',)
-        && (!path.includes(EXPENSIVE_MARK,) || words.includes('--all',))
+        && ((!path.includes(EXPENSIVE_MARK,)) || words.includes('--all',))
         && (target.folder === '' ? !ownsTests(path,) : path.startsWith(`${target.folder}/`,)));
   },);
 }
@@ -176,10 +181,16 @@ export function runTestFiles({ repository, }: { readonly repository: Repository;
   /**
    The script test files.
    */
-  const scripts = [...repository.testFiles,].filter(function isScriptTest([, language,],): boolean {
+  const scripts = [...repository.testFiles,].filter(function isScriptTest([, language,]: readonly [
+    string,
+    TestLanguage,
+  ],): boolean {
     return language === 'typescript';
   },)
-    .map(function pathOf([path,],): string {
+    .map(function pathOf([path,]: readonly [
+      string,
+      TestLanguage,
+    ],): string {
       return path;
     },);
   /**
@@ -249,61 +260,50 @@ export function runTestFiles({ repository, }: { readonly repository: Repository;
       && (repository.packages
         .get(folder,)
         ?.readme
-        .includes(path.slice(folder.length + 1,),) === true)) run.set(
-      path,
-      `${folder}/README.md`,
-    );
+        .includes(path.slice(folder.length + 1,),)
+        === true)) run.set(
+          path,
+          `${folder}/README.md`,
+        );
   }
-  /**
-   Each workspace package's folder by name.
-   */
-  const names = new Map([...repository.packages
-    .values(),].flatMap(function nameOf(entry,): [
-    string,
-    string,
-  ][] {
-    return entry.node === undefined ? [] : [[
-      entry.node
-        .name,
-      entry.folder,
-    ],];
-  },),);
   /**
    The scripts to follow: the run test files, and the other scripts a target names, each with the task that runs it.
    */
-  const followed = new Map<string, string>([...scripts.flatMap(function withTask(path,): [
-    string,
-    string,
-  ][] {
-    /**
-     The task that runs the file.
-     */
-    const task = run.get(path,);
-    return task === undefined ? [] : [[
-      path,
-      task,
-    ],];
-  },),
-  ...repository.targets
-    .flatMap(function namedScripts(target,): [
+  const followed = new Map<string, string>([
+    ...scripts.flatMap(function withTask(path,): [
       string,
       string,
     ][] {
-      return namedPathsOf({ target, },)
-        .filter(function isRead(path,): boolean {
-          return repository.scripts
-            .has(path,);
-        },)
-        .map(function withTask(path,): [
-          string,
-          string,
-        ] {
-          return [
-            path,
-            `//${target.folder}:${target.name}`,
-          ];
-        },);
-    },),],);
+    /**
+     The task that runs the file.
+     */
+      const task = run.get(path,);
+      return task === undefined ? [] : [[
+        path,
+        task,
+      ],];
+    },),
+    ...repository.targets
+      .flatMap(function namedScripts(target,): [
+        string,
+        string,
+      ][] {
+        return namedPathsOf({ target, },)
+          .filter(function isRead(path,): boolean {
+            return repository.scripts
+              .has(path,);
+          },)
+          .map(function withTask(path,): [
+            string,
+            string,
+          ] {
+            return [
+              path,
+              `//${target.folder}:${target.name}`,
+            ];
+          },);
+      },),
+  ],);
   /**
    The scripts still to follow.
    */
@@ -327,7 +327,7 @@ export function runTestFiles({ repository, }: { readonly repository: Repository;
           specifier,
           importer: path,
           paths: repository.paths,
-          names,
+          names: repository.names,
           packages: repository.packages,
         },);
       },),
@@ -343,7 +343,8 @@ export function runTestFiles({ repository, }: { readonly repository: Repository;
           ),
         ].filter(function isScriptTest(candidate,): boolean {
           return repository.testFiles
-            .get(candidate,) === 'typescript';
+            .get(candidate,)
+            === 'typescript';
         },);
       },),
     ];
@@ -359,10 +360,11 @@ export function runTestFiles({ repository, }: { readonly repository: Repository;
       );
       queue.push(next,);
       if ((repository.testFiles
-        .get(next,) === 'typescript') && (!run.has(next,))) run.set(
-        next,
-        task,
-      );
+        .get(next,)
+        === 'typescript') && (!run.has(next,))) run.set(
+          next,
+          task,
+        );
     }
   }
   return run;

@@ -94,6 +94,11 @@ const GENERATING_MACROS: ReadonlySet<string> = new Set([
 ],);
 
 /**
+ The tokens from a macro's name to its first argument: the name, `!` and the opening bracket.
+ */
+const MACRO_ARGUMENT_OFFSET = 3;
+
+/**
  Reads an attribute, which starts at its `#`.
 
  @param tokens - the file's tokens
@@ -121,12 +126,16 @@ function attributeAt({
   /**
    Where the bracket opens, past the `!` of an inner attribute.
    */
-  const openAt = tokens[at + 1]?.text === '!' ? at + 2 : at + 1;
-  if (tokens[openAt]?.text !== '[') return {
-    end: at + 1,
-    path: '',
-    isTest: false,
-  };
+  const openAt = tokens[at + 1]
+    ?.text
+    === '!' ? at + 2 : at + 1;
+  if (tokens[openAt]
+    ?.text
+    !== '[') return {
+      end: at + 1,
+      path: '',
+      isTest: false,
+    };
   /**
    The bracket depth, the cursor, the path given and the words of the attribute's own name.
    */
@@ -150,16 +159,25 @@ function attributeAt({
     else if ((token?.kind === 'identifier') && (!state.named)) state.name
       .push(token.text,);
     else if (token?.text !== ':') state.named = state.name
-      .length > 0;
-    if ((token?.text === 'path') && (tokens[state.at + 1]?.text === '=') && (tokens[state.at + 2]?.kind === 'string'))
-      state.path = tokens[state.at + 2]?.text ?? '';
+      .length
+      > 0;
+    if ((token?.text === 'path') && (tokens[state.at + 1]
+      ?.text
+      === '=')
+      && (tokens[state.at + 2]
+        ?.kind
+        === 'string'))
+      state.path = tokens[state.at + 2]
+        ?.text
+        ?? '';
     state.at += 1;
   }
   return {
     end: state.at + 1,
     path: state.path,
     isTest: TEST_ATTRIBUTES.has(state.name
-      .at(-1,) ?? '',),
+      .at(-1,)
+      ?? '',),
   };
 }
 
@@ -234,7 +252,8 @@ export function rustFactsOf({ sourceText, }: { readonly sourceText: string; },):
     if (token.text === 'Command') state.startsCommands = true;
     if (token.kind === 'string') state.strings
       .push(token.text,);
-    else if ((token.text === 'mod') && (next?.kind === 'identifier') && (after?.text === ';')) {
+    else if ((token.text === 'mod') && (next?.kind === 'identifier')
+      && (after?.text === ';')) {
       state.modules
         .push({
           name: next.text,
@@ -248,7 +267,8 @@ export function rustFactsOf({ sourceText, }: { readonly sourceText: string; },):
       state.at += 3;
       continue;
     }
-    else if ((token.text === 'mod') && (next?.kind === 'identifier') && (after?.text === '{')) {
+    else if ((token.text === 'mod') && (next?.kind === 'identifier')
+      && (after?.text === '{')) {
       state.braces
         .push(next.text,);
       state.path = '';
@@ -260,21 +280,28 @@ export function rustFactsOf({ sourceText, }: { readonly sourceText: string; },):
     else if (token.text === '}') state.braces
       .pop();
     else if (next?.text === '!') {
-      if ((token.text === 'include') && (tokens[state.at + 3]?.kind === 'string')) state.includes
-        .push(tokens[state.at + 3]?.text ?? '',);
-      if ((token.text === 'cargo_bin') && (tokens[state.at + 3]?.kind === 'string')) state.cargoBinaries
-        .push(tokens[state.at + 3]?.text ?? '',);
+      /**
+       The first argument when it is a string.
+       */
+      const argument = tokens[state.at + MACRO_ARGUMENT_OFFSET];
+      if ((argument?.kind === 'string') && (token.text === 'include')) state.includes
+        .push(argument.text,);
+      if ((argument?.kind === 'string') && (token.text === 'cargo_bin')) state.cargoBinaries
+        .push(argument.text,);
       if (GENERATING_MACROS.has(token.text,)) {
         state.generatesInputs = true;
         // A fuzz target is run by a fuzz campaign, never by `cargo test`, so it is no test file.
         if (token.text !== 'fuzz_target') state.holdsTests = true;
       }
     }
-    else if ((token.text === 'arbitrary') || (token.text === 'proptest') || (token.text === 'quickcheck'))
+    else if ((token.text === 'arbitrary') || (token.text === 'proptest')
+      || (token.text === 'quickcheck'))
       state.generatesInputs = true;
-    else if ((token.text === 'cargo_bin') && (next?.text === '(') && (after?.kind === 'string')) state.cargoBinaries
-      .push(after.text,);
-    if ((token.text === ';') || (token.text === '{') || (token.text === '}')) state.path = '';
+    else if ((token.text === 'cargo_bin') && (next?.text === '(')
+      && (after?.kind === 'string')) state.cargoBinaries
+        .push(after.text,);
+    if ((token.text === ';') || (token.text === '{')
+      || (token.text === '}')) state.path = '';
     state.at += 1;
   }
   return {
@@ -330,7 +357,8 @@ export function compiledRustFiles({
     },),
   };
   while (state.queue
-    .length > 0) {
+    .length
+    > 0) {
     /**
      The next file.
      */
@@ -341,8 +369,9 @@ export function compiledRustFiles({
      Its facts, when it is a file of the tree.
      */
     const facts = factsOf.get(next.path,);
-    if ((facts === undefined) || state.reached
-      .has(next.path,)) continue;
+    if ((facts === undefined)
+      || state.reached
+        .has(next.path,)) continue;
     state.reached
       .add(next.path,);
     /**
@@ -374,7 +403,8 @@ export function compiledRustFiles({
           .push({
             path: posix.join(
               module.within
-                .length === 0
+                .length
+                === 0
                 ? folder
                 : base,
               module.path,
@@ -385,21 +415,21 @@ export function compiledRustFiles({
       else {
         state.queue
           .push(
-            {
-              path: posix.join(
-                base,
-                `${module.name}.rs`,
-              ),
-              childrenBeside: false,
-            },
-            {
-              path: posix.join(
-                base,
-                module.name,
-                'mod.rs',
-              ),
-              childrenBeside: true,
-            },
+          {
+            path: posix.join(
+              base,
+              `${module.name}.rs`,
+            ),
+            childrenBeside: false,
+          },
+          {
+            path: posix.join(
+              base,
+              module.name,
+              'mod.rs',
+            ),
+            childrenBeside: true,
+          },
           );
       }
     }

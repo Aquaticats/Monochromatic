@@ -98,7 +98,7 @@ export type ExcuseList = {
  ```
  */
 function isFields(value: unknown,): value is Readonly<Record<string, unknown>> {
-  return (typeof value === 'object') && (value !== null)
+  return ((typeof value) === 'object') && (value !== null)
     && (!Array.isArray(value,));
 }
 
@@ -115,10 +115,12 @@ function isFields(value: unknown,): value is Readonly<Record<string, unknown>> {
  ```
  */
 function wordsOfExcuse(value: unknown,): string {
-  if (typeof value === 'string') return value.trim();
+  if ((typeof value) === 'string') return value.trim();
   if (isFields(value,) && (Object.keys(value,)
-    .join(',',) === 'closingBranch')
-    && (typeof value.closingBranch === 'string') && (value.closingBranch !== '')) return `closing on branch ${value.closingBranch}`;
+    .join(',',)
+    === 'closingBranch')
+    && ((typeof value.closingBranch) === 'string')
+    && (value.closingBranch !== '')) return `closing on branch ${value.closingBranch}`;
   return '';
 }
 
@@ -152,7 +154,13 @@ export function excuseListOf({ text, }: { readonly text: string; },): ExcuseList
   /**
    Keeps one excuse, or names it when it gives no reason.
 
-   @param excuse - where it stands and what it says
+   @param folder - the package
+
+   @param kind - the kind it excuses
+
+   @param name - the command or file pattern, empty for a kind excused package by package
+
+   @param value - what the entry says
 
    @example
    ```ts
@@ -243,7 +251,8 @@ export function ownTestsExcuseOf({
     .find(function isOwnTests(excuse,): boolean {
       return (excuse.folder === folder) && (excuse.kind === 'own-tests');
     },)
-    ?.why ?? '';
+    ?.why
+    ?? '';
 }
 
 //endregion Reading the list

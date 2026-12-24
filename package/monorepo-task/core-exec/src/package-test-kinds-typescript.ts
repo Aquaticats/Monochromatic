@@ -80,9 +80,10 @@ export function typeScriptFactsOf({ sourceText, }: { readonly sourceText: string
    */
   function endRun(): void {
     if (state.run
-      .length > 1) state.literals
-      .push(state.run
-        .join('/',),);
+      .length
+      > 1) state.literals
+        .push(state.run
+          .join('/',),);
     state.run = [];
   }
   for (const token of tokenizeSource({ sourceText, },)) {
@@ -101,8 +102,9 @@ export function typeScriptFactsOf({ sourceText, }: { readonly sourceText: string
     if (token.kind === 'identifier') state.identifiers
       .add(token.text,);
     if ((token.kind === 'template') && (token.text
-      .endsWith('}.mjs',) || token.text
-      .endsWith('}.ts',))) state.buildsFileNames = true;
+      .endsWith('}.mjs',)
+      || token.text
+        .endsWith('}.ts',))) state.buildsFileNames = true;
     state.beforeLast = state.last;
     state.last = token.kind === 'string' ? '<string>' : token.text;
   }

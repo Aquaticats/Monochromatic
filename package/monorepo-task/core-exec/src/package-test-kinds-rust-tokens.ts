@@ -22,6 +22,17 @@ export type RustToken = {
 };
 
 /**
+ The units from a character literal's opening quote to where its closing quote can first stand when it holds an escape:
+ the quote, the backslash and the escaped character.
+ */
+const SHORTEST_ESCAPED_LITERAL = 3;
+
+/**
+ The highest code point UTF-16 writes in one unit.
+ */
+const LAST_SINGLE_UNIT_CODE = 0xFF_FF;
+
+/**
  Whether a character continues an identifier.
 
  @param character - one character
@@ -184,15 +195,17 @@ function quoteEndAt({
      */
     const closeAt = text.indexOf(
       '\'',
-      at + 3,
+      at + SHORTEST_ESCAPED_LITERAL,
     );
     return closeAt === (-1) ? text.length : closeAt + 1;
   }
   /**
    How many UTF-16 units the character takes.
    */
-  const units = (text.codePointAt(at + 1,) ?? 0) > 0xFFFF ? 2 : 1;
-  return text.charAt(at + 1 + units,) === '\'' ? at + units + 2 : at + 1;
+  const units = (text.codePointAt(at + 1,) ?? 0) > LAST_SINGLE_UNIT_CODE ? 2 : 1;
+  return text.charAt(at + 1
+    + units,) === '\'' ? at + units
+      + 2 : at + 1;
 }
 
 /**
@@ -278,7 +291,8 @@ export function rustTokensOf({ sourceText, }: { readonly sourceText: string; },)
        */
       const raw = { end: word.end, };
       while (sourceText.charAt(raw.end,) === '#') raw.end += 1;
-      if (((name === 'r') || (name === 'br') || (name === 'cr')) && (sourceText.charAt(raw.end,) === '"')) {
+      if (((name === 'r') || (name === 'br')
+        || (name === 'cr')) && (sourceText.charAt(raw.end,) === '"')) {
         /**
          The raw string.
          */

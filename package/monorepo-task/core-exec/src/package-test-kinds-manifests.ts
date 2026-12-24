@@ -130,7 +130,7 @@ export type NodeManifest = {
  ```
  */
 export function isRecord(value: unknown,): value is Readonly<Record<string, unknown>> {
-  return (typeof value === 'object') && (value !== null)
+  return ((typeof value) === 'object') && (value !== null)
     && (!Array.isArray(value,));
 }
 
@@ -155,16 +155,25 @@ function stringsInside(value: unknown,): readonly string[] {
     found: [] as string[],
   };
   while (state.queue
-    .length > 0) {
+    .length
+    > 0) {
     /**
      The next value.
      */
     const next = state.queue
       .pop();
-    if (typeof next === 'string') state.found
+    if ((typeof next) === 'string') state.found
       .push(next,);
-    else if (isRecord(next,) || Array.isArray(next,)) state.queue
+    else if (isRecord(next,)) state.queue
       .push(...Object.values(next,),);
+    else if (Array.isArray(next,)) {
+      /**
+       The array's items.
+       */
+      const items: readonly unknown[] = next;
+      state.queue
+        .push(...items,);
+    }
   }
   return state.found;
 }
@@ -211,7 +220,7 @@ export function nodeManifestOf({ text, }: { readonly text: string; },): NodeMani
   /**
    The package name.
    */
-  const name = typeof fields.name === 'string' ? fields.name : '';
+  const name = (typeof fields.name) === 'string' ? fields.name : '';
   /**
    A `bin` field as a path by command: one path stands for the package's own name.
 
@@ -228,7 +237,7 @@ export function nodeManifestOf({ text, }: { readonly text: string; },): NodeMani
     /**
      The field as a name for each path.
      */
-    const bin = typeof value === 'string'
+    const bin = (typeof value) === 'string'
       ? { [name.slice(name.lastIndexOf('/',) + 1,)]: value, }
       : (isRecord(value,) ? value : {});
     return Object.fromEntries(Object.entries(bin,)
@@ -249,10 +258,11 @@ export function nodeManifestOf({ text, }: { readonly text: string; },): NodeMani
   /**
    The `exports` field, a string or conditions standing for the package's own entry.
    */
-  const exported = (isRecord(fields.exports,) && Object.keys(fields.exports,)
-    .some(function isSubpath(key,): boolean {
-      return key.startsWith('.',);
-    },))
+  const exported = (isRecord(fields.exports,)
+    && Object.keys(fields.exports,)
+      .some(function isSubpath(key,): boolean {
+        return key.startsWith('.',);
+      },))
     ? fields.exports
     : { '.': fields.exports ?? fields.main, };
   /**
@@ -331,8 +341,14 @@ export function cargoManifestOf({ text, }: { readonly text: string; },): CargoMa
     section: '',
     name: '',
     libraryPath: '',
-    binaries: [] as { name: string; path: string }[],
-    tests: [] as { name: string; path: string }[],
+    binaries: [] as {
+      name: string;
+      path: string
+    }[],
+    tests: [] as {
+      name: string;
+      path: string
+    }[],
     findsBinaries: true,
     findsTests: true,
     dependencies: [] as string[],
@@ -364,11 +380,11 @@ export function cargoManifestOf({ text, }: { readonly text: string; },): CargoMa
         .indexOf('dependencies.',);
       if ((tableAt !== (-1)) && (!state.section
         .includes('dev-dependencies',))) state.dependencies
-        .push(state.section
-          .slice(
+          .push(state.section
+            .slice(
             tableAt + 'dependencies.'.length,
             -1,
-          ),);
+            ),);
       continue;
     }
     /**
@@ -404,10 +420,12 @@ export function cargoManifestOf({ text, }: { readonly text: string; },): CargoMa
       if ((target !== undefined) && (key === 'path')) target.path = value;
     }
     else if (state.section
-      .endsWith('dependencies]',) && (!state.section
-      .includes('dev-dependencies',)) && (!state.section
-      .startsWith('[workspace',))) state.dependencies
-      .push(key ?? '',);
+      .endsWith('dependencies]',)
+      && (!state.section
+        .includes('dev-dependencies',))
+      && (!state.section
+        .startsWith('[workspace',))) state.dependencies
+          .push(key ?? '',);
   }
   return {
     name: state.name,
@@ -458,12 +476,20 @@ export function packageStatementOf({ text, }: { readonly text: string; },): Pack
      The field's value, an empty list when absent.
      */
     const value = parsed[field] ?? [];
-    if (!(Array.isArray(value,) && value.every(function isText(entry,): boolean {
-      return typeof entry === 'string';
-    },))) throw new Error(`${field} is not a list of texts`,);
+    /**
+     The field's items.
+     */
+    const items: readonly unknown[] = Array.isArray(value,) ? value : [value,];
+    /**
+     Those that are texts.
+     */
+    const texts = items.filter(function isText(entry: unknown,): entry is string {
+      return (typeof entry) === 'string';
+    },);
+    if (texts.length !== items.length) throw new Error(`${field} is not a list of texts`,);
     return [
       field,
-      value as string[],
+      texts,
     ];
   },),);
   /**
