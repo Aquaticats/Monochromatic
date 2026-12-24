@@ -225,6 +225,34 @@ pub(crate) fn apply_update(
             }
             project(app);
         }
+        // The list, its lengths and its peaks stay as they are; only the line under the title changes (D150).
+        Update::FolderGone {
+            name,
+            unmarked,
+        } => {
+            {
+                let mut state = write_screen();
+                for path in unmarked {
+                    state.unplayable.remove(path);
+                }
+            }
+            project(app);
+            crate::ui_system_notices::folder_gone(app, name);
+        }
+        Update::FolderBack => {
+            {
+                let mut state = write_screen();
+                state.folder_away = None;
+            }
+            project(app);
+            crate::ui_system_notices::folder_back(app);
+        }
+        // What the person just did is answered in the window (D148), and no row is marked.
+        Update::TapFolderGone {
+            name,
+        } => {
+            crate::ui_overlays::show_notice(app, &crate::ui_notices::folder_away_message(name));
+        }
         Update::Reading {
             name,
         } => {

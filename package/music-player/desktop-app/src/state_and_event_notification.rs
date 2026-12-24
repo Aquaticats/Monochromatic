@@ -105,7 +105,7 @@ mod worker;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type LastingState = 'noSoundOutput' | 'keyringWaiting' | 'measuringAgain';
+/// type LastingState = 'noSoundOutput' | 'keyringWaiting' | 'measuringAgain' | 'folderNotThere';
 /// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum LastingState {
@@ -116,6 +116,8 @@ pub enum LastingState {
     KeyringWaiting,
     /// Tracks are measured again because of the keyring.
     MeasuringAgain,
+    /// The open folder or its drive went away while the player ran.
+    FolderNotThere,
 }
 
 /// What:

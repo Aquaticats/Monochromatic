@@ -58,6 +58,16 @@ pub(crate) fn chosen_file_unplayable_message(path: &Path) -> String {
 }
 
 /// What:
+/// `folder_away_message` says that the open folder is not there.
+/// Why:
+/// the sentence is the one the pane shows at a start with the folder away (D150),
+/// with a long name cut in the middle so the message can be read whole.
+pub(crate) fn folder_away_message(name: &str) -> String {
+    let shown: String = shortened_in_the_middle(name, SHOWN_NAME_MOST_CLUSTERS);
+    return format!("The folder “{shown}” is not there right now.");
+}
+
+/// What:
 /// `audio_unavailable_message` words the report that no audio output could be opened.
 /// Why:
 /// the player keeps working without sound,

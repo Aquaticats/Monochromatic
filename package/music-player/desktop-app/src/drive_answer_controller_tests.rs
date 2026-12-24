@@ -222,6 +222,7 @@ fn a_plain_open_with_a_silent_entry_is_not_a_whole_look() {
         tracks: Arc::new(Vec::new()),
         loaded: None,
         reported: Vec::new(),
+        device: None,
     };
     crate::folder_question::ask(asked, &CacheHandle::open_degraded(), &reply);
     let whole = received.try_iter().find_map(|answer| {

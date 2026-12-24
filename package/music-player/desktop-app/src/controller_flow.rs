@@ -121,6 +121,13 @@ impl Controller {
             tracing::info!("a row was selected but the queue has no current path");
             return false;
         };
+        // A file in the folder that is away is not broken: the window says where it is, and no row is marked.
+        if !self.can_be_read(&path) {
+            self.unload_track();
+            self.answer_folder_gone();
+            self.emit_now_playing(&path, 0.0);
+            return false;
+        }
         match self.open_heard(&path) {
             Ok(source) => {
                 self.install_source(source, &path);

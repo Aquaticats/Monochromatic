@@ -100,6 +100,9 @@ enum OnceThere {
         /// Whether to start playing.
         play: bool,
     },
+    /// Take up the open folder again,
+    /// which went away while the player ran.
+    Rejoin,
 }
 
 /// The one wait the controller can hold.
@@ -218,6 +221,25 @@ impl Controller {
         });
     }
 
+    /// Wait for the folder that went away,
+    /// to take it up again under the same path.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// waitForTheFolderAgain(root: string): void
+    /// ```
+    pub(crate) fn wait_for_the_folder_again(
+        &mut self,
+        root: PathBuf,
+    ) {
+        // A folder with tracks that is empty now is what an unplugged drive leaves.
+        let holds_a_place: bool = !self.queue.is_empty();
+        let name: String = crate::controller_measures::display_name_of(&root);
+        self.wait_for_a_folder(name, OnceThere::Rejoin, move || {
+            return look_at_saved_folder(&root, holds_a_place)
+        });
+    }
+
     /// Hold a new wait,
     /// which ends any wait before it.
     ///
@@ -265,6 +287,11 @@ impl Controller {
             return false;
         };
         let name: String = wait.name.clone();
+        // `matches!` asks whether the value fits the pattern.
+        // A folder that went away has been told already, and the list stays.
+        if matches!(wait.then, OnceThere::Rejoin) && !matches!(heard, Heard::Answered(Looked::Found { .. })) {
+            return true;
+        }
         match heard {
             Heard::NotAnswering => self.emit(Update::FolderAway {
                 name,
@@ -291,6 +318,7 @@ impl Controller {
                         let mode: PlaybackMode = self.queue.playback_mode();
                         self.start_restore(root, selected, position, self.volume, mode);
                     }
+                    OnceThere::Rejoin => self.folder_came_back(),
                     OnceThere::Open { play } => {
                         if !self.start_open_root_with_cache(&root, select.clone(), play) {
                             self.open_root_plain(root, select, play);

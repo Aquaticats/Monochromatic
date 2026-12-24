@@ -262,6 +262,7 @@ fn a_question_about_a_closed_folder_asks_the_drive_nothing_more() {
         tracks: Arc::default(),
         loaded: None,
         reported: Vec::new(),
+        device: None,
     };
     ask(asked, &CacheHandle::open_degraded(), &reply);
     assert!(received.try_recv().is_err(), "nothing was walked or answered");

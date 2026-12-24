@@ -264,6 +264,11 @@ pub(crate) struct MusicFolderStart {
     pub(crate) measure_notify: Option<crate::sweep_report::MeasureNotify>,
     /// Whether a facts write was asked for and not sent yet.
     pub(crate) flush_wanted: bool,
+    /// Whether the opened folder is away.
+    /// Nothing is written to it then:
+    /// at a mount point its drive has left,
+    /// a write would make files on the wrong disk.
+    pub(crate) folder_gone: bool,
     /// Whether the last facts write said the folder can be written;
     /// None until the first answer.
     pub(crate) folder_writable: Option<bool>,
@@ -346,6 +351,7 @@ impl MusicFolderStart {
             measured,
             measure_notify: Some(notify),
             flush_wanted: false,
+            folder_gone: false,
             folder_writable: None,
             private_levels: Arc::new(std::sync::atomic::AtomicBool::new(true)),
             measurement_wanted: false,
@@ -383,7 +389,10 @@ impl Drop for MusicFolderStart {
         // this.recordMeasured(); this.library?.flushFacts();
         // ```
         self.record_measured();
-        if let Some(library) = self.library.as_ref() {
+        // A folder that is away takes no write.
+        if let Some(library) = self.library.as_ref()
+            && !self.folder_gone
+        {
             let _ = library.flush_facts();
         }
     }

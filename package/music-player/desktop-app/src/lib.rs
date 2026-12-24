@@ -1162,6 +1162,12 @@ pub(crate) mod controller_folder_questions;
 /// The controller methods for a folder that has not answered or is not there.
 pub(crate) mod controller_waiting_for_the_folder;
 
+/// The controller methods for a folder that goes away while the player runs.
+pub(crate) mod controller_folder_gone;
+
+/// The thread that looks that the open folder is still there.
+pub(crate) mod folder_presence;
+
 /// What:
 /// `refresh_test_support`,
 /// shared helpers of the refresh tests (test builds only).

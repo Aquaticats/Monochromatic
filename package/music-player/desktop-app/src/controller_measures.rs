@@ -350,6 +350,10 @@ impl Controller {
                 files,
                 versions,
             } => {
+                // Files that could not be read because their folder left are not broken.
+                if self.music_folder_start.folder_gone {
+                    return;
+                }
                 if generation != self.analysis_generation {
                     tracing::debug!(
                         generation,

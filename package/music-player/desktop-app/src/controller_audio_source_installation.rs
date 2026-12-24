@@ -133,6 +133,8 @@ impl Controller {
         // if (this.sourceRoot) { ... }
         // ```
         if let Some(root) = self.source_root.clone() {
+            // The watcher tells what changed inside; this watch tells when the folder itself goes.
+            self.watch_presence(&root);
             // What:     `if let Some(watcher) = self.watcher.as_mut() { watcher.watch(&root); }`.
             //           Mutably borrow the watcher and re-point it.
             // Why:      Only the running app has a watcher; tests skip this.
@@ -341,6 +343,7 @@ impl Controller {
         // ```ts
         // while (true) { ... }
         // ```
+        // With the folder away only a file held in memory can be read, and a missing one is not marked.
         loop {
             // What:     `let path = match self.queue.current_path() { ... };`. Copy the
             //           current path out (`.clone()` -> owned `PathBuf`), or return `false`
@@ -378,6 +381,10 @@ impl Controller {
             // ```ts
             // try { const source = this.openHeard(path); ... } catch (e) { ... }
             // ```
+            if !self.can_be_read(&path) {
+                self.report_unplayable(failed);
+                return false;
+            }
             match self.open_heard(&path) {
                 // What:     `Ok(source) => { self.install_source(source, &path); return true; }`.
                 //           Loaded: install it and report success.
