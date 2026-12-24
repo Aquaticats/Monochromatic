@@ -13,6 +13,26 @@ without sound,
 with a virtual SD card of invented music.
 Pictures stand in [`music-player-android-card-access-and-hanging-track-2026-12-24/`](music-player-android-card-access-and-hanging-track-2026-12-24/);
 log lines are quoted here.
+The app was built with `ANDROID_HOME` set and `RUSTUP_TOOLCHAIN=nightly-2026-12-24`;
+without them `build.native` stops.
+
+## What a person would notice, worst first
+
+1. Opening a folder never played from,
+   while music plays,
+   leaves the old track playing with no name on screen
+   and no media notification.
+2. Access taken away while the app measures brings a notification that says sound files could not be decoded.
+3. One file that never opens stops the measuring of its folder,
+   and `Analyzing true peak` stays.
+4. Play on a never-opening track with nothing loaded shows no sign for eight seconds.
+5. After a card comes back,
+   levels measured just before it left are measured again.
+
+Access taken away and given back,
+a card pulled and put back,
+and the old track going on behind a hanging one otherwise did what they should.
+The full card and the read-only card are not shown by this run.
 
 ## Access taken away
 
@@ -25,8 +45,7 @@ Storage,
 The measuring went on,
 each remaining file failed to open,
 and the system then showed `Could not analyze 42 files, including 19 Slow Tide.opus.`
-`They could not be decoded. The app tries again when your library changes.`
-Both sentences are wrong:
+`They could not be decoded. The app tries again when your library changes.` Both sentences are wrong:
 the files are sound and the app may no longer read them.
 
 ![The false notice](https://monochromatic-lfs.aquaticat.workers.dev/cc5ee00f0a8a72365df36a02b53a21aac2904def236418f698febb5378f540af/doc/audit/music-player-android-card-access-and-hanging-track-2026-12-24/access-taken-away-while-measuring-false-notice.png)
@@ -53,10 +72,12 @@ open the notification shade.
 ### The words and the way back (works)
 
 - Cleared while the app was in the background and paused:
-  on coming back the screen says
-  `The app may no longer read the folder “Measure Album”`,
+  on coming back the screen says `The app may no longer read the folder “Measure Album”`,
   `Access to it was taken away. Open the folder again to go on where you were.` and `Open a folder`.
   No `Track removed` and no `No audio found` were shown.
+  The old list stayed on screen for about a second and a half first
+  (`the app is in front` 03:49:04.047,
+  `its library closes` 03:49:05.548).
 - After a force stop,
   with the media permission granted:
   the same words,
@@ -69,7 +90,6 @@ open the notification shade.
 - Cleared while a track played:
   the music went on until the app came to the front,
   then stopped and the same words were shown.
-  For about a second and a half after coming back the old list was still on screen.
 
 ![The words](https://monochromatic-lfs.aquaticat.workers.dev/03f0f8e7401d946dc38a1e5a8f735f40f828fa39f7c049083fa72ce44c8654ec/doc/audit/music-player-android-card-access-and-hanging-track-2026-12-24/access-taken-away-says-so.png)
 ![Folder opened again](https://monochromatic-lfs.aquaticat.workers.dev/0b7bf60f11ea5a98ac431f2141fd80a95ce0db2ca5178a222704aff1c56a596d/doc/audit/music-player-android-card-access-and-hanging-track-2026-12-24/folder-opened-again-track-and-position-back.png)
@@ -132,6 +152,10 @@ the notification `Analyzing true peak`,
 and no row showed a level,
 also minutes later and in a new process of the app.
 After the provider was restarted the other rows had their levels.
+The provider is a test one whose blocked calls hold its own threads,
+so whether one blocked file or those held threads stopped the other files is not separated here;
+it was already so on the first opening,
+before any track was tapped.
 
 To repeat:
 set the provider's `hang` root to `open`,
@@ -191,8 +215,9 @@ and watch the notification shade.
   unlike the message in the app.
 - The keyboard's media Previous key restarted the playing track,
   while the Previous button went to the track before.
-  The key press after a track end with the blocked track next did not show a result of its own;
-  the media Next key is not shown working by this run.
+- The media Next key during `track-a-short` waited on the blocked track;
+  at the end of `track-a-short` the app tried the blocked track again,
+  so there were two eight-second waits in a row.
 
 ## A card pulled out (works; one waste)
 
@@ -295,7 +320,7 @@ still going.
 
 ### With TalkBack on (the messages show; what is spoken is not established)
 
-TalkBack 's touch exploration was on (its green focus is in the film).
+TalkBack's touch exploration was on (its green focus is in the film).
 `Could not play track-text.flac.` and `Could not play track-blocked.flac.` appeared as without it,
 and each left after about four seconds,
 with TalkBack's focus never on it.
@@ -310,3 +335,35 @@ so this run does not show whether either message is read out.
 04:21:29.318 W/MusicPlayer: track could not be opened reason=UNREADABLE origin=TAP
 04:21:44.574 W/MusicPlayer: track could not be opened reason=TIMED_OUT origin=TAP
 ```
+
+## Not shown by this run
+
+### A read-only card
+
+The emulator's image is a Play Store one:
+`adb root` answers `adbd cannot run as root in production builds`,
+so nothing could be remounted.
+Starting the emulator with a write-protected card image did not help:
+the emulator put a writable overlay over it,
+the card was mounted `rw`,
+and writes to it succeeded.
+
+### A full card and its message
+
+On a full 1 GB card and on a full 64 MB card the guest's low-memory killer killed processes over and over,
+the app among them,
+also while the app was force-stopped
+(`lowmemorykiller: Kill ... reason: min watermark is breached even after kill`),
+with most of the memory counted as available.
+So `This drive is full.` was never reached,
+and whether it leaves the shade once there is room was not tried.
+Why the guest does that was not looked into.
+
+### Also not tried
+
+- The folder picker was checked to start in the lost folder;
+  a physical phone,
+  a physical card
+  and a rounded screen were not used.
+- Access cleared while measuring was tried once;
+  the card cases once each.
