@@ -82,6 +82,25 @@ use super::{
     write_screen,
 };
 
+/// The messages that give the window its list,
+/// applied by a file of their own.
+#[path = "ui_screen_update_lists.rs"]
+mod lists;
+/// Import the functions that list them.
+/// What:
+///     Each puts one message's list on the window.
+/// Why:
+///     `apply_update` hands those messages to them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { listTheRowsOfAWalk, listTheWholeQueue } from "./ui_screen_update_lists";
+/// ```
+use lists::{
+    list_the_rows_of_a_walk,
+    list_the_whole_queue,
+};
+
 /// What:
 /// `apply_update` applies one engine message to the state and the window.
 /// Why:
@@ -110,48 +129,8 @@ pub(crate) fn apply_update(
             names,
             current,
             walking,
-        } => {
-            let rows: usize = {
-                let mut state = write_screen();
-                free_elsewhere(std::mem::replace(&mut state.paths, std::sync::Arc::clone(paths)));
-                // The folder on screen stays while rows arrive.
-                // Search is not fed here: it takes each batch of the walk as it comes.
-                let shown = state.set_names_keeping_place(names.clone());
-                state.walked = *walking;
-                state.current_index = *current;
-                if *walking {
-                    state.loaded = true;
-                    state.reading = false;
-                }
-                shown.len()
-            };
-            tracing::info!(rows, walking = *walking, "the rows of a walk are listed");
-            project(app);
-        }
-        Update::Queue(names) => {
-            let library = {
-                let mut state = write_screen();
-                // After the rows of a walk this is the same folder's whole list, so the folder on screen stays.
-                let library = if std::mem::take(&mut state.walked) {
-                    state.set_names_keeping_place(names.clone())
-                } else {
-                    let library = state.set_names(names.clone());
-                    state.selected_key = String::new();
-                    library
-                };
-                state.loaded = true;
-                state.reading = false;
-                state.unplayable.clear();
-                library
-            };
-            tracing::info!(
-                names = library.len(),
-                "queue applied; the library rows are projected next"
-            );
-            crate::ui_search::feed_library_names(library);
-            project(app);
-            tracing::info!("queue projected");
-        }
+        } => list_the_rows_of_a_walk(app, paths, names, *current, *walking),
+        Update::Queue(names) => list_the_whole_queue(app, names),
         Update::NowPlaying {
             index,
             name,

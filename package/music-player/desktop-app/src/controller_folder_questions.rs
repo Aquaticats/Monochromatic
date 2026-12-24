@@ -135,8 +135,17 @@ pub(crate) struct FolderQuestions {
 impl FolderQuestions {
     /// Whether the question that is out is the walk of a folder being opened.
     pub(crate) fn is_opening(&self) -> bool {
-        // `is_some_and` is false when nothing is out.
-        return self.in_flight.as_ref().is_some_and(|question| return question.open.is_some());
+        // What:     `match` takes the "value or nothing" apart.
+        // Why:      Nothing out is no opening.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.inFlight?.open !== undefined;
+        // ```
+        return match self.in_flight.as_ref() {
+            Some(question) => question.open.is_some(),
+            None => false,
+        };
     }
 }
 
@@ -276,7 +285,8 @@ impl Controller {
         // `take` leaves an empty list; a long one is freed on another thread.
         crate::prepared_track_list::free_elsewhere(std::mem::take(&mut self.folder_questions.rows));
         // A list still being named for those rows is dropped with its receiving end.
-        self.folder_questions.list_of_the_walk = ListOfTheWalk::default();
+        // A list that had already arrived is freed with that end, so both go to another thread.
+        crate::prepared_track_list::free_elsewhere(std::mem::take(&mut self.folder_questions.list_of_the_walk));
     }
 
     /// Install a plain open's list around the track pressed while it was walked,
