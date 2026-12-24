@@ -149,7 +149,10 @@ fn a_worktree_that_is_still_registered_is_left_alone() {
     )
     .expect("the pointer");
     let _answers = finish_what_a_kill_left(common.as_path());
-    assert!(target.join("built/file").exists(), "Git ended no registration, so nothing is deleted");
+    assert!(
+        target.join("built/file").exists(),
+        "Git ended no registration, so nothing is deleted"
+    );
     remove(root.as_path());
 }
 

@@ -453,6 +453,9 @@ fn a_folder_of_another_account_is_not_entered() {
     )
     .expect_err("another account's folder stays");
     assert!(reason.contains("belongs to another account"), "{reason}");
-    assert!(root.join("top/a/file").exists(), "nothing in it was deleted");
+    assert!(
+        root.join("top/a/file").exists(),
+        "nothing in it was deleted"
+    );
     remove(root.as_path());
 }

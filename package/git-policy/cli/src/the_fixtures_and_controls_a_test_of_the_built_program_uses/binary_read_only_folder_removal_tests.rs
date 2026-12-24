@@ -217,7 +217,8 @@ fn the_commit_services_removal_after_a_landing_takes_read_only_folders() {
     settle_service_work(repo.as_path());
     assert_gone(&repo, &linked, "after the service's work");
     let failed: PathBuf = repo.join(".git/monochromatic-git-policy-cli/work/failed");
-    let kept_as_failed: usize = std::fs::read_dir(failed).map_or(0, |listing| return listing.count());
+    let kept_as_failed: usize =
+        std::fs::read_dir(failed).map_or(0, |listing| return listing.count());
     assert_eq!(kept_as_failed, 0, "the service's removal did not fail");
     remove(&fixture);
 }
@@ -313,7 +314,9 @@ fn one_entry_that_cannot_be_deleted_is_told_once_and_everything_else_goes() {
     );
     let proofs: PathBuf = repo.join(".git/monochromatic-git-policy-cli/leftover-folders");
     assert_eq!(
-        std::fs::read_dir(proofs).expect("the leftover folders' proofs").count(),
+        std::fs::read_dir(proofs)
+            .expect("the leftover folders' proofs")
+            .count(),
         1,
         "what stays is handed to the leftover folders"
     );

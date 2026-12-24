@@ -743,6 +743,9 @@ fn a_leftover_that_cannot_be_deleted_keeps_the_look_so_no_command_queues_it_agai
     assert!(matches!(verdict, Verdict::Retry(_)), "{verdict:?}");
     let proofs = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leftover_proofs::read_proofs(left.common.as_path());
     assert_eq!(proofs.len(), 1);
-    assert!(proofs[0].main.is_some(), "the look is kept with main's commit");
+    assert!(
+        proofs[0].main.is_some(),
+        "the look is kept with main's commit"
+    );
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(left.root.as_path());
 }
