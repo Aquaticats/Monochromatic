@@ -61,7 +61,31 @@ crash consent dialog blocks the next headful launch" of the linked document.
 
 ## Verified workarounds
 
-None.
+A second launch 7 minutes later,
+the same evening,
+booted in 103 s.
+The first launch failed under load,
+and the next one worked.
+What differed:
+
+- Nothing else of the run was started until `sys.boot_completed` was 1:
+  no Gradle,
+  no linter.
+- About 8 GiB of memory were available at the launch.
+  The one-minute load average was no lower,
+  about 53 at the launch and 65 at boot.
+- `ANDROID_EMU_CRASH_REPORTING_DATABASE` pointed at a folder of the run,
+  as [the crash-consent record](android-emulator-crash-consent-dialog-blocks-a-launch.md) says,
+  so the first crash raised no dialog.
+- The unit had no CPU quota and default weights,
+  as the first one had.
+
+With the same AVD,
+flags,
+image and card,
+one failure and one success show no cause.
+The tradeoff is time:
+a build has to end before the launch.
 
 ## What does not work
 
