@@ -201,6 +201,7 @@ import dev.monochromatic.musicplayer.core.mergeMeasureUpdates
 import dev.monochromatic.musicplayer.core.seekTargetSec
 import dev.monochromatic.musicplayer.core.MenuAnchorRect
 import dev.monochromatic.musicplayer.core.PlayingPlace
+import dev.monochromatic.musicplayer.core.joinedAround
 import dev.monochromatic.musicplayer.core.playingPlaceIn
 import dev.monochromatic.musicplayer.core.PageTracks
 import dev.monochromatic.musicplayer.core.SameList
@@ -1314,12 +1315,16 @@ fun playerHost(
         /** Result of the walk or listing read from the current library after the change. */
         val loaded = withContext(Dispatchers.IO) { LibrarySource.load(context, listed = listed) }
         /** Tracks read from the current library, keeping unlisted folders when the walk is incomplete. */
-        val tracks: List<Track> =
-            loaded.tracksKeepingMissing(controller.listedRows() ?: controller.libraryTracks())
+        val tracks: List<Track> = joinedAround(
+            join = { loaded.tracksKeepingMissing(controller.listedRows() ?: controller.libraryTracks()) },
+        ) { tracks ->
+            if (loaded.complete || tracks.isNotEmpty()) {
+                TruePeakGain.registerViews(context, tracks)
+            }
+        }
         if (!loaded.complete && tracks.isEmpty()) {
             controller.libraryLoadFailed()
         } else {
-            TruePeakGain.registerViews(context, tracks)
             controller.reconcileFromScan(tracks)
         }
         Log.i(LOG_TAG, "player host library reconciled tracks=${tracks.size}")

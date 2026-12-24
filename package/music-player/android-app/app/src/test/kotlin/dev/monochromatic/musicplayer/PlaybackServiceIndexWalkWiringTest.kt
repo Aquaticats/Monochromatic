@@ -234,6 +234,22 @@ class PlaybackServiceIndexWalkWiringTest {
         )
     }
 
+    // What a join made before a wait brings back is shown by JoinedAroundAWaitTest; that the callers use it shows only
+    // in the source.
+    @Test(timeout = 10_000L)
+    fun aListKeptThroughAWaitIsJoinedAgainAfterIt() {
+        val service: String = codeOnly(source("PlaybackService.kt"))
+        assertEquals(
+            "the unseen walk, the rescan and the folder read again",
+            3,
+            Regex("""= joinedAround\(""").findAll(service).count(),
+        )
+        assertTrue(
+            "the reload after a trash",
+            codeOnly(source("PlayerHost.kt")).contains("= joinedAround("),
+        )
+    }
+
     @Test(timeout = 10_000L)
     fun theServiceKeepsTheStoredSelectionWhileTheSavedTrackWaits() {
         /** PlaybackService code text without comments. */
