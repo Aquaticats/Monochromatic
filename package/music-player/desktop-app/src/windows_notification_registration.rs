@@ -35,16 +35,19 @@ pub(crate) fn register_before_a_notification() {
     // ```
     #[cfg(all(windows, not(test)))]
     {
-        // What:
-        //     `std::sync::Once` is a flag that lets a function run one time, also with several threads asking.
-        //     `static` is one value for the whole program; `::new()` makes it not yet run.
-        // Why:
-        //     Four notifiers, one registration.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // let registered = false;
-        // ```
+        /// What:
+        ///     `std::sync::Once` is a flag that lets a function run one time,
+        ///     also with several threads asking.
+        ///     `static` is one value for the whole program;
+        ///     `::new()` makes it not yet run.
+        /// Why:
+        ///     Four notifiers,
+        ///     one registration.
+        ///
+        /// In TS you'd write (pseudocode):
+        /// ```ts
+        /// let registered = false;
+        /// ```
         static ONCE: std::sync::Once = std::sync::Once::new();
         ONCE.call_once(register_this_player);
     }
@@ -69,15 +72,16 @@ fn register_this_player() {
     if crate::identity::is_a_test_run() {
         return;
     }
-    // What:
-    //     `include_bytes!` puts the file's bytes into the program while it is built.
-    // Why:
-    //     The installed program is one file, so the icon travels inside it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // import icon from '../asset/music-player.ico' with { type: 'bytes' };
-    // ```
+    /// What:
+    ///     `include_bytes!` puts the file's bytes into the program while it is built.
+    /// Why:
+    ///     The installed program is one file,
+    ///     so the icon travels inside it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// import icon from '../asset/music-player.ico' with { type: 'bytes' };
+    /// ```
     const ICON: &[u8] = include_bytes!("../asset/music-player.ico");
     // What:
     //     `config_dir()` answers `Option<PathBuf>`, a path or nothing; `.and_then` goes on only with a path,
