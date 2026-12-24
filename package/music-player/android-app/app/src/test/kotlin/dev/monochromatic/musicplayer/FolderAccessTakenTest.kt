@@ -13,6 +13,7 @@ import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.core.FirstRunInputs
 import dev.monochromatic.musicplayer.core.FirstRunState
 import dev.monochromatic.musicplayer.core.ReadOnlyFolderSituation
+import dev.monochromatic.musicplayer.core.Session
 import dev.monochromatic.musicplayer.core.buildLibrary
 import dev.monochromatic.musicplayer.core.firstRunCopy
 import dev.monochromatic.musicplayer.core.firstRunDecisionFor
@@ -96,6 +97,17 @@ class FolderAccessTakenTest {
         val walk = runBlocking { LibrarySource.load(app) }
         assertFalse("nothing was listed, so nothing is concluded", walk.complete)
         assertEquals(emptyList<Track>(), walk.tracks)
+    }
+
+    @Test(timeout = CASE_MS)
+    fun aPlayKeyResumesNothingFromTheFolderAndKeepsTheSelection() {
+        chooseAndTakeAccessAway()
+        /** What was saved while the folder could be read. */
+        val read = StoredSessionRead(session = Session(selected = tracks.first().uri), sealedSelection = null)
+        /** What a play request is offered. */
+        val outcome = runBlocking { ContextSavedSessionSource(app).chooseOfFolder(read) }
+        assertNull(outcome.session)
+        assertTrue(outcome.keepStoredSelection)
     }
 
     @Test(timeout = CASE_MS)
