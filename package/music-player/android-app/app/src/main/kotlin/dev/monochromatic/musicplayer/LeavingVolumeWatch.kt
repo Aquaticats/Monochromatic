@@ -45,13 +45,34 @@ private val STILL_THERE_MS: LongArray = longArrayOf(3_000L, 10_000L)
  * ```
  */
 internal fun startLeavingVolumeWatch(context: Context) {
+    // What:     a thread with its own queue of work; `apply { start() }` starts it and answers the thread itself.
+    // Why:      announcements are handled while the main thread is busy.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const worker = new Worker(...);
+    // ```
     /** The thread every announcement is handled on. */
     val thread = HandlerThread("leaving-volumes").apply { start() }
+    // What:     `Handler` posts work onto that thread's queue, now or later.
+    // Why:      the repeated closing and the later check are timed with it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const post = (fn, ms) => setTimeout(fn, ms); // on the worker
+    // ```
     /** Runs work on that thread. */
     val handler = Handler(thread.looper)
     /** The system's list of volumes. */
     val storage: StorageManager = context.getSystemService(StorageManager::class.java)
     // `object : X() { ... }` is a one-off instance of a class, like an object literal with a method.
+    // What:     a one-off object that receives system-wide events.
+    // Why:      the media broadcasts are one of the two announcements.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const receiver = { onReceive(intent) {} };
+    // ```
     /** Hears the media broadcasts. */
     val receiver: BroadcastReceiver = object : BroadcastReceiver() {
         /** Handles one broadcast about a volume. */
@@ -65,6 +86,13 @@ internal fun startLeavingVolumeWatch(context: Context) {
             }
         }
     }
+    // What:     `apply { ... }` runs the block on the new object and answers that object.
+    // Why:      the receiver is told only these events.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const events = new Set(["eject", "unmounted", "mounted"]);
+    // ```
     /** The broadcasts listened to. */
     val filter = IntentFilter().apply {
         addAction(Intent.ACTION_MEDIA_EJECT)
@@ -75,7 +103,21 @@ internal fun startLeavingVolumeWatch(context: Context) {
         // These broadcasts carry a file address, and a filter without the scheme never matches them.
         addDataScheme("file")
     }
+    // What:     subscribes the receiver on the given thread; `RECEIVER_NOT_EXPORTED` refuses events from other apps.
+    // Why:      the system's own broadcasts still arrive.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // emitter.on("media", receiver.onReceive);
+    // ```
     ContextCompat.registerReceiver(context, receiver, filter, null, handler, ContextCompat.RECEIVER_NOT_EXPORTED)
+    // What:     asks for the Android version (R is 11).
+    // Why:      the volume callback does not exist before it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (androidVersion >= 11) {
+    // ```
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
         storage.registerStorageVolumeCallback(
             { work -> handler.post(work) },
@@ -102,6 +144,13 @@ private fun mountFolderOf(volume: StorageVolume): String? {
     if (volume.isPrimary) {
         return null
     }
+    // What:     `?.let { }` runs the block only when the value is there, else answers null; `"$a/$b"` is a template string.
+    // Why:      a volume without a name has no mount folder to match.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return volume.uuid ? `${MOUNT_PARENT}/${volume.uuid}` : null;
+    // ```
     return volume.uuid?.let { name -> "$MOUNT_PARENT/$name" }
 }
 
@@ -113,6 +162,13 @@ private fun announced(handler: Handler, storage: StorageManager, folder: String)
     if (!first) {
         return
     }
+    // What:     a loop over the delays; each posts an arrow function to run later.
+    // Why:      a file opened just after the first pass is closed by a later one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const ms of CLOSE_AGAIN_MS) setTimeout(() => closeAgain(folder), ms);
+    // ```
     for (delay in CLOSE_AGAIN_MS) {
         handler.postDelayed({
             if (LeavingVolumes.isLeaving(folder)) {
@@ -132,6 +188,13 @@ private fun announced(handler: Handler, storage: StorageManager, folder: String)
 
 /** Whether the system lists the volume mounted at [folder] as mounted. */
 private fun stillMounted(storage: StorageManager, folder: String): Boolean =
+    // What:     `any` is `Array.some`.
+    // Why:      a volume still mounted seconds later was never ejected.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // volumes.some(v => mountFolderOf(v) === folder && v.state === "mounted")
+    // ```
     storage.storageVolumes.any { volume ->
         mountFolderOf(volume) == folder && volume.state == Environment.MEDIA_MOUNTED
     }

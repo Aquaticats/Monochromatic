@@ -11,6 +11,17 @@
 //! because its owner would later close a number that by then names something else.
 //! Each number is pointed at a stand-in that can neither be read nor written,
 //! so its owner gets an error from then on and closes the stand-in in its own time.
+//!
+//! One window is left.
+//! A number is looked at and then replaced,
+//! and in between its owner may close it and the system may give the number
+//! to a file of somewhere else.
+//! At worst that other file's number is replaced:
+//! its next read or write fails.
+//! The app's own records are then written again at the next flush,
+//! having been kept in memory;
+//! anything that does not try again reports that failure and nothing is damaged on a drive,
+//! because the stand-in accepts no byte.
 
 /// Import the standard library's file type and the builder that says how one is opened.
 /// What:

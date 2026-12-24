@@ -7,6 +7,13 @@
 package dev.monochromatic.musicplayer
 
 import android.util.Log
+// What:     brings in `delay`, which waits without blocking the thread.
+// Why:      the waits between tries must not hold the main thread.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const delay = (ms: number) => new Promise(r => setTimeout(r, ms));
+// ```
 import kotlinx.coroutines.delay
 
 /** Log tag of the return. */
@@ -18,6 +25,13 @@ private const val RETURN_TAG: String = "LeavingVolume"
  */
 internal val PROVIDER_WAITS_MS: List<Long> = listOf(100L, 200L, 400L, 800L, 1_600L, 3_200L, 6_400L)
 
+// What:     a class whose constructor parameters are `private val` fields; `suspend (A) -> B` is an async function type.
+// Why:      each outside effect is passed in, so a test replaces it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// class ReturnOfVolume { constructor(private controller, private answers: (f) => Promise<boolean>, ...) {} }
+// ```
 /**
  * Brings back what a leaving volume stopped.
  *
@@ -41,9 +55,23 @@ internal class ReturnOfVolume(
     private val measureAgain: () -> Unit,
     private val pause: suspend (Long) -> Unit = { milliseconds -> delay(milliseconds) },
 ) {
+    // What:     `MutableSet` can be changed; plain `Set` cannot.
+    // Why:      one wait per volume.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private waiting = new Set<string>();
+    // ```
     /** Volumes being waited for now, so a press during the wait starts no second one. Main thread only. */
     private val waiting: MutableSet<String> = mutableSetOf()
 
+    // What:     `suspend` is `async`: it may pause and go on later.
+    // Why:      the provider is asked repeatedly.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // async returned(folder: string, ejected: boolean): Promise<void>
+    // ```
     /**
      * The volume at [folder] is mounted: [ejected] says whether it had gone. Called on the main thread.
      *
@@ -72,6 +100,13 @@ internal class ReturnOfVolume(
 
     /** Asks until the provider answers, the waits run out, or the volume leaves once more. */
     private suspend fun answersInTime(folder: String): Boolean {
+        // What:     `listOf(0L) + list` is a new list with a zero wait in front.
+        // Why:      the first try is immediate.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const wait of [0, ...PROVIDER_WAITS_MS]) {
+        // ```
         for (wait in listOf(0L) + PROVIDER_WAITS_MS) {
             pause(wait)
             if (LeavingVolumes.isLeaving(folder)) {

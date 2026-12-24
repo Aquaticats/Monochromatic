@@ -6,9 +6,30 @@
 
 package dev.monochromatic.musicplayer
 
+// What:     brings in Java's map that several threads may read and change at once.
+// Why:      the watch's thread and the main thread both ask which volumes are leaving.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Built in: a Map (one thread, so nothing to import)
+// ```
 import java.util.concurrent.ConcurrentHashMap
+// What:     brings in a list that copies itself on every change.
+// Why:      a listener may be removed while the list is being walked.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Built in: [...listeners].forEach(...)
+// ```
 import java.util.concurrent.CopyOnWriteArrayList
 
+// What:     `internal interface` declares a set of methods, visible inside this app only.
+// Why:      the playback service implements it and a test stands in for it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// interface LeavingVolumeListener { leaving(f: string): void; returned(f: string, ejected: boolean): void }
+// ```
 /**
  * Is told when a volume leaves and returns.
  *
@@ -25,6 +46,13 @@ internal interface LeavingVolumeListener {
     fun returned(folder: String, ejected: Boolean)
 }
 
+// What:     `object` declares a class with exactly one instance, made on first use.
+// Why:      all parts of the process must agree on which volumes are leaving.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// export const LeavingVolumes = { /* the members below */ };
+// ```
 /**
  * The volumes that are leaving or gone. Safe to call from any thread.
  *
@@ -43,6 +71,13 @@ internal object LeavingVolumes {
     /** Who is told; a list that may change while it is walked. */
     private val listeners: CopyOnWriteArrayList<LeavingVolumeListener> = CopyOnWriteArrayList()
 
+    // What:     a changeable field holding a function from a folder to a count; `@Volatile` makes a change visible to other threads.
+    // Why:      a test counts the calls instead of running native code.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // closeFiles: (folder: string) => number = nativeCloseFilesUnder;
+    // ```
     /** Closes this process's files under a folder; the native call unless a test watches it. */
     @Volatile
     var closeFiles: (String) -> Int = { folder -> NativeBridge.nativeCloseFilesUnder(folder) }
@@ -57,6 +92,13 @@ internal object LeavingVolumes {
         listeners.remove(listener)
     }
 
+    // What:     `fun` is a function; `: Int` is a 32-bit whole number it answers (not `Long`, which the native side does not return).
+    // Why:      one entry both announcements go through, so the listeners hear it once.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // leaving(folder: string): number
+    // ```
     /**
      * The volume at [folder] is leaving: the listeners are told once, and its files are closed. A second
      * announcement only closes again, which takes what was opened meanwhile.
@@ -67,7 +109,21 @@ internal object LeavingVolumes {
         // `putIfAbsent` stores only when nothing is there and answers what was there, so two threads cannot both
         // be first.
         if (away.putIfAbsent(folder, false) == null) {
+            // What:     `merge` adds 1 to the stored count, or stores 1; `Long::plus` names the adding function, `1L` is a 64-bit 1.
+            // Why:      the count is compared around a measuring.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // departures.set(name, (departures.get(name) ?? 0) + 1);
+            // ```
             departures.merge(nameOf(folder), 1L, Long::plus)
+            // What:     `{ x -> ... }` is an arrow function.
+            // Why:      everyone is told before any file is closed, so the player can read its place.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // listeners.forEach(l => l.leaving(folder));
+            // ```
             listeners.forEach { listener -> listener.leaving(folder) }
         }
         return closeFiles(folder)
@@ -81,6 +137,13 @@ internal object LeavingVolumes {
 
     /** The volume at [folder] is mounted; nothing happens unless it had been announced as leaving. */
     fun mounted(folder: String) {
+        // What:     `remove` answers the old value or null; `?: return` leaves the function on null.
+        // Why:      only a volume that was announced has something to bring back.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const ejected = away.get(folder); if (ejected === undefined) return; away.delete(folder);
+        // ```
         /** Whether it had really gone, or null when it was never announced. */
         val ejected: Boolean = away.remove(folder) ?: return
         listeners.forEach { listener -> listener.returned(folder, ejected) }
@@ -97,6 +160,13 @@ internal object LeavingVolumes {
      * that no announcement fell into it.
      */
     fun departuresOf(uri: String): Long =
+        // What:     `sumOf` adds up what the arrow function answers for each entry; `0L` is a 64-bit zero.
+        // Why:      an address may be matched by the volume's name in either form.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // [...departures].reduce((n, [name, count]) => n + (names(uri, name) ? count : 0), 0)
+        // ```
         departures.entries.sumOf { (name, count) -> if (names(uri, name)) count else 0L }
 
     /** Whether the track address [uri] names the volume mounted at [folder]. */
