@@ -76,7 +76,7 @@ libc = { workspace = true }
 # the `clock_gettime` the sweep reads `CLOCK_MONOTONIC` with, which is the clock the manager stamps a unit's age on: see
 # `src/control_group_sweep.rs`, "The clock every age of the sweep is read on". The `pipe` feature is the channel a scope start's mark
 # is written on, which the command never holds: see `src/scope_start_mark.rs`.
-rustix = { workspace = true, features = ["fs", "process", "event", "time", "pipe"] }
+rustix = { workspace = true, features = ["fs", "process", "event", "time", "pipe", "param"] }
 
 # Keys the "already verified" cache of locked entries by a digest of the lockfile text, the way pnpm keys its lockfile-verification cache.
 sha2 = { workspace = true }
@@ -113,7 +113,7 @@ tempfile = { workspace = true }
 # `src/control_group_sweep_tests.rs`. Both sit here and not in `[dependencies]` so the release binary compiles no feature of
 # `rustix` that only a `#[cfg(test)]` module calls; the other features above are the same `rustix`, and cargo unites their features
 # only when it builds the tests.
-rustix = { workspace = true, features = ["fs", "process", "event", "mount", "thread", "time"] }
+rustix = { workspace = true, features = ["fs", "process", "event", "mount", "thread", "time", "param"] }
 
 # Every cargo run starts through this binary, so startup latency matters.
 [profile.release]
