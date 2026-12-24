@@ -488,10 +488,13 @@ fn the_conflict_text_names_what_the_person_needs_and_leaks_no_internal_term() {
         "3f2a1c9",
         "Add the thing",
         "/work/repo/.git/monochromatic-git-policy-cli-saved-message-ab12",
-        NOTHING_CHANGED,
     ] {
         assert!(text.contains(fact), "{fact} missing: {text}");
     }
+    assert!(
+        !text.contains(NOTHING_CHANGED),
+        "the commit that landed first changed the repository: {text}"
+    );
     assert!(
         text.contains(
             "`git commit -F /work/repo/.git/monochromatic-git-policy-cli-saved-message-ab12`"

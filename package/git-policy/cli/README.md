@@ -6525,7 +6525,7 @@ and a `git pull` that merges are refused where the references are kept at a path
 or `extensions.refStorage` in the repository's configuration saying so.
 The wrapper prepares a commit in a hidden copy of the repository,
 and a Git there that reads such a setting writes to the real references (issue 7270).
-The refusal comes before anything is written,
+The refusal comes before the command writes anything,
 for a pull before its fetch,
 and names the setting,
 its value and both ways on:
@@ -6539,8 +6539,13 @@ A format without a path (`files`,
 `reftable`,
 `files://`) works as it did.
 A fast-forward,
-and every command the wrapper hands to Git as typed,
+and every other command the wrapper hands to Git as typed,
 is not refused.
+A merge that Git would have made by itself,
+because it opens the editor for the message,
+is refused with the others.
+What another command left unfinished is still finished first,
+as at the start of every command.
 Where the store is moved,
 a merge takes no landed worktree away,
 because the reflogs it would judge by are not Git's,

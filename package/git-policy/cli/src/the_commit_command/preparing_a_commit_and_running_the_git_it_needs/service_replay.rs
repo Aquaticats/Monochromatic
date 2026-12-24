@@ -27,7 +27,6 @@
 //! ```
 
 use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::TransactionResult;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_messages_what_a_failure_gives_a_person::NOTHING_CHANGED;
 use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::service_prepare_ready_shapes::ReplayConflict;
 use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_message_text;
 use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::PolicyEvent;
@@ -70,7 +69,9 @@ fn paths_text(paths: &[Vec<u8>]) -> String {
 /// Why:
 ///   Plain words,
 /// every input named and every way forward given,
-/// nothing about how the commit is landed.
+/// nothing about how the commit is landed,
+/// and no claim that the repository is as it was:
+/// the commit that landed first changed it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -101,7 +102,7 @@ pub fn conflict_text(
     };
     return format!(
         "This commit was not made. While it was being prepared, {landed} changed {}, which this commit also changes, and the two \
-         changes cannot be combined. {again} {NOTHING_CHANGED}",
+         changes cannot be combined. {again}",
         paths_text(conflict.paths.as_slice())
     );
 }
