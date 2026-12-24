@@ -1826,3 +1826,17 @@ fn pump<O: AudioOutput>(
 #[cfg(test)]
 #[path = "engine_worker_tests.rs"]
 mod tests;
+
+/// What:
+///      `#[cfg(test)]` builds the module only for tests,
+///      and `#[path]` names its file.
+/// Why:
+///      A seek into a part of a file that cannot be read is tried with a drive that fails.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import "./engine_worker_unreadable_part.test";
+/// ```
+#[cfg(test)]
+#[path = "engine_worker_unreadable_part_tests.rs"]
+mod unreadable_part_tests;

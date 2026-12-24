@@ -3,7 +3,7 @@
 //! what is listed stays and what plays goes on.
 
 /// Imports the controller and what it is asked and told.
-use crate::change_set::{
+use monochromatic_debounced_folder_watch::{
     Change,
     DirtyPaths,
 };

@@ -470,7 +470,7 @@ pub enum Command {
     /// ```
     SourceChanged(
         /// The paths the debounced events named.
-        crate::change_set::Change,
+        monochromatic_debounced_folder_watch::Change,
     ),
     /// What:
     ///      `RestoreWhenThere { ... }` the saved folder and place of a normal start.

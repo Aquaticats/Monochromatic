@@ -10,6 +10,13 @@
  @module
  */
 
+import { readFile, } from 'node:fs/promises';
+import {
+  join,
+  posix,
+} from 'node:path';
+import { fileURLToPath, } from 'node:url';
+
 import {
   describe,
   expect,
@@ -45,6 +52,56 @@ const VERSION = '0.1.15';
 const IDS = PLATFORMS.map(function idOf(platform: Platform,): string {
   return platform.id;
 },);
+
+/**
+ The repository's root, where the paths of the inputs start.
+ */
+const repositoryRoot = fileURLToPath(new URL('../../../../', import.meta.url,),);
+
+/**
+ Folders of this repository a crate is built from: its own and those of its path dependencies, theirs included.
+
+ A dependency only tests use is left out, as no release is built from it.
+
+ @param app - The app's crate folder, from the repository's root
+
+ @returns the folders, the app's own first
+
+ @example
+ ```ts
+ const folders = await foldersBuiltInto('package/music-player/desktop-app',);
+ ```
+ */
+async function foldersBuiltInto(app: string,): Promise<readonly string[]> {
+  /**
+   Folders found so far. The loop also visits those added while it runs.
+   */
+  const found = new Set<string>([app,],);
+  for (const folder of found) {
+    // oxlint-disable-next-line eslint/no-await-in-loop -- a manifest names the next ones to read
+    const manifest = await readFile(
+      join(
+        repositoryRoot,
+        folder,
+        'Cargo.toml',
+      ),
+      'utf8',
+    );
+    /**
+     The manifest's sections, each beginning with its name.
+     */
+    const sections = manifest.split('\n[',);
+    for (const section of sections) {
+      if (section.split(']', 1,)[0]?.endsWith('dev-dependencies',))
+        continue;
+      for (const [, path,] of section.matchAll(/path = "(?<path>\.\.\/[^"]+)"/gu,)) {
+        if (path !== undefined)
+          found.add(posix.join(folder, path,),);
+      }
+    }
+  }
+  return [...found,];
+}
 
 /**
  Decides a plan and returns the refusal it threw.
@@ -217,6 +274,24 @@ await describe({
                 return id !== 'android';
               },),);
           },
+        },),
+        ...([
+          ['package/music-player/desktop-app', 'linux-x64',],
+          ['package/music-player/android-app/rust', 'android',],
+        ] as const).map(function builtFrom([app, platform,],) {
+          return it({
+            name: `reaches ${platform} for every crate of this repository that ${app} is built from`,
+            fn: async function everyCrate() {
+              /**
+               Every crate folder of the app.
+               */
+              const folders = await foldersBuiltInto(app,);
+              expect(folders.length,).toBeGreaterThan(1,);
+              expect(folders.filter(function isMissed(folder,): boolean {
+                return !platformsTouchedBy([`${folder}/src/lib.rs`,],).includes(platform,);
+              },),).toEqual([],);
+            },
+          },);
         },),
         it({
           name: 'reaches no platform for a document',

@@ -9,8 +9,16 @@
 //! Changes reported while a question is out are merged into one waiting change,
 //! so a drive that hangs holds one thread however long the watcher keeps reporting.
 
-/// The paths or everything a change names.
-use crate::change_set::Change;
+/// What:
+/// `use monochromatic_debounced_folder_watch::Change;` imports from the folder watcher's crate (`package/debounced-folder-watch/core-rust`).
+/// Why:
+/// the question asked of the folder says what changed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Change } from "monochromatic-debounced-folder-watch";
+/// ```
+use monochromatic_debounced_folder_watch::Change;
 /// Messages to the window.
 use crate::command::Update;
 /// The playback state machine the methods attach to.
