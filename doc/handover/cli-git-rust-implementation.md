@@ -165,10 +165,19 @@ Still open:
   and the repairs named after this.
   All of them are joined there since 2026-12-24T05:20-05:00.
   The gate `rg-r16` and the local checks run on it,
-  and the release and its install follow by themselves only when both are green
-  (units `release-140-c-6360` and `install-140-c-6360`).
-  One source rule is red in that gate by a line that was joined after it began;
-  the release asks to see that test green on the last state (`source-rules-140-6360`).
+  and that gate ended red on 2026-12-24T06:06-05:00:
+  a file written in the same instant as the list of what stood was deleted
+  when a removal cut short was finished later (mended,
+  with the change time of the list made exact),
+  one test expected an old sentence of `doctor`,
+  one source rule missed a line joined late,
+  and `planted_controls_command_binary_matches_offline_cases` failed as it does now and then
+  (its cause is being found on `fix/git-policy-cli-mutation-the-planted-controls-command-fails-now-and-then`;
+  that package is not shipped).
+  The gate `rg-r17` runs since 06:14 on `fix/git-policy-cli-the-last-repairs-for-alpha-140-together`,
+  beside the whole suite on this computer,
+  and the release and its install follow by themselves only when both end well
+  (units `release-140-e-6360` and `install-140-e-6360`).
   Seen by the writer of the push and not looked at:
   a merge saved behind a held `index.lock` leaves two merge records from one command.
   It has to be in the release,
@@ -223,9 +232,9 @@ Still open:
   when the images are done in the same package:
   `cargo-shadow lean run` ends the ones shown dead,
   and whatever makes a runtime folder of its own starts Podman with `PODMAN_NO_PAUSE_PROCESS=1`.
-- **Finished and waiting for the release of `0.6.1-alpha.140` to be out**,
-  because `main` may hold no wrapper code the gate did not see:
-  `test/git-policy-cli-no-commit-service-outlives-the-test-that-started-it`.
+- While the gate of a release runs,
+  `main` gets no wrapper code that gate did not see:
+  the release refuses otherwise.
 - **Container images**:
   on 2026-12-24 Podman held 821,
   137 GB,

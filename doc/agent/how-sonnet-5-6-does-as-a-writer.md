@@ -1749,6 +1749,46 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The record of the drive, and a track on a drive that returns, 2026-12-24
+
+- **Asked:**
+  four findings of the overall review,
+  each shown by a failing test and mended.
+- **Time:**
+  34 minutes,
+  ended by itself.
+- **Done:**
+  all four;
+  it found by itself what one mend would have broken elsewhere.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### Fourth Android emulator round, 2026-12-24
+
+- **Asked:**
+  five mended faults tried again,
+  and three cases the round before could not produce.
+- **Time:**
+  48 minutes,
+  ended by itself.
+- **Done:**
+  the read-only card and what TalkBack reads out,
+  and a mode of the test provider for a full drive;
+  not the message for a full drive itself,
+  for a reason in the app that it found.
+- **Report against diff:**
+  the claims that were checked held.
+- **Found by the session:**
+  nothing to send back;
+  it found four new faults,
+  one of them foretold by a review.
+- **Rounds:**
+  one.
+
 ### Android: measuring tells the truth and never stands still, 2026-12-24
 
 - **Asked:**
@@ -2901,5 +2941,29 @@ What a review at a gate finds later is added to the run it belongs to.
   Its first dry run had found a defect of its own,
   a process that ended while it was read,
   and it mended that before the report.
+- **Rounds:**
+  one.
+
+### The Git of a fixture starts no maintenance, 2026-12-24
+
+- **Asked:**
+  no fixture command fails because a descendant of it still holds its output:
+  confirm the guessed cause,
+  and mend it in one shared place.
+- **Time:**
+  103 minutes.
+- **Done:**
+  all of it,
+  in three packages,
+  with more lines removed than added.
+  A trace shows the parent ending before the child closes its output.
+- **Report against diff:**
+  every claim that was checked held.
+  It listed the fixtures it does not cover,
+  and undid a part that broke comparisons with captured runs.
+- **Found by the session:**
+  why four tests over ssh cannot run on this computer:
+  the run suspected AppArmor and found no line of it,
+  because it looked in the journal and not in the audit log.
 - **Rounds:**
   one.
