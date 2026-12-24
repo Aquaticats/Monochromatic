@@ -10,12 +10,18 @@
 
 /// Import ordered collections for allow-list inputs.
 use crate::source_move_allow_collections::OrderedStringMap;
-/// Import allow-list record types.
-use crate::source_move_allow_model::{
-    AllowFilePlacement,
-    AllowListReport as AllowListReportRecord,
-    AllowSplitIndex,
-    PlannedAllowList,
+/// Publish the allow-list conversions under this module's name,
+/// where their callers ask for them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * from './source_move_composition_conversions_of_the_allow_list.ts';
+/// ```
+pub use crate::source_move_composition_conversions_of_the_allow_list::{
+    allow_placements,
+    allow_split_indexes,
+    model_allow_plan,
+    model_allow_report,
 };
 /// Import the index record family.
 use crate::source_move_index_types::{
@@ -30,7 +36,6 @@ use crate::source_move_index_types::{
 use crate::source_move_model_files_a_folder_keeps::TheFilesLeaving;
 /// Import the model record and report families.
 use crate::source_move_model_records::{
-    AllowListPlan,
     CarriedFolder,
     MadeLink,
     MovedPath,
@@ -41,24 +46,18 @@ use crate::source_move_model_records::{
 };
 /// What:
 ///  The report records this module converts:
-///  an added allow-list line,
-///  a renamed allow-list line,
-///  the allow-list report,
 ///  the index report,
 ///  a rewritten file,
 ///  a widened item and a widened field.
 ///  Their sibling the model's move report holds them together with the rest of one move.
 /// Why:
-///  a composition report assembles those records from the index and allow-list families.
+///  a composition report assembles those records from the index families.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const report: IndexReport = indexReportOf({ ... });
 /// ```
 use crate::source_move_model_report_records::{
-    AddedAllowLine,
-    AllowListRenamedLine,
-    AllowListReport,
     IndexReport,
     RewrittenFile,
     Widened,
@@ -369,113 +368,6 @@ pub fn index_blocks(blocks: &BTreeMap<String, TargetBlock>) -> BTreeMap<String, 
         converted.insert(name.clone(), index_block(block));
     }
     return converted;
-}
-
-/// Convert every placed file into an allow-list placement.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// placements.map((p) => ({ source, module, target, targetModule, targetFolder, modulePath }));
-/// ```
-pub fn allow_placements(placements: &[FilePlacement]) -> Vec<AllowFilePlacement> {
-    // The allow-list placements in placement order.
-    let mut converted: Vec<AllowFilePlacement> = Vec::new();
-    for placement in placements {
-        converted.push(AllowFilePlacement {
-            source: placement.source.clone(),
-            module: placement.module.clone(),
-            target: placement.target.clone(),
-            target_module: placement.target_module.clone(),
-            target_folder: placement.target_folder.clone(),
-            module_path: placement.module_path.clone(),
-        });
-    }
-    return converted;
-}
-
-/// Convert every split index into an allow-list split index.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// splitIndexes.map((s) => ({ source, targetFolder, target, modulePath, reexportedNames }));
-/// ```
-pub fn allow_split_indexes(splits: &[SplitIndexPlacement]) -> Vec<AllowSplitIndex> {
-    // The allow-list split records in split order.
-    let mut converted: Vec<AllowSplitIndex> = Vec::new();
-    for split in splits {
-        converted.push(AllowSplitIndex {
-            source: split.source.clone(),
-            target_folder: split.target_folder.clone(),
-            target: split.target.clone(),
-            module_path: split.module_path.clone(),
-            reexported_names: split.reexported_names.clone(),
-        });
-    }
-    return converted;
-}
-
-/// Convert one allow-list plan into the shared model plan.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// { path, text, report }
-/// ```
-pub fn model_allow_plan(planned: PlannedAllowList) -> AllowListPlan {
-    return AllowListPlan {
-        path: planned.path,
-        text: planned.text,
-        report: model_allow_report(planned.report),
-    };
-}
-
-/// Convert one allow-list report into the shared model report.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// { path, beforeLines, afterLines, beforeByFirstWord, afterByFirstWord, renamed, deleted, added }
-/// ```
-pub fn model_allow_report(report: AllowListReportRecord) -> AllowListReport {
-    // Each renamed line in report order.
-    let renamed: Vec<AllowListRenamedLine> = report
-        .renamed
-        .into_iter()
-        .map(|line| {
-            return AllowListRenamedLine {
-                from: line.from,
-                to: line.to,
-            };
-        })
-        .collect();
-    // Each added line in report order.
-    let added: Vec<AddedAllowLine> = report
-        .added
-        .into_iter()
-        .map(|line| {
-            return AddedAllowLine {
-                line: line.line,
-                used_by: line.used_by,
-                stood_before: line.stood_before,
-            };
-        })
-        .collect();
-    return AllowListReport {
-        path: report.path,
-        before_lines: report.before_lines,
-        after_lines: report.after_lines,
-        before_by_first_word: report
-            .before_by_first_word
-            .iter()
-            .map(|(key, value)| return (key.clone(), *value))
-            .collect(),
-        after_by_first_word: report
-            .after_by_first_word
-            .iter()
-            .map(|(key, value)| return (key.clone(), *value))
-            .collect(),
-        renamed,
-        deleted: report.deleted,
-        added,
-    };
 }
 
 /// Convert one index planned item list into the shared model list record.
