@@ -1749,6 +1749,31 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### A click names its song, 2026-12-24
+
+- **Asked:**
+  one row number that can mean another song by the time it arrives.
+- **Time:**
+  about 52 minutes for the last part,
+  440 tool calls,
+  a history of 326,000 tokens at the end.
+- **Done:**
+  it found the worse way into the same state by itself:
+  a menu left open while a list arrives,
+  and with it the wrong song in the trash.
+  Every command with a row number now carries the song.
+- **Report against diff:**
+  it lists what it left alone,
+  what it only read,
+  and one exit line its log had garbled.
+- **Found by the session:**
+  nothing to send back.
+  One question about a refused press was settled by reading.
+- **Rounds:**
+  one,
+  over the limit for one history:
+  it was asked to finish and did.
+
 ### A walk reads several folders at once, the failed test and the last round, 2026-12-24
 
 - **Asked:**
