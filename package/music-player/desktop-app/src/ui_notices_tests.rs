@@ -43,8 +43,8 @@ fn the_missing_audio_message_names_the_cause_and_both_ways_to_fix_it() {
         "the sound card option is named: {message}"
     );
     assert!(
-        message.contains("restart"),
-        "the person is told when it takes effect: {message}"
+        message.contains("by itself"),
+        "the person is told that nothing else has to be done: {message}"
     );
 }
 

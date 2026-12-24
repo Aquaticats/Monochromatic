@@ -122,10 +122,10 @@ fn opened_around(
     mut output: Box<dyn SoundOutput>,
     ring: Option<&Ring>,
 ) -> Result<Box<dyn SoundOutput>, String> {
-    if let Some(ring) = ring {
-        if let Err(error) = output.open(&ring.home, ring.rate, ring.channels, ring.rate as usize) {
-            return Err(error.to_string());
-        }
+    if let Some(held) = ring
+        && let Err(error) = output.open(&held.home, held.rate, held.channels, held.rate as usize)
+    {
+        return Err(error.to_string());
     }
     return Ok(output);
 }
@@ -168,7 +168,7 @@ fn same_ring(
     other: Option<&Ring>,
 ) -> bool {
     return match (one, other) {
-        (Some(one), Some(other)) => Arc::ptr_eq(&one.home, &other.home),
+        (Some(first), Some(second)) => Arc::ptr_eq(&first.home, &second.home),
         (None, None) => true,
         _ => false,
     };
@@ -188,12 +188,12 @@ impl Controller {
         self.keeper.starting = true;
         self.keeper.recovery = Some(Recovery::starting_at(now, Duration::ZERO));
         // A track loaded before this point has no ring yet.
-        if let Some(spec) = self.spec {
-            if self.keeper.ring.is_none() {
-                let unheard_frames = self.unheard_frames_for_current_track();
-                self.new_ring(spec);
-                self.gain_change.rewind_frames(unheard_frames);
-            }
+        if let Some(spec) = self.spec
+            && self.keeper.ring.is_none()
+        {
+            let unheard_frames = self.unheard_frames_for_current_track();
+            self.new_ring(spec);
+            self.gain_change.rewind_frames(unheard_frames);
         }
         self.tend_sound_output(now);
     }
@@ -307,22 +307,20 @@ impl Controller {
         let Some(recovery) = self.keeper.recovery.as_mut() else {
             return;
         };
-        if playing {
-            if let Some(asked) = recovery.take_due_telling(now) {
-                if asked {
-                    self.no_sound_output = true;
-                    self.emit(Update::PlayUnheard);
-                } else {
-                    self.report_no_sound_output(self.keeper.cause.clone());
-                }
-                return;
+        if playing && let Some(asked) = recovery.take_due_telling(now) {
+            if asked {
+                self.no_sound_output = true;
+                self.emit(Update::PlayUnheard);
+            } else {
+                self.report_no_sound_output(self.keeper.cause.clone());
             }
+            return;
         }
-        if self.keeper.attempt.is_none() && recovery.is_due(now) {
-            if let Some((open, worker)) = self.keeper.open.as_ref() {
-                self.keeper.attempt =
-                    Some(attempt_on_a_thread(open, worker, None, self.keeper.ring.clone()));
-            }
+        if self.keeper.attempt.is_none()
+            && recovery.is_due(now)
+            && let Some((open, worker)) = self.keeper.open.as_ref()
+        {
+            self.keeper.attempt = Some(attempt_on_a_thread(open, worker, None, self.keeper.ring.clone()));
         }
     }
 

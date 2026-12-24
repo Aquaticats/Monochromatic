@@ -186,8 +186,8 @@ impl Rig {
                 held.asked += 1;
                 held.hang.take()
             };
-            if let Some(hang) = hang {
-                hang.recv().ok();
+            if let Some(gate) = hang {
+                gate.recv().ok();
             }
             if !room.lock().expect("the room is not poisoned").device {
                 return Err(PlayerError::Audio("no device".to_string()));
@@ -369,6 +369,7 @@ fn an_attempt_that_hangs_holds_nothing() {
     let start = Instant::now();
     rig.start(start);
     rig.play();
+    let first = rig.hear(HEARD_FIRST);
     rig.told.lock().expect("the sink is not poisoned").clear();
     let (release, hang) = mpsc::channel::<()>();
     rig.room.lock().expect("the room is not poisoned").hang = Some(hang);
@@ -383,9 +384,10 @@ fn an_attempt_that_hangs_holds_nothing() {
     release.send(()).expect("the attempt waits");
     rig.answered(lost_at + TELL_AFTER);
     assert_eq!(rig.told(), ["lost", "answer", "back"]);
-    // The seek made a new ring while the output was opening: the output plays that one.
+    // The seek made a new ring while the output was opening: the output plays that one,
+    // from the start of the track, not what was left in the ring before it.
     rig.play();
-    assert!(!rig.hear(HEARD_FIRST).is_empty());
+    assert!(rig.hear(HEARD_FIRST) == first, "the output plays the ring of the seek");
 }
 
 #[test]
