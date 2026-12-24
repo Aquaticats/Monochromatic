@@ -207,7 +207,7 @@ so each gap is confirmed before a test is written.
   The small ones and `ide-release.yml` have limits now,
   sized from measured runs;
   the rest in work.
-- **128 shell steps are over two lines**
+- **111 shell steps are over two lines**
   ([the limit](../planning/workflow-shell-line-limit.md)):
   86 in `cargo-publish.yml`,
   17 in `music-player-release.yml`,
