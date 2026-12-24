@@ -249,7 +249,7 @@ impl Controller {
         }
         // Only a test reads this copy of every walked file, so only a test build makes it.
         #[cfg(test)]
-        {
+        if !self.folder_questions.answers_are_polled_in_a_test {
             self.music_folder_start.last_observed = observed.clone();
         }
         // A cache that sleeps asks no keystore, so there is no notice to time.
