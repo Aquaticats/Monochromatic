@@ -1656,3 +1656,95 @@ What a review at a gate finds later is added to the run it belongs to.
   a run of its own mends it.
 - **Rounds:**
   one.
+
+### The Android app opens into the player itself, 2026-12-24
+
+- **Asked:**
+  the separate start screen gone,
+  the message where the tracks will be,
+  and nothing moving when they come,
+  with pictures of every form.
+- **Time:**
+  30 minutes,
+  then 29 and 12 for what came back,
+  all ended by themselves.
+- **Done:**
+  all of it;
+  its last round added a small rule by itself,
+  said so,
+  and showed the test that needed it.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  from the pictures an arrow without a word,
+  a lone line and lines ending in one letter;
+  the word the session then asked for made two buttons move,
+  which the run reported with numbers and the session took back.
+- **Rounds:**
+  three.
+
+### A folder the system denies is named as denied, 2026-12-24
+
+- **Asked:**
+  gone,
+  silent and denied told apart in one place on the desktop,
+  with what each keeps.
+- **Time:**
+  47 minutes,
+  then 26 for what came back,
+  both ended by themselves.
+- **Done:**
+  all of it,
+  with the choice about a missing file in a folder that is there made and explained.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  each unread file was opened again on the thread that fills the sound's buffer;
+  taken out in the second round,
+  with a test in which opening never returns.
+- **Rounds:**
+  two.
+
+### A package that tells when a drive is to be ejected, 2026-12-24
+
+- **Asked:**
+  one crate for Linux,
+  macOS and Windows,
+  tried for real on each with disks of its own.
+- **Time:**
+  33 minutes,
+  ended by itself.
+- **Done:**
+  all of it,
+  and it named by itself what Linux cannot give.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  a reader of the mount table that the neighboring run was building as a package at the same time;
+  the session had told both to stay apart.
+  Its control on Windows had left the laptop asking for a restart,
+  which it reported.
+- **Rounds:**
+  one.
+
+### The player tried on a real Mac and a real Windows laptop, 2026-12-24
+
+- **Asked:**
+  two reports from the owner's own machines,
+  within written limits.
+- **Time:**
+  36 minutes on the Mac and 48 on the laptop,
+  both ended by themselves.
+- **Done:**
+  most of it,
+  each naming what it had not tried.
+- **Report against diff:**
+  every claim that was checked held;
+  one finding on the Mac came from the trial's own set-up,
+  which the player's log showed and the report did not say.
+- **Found by the session:**
+  on the Mac a trial made the player list the owner's own drives for six seconds,
+  against the limits;
+  the run put that first in its report.
+- **Rounds:**
+  one each.
