@@ -200,6 +200,11 @@ saturation and periods other than the default,
 the period bound and elapsed-time scaling,
 and each logged transition against disposable sysfs,
 hwmon and `/proc/stat` fixtures.
+It also starts the built program:
+for a stored temperature and `off`,
+for `0` and a missing value,
+and for a missing runtime folder.
+No test starts `watch` or `release`.
 Workstation measurements of 2026-12-15 found that the kernel honours the ceilings.
 They also found that the step law this package replaced settled `Tctl` about six degrees under the target under sustained load,
 and that chiplet readings passed the target for instants.

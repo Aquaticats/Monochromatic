@@ -1248,6 +1248,29 @@ pub enum Update {
         /// The fact the notice decider observes.
         KeystoreNoticeEvent,
     ),
+    /// Whether the open folder's levels go through the private cache,
+    /// which a keyring protects.
+    /// Why:
+    /// the keyring notices are true only for such a folder,
+    /// and only the controller knows where the levels go.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "levelsNeedKeyring"; needed: boolean }
+    /// ```
+    LevelsNeedKeyring(
+        /// `false` while the folder holds its levels itself.
+        bool,
+    ),
+    /// A folder other than the one that was open is opening.
+    /// Why:
+    /// what a keyring notice timed for the folder before must not show for this one.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "anotherFolderOpened" }
+    /// ```
+    AnotherFolderOpened,
     /// The Settings line for a folder that cannot be written,
     /// or absent when it can.
     /// Why:

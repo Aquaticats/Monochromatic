@@ -30,13 +30,6 @@ use super::unit_profile_listing::{
     ListedProfile,
     unit_profiles,
 };
-/// Imports the pass on Podman's pause processes,
-/// its real environment and its scope.
-use crate::lean_pause_processes::{
-    PauseEnvironment,
-    Scope,
-    end_dead_pause_processes,
-};
 /// Imports the long pass and the position the last run stopped at.
 use crate::lean_progress::{
     LongPass,
@@ -52,7 +45,6 @@ use crate::lean_run_folders::folder_report;
 /// Imports the steps of the mechanisms this file dispatches.
 use crate::lean_run_steps::{
     UnitsPass,
-    run_podman,
     run_records,
     run_toolchains,
     sweep_and_cap,
@@ -245,41 +237,5 @@ pub(crate) fn run_mechanism(
             ),
             resume_after: None,
         },
-        // What: `end_dead_pause_processes` judges and ends over the real computer; `&PauseEnvironment::real()` lends it one.
-        // Why: the pass asks nothing of the checkouts.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return { lines: endDeadPauseProcesses(PauseEnvironment.real(), 'every', dryRun, deadline) }
-        // ```
-        Mechanism::PauseProcesses => MechanismReport {
-            lines: end_dead_pause_processes(
-                &PauseEnvironment::real(),
-                &Scope::Every,
-                context.options.dry_run,
-                &context.deadline,
-            ),
-            resume_after: None,
-        },
-        Mechanism::Podman => {
-            let main: PathBuf = match crate::lean_checkouts::main_checkout(&context.options.start) {
-                Some(found) => found,
-                None => match context.checkouts.first() {
-                    Some(first) => first.clone(),
-                    None => {
-                        return MechanismReport {
-                            lines: vec![String::from(
-                                "podman: no checkout was found, so nothing was judged",
-                            )],
-                            resume_after: None,
-                        };
-                    }
-                },
-            };
-            MechanismReport {
-                lines: run_podman(&main, context.options.dry_run, &context.deadline),
-                resume_after: None,
-            }
-        }
     };
 }

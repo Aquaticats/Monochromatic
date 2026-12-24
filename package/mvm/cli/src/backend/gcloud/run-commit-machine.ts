@@ -21,10 +21,15 @@ import type {
 import { createGcloudIapNatGate, } from './iap-nat-gate.ts';
 import { orderGcloudOptionsByStandingNatPairs, } from './create-size.ts';
 import {
-  removeRunCommitCandidateDisk,
   removeRunCommitInstance,
   type GcloudRunCommitMachineState,
 } from './run-commit-machine-state.ts';
+import { keepCleaningUpThroughSignals, } from '../run-commit/keep-cleaning-up-through-signals.ts';
+import {
+  removeThisRunsCandidateDisks,
+  takeOverLeftoverDisks,
+} from './run-commit-leftover-disks.ts';
+import { runGcloudOutOfSignalReach, } from './runner.ts';
 import {
   resolveGcloudRunCommitSetup,
 } from './run-commit-machine-setup.ts';
@@ -84,8 +89,8 @@ export async function createGcloudRunCommitMachine({
    Candidate disk this run created, when any.
    */
   const candidate: GcloudRunCommitCandidate = {
+    asked: false,
     created: false,
-    diskName: setup.templateDiskName,
     zone: '',
   };
   /**
@@ -97,122 +102,169 @@ export async function createGcloudRunCommitMachine({
    */
   const abort = new AbortController();
   /**
-   Records an interruption signal and aborts the running command.
-
-   @param signal - signal that arrived
+   Listening for the signals that end this create, kept until what it made is removed.
    */
-  function onSignal(signal: NodeJS.Signals,): void {
-    if (state.interrupted !== undefined)
-      return;
-    state.interrupted = signal;
-    abort.abort();
-  }
+  using _watching = keepCleaningUpThroughSignals({
+    onFirst: function stopTheCreate(signal,): void {
+      rl.info(`received ${signal}, removing what this run made...`,);
+      state.interrupted = signal;
+      abort.abort();
+    },
+    onLater: function sayStillRemoving(signal,): void {
+      rl.info(
+        `received ${signal} again: still removing what this run made, so it does not stop yet. If it is ended harder, \`mvm --backend gcloud destroy ${request.name}\` ends a machine it left and \`mvm --backend gcloud remove-template ${request.templateName}\` removes a disk it left`,
+      );
+    },
+  },);
   /**
-   Removes the two signal listeners this create registered.
-   */
-  function detachSignals(): void {
-    process.removeListener(
-      'SIGINT',
-      onSignal,
-    );
-    process.removeListener(
-      'SIGTERM',
-      onSignal,
-    );
-  }
-  process.on(
-    'SIGINT',
-    onSignal,
-  );
-  process.on(
-    'SIGTERM',
-    onSignal,
-  );
-  /**
-   Deletes this run's candidate disk and confirms it gone.
+   Deletes this run's candidate disks and confirms them gone.
    */
   async function dropCandidate(): Promise<void> {
-    if (!candidate.created)
+    if (!candidate.asked)
       return;
     candidate.created = false;
-    await removeRunCommitCandidateDisk({
-      project: setup.project,
-      rl,
-      state: {
-        diskName: candidate.diskName,
-        diskWasCreatedThisRun: true,
-        fullName: setup.fullName,
-        name: request.name,
+    await runGcloudOutOfSignalReach(async function removeOwnDisks(): Promise<void> {
+      await removeThisRunsCandidateDisks({
+        hostMark: setup.hostMark,
         project: setup.project,
-        templateName: request.templateName,
-        templateSaved: false,
-        zone: candidate.zone,
+        rl,
+        runName: request.templateName,
         zones: setup.zones,
-      },
-      templateSaved: false,
-      zones: setup.zones,
+      },);
     },);
   }
   /**
-   Gate that checks each region's router and public NAT before a machine is made there.
+   Removes the machine and the disk this create made.
+
+   @returns why each removal that failed did
    */
-  const iapNatGate = await createGcloudIapNatGate({
-    project: setup.project,
-    rl,
-    route: setup.route,
-  },);
+  async function removeWhatThisRunMade(): Promise<readonly string[]> {
+    /**
+     Words of each removal that failed.
+     */
+    const problems: string[] = [];
+    try {
+      await runGcloudOutOfSignalReach(async function removeOwnInstance(): Promise<void> {
+        await removeRunCommitInstance({
+          ...(candidate.created ? { candidateZone: candidate.zone, } : {}),
+          fullName: setup.fullName,
+          name: request.name,
+          project: setup.project,
+          rl,
+          zones: setup.zones,
+        },);
+      },);
+    }
+    catch (error: unknown) {
+      problems.push(`the machine: ${caughtValueText(error,)}`,);
+      rl.info(`could not remove the run-commit instance: ${caughtValueText(error,)}`,);
+    }
+    try {
+      await dropCandidate();
+    }
+    catch (error: unknown) {
+      problems.push(`the disk: ${caughtValueText(error,)}`,);
+      rl.info(`could not remove the run-commit disk: ${caughtValueText(error,)}`,);
+    }
+    return problems;
+  }
   /**
-   Kept template disk, or its sentinel when this run has none.
+   What an attempt or the SSH readiness wait threw.
    */
-  const { keptDisk, } = setup;
-  /**
-   Options ordered by effective hourly cost, keeping the kept template disk's
-   zone first when one exists and ordering the rest with standing NAT pairs.
-   */
-  const ordered = (keptDisk === NO_RUN_COMMIT_TEMPLATE_DISK)
-    ? orderGcloudOptionsByStandingNatPairs({
-      options: setup.ordered,
-      ...((iapNatGate.standingPairRegions === undefined) ? {} : { standingPairRegions: iapNatGate.standingPairRegions, }),
-    },)
-    : [
-      ...orderGcloudOptionsByStandingNatPairs({
-        options: setup.ordered
-          .filter(function inKeptZone(option,) {
+  const thrown: {
+    attempt?: { readonly error: unknown; };
+    readiness?: { readonly error: unknown; };
+  } = {};
+  try {
+    /**
+     Zones in which another disk already has the name this run would create.
+     */
+    const takenZones = await takeOverLeftoverDisks({
+      diskName: setup.templateDiskName,
+      hostMark: setup.hostMark,
+      project: setup.project,
+      rl,
+      runName: request.templateName,
+      zones: setup.zones,
+    },);
+    /**
+     Gate that checks each region's router and public NAT before a machine is made there.
+     */
+    const iapNatGate = await createGcloudIapNatGate({
+      project: setup.project,
+      rl,
+      route: setup.route,
+    },);
+    /**
+     Kept template disk, or its sentinel when this run has none.
+     */
+    const { keptDisk, } = setup;
+    /**
+     Options whose zone can hold this run's disk, the kept disk's zone among them.
+     */
+    const open = setup.ordered
+      .filter(function zoneIsOpen(option,) {
+        return (!takenZones.has(option.attempt
+          .zone,))
+          || ((keptDisk !== NO_RUN_COMMIT_TEMPLATE_DISK) && (option.attempt
+            .zone
+            === keptDisk.zone));
+      },);
+    if ((open.length === 0) && (setup.ordered
+      .length
+      > 0)) {
+      throw new GcloudRunCommitFailureError({
+        kind: 'name-taken',
+        message: `a disk named ${setup.templateDiskName} stands in every zone this run could use, and none could be shown to be left over; the lines above name each and how it is removed`,
+      },);
+    }
+    /**
+     Options ordered by effective hourly cost, keeping the kept template disk's
+     zone first when one exists and ordering the rest with standing NAT pairs.
+     */
+    const ordered = (keptDisk === NO_RUN_COMMIT_TEMPLATE_DISK)
+      ? orderGcloudOptionsByStandingNatPairs({
+        options: open,
+        ...((iapNatGate.standingPairRegions === undefined) ? {} : { standingPairRegions: iapNatGate.standingPairRegions, }),
+      },)
+      : [
+        ...orderGcloudOptionsByStandingNatPairs({
+          options: open.filter(function inKeptZone(option,) {
             return option.attempt
               .zone
               === keptDisk.zone;
           },),
-        ...((iapNatGate.standingPairRegions === undefined) ? {} : { standingPairRegions: iapNatGate.standingPairRegions, }),
-      },),
-      ...orderGcloudOptionsByStandingNatPairs({
-        options: setup.ordered
-          .filter(function outsideKeptZone(option,) {
+          ...((iapNatGate.standingPairRegions === undefined) ? {} : { standingPairRegions: iapNatGate.standingPairRegions, }),
+        },),
+        ...orderGcloudOptionsByStandingNatPairs({
+          options: open.filter(function outsideKeptZone(option,) {
             return option.attempt
               .zone
               !== keptDisk.zone;
           },),
-        ...((iapNatGate.standingPairRegions === undefined) ? {} : { standingPairRegions: iapNatGate.standingPairRegions, }),
-      },),
-    ];
-  await runGcloudRunCommitAttempts({
-    abort,
-    candidate,
-    detachSignals,
-    dropCandidate,
-    iapNatGate,
-    quotaWait,
-    request,
-    rl,
-    setup: {
-      ...setup,
-      ordered,
-    },
-    state,
-  },);
-  /**
-   What the SSH readiness wait failed with, when it did without an interruption.
-   */
-  const readiness: { failure?: unknown; } = {};
+          ...((iapNatGate.standingPairRegions === undefined) ? {} : { standingPairRegions: iapNatGate.standingPairRegions, }),
+        },),
+      ];
+    if (state.interrupted === undefined) {
+      await runGcloudRunCommitAttempts({
+        abort,
+        candidate,
+        dropCandidate,
+        iapNatGate,
+        quotaWait,
+        request,
+        rl,
+        setup: {
+          ...setup,
+          ordered,
+        },
+        state,
+      },);
+    }
+  }
+  catch (error: unknown) {
+    thrown.attempt = { error, };
+  }
   if ((state.made !== undefined) && (state.interrupted === undefined)) {
     try {
       await waitForGcloudRunCommitSsh({
@@ -222,62 +274,52 @@ export async function createGcloudRunCommitMachine({
       },);
     }
     catch (error: unknown) {
-      readiness.failure = error;
+      thrown.readiness = { error, };
     }
   }
-  detachSignals();
-  if ((readiness.failure !== undefined) && (state.interrupted === undefined)) {
-    try {
-      await removeRunCommitInstance({
-        fullName: setup.fullName,
-        name: request.name,
-        project: setup.project,
-        rl,
-        zones: setup.zones,
-      },);
-    }
-    catch (error: unknown) {
-      rl.info(`could not remove the unready run-commit instance: ${String(error)}`,);
-    }
-    try {
-      await dropCandidate();
-    }
-    catch (error: unknown) {
-      rl.info(`could not remove the unready run-commit disk: ${String(error)}`,);
-    }
+  if (state.interrupted !== undefined) {
+    /**
+     Why each removal that failed did.
+     */
+    const problems = await removeWhatThisRunMade();
     throw new GcloudRunCommitFailureError({
-      cause: readiness.failure,
-      kind: 'outage',
-      message: `Google Cloud machine ${setup.fullName} did not answer SSH: ${caughtValueText(readiness.failure,)}`,
+      cause: new Error(`interrupted by ${state.interrupted}`,),
+      kind: 'interrupted',
+      message: (problems.length === 0)
+        ? `the Google Cloud create of ${setup.fullName} was interrupted by ${state.interrupted} and its machine removed, with any disk this run made`
+        : `the Google Cloud create of ${setup.fullName} was interrupted by ${state.interrupted}, and removing what it made failed (${
+          problems.join('; ',)
+        }). It may still stand and bill: \`mvm --backend gcloud destroy ${request.name}\` ends the machine and \`mvm --backend gcloud remove-template ${request.templateName}\` removes the disk`,
     },);
   }
-  if ((state.made === undefined) || (state.interrupted !== undefined)) {
-    try {
-      await removeRunCommitInstance({
-        fullName: setup.fullName,
-        name: request.name,
-        project: setup.project,
-        rl,
-        zones: setup.zones,
-      },);
-    }
-    catch (error: unknown) {
-      rl.info(`could not remove the interrupted run-commit instance: ${String(error)}`,);
-    }
+  if (thrown.attempt !== undefined) {
+    // The refusal paths removed their own machine; only a disk of this run can still stand.
     try {
       await dropCandidate();
     }
     catch (error: unknown) {
-      rl.info(`could not remove the interrupted run-commit disk: ${String(error)}`,);
+      rl.info(`could not remove the run-commit disk: ${caughtValueText(error,)}`,);
     }
+    throw thrown.attempt
+      .error;
+  }
+  if (thrown.readiness !== undefined) {
+    await removeWhatThisRunMade();
     throw new GcloudRunCommitFailureError({
-      ...(state.interrupted === undefined ? {} : { cause: new Error(`interrupted by ${state.interrupted}`), }),
+      cause: thrown.readiness
+        .error,
+      kind: 'outage',
+      message: `Google Cloud machine ${setup.fullName} did not answer SSH: ${caughtValueText(thrown.readiness
+        .error,)}`,
+    },);
+  }
+  if (state.made === undefined) {
+    await removeWhatThisRunMade();
+    throw new GcloudRunCommitFailureError({
       // A type or zone Google Cloud does not know says nothing about room, so it never counts toward every place full.
-      kind: ((state.interrupted === undefined) && (state.unknownRefused !== true)) ? 'capacity' : 'outage',
-      message: (state.interrupted === undefined)
-        ? `no Google Cloud zone could take a machine for ${setup.fullName}: ${state.refusals
-          .join('; ',)}`
-        : `the Google Cloud create of ${setup.fullName} was interrupted by ${state.interrupted} and its machine removed`,
+      kind: (state.unknownRefused === true) ? 'outage' : 'capacity',
+      message: `no Google Cloud zone could take a machine for ${setup.fullName}: ${state.refusals
+        .join('; ',)}`,
     },);
   }
   /**
@@ -300,6 +342,7 @@ export async function createGcloudRunCommitMachine({
           !== setup.keptDisk
             .zone),
       fullName: setup.fullName,
+      hostMark: setup.hostMark,
       name: request.name,
       project: setup.project,
       templateName: request.templateName,
