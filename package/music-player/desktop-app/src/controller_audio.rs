@@ -274,7 +274,7 @@ impl Controller {
                                     (None, 0.0, None)
                                 } else if stored.selected_sealed.is_some() {
                                     (
-                                        stored.selected_sealed,
+                                        stored.selected_sealed.clone(),
                                         stored.position_secs,
                                         stored.position_written_at_nanos,
                                     )
@@ -285,7 +285,7 @@ impl Controller {
                         }
                     }
                 }
-                None => (stored.selected_sealed, position_now, position_written_at_nanos),
+                None => (stored.selected_sealed.clone(), position_now, position_written_at_nanos),
             };
         // The place by hash follows the selected track; without one the stored one of the same folder stays.
         let present: Option<Vec<u8>> = match (self.source_root.as_ref(), self.queue.current_path()) {
@@ -299,13 +299,7 @@ impl Controller {
                 written_at_nanos: position_written_at_nanos.unwrap_or(0),
             }),
             // A name an older session holds readable goes now, so its hash is kept in its place.
-            None if stored.source_root == self.source_root => stored.last_place.clone().or_else(|| {
-                return crate::session::place_of_a_named_track(
-                    stored.selected.as_deref()?,
-                    stored.position_secs,
-                    stored.position_written_at_nanos,
-                );
-            }),
+            None if stored.source_root == self.source_root => crate::session::place_by_hash_of(&stored),
             None => None,
         };
         return Session {

@@ -114,26 +114,29 @@ pub(crate) fn hash_of_a_track(below: &[u8]) -> String {
     return format!("{:016x}", u64::from_le_bytes(truepeak_core::track_gain_key_from_bytes(below)))
 }
 
-/// The place by hash of a track an older session names readably,
+/// The session's place by hash.
+/// For an older session that names its track readably and holds no hash,
+/// the hash is made from the name,
 /// so that the name can leave the file without the track being lost.
-/// `None` when the name is no relative path.
+/// `None` when the session holds neither,
+/// or a name that is no relative path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const placeOfANamedTrack = (name, positionSecs, writtenAt) => ({ track: hashOfATrack(bytes(name)), positionSecs, writtenAt });
+/// const placeByHashOf = (session) => session.lastPlace ?? (session.selected && hashed(session.selected));
 /// ```
-pub(crate) fn place_of_a_named_track(
-    name: &std::path::Path,
-    position_secs: f64,
-    written_at_nanos: Option<u64>,
-) -> Option<PlaceByHash> {
-    // `?` leaves with `None` for a path that does not lie below the folder.
+pub(crate) fn place_by_hash_of(session: &Session) -> Option<PlaceByHash> {
+    if let Some(last) = session.last_place.as_ref() {
+        return Some(last.clone());
+    }
+    // `?` leaves with `None` without a name, and for a path that does not lie below the folder.
+    let name: &std::path::Path = session.selected.as_deref()?;
     let below: Vec<u8> = crate::music_folder_library_service::path_below_root(std::path::Path::new(""), name)?;
     return Some(PlaceByHash {
         track: hash_of_a_track(&below),
-        position_secs,
+        position_secs: session.position_secs,
         // A time of zero would count as older than the folder's own empty record.
-        written_at_nanos: written_at_nanos.unwrap_or(1),
+        written_at_nanos: session.position_written_at_nanos.unwrap_or(1),
     });
 }
 
