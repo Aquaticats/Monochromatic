@@ -1312,10 +1312,13 @@ fun playerHost(
     suspend fun reconcile() {
         /** The list the app has now, which a folder's walk is compared with. */
         val listed: List<Track>? = controller.listedRows()
+        /** The library as the reload begins: what leaves it while the listing is read stays gone. */
+        val since: LibraryAsItWas = controller.libraryNow()
         /** Result of the walk or listing read from the current library after the change. */
         val loaded = withContext(Dispatchers.IO) { LibrarySource.load(context, listed = listed) }
         /** Tracks read from the current library, keeping unlisted folders when the walk is incomplete. */
         val tracks: List<Track> = joinedAround(
+            installed = { controller.urisSnapshot() },
             join = { loaded.tracksKeepingMissing(controller.listedRows() ?: controller.libraryTracks()) },
         ) { tracks ->
             if (loaded.complete || tracks.isNotEmpty()) {
@@ -1325,7 +1328,7 @@ fun playerHost(
         if (!loaded.complete && tracks.isEmpty()) {
             controller.libraryLoadFailed()
         } else {
-            controller.reconcileFromScan(tracks)
+            controller.reconcileFromScan(tracks, since = since)
         }
         Log.i(LOG_TAG, "player host library reconciled tracks=${tracks.size}")
     }

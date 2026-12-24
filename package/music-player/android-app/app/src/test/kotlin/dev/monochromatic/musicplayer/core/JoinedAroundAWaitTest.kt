@@ -33,10 +33,27 @@ class JoinedAroundAWaitTest {
         }
         val walk = FolderWalkResult(tracks = listOf(listed), files = emptyList(), complete = false)
         val joined: List<Track> = runBlocking {
-            joinedAround(join = { walk.tracksKeepingMissing(held) }) {
+            joinedAround(installed = { held }, join = { walk.tracksKeepingMissing(held) }) {
                 FolderIndexWalkOverlay.record(folderKey = "key", indexed = indexed, walk = walk)
             }
         }
         assertEquals(listOf(listed), joined)
+    }
+
+    /** A wait during which the player's list stayed makes no second join. */
+    @Test
+    fun aListThatStayedIsJoinedOnce() {
+        val held: List<Track> = listOf(Track(uri = "invented:one", displayPath = "A/one"))
+        var joins = 0
+        runBlocking {
+            joinedAround(
+                installed = { held },
+                join = {
+                    joins += 1
+                    held
+                },
+            ) {}
+        }
+        assertEquals(1, joins)
     }
 }

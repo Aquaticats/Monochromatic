@@ -164,12 +164,24 @@ data class FolderWalkResult(
  * waits on another thread. A song deleted during that wait has left the player's list, and the list made before it
  * would bring it back.
  *
+ * A join of a walk that was not whole makes a plain list on the main thread, so it is made again only when another
+ * library was installed during the wait.
+ *
+ * @param installed the player's library as an object of its own, another one after each install
  * @param join builds the list from the player's list as it is when called
  * @param meanwhile what waits, given the list as it was before the wait
  */
-suspend fun joinedAround(join: () -> List<Track>, meanwhile: suspend (List<Track>) -> Unit): List<Track> {
-    meanwhile(join())
-    return join()
+suspend fun joinedAround(
+    installed: () -> Any,
+    join: () -> List<Track>,
+    meanwhile: suspend (List<Track>) -> Unit,
+): List<Track> {
+    /** The library the first join reads. */
+    val before: Any = installed()
+    /** The list as it is before the wait. */
+    val first: List<Track> = join()
+    meanwhile(first)
+    return if (installed() === before) first else join()
 }
 
 /** How a walk's answer differs from the list the folder had when the walk began. */
