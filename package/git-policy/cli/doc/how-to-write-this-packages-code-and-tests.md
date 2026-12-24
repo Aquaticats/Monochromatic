@@ -1698,6 +1698,19 @@ which follows the files its folder holds.
 A planning row that names another folder than the file stands in is dropped in the same change,
 because a planning row records a move and is never rewritten after it.
 
+A new source folder needs two things more,
+and its files are refused until both stand:
+
+- its name among the `children` of its group,
+  and an entry of its own under `cli/<folder>`,
+  in `package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json`;
+- a decided row for a file in it.
+  Neither the entry nor the row is enough alone.
+
+For a new folder run the whole suite,
+`pants --no-pantsd export-codegen //package/git-policy/cli.container-tests:test`,
+because several of its tests read the groups.
+
 ## Run the source checks before reporting
 
 After changing the package's Rust sources,
