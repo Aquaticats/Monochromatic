@@ -156,6 +156,19 @@ fn a_root_that_vanishes_between_two_questions_takes_nothing_off() {
 }
 
 #[test]
+fn a_silent_place_covers_itself_and_what_lies_below_and_nothing_beside_it() {
+    let unanswered = [PathBuf::from("/pretend/a"), PathBuf::from("/pretend/b/1.flac")];
+    let silent = SilentPlaces::among(&unanswered);
+    for covered in ["/pretend/a", "/pretend/a/x/1.flac", "/pretend/b/1.flac"] {
+        assert!(silent.cover(Path::new(covered)), "{covered}");
+    }
+    for known in ["/pretend", "/pretend/ab/1.flac", "/pretend/b/2.flac", "/pretend/b"] {
+        assert!(!silent.cover(Path::new(known)), "{known}");
+    }
+    assert!(!SilentPlaces::among(&[]).cover(Path::new("/pretend/a")));
+}
+
+#[test]
 fn a_walk_keeps_what_it_could_not_ask_about_in_walk_order() {
     let root = Path::new("/pretend");
     let listed = vec![root.join("a/1.flac"), root.join("b/2.flac"), root.join("c.flac")];

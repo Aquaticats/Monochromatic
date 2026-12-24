@@ -967,11 +967,12 @@ fn only_answered(
     if unanswered.is_empty() {
         return removed;
     }
+    let silent = crate::drive_answer::SilentPlaces::among(unanswered);
     let mut kept: Vec<Range<usize>> = Vec::new();
     for run in removed {
         for index in run {
             // `&` lends the track to the question.
-            if crate::drive_answer::without_answer(&tracks[index], unanswered) {
+            if silent.cover(&tracks[index]) {
                 continue;
             }
             // What:     `match kept.last_mut() { Some(last) if last.end == index => ..., _ => ... }` looks at the last

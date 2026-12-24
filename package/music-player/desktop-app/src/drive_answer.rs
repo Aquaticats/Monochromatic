@@ -8,6 +8,20 @@
 //! so what the list holds stays.
 //! Every walk of the app and every look at a changed path decides it here.
 
+/// Imports the set type of the standard library.
+/// What:
+///     `HashSet` holds each value once and says at once whether it holds one.
+///     Its sibling `BTreeSet` keeps an order too,
+///     which nothing here needs.
+/// Why:
+///     The found tracks and the silent places are both asked once for every listed track.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `Set`.
+/// ```
+use std::collections::HashSet;
+
 /// Imports the error that a question to the file system fails with,
 /// and its kinds.
 /// What:
@@ -143,33 +157,70 @@ pub(crate) fn failure_means_nothing_there(
     ) && opened_folder_answers(opened);
 }
 
-/// Whether `path` is,
-/// or lies below,
-/// a path that gave no answer,
-/// so that nothing is known about it.
+/// What:
+///     `struct SilentPlaces<'a>(HashSet<&'a Path>)` holds the paths that gave no answer as a set of borrowed views.
+///     `'a` says that it lives no longer than the list it borrows from.
+///     A set over a `Vec`,
+///     because it is asked once for every track.
+/// Why:
+///     A drive that is pulled out in the middle of a large library leaves a silent path for each folder it still had
+///     to list.
+///     Going through all of them for every track would take the square of the library.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const withoutAnswer = (path: string, unanswered: string[]) => unanswered.some((above) => isAtOrBelow(path, above));
+/// type SilentPlaces = ReadonlySet<string>;
 /// ```
-pub(crate) fn without_answer(
-    path: &Path,
-    unanswered: &[PathBuf],
-) -> bool {
-    // What:     `for above in unanswered` visits each silent path; `path.starts_with(above)` compares whole
-    //           folder names, not letters, and is true for the path itself too.
-    // Why:      A silent folder covers everything below it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const above of unanswered) if (isAtOrBelow(path, above)) return true;
-    // ```
-    for above in unanswered {
-        if path.starts_with(above) {
-            return true;
-        }
+pub(crate) struct SilentPlaces<'a>(
+    /// The paths themselves,
+    /// a file or a folder that stands for all below it.
+    HashSet<&'a Path>,
+);
+
+/// How the silent places are gathered and asked.
+impl SilentPlaces<'_> {
+    /// Gathers the paths that gave no answer.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const among = (unanswered: string[]): SilentPlaces => new Set(unanswered);
+    /// ```
+    pub(crate) fn among(unanswered: &[PathBuf]) -> SilentPlaces<'_> {
+        // `.map(PathBuf::as_path)` lends each owned path as a view, and `.collect()` gathers the views into the set.
+        return SilentPlaces(unanswered.iter().map(PathBuf::as_path).collect());
     }
-    return false;
+
+    /// Whether `path` is,
+    /// or lies below,
+    /// a path that gave no answer,
+    /// so that nothing is known about it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const cover = (silent: SilentPlaces, path: string) => ancestorsAndSelf(path).some((above) => silent.has(above));
+    /// ```
+    pub(crate) fn cover(
+        &self,
+        path: &Path,
+    ) -> bool {
+        // Nearly every walk is answered everywhere, and then no path is taken apart.
+        if self.0.is_empty() {
+            return false;
+        }
+        // What:     `path.ancestors()` gives the path itself, then the folder it is in, and so on up to the top.
+        // Why:      The set is asked as often as the path is deep, however many places are silent.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const above of ancestorsAndSelf(path)) if (silent.has(above)) return true;
+        // ```
+        for above in path.ancestors() {
+            if self.0.contains(above) {
+                return true;
+            }
+        }
+        return false;
+    }
 }
 
 /// Puts back into a walk's result every listed track that the walk could not ask about,
@@ -189,7 +240,7 @@ pub(crate) fn keep_what_gave_no_answer(
     if unanswered.is_empty() {
         return;
     }
-    // What:     `let present: std::collections::HashSet<&Path> = found.iter().map(PathBuf::as_path).collect();` builds
+    // What:     `let present: HashSet<&Path> = found.iter().map(PathBuf::as_path).collect();` builds
     //           a set of borrowed views of the found paths. `.iter()` lends each, `.map(PathBuf::as_path)` turns
     //           each owned path into its borrowed view and `.collect()` gathers them into the set named by the type.
     //           `HashSet` over `Vec` because it is asked "is this one in it" once per listed track.
@@ -199,10 +250,11 @@ pub(crate) fn keep_what_gave_no_answer(
     // ```ts
     // const present = new Set(found);
     // ```
-    let present: std::collections::HashSet<&Path> = found.iter().map(PathBuf::as_path).collect();
+    let present: HashSet<&Path> = found.iter().map(PathBuf::as_path).collect();
+    let silent: SilentPlaces<'_> = SilentPlaces::among(unanswered);
     let mut kept: Vec<PathBuf> = Vec::new();
     for path in listed {
-        if !present.contains(path.as_path()) && without_answer(path, unanswered) {
+        if !present.contains(path.as_path()) && silent.cover(path) {
             // `.clone()` copies the listed path, because the result owns its paths.
             kept.push(path.clone());
         }
