@@ -18,10 +18,12 @@ use crate::rented_options_timeline::MemoryPeak;
 /// The marker printed after a log page so mvm's trailing newline strip keeps a page end.
 pub const PAGE_END_MARKER: &str = "RENTED-MACHINE-PAGE-END";
 
-/// Most lines one log page asks for.
-pub const FOLLOW_PAGE_LINES: u64 = 4_000;
-
 /// Most bytes one log page asks for.
+/// A page is one call to the machine,
+/// and a call to Google Cloud took 10 to 34 seconds on 2026-12-23 whatever it carried.
+/// A bound of 4,000 lines stood here as well:
+/// the 184,522 lines of a whole gate then took 47 calls,
+/// and the finished machine waited 18 minutes for the last of them.
 pub const FOLLOW_PAGE_BYTES: u64 = 8_000_000;
 
 /// The shell line one mvm exec reads memory samples with.
@@ -32,7 +34,7 @@ pub fn samples_read_line_of() -> String {
 /// The shell line one mvm exec reads unprinted log lines and the page marker.
 pub fn tail_line_of(log_path: &str, from_line: u64) -> String {
     return format!(
-        "tail --lines=+{from_line} {} | head --lines={FOLLOW_PAGE_LINES} | head --bytes={FOLLOW_PAGE_BYTES} ; printf '%s' {}",
+        "tail --lines=+{from_line} {} | head --bytes={FOLLOW_PAGE_BYTES} ; printf '%s' {}",
         shell_quote(log_path),
         shell_quote(PAGE_END_MARKER)
     );

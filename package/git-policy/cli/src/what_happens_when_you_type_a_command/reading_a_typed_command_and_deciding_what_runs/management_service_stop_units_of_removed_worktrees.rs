@@ -42,7 +42,6 @@
 //! ```
 
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::the_decision_one_command_ends_in::Action;
-use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value;
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::management_service_settle_earlier_batches::state_dir_of;
 use crate::the_background_commit_helper::sweeping_up_after_the_services_of_removed_worktrees::service_instances_with_units_and_their_survey::survey;
 use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_own_worktree_gone_and_the_stop_of_its_socket::journals_folder_in_words;
@@ -64,16 +63,6 @@ use std::path::{
 /// The command as a person types it,
 /// named in every message about it.
 const COMMAND: &str = "git monochromatic-git-policy-cli service stop-units-of-removed-worktrees";
-
-/// The user's runtime directory the environment names,
-/// nothing when it is unset or empty.
-fn runtime_dir_of(environment: &[(OsString, OsString)]) -> Option<PathBuf> {
-    let value: OsString = environment_value(environment, "XDG_RUNTIME_DIR")?;
-    if value.is_empty() {
-        return None;
-    }
-    return Some(PathBuf::from(value));
-}
 
 /// The worktree an instance belongs to,
 /// as a path for a line of output.
@@ -116,7 +105,7 @@ fn worktrees(count: usize) -> String {
 /// unitsNote(environment) // '' or one line
 /// ```
 pub(crate) fn units_note(environment: &[(OsString, OsString)]) -> String {
-    let Some(runtime_dir) = runtime_dir_of(environment) else {
+    let Some(runtime_dir) = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_host_of_a_worktree::runtime_directory_of_an_environment(environment) else {
         return String::new();
     };
     let state: Option<PathBuf> = state_dir_of(environment);
@@ -368,7 +357,7 @@ pub(crate) fn stop_units_action(folders: &UnitFolders<'_>) -> Action {
 ///   The files that name a service live under the user's runtime directory,
 /// so a missing one is a refusal with its remedy,
 /// and nothing is ended by any other means.
-///   The one place this command acts under comes through `what_the_wrapper_and_the_commit_helper_say_to_each_other/reaching_the_service_of_a_worktree/session_runtime_directory_and_bus_address.rs`
+///   The variable this command acts under comes through `what_the_wrapper_and_the_commit_helper_say_to_each_other/reaching_the_service_of_a_worktree/session_runtime_directory_and_bus_address.rs`
 /// and not from the environment the entry handed in:
 /// a build made for tests answers it only from what a control handed in,
 /// so no control reaches this account's runtime directory by handing this process's whole environment
@@ -380,14 +369,16 @@ pub(crate) fn stop_units_action(folders: &UnitFolders<'_>) -> Action {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// planStopUnitsOfRemovedWorktrees(environment) // the state folder from the environment, both session places from the one file
+/// planStopUnitsOfRemovedWorktrees(environment) // the state folder and home from the environment, the variable from the one file
 /// ```
 pub(crate) fn plan_stop_units_of_removed_worktrees(environment: &[(OsString, OsString)]) -> Action {
-    let Some(runtime_dir) =
-        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::session_runtime_directory_and_bus_address::runtime_directory()
-    else {
+    let named: Option<PathBuf> =
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::session_runtime_directory_and_bus_address::runtime_directory();
+    let home: Option<PathBuf> = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_host_of_a_worktree::home_of_an_environment(environment);
+    // The folder the commit path listens in: the variable, else the account's standard folder, else below the home.
+    let Some(runtime_dir) = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_host_of_a_worktree::runtime_directory(named.as_deref(), home.as_deref()) else {
         return refused(
-            "XDG_RUNTIME_DIR is not set, so there is no user runtime directory whose services could be looked at; run it from a login session",
+            "XDG_RUNTIME_DIR is not set and this account has no standard runtime folder and no home, so there is nowhere whose services could be looked at; run it from a login session",
         );
     };
     let state: Option<PathBuf> = state_dir_of(environment);

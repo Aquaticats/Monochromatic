@@ -612,7 +612,7 @@ await describe({
                 },);
                 return '';
               },
-              stopMachine: async function stop(name,) {
+              stopMachine: async function stop({ name, },) {
                 stopped.push(name,);
               },
               templatesDirectory: directory.path,

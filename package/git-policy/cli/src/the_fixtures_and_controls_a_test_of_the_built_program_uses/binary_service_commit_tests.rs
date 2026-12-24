@@ -1684,6 +1684,107 @@ fn git_holding(
 }
 
 /// What:
+///  A merge concluded in a repository whose objects stand where `GIT_OBJECT_STORAGE_FORMAT` says lands with both of
+///  its parents and the reflog row Git writes for a merge.
+/// Why:
+///  No file of the repository names that store,
+///  so only the variable tells the service that `objects` in the common directory is not where Git reads.
+/// The payload is absolute:
+///  Git resolves a relative one against the common directory of whatever repository a command runs in,
+///  the hidden copy a commit is prepared in included,
+///  which holds no such folder.
+/// Gotcha:
+///  Git reads the variable from 2.98 on;
+///  an older one is told apart and the control says it did not run.
+#[test]
+fn a_merge_commit_keeps_its_parents_where_a_variable_moves_the_objects() {
+    let fixture: Fixture = fixture("moved-objects-by-variable");
+    let repo: PathBuf = fixture.root.join("repo");
+    std::fs::create_dir(repo.as_path()).expect("repository directory");
+    let release: Option<(u64, u64, u64)> =
+        git_policy_cli::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_version::parse_git_version(
+            query(&fixture, repo.as_path(), &["--version"]).as_bytes(),
+        );
+    if release.expect("a release number") < (2, 98, 0) {
+        println!(
+            "GIT CONTROL NOT RUN: Git {release:?} does not know GIT_OBJECT_STORAGE_FORMAT, which 2.98.0 added"
+        );
+        return;
+    }
+    git(
+        &fixture,
+        repo.as_path(),
+        &["init", "--quiet", "--initial-branch=main"],
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["config", "maintenance.autoDetach", "false"],
+    );
+    for (branch, file_name) in [("main", "a.txt"), ("side", "b.txt"), ("main", "c.txt")] {
+        if branch == "side" {
+            git(&fixture, repo.as_path(), &["switch", "--quiet", "--create", "side"]);
+        }
+        std::fs::write(repo.join(file_name), "one\n").expect("a file");
+        git(&fixture, repo.as_path(), &["add", "--", file_name]);
+        let message: String = format!("--message={file_name}");
+        git(
+            &fixture,
+            repo.as_path(),
+            &["commit", "--quiet", message.as_str()],
+        );
+        if branch == "side" {
+            git(&fixture, repo.as_path(), &["switch", "--quiet", "main"]);
+        }
+    }
+    let ours: String = query(&fixture, repo.as_path(), &["rev-parse", "main"]);
+    let theirs: String = query(&fixture, repo.as_path(), &["rev-parse", "side"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["merge", "--quiet", "--no-commit", "--no-ff", "side"],
+    );
+    let git_dir: PathBuf = repo.join(".git");
+    std::fs::rename(git_dir.join("objects"), git_dir.join("moved-objects"))
+        .expect("move the objects");
+    std::fs::create_dir(git_dir.join("objects")).expect("the empty usual folder");
+    let payload: String = format!("files://{}", git_dir.join("moved-objects").display());
+    let moved: (&str, &str) = ("GIT_OBJECT_STORAGE_FORMAT", payload.as_str());
+    fixture
+        .service_environment
+        .lock()
+        .expect("the service environment")
+        .push((OsString::from(moved.0), OsString::from(moved.1)));
+    let service: FixtureService = start_fixture_service(&fixture);
+    service.serve(&fixture, git_dir.as_path());
+    let mut command: Command = wrapped_commit(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--message=merged under the variable"],
+    );
+    command.env("XDG_RUNTIME_DIR", &service.runtime);
+    command.env(moved.0, moved.1);
+    let served: Output = output_of_within_bound(&mut command, commit_ceiling())
+        .expect("the wrapped commit runs");
+    let said: String = String::from_utf8_lossy(served.stderr.as_slice()).into_owned();
+    assert!(served.status.success(), "the merge lands: {said}");
+    let parents: String = text_of(git_holding(
+        &fixture,
+        repo.as_path(),
+        &[moved],
+        &["show", "--no-patch", "--format=%P", "HEAD"],
+    ));
+    assert_eq!(parents, format!("{ours} {theirs}"), "{said}");
+    let row: String = text_of(git_holding(
+        &fixture,
+        repo.as_path(),
+        &[moved],
+        &["reflog", "show", "--max-count=1", "--format=%gs", "main"],
+    ));
+    assert_eq!(row, "commit (merge): merged under the variable", "{said}");
+}
+
+/// What:
 ///  A setting given to the service and not to the client lands as Git reads it,
 ///  or leaves the branch alone where Git cannot read the base either.
 /// Why:

@@ -56,18 +56,19 @@ import androidx.compose.ui.semantics.SemanticsActions
 // ```
 import androidx.compose.material3.MaterialTheme
 
-// What:     `import dev.monochromatic.musicplayer.*` brings in the host, the queue and the tags the case reads.
+// What:     `import dev.monochromatic.musicplayer.*` brings in the host, the queue and the tags the case reads; the case opens no
+//           library, so the area under the pill is the one of a player without tracks.
 // Why:      The case drives the production host, so it names its own declarations.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { playerHost, FeedbackHostState, PlayerController, ReportingAudioEngine, TRACK_LIST_TAG } from "dev.monochromatic.musicplayer";
+// import { playerHost, FeedbackHostState, PlayerController, ReportingAudioEngine, TRACK_LIST_PLACEHOLDER_TAG } from "dev.monochromatic.musicplayer";
 // ```
 import dev.monochromatic.musicplayer.FEEDBACK_MESSAGE_TAG
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.ReportingAudioEngine
-import dev.monochromatic.musicplayer.TRACK_LIST_TAG
+import dev.monochromatic.musicplayer.TRACK_LIST_PLACEHOLDER_TAG
 import dev.monochromatic.musicplayer.core.FeedbackKind
 import dev.monochromatic.musicplayer.core.FeedbackMessage
 import dev.monochromatic.musicplayer.core.FEEDBACK_NOTICE_DURATION_MS
@@ -328,7 +329,7 @@ class FeedbackPillHoldWiringTest {
             listOf(message.id),
             feedback.queue.expire(nowMs).visible().map { visible -> visible.id },
         )
-        composeTestRule.onNodeWithTag(TRACK_LIST_TAG).performMouseInput { moveTo(center) }
+        composeTestRule.onNodeWithTag(TRACK_LIST_PLACEHOLDER_TAG).performMouseInput { moveTo(center) }
         composeTestRule.waitForIdle()
         assertEquals(
             "the whole visible time starts again once the pointer left the pill",
@@ -378,7 +379,7 @@ class FeedbackPillHoldWiringTest {
             listOf(shownAgain),
             feedback.queue.expire(nowMs).visible(),
         )
-        composeTestRule.onNodeWithTag(TRACK_LIST_TAG).performMouseInput { moveTo(center) }
+        composeTestRule.onNodeWithTag(TRACK_LIST_PLACEHOLDER_TAG).performMouseInput { moveTo(center) }
         composeTestRule.waitForIdle()
         assertEquals(
             "the whole visible time starts again once the pointer left the notice",

@@ -149,6 +149,37 @@ struct PlannedFile {
 }
 
 /// What:
+///     `lies_at_or_below` says whether `path` is one of `places` or lies below one.
+///     The empty place is the library root,
+///     above every path.
+/// Why:
+///     Such a file was not read,
+///     so nothing is known about it.
+///     It asks the set once per folder level,
+///     however many places there are.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const liesAtOrBelow = (path: string, places: Set<string>) => ancestorsAndSelf(path).some((p) => places.has(p));
+/// ```
+fn lies_at_or_below(
+    path: &[u8],
+    places: &HashSet<&[u8]>,
+) -> bool {
+    if places.contains(path) || places.contains(b"".as_slice()) {
+        return true;
+    }
+    // `.enumerate()` pairs each byte with its position; `b'/'` is the byte of the slash.
+    for (end, byte) in path.iter().enumerate() {
+        // `&path[..end]` lends the bytes before the slash: a folder the path lies in.
+        if *byte == b'/' && places.contains(&path[..end]) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// What:
 ///     `pub(super) fn apply_look(...) -> LookReport`
 ///     applies one folder look to the facts.
 /// Why:
@@ -161,6 +192,7 @@ struct PlannedFile {
 pub(super) fn apply_look(
     library: &mut LibraryFacts,
     look: &FolderLook,
+    unread: &[Vec<u8>],
     day: u32,
 ) -> LookReport {
     // What:     Keep only observed files inside the opened folder.
@@ -276,12 +308,22 @@ pub(super) fn apply_look(
         // ```ts
         // const missing = [...library.facts.keys()].filter(p => pathInFolder(p, look.openedFolder) && !observedPaths.has(p)).sort();
         // ```
+        // What:     `unread.iter().map(Vec::as_slice).collect()` gathers borrowed views of the unread paths into a set.
+        //           `&[u8]` is a borrowed run of bytes; its sibling `Vec<u8>` owns them.
+        // Why:      Each missing fact is asked about, and there can be as many unread paths as facts.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const places = new Set(unread);
+        // ```
+        let places: HashSet<&[u8]> = unread.iter().map(Vec::as_slice).collect();
         let mut missing: Vec<Vec<u8>> = library
             .facts
             .keys()
             .filter(|path| {
                 return path_in_folder(path, &look.opened_folder)
-                    && !observed_paths.contains(path.as_slice());
+                    && !observed_paths.contains(path.as_slice())
+                    && !lies_at_or_below(path, &places);
             })
             .cloned()
             .collect();

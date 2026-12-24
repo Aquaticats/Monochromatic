@@ -22,9 +22,10 @@ import { DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH, } from './dev-tools-recipe-
 import { machineTracesRemovalScript, } from './dev-tools-recipe.ts';
 import {
   type FixedImageSpec,
+  type LinuxImageSpec,
   VIRTIO_WIN_DIGEST,
 } from './registry.ts';
-import { TEMPLATE_VM_NAME, } from './template-shared.ts';
+import { TEMPLATE_GUEST_HOSTNAME, } from './template-bake-machine.ts';
 
 /**
  Plain Linux template recipe: the cloud-init user-data and the machine-traces
@@ -39,11 +40,11 @@ import { TEMPLATE_VM_NAME, } from './template-shared.ts';
  const digest = plainTemplateBakeRecipeDigest(IMAGES.fedora);
  ```
  */
-function linuxPlainRecipeDigest(spec: FixedImageSpec,): string {
+function linuxPlainRecipeDigest(spec: LinuxImageSpec,): string {
   /**
    Script every Linux bake runs before shutdown to remove machine traces.
    */
-  const machineTraces = machineTracesRemovalScript();
+  const machineTraces = machineTracesRemovalScript(spec,);
   /**
    Cloud-init user-data describing the guest and its packages.
    */
@@ -53,7 +54,7 @@ function linuxPlainRecipeDigest(spec: FixedImageSpec,): string {
       script: machineTraces,
       scriptPath: DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH,
     },
-    name: TEMPLATE_VM_NAME,
+    name: TEMPLATE_GUEST_HOSTNAME,
   },);
   return createHash('sha256',)
     .update(JSON.stringify({
@@ -84,7 +85,7 @@ function windowsPlainRecipeDigest(spec: FixedImageSpec,): string {
    */
   const answerFile = generateAutounattend({
     desktopExperience: (spec.osFamily === 'windows') && (spec.desktopExperience === true),
-    hostname: TEMPLATE_VM_NAME,
+    hostname: TEMPLATE_GUEST_HOSTNAME,
     imageIndex: (spec.osFamily === 'windows') ? spec.imageIndex : 0,
   },);
   return createHash('sha256',)

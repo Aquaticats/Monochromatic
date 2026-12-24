@@ -10,7 +10,7 @@
 //! and the worker does the slow work while the shell shows what is known at once.
 //! The design makes the worker and every process it starts one process group,
 //! ends it when the shell's pipe closes,
-//! and lets the worker end by itself when every segment has its result.
+//! and lets bash's worker end by itself when every segment has its result.
 //!
 //! Files in this folder,
 //! each using only files listed before it:
@@ -37,12 +37,17 @@
 //!   and holds its handle.
 //! - `worker_events_and_the_liveness_path.rs`:
 //!   holds the events the worker's main loop waits for and the fish liveness path it removes.
+//! - `hearing_from_the_shell_through_its_pipe.rs`:
+//!   reads the pipe the shell holds open and reports the prompt's end and what fish has drawn.
+//! - `asking_fish_to_draw_until_every_result_is_shown.rs`:
+//!   knows whether fish still has a result to draw and when to ask it again.
 //! - `starting_every_slow_segment.rs`:
 //!   starts every slow segment the configuration names at once.
 //! - `a_worker_that_runs_a_prompts_slow_segments.rs`:
 //!   starts every slow segment at once,
 //!   writes each result as it arrives,
-//!   ends the group on pipe closure and ends when every result is in.
+//!   ends the group on pipe closure,
+//!   and in bash ends when every result is in.
 //! - `descriptors_inherited_from_the_shell.rs`:
 //!   removes the hook-created pipe paths and marks other inherited descriptors close-on-exec.
 //! - `starting_the_worker_and_returning_at_once.rs`:
@@ -61,6 +66,8 @@
 //! export * from './telling_the_shell_process_from_its_ancestors';
 //! export * from './painting_the_reserved_rows';
 //! export * from './worker_events_and_the_liveness_path';
+//! export * from './hearing_from_the_shell_through_its_pipe';
+//! export * from './asking_fish_to_draw_until_every_result_is_shown';
 //! export * from './starting_every_slow_segment';
 //! export * from './a_worker_that_runs_a_prompts_slow_segments';
 //! export * from './descriptors_inherited_from_the_shell';
@@ -89,6 +96,13 @@ pub mod keeping_this_worker_in_a_job_object;
 
 /// Holds the events the worker's main loop waits for and the fish liveness path it removes.
 pub mod worker_events_and_the_liveness_path;
+
+/// Reads the pipe the shell holds open and reports the prompt's end and what fish has drawn.
+#[cfg(unix)]
+pub mod hearing_from_the_shell_through_its_pipe;
+
+/// Knows whether fish still has a result to draw and when to ask it again.
+pub mod asking_fish_to_draw_until_every_result_is_shown;
 
 /// Starts every slow segment the configuration names at once.
 pub mod starting_every_slow_segment;

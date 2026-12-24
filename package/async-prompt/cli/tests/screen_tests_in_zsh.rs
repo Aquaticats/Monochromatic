@@ -1038,7 +1038,8 @@ fn a_result_arriving_during_a_question_waits_and_shows_after_a_drop() {
         "the prompt row must stay intact: {:?}",
         after_drop.rows[prompt_row]
     );
-    // The worker ends after the acknowledged result removes its results folder.
+    // `finish` ends the shell, and with it the prompt whose worker still holds the results.
+    let _output: Vec<u8> = session.finish();
     let runtime_deadline: Instant = Instant::now() + WAIT_LIMIT;
     loop {
         let empty: bool = fs::read_dir(scratch.runtime())
@@ -1049,10 +1050,80 @@ fn a_result_arriving_during_a_question_waits_and_shows_after_a_drop() {
             break;
         }
         if Instant::now() >= runtime_deadline {
-            panic!("runtime folder still holds entries after the waited result");
+            panic!("runtime folder still holds entries after the shell ended");
         }
         thread::sleep(Duration::from_millis(10));
     }
+}
+
+/// A finished result stays bright when zsh draws the same prompt again,
+/// as it does after the window changed size.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a finished result stays bright after a window resize', async () => { /* ... */ });
+/// ```
+#[test]
+fn a_finished_result_stays_bright_after_a_window_resize() {
+    // `scratch` owns this test's disposable home and folders.
+    let scratch: ScreenReadingScratch = ScreenReadingScratch::new("zsh-bright-after-resize");
+    // `started` and `trigger` control the slow segment's result.
+    let started: PathBuf = scratch.root().join("slow-started");
+    let trigger: PathBuf = scratch.root().join("slow-trigger");
+    let run: String = slow_segment_run_json(&started, &trigger, "SEG-BRIGHT");
+    // `config` draws the slow segment above the prompt row.
+    let config: String = format!(
+        r#"{{
+  "lines": [
+    {{"start": ["folder", "slow"], "end": []}},
+    {{"start": ["shell", "character"], "end": []}}
+  ],
+  "segments": {{
+    "slow": {{"when-folder-has": ["slow-marker"], "run": {run}}}
+  }}
+}}"#
+    );
+    scratch.write_configuration(&config);
+    // `session` is the live zsh with the hook loaded.
+    let mut session: ScreenSession = start_zsh_with_hook(&scratch, 120);
+    get_prompt_with_slow_segments(&mut session, &scratch);
+    session.wait_for_file("slow segment started", &started, WAIT_LIMIT);
+    scratch.write_file(&trigger, "go");
+    // `after_result` waits until the fresh result stands on the row above the prompt row.
+    let after_result: ScreenSnapshot =
+        session.wait_for_screen("slow result above the prompt row", WAIT_LIMIT, |screen| {
+            return lowest_zsh_prompt_row(screen)
+                .and_then(|index| return index.checked_sub(1))
+                .and_then(|index| return screen.rows.get(index))
+                .is_some_and(|row| return row.contains("SEG-BRIGHT"));
+        });
+    let folder_row: usize = zsh_prompt_row(&after_result) - 1;
+    assert!(
+        !session.row_is_dimmed(folder_row),
+        "the fresh result must show bright before the resize: {:?}",
+        after_result.rows[folder_row]
+    );
+    // A worker that left early would be gone by the end of this pause.
+    session.collect_for(Duration::from_millis(500));
+    // What:
+    // `Signal::WINCH` is what the terminal sends when its window changed size,
+    // and zsh draws the prompt again for it, whether or not the size differs.
+    // Why:
+    // The hook's handler renders the same prompt again, which needs the results to be there still.
+    session.send_signal(rustix::process::Signal::WINCH);
+    session.collect_for(Duration::from_millis(1000));
+    let redrawn: ScreenSnapshot = session.snapshot();
+    let redrawn_row: usize = zsh_prompt_row(&redrawn) - 1;
+    assert!(
+        redrawn.rows[redrawn_row].contains("SEG-BRIGHT"),
+        "the result must stay on the segment row; screen:\n{}",
+        redrawn.text()
+    );
+    assert!(
+        !session.row_is_dimmed(redrawn_row),
+        "the result must stay bright after the resize, not turn into the dimmed kept value: {:?}",
+        redrawn.rows[redrawn_row]
+    );
     let _output: Vec<u8> = session.finish();
 }
 

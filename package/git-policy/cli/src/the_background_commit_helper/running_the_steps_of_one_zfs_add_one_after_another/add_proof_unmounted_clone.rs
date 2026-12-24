@@ -336,7 +336,7 @@ fn no_mount_notice(_elapsed: Duration) {}
 /// The slot holds entries the add did not leave,
 /// the pool refused the property or request,
 /// or the mount did not appear.
-pub(super) fn mount_the_clone_at_its_slot(
+pub(crate) fn mount_the_clone_at_its_slot(
     device: &OpenedDevice,
     record: &BindingRecord,
     slot: &str,

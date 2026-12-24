@@ -285,7 +285,23 @@ pub(crate) fn run_coordinated_forward(
             environment: forward.environment.as_slice(),
             write_corrections: &stage_corrections_in_the_private_index,
         };
+        let before_the_merge: Option<Watch> = watch_before(forward);
         match run_isolated_merge(&merge_input) {
+            // The conflict stands in the worktree as after Git's own stop, so what follows such a stop follows this one.
+            IsolatedMerge::Stopped {
+                code,
+                stdout,
+                stderr,
+                second_pass,
+            } => {
+                let _ = std::io::stdout().write_all(stdout.as_bytes());
+                let _ = std::io::stderr().write_all(stderr.as_bytes());
+                return BeforeTheSecondPass::Ran {
+                    status: code,
+                    watch: if second_pass { before_the_merge } else { None },
+                    merge_window,
+                };
+            }
             IsolatedMerge::Forward {
                 notice,
             } => {

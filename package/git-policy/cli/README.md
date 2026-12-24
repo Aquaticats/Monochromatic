@@ -1038,9 +1038,38 @@ run the real Git unchanged.
   At mount it writes `<slot>.fill-tree` naming the origin snapshot.
   After leave-outs it writes `<slot>.left-out-changes` naming the trash and its manifest hash.
   After restore it writes `<slot>.restore-changes` naming removed paths and written paths with the stat data Git recorded.
-  An unmounted clone is mounted at its slot first,
-  always,
-  before the proof;
+  Right after a clone is made,
+  before anybody can mount it,
+  the add syncs the pool and writes what the clone counts as written since the origin snapshot to `<slot>.clone-written`
+  (it need not be zero:
+  [why a fresh copy counts as written to](doc/why-a-fresh-copy-counts-as-written-to.md)).
+  A retry,
+  a fallback,
+  the rollback of a killed add and the settle of a clone whose worktree is gone first unmount the clone,
+  sync and read that value again.
+  The same value means nobody wrote:
+  the clone is destroyed at once,
+  with no watch on its folders and no second clone.
+  Any other value,
+  a read that fails,
+  and a clone with no such record (made by an older release,
+  or killed before the record was written) go to the proof that follows.
+  A mounted clone that already counts another value is not unmounted for this question.
+  A clone another mount namespace holds is handled as before.
+  A clone whose mount a killed add asked for is mounted first,
+  so the root handler cannot mount it behind the destroy.
+  Snapshots taken of an untouched clone since it was made (by a timer,
+  as sanoid does every hour) are destroyed with it,
+  because the pool answers busy to the destroy of a clone that has one.
+  A snapshot of any other clone still stops the destroy.
+  Before the add's origin snapshot is destroyed,
+  a second clone that a killed comparison left of it is removed,
+  also when the add's own clone is already gone.
+  On a pool that records access times (`atime=on`),
+  the frozen proof's own reads write into the clone,
+  so a retry after such a proof finds another value and compares.
+  An unmounted clone that reaches the proof is mounted at its slot first,
+  always;
   a slot folder holding anything other than an empty folder or the one expected `.git` pointer is refused by both the add and the root handler's sweep,
   naming the folder,
   a bounded escaped list of its entries and the ways forward,
@@ -2020,27 +2049,28 @@ provided all of these hold:
    never its own working folder,
    so a program that spawns a wrapped merge with a linked worktree as that folder
    leaves the worktree kept by this rule;
-   a process that belongs to this account and hides its working folder is judged by when the worktree was made,
-   which is the birth time of the registration Git wrote as it added it,
-   never the birth time of the worktree's own folder,
-   which a snapshot keeps from the subvolume it was taken from:
-   a worktree made as a snapshot therefore does not read as old as the checkout it came from;
-   a process this account cannot see into whose kernel-shown program name is on the wrapper's short list is gone past
-   instead of keeping the worktree,
-   and the notice names the program and says the removal went on past a listed program rather than that the program is
-   outside the worktree:
-   the list holds `kscreenlocker_g`,
-   the KDE screen locker,
-   and `kscreenlocker_w`,
-   its worker process (issue 7183),
-   which start when the screen locks and are therefore younger than every worktree made before the lock (issue 6321),
-   and `sshd`,
-   the daemon that serves this account's own ssh connections,
-   which starts when a connection arrives and is therefore younger than every worktree made before that connection,
-   adding a program is a change to the wrapper and never a setting,
-   and the list gives up that a listed program which really works in the worktree loses that folder,
-   that nothing measures that either listed program never does,
-   and that an entry fifteen characters long also matches every program whose name begins with those characters;
+   a process whose working folder,
+   root,
+   program or open file is in the worktree keeps it;
+   a process that hides its working folder keeps nothing by itself,
+   whoever it is:
+   the rule reads the evidence the kernel still answers,
+   which is its command line,
+   and only a readable path in the worktree on that command line keeps it;
+   a command line counts for no other process,
+   so typing `git worktree remove <path>`,
+   or running it from a script,
+   is not working in the worktree;
+   nor does it count for a hidden program that led to the removal,
+   a parent of the removing process such as a `sudo` or a shell outside its user namespace,
+   or for one that process started;
+   where a parent ended or its number passed to another process while it was read,
+   no parent is left out;
+   no program's name or kind decides this rule or appears in its reason;
+   a process table that cannot be listed,
+   or whose listing breaks off partway,
+   is no reading and keeps the worktree,
+   the landed sweep keeping it for a later pass and logging one line saying so;
 - no subvolume and no mount point stands below its Git directory that this wrapper did not make,
    because a registration holding one can never be emptied;
    the wrapper's own folder there is taken first,
@@ -2101,6 +2131,10 @@ wakes the commit service of the repository's common Git directory,
 and returns.
 The service runs the sweep by itself,
 examining each candidate worktree and handing its removal either to the fast destroy or to a worktree-removal record.
+A service that cannot see every program of the computer,
+such as one in a container,
+runs no such sweep
+(see [A commit service that cannot see every program removes nothing][cannot-see]).
 When no service can be reached the merge prints one line saying the sweep is recorded and not woken,
 and the worktrees stay until a later command wakes a service.
 On your next command the repository names once,
@@ -2385,6 +2419,12 @@ and a person who types it gets exactly what real Git does.
 A `git worktree remove` you type without `--force` prints real Git's own
 `git worktree remove --force <path>` in its refusal,
 which runs as real Git runs it.
+A `git worktree remove` you type without `--force` while programs work in the worktree is refused.
+The sentence names at most five of them by their process numbers and counts the rest,
+and the `ps --pid` command it prints takes the number of every one,
+so you can end them all or leave the worktree.
+With hundreds of them the sentence stays as short,
+and only the comma-separated list of numbers in the command grows.
 The commits of a worktree this repository registers inside the one being removed are asked about too,
 and a registration whose record cannot be read keeps the outer worktree rather than reading as "nothing inside" it.
 A `git worktree remove` you type without `--force` keeps the worktree it names when another worktree stands inside it,
@@ -2588,6 +2628,29 @@ or in a name a clear of it wrote,
 is treated as the wrapper's own,
 and nothing else in that Git directory is.
 
+## A commit service that cannot see every program removes nothing
+
+The commit service removes a worktree or a leftover folder by itself
+only where it can tell whether any program of this computer works in it.
+It cannot when it runs in a user namespace or a process namespace of its own,
+which a sandbox or a container gives it,
+or when it cannot read the list of running programs.
+It then removes nothing and keeps the work queued,
+without using up its tries,
+and your next `git` command says once what waits and why.
+
+To let the work go on,
+make a commit in the repository from a terminal outside the sandbox or container,
+so the service there takes it.
+Or remove the worktree yourself with `git worktree remove`,
+or delete the leftover folder,
+when nothing there is yours.
+
+A `git worktree remove` you type inside a container works as it does anywhere else:
+you asked for it.
+
+[cannot-see]: #a-commit-service-that-cannot-see-every-program-removes-nothing
+
 ## Other processes changing files
 
 The wrapper checks files,
@@ -2660,12 +2723,17 @@ and `git worktree remove` once it has destroyed the worktree's subvolume in one 
   A Windows port is deferred to a later version (owner decision,
   2026-10-15).
 - Real Git on `PATH` after the wrapper,
-  tested with 2.56.0 (`MINIMUM_GIT_VERSION` in `src/running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/git_version.rs`).
+  `MINIMUM_GIT_VERSION`
+  (2.56.0,
+  in `src/running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/git_version.rs`)
+  being the oldest release the wrapper draws no warning for.
+  A gate names the Git of its test image in its log (`GATE-GIT=`),
+  and the two may differ.
   The wrapper checks the version before work that depends on Git's behavior,
    such as a commit.
   A Git older than that release is not refused:
    the wrapper prints one warning that names the Git it found,
-   the release it reported and the release the wrapper was tested with,
+   the release it reported and the minimum (the warning calls it the release the wrapper was tested with),
    says that the command continues,
    and runs the command as usual
    (owner decision,
@@ -2674,10 +2742,11 @@ and `git worktree remove` once it has destroyed the worktree's subvolume in one 
   drop the test,
   merely print a warning on older git and not refuse.").
   Only a Git whose release cannot be read stops the command.
-  The constant follows the test image's Git:
-   the gate image installs the distribution's current `git` package,
-   so when `pants --no-pantsd run //package/git-policy/cli:test.git-image` reports a newer release,
-   raise the constant to it with the first gate run on that release.
+  The constant does not follow the test image,
+   which installs the distribution's current `git` package:
+   it moves when the computers that use the wrapper have the newer Git,
+   since an older one draws a warning at every command
+   (issue 7252).
   The wrapper finds the real Git by walking `PATH`,
    skipping itself and anything that leads back to it:
    a link or a copy of the wrapper,
@@ -6499,7 +6568,9 @@ the worktree the merge ran in,
 and the registrations that stood when it began,
 and wakes the commit service;
 the merge returns as soon as the merge is complete.
-The service runs that sweep by itself:
+The service runs that sweep by itself
+(one that cannot see every program of the computer runs none:
+see [A commit service that cannot see every program removes nothing][cannot-see]):
 every linked worktree whose checked-out branch that merge brought in is examined when
 it is recorded as one this program made,
 its branch holds a commit of its own,
@@ -6672,7 +6743,8 @@ the index or a file are:
   and the word-level second merge pass cannot resolve every conflicted file.
   The merge is parked on a side ref and the command exits 1,
   naming the conflicting paths and where to resolve them (see "A merge in conflict is parked").
-  In a linked worktree the conflict stays open as Git leaves it.
+  In a linked worktree the conflict stays open as Git leaves it,
+  also beside staged files the merge does not write (see "A conflict").
   A conflict that does resolve by word completes the merge,
   and the lines of the merged parts come first on standard error.
 - A path the merge changes stands as a directory,
@@ -7328,6 +7400,26 @@ In a linked worktree with a clean index the merge is native Git's,
 which writes the markers for the person to resolve in the worktree;
 the second pass then runs on the stopped merge.
 
+In a linked worktree with files staged that the merge does not write,
+the merge stops the same way,
+and the staged files stay as they were:
+you do not have to commit them first.
+The wrapper has Git make the stopped merge against a private copy of the index
+(`SPEC.md`,
+"A conflict beside staged files").
+The stop names those staged files,
+because a `git commit` without paths or `git merge --continue` would put them into the merge commit;
+`git commit --message <message> -- <paths>` commits them apart and leaves the merge open.
+`git merge --abort` is refused while they are staged,
+because it would put them back to the branch's content;
+commit them first and the abort goes through.
+
+When a file the merge writes holds uncommitted work,
+nothing is changed and the refusal names each such file,
+whether it is staged,
+edited or not tracked,
+and the commit that lets you merge in the same worktree.
+
 Both sites find the repository the way your command line names it:
 `git -c rerere.enabled=false merge topic`,
 `git --git-dir=../cfg.git --work-tree=. merge topic`,
@@ -7351,6 +7443,9 @@ Each with its cause:
   (see "A merge in conflict is parked").
   In a linked worktree it stays open as Git leaves it,
   with exit 1 and the markers.
+  It is refused there instead,
+  with status 2 and nothing changed,
+  when a path the merge writes holds uncommitted work or another merge is open.
 - A path the merge changes that stands as a directory,
   or an index that holds unmerged entries:
   the command is native Git's whole,
@@ -9605,7 +9700,10 @@ a ref store the configuration or the environment moves away
 (`extensions.refStorage` other than exactly `files`,
 including a `files://` or `reftable://` payload,
 a `reftable` folder in the common directory or a linked worktree's,
-`GIT_REF_STORAGE_FORMAT` or its older name `GIT_REFERENCE_BACKEND` other than exactly `files`,
+`GIT_REF_STORAGE_FORMAT`,
+its older name `GIT_REFERENCE_BACKEND` or `GIT_OBJECT_STORAGE_FORMAT` other than exactly `files`
+(the readers of `HEAD`,
+of ref files and of sequencer marks that a commit and a forced-push check use leave these three to Git too),
 an unparseable or over-large configuration),
 an object store or replacement base the configuration or the environment moves away
 (`extensions.objectStorage` other than exactly `files`,
@@ -10373,6 +10471,19 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   and a commit the public remote cannot serve goes to a virtual machine as before.
   The two test actions mount a btrfs disk and always take a virtual machine,
   and so does every action on a backend that names one provider's machines.
+  On Google Cloud the machine these calls make carries `--delete-after`,
+  so Google deletes it when nobody is left to destroy it:
+  one call of each action
+  (preparation,
+  commit fetch,
+  the action and following their three logs),
+  then the removal,
+  from the bounds those steps run under
+  (`package/git-policy/cli.container-tests/src/rented_machine_delete_after.rs`).
+  The end is set when the machine is made,
+  and a later call that finds the machine cannot move it,
+  so Google can delete a machine in the middle of a round or a call that runs past it;
+  the call after that makes a new machine and builds from nothing.
   Each takes the machine's name after the action,
   and the backend is named the way every guest task of this package names it
   (`--backend <kind>` after the action,
@@ -11145,8 +11256,8 @@ and the same account runs the work.
 ```sh
 # Run from the repository top level. Every step gives the round's own two letters with --prefix, and the
 # machine's name begins those two letters and the hyphen after them. The sample name and the sample prefix word
-# are refused on purpose, so a pasted example reaches no provider. Beam, Google Cloud and the virtual provider
-# take the four vCPUs and sixteen gibibytes the gate asks them for; OVHcloud takes its catalogue flavor.
+# are refused on purpose, so a pasted example reaches no provider. Beam takes four vCPUs and Google Cloud
+# and the virtual provider take eight, with sixteen and thirty-two gibibytes; OVHcloud takes its catalogue flavor.
 pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend beam --prefix sample sample-r1
 # Add --keep-machine when the next call will use the machine at once;
 # without it the call destroys the machine at its end.
@@ -11210,17 +11321,20 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   which ends a machine on whichever provider holds it.
   A call asks for the size its work needs,
   eight vCPUs and sixteen gibibytes on OVHcloud and libvirt,
-  and four vCPUs and sixteen gibibytes on Beam,
-  Google Cloud and the virtual provider:
+  eight vCPUs and thirty-two gibibytes on Google Cloud and the virtual provider,
+  and four vCPUs and sixteen gibibytes on Beam:
   OVHcloud through the catalogue flavor `c3-16-flex`,
   which `--flavor <size>` may replace
   (`launcher exec -- mvm --backend ovh sizes` prints the catalogue's words with their hourly prices),
   and Beam,
   Google Cloud,
-  the virtual provider and libvirt through `mvm create --vcpus <count> --memory 16`.
+  the virtual provider and libvirt through `mvm create --vcpus <count> --memory <gibibytes>`.
   Beam asks four because its account limits concurrent vCPUs;
-  Google Cloud asks four because its global CPU quota is close to Beam's plan;
-  and the virtual provider asks four because its create may land on Beam.
+  Google Cloud asks eight because its `CPUS_ALL_REGIONS` quota allows 32 processors at once,
+  where Beam's allows 30 (read on 2026-12-23);
+  and the virtual provider asks eight,
+  Google Cloud's size,
+  because its create may land there.
   `--flavor` on a backend with no catalogue of named sizes is refused before anything reaches a provider,
   naming the two floors the gate asks for and the command
   `launcher exec -- mvm --backend <kind> sizes --vcpus <count> --memory 16` to type.
@@ -11228,6 +11342,20 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   Google Cloud,
   the virtual provider and libvirt.
   `--checks-deadline-seconds <count>` bounds each check.
+  On Google Cloud the create also carries `--delete-after <duration>`,
+  with a time computed from the existing preparation,
+  checks,
+  gate,
+  log-follow and destroy bounds plus this call's checks deadline;
+  `--keep-machine` adds one following call's bounds because a later call does not extend the creation time,
+  every other backend keeps its previous create words,
+  and the virtual provider gets no option because `mvm` refuses it there
+  (`package/mvm/cli/README.md`,
+  `--delete-after`).
+  The time is capped at Google Cloud's longest accepted run time of 120 days
+  (`package/mvm/cli/README.md`,
+  Google's run-time limits),
+  so a huge deadline still creates a machine.
 - On OVHcloud the machine is made from the catalogue image `Ubuntu 26.04`
   (`package/git-policy/cli.container-tests/src/rented_options_machine_image.rs`),
   because a gate's containers run on the machine's own kernel
@@ -11258,16 +11386,31 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   in its order:
   `package/git-policy/cli.container-tests/src/gate_checks_test_base.rs` pulls the CachyOS image and builds the derived base,
   `package/git-policy/cli.container-tests/src/container_image_containerfile.rs` is the test image whose last layers are the compile,
-  the suite's container is started with the gate's own fixture tmpfs and container bounds,
+  the suite's container is started with the gate's container bounds and,
+  where `native.test.container` gives its fixtures a tmpfs,
+  with the rented machine's btrfs fixture folder bind-mounted,
   and Clippy runs from the repository's locked toolchain.
   The container bounds are the gate's own measured ones,
-  four CPUs,
-  4 GiB for the suite,
+  with the processor count read from the rented machine at run time,
+  the suite's memory bound one assumed gibibyte per test thread above the measured four,
   8 GiB each for the build and Clippy,
-  and 1024 processes
-  (`package/git-policy/cli.container-tests/src/container_image_gate_limits.rs`);
+  and 256 processes per test thread
+  (`package/git-policy/cli.container-tests/src/container_image_gate_limits.rs`,
+  `package/git-policy/cli.container-tests/src/remote_verdict_program_bounds.rs`,
+  `package/git-policy/cli.container-tests/src/remote_prepare_gate_images_bounds.rs`);
   what a rented run does not carry is this workstation's systemd unit caps,
   which exist because that machine is shared.
+- Both gates,
+  this one and `native.test.container`,
+  ask a container of the built test image for its Git before the first test in that image starts
+  and write one line to the gate's log:
+  `GATE-GIT=<release> MINIMUM_GIT_VERSION=<release>`,
+  the Git the tests call and the oldest release the wrapper draws no warning for beside it.
+  An image that does not answer ends the gate with a sentence that says so,
+  and no test in that image starts
+  (a rented gate's two checks,
+  which run outside the image,
+  have begun by then) (`package/git-policy/cli.container-tests/src/gate_git_release_line.rs`).
 - `checks <machine>` runs only the two checks,
   which is what a round runs while it mends one.
   It lays the tree down itself by checking out the full commit from the anonymous remote (or unpacking the pushed
@@ -11357,7 +11500,8 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   on that path.
 - The four controls that mount a procfs of a PID namespace of their own run on the machine itself,
   outside the containers,
-  as the gate's first step
+  after the test image is built and has named its Git,
+  and before the suite's container starts
   (`package/git-policy/cli.container-tests/src/remote_prepare_pid_controls.rs`):
   four `cargo nextest` calls,
   each with one control's own name as its only filter,
@@ -12096,8 +12240,8 @@ Measured on 2026-12-02,
 that line was `rustc 1.102.0-nightly (2be539647 2026-11-29)` for a lock whose `tools.rust.version` is
 `nightly-2026-11-30`,
 and the base built before this change answered a `rustc 1.100.1` from `Arch Linux rust 1:1.100.1-1`;
-the wrapper's
-`MINIMUM_GIT_VERSION` follows the Git release printed there (an older Git draws a warning and is not refused).
+the Git release printed there may be newer than the wrapper's `MINIMUM_GIT_VERSION`,
+below which a Git draws a warning and is not refused.
 The CachyOS x86-64 image is a slimmed copy:
 most of its packages lost their manual pages,
 translations and docs,
@@ -12295,7 +12439,8 @@ because a release waits on that gate and its suite is what the CPUs shorten
   because it compiles nothing and no measurement of it exists.
   A host with less than 8 GiB to spare runs the build from `--memory`,
   which bounds the build and the suite together,
-  and a gate given more than four CPUs compiles more jobs at once and wants its `--memory` raised the same way.
+  and a gate given more than four CPUs compiles more jobs at once and wants its `--memory` raised the same way,
+  while the suite's own memory bound follows its test threads.
 
 A bound a person passes after the `--` still wins,
 with one exception:

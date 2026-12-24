@@ -25,7 +25,7 @@ use git_policy_cli_container_tests::remote_machine_log_names::{
     action_log_of, call_token_of, fetch_log_of, gate_stream_log_of, prepare_log_of,
 };
 use git_policy_cli_container_tests::remote_machine_log_pages::{
-    FOLLOW_PAGE_BYTES, FOLLOW_PAGE_LINES, PAGE_END_MARKER,
+    FOLLOW_PAGE_BYTES, PAGE_END_MARKER,
 };
 use git_policy_cli_container_tests::remote_machine_machines_of_a_round::{
     is_a_lower_case_letter, line_of_a_machine_that_failed_to_end, line_of_ending_a_machine,
@@ -205,7 +205,6 @@ fn replay_configuration(expected: &Value, id: &str) {
         ("defaultLogDirEndsWithTarget", Value::Bool(default_log_dir().ends_with("/package/git-policy/cli/target/rented-machine-logs"))),
         ("worktreeRootIsRepositoryRoot", Value::Bool(worktree_root() == repo_root)),
         ("pageEndMarker", Value::String(PAGE_END_MARKER.to_owned())),
-        ("followPageLines", Value::from(FOLLOW_PAGE_LINES)),
         ("followPageBytes", Value::from(FOLLOW_PAGE_BYTES)),
         ("followIntervalMs", Value::from(2000)),
         ("rentedMachineErrorName", Value::String(RentedMachineError::NAME.to_owned())),

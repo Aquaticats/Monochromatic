@@ -140,6 +140,19 @@ export function machineOfRecord({
   if (zoneName === '') {
     throw new Error(`the gcloud command for ${what} answered a record with an empty zone`,);
   }
+  /**
+   Resource status Compute Engine prints, when the record carries one.
+   */
+  const resourceStatus = isRecord(value.resourceStatus,) ? value.resourceStatus : undefined;
+  /**
+   Scheduling inside the resource status record, when one stands there.
+   */
+  const resourceScheduling = isRecord(resourceStatus?.scheduling,) ? resourceStatus.scheduling : undefined;
+  /**
+   Time Compute Engine says it will delete the machine, printed under
+   `resourceStatus.scheduling.terminationTimestamp`.
+   */
+  const terminationTimestamp = resourceScheduling?.terminationTimestamp;
   return {
     attachedDiskNames: attachedDiskNamesOf(value.disks,),
     fullName: name,
@@ -147,6 +160,9 @@ export function machineOfRecord({
     machineType: ((typeof machineType) === 'string') ? basenameOf(machineType,) : '',
     region: regionOfZone(zoneName,),
     status: ((typeof status) === 'string') ? status.toLowerCase() : '',
+    ...(((typeof terminationTimestamp) === 'string') && (terminationTimestamp !== '')
+      ? { terminatesAt: terminationTimestamp, }
+      : {}),
     zone: zoneName,
   };
 }

@@ -545,6 +545,12 @@ mod merge_commit_during_install;
 #[path = "binary_merge_carries_edits_tests.rs"]
 mod merge_carries_edits;
 
+/// A conflicting merge in a linked worktree beside uncommitted work in a file it does not touch:
+/// the conflict is recorded as Git records it,
+/// and the other file stays as it was.
+#[path = "binary_merge_conflict_beside_staged_work_tests.rs"]
+mod merge_conflict_beside_staged_work;
+
 /// The kill controls of the carry:
 /// one phase per step of the carry,
 /// and the next command's recovery.

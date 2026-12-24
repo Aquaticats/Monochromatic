@@ -225,6 +225,18 @@ pub(crate) fn apply_update(
             }
             project(app);
         }
+        // The folder that the system denies is named, with words of its own.
+        Update::FolderDenied {
+            name,
+        } => {
+            {
+                let mut state = write_screen();
+                state.reading = false;
+                state.set_source_root_name(Some(name.clone()));
+                state.folder_denied = true;
+            }
+            project(app);
+        }
         Update::Reading {
             name,
         } => {
@@ -278,6 +290,10 @@ pub(crate) fn apply_update(
                 app,
                 &crate::ui_notices::chosen_file_unplayable_message(path),
             );
+        }
+        // A chosen file the system denies: the window says so (D148), and no notification is posted.
+        Update::TapDenied(path) => {
+            crate::ui_overlays::show_notice(app, &crate::ui_notices::denied_file_message(path));
         }
         Update::FileGone {
             path,

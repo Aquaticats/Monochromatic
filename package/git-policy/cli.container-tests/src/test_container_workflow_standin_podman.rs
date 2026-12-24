@@ -318,6 +318,15 @@ pub fn handle_podman(
         return emit("", "", 0);
     }
     if verb == "run" {
+        // The Git question names no container ID file, unlike the two check containers.
+        if arguments.ends_with(&[String::from("git"), String::from("--version")]) {
+            log_call("podman", arguments);
+            if let Some(answer) = scenario.get("gitVersion") {
+                return emit_answer(Some(answer));
+            }
+            // Captured from `git --version` in this computer's gate test image on 2026-12-23.
+            return emit("git version 2.56.1\n", "", 0);
+        }
         return run_container(scenario, arguments);
     }
     return emit(

@@ -868,3 +868,31 @@ fn the_import_gets_a_value_without_packs_only_where_loose_objects_are_not_flushe
         "an added component stays when it is also removed, so loose objects are flushed there"
     );
 }
+
+/// A listing proves the files backend,
+/// a side reference may be written here and no Git start asks the format,
+/// only where no variable names another store.
+#[test]
+fn a_listing_proves_no_ref_storage_under_a_store_variable() {
+    crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::whether_the_refs_or_objects_are_kept_elsewhere::tests::under_each_variable_that_names_another_store(
+        "running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::tests::a_listing_proves_no_ref_storage_under_a_store_variable",
+        || return snapshot_of(&[("local", "core.repositoryformatversion\n0")]),
+        |snapshot, moved| {
+            assert_eq!(snapshot.proves_files_ref_storage(), !moved);
+            let plan = crate::the_background_commit_helper::landing_commits::side_reference_written_here::the_plan_of(Some(snapshot));
+            assert_eq!(
+                matches!(plan, crate::the_background_commit_helper::landing_commits::side_reference_written_here::SideReferenceWritePlan::LeftToGit),
+                moved
+            );
+            // A Git that cannot be started answers nothing, so an error shows that the reader asked Git.
+            let mut context = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context();
+            context.real_git = std::path::PathBuf::from("/nonexistent/git");
+            let format = crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::capture_invocation_ref_storage_and_base::resolve_ref_format_with(
+                &context,
+                std::path::Path::new("/"),
+                Some(snapshot),
+            );
+            assert_eq!(format.is_err(), moved);
+        },
+    );
+}

@@ -162,6 +162,13 @@ pub struct HeldClaims {
     listed: RefCell<Option<ClaimNames>>,
     /// The way to tell the renewal of a claim just taken.
     holds: UnboundedSender<Taken>,
+    /// The claims this drain set aside as not this service's to run,
+    /// each with why:
+    /// they stay held,
+    /// and renewed,
+    /// until the drain hands them all back to the queue at once,
+    /// so no look of the same round takes one again.
+    pub(super) set_aside: RefCell<Vec<(Claimed, String)>>,
 }
 
 /// What:
@@ -267,6 +274,7 @@ pub fn held_claims(work_dir: &Path) -> (HeldClaims, Renewer) {
             claims: RefCell::new(Vec::new()),
             listed: RefCell::new(None),
             holds,
+            set_aside: RefCell::new(Vec::new()),
         },
         Renewer {
             work_dir: work_dir.to_path_buf(),

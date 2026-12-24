@@ -44,9 +44,10 @@ type FakeCompositor = {
 const NO_ANSWER: unique symbol = Symbol('the stand-in sends no answer line');
 
 /**
- Answer the stand-in sends back: a line, or `NO_ANSWER` to hold the connection open silently.
+ Answer the stand-in sends back: a line, a line chosen from the commands received so far, or `NO_ANSWER` to hold the
+ connection open silently.
  */
-type StandInAnswer = string | typeof NO_ANSWER;
+type StandInAnswer = string | typeof NO_ANSWER | ((commands: readonly string[],) => string);
 
 /**
  Deadline a silent compositor test gives `sendCommand` to reject, short so the test stays fast.
@@ -63,7 +64,7 @@ const SILENT_REPLY_GUARD_MS = 500;
 /**
  Starts the stand-in compositor.
  
- @param answer - the line it answers to every command
+ @param answer - the line it answers to every command, or a function that chooses it
  
  @returns its socket path, the commands it received and a way to close it, which
    also removes its fixture directory
@@ -92,8 +93,10 @@ async function startFakeCompositor(answer: StandInAnswer,): Promise<FakeComposit
       received += String(chunk,);
       if (received.includes('\n',)) {
         commands.push(received.trim(),);
-        if (answer !== NO_ANSWER)
-          client.end(`${answer}\n`,);
+        if (answer !== NO_ANSWER) {
+          const line = ((typeof answer) === 'function') ? answer(commands,) : answer;
+          client.end(`${line}\n`,);
+        }
       }
     },);
   },);
@@ -280,7 +283,9 @@ await describe({
           'key o tap',
           'key ctrl release',
           'type tone',
+          'windows',
           'click 3 4 left',
+          'windows',
           'click 5 6 right',
         ],);
       },
@@ -323,7 +328,39 @@ await describe({
         await using compositor = await startFakeCompositor('ok',);
         const control = createControl({ socket: compositor.socket, shotsDir: '/shots', label: 'wide', },);
         expect(await control.shot('ring',),).toBe('/shots/wide-ring.png',);
-        expect(compositor.commands,).toEqual(['move 2 2', 'screenshot /shots/wide-ring.png',],);
+        expect(compositor.commands,).toEqual(['windows', 'move 2 2', 'screenshot /shots/wide-ring.png',],);
+      },
+    },),
+    it({
+      name: 'sends a click only once the compositor lists a window',
+      fn: async ({ expect, }) => {
+        await using compositor = await startFakeCompositor(function listAtSecondLook(commands,): string {
+          return commands.length === 1 ? 'ok 0' : 'ok';
+        },);
+        const control = createControl({ socket: compositor.socket, shotsDir: '/shots', label: 'wide', },);
+        await control.click({ x: 3, y: 4, },);
+        expect(compositor.commands,).toEqual(['windows', 'windows', 'click 3 4 left',],);
+      },
+    },),
+    it({
+      name: 'sends no pointer command when no window is ever listed, and says so',
+      fn: async ({ expect, }) => {
+        await using compositor = await startFakeCompositor('ok 0',);
+        const control = createControl({
+          socket: compositor.socket,
+          shotsDir: '/shots',
+          label: 'wide',
+          windowTimeoutMs: SILENT_REPLY_TIMEOUT_MS,
+        },);
+        let caught: unknown;
+        try {
+          await control.shot('ring',);
+        }
+        catch (error: unknown) {
+          caught = error;
+        }
+        expect((caught as Error).message,).toContain('listed no window',);
+        expect(compositor.commands.filter((command,) => command !== 'windows'),).toEqual([],);
       },
     },),
   ],

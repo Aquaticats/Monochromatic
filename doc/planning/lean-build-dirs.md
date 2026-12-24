@@ -107,7 +107,7 @@ Gradle and Android output,
 - Ranking (reasons in section "Ranking"):
   toolchain-keyed build directories,
   then an in-place sweep of units built by an older compiler,
-  then verified-idle tree collection,
+  then whole-folder removal by last build and free room,
   then retention of run records at their producers,
   then size caps,
   then a scheduler for dormant directories,
@@ -679,9 +679,10 @@ section "Keeping the build folders lean"):
   `lean_sweep_plan.rs`,
   `lean_unit_removal.rs`.
 - C,
-  verified-idle trees:
-  `lean_build_trees.rs`,
-  `lean_idle_trees.rs`.
+  whole host build-folder removal by last build and free room:
+  `lean_build_folders.rs`,
+  `lean_run_folders.rs`.
+  It is the first step of `lean run` and replaces the idle-tree step.
 - D,
   run-record retention:
   `lean_run_records.rs`.
@@ -775,10 +776,9 @@ each beside its measurement,
 with the owner's veto open
 (`package/cargo-shadow/cli/src/lean_policy.rs` holds the same numbers and the same reasoning):
 
-- Grace period (units,
+- Grace period of units,
   toolchains,
-  images,
-  volumes) and the idle period of a tree whose workspace is gone or whose toolchain is retired:
+  images and volumes:
   seven days.
   Measured:
   342 live worktrees were idle (newest write among their top-level entries) a median of 5.4 days,
@@ -787,8 +787,15 @@ with the owner's veto open
   (2026-10-21 to 2026-10-28),
   and the newest one is under one day old.
   A worktree or second toolchain left alone for a week is still kept.
-- Idle period of a tree nothing identifies:
-  twenty-one days (the 90th percentile of worktree idleness).
+- Host build folders:
+  one day,
+  whatever a workspace ledger says,
+  and a free-room bound of 344 GiB,
+  or a quarter of a drive under 1,376 GiB,
+  per the owner's decision of 2026-12-23
+  (`doc/decision/owner-answers-of-2026-12-23-on-the-full-home-drive.md`,
+  "The cleanup of build folders has to be stronger").
+  The earlier seven-day and twenty-one-day tree bars are superseded.
 - Run-record retention:
   fourteen days and 2 GiB per verification directory,
   with a one-day protection window.
@@ -1080,245 +1087,208 @@ controls (host runs through the shadow;
 - Owner (proposed):
   `package/cargo-shadow/cli` as a subcommand beside `install` and `update`.
 
-### C: collect verified-idle trees in the host build directory
+### C: remove whole host build folders by last build and free room
 
 - What:
-  the owner component keeps a ledger of (workspace root,
-  build directory) for every run it controls and,
-  at most once a day,
-  removes a tree only when all hold:
-  its workspace root is gone,
-  the tree has been idle longer than the grace period (no write in any profile directory),
-  every profile directory yields its lock,
-  and no other tree names sources inside it (remove the building tree first,
-  then the one holding sources).
-  A workspace root being gone alone is not enough:
-  a process can outlive its directory.
-  Removal renames the tree root into trash first.
-  For existing trees the ledger is backfilled from the first dep-info source path,
-  which is a lead and not ownership,
-  so backfilled trees go only under the idle rule and the owner's explicit go.
+  the first step of `cargo-shadow lean run`
+  (`src/lean_build_folders.rs`,
+  `src/lean_run_folders.rs`) removes a whole host Cargo build folder once it was not built for a day,
+  whatever is known about its workspace,
+  and while free room on the drive is below the bound removes the least-recently-built folder next until room is restored.
+  The owner decided this on 2026-12-23
+  (`doc/decision/owner-answers-of-2026-12-23-on-the-full-home-drive.md`,
+  "The cleanup of build folders has to be stronger"):
+  every folder not built for a day goes regardless of workspace,
+  and the free-room bound is 344 GiB,
+  measured from the 343.5 GiB lost within one pass on 2026-12-22 between 07:17 and 10:22
+  in `journalctl --user --unit=cargo-shadow-lean.service`,
+  rounded up;
+  a drive smaller than four times that bound (1,376 GiB) uses a quarter of its own size instead.
+  Both host layouts are judged:
+  `<base>/<xx>/<key>` and `<base>/toolchain/<name>/<xx>/<key>`.
+  A folder held by a Cargo build lock or used by a readable process stays at any age.
+  This replaced the idle-tree step:
+  ledger workspace state,
+  dependency-information leads and copies,
+  toolchain retirement as a keep rule,
+  and the seven-day and twenty-one-day bars no longer decide a folder.
+- A folder's last build is read with a handful of `stat` calls and never by reading its contents
+  (`src/lean_build_folders/folder_age.rs`):
+  the folder,
+  `.rustc_info.json`,
+  the `.cargo-shadow-workspace` ledger when present,
+  and for each profile directory the directory itself,
+  Cargo's lock files,
+  and `.fingerprint`,
+  `build`,
+  `deps` and `incremental`.
+  The newest of these is taken:
+  the modification time and the status-change time of each of those paths,
+  and the access time of `.rustc_info.json`.
+  No reading may make a folder in use look old,
+  and Cargo writes no file at all when a build finds everything fresh.
+  At Cargo commit `39eba940bf913a566c4763c836cbe24b9f975200`:
+  a fresh unit answers `Job::new_fresh()`
+  (`src/cargo/compiler/fingerprint/mod.rs:503`);
+  only `-Z mtime-on-use` touches its fingerprint hash
+  (`:2023`);
+  `<tree>/.rustc_info.json` is read on every build
+  (`src/cargo/context/mod.rs:461`,
+  `src/cargo/util/rustc.rs:238`)
+  and written only when its contents changed
+  (`:305`);
+  the lock files are opened without a write
+  (`src/cargo/compiler/layout.rs:266-276`,
+  `src/cargo/util/flock.rs:248`).
+  The status-change time is never behind a write,
+  and it is the hour of the copy for a folder copied with its old modification times,
+  which therefore stays a day.
+  The access time of `.rustc_info.json` is the one trace a fresh build leaves of itself:
+  it moves only where the mount records reads,
+  and under `relatime` at most once a day,
+  so it can trail a build by a day.
+  So the shadow also sets the modification time of the ledger in a folder it keyed,
+  on every start of a subcommand that may compile
+  (not `metadata`,
+  `tree`,
+  `fmt` and their like)
+  (`mark_built` in `src/lean_keyed_folder.rs`).
+  A folder the shadow did not key,
+  used only by builds that find everything fresh,
+  can still look old;
+  a held lock and a running program keep it while it is in use.
+- Process evidence follows the owner's rule of 2026-12-23:
+  no list of program names,
+  command names or program classes decides anything in either direction.
+  Only evidence that a process uses the folder keeps it:
+  a readable executable,
+  working directory,
+  open file,
+  mapping,
+  held lock,
+  or a command line naming a path inside it (`src/lean_proc_scan.rs`).
+  A process whose `/proc` entries cannot be read is evidence of nothing and keeps nothing;
+  the scan names it as uncertainty in the proof line.
+  Cargo's non-blocking profile lock (or a queued waiter seen in `/proc/locks`) is the evidence a build is going on;
+  a profile directory with no lock file has no build lock to take,
+  since a build that is going on always holds one,
+  so an old folder with such a profile is judged by age,
+  room and readable process evidence and does not stay forever.
+- Free-space accounting:
+  ZFS returns freed blocks when its transaction group commits,
+  so a step that only re-read `statvfs` would keep removing folders after each removal.
+  Instead `RoomBudget` (`src/lean_build_folders/space_rule.rs`) counts the disk blocks this step itself deleted
+  and uses the larger of that counted room and any larger observed free-room reading,
+  so the step stops as soon as its own removals cover the deficit and still sees room freed elsewhere.
+  A lock table or process table that cannot be read keeps the folder,
+  and a folder that cannot be judged is named in the run's lines.
+  The summary names the bound,
+  drive size,
+  free room before and after,
+  and bytes counted from the step's own deletions.
+- Removal and safety:
+  the step lists the trees,
+  reads ages,
+  sorts oldest first,
+  runs one `/proc` scan for the pass,
+  and sets aside every folder older than a day in age order by taking profile locks without waiting,
+  checking readable process evidence,
+  rereading its age under the locks
+  (a folder that changed since the survey,
+  or gained a profile directory,
+  stays),
+  and renaming it whole into `<base>/.cargo-shadow-trash` on the same file system (`claim_into_trash`).
+  Setting aside is quick and comes first;
+  the slow deletion runs in a background job while Podman and the other steps go on.
+  The job first finishes claims an earlier run left in the trash,
+  in the order they were made,
+  then deletes this pass's old claims in set-aside order with up to `WORKER_LIMIT` workers,
+  each deletion checking the recorded identity.
+  Room exists only as deletions actually finish:
+  after old claims are done,
+  while room is below the bound the job sets aside and removes the oldest remaining young folder,
+  reads the room again,
+  and stops once room is restored;
+  a folder kept by a lock or readable process is skipped and the next oldest tried.
+  A run that reaches its deadline stops starting new deletions:
+  a started deletion finishes,
+  unstarted claims stay in the trash as set aside and left for the next run,
+  and are not counted removed.
+  A killed run leaves claims the next run finishes first under the identity in each name.
+  A directory this user owns without write permission
+  (Go's module cache and this package's scratch fixtures are examples) gets this user's read,
+  write and search bits before removal and the mode change is logged.
+  A directory or file of another user (container subordinate ids) refuses removal and stays with its mode unchanged:
+  the folder becomes partly removed,
+  its removable parts are gone,
+  the reason is named,
+  other folders continue,
+  and each later run retries the trash claim once and logs what stayed and why,
+  so the retry is not silent.
+  Removing a folder does not stop a running program whose file is removed:
+  the kernel keeps an open or mapped inode until its last user is gone,
+  while path lookup and later exec fail with `ENOENT`,
+  and writes to an unlinked file go to the kept inode and are lost when the last user closes it.
+  A program that opens a file after the scan,
+  a test runner starting its next binary,
+  a build relinking in place,
+  or a process in another mount namespace whose spelling of the folder cannot be translated
+  remain under the README section "What still takes a binary a run is using".
+  The rename aside first means no build path is overwritten in place and an open holder keeps its inode.
+- The account's twenty-four-hour timer cleanup of the build folder never ran and remains suspended
+  (`~/.config/user-tmpfiles.d/cargo-build.conf` holds only the owner's suspension answer);
+  removal by age is now this step and the units pass's access-time rule.
+- Which pin files keep a nightly is unchanged:
+  dated nightlies still retire only when no checkout lock,
+  environment record,
+  `rust-toolchain` file or rustup setting pins them,
+  and a pin file that cannot be read keeps every dated nightly and names the file,
+  except in a workspace whose folder cannot be read and whose pins are written down (issue 7268).
+- What outlives a folder:
+  before the step takes any folder it writes each ledger's workspace into `lean-remembered-workspaces`
+  in the state directory,
+  one file for each workspace,
+  and the pin read reads those workspaces beside the ledgers
+  (`src/lean_remembered_workspaces.rs`).
+  A workspace confirmed gone is forgotten;
+  one that may be on a file system that is not mounted is not.
+  Since issue 7268 a real pass also writes down the dated nightlies of each workspace it read without a failure
+  (`src/lean_remembered_pins.rs`),
+  and a workspace whose folder cannot be read keeps those and no other.
+  Only a workspace with no whole record keeps every nightly.
+  A pin moved after the last read is protected by the grace period of a newly installed toolchain and by nothing else
+  (the package README,
+  section "Keeping the build folders lean").
+  Which mount points still make a workspace "maybe not mounted" is bounded since issue 7265:
+  a run forgets a remembered mount point that nothing on the computer can mount again and judges without it
+  (the package README,
+  section "When a mount point is forgotten").
+  A drive or an exported pool that nothing declares and whose folder went is forgotten on purpose:
+  that loses at most one download of a nightly,
+  while a list that never shrinks keeps every nightly.
+  Neither a ledger that cannot be read nor a record that cannot be written holds a folder,
+  since a full drive fails every write;
+  the step says in one line how many workspaces it could not remember,
+  and at most a nightly is downloaded again.
 - Frees here:
-  trees attributed to a gone workspace:
-  226 (367 GiB by `du`:
-  174 in the main checkout,
-  34 in `.claude/worktrees`,
-  18 in scratch),
-  plus package-shape and clone-shape trees once nothing names them;
-  the 715 trees with no identifiable workspace (2334 GiB by `du`) fall only under the idle rule.
-  Deleting a tree frees only extents nothing else references:
-  in the first 770 trees sized one by one,
-  exclusive bytes were 247 of 1251 GiB (19 to 29 percent by class;
-  raw outputs are kept in `~/temp/agent/lean-build-review/measurements.md`,
-  not committed).
+  every old host folder once not built for a day,
+  and the least-recently-built folders while the drive is below the free-room bound;
+  measured on fixtures of 10,000 folders,
+  judgment and set-aside finished in less than a minute (about 7 s in a debug test build).
+  A folder removed by age costs a rebuild when its workspace is next built,
+  which is the owner's accepted trade for bound drive space.
 - Costs:
-  a ledger;
-  idle removal costs a rebuild for a workspace used but rarely built (the cost
-  `doc/troubleshooting/cargo-build-dir-workspace-path-hash-unbounded.md` names).
+  a handful of `stat` calls per folder and one `/proc` scan per pass;
+  the whole-folder step does not walk contents in a dry run and counts no disk bytes there.
 - Automatic:
-  daily rate limit,
-  from the same trigger as A.
+  first step of every `lean run`,
+  under the same deadline and service as the other mechanisms.
 - Concurrency:
-  the shared protocol plus the idle test and the removal order.
-- Owner (proposed):
-  the same component.
-  The component that creates the clone trees (the Git wrapper) is not proposed as owner;
-  the owner excluded it.
-
-#### What a lead and a copy are, as built (amended 2026-11-28)
-
-This is what the code does after the second-pass read of `0.1.5-alpha.20`,
-and it is the naming the README uses.
-A **lead** is a prerequisite that a rule of a tree's dependency-information file lists after its colon,
-never the head of a rule,
-and only when it names a source a tree could have been built for:
-a path under the build base is a build output and no lead,
-and so is anything under this run's `CARGO_HOME` registry or git checkouts,
-a toolchain,
-or `rustlib`.
-A rule's head is an output the build wrote,
-and a lead is a lead and not ownership,
-so an unlabelled tree goes only under the idle rule.
-
-A **copy** is a tree of the base whose dependency information lists a file that another tree of the same base wrote:
-its rule heads name its origin's outputs,
-and a rule of its origin's build script lists an `OUT_DIR` file the origin's build wrote,
-which is the shape most sampled trees of this account's legacy layout had.
-Such a prerequisite is under the base and so is no lead,
-a copy therefore falls to "nothing identifies its workspace",
-and it waits the period a tree nothing identifies waits
-(twenty-one days,
-not seven).
-
-The pass reads one tree and judges it before it reads the next,
-so a deadline that goes on reading has already decided every tree the pass read:
-the tree whose read the deadline stopped is the last one it reads,
-it is kept under its own reason with the file named,
-and the recorded position is after it,
-where the next pass goes on.
-A pass that read every tree before judging any judged nothing when its deadline went on reading,
-recorded no position,
-and read the same trees again next time
-(Medium 2 of the alpha.22 read).
-Every ledger of the base is read before the first tree is judged,
-because a tree this pass judges may hold the workspace another tree records,
-and a tree after the deadline's stop is a guard as much as one before the recorded position.
-
-A tree whose first file lists a source that is gone and whose last lists one that is there is a live tree:
-every dependency-information file of every profile directory of a tree is read,
-in a sorted order the file system's listing cannot change,
-nothing counts the files,
-and one lead that exists keeps the tree.
-The read keeps three bounds:
-one file's bytes,
-the pass's own deadline,
-and a folder it could not read.
-A file longer than `DEPENDENCY_FILE_BYTES` (4 MiB,
-thirteen times the largest file this account's base held on 2026-11-28),
-a read the deadline stopped,
-and a folder the reader could not list each leave the tree kept under its own reason,
-which names the file or the folder and why it was not read,
-because a tree is removed on its leads only when every file of it was read
-(Medium 1 of the alpha.21 read,
-which replayed two trees of this account that the released binary removed after reading their first three hundred files,
-and Medium 1 of the alpha.22 read,
-where a `deps` folder the reader could not list was read as an empty one and the tree went on a gone lead).
-A listing that fails part of the way bounds the read too:
-the standard library ends a directory stream at the first error,
-so the files after it are read by nothing and the folder is answered as one the pass did not list.
-A profile directory is a directory that holds a Cargo lock file or one of the five directories Cargo writes inside one.
-The walk enters three levels below the tree (`PROFILE_DEPTH`) and asks the children of the deepest directory it stops at for a
-lock file or a marker,
-so a profile directory four levels down keeps the tree and is named,
-and one five levels down is still not seen,
-which Cargo does not write.
-The activity read answers a folder it could not list the same way,
-so a tree whose writes nobody could see is skipped rather than timed.
-A file's length and modification time are read before it and after it:
-a file that moved between the two answers as one that was not read whole,
-because a build script writing it can leave a path cut in the middle
-(Low 4 of the alpha.22 read).
-A tree whose one file is over the byte bound keeps its tree for good and reads that file again on every pass,
-which the bound's measurement makes rare
-(Low 5 of that read).
-Idleness is read from the file times against the pass's own clock,
-and a clock stepped weeks forward puts every tree past its bar at once;
-a persisted reference to measure a step against is the owner's decision and is not built
-(Low 6 of that read).
-A token that ends in a backslash has two readings
-(an escaped space,
-and a path whose own last character is a backslash),
-and the file system says which one names a file.
-A prerequisite written by a C compiler is read as well as one rustc wrote:
-`$$`,
-`\#` and a backslash before a tab are answered as further readings of the same bytes,
-and a rule broken after a backslash is read as one rule
-(Low 10 of the alpha.21 read).
-
-The base is excluded however it is spelled.
-`SourceScopes` keeps the base as the configuration names it and the base the file system resolves it to,
-because a base reached through a link is one directory with two names,
-and a build output named by the other spelling was read as a workspace source
-(Low 1 of the alpha.21 read).
-
-A profile directory is a directory that holds a Cargo lock file or one of the five directories Cargo writes inside one
-(`build`,
-`deps`,
-`incremental`,
-`.fingerprint` and `examples`),
-and the walk stops at the first one it finds,
-so a marker directory above a locked profile directory hides that one,
-which keeps the tree rather than removing it.
-One with no lock file cannot be locked at all:
-it is timed and scanned like any other,
-nothing proves it quiescent,
-and its tree is skipped with a line that names the directory and says so
-(Low 4 of the alpha.21 read).
-A dry run says the same sentence about the same directory
-(Low 1 of the alpha.22 read,
-where a dry run listed such a tree as one it would remove while every real pass skipped it).
-
-State `s9` of the alpha.20 read reached the same defect by deleting the origin's file rather than the tree,
-and its own fixture put the origin outside the build base,
-which a copy never has;
-with the base exclusion the shape that is real is closed.
-A prerequisite of a copy outside the base is still a lead,
-and a gone one removes the tree seven days after its last write,
-which is what a path outside the base has always meant.
-
-A prerequisite that is not absolute names no lead:
-it is named against the directory the compiler ran in,
-which a dependency-information file inside a build tree cannot be resolved from,
-so such a tree stays at the twenty-one-day bar.
-That is an asymmetry when the same tree's files also list a gone absolute prerequisite,
-because the seven-day bar then applies on that one gone path
-although the tree's own sources are the relative names nobody read.
-Whether the bar should weigh them is the owner's,
-and the pass counts it so that decision has a number:
-`judged on a gone absolute lead while the same files also list relative prerequisites, which name no lead because the reader cannot resolve them: N tree(s); the seven-day bar removes these and the twenty-one-day bar does not`
-(Medium 3 of the alpha.22 read).
-
-#### What pins a toolchain, as built (amended 2026-11-29)
-
-A dated nightly is retired only when nothing pins it,
-and what pins it is what rustup reads from a `rust-toolchain` or `rust-toolchain.toml` file in a registered checkout,
-beside `toolchain.lock.json`,
-`.cache/toolchain.env.json` and rustup's default and overrides.
-rustup reads a one-line `rust-toolchain` as that line and any other file as TOML whose `[toolchain] channel` is the name
-(`rust-lang/rustup` commit `03b443ad7504`,
-`src/config.rs:713-745` and `:811-833`,
-quoted in `package/cargo-shadow/cli/doc/how-rustup-reads-a-pin-file.md`).
-`0.1.5-alpha.22` read only the legacy one-line form of the extension-less file,
-so a nightly pinned in its TOML form was retired and every tree keyed to it went seven days after its last write;
-that is High 1 of the second-pass read of that release,
-and both forms are read again.
-A pin file that is there and cannot be read as rustup reads it keeps every dated nightly,
-and the line that keeps them names the file:
-a pin removed while a checkout uses it costs the download and every rebuild of its trees,
-which the tool cannot undo,
-while a kept nightly costs disk until someone reads the line.
-
-#### What a deletion inside the build folder changes for `lean`, and the suspended twenty-four-hour rule (amended 2026-11-28)
-
-**The account's twenty-four-hour cleanup of the build folder is suspended and never ran.**
-The owner allowed it on 2026-11-28 (recorded at 2026-11-28T19:16:37-05:00)
-(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
-"The 24-hour cleanup of cargo's build folder is allowed its lock")
-and suspended it the same evening at 2026-11-28T20:11:29-05:00,
-before its first run,
-in the answer "Suspend,
-propose it in lean" of that record
-(section "The 24-hour rule is suspended,
-and age-based removal is to be proposed inside the cleanup tool").
-`~/.config/user-tmpfiles.d/cargo-build.conf` holds only that answer's comment,
-nothing empties `~/.cargo/build` on a timer,
-and the dry run this file's own text had said had to be made before that date was made after it
-(2026-11-28T21:12:07-05:00).
-Age-based removal is a proposal under decision,
-`doc/planning/cargo-shadow-cleanup-removes-a-build-unit-whole-by-age.md`,
-and this tool builds none of it.
-Two dry runs are comparable while nothing is deleted between them,
-so a count that moves is this tool's change or a build's and not a timer's
-(Medium 2 of the alpha.21 read,
-which found this section still saying the rule was in force).
-
-A file can still go from a build folder without a timer,
-and what that changes is what `lean` meets:
-- the ledgers,
-dependency-information files and lock files of a tree that no shadowed cargo run touched are gone,
-so such a tree is one nothing identifies and goes twenty-one days after its last write;
-- a ledger is written again by the next cargo run through the shadow,
-because the write is skipped only when the record already names this workspace;
-- a ledger that names an existing empty folder keeps its tree while that folder is there;
-- a tree directory whose entries a deletion takes can have its own time refreshed,
-so a tree can wait one more pass;
-- and the kinds of tree `lean` removes are decided by ledgers and by every dependency-information file of a tree,
-never by a file's age.
-
-A volume's age,
-and the removal of an image whose tag a build moved,
-are in the README's Podman paragraphs
-(Medium 4 and Low 9 of the alpha.20 read).
+  locks taken without waiting,
+  identity recorded and rechecked,
+  atomic rename into one same-filesystem trash directory,
+  release,
+  then parallel deletion.
 
 ### D: retention of run records at their producers
 
@@ -1505,7 +1475,9 @@ and the section "Measured picks" holds the numbers.
   (amendment of `doc/decision/cargo-build-dir-host-cache.md`).
 - Grace and idle periods:
   seven days,
-  and twenty-one days for a tree nothing identifies (measured).
+  with host build folders since the owner's decision of 2026-12-23 at one day,
+  six times that bound of free room,
+  and a quarter of a drive under four times the bound.
 - Bounds and the run-record retention:
   per-profile caps and fourteen days with 2 GiB (measured).
 - One-time cleanup:

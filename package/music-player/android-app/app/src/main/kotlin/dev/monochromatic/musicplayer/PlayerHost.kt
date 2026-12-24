@@ -191,7 +191,6 @@ import dev.monochromatic.musicplayer.core.HostKeyDispatcher
 import dev.monochromatic.musicplayer.core.HostKeyLayout
 import dev.monochromatic.musicplayer.core.HostKeyZone
 import dev.monochromatic.musicplayer.core.adjacentFolderLabel
-import dev.monochromatic.musicplayer.core.rightPaneClearance
 import dev.monochromatic.musicplayer.core.NO_VISIBLE_TRACK
 import dev.monochromatic.musicplayer.core.pageMeasurePasses
 import dev.monochromatic.musicplayer.core.pageScrollPasses
@@ -533,9 +532,9 @@ private fun hostKeyRouteOf(route: PlayerRoute): HostKeyRoute = when (route) {
  * indicator, and the feedback overlay.
  *
  * @param feedback Feedback queue that the host draws above the player and expires on time.
- * @param emptyNotice Draws the notice over the player while the library is loading or holds no track.
- * @param firstRunContent Draws the first-run pane over the player when the open source needs it, given the
- *     callback that opens the Settings route; null when the player shows.
+ * @param firstRunMessage Words and buttons shown where the tracks would be while the library holds none, or null
+ *     while none is decided.
+ * @param folderOpen True when a chosen folder is open, whose name the narrow header shows even without tracks.
  * @param libraryName Name of the opened folder, or of the MediaStore library, shown above the unfolded folders.
  * @param readLicenseNotices Reads the text of the Licenses page for a context; the APK's notice asset by default.
  * @param deviceMemoryMb Device memory in whole megabytes that bounds the memory limit, or null to read this device.
@@ -545,11 +544,11 @@ fun playerHost(
     controller: PlayerController,
     feedback: FeedbackHostState,
     onChooseFolder: () -> Unit,
-    emptyNotice: @Composable (PlayerUiState) -> Unit = {},
-    firstRunContent: (@Composable (onSettings: () -> Unit) -> Unit)? = null,
+    firstRunMessage: TrackListMessage? = null,
     libraryName: String = libraryDisplayName(null),
     readLicenseNotices: suspend (Context) -> String = ::readLicenseNoticesAsset,
     deviceMemoryMb: Int? = null,
+    folderOpen: Boolean = false,
 ) {
     /** Android context that the template preferences are read and written through. */
     val context: Context = LocalContext.current
@@ -736,6 +735,7 @@ fun playerHost(
         positionSec = playbackProgress.position,
         durationSec = playbackProgress.duration,
         libraryName = libraryName,
+        folderOpen = folderOpen,
         entries = rowEntries,
         sections = railSections,
         playingPlace = playingPlace,
@@ -2007,7 +2007,7 @@ fun playerHost(
         CompositionLocalProvider(
             // What:     Every destination of the window reads the hinge band of tabletop posture from here (E3).
             // Why:      The band used to reach only the player screen, which provides its own copy, so the Search
-            //           page, Settings, the template editor, the Licenses page and the first-run pane read none and
+            //           page, Settings, the template editor, the Licenses page and the first-run message read none and
             //           kept their text on the fold; it is widened once here to the least band text keeps out of.
             //
             // In TS you'd write (pseudocode):
@@ -2034,37 +2034,29 @@ fun playerHost(
             when (route) {
                 PlayerRoute.Player -> {
                     Box(modifier = Modifier.fillMaxSize()) {
-                        if (firstRunContent != null) {
-                            // The first-run text starts in the right half, so it reads the right pane's clearance.
-                            paneClearanceProvider(
-                                clearance = rightPaneClearance(
-                                    creaseWidthPx = creaseWidthPx,
-                                    density = LocalDensity.current.density,
-                                ),
-                            ) {
-                                firstRunContent { go(PlayerRoute.Settings) }
-                            }
+                        /** What stands where the tracks would be, or null while there are tracks. */
+                        val placeholder: TrackListPlaceholder? = if (state.queueSize == 0) {
+                            TrackListPlaceholder(message = firstRunMessage, loading = state.loading)
                         } else {
-                            CompositionLocalProvider(
-                                LocalTrackRowMenuOpener provides { index, anchor -> openMenu(index, anchor) },
-                                LocalTrackRowLines provides rowLines,
-                                LocalPlayingIndex provides state.currentIndex,
-                                LocalFirstVisibleTrack provides firstVisibleTrack,
-                                LocalVisibleTrackCount provides visibleTrackCount,
-                                LocalVisibleTrackIndices provides visibleTrackIndices,
-                            ) {
-                                playerContent(
-                                    model = model,
-                                    pickerOpen = pickerOpen,
-                                    actions = playerActions,
-                                    creaseWidthPx = creaseWidthPx,
-                                    tabletopBandPx = tabletopBand,
-                                    onDeckHeight = { height -> deckHeightDp = height },
-                                )
-                            }
-                            rightPaneOnCreasedScreen(keyLayout = keyLayout, creaseWidthPx = creaseWidthPx) {
-                                emptyNotice(state)
-                            }
+                            null
+                        }
+                        CompositionLocalProvider(
+                            LocalTrackRowMenuOpener provides { index, anchor -> openMenu(index, anchor) },
+                            LocalTrackRowLines provides rowLines,
+                            LocalPlayingIndex provides state.currentIndex,
+                            LocalFirstVisibleTrack provides firstVisibleTrack,
+                            LocalVisibleTrackCount provides visibleTrackCount,
+                            LocalVisibleTrackIndices provides visibleTrackIndices,
+                        ) {
+                            playerContent(
+                                model = model,
+                                pickerOpen = pickerOpen,
+                                actions = playerActions,
+                                creaseWidthPx = creaseWidthPx,
+                                tabletopBandPx = tabletopBand,
+                                onDeckHeight = { height -> deckHeightDp = height },
+                                placeholder = placeholder,
+                            )
                         }
                         /** Start inset of the track menu: none on the folded cover, the inner-pane inset otherwise. */
                         val menuStartInset: Dp = if (keyLayout == HostKeyLayout.FOLDED_COVER) {
@@ -2096,8 +2088,7 @@ fun playerHost(
                         }
                         // What:     The feedback overlay floats over the list, 16dp above the deck's top edge (D29).
                         // Why:      Drawn at the bottom edge of the page, it covered the deck's mode control on the
-                        //           folded cover; floated over the list, it never changes the layout beneath it (D83),
-                        //           and on the first-run pane, which draws no deck, it keeps the bottom edge.
+                        //           folded cover; floated over the list, it never changes the layout beneath it (D83).
                         //
                         // In TS you'd write (pseudocode):
                         // ```ts
@@ -2107,10 +2098,8 @@ fun playerHost(
                         // so nothing here reserves space for it.
                         // On the unfolded screen with a crease the overlay spans the left pane only, ending before the
                         // crease band, so its text never crosses the fold (E2, D110).
-                        /** Height the overlay clears at the bottom of the page: the deck's, or none without a deck. */
-                        val overlayDeckHeightDp: Dp = if (firstRunContent == null) deckHeightDp else 0.dp
                         feedbackOverlayPlacement(
-                            deckHeightDp = overlayDeckHeightDp,
+                            deckHeightDp = deckHeightDp,
                             unfolded = keyLayout == HostKeyLayout.UNFOLDED,
                             creaseWidthPx = creaseWidthPx,
                         ) {

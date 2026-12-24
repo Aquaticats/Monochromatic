@@ -73,6 +73,7 @@ pub const STOP_STEPS: &[&str] = &[
     "registered",
     "snapshot",
     "origin-inventory",
+    "clone-made",
     "clone",
     "clone-inventory",
     "mount-intent",

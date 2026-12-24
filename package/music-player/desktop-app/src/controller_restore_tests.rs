@@ -953,7 +953,7 @@ fn a_saved_track_whose_name_opens_late_is_listed_when_the_drive_was_silent_about
         controller.selection_open = Some(crate::controller_sealed_selection::PendingSelection {
             generation: controller.restore_generation,
             position: 0.0,
-            unanswered: if silent { vec![saved.clone()] } else { Vec::new() },
+            unanswered: if silent { [saved.clone()].into() } else { Default::default() },
             opened,
         });
         assert!(controller.poll_sealed_names());

@@ -921,6 +921,20 @@ pub enum Update {
         answering: bool,
     },
     /// What:
+    ///      `FolderDenied { name }` the folder to open is there and the system does not let the player read it.
+    /// Why:
+    ///       The window says so in its own words,
+    ///      apart from a folder that is away.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "folderDenied"; name: string }
+    /// ```
+    FolderDenied {
+        /// Name of the folder.
+        name: String,
+    },
+    /// What:
     ///      `SourceRoot(Option<String>)` names the opened folder,
     /// or `None` when no folder is open.
     /// Why:
@@ -1035,6 +1049,22 @@ pub enum Update {
     /// ```
     TapUnplayable(
         /// The file that failed to open.
+        PathBuf,
+    ),
+    /// What:
+    ///      `TapDenied(path)` says the system does not let the player read the file the person just chose.
+    /// Why:
+    ///       The person waits for an answer,
+    ///      so the window says it (D148);
+    ///      the row is not marked,
+    ///      since the person can take the denial back.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "tapDenied"; path: string }
+    /// ```
+    TapDenied(
+        /// The file that may not be read.
         PathBuf,
     ),
     /// What:

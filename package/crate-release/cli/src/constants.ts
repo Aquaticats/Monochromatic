@@ -197,6 +197,17 @@ export const loggedPathLimit = 20;
 
 //endregion Push of the release commit
 
+//region Jobs GitHub had no machine for
+
+/**
+ Message of the annotation GitHub puts on a job it cancelled because no hosted machine took it, copied from the
+ annotations of job 158963612852 of run 51442259610, attempt 1 (`fixture/job-without-machine-annotations.json`). A job a
+ person canceled carries another message, `The run was canceled by @<login>.` on the job seen.
+ */
+export const noMachineAnnotation = 'The job was not acquired by Runner of type hosted even after multiple attempts';
+
+//endregion Jobs GitHub had no machine for
+
 //region Publish check defaults
 
 /**

@@ -67,6 +67,18 @@ pub(crate) fn audio_unavailable_message() -> &'static str {
     return "No sound output is available, so nothing will be heard. Start a sound server such as PipeWire, or set up an ALSA sound card. The player goes on by itself when an output is there.";
 }
 
+/// What:
+/// `denied_file_message` words the answer to choosing a file the system does not let the player read.
+/// The words are proposed:
+/// the owner has not decided them.
+/// Why:
+/// the person did something and waits for an answer (D148),
+/// which names the file and who refuses.
+pub(crate) fn denied_file_message(path: &Path) -> String {
+    let name: String = shortened_in_the_middle(&file_name_text(path), SHOWN_NAME_MOST_CLUSTERS);
+    return format!("Your system does not let the player read {name}.");
+}
+
 /// Unit tests of `ui_notices`,
 /// in the sidecar file `ui_notices_tests.rs`.
 /// Role of the module:

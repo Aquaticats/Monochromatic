@@ -36,9 +36,23 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
     KeptCommits,
     keep_held_commits,
 };
+/// Import the question every removal the service makes by itself asks first.
+/// What:
+///  `sight_of_every_program` answers a `SightOfEveryProgram` or the reason there is none.
+/// Why:
+///  The removal of a worktree and of a leftover folder both take that value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { sightOfEveryProgram, SightOfEveryProgram } from './whether_this_service_sees_every_program';
+/// ```
+use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::whether_this_service_sees_every_program::{
+    SightOfEveryProgram,
+    sight_of_every_program,
+};
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_second_look::{
     SecondLook,
-    why_the_worktree_stays_and_the_programs_it_went_past,
+    why_the_worktree_stays,
 };
 // What:     `use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_around_a_foreign_volume::remove_around_what_is_not_this_removals;`
 //           imports the removal made around a volume this removal did not make.
@@ -121,15 +135,34 @@ pub(crate) fn delete_subvolume_of_with(
     item: &WorkItem,
     proc_root: &Path,
 ) -> Verdict {
-    // A record written for a whole worktree is Git's own removal, one written for a renamed subvolume is the kernel's
-    // delete, and one written for a kept leftover folder compares it with main in the background.
+    // A record written for a renamed subvolume is the kernel's delete of a folder a removal already set aside,
+    // so it judges no program.
+    if item.branch_ref != WORKTREE_REMOVAL_REFERENCE
+        && item.branch_ref != LEFTOVER_WORKTREE_REFERENCE
+    {
+        return destroy_the_subvolume_of(item);
+    }
+    // What: the sight of every program, or the verdict that leaves the record for a service that has it.
+    //       `match` takes the value out of `Ok`, and returns at once on `Err`.
+    // Why:  the other two records remove a folder by this service's own judgement,
+    //       and their functions take the sight, so neither can run without this answer.
+    //       It is asked before anything else is read, a path that is "gone" included:
+    //       a container may not see the folder at all.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let sight: SightOfEveryProgram;
+    // try { sight = sightOfEveryProgram(procRoot); } catch (why) { return leftForAServiceThatSees(why); }
+    // ```
+    let sight: SightOfEveryProgram = match sight_of_every_program(proc_root) {
+        Ok(found) => found,
+        Err(why) => return Verdict::LeftForAServiceThatSees(why),
+    };
+    // A whole worktree is Git's own removal, and a kept leftover folder is compared with main in the background.
     if item.branch_ref == WORKTREE_REMOVAL_REFERENCE {
-        return remove_the_worktree_of(given, item, proc_root);
+        return remove_the_worktree_of(given, item, &sight);
     }
-    if item.branch_ref == LEFTOVER_WORKTREE_REFERENCE {
-        return delete_the_leftover_folder_with(given, item, proc_root);
-    }
-    return destroy_the_subvolume_of(item);
+    return delete_the_leftover_folder_with(given, item, &sight);
 }
 
 /// What:
@@ -172,10 +205,11 @@ pub(crate) fn delete_subvolume_of_with(
 /// A record that names no absolute path is the one that no notice names,
 /// because no notice could name the worktree such a record means.
 ///
-/// `proc_root` is the process table the holder scan reads:
-/// the release hands in this machine's `/proc`,
-/// and a control hands in one of its fixture's own,
+/// `sight` carries the process table the holder scan reads:
+/// the release asks it of this machine's `/proc`,
+/// and a control asks it of one of its fixture's own,
 /// so a control's verdict is not decided by the programs the machine runs beside it.
+/// A table that can no longer be read leaves the record queued rather than kept or removed.
 ///
 /// `given` is the Git setup this removal runs its children in,
 /// and `None` resolves this process's own Git,
@@ -185,12 +219,12 @@ pub(crate) fn delete_subvolume_of_with(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// removeTheWorktreeOf(given, item, procRoot): Verdict
+/// removeTheWorktreeOf(given, item, sight): Verdict
 /// ```
 pub(crate) fn remove_the_worktree_of(
     given: Option<&GitContext>,
     item: &WorkItem,
-    proc_root: &Path,
+    sight: &SightOfEveryProgram,
 ) -> Verdict {
     let target: PathBuf = PathBuf::from(item.parent.as_str());
     if !target.is_absolute() {
@@ -292,7 +326,7 @@ pub(crate) fn remove_the_worktree_of(
     let look: SecondLook<'_> = SecondLook {
         context: &context,
         common_dir: item.git_dir.as_path(),
-        proc_root,
+        sight,
         source: source.as_deref(),
     };
     #[cfg(target_os = "linux")]
@@ -305,6 +339,8 @@ pub(crate) fn remove_the_worktree_of(
             &creation,
         ) {
             Ok(()) => finished_removing(item, pool, branch.as_str()),
+            // `if .. is_some()` guards this arm: a clone kept because the table was lost is not a kept worktree.
+            Err(_why) if let Some(lost) = sight.lost() => Verdict::LeftForAServiceThatSees(lost),
             Err(why) => match held_after_an_attempt(item.git_dir.as_path(), target.as_path()) {
                 Some(said) => keep_the_worktree(
                     item,
@@ -319,17 +355,45 @@ pub(crate) fn remove_the_worktree_of(
             },
         };
     }
-    // A listed program whose working folder the kernel hides is gone past here as it is by the merge's own reading,
-    // because this proof is what decides the removal the merge handed over: without it a locked screen would keep every
-    // worktree a merge handed to this service (issue 6321).
-    let mut past: Vec<String> = Vec::new();
-    if let Some(why) = why_the_worktree_stays_and_the_programs_it_went_past(
+    // What: the complete list of processes that keep this worktree, when processes kept it.
+    // Why:  the person's message names only a few, and the service's log keeps every process once.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let complete: string | undefined;
+    // ```
+    let mut complete: Option<String> = None;
+    if let Some(why) = why_the_worktree_stays(
         &look,
         target.as_path(),
         registration.admin.as_path(),
         &creation,
-        &mut past,
+        &mut complete,
     ) {
+        // What: `if let Some(lost)` runs when the walk could not read the process table.
+        // Why:  that is no answer about this worktree, so no kept notice settles the record.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (sight.lost() !== undefined) return leftForAServiceThatSees(sight.lost());
+        // ```
+        if let Some(lost) = sight.lost() {
+            return Verdict::LeftForAServiceThatSees(lost);
+        }
+        // What: the complete list written once to the service's log.
+        // Why:  a person reading the journal still finds every process the message counted but did not name.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (complete !== undefined) log(`the complete list of processes keeping ${target}: ${complete}`);
+        // ```
+        if let Some(every) = complete {
+            log(format!(
+                "the complete list of processes keeping the worktree {}: {every}",
+                target.display()
+            )
+            .as_str());
+        }
         return keep_the_worktree(
             item,
             target.as_path(),
@@ -351,14 +415,6 @@ pub(crate) fn remove_the_worktree_of(
             &reason,
             &kept.said,
         );
-    }
-    // The merge's own line named each of these already, and this record's outcome is what its reader looks at, so the
-    // journal says it here too.
-    for name in &past {
-        log(format!(
-            "the removal of {} went on past a listed program named {name}, whose working folder the kernel hides",
-            target.display()
-        ).as_str());
     }
     // A subvolume or mount point that is not this removal's is removed around on this route too, and for the same reason as on
     // the person's: Git's own removal would delete what is mounted at a mount point and unlink the files of a nested worktree,

@@ -90,7 +90,7 @@ pub const SILENCE_WORTH_TELLING: Duration = Duration::from_secs(2);
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Looked = { found: { root: string; select?: string } } | 'away' | 'nothingToOpen';
+/// type Looked = { found: { root: string; select?: string } } | 'away' | 'denied' | 'nothingToOpen';
 /// ```
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Looked {
@@ -104,6 +104,8 @@ pub enum Looked {
     },
     /// The folder is not there now.
     Away,
+    /// The folder is there and the system does not let the player read it.
+    Denied,
     /// There is no folder to wait for.
     NothingToOpen,
 }
@@ -153,7 +155,7 @@ pub struct Waiting {
 
 /// The methods of a wait.
 impl Waiting {
-    /// Start a thread that calls `look` until it finds something other than `Looked::Away`,
+    /// Start a thread that calls `look` until it finds something other than `Looked::Away` or `Looked::Denied`,
     /// waking `wake` after each answer.
     ///
     /// In TS you'd write (pseudocode):
@@ -184,7 +186,8 @@ impl Waiting {
         thread::spawn(move || {
             loop {
                 let found: Looked = look();
-                let is_away: bool = found == Looked::Away;
+                // `matches!(x, A | B)` is true when the value is one of the two cases.
+                let is_away: bool = matches!(found, Looked::Away | Looked::Denied);
                 // A closed receiver means the wait was dropped while this look was out.
                 if answers_out.send(found).is_err() {
                     return;
@@ -262,8 +265,8 @@ impl Waiting {
 /// Such a folder that is empty counts as away:
 /// it is what an unplugged drive leaves at the folder it was mounted on,
 /// and opening it would show a library without audio where the saved one belongs.
-/// A folder that may not be read counts as found,
-/// so the window says what stops the reading.
+/// A folder the system does not let the player read is told as denied,
+/// and is waited for like one that is away.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -284,9 +287,16 @@ pub fn look_at_saved_folder(
         Ok(metadata) => metadata.is_dir(),
         Err(error) => {
             tracing::debug!(?error, root = %root.display(), "the saved folder does not answer as a folder");
-            error.kind() == std::io::ErrorKind::PermissionDenied
+            // A folder above it that may not be searched is a denial too.
+            if error.kind() == std::io::ErrorKind::PermissionDenied {
+                return Looked::Denied;
+            }
+            false
         }
     };
+    if is_there && crate::drive_answer::system_denies_listing(root) {
+        return Looked::Denied;
+    }
     if !is_there || (holds_a_place && is_empty_folder(root)) {
         return Looked::Away;
     }

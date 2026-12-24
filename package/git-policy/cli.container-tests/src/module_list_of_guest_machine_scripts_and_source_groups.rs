@@ -271,6 +271,19 @@ pub mod rented_options_timeline;
 pub mod rented_options_machine_size;
 
 /// What:
+///  When Google Cloud deletes a rented machine,
+///  and the create words that say so.
+/// Why:
+///  The gate and the other rented actions share the words and the provider's cap.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { deleteAfterWordsOf } from './rented_machine_delete_after.ts';
+/// ```
+#[path = "rented_machine_delete_after.rs"]
+pub mod rented_machine_delete_after;
+
+/// What:
 ///  The catalogue image and kernel lines of a rented gate machine.
 /// Why:
 ///  Image choice and printed reason depend only on the backend kind and machine name.

@@ -447,7 +447,7 @@ fn the_one_call_function_gathers_and_decides() {
     //
     // In TS you'd write (pseudocode):
     // const error = Object.assign(new Error("Permission denied"), { errno: 13 });
-    let error = std::io::Error::from_raw_os_error(13);
+    let error = std::io::Error::from_raw_os_error(codes::REFUSED);
     // What:     `folder_write_failure_notice` gathers and decides in one call.
     // Why:      this is the entry point the future notice caller will use.
     //
@@ -456,7 +456,7 @@ fn the_one_call_function_gathers_and_decides() {
     let notice = folder_write_failure_notice(&folder, &error, false);
     assert_eq!(notice.situation, FolderWriteFailureSituation::AnythingElse);
     assert!(
-        notice.text.ends_with("The system's reason: Permission denied."),
+        notice.text.ends_with(codes::REFUSED_TEXT),
         "the notice ends with the system reason; got {:?}",
         notice.text
     );
@@ -588,7 +588,7 @@ fn a_missing_folder_does_not_guess_a_cause() {
     // ```ts
     // const error = new Error("Permission denied");
     // ```
-    let error = std::io::Error::from_raw_os_error(13);
+    let error = std::io::Error::from_raw_os_error(codes::REFUSED);
     // What:     `gather_folder_write_failure_facts` reads what it can without writing or using access().
     // Why:      the pure decision then has only the error and the caller's earlier-write flag.
     //
@@ -610,8 +610,81 @@ fn a_missing_folder_does_not_guess_a_cause() {
     let notice = decide_folder_write_failure(&gathered);
     assert_eq!(notice.situation, FolderWriteFailureSituation::AnythingElse);
     assert!(
-        notice.text.ends_with("The system's reason: Permission denied."),
+        notice.text.ends_with(codes::REFUSED_TEXT),
         "the notice ends with the system reason; got {:?}",
         notice.text
     );
+}
+
+/// The numbers the running system gives for the write errors the player names.
+#[cfg(unix)]
+mod codes {
+    /// `ENOSPC`,
+    /// no space left on the device.
+    pub(super) const FULL: i32 = libc::ENOSPC;
+    /// `EDQUOT`,
+    /// the account's quota is used up.
+    pub(super) const QUOTA: i32 = libc::EDQUOT;
+    /// `EROFS`,
+    /// a read-only file system.
+    pub(super) const READ_ONLY: i32 = libc::EROFS;
+    /// `EIO`,
+    /// the drive failed to carry the write out.
+    pub(super) const BROKEN: i32 = libc::EIO;
+    /// `EACCES`,
+    /// the account may not write there.
+    pub(super) const REFUSED: i32 = libc::EACCES;
+    /// How the general notice ends for a refused write.
+    pub(super) const REFUSED_TEXT: &str = "The system's reason: Permission denied.";
+}
+
+/// The same errors as Windows numbers them.
+#[cfg(windows)]
+mod codes {
+    /// `ERROR_DISK_FULL`.
+    pub(super) const FULL: i32 = 112;
+    /// `ERROR_DISK_QUOTA_EXCEEDED`.
+    pub(super) const QUOTA: i32 = 1295;
+    /// `ERROR_WRITE_PROTECT`.
+    pub(super) const READ_ONLY: i32 = 19;
+    /// `ERROR_IO_DEVICE`.
+    pub(super) const BROKEN: i32 = 1117;
+    /// `ERROR_ACCESS_DENIED`.
+    pub(super) const REFUSED: i32 = 5;
+    /// How the general notice ends for a refused write:
+    /// Windows says `Access is denied.` and Wine `Access denied.`.
+    pub(super) const REFUSED_TEXT: &str = "denied.";
+}
+
+/// What:
+/// `situation_of` gathers and decides for one system error number on a folder that does not exist,
+/// so no sign of a mount or an owner can be read.
+/// Why:
+/// what is left is what the error alone tells on each system.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const situationOf = (code: number, earlier: boolean) => notice(path, errorFrom(code), earlier).situation;
+/// ```
+fn situation_of(
+    code: i32,
+    earlier_write_worked: bool,
+) -> FolderWriteFailureSituation {
+    let folder = crate::test_scratch::scratch_root().join("folder-that-vanished");
+    let error = std::io::Error::from_raw_os_error(code);
+    return folder_write_failure_notice(&folder, &error, earlier_write_worked).situation;
+}
+
+#[test]
+fn a_write_with_no_room_left_is_a_full_drive_on_each_system() {
+    assert_eq!(situation_of(codes::FULL, false), FolderWriteFailureSituation::FullDrive);
+    assert_eq!(situation_of(codes::QUOTA, true), FolderWriteFailureSituation::FullDrive);
+}
+
+#[test]
+fn a_drive_that_turns_read_only_or_fails_is_named_on_each_system() {
+    assert_eq!(situation_of(codes::READ_ONLY, true), FolderWriteFailureSituation::DriveBecameReadOnly);
+    assert_eq!(situation_of(codes::BROKEN, true), FolderWriteFailureSituation::DriveBecameReadOnly);
+    assert_eq!(situation_of(codes::REFUSED, true), FolderWriteFailureSituation::FolderCouldBeWrittenBefore);
+    assert_eq!(situation_of(codes::READ_ONLY, false), FolderWriteFailureSituation::AnythingElse);
 }

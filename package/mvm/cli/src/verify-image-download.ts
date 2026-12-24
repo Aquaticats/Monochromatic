@@ -104,7 +104,7 @@ export function requireDigest({
 /**
  Each source has its own record even when the destination filename is reused.
  */
-export type MovingSource = 'ubuntu-sha256sums' | 'winfsp-release' | 'reactos-nightly';
+export type MovingSource = 'cachyos-sha256sums' | 'ubuntu-sha256sums' | 'winfsp-release' | 'reactos-nightly';
 
 /**
  A nightly build has no publisher digest. Never reuse its record as publisher evidence.

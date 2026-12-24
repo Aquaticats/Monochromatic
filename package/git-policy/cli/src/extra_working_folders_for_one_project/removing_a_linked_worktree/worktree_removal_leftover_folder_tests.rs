@@ -15,7 +15,7 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::shown_notices;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::an_empty_process_table;
+use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::whether_this_service_sees_every_program::an_empty_process_table;
 use std::os::unix::ffi::OsStrExt;
 use std::path::{
     Path,
@@ -643,4 +643,83 @@ fn a_folder_replaced_after_the_second_look_is_not_removed() {
         b"main bytes\n",
         "the folder that took the path after the comparison is untouched"
     );
+}
+
+/// What:
+///  A service that cannot see every program leaves the leftover folder and writes no proof,
+///  in another user namespace,
+///  with a table it cannot list,
+///  and with a table lost before the first look or between the two.
+/// Why:
+///  Each of these answered that nothing works there,
+///  or settled the record as done.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(deleteTheLeftover(inAContainer).kind).toBe('leftForAServiceThatSees');
+/// ```
+fn assert_left_queued(
+    left: &Leftover,
+    verdict: &Verdict,
+) {
+    assert!(
+        matches!(verdict, Verdict::LeftForAServiceThatSees(_)),
+        "the record stays for a service that can see: {verdict:?}"
+    );
+    assert!(
+        left.folder.join("tracked.txt").is_file(),
+        "the folder stands"
+    );
+    let proofs = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leftover_proofs::read_proofs(left.common.as_path());
+    assert!(
+        proofs.is_empty(),
+        "no proof settles a look nobody made: {proofs:?}"
+    );
+}
+
+#[test]
+fn a_service_in_another_user_namespace_leaves_the_leftover_folder_queued() {
+    let left: Leftover = a_leftover("leftover-another-namespace");
+    let link: PathBuf = left.proc.join("self").join("ns").join("user");
+    std::fs::remove_file(link.as_path()).expect("the first namespace's link goes");
+    std::os::unix::fs::symlink("user:[4026532392]", link.as_path()).expect("another namespace");
+    let verdict: Verdict = delete_the_leftover(&left);
+    assert_left_queued(&left, &verdict);
+}
+
+#[test]
+fn a_table_that_cannot_be_listed_leaves_the_leftover_folder_queued() {
+    use std::os::unix::fs::PermissionsExt;
+    let left: Leftover = a_leftover("leftover-unlistable-table");
+    std::fs::set_permissions(left.proc.as_path(), std::fs::Permissions::from_mode(0o300))
+        .expect("the table takes the mode");
+    let verdict: Verdict = delete_the_leftover(&left);
+    std::fs::set_permissions(left.proc.as_path(), std::fs::Permissions::from_mode(0o700))
+        .expect("the table takes its mode back");
+    assert_left_queued(&left, &verdict);
+}
+
+#[test]
+fn a_table_lost_before_the_first_look_leaves_the_leftover_folder_queued() {
+    let left: Leftover = a_leftover("leftover-table-lost-first");
+    let sight = crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::whether_this_service_sees_every_program::sight_of_a_fixture_table(left.proc.as_path());
+    std::fs::remove_dir_all(left.proc.as_path()).expect("the table goes after the question");
+    let verdict: Verdict =
+        super::delete_the_leftover_folder_with(Some(&git_context()), &the_item_of(&left), &sight);
+    assert_left_queued(&left, &verdict);
+}
+
+#[test]
+fn a_table_lost_before_the_second_look_leaves_the_leftover_folder_queued() {
+    let left: Leftover = a_leftover("leftover-table-lost-second");
+    let table: PathBuf = left.proc.clone();
+    hooks::set(
+        LEFTOVER_FOLDER_CHECKED,
+        Rc::new(move || {
+            std::fs::remove_dir_all(table.as_path()).expect("the table goes between the looks");
+        }),
+    );
+    let verdict: Verdict = delete_the_leftover(&left);
+    hooks::clear();
+    assert_left_queued(&left, &verdict);
 }

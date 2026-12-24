@@ -110,7 +110,15 @@ and each round's faults were mended before the next.
 
 ## What is left
 
-- On the owner's PC the finished `wfwc` runs since 2026-12-23.
+- The owner's PC runs the build of 2026-12-23 14:46,
+  whose service uses about 28 percent of a processor core there
+  (2656 s in 158 minutes).
+  The build that ends this is on `main` since the merge of
+  `fix/windows-firewall-search-only-what-changed`,
+  and the replacement was tried on a test machine in both directions.
+  The owner was asked on 2026-12-23 whether it may go on the PC,
+  and whether six answers about things that are gone may be deleted there.
+  No answer yet.
   Nobody has looked at it there after a shutdown with fast startup,
   or answered its window with a finger.
 - The README gets a true video from the session that records every README:

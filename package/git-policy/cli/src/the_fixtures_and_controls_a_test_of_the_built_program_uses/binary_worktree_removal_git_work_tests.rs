@@ -688,6 +688,95 @@ fn a_no_force_removal_asks_every_question_a_plain_removal_asks() {
 }
 
 /// What:
+///  How many programs stand in the worktree of the control below:
+///  one more than a refusal's sentence names.
+/// Why:
+///  The bound is private to the library (`SHARED_PROGRAMS_NAMED`,
+///  which this test target cannot read),
+///  and one program over it is the fewest for which a command of the named ones alone leaves one out.
+///  The control asserts "and 1 more",
+///  so a changed bound fails it rather than emptying it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PROGRAMS_IN_THE_WORKTREE = 6;
+/// ```
+const PROGRAMS_IN_THE_WORKTREE: usize = 6;
+
+/// What:
+///  A removal refused for one program more than a message names puts the number of every one of them
+///  in the `ps` command it prints.
+/// Why:
+///  A person has to end all of them or leave the worktree,
+///  and the typed removal writes their complete list nowhere else,
+///  so a number the command leaves out is a program the person cannot find.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const helpers = range(PROGRAMS_IN_THE_WORKTREE).map(() => spawn('sleep', ['60'], { cwd: outer }));
+/// const run = runWrapped(fixture, repo, ['worktree', 'remove', '../outer']);
+/// expect(numbersInThePsCommand(run.stderr)).toEqual(helpers.map((helper) => helper.pid));
+/// ```
+#[test]
+fn a_refused_removal_puts_every_working_process_in_its_ps_command() {
+    let made: AWorktreeWithAProcessWorkingInIt =
+        a_worktree_with_a_process_working_in_it("binary-removal-process-more-than-named");
+    // What: one more helper than a message names, each standing inside the worktree.
+    // Why:  that is the fewest programs for which a command of the named ones alone leaves one out.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const children = range(PROGRAMS_IN_THE_WORKTREE).map(() => spawn('sleep', ['60'], { cwd: outer }));
+    // ```
+    let mut children: Vec<Child> = Vec::new();
+    for _number in 0..PROGRAMS_IN_THE_WORKTREE {
+        let mut helper: Command = Command::new("sleep");
+        helper.arg("60").current_dir(made.outer.as_path());
+        children.push(spawn_owned_quiet(&mut helper).expect("a helper standing in the worktree"));
+    }
+    let refused: Observed = run_wrapped(
+        &made.fixture,
+        made.repo.as_path(),
+        &["worktree", "remove", "../outer"],
+    );
+    let said: String = stderr_of(&refused);
+    assert_eq!(refused.code, Some(1), "the removal is refused: {said}");
+    // What: the numbers between `ps --pid ` and the next space, sorted.
+    // Why:  the order is the process table's and is no part of what is asked here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const printed = said.split('`ps --pid ')[1].split(' ')[0].split(',').map(Number).sort();
+    // ```
+    let (_before, command) = said
+        .split_once("`ps --pid ")
+        .expect("the refusal prints a ps command");
+    let (numbers, _after) = command.split_once(' ').expect("the numbers end");
+    let mut printed: Vec<u32> = numbers
+        .split(',')
+        .map(|number| return number.parse::<u32>().expect("a process number"))
+        .collect();
+    printed.sort_unstable();
+    let mut started: Vec<u32> = children.iter().map(Child::id).collect();
+    started.sort_unstable();
+    assert_eq!(printed, started, "every working process is in the command: {said}");
+    assert!(
+        said.contains(", and 1 more are working in it"),
+        "the sentence names the bound and counts the rest: {said}"
+    );
+    assert!(
+        made.outer.join("tracked.txt").is_file(),
+        "the refused removal leaves the worktree standing"
+    );
+    for mut child in children {
+        let _ended = child.kill();
+        let _reaped = wait_within(child, crate::support_observation_bound::REAPING)
+            .expect("the killed helper is reaped");
+    }
+    remove(&made.fixture);
+}
+
+/// What:
 ///  A worktree this repository registers inside the one removed keeps the outer one in both spellings,
 ///  and the two spellings print the same refusal.
 /// Why:

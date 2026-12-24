@@ -18,7 +18,7 @@ use std::sync::atomic::{
     AtomicUsize,
     Ordering,
 };
-use truepeak_core::read_ahead::Readiness;
+use monochromatic_file_read_ahead::Readiness;
 /// The two openings compared.
 use crate::decode::{
     Source,
@@ -124,7 +124,7 @@ fn the_next_track_is_whole_before_it_is_asked_for_and_needs_no_drive_then() {
     let held = player.play(&second);
     let mut source = open_heard(&second, held).expect("from memory alone");
     assert!(!drain(&mut source).0.is_empty());
-    assert_eq!(source.readiness(), truepeak_core::read_ahead::Readiness::Ready);
+    assert_eq!(source.readiness(), monochromatic_file_read_ahead::Readiness::Ready);
 }
 
 #[test]

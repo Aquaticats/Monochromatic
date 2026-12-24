@@ -200,6 +200,9 @@ made from a baked Windows template:
 3.  Define the domain with the disk alone on VirtIO,
     start it,
     and poll `virsh --connect qemu:///session qemu-agent-command mvm-template-setup '{"execute":"guest-ping"}'`.
+    Since 2026-12-23 each bake's domain has a name of its own,
+    `mvm-template-bake-<image>-pid<process>-<random>`,
+    which the bake logs.
     The failing catalog:
     no answer,
     and the display stays on the Windows logo and spinner.

@@ -1,0 +1,1174 @@
+{
+  "attempt": 1,
+  "conclusion": "failure",
+  "createdAt": "2026-12-23T21:28:20Z",
+  "jobs": [
+    {
+      "completedAt": "2026-12-23T21:29:53Z",
+      "conclusion": "success",
+      "databaseId": 158962392754,
+      "name": "detect",
+      "startedAt": "2026-12-23T21:28:31Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-12-23T21:28:33Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-12-23T21:28:32Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:29:16Z",
+          "conclusion": "success",
+          "name": "Checkout",
+          "number": 2,
+          "startedAt": "2026-12-23T21:28:33Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:29:39Z",
+          "conclusion": "success",
+          "name": "Set up the pinned Node and the workspace packages the program imports",
+          "number": 3,
+          "startedAt": "2026-12-23T21:29:16Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:29:48Z",
+          "conclusion": "success",
+          "name": "Install the Rust toolchain chromapm.lock.json names",
+          "number": 4,
+          "startedAt": "2026-12-23T21:29:39Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:29:50Z",
+          "conclusion": "success",
+          "name": "Detect every crate's version bump and label",
+          "number": 5,
+          "startedAt": "2026-12-23T21:29:48Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:29:50Z",
+          "conclusion": "success",
+          "name": "Post Checkout",
+          "number": 10,
+          "startedAt": "2026-12-23T21:29:50Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:29:50Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 11,
+          "startedAt": "2026-12-23T21:29:50Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158962392754"
+    },
+    {
+      "completedAt": "2026-12-23T21:30:17Z",
+      "conclusion": "success",
+      "databaseId": 158963350935,
+      "name": "chromapm-release-state",
+      "startedAt": "2026-12-23T21:30:08Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-12-23T21:30:09Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-12-23T21:30:09Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:30:14Z",
+          "conclusion": "success",
+          "name": "Look up the release tag",
+          "number": 2,
+          "startedAt": "2026-12-23T21:30:09Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:30:14Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 3,
+          "startedAt": "2026-12-23T21:30:14Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963350935"
+    },
+    {
+      "completedAt": "2026-12-23T21:30:03Z",
+      "conclusion": "success",
+      "databaseId": 158963350943,
+      "name": "chromapm-publish-crate",
+      "startedAt": "2026-12-23T21:30:00Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-12-23T21:30:02Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-12-23T21:30:01Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:30:02Z",
+          "conclusion": "success",
+          "name": "Explain why the registry steps are idle",
+          "number": 2,
+          "startedAt": "2026-12-23T21:30:02Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:30:02Z",
+          "conclusion": "skipped",
+          "name": "Checkout",
+          "number": 3,
+          "startedAt": "2026-12-23T21:30:02Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:30:02Z",
+          "conclusion": "skipped",
+          "name": "Install the Rust toolchain chromapm.lock.json names",
+          "number": 4,
+          "startedAt": "2026-12-23T21:30:02Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:30:02Z",
+          "conclusion": "skipped",
+          "name": "Build .crate package (verifies by compile)",
+          "number": 5,
+          "startedAt": "2026-12-23T21:30:02Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:30:02Z",
+          "conclusion": "skipped",
+          "name": "Attest .crate provenance",
+          "number": 6,
+          "startedAt": "2026-12-23T21:30:02Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:30:02Z",
+          "conclusion": "skipped",
+          "name": "Authenticate with crates.io (Trusted Publishing)",
+          "number": 7,
+          "startedAt": "2026-12-23T21:30:02Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:30:02Z",
+          "conclusion": "skipped",
+          "name": "Publish (dry run)",
+          "number": 8,
+          "startedAt": "2026-12-23T21:30:02Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:30:02Z",
+          "conclusion": "skipped",
+          "name": "Publish (skips if this version is already on crates.io)",
+          "number": 9,
+          "startedAt": "2026-12-23T21:30:02Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:30:02Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 10,
+          "startedAt": "2026-12-23T21:30:02Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963350943"
+    },
+    {
+      "completedAt": "2026-12-23T21:29:53Z",
+      "conclusion": "skipped",
+      "databaseId": 158963353168,
+      "name": "cs-publish-crate",
+      "startedAt": "2026-12-23T21:29:54Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963353168"
+    },
+    {
+      "completedAt": "2026-12-23T21:29:53Z",
+      "conclusion": "skipped",
+      "databaseId": 158963353221,
+      "name": "nws-publish-crate",
+      "startedAt": "2026-12-23T21:29:54Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963353221"
+    },
+    {
+      "completedAt": "2026-12-23T21:29:53Z",
+      "conclusion": "skipped",
+      "databaseId": 158963353436,
+      "name": "fr-publish-crate",
+      "startedAt": "2026-12-23T21:29:54Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963353436"
+    },
+    {
+      "completedAt": "2026-12-23T21:29:53Z",
+      "conclusion": "skipped",
+      "databaseId": 158963353451,
+      "name": "ps-release-state",
+      "startedAt": "2026-12-23T21:29:54Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963353451"
+    },
+    {
+      "completedAt": "2026-12-23T21:29:53Z",
+      "conclusion": "skipped",
+      "databaseId": 158963353463,
+      "name": "detection-result",
+      "startedAt": "2026-12-23T21:29:54Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963353463"
+    },
+    {
+      "completedAt": "2026-12-23T21:29:53Z",
+      "conclusion": "skipped",
+      "databaseId": 158963353600,
+      "name": "nws-release-state",
+      "startedAt": "2026-12-23T21:29:54Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963353600"
+    },
+    {
+      "completedAt": "2026-12-23T21:29:53Z",
+      "conclusion": "skipped",
+      "databaseId": 158963353647,
+      "name": "publish-crate",
+      "startedAt": "2026-12-23T21:29:54Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963353647"
+    },
+    {
+      "completedAt": "2026-12-23T21:29:53Z",
+      "conclusion": "skipped",
+      "databaseId": 158963353852,
+      "name": "xe-publish-crate",
+      "startedAt": "2026-12-23T21:29:54Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963353852"
+    },
+    {
+      "completedAt": "2026-12-23T21:29:53Z",
+      "conclusion": "skipped",
+      "databaseId": 158963353879,
+      "name": "be-release-state",
+      "startedAt": "2026-12-23T21:29:54Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963353879"
+    },
+    {
+      "completedAt": "2026-12-23T21:29:53Z",
+      "conclusion": "skipped",
+      "databaseId": 158963353930,
+      "name": "ss-publish-crate",
+      "startedAt": "2026-12-23T21:29:54Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963353930"
+    },
+    {
+      "completedAt": "2026-12-23T21:29:53Z",
+      "conclusion": "skipped",
+      "databaseId": 158963353966,
+      "name": "gpc-publish-crate",
+      "startedAt": "2026-12-23T21:29:54Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963353966"
+    },
+    {
+      "completedAt": "2026-12-23T21:29:53Z",
+      "conclusion": "skipped",
+      "databaseId": 158963354088,
+      "name": "ml-publish-crate",
+      "startedAt": "2026-12-23T21:29:54Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963354088"
+    },
+    {
+      "completedAt": "2026-12-23T21:29:53Z",
+      "conclusion": "skipped",
+      "databaseId": 158963354228,
+      "name": "fec-release-state",
+      "startedAt": "2026-12-23T21:29:54Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963354228"
+    },
+    {
+      "completedAt": "2026-12-23T21:29:53Z",
+      "conclusion": "skipped",
+      "databaseId": 158963354306,
+      "name": "ap-publish-crate",
+      "startedAt": "2026-12-23T21:29:54Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963354306"
+    },
+    {
+      "completedAt": "2026-12-23T21:29:53Z",
+      "conclusion": "skipped",
+      "databaseId": 158963354345,
+      "name": "ss-release-state",
+      "startedAt": "2026-12-23T21:29:54Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963354345"
+    },
+    {
+      "completedAt": "2026-12-23T21:29:53Z",
+      "conclusion": "skipped",
+      "databaseId": 158963354431,
+      "name": "ml-build-binary",
+      "startedAt": "2026-12-23T21:29:54Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963354431"
+    },
+    {
+      "completedAt": "2026-12-23T21:29:53Z",
+      "conclusion": "skipped",
+      "databaseId": 158963354473,
+      "name": "build-binary",
+      "startedAt": "2026-12-23T21:29:54Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963354473"
+    },
+    {
+      "completedAt": "2026-12-23T21:29:53Z",
+      "conclusion": "skipped",
+      "databaseId": 158963354570,
+      "name": "dc-publish-crate",
+      "startedAt": "2026-12-23T21:29:54Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963354570"
+    },
+    {
+      "completedAt": "2026-12-23T21:29:53Z",
+      "conclusion": "skipped",
+      "databaseId": 158963354596,
+      "name": "bl-publish-crate",
+      "startedAt": "2026-12-23T21:29:54Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963354596"
+    },
+    {
+      "completedAt": "2026-12-23T21:29:53Z",
+      "conclusion": "skipped",
+      "databaseId": 158963354615,
+      "name": "cgs-publish-crate",
+      "startedAt": "2026-12-23T21:29:54Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963354615"
+    },
+    {
+      "completedAt": "2026-12-23T21:29:53Z",
+      "conclusion": "skipped",
+      "databaseId": 158963355055,
+      "name": "be-publish-crate",
+      "startedAt": "2026-12-23T21:29:54Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963355055"
+    },
+    {
+      "completedAt": "2026-12-23T21:29:53Z",
+      "conclusion": "skipped",
+      "databaseId": 158963355214,
+      "name": "zr-publish-crate",
+      "startedAt": "2026-12-23T21:29:54Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963355214"
+    },
+    {
+      "completedAt": "2026-12-23T21:29:53Z",
+      "conclusion": "skipped",
+      "databaseId": 158963355223,
+      "name": "cgs-release-state",
+      "startedAt": "2026-12-23T21:29:54Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963355223"
+    },
+    {
+      "completedAt": "2026-12-23T21:29:53Z",
+      "conclusion": "skipped",
+      "databaseId": 158963355242,
+      "name": "ps-publish-crate",
+      "startedAt": "2026-12-23T21:29:54Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963355242"
+    },
+    {
+      "completedAt": "2026-12-23T21:29:53Z",
+      "conclusion": "skipped",
+      "databaseId": 158963355251,
+      "name": "ap-release-state",
+      "startedAt": "2026-12-23T21:29:54Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963355251"
+    },
+    {
+      "completedAt": "2026-12-23T21:29:53Z",
+      "conclusion": "skipped",
+      "databaseId": 158963355629,
+      "name": "gpc-build-binary",
+      "startedAt": "2026-12-23T21:29:54Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963355629"
+    },
+    {
+      "completedAt": "2026-12-23T21:29:53Z",
+      "conclusion": "skipped",
+      "databaseId": 158963355792,
+      "name": "je-publish-crate",
+      "startedAt": "2026-12-23T21:29:54Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963355792"
+    },
+    {
+      "completedAt": "2026-12-23T21:29:54Z",
+      "conclusion": "skipped",
+      "databaseId": 158963357501,
+      "name": "create-release",
+      "startedAt": "2026-12-23T21:29:54Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963357501"
+    },
+    {
+      "completedAt": "2026-12-23T21:29:54Z",
+      "conclusion": "skipped",
+      "databaseId": 158963357629,
+      "name": "be-build-binary",
+      "startedAt": "2026-12-23T21:29:54Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963357629"
+    },
+    {
+      "completedAt": "2026-12-23T21:29:54Z",
+      "conclusion": "skipped",
+      "databaseId": 158963358353,
+      "name": "nws-build-binary",
+      "startedAt": "2026-12-23T21:29:54Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963358353"
+    },
+    {
+      "completedAt": "2026-12-23T21:29:54Z",
+      "conclusion": "skipped",
+      "databaseId": 158963358583,
+      "name": "fe-publish-crate",
+      "startedAt": "2026-12-23T21:29:54Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963358583"
+    },
+    {
+      "completedAt": "2026-12-23T21:29:54Z",
+      "conclusion": "skipped",
+      "databaseId": 158963359097,
+      "name": "cgs-build-binary",
+      "startedAt": "2026-12-23T21:29:54Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963359097"
+    },
+    {
+      "completedAt": "2026-12-23T21:29:54Z",
+      "conclusion": "skipped",
+      "databaseId": 158963359111,
+      "name": "ss-build-binary",
+      "startedAt": "2026-12-23T21:29:54Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963359111"
+    },
+    {
+      "completedAt": "2026-12-23T21:29:54Z",
+      "conclusion": "skipped",
+      "databaseId": 158963359317,
+      "name": "fec-build-binary",
+      "startedAt": "2026-12-23T21:29:54Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963359317"
+    },
+    {
+      "completedAt": "2026-12-23T21:29:54Z",
+      "conclusion": "skipped",
+      "databaseId": 158963359362,
+      "name": "ps-build-binary",
+      "startedAt": "2026-12-23T21:29:54Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963359362"
+    },
+    {
+      "completedAt": "2026-12-23T21:29:54Z",
+      "conclusion": "skipped",
+      "databaseId": 158963359705,
+      "name": "gpc-create-release",
+      "startedAt": "2026-12-23T21:29:54Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963359705"
+    },
+    {
+      "completedAt": "2026-12-23T21:29:54Z",
+      "conclusion": "skipped",
+      "databaseId": 158963359725,
+      "name": "ml-create-release",
+      "startedAt": "2026-12-23T21:29:54Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963359725"
+    },
+    {
+      "completedAt": "2026-12-23T21:29:54Z",
+      "conclusion": "skipped",
+      "databaseId": 158963359802,
+      "name": "ap-build-binary",
+      "startedAt": "2026-12-23T21:29:54Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963359802"
+    },
+    {
+      "completedAt": "2026-12-23T21:29:54Z",
+      "conclusion": "skipped",
+      "databaseId": 158963360797,
+      "name": "ps-create-release",
+      "startedAt": "2026-12-23T21:29:54Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963360797"
+    },
+    {
+      "completedAt": "2026-12-23T21:29:54Z",
+      "conclusion": "skipped",
+      "databaseId": 158963361281,
+      "name": "ss-create-release",
+      "startedAt": "2026-12-23T21:29:54Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963361281"
+    },
+    {
+      "completedAt": "2026-12-23T21:29:54Z",
+      "conclusion": "skipped",
+      "databaseId": 158963361347,
+      "name": "cgs-create-release",
+      "startedAt": "2026-12-23T21:29:54Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963361347"
+    },
+    {
+      "completedAt": "2026-12-23T21:29:54Z",
+      "conclusion": "skipped",
+      "databaseId": 158963361401,
+      "name": "fec-publish-crate",
+      "startedAt": "2026-12-23T21:29:54Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963361401"
+    },
+    {
+      "completedAt": "2026-12-23T21:29:54Z",
+      "conclusion": "skipped",
+      "databaseId": 158963361428,
+      "name": "nws-create-release",
+      "startedAt": "2026-12-23T21:29:54Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963361428"
+    },
+    {
+      "completedAt": "2026-12-23T21:29:54Z",
+      "conclusion": "skipped",
+      "databaseId": 158963361556,
+      "name": "be-create-release",
+      "startedAt": "2026-12-23T21:29:54Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963361556"
+    },
+    {
+      "completedAt": "2026-12-23T21:29:54Z",
+      "conclusion": "skipped",
+      "databaseId": 158963361643,
+      "name": "ap-create-release",
+      "startedAt": "2026-12-23T21:29:54Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963361643"
+    },
+    {
+      "completedAt": "2026-12-23T21:29:54Z",
+      "conclusion": "skipped",
+      "databaseId": 158963362840,
+      "name": "fec-create-release",
+      "startedAt": "2026-12-23T21:29:54Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963362840"
+    },
+    {
+      "completedAt": "2026-12-23T21:32:58Z",
+      "conclusion": "success",
+      "databaseId": 158963612813,
+      "name": "chromapm-build-binary (aarch64-unknown-linux-musl, ubuntu-24.04-arm, true)",
+      "startedAt": "2026-12-23T21:30:22Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-12-23T21:30:24Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-12-23T21:30:22Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:31:02Z",
+          "conclusion": "success",
+          "name": "Checkout",
+          "number": 2,
+          "startedAt": "2026-12-23T21:30:24Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:31:22Z",
+          "conclusion": "success",
+          "name": "Install musl tools",
+          "number": 3,
+          "startedAt": "2026-12-23T21:31:02Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:31:24Z",
+          "conclusion": "success",
+          "name": "Add rust target",
+          "number": 4,
+          "startedAt": "2026-12-23T21:31:22Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:31:24Z",
+          "conclusion": "success",
+          "name": "Show the toolchain that builds the release",
+          "number": 5,
+          "startedAt": "2026-12-23T21:31:24Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:32:52Z",
+          "conclusion": "success",
+          "name": "Build binary",
+          "number": 6,
+          "startedAt": "2026-12-23T21:31:24Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:32:52Z",
+          "conclusion": "success",
+          "name": "Check the musl binary is statically linked",
+          "number": 7,
+          "startedAt": "2026-12-23T21:32:52Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:32:52Z",
+          "conclusion": "success",
+          "name": "Smoke-run the binary",
+          "number": 8,
+          "startedAt": "2026-12-23T21:32:52Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:32:52Z",
+          "conclusion": "success",
+          "name": "Package binary archive",
+          "number": 9,
+          "startedAt": "2026-12-23T21:32:52Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:32:52Z",
+          "conclusion": "success",
+          "name": "Verify the archive",
+          "number": 10,
+          "startedAt": "2026-12-23T21:32:52Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:32:55Z",
+          "conclusion": "success",
+          "name": "Attest binary provenance",
+          "number": 11,
+          "startedAt": "2026-12-23T21:32:52Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:32:56Z",
+          "conclusion": "success",
+          "name": "Upload archive as workflow artifact",
+          "number": 12,
+          "startedAt": "2026-12-23T21:32:55Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:32:56Z",
+          "conclusion": "success",
+          "name": "Post Checkout",
+          "number": 24,
+          "startedAt": "2026-12-23T21:32:56Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:32:56Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 25,
+          "startedAt": "2026-12-23T21:32:56Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963612813"
+    },
+    {
+      "completedAt": "2026-12-23T21:32:36Z",
+      "conclusion": "success",
+      "databaseId": 158963612844,
+      "name": "chromapm-build-binary (aarch64-unknown-linux-gnu, ubuntu-24.04-arm)",
+      "startedAt": "2026-12-23T21:30:21Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-12-23T21:30:24Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-12-23T21:30:22Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:31:02Z",
+          "conclusion": "success",
+          "name": "Checkout",
+          "number": 2,
+          "startedAt": "2026-12-23T21:30:24Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:31:02Z",
+          "conclusion": "skipped",
+          "name": "Install musl tools",
+          "number": 3,
+          "startedAt": "2026-12-23T21:31:02Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:31:02Z",
+          "conclusion": "success",
+          "name": "Add rust target",
+          "number": 4,
+          "startedAt": "2026-12-23T21:31:02Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:31:04Z",
+          "conclusion": "success",
+          "name": "Show the toolchain that builds the release",
+          "number": 5,
+          "startedAt": "2026-12-23T21:31:02Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:32:31Z",
+          "conclusion": "success",
+          "name": "Build binary",
+          "number": 6,
+          "startedAt": "2026-12-23T21:31:04Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:32:31Z",
+          "conclusion": "skipped",
+          "name": "Check the musl binary is statically linked",
+          "number": 7,
+          "startedAt": "2026-12-23T21:32:31Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:32:31Z",
+          "conclusion": "success",
+          "name": "Smoke-run the binary",
+          "number": 8,
+          "startedAt": "2026-12-23T21:32:31Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:32:31Z",
+          "conclusion": "success",
+          "name": "Package binary archive",
+          "number": 9,
+          "startedAt": "2026-12-23T21:32:31Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:32:31Z",
+          "conclusion": "success",
+          "name": "Verify the archive",
+          "number": 10,
+          "startedAt": "2026-12-23T21:32:31Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:32:33Z",
+          "conclusion": "success",
+          "name": "Attest binary provenance",
+          "number": 11,
+          "startedAt": "2026-12-23T21:32:31Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:32:34Z",
+          "conclusion": "success",
+          "name": "Upload archive as workflow artifact",
+          "number": 12,
+          "startedAt": "2026-12-23T21:32:33Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:32:35Z",
+          "conclusion": "success",
+          "name": "Post Checkout",
+          "number": 24,
+          "startedAt": "2026-12-23T21:32:34Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:32:35Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 25,
+          "startedAt": "2026-12-23T21:32:35Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963612844"
+    },
+    {
+      "completedAt": "2026-12-23T21:45:18Z",
+      "conclusion": "cancelled",
+      "databaseId": 158963612852,
+      "name": "chromapm-build-binary (aarch64-apple-darwin, macos-latest)",
+      "startedAt": "2026-12-23T21:30:17Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963612852"
+    },
+    {
+      "completedAt": "2026-12-23T21:32:56Z",
+      "conclusion": "success",
+      "databaseId": 158963612862,
+      "name": "chromapm-build-binary (x86_64-unknown-linux-gnu, ubuntu-24.04)",
+      "startedAt": "2026-12-23T21:30:19Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-12-23T21:30:21Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-12-23T21:30:20Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:31:02Z",
+          "conclusion": "success",
+          "name": "Checkout",
+          "number": 2,
+          "startedAt": "2026-12-23T21:30:21Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:31:02Z",
+          "conclusion": "skipped",
+          "name": "Install musl tools",
+          "number": 3,
+          "startedAt": "2026-12-23T21:31:02Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:31:02Z",
+          "conclusion": "success",
+          "name": "Add rust target",
+          "number": 4,
+          "startedAt": "2026-12-23T21:31:02Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:31:02Z",
+          "conclusion": "success",
+          "name": "Show the toolchain that builds the release",
+          "number": 5,
+          "startedAt": "2026-12-23T21:31:02Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:32:51Z",
+          "conclusion": "success",
+          "name": "Build binary",
+          "number": 6,
+          "startedAt": "2026-12-23T21:31:02Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:32:51Z",
+          "conclusion": "skipped",
+          "name": "Check the musl binary is statically linked",
+          "number": 7,
+          "startedAt": "2026-12-23T21:32:51Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:32:51Z",
+          "conclusion": "success",
+          "name": "Smoke-run the binary",
+          "number": 8,
+          "startedAt": "2026-12-23T21:32:51Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:32:51Z",
+          "conclusion": "success",
+          "name": "Package binary archive",
+          "number": 9,
+          "startedAt": "2026-12-23T21:32:51Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:32:51Z",
+          "conclusion": "success",
+          "name": "Verify the archive",
+          "number": 10,
+          "startedAt": "2026-12-23T21:32:51Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:32:53Z",
+          "conclusion": "success",
+          "name": "Attest binary provenance",
+          "number": 11,
+          "startedAt": "2026-12-23T21:32:51Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:32:55Z",
+          "conclusion": "success",
+          "name": "Upload archive as workflow artifact",
+          "number": 12,
+          "startedAt": "2026-12-23T21:32:53Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:32:55Z",
+          "conclusion": "success",
+          "name": "Post Checkout",
+          "number": 24,
+          "startedAt": "2026-12-23T21:32:55Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:32:55Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 25,
+          "startedAt": "2026-12-23T21:32:55Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963612862"
+    },
+    {
+      "completedAt": "2026-12-23T21:33:00Z",
+      "conclusion": "success",
+      "databaseId": 158963612943,
+      "name": "chromapm-build-binary (x86_64-unknown-linux-musl, ubuntu-latest, true)",
+      "startedAt": "2026-12-23T21:30:23Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-12-23T21:30:26Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-12-23T21:30:24Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:31:10Z",
+          "conclusion": "success",
+          "name": "Checkout",
+          "number": 2,
+          "startedAt": "2026-12-23T21:30:26Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:31:17Z",
+          "conclusion": "success",
+          "name": "Install musl tools",
+          "number": 3,
+          "startedAt": "2026-12-23T21:31:10Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:31:21Z",
+          "conclusion": "success",
+          "name": "Add rust target",
+          "number": 4,
+          "startedAt": "2026-12-23T21:31:17Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:31:21Z",
+          "conclusion": "success",
+          "name": "Show the toolchain that builds the release",
+          "number": 5,
+          "startedAt": "2026-12-23T21:31:21Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:32:52Z",
+          "conclusion": "success",
+          "name": "Build binary",
+          "number": 6,
+          "startedAt": "2026-12-23T21:31:21Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:32:53Z",
+          "conclusion": "success",
+          "name": "Check the musl binary is statically linked",
+          "number": 7,
+          "startedAt": "2026-12-23T21:32:52Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:32:53Z",
+          "conclusion": "success",
+          "name": "Smoke-run the binary",
+          "number": 8,
+          "startedAt": "2026-12-23T21:32:53Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:32:53Z",
+          "conclusion": "success",
+          "name": "Package binary archive",
+          "number": 9,
+          "startedAt": "2026-12-23T21:32:53Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:32:53Z",
+          "conclusion": "success",
+          "name": "Verify the archive",
+          "number": 10,
+          "startedAt": "2026-12-23T21:32:53Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:32:56Z",
+          "conclusion": "success",
+          "name": "Attest binary provenance",
+          "number": 11,
+          "startedAt": "2026-12-23T21:32:53Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:32:58Z",
+          "conclusion": "success",
+          "name": "Upload archive as workflow artifact",
+          "number": 12,
+          "startedAt": "2026-12-23T21:32:56Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:32:58Z",
+          "conclusion": "success",
+          "name": "Post Checkout",
+          "number": 24,
+          "startedAt": "2026-12-23T21:32:58Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T21:32:58Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 25,
+          "startedAt": "2026-12-23T21:32:58Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158963612943"
+    },
+    {
+      "completedAt": "2026-12-23T21:45:18Z",
+      "conclusion": "skipped",
+      "databaseId": 158973264941,
+      "name": "chromapm-create-release",
+      "startedAt": "2026-12-23T21:45:19Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/51442259610/job/158973264941"
+    }
+  ],
+  "status": "completed",
+  "workflowName": "cargo-publish"
+}

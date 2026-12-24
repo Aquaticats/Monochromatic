@@ -107,7 +107,9 @@ use wfwc_service_messages::SeenTarget;
 /// ```
 use wfwc_windows_access::{
     AccessError,
+    FolderWalk,
     path_text::plain_path_text,
+    program_files_at_places,
     program_files_in_folder_report,
     signature_company,
 };
@@ -267,6 +269,45 @@ pub fn present_files_for_folder_with_progress(
     if cancelled.load(Ordering::SeqCst) || report.cancelled {
         return Ok((Vec::new(), Vec::new()));
     }
+    return Ok(present_files_from(core, report));
+}
+
+/// What:
+///     `present_files_at_places` looks at some places in `folder` in the same way as at all of it.
+/// Why:
+///     After a change only the changed places are looked at.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function presentFilesAtPlaces(core, folder: WindowsPath, places: WindowsPath[]): [PresentFile[], WindowsPath[]]
+/// ```
+pub(crate) fn present_files_at_places<'a>(
+    core: &mut ServiceCore,
+    folder: &WindowsPath,
+    places: impl Iterator<Item = &'a WindowsPath>,
+) -> Result<(Vec<PresentFile>, Vec<WindowsPath>), String> {
+    let paths: Vec<std::path::PathBuf> = places
+        .map(|place| return std::path::PathBuf::from(place.as_str()))
+        .collect();
+    let report: FolderWalk = program_files_at_places(Path::new(folder.as_str()), paths.as_slice())
+        .map_err(|error| return error.to_string())?;
+    return Ok(present_files_from(core, report));
+}
+
+/// What:
+///     `present_files_from` adds to each found program what is known about its maker,
+///     and turns the paths into those of Windows.
+/// Why:
+///     A search of a whole folder and a look at some places end in the same rows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function presentFilesFrom(core: ServiceCore, report: FolderWalk): [PresentFile[], WindowsPath[]]
+/// ```
+fn present_files_from(
+    core: &mut ServiceCore,
+    report: FolderWalk,
+) -> (Vec<PresentFile>, Vec<WindowsPath>) {
     let mut files: Vec<PresentFile> = Vec::new();
     for item in report.files {
         let found_text: String = item.found_path.to_string_lossy().into_owned();
@@ -288,7 +329,7 @@ pub fn present_files_for_folder_with_progress(
         .into_iter()
         .map(|path| return WindowsPath::new(&plain_path_text(path.to_string_lossy().as_ref())))
         .collect();
-    return Ok((files, unreadable));
+    return (files, unreadable);
 }
 
 /// What:

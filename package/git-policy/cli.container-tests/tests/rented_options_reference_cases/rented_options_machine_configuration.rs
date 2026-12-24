@@ -236,3 +236,27 @@ pub fn replay(
         }
     }
 }
+
+#[test]
+fn google_cloud_asks_for_eight_processors_and_beam_four() {
+    assert_eq!(gate_machine_vcpus_of(GuestBackendKind::Gcloud), 8);
+    assert_eq!(gate_machine_vcpus_of(GuestBackendKind::Beam), 4);
+    assert_eq!(
+        gate_machine_size_words(GuestBackendKind::Gcloud),
+        vec![
+            String::from("--vcpus"),
+            String::from("8"),
+            String::from("--memory"),
+            String::from("32"),
+        ]
+    );
+    assert_eq!(
+        gate_machine_size_words(GuestBackendKind::Beam),
+        vec![
+            String::from("--vcpus"),
+            String::from("4"),
+            String::from("--memory"),
+            String::from("16"),
+        ]
+    );
+}

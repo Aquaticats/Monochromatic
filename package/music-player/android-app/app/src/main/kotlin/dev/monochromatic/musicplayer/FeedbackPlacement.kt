@@ -161,7 +161,7 @@ internal val FEEDBACK_DECK_GAP: Dp = 16.dp
 // What:     `internal val FEEDBACK_EDGE_INSET: Dp = 16.dp` is the distance the overlay keeps from the start, end and
 //           bottom edges it floats over.
 // Why:      The accepted study keeps 16dp between a message and the edges of the surface beneath it, and the bottom
-//           edge keeps it only where no deck owns that edge, such as the first-run pane.
+//           edge keeps it only where no deck owns that edge, such as a page without a deck.
 //
 // In TS you'd write (pseudocode):
 // ```ts

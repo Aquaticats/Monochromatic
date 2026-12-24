@@ -104,6 +104,10 @@ serde_json = { workspace = true }
 # exact pin, the same as i-slint-backend-winit and slint-build in this file.
 slint = { workspace = true, features = [ "backend-winit", "renderer-femtovg", "renderer-software", ] }
 symphonia = { workspace = true, features = ["all"] }
+# A file read into memory ahead of whoever reads it (package/file-read-ahead/core-rust): the playing track
+# and the next one are held through it (src/read_ahead.rs). A path dependency like truepeak-core because it
+# is an unpublished in-repo crate with its own empty [workspace] table.
+monochromatic-file-read-ahead = { path = "../../file-read-ahead/core-rust", version = "=0.1.0" }
 # Shared Search core: the in-memory index, matcher, ranking, results and the shared
 # folder, collation and title helpers (package/music-player/search-core). A path dependency
 # like truepeak-core because it is an unpublished in-repo crate with its own empty

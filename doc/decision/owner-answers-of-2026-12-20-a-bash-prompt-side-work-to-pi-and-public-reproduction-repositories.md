@@ -965,3 +965,21 @@ First:
 the cost is one install,
 once."
 The option passed over was also supporting 5.1.
+
+## The second review of async-prompt, and speed tests
+
+On 2026-12-23 the owner gave a second outside review,
+of `0.1.0-alpha.11`,
+and asked to have it explained.
+After the explanation the owner said:
+"Do what we need to do."
+[What was done](../planning/resolving-the-review-of-async-prompt-0.1.0-alpha.11.md).
+
+While the fixes were built the owner wrote:
+"This is part of why automatic performance testing is so important."
+and "You'd have to do gh CI or rented machine for consistent perf."
+So `.github/workflows/async-prompt-speed.yml` compares every change with the last release on a GitHub runner,
+and no release is made without it.
+Rules `HFM`,
+`TRW` and `FBW` in `AGENTS.md` came from the same exchange;
+[their reasons](../philosophy/agents.md) quote it.
