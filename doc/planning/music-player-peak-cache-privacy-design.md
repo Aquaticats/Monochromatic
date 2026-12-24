@@ -1393,13 +1393,19 @@ so the store opens without the keystore when the same files are present.
   split where a mount point starts inside it (st_dev changes during the listing).
   Android:
   one unit per volume.
-  A unit is named in the sealed `units` file (with its lock folder ID and last file count) by its content,
-  never its path:
+  A unit is named in the sealed `units` file by its content,
+  never its path
+  (with its lock folder ID,
+  a digest of its listing
+  and a sample of 64 hashes of its files' sizes and times):
   `h(DOMAIN_UNITS, K, smallest size+time ID of its first folder, that folder's depth)` (`flow::unit_key`).
   With `K` alone nobody can test a guessed path.
   A folder and its parent opened as units differ by the depth.
-  A unit whose first folder changes gets new locks under a new name;
-  the old ones are left behind until the rebuild.
+  A unit whose first folder changes gets a new name and keeps its lock folder:
+  the sample says that it is the same unit.
+  Once the `units` file is written,
+  a lock folder that it does not name is removed;
+  a `units` file that cannot be read or written removes nothing.
 - Per unit:
   the root folder gets `L_ROOT = 128` locks;
   every subfolder whose subtree has at least `MIN_FILES = 8` tracks gets `L_SUB = 16`.
@@ -1425,8 +1431,12 @@ so the store opens without the keystore when the same files are present.
   one open lock is enough.
 - After a view's lookups,
   if anything in the unit changed (a file not found by size and time,
-  or a different file count),
+  or another digest of the listing),
   new locks are appended for the root and for each folder holding such a file.
+  On the desktop a renewal always covers every listed track,
+  never only the part a sweep asked for,
+  and waits until one track in sixteen has changed since the locks were written;
+  fewer changes wait for the next start (`actor_relock_scope.rs`).
   Old locks stay and are never read back.
   When stored locks would pass twice a fresh build,
   the unit's locks are rebuilt whole (temp files and rename).
