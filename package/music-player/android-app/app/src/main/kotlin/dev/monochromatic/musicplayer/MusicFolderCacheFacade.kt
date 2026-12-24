@@ -65,6 +65,11 @@ internal class MusicFolderCacheFacade(
     /** Facade over the native owner; making it asks no provider. */
     private val cache = MusicFolderCache(context = context, openedTreeUri = folder)
 
+    /** Hands the held addresses to the native owner's path translation. */
+    override fun remember(tracks: List<Pair<String, String>>) {
+        cache.remember(tracks)
+    }
+
     /** Opens the folder on the native owner's thread. */
     override fun start() {
         cache.start()

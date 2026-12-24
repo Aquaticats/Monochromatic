@@ -1067,6 +1067,43 @@ fn the_listening_place_is_written_kept_on_failure_and_read_at_the_next_opening()
     assert_eq!(place.written_at_nanos, 1_766_500_000_000_000_000);
 }
 
+/// Facts a folder refused are written with the next write into it that works,
+/// here the listening place,
+/// and only then.
+#[test]
+fn facts_a_folder_refused_are_written_when_the_listening_place_gets_through() {
+    let ops = StandIn::new(7);
+    let worker = start_worker(&ops, Vec::new());
+    opened(&worker);
+    let place = |position_secs: f64| {
+        return Place {
+            track_uri: "track:A/1.flac".to_owned(),
+            position_secs,
+            written_at_nanos: 1_766_500_000_000_000_000,
+        };
+    };
+    ops.fail_full_card(Fault::Create);
+    worker.record_measured(measured("A/1.flac", 10, 1_766_500_123_456_000_000, 0.4));
+    worker.send_flush();
+    assert!(report(&worker).problem.is_some());
+    // A place that does not get through says nothing about the folder, so the facts wait.
+    ops.fail_full_card(Fault::Create);
+    worker.write_listening_state(place(0.5));
+    assert_eq!(report(&worker).written, 0);
+    ops.clear_faults();
+    worker.write_listening_state(place(1.0));
+    let working = report(&worker);
+    assert!(working.problem.is_none());
+    assert_eq!(working.written, 2, "the place and the record that waited");
+    worker.write_listening_state(place(2.0));
+    assert_eq!(report(&worker).written, 1, "the record is written once");
+    // A level that waits for its batch is not written by a place.
+    worker.record_measured(measured("A/2.flac", 10, 1_766_500_123_456_000_000, 0.4));
+    worker.write_listening_state(place(3.0));
+    assert_eq!(report(&worker).written, 1);
+    close_and_finish(worker);
+}
+
 /// A drive's own error number,
 /// the earlier write and the size needed reach the answer.
 #[test]

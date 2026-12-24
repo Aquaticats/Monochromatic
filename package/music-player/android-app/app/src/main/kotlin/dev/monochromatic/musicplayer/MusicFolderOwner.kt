@@ -105,6 +105,17 @@ private class OpenFolder(
     /** The place this device's file held when the folder opened; null when it has none. */
     val place: CompletableDeferred<FolderPlace?> = CompletableDeferred()
 
+    /** The app's own copy of the list; empty when there is none. */
+    val held: CompletableDeferred<List<Pair<String, String>>> = CompletableDeferred()
+
+    /** Whether the library ended, or never opened; `@Volatile` shows the answer thread's write to the others. */
+    @Volatile
+    var ended: Boolean = false
+
+    /** What the file answered at the opening, kept to name its tracks again once the held addresses are there. */
+    @Volatile
+    var opened: MusicFolderAnswer.Opened? = null
+
     /** The place last sent to the folder since it opened, which is newer than [place]. */
     var sent: FolderPlace? = null
 }
@@ -137,6 +148,13 @@ internal class MusicFolderOwner(
     private val reportFailure: (Exception) -> Unit = { failure ->
         Log.w(OWNER_LOG_TAG, "the music folder's library stopped with an error", failure)
     },
+    /** The app's own copy of each folder's list, which comes up while the folder does not answer. */
+    private val heldLists: MusicFolderHeldLists = NoHeldLists,
+    /**
+     * Single thread that reads, writes and removes the held lists, one after another, since unsealing may wait for
+     * the key store.
+     */
+    private val heldWork: Executor = control,
     /** Starts the thread that reads one folder's answers. */
     private val startAnswerThread: (Runnable) -> Unit = { task ->
         Thread(task, "music-folder-answers").also { thread -> thread.isDaemon = true }.start()
@@ -147,6 +165,9 @@ internal class MusicFolderOwner(
 
     /** The open folder, or null when none is chosen. */
     private var open: OpenFolder? = null
+
+    /** The list held for one folder as last read or written; touched only on [heldWork]. */
+    private var heldNow: Pair<String, List<Pair<String, String>>>? = null
 
     /** Opens the folder [chosen] answers, closing another; null closes. Returns at once. */
     fun follow(chosen: () -> String?) {
@@ -162,19 +183,25 @@ internal class MusicFolderOwner(
      */
     fun offerWalk(folder: String, walk: FolderWalkResult, chosen: () -> String?) {
         control.execute {
-            use(chosen())
+            // A library that never opened, as with a card that was out, is opened again once a walk finds files.
+            use(chosen(), reopenEnded = walk.files.isNotEmpty())
             /** The open folder, when it is the walked one. */
             val current: OpenFolder? = synchronized(lock) { open }
             if (current != null && current.folder == folder) {
                 known.lookSent(folder)
                 current.facade.look(walk)
+                // A walk that is not whole would take tracks out of the held list.
+                if (walk.complete && heldLists.keeps(folder)) {
+                    heldWork.execute { hold(folder, walk.tracks.map { track -> track.uri to track.displayPath }) }
+                }
             }
         }
     }
 
     /**
-     * List of the file in [folder] as pairs of track URI and path, resolved once the folder answered.
-     * It stays unresolved while the folder hangs, so nothing may wait for it alone.
+     * List of [folder] as pairs of track URI and path: the one the app holds or the one of the file in the folder,
+     * whichever names tracks first. While the folder hangs and the app holds none it stays unresolved, so nothing
+     * may wait for it alone.
      */
     fun listOf(folder: String): Deferred<List<Pair<String, String>>> {
         /** Answer for this caller. */
@@ -187,8 +214,24 @@ internal class MusicFolderOwner(
                 answer.complete(emptyList())
                 return@execute
             }
-            // `await` is not possible on this thread; the completion callback passes the list on.
-            current.list.invokeOnCompletion { answer.complete(current.list.getCompleted()) }
+            // Whichever names tracks first answers; an empty answer counts only once both are in.
+            current.held.invokeOnCompletion {
+                /** The app's own copy. */
+                val held: List<Pair<String, String>> = current.held.getCompleted()
+                if (held.isNotEmpty()) {
+                    answer.complete(held)
+                } else {
+                    // `await` is not possible here; the completion callback passes the list on.
+                    current.list.invokeOnCompletion { answer.complete(current.list.getCompleted()) }
+                }
+            }
+            current.list.invokeOnCompletion {
+                /** The list of the folder's file. */
+                val listed: List<Pair<String, String>> = current.list.getCompleted()
+                if (listed.isNotEmpty()) {
+                    answer.complete(listed)
+                }
+            }
         }
         return answer
     }
@@ -250,14 +293,18 @@ internal class MusicFolderOwner(
     }
 
     /** Switches to [folder] on the control thread. */
-    private fun use(folder: String?) {
+    private fun use(folder: String?, reopenEnded: Boolean = false) {
         /** Folder open before this switch. */
         val previous: OpenFolder?
         /** Folder to read answers for, or null when none is chosen. */
         val next: OpenFolder?
         synchronized(lock) {
             previous = open
-            if (previous?.folder == folder) {
+            if (previous?.folder == folder && !(reopenEnded && previous?.ended == true)) {
+                if (folder == null) {
+                    // Also at a start whose remembered folder is gone, its held list goes.
+                    heldWork.execute { heldLists.keepOnly(null) }
+                }
                 return
             }
             next = if (folder == null) null else OpenFolder(folder, facadeFor(folder))
@@ -268,7 +315,11 @@ internal class MusicFolderOwner(
         previous?.facade?.close()
         previous?.list?.complete(emptyList())
         previous?.place?.complete(null)
+        previous?.held?.complete(emptyList())
+        // A folder that was given up or replaced takes its held list with it.
+        heldWork.execute { heldLists.keepOnly(folder) }
         if (next != null) {
+            heldWork.execute { readHeld(next) }
             startAnswerThread { readAnswers(next) }
         }
     }
@@ -287,6 +338,7 @@ internal class MusicFolderOwner(
             reportFailure(expectedFailure)
         } finally {
             // No answer will come any more, so whoever waits for one goes on without the folder.
+            current.ended = true
             known.ended(current.folder)
             current.list.complete(emptyList())
             current.place.complete(null)
@@ -314,6 +366,11 @@ internal class MusicFolderOwner(
 
     /** Applies what the folder's file held when it was opened. */
     private fun applyOpened(current: OpenFolder, answer: MusicFolderAnswer.Opened, ticket: Int) {
+        // Stored before the tracks are named: held addresses that arrive meanwhile then name them again.
+        current.opened = answer
+        if (answer.failed) {
+            current.ended = true
+        }
         setLevels(current, answer.levels)
         known.opened(current.folder, tracksOf(current, answer.levels, answer.seconds), answer.failed, ticket)
         /** The last place with its track's address. */
@@ -364,6 +421,65 @@ internal class MusicFolderOwner(
             } else if (answer.recordsWritten > 0) {
                 writes.worked(current.folder)
             }
+        }
+    }
+
+    /**
+     * Reads the held list of [current] and hands its addresses on, so that the file's levels can be named before a
+     * walk, for a provider whose addresses no path gives. Runs on [heldWork].
+     */
+    private fun readHeld(current: OpenFolder) {
+        /** The held list; empty for a folder none is kept for. */
+        var held: List<Pair<String, String>> = emptyList()
+        try {
+            if (heldLists.keeps(current.folder)) {
+                held = heldLists.read(current.folder)
+                heldNow = current.folder to held
+            }
+            if (held.isNotEmpty()) {
+                current.facade.remember(held)
+                nameAgain(current)
+            }
+        } catch (expectedFailure: Exception) {
+            reportFailure(expectedFailure)
+        } finally {
+            current.held.complete(held)
+        }
+    }
+
+    /** Puts the levels of an opening answer that came before the held addresses under their tracks. */
+    private fun nameAgain(current: OpenFolder) {
+        /** The opening answer, when it is in. */
+        val opened: MusicFolderAnswer.Opened = current.opened ?: return
+        /** Says which opening it is; null once another folder is open. */
+        val ticket: Int = ticketOf(current) ?: return
+        /** Tracks nothing is known of yet, which no later answer named. `filterKeys` keeps the matching entries. */
+        val unnamed: Map<String, KnownTrack> =
+            tracksOf(current, opened.levels, opened.seconds).filterKeys { uri -> known.trackOf(uri) == null }
+        // A later answer's level is newer than the opening's and stays in the table of gains.
+        setLevels(current, opened.levels.filter { level -> current.facade.trackUriOf(level.path) in unnamed })
+        known.answered(
+            answered = current.folder,
+            tracks = unnamed,
+            gone = emptyList(),
+            looked = false,
+            failed = false,
+            worked = false,
+            ticket = ticket,
+        )
+    }
+
+    /** Writes the list of a whole walk of [folder] when it differs from what is held. Runs on [heldWork]. */
+    private fun hold(folder: String, walked: List<Pair<String, String>>) {
+        /** The walk in path order, since a provider may list the same folder in another order. */
+        val sorted: List<Pair<String, String>> = walked.sortedBy { (_, path) -> path }
+        /** What is held for this folder, unknown after another folder's. */
+        val before: List<Pair<String, String>>? = heldNow?.takeIf { it.first == folder }?.second
+        if (sorted == before) {
+            return
+        }
+        if (heldLists.write(folder, sorted)) {
+            heldNow = folder to sorted
         }
     }
 

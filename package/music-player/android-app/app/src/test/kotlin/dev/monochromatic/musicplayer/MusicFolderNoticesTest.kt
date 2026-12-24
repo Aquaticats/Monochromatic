@@ -218,12 +218,6 @@ class MusicFolderNoticesTest {
     }
 
     @Test(timeout = 10_000L)
-    fun aProviderWhoseIdsSayNothingAboutPathsHasNoFileListFirst() {
-        val list = MusicFolderProcessOwner.fileListOf(app, android.net.Uri.parse(NOTICE_FOLDER))
-        assertTrue(list.isCompleted)
-    }
-
-    @Test(timeout = 10_000L)
     fun aLostChosenFolderIsNotTheMediaLibrary() {
         LibraryRoot.save(app, android.net.Uri.parse(NOTICE_FOLDER))
         assertEquals(false, LibraryRoot.chosenFolderWasLost(app))

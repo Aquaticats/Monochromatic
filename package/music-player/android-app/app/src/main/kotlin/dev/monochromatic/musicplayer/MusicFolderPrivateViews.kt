@@ -21,16 +21,42 @@ internal object MusicFolderPrivateViews {
     @Volatile
     private var held: List<Track> = emptyList()
 
+    /**
+     * The calls that register views; a test puts its own here. `var` can be assigned again, and `suspend` marks an
+     * async function.
+     */
+    var registerViews: suspend (Context, List<Track>) -> Unit = { context, tracks ->
+        TruePeakGain.registerViews(context, tracks)
+    }
+
+    /**
+     * Runs [register] unless [tracks] belong to a folder that holds its own levels for now.
+     *
+     * Rows of a chosen folder read before its private views stood show no peak, so they are read again after.
+     * `inline` pastes the body where it is called, so [register] may suspend there.
+     */
+    inline fun unlessHeld(context: Context, tracks: List<Track>, register: () -> Unit) {
+        if (holdBack(context, tracks)) {
+            return
+        }
+        register()
+        if (folderOf(context, tracks) != null) {
+            // `map` is TS's `Array.map`.
+            MeasureInvalidation.report(tracks.map { track -> track.uri })
+        }
+    }
+
+    /** Chosen folder of the first track; a library comes from one source. */
+    fun folderOf(context: Context, tracks: List<Track>): String? =
+        tracks.firstOrNull()?.let { track -> MusicFolderMeasuring.folderOf(context, track.uri) }
+
     /** Whether [tracks] stay out of the private cache for now; when so they are remembered. */
     fun holdBack(context: Context, tracks: List<Track>): Boolean {
-        /** Chosen folder of the first track; a library comes from one source. */
-        val folder: String = tracks.firstOrNull()
-            ?.let { track -> MusicFolderMeasuring.folderOf(context, track.uri) } ?: return false
-        if (MusicFolderProcessOwner.of(context).known.placeOf(folder) == MusicFolderPlace.PRIVATE) {
-            return false
-        }
+        /** Chosen folder of the tracks, without which nothing is held. */
+        val folder: String = folderOf(context, tracks) ?: return false
+        // Remembered before the place is asked: a folder that refuses between the two then finds them.
         held = tracks
-        return true
+        return MusicFolderProcessOwner.of(context).known.placeOf(folder) != MusicFolderPlace.PRIVATE
     }
 
     /** Registers what was held back. */
@@ -38,7 +64,7 @@ internal object MusicFolderPrivateViews {
         /** Tracks to tell the private cache about. */
         val tracks: List<Track> = held
         if (tracks.isNotEmpty()) {
-            runBlocking { TruePeakGain.registerViews(context, tracks) }
+            runBlocking { registerViews(context, tracks) }
         }
     }
 }
