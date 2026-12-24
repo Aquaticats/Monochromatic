@@ -313,7 +313,8 @@ pub(crate) fn apply_update(
             was_playing,
         } => {
             tracing::info!(path = %path.display(), was_playing, "the selected track's file left the folder");
-            if crate::ui_files::was_just_trashed(path) {
+            // A move still under way has not been recorded yet, and its own answer explains the file.
+            if crate::ui_files::was_just_trashed(path) || crate::ui_trash::is_being_moved(path) {
                 tracing::debug!(path = %path.display(), "the trash message already explains the missing file");
             } else {
                 crate::ui_system_notices::file_removed(path, *was_playing);

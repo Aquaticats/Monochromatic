@@ -188,12 +188,30 @@ fn recording_controller(cache: CacheHandle) -> (Controller, mpsc::Receiver<Strin
 /// The wait is bounded by a deadline.
 fn wait_for_restore(controller: &mut Controller) {
     let deadline = Instant::now() + Duration::from_secs(10);
-    while controller.restore_run.is_some() && Instant::now() < deadline {
+    // The walk can end before the keystore answers; the first album's notice then waits for that answer.
+    while (controller.restore_run.is_some() || controller.restore_notice_wait.is_some()) && Instant::now() < deadline {
         controller.poll_restore_events();
         std::thread::sleep(Duration::from_millis(5));
     }
     controller.poll_restore_events();
     assert!(controller.restore_run.is_none(), "the restore walk finished");
+    assert!(controller.restore_notice_wait.is_none(), "the keystore answered after the walk ended");
+}
+
+/// Polls until the saved track's sealed name was opened.
+/// The walk can end before the cache has opened the name,
+/// and the engine then takes the answer on a later turn.
+/// The wait is bounded by a deadline.
+fn wait_for_sealed_selection(controller: &mut Controller) {
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while (controller.selection_open.is_some() || controller.folder_questions.sealed_ask.is_some())
+        && Instant::now() < deadline
+    {
+        controller.poll_private_listing();
+        controller.poll_sealed_names();
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert!(controller.selection_open.is_none(), "the sealed name was opened");
 }
 
 /// Writes a saved track fixture at `relative` below `root`.
@@ -236,6 +254,7 @@ fn a_sealed_selection_opens_from_the_keystore_and_loads_at_its_position() {
         playback_mode: PlaybackMode::InOrder,
     });
     wait_for_restore(&mut controller);
+    wait_for_sealed_selection(&mut controller);
     assert_eq!(controller.queue.current_path(), Some(&saved));
     assert!(!controller.playing);
     assert!((controller.audible_secs() - 0.2).abs() < 0.05);

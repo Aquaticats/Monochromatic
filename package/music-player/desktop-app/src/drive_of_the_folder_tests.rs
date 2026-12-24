@@ -94,10 +94,12 @@ fn the_open_remembers_the_drive_in_the_players_folder_only() {
     let app = root.join("app");
     let point = root.join("drive");
     let music = point.join("Music");
+    // Windows lists a drive's mount point as `C:\`, never in the long form the scratch folder is spelled in.
+    let listed_point = super::without_the_long_form(point.clone());
     std::fs::create_dir_all(&music).expect("the music folder");
     let mark = ensure_mark(&music.join(CACHE_FOLDER_NAME));
     let drives = OneDrive {
-        point: point.clone(),
+        point: listed_point,
         identity: ("volume-uuid_1111-aaaa".to_string(), true),
     };
     remember_beside_the_opening(app.clone(), music.clone(), mark.clone(), drives).join().expect("learnt");

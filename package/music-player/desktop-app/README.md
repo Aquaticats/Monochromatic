@@ -2131,6 +2131,16 @@ In a focused list:
   C Copy filename,
   M Move to trash.
   The letters are one table in `src/track_menu.rs`.
+- The window never waits for the trash:
+  a move and its Undo wait for the system on one thread of their own,
+  in the order they were asked for (`src/ui_trash.rs`).
+  The message with Undo,
+  or why the file stays,
+  comes when the system has answered,
+  and the row stays until then.
+  A second Delete on a file that is still on its way does nothing.
+  A quit waits at most half a second for what was asked;
+  the file is whole in one of the two places wherever the process ends.
 
 Pages:
 

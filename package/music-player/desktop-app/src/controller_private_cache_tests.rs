@@ -459,6 +459,39 @@ fn a_look_compared_with_a_list_that_changed_since_is_made_again() {
     assert!(run.controller.music_folder_start.look_retry.is_some(), "the folder is looked at again");
 }
 
+/// Where a restore stands,
+/// for the failure of a test that waits for the saved track.
+/// Why:
+///     That failure was seen only on rented machines,
+/// and no delay planted at one place led to it,
+/// so the next one has to tell which way the name did not come:
+/// the keyring's answer not taken,
+/// taken without a name,
+/// a track that did not load,
+/// or a cache that sleeps and was never asked.
+fn start_of_a_restore(state: &Controller, arrivals: usize, asks: usize, library: &std::path::Path) -> String {
+    let run: String = match state.restore_run.as_ref() {
+        Some(run) => format!(
+            "keyring answer taken {}, saved name opened {}, saved track loaded {}, list from the folder's file {}",
+            run.keystore_answered,
+            run.early,
+            run.loaded,
+            run.cached_start,
+        ),
+        None => "no restore walk is running".to_string(),
+    };
+    return format!(
+        "{run}; tracks {}, one selected {}, arrivals at the held folder {arrivals}, keyring asked {asks} times, \
+         cache asleep {}, folder remembered as refusing {}, cache listing still open {}, first opening pending {}",
+        state.queue.len(),
+        state.queue.current_path().is_some(),
+        state.peaks.is_asleep(),
+        crate::refusing_folders::refused(library),
+        state.music_folder_start.listing_settling.is_some(),
+        state.music_folder_start.first_restore.is_some(),
+    );
+}
+
 #[test]
 fn a_folder_that_refused_shows_its_saved_track_while_it_is_still_walked() {
     crate::session::disposable_session_path();
@@ -485,8 +518,18 @@ fn a_folder_that_refused_shows_its_saved_track_while_it_is_still_walked() {
     let asked_to_show: Instant = Instant::now();
     // The keystore may answer before the walk has reached the held folder,
     // so both are waited for.
+    // Reported while the drive is still held: half the time after which it lets go by itself.
+    let report_at: Duration = crate::folder_question::hung_drive::LONGEST_HANG / 2;
     second.until("the saved track while the walk is held", |state| {
-        return held.arrivals() > 0 && state.queue.current_path() == Some(&shown);
+        if held.arrivals() > 0 && state.queue.current_path() == Some(&shown) {
+            return true;
+        }
+        assert!(
+            asked_to_show.elapsed() < report_at,
+            "the saved track is not shown while the walk is held: {}",
+            start_of_a_restore(state, held.arrivals(), rig.asks.load(Ordering::SeqCst), &rig.library()),
+        );
+        return false;
     });
     // A failure here has happened only on rented machines, so it says what was seen and after how long.
     assert!(

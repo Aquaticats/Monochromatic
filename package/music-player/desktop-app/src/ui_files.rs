@@ -317,6 +317,31 @@ pub fn move_to_trash(path: &Path) -> Result<bool, FileActionError> {
 }
 
 /// What:
+/// `move_broke_off` is the failure for a move to the trash that ended without an answer.
+/// Why:
+/// the trash thread words it like any other move that did not work.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const moveBrokeOff = (path: string): FileActionError => ...;
+/// ```
+pub(crate) fn move_broke_off(path: &Path) -> FileActionError {
+    // `MoveFailure::Other` is "a failure with no case of its own"; `String::new()` is the empty text it carries.
+    let failure = MoveFailure::Other(String::new());
+    return FileActionError::Trash(move_sentence(THIS_SYSTEM, &name_shown(path), &failure));
+}
+
+/// What:
+/// `put_back_broke_off` is the same for an Undo.
+/// Why:
+/// see `move_broke_off`.
+pub(crate) fn put_back_broke_off(path: &Path) -> FileActionError {
+    // The same two steps with the way back's words.
+    let failure = PutBackFailure::Other(String::new());
+    return FileActionError::Restore(put_back_sentence(THIS_SYSTEM, &name_shown(path), &failure));
+}
+
+/// What:
 /// `record_moved` remembers a move that worked and says whether Undo can be offered for it.
 /// Why:
 /// macOS can move a file without saying where to,

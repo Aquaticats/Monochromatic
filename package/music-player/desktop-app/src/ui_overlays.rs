@@ -32,11 +32,8 @@ use music_player::feedback::{
 /// Imports the component handle that reaches the window.
 use slint::ComponentHandle;
 
-/// Imports the file error type and the restore action.
-use crate::ui_files::{
-    FileActionError,
-    restore_from_trash,
-};
+/// Imports the file error type.
+use crate::ui_files::FileActionError;
 /// Imports the pure models of the overlays.
 use crate::ui_overlays_model::{
     Hold,
@@ -401,9 +398,9 @@ pub(crate) fn wire(
 /// `run_feedback_action` runs the action of the message `id`;
 /// only Undo has one.
 /// Why:
-/// Undo restores the trashed file,
-/// and a failed restore is reported as its own error.
-fn run_feedback_action(
+/// Undo asks for the trashed file back on the trash thread;
+/// a failed restore is reported as its own error when the answer comes.
+pub(crate) fn run_feedback_action(
     window: &AppWindow,
     id: &str,
 ) {
@@ -413,10 +410,8 @@ fn run_feedback_action(
         return;
     };
     dismiss(id);
-    match restore_from_trash(&path) {
-        Ok(()) => project(window),
-        Err(error) => show_file_error(window, &error),
-    }
+    project(window);
+    crate::ui_trash::ask_to_put_back(window, &path);
 }
 
 /// What:
