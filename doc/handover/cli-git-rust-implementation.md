@@ -202,6 +202,9 @@ Still open:
     ([whose they are](../../package/cargo-shadow/cli/doc/why-one-day-makes-thousands-of-build-folders.md)).
     A folder goes with its worktree from release `0.1.5-alpha.64` of `cargo-shadow` on,
     installed 2026-12-24T03:59-05:00.
+    Its first pass removed 474 folders of worktrees that are gone,
+    87.80 GiB,
+    and kept 2,740.
     It names only the folders of worktrees that stood while a pass looked,
     so those 657 GB go by the bar of a day.
   - The clean of `~/temp` works since 2026-12-23T15:27:12-05:00
