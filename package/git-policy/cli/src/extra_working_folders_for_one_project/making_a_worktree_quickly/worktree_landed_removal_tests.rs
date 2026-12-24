@@ -5071,6 +5071,18 @@ fn a_kept_worktree_tried_again_names_the_branch_its_work_landed_on() {
         &kept_feature(&landed, "integration"),
     )
     .expect("the record of the kept worktree");
+    // The retry compares ignored files with the checkout of `integration`, so that branch needs one.
+    let checkout: PathBuf = landed.root.join("integration-checkout");
+    git(
+        landed.main.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            checkout.to_str().expect("utf8"),
+            "integration",
+        ],
+    );
     let later: LandedSweep = a_later_sweep_on_main(&landed);
     assert_eq!(
         later.handed_over.len() + later.removed.len(),
