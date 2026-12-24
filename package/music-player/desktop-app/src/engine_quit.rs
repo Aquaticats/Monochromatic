@@ -187,6 +187,41 @@ impl Controller {
     }
 }
 
+/// Put a known place over a stored session,
+/// and keep the place by the track's hash whatever the sealing of its name answered.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function sessionWithPlace(stored: Session, place: PlaceAtQuit, sealed?: { name?: string }): Session
+/// ```
+fn session_with_place(
+    stored: Session,
+    place: &PlaceAtQuit,
+    sealed: Option<Option<String>>,
+) -> Session {
+    let before: Option<PathBuf> = stored.source_root.clone();
+    let mut next: Session = session_with_named_place(stored, place, sealed);
+    // What:     `if let (Some(a), Some(b)) = (x, y) && ...` runs when both are present and the folder is the stored one.
+    // Why:      A hash is only good for the folder it was taken in.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (place.root && place.track && next.sourceRoot === place.root) next.lastPlace = byHash(place);
+    // ```
+    if let (Some(root), Some(track)) = (place.root.as_ref(), place.track.as_ref())
+        && next.source_root.as_ref() == Some(root)
+        && let Some(below) = crate::music_folder_library_service::path_below_root(root, &root.join(track))
+    {
+        next.last_place = Some(crate::session::PlaceByHash {
+            track: crate::session::hash_of_a_track(&below),
+            position_secs: place.position_secs,
+            written_at_nanos: place.written_at_nanos,
+        });
+    } else if next.source_root != before {
+        next.last_place = None;
+    }
+    return next
+}
+
 /// Put a known place over a stored session.
 /// `sealed` is `None` when sealing the track's name did not answer:
 /// the stored folder,
@@ -196,7 +231,7 @@ impl Controller {
 /// ```ts
 /// function sessionWithPlace(stored: Session, place: PlaceAtQuit, sealed?: { name?: string }): Session
 /// ```
-fn session_with_place(
+fn session_with_named_place(
     stored: Session,
     place: &PlaceAtQuit,
     sealed: Option<Option<String>>,

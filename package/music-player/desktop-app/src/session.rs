@@ -58,7 +58,7 @@ mod file_replacement;
 mod record;
 
 /// What:
-///      `pub use record::Session;` re-exports the record at the `session` path.
+///      `pub use record::{PlaceByHash, Session};` re-exports the record at the `session` path.
 /// Why:
 ///       Callers say `session::Session`,
 ///  unaware of the submodule split.
@@ -67,7 +67,10 @@ mod record;
 /// ```ts
 /// export { Session } from "./session_record";
 /// ```
-pub use record::Session;
+pub use record::{
+    PlaceByHash,
+    Session,
+};
 
 /// What:
 ///      `pub(crate) use file_replacement::replace_file;` brings the atomic replacement into this file.
@@ -90,6 +93,26 @@ pub(crate) use file_replacement::replace_file;
 /// import { StoredSession } from "./session_record";
 /// ```
 use record::StoredSession;
+
+/// The hash a session knows a track by,
+/// from its path below the opened folder.
+/// It keeps names out of the session file,
+/// as the record of folders that refused writes does;
+/// somebody who has the file and guesses a name can check the guess.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const hashOfATrack = (below: Uint8Array): string => hash(below).toString(16);
+/// ```
+pub(crate) fn hash_of_a_track(below: &[u8]) -> String {
+    // What:     `from_le_bytes` reads the eight bytes of the hash as one number, and `{:016x}` writes it in hex.
+    // Why:      A text of one width goes into JSON without loss.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return number.toString(16).padStart(16, '0');
+    // ```
+    return format!("{:016x}", u64::from_le_bytes(truepeak_core::track_gain_key_from_bytes(below)))
+}
 
 /// Loads,
 ///  migrates,
@@ -122,6 +145,7 @@ impl Session {
         };
         return (
             Session {
+                last_place: stored.last_place,
                 source_root: stored.source_root,
                 selected: stored.selected,
                 selected_sealed: stored.selected_sealed,

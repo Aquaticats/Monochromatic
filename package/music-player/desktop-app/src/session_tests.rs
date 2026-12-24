@@ -7,6 +7,7 @@ use super::*;
 #[test]
 fn current_json_round_trip_preserves_fields() {
     let original = Session {
+        last_place: None,
         source_root: Some(PathBuf::from("/music/Artist")),
         selected: Some(PathBuf::from("/music/Artist/01.flac")),
         selected_sealed: None,
