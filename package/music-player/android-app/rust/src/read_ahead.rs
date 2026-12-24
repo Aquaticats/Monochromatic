@@ -103,7 +103,7 @@ pub(crate) fn for_measuring(file: std::fs::File) -> Box<dyn MediaSource> {
     };
     let room = room_bytes();
     // `try_update` changes the shared number only when the closure gives a new one.
-    let reserved = MEASURING.fetch_update(Ordering::AcqRel, Ordering::Acquire, |taken| {
+    let reserved = MEASURING.try_update(Ordering::AcqRel, Ordering::Acquire, |taken| {
         return taken.checked_add(length).filter(|sum| return *sum <= room);
     });
     if reserved.is_err() {

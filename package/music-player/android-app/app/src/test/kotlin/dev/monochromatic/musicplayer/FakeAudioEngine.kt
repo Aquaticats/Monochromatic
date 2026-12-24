@@ -196,6 +196,11 @@ class FakeAudioEngine : AudioEngine {
     // ```ts
     // setVolume(volume: number): void { this.lastVolume = volume; }
     // ```
+    /** Whether the loaded track still reads from its file. */
+    var needsFiles: Boolean = true
+
+    override fun needsFilesUnder(folder: String): Boolean = needsFiles
+
     override fun setVolume(volume: Float) {
         lastVolume = volume
     }

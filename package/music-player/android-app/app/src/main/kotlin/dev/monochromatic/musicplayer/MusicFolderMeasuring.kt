@@ -99,8 +99,14 @@ internal object MusicFolderMeasuring {
     fun measure(context: Context, folder: String, uri: Uri, full: Boolean): Float? {
         /** Size and time as they were before the file is read. */
         val stamp: FileStamp = stampOf(context, uri) ?: return null
+        /** Announcements that the track's card or drive was leaving, before the file is read. */
+        val departures: Long = LeavingVolumes.departuresOf(uri.toString())
         /** Gain, kind, peak and length. */
         val reply: DoubleArray = measureFile(context, uri, stamp, full) ?: return null
+        // A file closed under the measuring may have been read only in part, so no level of it is kept.
+        if (LeavingVolumes.departuresOf(uri.toString()) != departures) {
+            return null
+        }
         /** Level for the folder. */
         val level = MusicFolderMeasuredLevel(
             trackUri = uri.toString(),
