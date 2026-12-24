@@ -1749,6 +1749,29 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The kept list of Android never later than today, 2026-12-24
+
+- **Asked:**
+  the first rows as early as on main,
+  the whole list as soon as it is read,
+  measured in turns.
+- **Time:**
+  about 79 minutes.
+- **Done:**
+  the walk shows its rows at once and the kept list takes their place.
+  At 20,000 songs the whole list stands after 2.9 s and not 11.8,
+  the last place after 3.0 and not 12.1,
+  medians of five.
+- **Report against diff:**
+  it says that two of five starts were later with their first row,
+  that 100,000 songs were not measured,
+  and that folders in the media index never use this way.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  three,
+  two of them by handover.
+
 ### The last round on the Windows laptop, 2026-12-24
 
 - **Asked:**
