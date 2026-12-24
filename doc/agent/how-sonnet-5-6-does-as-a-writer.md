@@ -1975,6 +1975,13 @@ What a review at a gate finds later is added to the run it belongs to.
   nothing;
   both gaps of the second round stood in its own first report,
   one as a suggestion and one as a finding.
+- **Found by the release review:**
+  a push that is missed,
+  or made for the wrong commit,
+  where a held index stops a merge that is being finished:
+  it asked for the field "the branch moved" and meant "the branch names the merge".
+  The session had read that line and missed it.
+  Four smaller findings beside it.
 - **Rounds:**
   two.
   Its test runs left 28 and 27 service processes behind,
