@@ -849,7 +849,7 @@ await describe({
       fn: async () => {
         await using box = await connectionCase({
           world: {
-            controlDelayMs: 4000,
+            controlDelayMs: 4_000,
             tunnelOutlivesMachine: true,
           },
         },);
