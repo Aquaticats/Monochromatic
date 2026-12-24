@@ -901,6 +901,12 @@ the hidden backing link and the cleanup.
 
 ## The Google Cloud backend
 
+`exec`,
+`push` and `pull` share one SSH connection to a machine,
+kept open for a short while,
+so only the first of a row of calls asks Google Cloud where the machine stands
+([what a call to a Google Cloud machine travels](doc/what-a-call-to-a-google-cloud-machine-travels.md)).
+
 `mvm --backend gcloud` drives the `gcloud` command,
 never a Compute Engine client library:
 the command owns the account credential in `gcloud`'s own configuration,
