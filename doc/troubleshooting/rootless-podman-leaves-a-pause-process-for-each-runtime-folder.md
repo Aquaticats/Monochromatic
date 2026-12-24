@@ -603,8 +603,8 @@ a dead pause process with no runtime folder,
 no container in its user namespace,
 and no other process in its user or mount namespace can be ended by the account owner
 with `kill -9 <pid>` or by ending its unit.
-This was done only in the disposable guest (`kill -9 1367`);
-no host pause process was ended.
+By hand this was done only in the disposable guest (`kill -9 1367`);
+on the host `cargo-shadow lean run` does it.
 The tradeoff:
 the process is gone and cannot be reused,
 so the check must pass before the signal;
@@ -616,9 +616,24 @@ but the unit name is random and must be read from the process's cgroup.
 
 ### Who should end them, ranked
 
-The options are ranked by how well they end the processes already here and prevent new
-ones without harm.
-No change was built.
+**Options 1 and 2 are built** and in `cargo-shadow` since `0.1.5-alpha.65`
+(`package/cargo-shadow/cli/src/lean_pause_processes.rs` and its folder).
+`lean run` ends the ones shown to be dead in each pass,
+and `cargo-shadow lean end-pause-process --runtime-folder <folder>` does it for a folder that is about to be deleted.
+Its first pass on this host,
+on 2026-12-24 after 07:36-05:00,
+ended 112 of 114 and kept two:
+one that a `pause.pid` names,
+and one that shares a namespace with another program.
+
+A process of another program in the same namespace is not always a leftover of a container.
+The `fuse-overlayfs` processes here belong to `profile-sync-daemon`,
+which keeps the owner's browser profiles in memory:
+they are in use,
+and a pause process that shares a namespace with one stays.
+
+The options as they were ranked before one was chosen,
+by how well they end the processes already here and prevent new ones without harm:
 
 1.  `cargo-shadow lean run` with a new pause-process pass:
     It is the only option that can end the account-runtime pause processes that no live
