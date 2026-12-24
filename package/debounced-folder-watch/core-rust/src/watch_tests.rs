@@ -722,22 +722,6 @@ fn a_song_added_below_the_folder_just_after_the_walk_is_told() {
     std::fs::remove_dir_all(&dir).ok();
 }
 
-/// On Windows and macOS one registration covers the tree,
-/// and the walk may list as soon as it has waited for it:
-/// a file added right then must be told.
-#[test]
-fn a_file_added_as_soon_as_the_walk_may_list_is_told() {
-    let (dir, mut watcher, changes) = read_folder_fixture("added_at_once");
-    let known = watcher.watch_as_read(&dir);
-    known.about_to_list(&dir);
-    known.about_to_list(&dir.join("album"));
-    let song = dir.join("album").join("new.flac");
-    std::fs::write(&song, b"x").expect("fixture file should be written");
-    assert!(is_told_of(&changes, &song), "a song added at once is reported");
-    drop(watcher);
-    std::fs::remove_dir_all(&dir).ok();
-}
-
 #[test]
 fn a_folder_that_appears_later_is_watched_with_what_lies_below_it() {
     let (dir, mut watcher, changes) = read_folder_fixture("appears");

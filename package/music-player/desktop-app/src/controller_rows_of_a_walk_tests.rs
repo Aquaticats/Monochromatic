@@ -200,7 +200,6 @@ fn a_restart_without_a_kept_list_shows_its_first_songs_while_the_walk_reads_on()
     rig.whole_list_arrives();
 }
 
-/// The list goes on growing with what the walk reads after the first folder.
 /// Windows opens a folder under any upper and lower case,
 /// so the saved song's folder can be asked for under a name no listing gives.
 #[cfg(windows)]
@@ -218,6 +217,7 @@ fn a_restart_with_a_folder_saved_in_other_letter_case_lists_each_song_once() {
     assert_eq!(current, Some(saved), "the saved song is still the current one, under the name it was saved with");
 }
 
+/// The list goes on growing with what the walk reads after the first folder.
 fn the_list_grows(tag: &str, restart: bool) {
     let mut rig = Rig::new(tag);
     let second: PathBuf = rig.root().join(LATER_FOLDERS[0]);
