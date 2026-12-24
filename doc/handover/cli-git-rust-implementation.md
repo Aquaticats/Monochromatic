@@ -151,7 +151,8 @@ Still open:
     The issue closes when no landing here holds the lock for seconds any more:
     `index_update_ms` and the new `index_*_ms` in the service's line in the journal;
   - three sentences that claimed too much.
-  Being written:
+  Finished and read by the session,
+  to be joined with the others:
   the advice about a settling copy never names one whose GUID is another
   (`fix/git-policy-cli-what-the-release-review-found-in-doctor`).
   It has to be in the release,
@@ -177,6 +178,16 @@ Still open:
   Being written on `fix/git-policy-cli-the-settling-command-ends-a-gone-worktree`:
   `settle-worktree-clone-record` cannot finish where the worktree's registration is gone,
   and other printed advice still names it.
+- **Found on the way on 2026-12-24**,
+  each with a writer:
+  a `git worktree add` that ended well without its line on copied files
+  (`fix/git-policy-cli-a-worktree-add-that-copies-says-so-every-time`;
+  if files were missing too,
+  the repair belongs in `0.6.1-alpha.140`),
+  a fixture's Git that leaves its own maintenance running
+  (`test/git-policy-cli-the-git-of-a-fixture-starts-no-maintenance`),
+  and an `mvm` create that is refused while the idle libvirt daemon ends
+  (`fix/mvm-cli-a-daemon-that-leaves-during-the-check-is-started-again`).
 - **The nightly file index** (`updatedb` of `plocate`) walks every worktree for hours
   and holds folders open in them.
   The owner is asked in [the questions](questions-for-the-owner.md).

@@ -2531,3 +2531,26 @@ What a review at a gate finds later is added to the run it belongs to.
   The second round ties the folder to the checkout.
 - **Rounds:**
   two.
+
+### What the release review found in the advice of `doctor`, 2026-12-24
+
+- **Asked:**
+  the findings of a release review on the advice about copies that are still settling:
+  it must never lead a person to destroy another copy.
+- **Time:**
+  35 minutes.
+- **Done:**
+  all of it.
+  Four findings mended,
+  one stated in `SPEC.md`.
+- **Report against diff:**
+  every claim that was checked held.
+  The guest it could not start had been refused by a real defect of `mvm`,
+  and it said plainly that the command was not tried on a pool.
+  The session tried the reading half on the real pool.
+- **Found by the session:**
+  nothing in the change.
+  The run named two tests that had failed once,
+  and each went to a writer of its own.
+- **Rounds:**
+  one.
