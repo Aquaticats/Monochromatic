@@ -28,19 +28,6 @@ mod command_dispatch;
 #[path = "controller_restore.rs"]
 pub(crate) mod controller_restore;
 
-/// What:
-///      `use std::path::{Path, PathBuf};`.
-///  `Path` is the borrowed filesystem-path view;
-///  `PathBuf` is the owned path buffer.
-/// Why:
-///       `prepare_peak_for_path` borrows the current track path,
-///  and the controller now also OWNS the current Source Root path in a field.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Path = string;
-/// ```
-use std::collections::HashMap;
 /// Imports the path types that the controller's opened folder and tracks use.
 use std::path::{
     Path,
@@ -145,10 +132,7 @@ use crate::sweep_report::{
     noop_sink,
 };
 /// Imports the shared ownership and lock types that share the cache and the gate with the sweep threads.
-use std::sync::{
-    Arc,
-    Mutex,
-};
+use std::sync::Arc;
 
 /// What:
 ///      `use crate::output::Output;`.
@@ -496,7 +480,7 @@ pub(crate) struct Controller {
     pub(crate) heard_until_sound: Option<crate::what_is_heard_goes_first::Heard>,
     /// The last failed version of each file.
     /// A replacement or a successful decode allows a new report.
-    pub(crate) reported_unplayable: Mutex<HashMap<PathBuf, Option<u64>>>,
+    pub(crate) reported_unplayable: crate::folder_question::ReportedFailures,
     /// The file the decoder was opened on and the fingerprint it had then,
     /// so a change of that file is noticed (D113).
     pub(crate) loaded_file: Option<(PathBuf, u64)>,
@@ -679,7 +663,7 @@ impl Controller {
             analysis_generation: 0,
             shared_by_sweeps: Arc::default(),
             heard_until_sound: None,
-            reported_unplayable: Mutex::new(HashMap::new()),
+            reported_unplayable: Default::default(),
             loaded_file: None,
             // `default()` is the empty value: nothing held.
             read_ahead: crate::read_ahead::ReadAhead::default(),

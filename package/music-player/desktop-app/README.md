@@ -159,6 +159,15 @@ a single watched Source Root and broad codec coverage.
    A level is read from those facts before the peak cache's table,
    and nothing waits for the cache's thread to store or forget one.
    A look that changed nothing starts no new measuring sweep.
+   A rescan never holds up a click in the window for long,
+   however large the library:
+   the folder is walked,
+   compared with the list and made into pages on a thread of its own,
+   and a walk that finds the list changed since it began is compared with the newer list on another,
+   keeping what was added or removed meanwhile,
+   instead of walking again.
+   The files that failed to decode are copied,
+   looked for and sorted into the one message about them away from the controller too.
    The controller asks the cache to seal the selected track's name when the track loads,
    and a pause or a restore takes the answer when it comes.
    Only quitting waits for it,
@@ -2333,6 +2342,9 @@ applied to the queue as it stands then.
 Changes reported meanwhile merge into one waiting change,
 so a drive that hangs holds one thread however often the watcher reports.
 A list that another step replaced meanwhile has the same paths asked again.
+A finished walk of the whole folder is not made again for that:
+it is compared with the newer list on a thread of its own (`walk_over_a_newer_list.rs`),
+which keeps what was added or removed since the walk began.
 Opening another folder drops the question with its folder,
 and a thread still waiting then tells nothing more to the player or the cache.
 The queue keeps the old folder's list,
