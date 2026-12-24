@@ -277,7 +277,11 @@ fn read_one_folder(
     let mut entries: Vec<std::fs::DirEntry> = Vec::new();
     for listed in listing {
         // `?` again: one unreadable entry stops the walk.
-        entries.push(path_failure(listed, directory.as_path(), "cannot be listed")?);
+        entries.push(path_failure(
+            listed,
+            directory.as_path(),
+            "cannot be listed",
+        )?);
     }
     found.work.folders_listed += 1;
     found.work.entries_listed += entries.len();
@@ -354,6 +358,16 @@ fn read_one_folder(
     return Ok(());
 }
 
+/// Orders two findings by their repository paths.
+/// `Ordering` here is written in full,
+/// because this file imports another type of that name.
+fn by_path(
+    first: &LeftOut,
+    second: &LeftOut,
+) -> std::cmp::Ordering {
+    return first.relative.cmp(&second.relative);
+}
+
 /// Whether a listed kind is a folder.
 fn is_a_folder(kind: std::fs::FileType) -> bool {
     return kind.is_dir();
@@ -370,7 +384,10 @@ fn is_a_stand_in(facts: std::fs::Metadata) -> bool {
 /// `Relaxed` is enough because nothing else is ordered by it.
 fn read_a_share(share: Share<'_>) -> Result<Walk, String> {
     let mut found = Walk::default();
-    while let Some(relative) = share.folders.get(share.next.fetch_add(1, Ordering::Relaxed)) {
+    while let Some(relative) = share
+        .folders
+        .get(share.next.fetch_add(1, Ordering::Relaxed))
+    {
         read_one_folder(share, relative, &mut found)?;
     }
     return Ok(found);
@@ -426,15 +443,13 @@ pub(super) fn walk_for_left_out(
         }
         depth = deeper;
     }
-    // What:     `sort_by` orders the list with the comparison given; `|a, b|` is a closure, Rust's arrow function.
+    // What:     `sort_by` orders the list with the comparison function given.
     // Why:      Which reader found a folder first is chance; the trash numbers its entries in this order.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // leftOut.sort((a, b) => compareBytes(a.relative, b.relative));
     // ```
-    walk.left_out.sort_by(|first, second| {
-        return first.relative.cmp(&second.relative);
-    });
+    walk.left_out.sort_by(by_path);
     return Ok(walk);
 }

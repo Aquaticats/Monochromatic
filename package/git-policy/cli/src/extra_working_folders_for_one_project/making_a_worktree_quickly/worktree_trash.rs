@@ -367,7 +367,10 @@ pub(crate) fn prune_snapshot_beside_destination(
     // ```ts
     // note('leaveOutWalkMs', String(performance.now() - walkBegan)); // and the counts
     // ```
-    note("leaveOutWalkMs", &walk_began.elapsed().as_millis().to_string());
+    note(
+        "leaveOutWalkMs",
+        &walk_began.elapsed().as_millis().to_string(),
+    );
     note("leaveOutFoldersListed", &walked.folders_listed.to_string());
     note("leaveOutEntriesListed", &walked.entries_listed.to_string());
     note("leaveOutEntryLookups", &walked.entry_lookups.to_string());
@@ -388,7 +391,10 @@ pub(crate) fn prune_snapshot_beside_destination(
         // `?`: a move that fails ends the add, as before.
         aside.put(relative)?;
     }
-    note("leaveOutMoveMs", &moving_began.elapsed().as_millis().to_string());
+    note(
+        "leaveOutMoveMs",
+        &moving_began.elapsed().as_millis().to_string(),
+    );
     note("leaveOutMoves", &aside.count.to_string());
     let count: usize = aside.count;
     let manifest: Option<TrashManifest> = match aside.trash {

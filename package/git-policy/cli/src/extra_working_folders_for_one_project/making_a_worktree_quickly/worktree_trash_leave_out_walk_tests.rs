@@ -164,8 +164,8 @@ fn the_walk_lists_every_kept_folder_once_and_nothing_it_leaves_out() {
     std::fs::create_dir_all(stage.join("other/.git")).expect("another checkout");
     std::fs::create_dir_all(stage.join("other/src/deep")).expect("its files");
     std::fs::write(stage.join("kept.txt"), b"kept\n").expect("the tracked file");
-    let pruned: Pruned =
-        prune_snapshot(stage.as_path(), &main_source(repo.as_path(), Vec::new())).expect("the leave-out");
+    let pruned: Pruned = prune_snapshot(stage.as_path(), &main_source(repo.as_path(), Vec::new()))
+        .expect("the leave-out");
     // The root, `wide`, each of its folders and their `deep`, `node_modules`, and `other`.
     let kept: usize = 1 + 1 + WIDTH * 2 + 1 + 1;
     // The root holds `.git`, `.claude` (the trash), `wide`, `node_modules`, `other` and `kept.txt`;
@@ -201,8 +201,9 @@ fn a_folder_that_cannot_be_listed_stops_the_add_before_any_move() {
     std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o000)).expect("locked");
     // An account that may list any folder (root) cannot make this failure.
     if std::fs::read_dir(&locked).is_err() {
-        let refused: String = prune_snapshot(stage.as_path(), &main_source(repo.as_path(), Vec::new()))
-            .expect_err("the listing fails");
+        let refused: String =
+            prune_snapshot(stage.as_path(), &main_source(repo.as_path(), Vec::new()))
+                .expect_err("the listing fails");
         assert!(refused.contains("a/b/locked"), "{refused}");
         assert!(stage.join("node_modules/.cache").is_dir(), "nothing moved");
     }
