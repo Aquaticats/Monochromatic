@@ -6,7 +6,6 @@
  result to a standalone qcow2.
  */
 
-import { mkdir, } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
@@ -16,7 +15,6 @@ import {
 } from './cloud-init.ts';
 import {
   DEFAULT_DISK_SIZE,
-  VMS_DIR,
 } from './config.ts';
 import {
   devToolsImageChoiceOf,
@@ -52,9 +50,10 @@ import { qemuImg, } from './qemu-img.ts';
 import { writeCacheFileIntoPlace, } from './write-cache-file-into-place.ts';
 import { linuxTemplateDefinition, } from './template-definition.ts';
 import {
-  TEMPLATE_VM_NAME,
-  templateVmGuard,
-} from './template-shared.ts';
+  TEMPLATE_GUEST_HOSTNAME,
+  templateBakeImageOf,
+  templateBakeMachine,
+} from './template-bake-machine.ts';
 import {
   shutdownVm,
   waitForGuestAgent,
@@ -178,16 +177,21 @@ export async function ensureLinuxTemplate(spec: LinuxImageSpec,): Promise<string
    */
   const baseImage = await ensureImage(effectiveSpec,);
   /**
-   Per-VM scratch directory for the install VM; holds the overlay disk and seed ISO.
+   This bake's own machine, stopped and removed on scope exit, even on early throws.
    */
-  const vmDir = join(
-    VMS_DIR,
-    TEMPLATE_VM_NAME,
-  );
-  await mkdir(
-    vmDir,
-    { recursive: true, },
-  );
+  await using machine = await templateBakeMachine({
+    image: (recipe === NO_DEV_TOOLS_RECIPE)
+      ? templateBakeImageOf(effectiveSpec.templateFileName,)
+      : `${templateBakeImageOf(effectiveSpec.templateFileName,)}-dev-tools`,
+    rl,
+  },);
+  /**
+   The bake machine's name, and the folder holding its overlay disk and seed ISO.
+   */
+  const {
+    folder: vmDir,
+    name,
+  } = machine;
 
   /**
    Overlay qcow2 with `baseImage` as its backing file; the bake mutates this overlay.
@@ -196,11 +200,6 @@ export async function ensureLinuxTemplate(spec: LinuxImageSpec,): Promise<string
     vmDir,
     'disk.qcow2',
   );
-
-  /**
-   Disposable guard that tears down the template VM on scope exit, even on early throws.
-   */
-  await using _cleanup = templateVmGuard({ rl, },);
 
   rl.info('creating overlay disk from base image...',);
   await qemuImg({
@@ -233,7 +232,7 @@ export async function ensureLinuxTemplate(spec: LinuxImageSpec,): Promise<string
       script: machineTracesRemovalScript(),
       scriptPath: DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH,
     },
-    name: TEMPLATE_VM_NAME,
+    name: TEMPLATE_GUEST_HOSTNAME,
     template: true,
     vmDir,
   },);
@@ -242,6 +241,7 @@ export async function ensureLinuxTemplate(spec: LinuxImageSpec,): Promise<string
    */
   const xml = linuxTemplateDefinition({
     diskPath,
+    name,
     ...((seedIso === NO_SEED_ISO) ? {} : { seedIsoPath: seedIso, }),
   },);
 
@@ -249,23 +249,23 @@ export async function ensureLinuxTemplate(spec: LinuxImageSpec,): Promise<string
     vmDir,
     xml,
   },);
-  await startVm({ name: TEMPLATE_VM_NAME, },);
+  await startVm({ name, },);
   await waitForGuestAgent({
-    name: TEMPLATE_VM_NAME,
+    name,
     timeoutMs: (recipe === NO_DEV_TOOLS_RECIPE)
       ? LINUX_TEMPLATE_AGENT_TIMEOUT_MS
       : DEV_TOOLS_TEMPLATE_AGENT_TIMEOUT_MS,
   },);
   await waitForGuestBakeReady({
-    name: TEMPLATE_VM_NAME,
+    name,
     timeoutMs: (recipe === NO_DEV_TOOLS_RECIPE)
       ? LINUX_TEMPLATE_AGENT_TIMEOUT_MS
       : DEV_TOOLS_TEMPLATE_AGENT_TIMEOUT_MS,
   },);
 
   rl.info('template bake finished, shutting down template VM...',);
-  await shutdownVm({ name: TEMPLATE_VM_NAME, },);
-  await waitForShutdown({ name: TEMPLATE_VM_NAME, },);
+  await shutdownVm({ name, },);
+  await waitForShutdown({ name, },);
 
   rl.info('converting overlay to standalone template image...',);
   await writeCacheFileIntoPlace({

@@ -85,9 +85,14 @@ const {
 const QUIET = { info: function info(): void {}, };
 
 /**
- Name the template domain carries in the stand-in.
+ Name of the bake machine the verification phase is handed; made up for this test.
  */
-const TEMPLATE_DOMAIN = 'mvm-template-setup';
+const BAKE_NAME = 'bake-under-test';
+
+/**
+ Name that machine's domain carries in the stand-in.
+ */
+const TEMPLATE_DOMAIN = `mvm-${BAKE_NAME}`;
 
 /**
  Text the verifier's throwaway disk is created under the VM directory with.
@@ -180,7 +185,7 @@ async function writeScenario({
       domains: [
         {
           name: TEMPLATE_DOMAIN,
-          state: 'shut off',
+          state: 'running',
         },
       ],
     },),
@@ -236,7 +241,7 @@ async function readStringListLines(path: string,): Promise<readonly (readonly st
 
  @example
  ```ts
- const record: DefinitionRecord = { name: 'mvm-template-setup', xml: '<domain>' };
+ const record: DefinitionRecord = { name: 'mvm-bake-under-test', xml: '<domain>' };
  ```
  */
 type DefinitionRecord = {
@@ -370,6 +375,7 @@ await describe({
 
             await verifyVirtioBoot({
               diskPath,
+              name: BAKE_NAME,
               rl: QUIET,
               vmDir,
             },);
@@ -499,6 +505,7 @@ await describe({
             try {
               await verifyVirtioBoot({
                 diskPath,
+                name: BAKE_NAME,
                 rl: QUIET,
                 vmDir,
               },);
@@ -559,6 +566,7 @@ await describe({
             const xml = windowsVirtioBindTemplateDefinition({
               bindDiskPath: '/vms/template-setup/virtio-bind.qcow2',
               diskPath: '/vms/template-setup/disk.qcow2',
+              name: BAKE_NAME,
             },);
 
             expect(xml,).toContain('<source file="/vms/template-setup/disk.qcow2" />',);
@@ -573,7 +581,7 @@ await describe({
             /**
              Verification definition under test, the control the binding definition is read against.
              */
-            const xml = windowsVirtioVerifyTemplateDefinition({ diskPath: '/vms/template-setup/disk.qcow2', },);
+            const xml = windowsVirtioVerifyTemplateDefinition({ diskPath: '/vms/template-setup/disk.qcow2', name: BAKE_NAME, },);
 
             expect(xml,).toContain('<target dev="vda" bus="virtio" />',);
             expect(xml,).not.toContain('bus="sata"',);

@@ -157,6 +157,76 @@ A run that went badly belongs here as much as one that went well.
   two,
   the second one 25 minutes.
 
+### No step takes an unread process table for an empty one, 2026-12-23
+
+- **Asked:**
+  three steps of `cargo-shadow lean run` keep a thing when the process table could not be read.
+  A release review by DeepSeek had found it by reading.
+- **Time:**
+  28 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked.
+  It made the defect happen first (all ten controls red on the old code),
+  then changed the type of the answer,
+  so that code which forgets the case does not compile.
+  It found a second listing with the same defect in the toolchain step.
+- **Report against diff:**
+  every claim that was checked held.
+  It named four failing tests outside its change,
+  and for which of them it had not looked at the code before its change.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### Two bakes at once each have a machine of their own, 2026-12-23
+
+- **Asked:**
+  two bakes of libvirt templates in `package/mvm/cli` never touch each other's machine.
+- **Time:**
+  27 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  with one departure it put at the top of its report:
+  the host name inside the guest stays as it was,
+  because it is part of what a template holds.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing to send back.
+  The brief had described the defect wrongly,
+  and the session corrected it on the way;
+  the agent confirmed the correction from the code.
+- **Rounds:**
+  one.
+
+### A settling clone is proven on a real pool, 2026-12-23
+
+- **Asked:**
+  run the live test of a repair that another agent had written in `package/git-policy/cli`,
+  on a real ZFS pool in a guest,
+  and repair what it shows.
+- **Time:**
+  67 minutes,
+  asked for its report after an hour.
+- **Done:**
+  the test passes,
+  and goes red when the proof before the destroy is taken out.
+  It killed the service between the steps,
+  which showed a clone that would have been stuck for ever,
+  and repaired that.
+- **Report against diff:**
+  every claim that was checked held.
+  Its first sentence says that the last commit has not run on a pool.
+- **Found by the session:**
+  nothing it had not named.
+  One of its open points went back to it.
+- **Rounds:**
+  two,
+  the second one 16 minutes.
+
 ### The lost tests of the tree listing come back, 2026-12-23
 
 - **Asked:**
@@ -221,7 +291,8 @@ A run that went badly belongs here as much as one that went well.
   which went back to the same agent.
 - **Rounds:**
   two,
-  the second one running at 2026-12-23T18:15-05:00.
+  the second one 10 minutes.
+  The build then worked at the real Beam at once.
 
 ### CachyOS at Google Cloud, 2026-12-23
 
@@ -371,5 +442,182 @@ A run that went badly belongs here as much as one that went well.
   It left the rule alone because it decides what counts as the same file,
   and proposed the mend;
   the session made it.
+- **Rounds:**
+  one.
+
+### The Android engine's tests run on the host, 2026-12-23
+
+- **Asked:**
+  bring two tests that no check ever ran to the host,
+  test what else a person would hear break,
+  and have a test that never runs noticed
+  (`package/music-player/android-app/rust`).
+- **Time:**
+  24 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked.
+- **Report against diff:**
+  every claim that was checked held.
+  It said that one of its own tests had stayed green without its guard,
+  and how it was put right.
+- **Found by the session:**
+  nothing to send back.
+  The run named four older faults of the engine and did not mend them,
+  as it was told;
+  reading the code confirmed each.
+- **Rounds:**
+  one.
+
+### On Android a measured level goes only into the music folder, 2026-12-23
+
+- **Asked:**
+  seven points in `package/music-player/android-app`:
+  what is measured and what is known go by the folder's file while it can be written,
+  with the private cache behind it and nobody waiting.
+- **Time:**
+  44 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  with the callers of each new function.
+  It did not bring the README up to date,
+  and said so.
+- **Report against diff:**
+  every claim that was checked held.
+  Most of its tests came after the code,
+  against the brief,
+  which it said.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### On Android the last track and position stand in the music folder, 2026-12-23
+
+- **Asked:**
+  seven points in the same package,
+  after the pattern that desktop already had.
+- **Time:**
+  45 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  also a fault of the brief:
+  it asked for the position by the second,
+  and the run built it and wrote that this saves a file each second.
+  The session made it once a minute.
+- **Report against diff:**
+  every claim that was checked held.
+  It warned that its answers and those of the run beside it might be taken for one another;
+  they are not,
+  and a test now says so.
+- **Found by the session:**
+  the merge lacked one function in the other run's stand-in.
+- **Rounds:**
+  one.
+
+### On desktop no look at the drive holds up the music, 2026-12-23
+
+- **Asked:**
+  every call to the drive off the thread that keeps the sound going,
+  for a rescan,
+  a change of files and the opening of a folder
+  (`package/music-player/desktop-app`);
+  and,
+  in the middle of the run,
+  to count file system calls by thread instead of trusting times from this machine's SSD.
+- **Time:**
+  64 minutes,
+  ended by itself a little after its hour.
+- **Done:**
+  everything that was asked,
+  with a list of every such call and what became of it.
+  With the calls slowed for its own process a rescan had held the thread for 10.8 s
+  and holds it for 0.2 ms now.
+- **Report against diff:**
+  every claim that was checked held.
+  It named what it had left open:
+  that thread still waits for the cache's own thread in three places,
+  and that one can touch the drive.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### A seek starts at the frame asked for, 2026-12-23
+
+- **Asked:**
+  five points in `package/music-player`,
+  both apps:
+  a seek that lands exactly in every format,
+  the levels that follow from it,
+  and a track without any sound counted as unplayable.
+- **Time:**
+  44 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked.
+  It compared each format with a decode from the start,
+  and found by that a defect in symphonia's MP4 reader,
+  which has a troubleshooting document now.
+- **Report against diff:**
+  every claim that was checked held.
+  It said which check had not run,
+  and that one of its tests had passed without its guard until it was made stricter.
+- **Found by the session:**
+  nothing to send back.
+  Counting reads instead of trusting times brought up a fault older than the run:
+  the estimate of a long MP3 reads gigabytes out of a few megabytes.
+- **Rounds:**
+  one.
+
+### Android's engine survives a lost sound output, 2026-12-23
+
+- **Asked:**
+  three faults of `package/music-player/android-app`'s engine,
+  without a phone.
+- **Time:**
+  45 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  with the steps that only a phone can show.
+- **Report against diff:**
+  every claim that was checked held.
+  It told of a mishap of its own:
+  its helper had restored two files from text the output filter had shortened,
+  which it saw,
+  put right before any commit,
+  and named the logs that do not count because of it.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### Every fsync of the music player earns its place, 2026-12-23
+
+- **Asked:**
+  each fsync in three packages gone or with the reason beside it that holds,
+  and proof that a power loss at any moment leaves a store that opens and says nothing false.
+- **Time:**
+  39 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked.
+  Its model of a power loss found four faults older than the task,
+  among them a private cache that deleted all its levels after one.
+- **Report against diff:**
+  every claim that was checked held.
+  It answered two readings of the brief with a reason why they do not hold,
+  and was right in both.
+  It edited the design document,
+  which the brief forbade;
+  the lines were right and stayed.
+- **Found by the session:**
+  one hole in the same place:
+  a start reads what the system still holds in memory,
+  so the manifest it protects may not be on the disk while the forced one gets overwritten.
+  The session added the failing test and the fix.
 - **Rounds:**
   one.
