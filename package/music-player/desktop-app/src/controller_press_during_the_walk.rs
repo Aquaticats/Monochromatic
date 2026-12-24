@@ -278,6 +278,11 @@ impl Controller {
         // ```ts
         // if (current === undefined) return undefined;
         // ```
+        // While the window lists the rows of a walk, only a pressed song has a row there:
+        // what still plays from the folder that was left stands in another list.
+        if self.folder_questions.list_of_the_walk.listed && self.folder_questions.pressed.is_none() {
+            return None;
+        }
         let current: usize = self.queue.current_index()?;
         return match self.waiting_press() {
             Some(press) => Some(press.row),

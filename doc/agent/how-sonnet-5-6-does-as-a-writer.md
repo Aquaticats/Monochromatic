@@ -4277,3 +4277,30 @@ What a review at a gate finds later is added to the run it belongs to.
   because its own check before a landing did not build it.
 - **Rounds:**
   one.
+
+### The gate machine prepares while it fetches, 2026-12-24
+
+- **Asked:**
+  the rented gate machine fetches its commit while its tools are set up,
+  and every step says how long it took.
+- **Time:**
+  136 minutes,
+  more than twice the hour a task may take.
+- **Done:**
+  all that can be done without a rented machine.
+  The scripts ran for real in a container up to the build of the gate program;
+  the gate itself and the checks script did not run there.
+- **Report against diff:**
+  every claim that was checked held.
+  It said that nothing is measured on a real gate yet,
+  and which guards it had not tried again after it made their tests stricter.
+  It left Clippy warnings open without knowing whether they were old;
+  they were,
+  and `main` had them mended already.
+- **Found by the session:**
+  nothing in the code.
+  The brief joined two deliverables,
+  the order of the steps and the report of their times,
+  which is why it took so long.
+- **Rounds:**
+  one.

@@ -339,6 +339,13 @@ impl RestWalk {
             || (self.reported == 0 && waiting > 0 && self.started.elapsed() >= FIRST_BATCH_AFTER);
     }
 
+    /// Whether the walk has run a while and doubled what it reported,
+    /// which is asked once a folder's files are all taken.
+    fn doubled(&self) -> bool {
+        let waiting: usize = self.out.len() - self.reported;
+        return waiting > 0 && waiting >= self.reported && self.started.elapsed() >= FIRST_BATCH_AFTER;
+    }
+
     /// Appends one track and reports a batch when due.
     fn push_path(&mut self, path: &Path) -> bool {
         self.out.push(path.to_path_buf());
@@ -362,6 +369,10 @@ impl RestWalk {
             if !self.push_path(path) {
                 return false;
             }
+        }
+        // So that a slow drive's list grows while it is read, and the first folder is whole.
+        if self.doubled() {
+            return self.emit_batch();
         }
         return true;
     }
