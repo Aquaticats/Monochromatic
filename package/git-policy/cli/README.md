@@ -9261,9 +9261,12 @@ fractional or non-numeric value is ignored.
   A claimant that cannot be judged (another PID namespace,
   an unreadable record,
   a claim an earlier release took) keeps the two minutes.
-  A `git push` that outlives its service is not doubled within those two minutes;
+  A `git push` of a queued push that outlives its service is not doubled within those two minutes;
   after them the next service pushes as well,
   because nothing ends one that hangs.
+  This is about pushes taken from the queue:
+  a retry the service had planned can be started by the next service beside the old `git push`,
+  which sends the same commit twice and does no harm.
   A service starts when a command needs one,
   so with no such command the push waits.
 - `CLI_GIT_PUSH_RETRY_SECONDS`,
