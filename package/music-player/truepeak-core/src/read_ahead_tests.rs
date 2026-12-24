@@ -195,6 +195,10 @@ fn a_seek_reads_its_place_first_and_the_rest_afterwards() {
     let at = reads.iter().position(|offset| return *offset == place).expect("the place was read");
     assert!(at <= 1, "the place is read first: {reads:?}");
     assert_eq!(reads.len(), 11, "and each piece once");
+    // What lies ahead of the place comes before what lies behind it.
+    let last = reads.iter().position(|offset| return *offset == PIECE_BYTES as u64 * 10).expect("the last piece");
+    let behind = reads.iter().position(|offset| return *offset == PIECE_BYTES as u64).expect("the second piece");
+    assert!(last < behind, "{reads:?}");
     // Back to a place that is there: no further read.
     check_bytes(&mut heard, 0, 10);
     assert_eq!(drive.reads().len(), 11);
@@ -222,6 +226,10 @@ fn a_failed_read_is_tried_again_and_what_is_there_stays() {
     let mut beyond = [0_u8; 1];
     assert!(heard.read(&mut beyond).is_err(), "a read that fails is told");
     assert_eq!(held.readiness(PIECE_BYTES), Readiness::Failing);
+    // One read succeeds again: the drive no longer counts as failing, though more is to come.
+    drive.set(1, false);
+    until(&mut || return held.held_bytes() == PIECE_BYTES * 3);
+    assert_eq!(held.readiness(PIECE_BYTES * 3), Readiness::Waiting);
     drive.set(usize::MAX, false);
     until(&mut || return held.is_whole());
     assert_eq!(held.readiness(PIECE_BYTES), Readiness::Ready);
@@ -289,7 +297,8 @@ fn a_file_that_does_not_open_says_so() {
 fn the_reading_stops_and_the_drive_is_closed_when_nobody_holds_the_file() {
     let drive = Pretended::new(LENGTH);
     drive.set(1, false);
-    let held = drive.held(AMPLE);
+    // A room too small for the file, so that the thread would sleep with its drive open.
+    let held = drive.held(PIECE_BYTES * 4);
     until(&mut || return held.held_bytes() == PIECE_BYTES);
     let weak = held.downgrade();
     drop(held);
