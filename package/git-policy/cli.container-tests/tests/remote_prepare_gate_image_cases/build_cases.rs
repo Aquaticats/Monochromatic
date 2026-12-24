@@ -176,6 +176,7 @@ fn build_the_test_image_builds_or_fails_and_checks_the_image_id() {
         "base-id",
         context.path(),
         "localhost/test:tag",
+        root.path(),
         |line: &str| {
             lines.push(line.to_owned());
         },
@@ -237,12 +238,13 @@ fn build_the_test_image_builds_or_fails_and_checks_the_image_id() {
         "base-id",
         context_failed.path(),
         "localhost/test:tag",
+        root.path(),
         |line: &str| {
             failed_lines.push(line.to_owned());
         },
     )
     .expect("failed build returns failed");
-    assert_eq!(failed, BuiltImage::Failed);
+    assert!(matches!(failed, BuiltImage::Failed { .. }));
     assert_eq!(failed_runner.requests.len(), crates.len() + 2);
     assert!(failed_lines[0].ends_with(" s, status 1"));
 
@@ -256,6 +258,7 @@ fn build_the_test_image_builds_or_fails_and_checks_the_image_id() {
         "base-id",
         context_empty.path(),
         "localhost/test:tag",
+        root.path(),
         |_line: &str| {},
     )
     .expect_err("empty image id refuses");

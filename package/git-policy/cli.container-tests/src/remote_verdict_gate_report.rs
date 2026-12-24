@@ -36,6 +36,12 @@ use crate::remote_verdict_evidence::{
     GateEvidenceTexts,
     evidence_lines_of,
 };
+/// Import the reading of one log and the copying of a failed build's whole output.
+use crate::remote_verdict_failed_build_logs::{
+    CallLogsFailure,
+    keep_failed_builds,
+    read_one_log,
+};
 /// Import the checks call that runs beside the gate,
 /// and the wait for it.
 use crate::remote_verdict_gate_beside::{
@@ -49,11 +55,8 @@ use crate::remote_verdict_machine_end::{
 };
 /// Import the machine operations trait and the destroy outcome record the report ends the machine with.
 use crate::remote_verdict_machine_operations::RemoteGateMachineOperations;
-/// Import the delete command builder and the log file pull the report reads the machine's logs with.
-use crate::remote_verdict_run::{
-    delete_request_of,
-    pull_machine_log_file,
-};
+/// Import the delete command builder the report names when a machine is kept.
+use crate::remote_verdict_run::delete_request_of;
 /// Import the four evidence log names the report promises to read off the machine.
 use crate::remote_verdict_script_constants::{
     RENTED_GATE_CHECKS_LOG,
@@ -87,15 +90,8 @@ struct CallLogs {
     /// The checks' own log text,
     /// present for both steps.
     checks: String,
-}
-
-/// Which promised log could not be copied off the machine,
-/// and why.
-struct CallLogsFailure {
-    /// The machine path of the log whose pull failed.
-    path: String,
-    /// The sentence about the failed pull or its missing host copy.
-    detail: String,
+    /// Where on this computer the whole output of each failed build was written.
+    failed_builds: Vec<String>,
 }
 
 /// The log paths one call promises to read off its machine.
@@ -115,28 +111,6 @@ fn promised_log_paths(
         paths.push(RENTED_GATE_CHECKS_LOG);
     }
     return paths;
-}
-
-/// and name it when both tries fail.
-fn read_one_log<Machine: RemoteGateMachineOperations + ?Sized>(
-    machine: &Machine,
-    chosen: &GuestFacts,
-    backend: &GuestBackend,
-    path: &str,
-) -> Result<String, CallLogsFailure> {
-    let pulled: Result<Option<String>, RemoteVerdictError> =
-        pull_machine_log_file(machine, chosen, path, backend);
-    return match pulled {
-        Ok(Some(text)) => Ok(text),
-        Ok(None) => Err(CallLogsFailure {
-            path: path.to_owned(),
-            detail: String::from("the pull command exited nonzero"),
-        }),
-        Err(error) => Err(CallLogsFailure {
-            path: path.to_owned(),
-            detail: String::from(error.message()),
-        }),
-    };
 }
 
 /// Pull every log the call promises before the machine is allowed to go.
@@ -162,9 +136,14 @@ fn read_the_calls_logs<Machine: RemoteGateMachineOperations + ?Sized>(
     } else {
         String::new()
     };
+    let failed_builds: Vec<String> = match &gate {
+        Some(files) => keep_failed_builds(machine, chosen, backend, files.log.as_str())?,
+        None => Vec::new(),
+    };
     return Ok(CallLogs {
         gate,
         checks,
+        failed_builds,
     });
 }
 
@@ -185,7 +164,12 @@ fn print_log_pull_failure(
         .as_str(),
     );
     let backend_words: String = backend.mvm_argument_words.join(" ");
-    for path in promised_log_paths(read_gate_files, read_checks_log) {
+    let mut paths: Vec<&str> = promised_log_paths(read_gate_files, read_checks_log);
+    // A failed build's file is promised only once the gate log names it, so it is added here.
+    if !paths.contains(&failure.path.as_str()) {
+        paths.push(failure.path.as_str());
+    }
+    for path in paths {
         let local_path: String = join_posix(&[chosen.log_dir.clone(), basename_posix(path)]);
         console.stderr_line(
             format!(
@@ -252,6 +236,14 @@ pub fn finish_rented_gate_call<Machine: RemoteGateMachineOperations + ?Sized>(
         )
         .as_str(),
     );
+    for local_path in &logs.failed_builds {
+        console.stderr_line(
+            format!(
+                "git-policy rented gate: the whole output of the failed build is on this computer in {local_path}"
+            )
+            .as_str(),
+        );
+    }
     // With the checks on a machine of their own,
     // this machine has nothing left to give,
     // so it ends before the wait for them.

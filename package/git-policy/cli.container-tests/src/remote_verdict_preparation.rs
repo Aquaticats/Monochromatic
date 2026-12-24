@@ -106,7 +106,10 @@ pub(crate) enum NotPrepared {
     ),
     /// The build ran and ended nonzero,
     /// and printed its own stage line.
-    BuildFailed,
+    BuildFailed(
+        /// What the build says about its failure.
+        String,
+    ),
     /// The build refused without an image.
     BuildRefused(
         /// The refusal.
@@ -168,7 +171,9 @@ pub(crate) fn prepared_image_of<Ops: RemoteGateProgramOperations + ?Sized>(
         BuiltImage::Built {
             image,
         } => image,
-        BuiltImage::Failed => return Err(NotPrepared::BuildFailed),
+        BuiltImage::Failed {
+            message,
+        } => return Err(NotPrepared::BuildFailed(message)),
     };
     // What: `?` after `map_err` returns the refusal of an image whose Git did not answer.
     // Why:  the line stands in the log before the image's first test is started.
@@ -251,11 +256,19 @@ pub(crate) fn end_without_containers(
                 format!("the gate was refused before it: {}", error.message()),
                 Err(error),
             ),
-            NotPrepared::BuildFailed => (
-                &[SUITE_STAGE, CLIPPY_STAGE],
-                String::from("the test image was not built"),
-                Ok(1),
-            ),
+            NotPrepared::BuildFailed(message) => {
+                console.stdout_line(
+                    format!(
+                        "stage {COMPILE_STAGE}: left no test image, so this gate is not green: {message}"
+                    )
+                    .as_str(),
+                );
+                (
+                    &[SUITE_STAGE, CLIPPY_STAGE],
+                    String::from("the test image was not built"),
+                    Ok(1),
+                )
+            }
             NotPrepared::BuildRefused(error) => {
                 console.stdout_line(
                     format!(

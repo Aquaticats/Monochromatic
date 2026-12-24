@@ -118,8 +118,14 @@ fn ensure_test_base_reuses_or_builds_the_derived_base() {
     });
 
     let mut existing_runner = ScriptedRunner::from_triples(vec![(0, "sha256:existing\n", "")]);
-    let existing = ensure_test_base_with(&mut existing_runner, &limits, &source, root.path())
-        .expect("existing base");
+    let existing = ensure_test_base_with(
+        &mut existing_runner,
+        &limits,
+        &source,
+        root.path(),
+        root.path(),
+    )
+    .expect("existing base");
     assert_eq!(existing.id, "existing");
     assert_eq!(existing.tag, expected_tag);
     assert!(!existing.built);
@@ -127,8 +133,14 @@ fn ensure_test_base_reuses_or_builds_the_derived_base() {
 
     let mut build_runner =
         ScriptedRunner::from_triples(vec![(1, "", ""), (0, "", ""), (0, "sha256:new-id\n", "")]);
-    let built = ensure_test_base_with(&mut build_runner, &limits, &source, root.path())
-        .expect("built base");
+    let built = ensure_test_base_with(
+        &mut build_runner,
+        &limits,
+        &source,
+        root.path(),
+        root.path(),
+    )
+    .expect("built base");
     assert_eq!(built.id, "new-id");
     assert!(built.built);
     assert_eq!(build_runner.requests.len(), 3);
@@ -150,8 +162,14 @@ fn ensure_test_base_reuses_or_builds_the_derived_base() {
 
     let mut no_image_runner =
         ScriptedRunner::from_triples(vec![(1, "", ""), (0, "", ""), (1, "", "")]);
-    let no_image = ensure_test_base_with(&mut no_image_runner, &limits, &source, root.path())
-        .expect_err("missing built image refuses");
+    let no_image = ensure_test_base_with(
+        &mut no_image_runner,
+        &limits,
+        &source,
+        root.path(),
+        root.path(),
+    )
+    .expect_err("missing built image refuses");
     assert_eq!(
         no_image.message(),
         format!("The build of {expected_tag} finished but the host holds no such image.")
@@ -161,8 +179,14 @@ fn ensure_test_base_reuses_or_builds_the_derived_base() {
     make_repository_root(bad_root.path());
     fs::write(bad_root.path().join("chromapm.lock.json"), "{}\n").expect("bad lock");
     let mut bad_runner = ScriptedRunner::from_triples(Vec::new());
-    let bad = ensure_test_base_with(&mut bad_runner, &limits, &source, bad_root.path())
-        .expect_err("bad lock refuses");
+    let bad = ensure_test_base_with(
+        &mut bad_runner,
+        &limits,
+        &source,
+        bad_root.path(),
+        bad_root.path(),
+    )
+    .expect_err("bad lock refuses");
     assert!(bad.message().starts_with(
         "The gate's base image installs the Rust toolchain chromapm.lock.json records"
     ));
@@ -184,9 +208,15 @@ fn ensure_the_base_records_the_stage_and_returns_the_id() {
         (0, "sha256:base-id\n", ""),
     ]);
     let mut lines: Vec<String> = Vec::new();
-    let id: String = ensure_the_base_with(&mut runner, &source, root.path(), |line: &str| {
-        lines.push(line.to_owned());
-    })
+    let id: String = ensure_the_base_with(
+        &mut runner,
+        &source,
+        root.path(),
+        root.path(),
+        |line: &str| {
+            lines.push(line.to_owned());
+        },
+    )
     .expect("stage base");
     assert_eq!(id, "base-id");
     assert_eq!(lines.len(), 1);
