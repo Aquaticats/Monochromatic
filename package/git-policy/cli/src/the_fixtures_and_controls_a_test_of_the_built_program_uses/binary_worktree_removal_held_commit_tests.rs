@@ -1557,7 +1557,8 @@ fn a_command_prints_the_notice_of_a_removal_that_waits_once() {
         "the person is told: {}",
         stderr_of(&first)
     );
-    let second: Observed = run_wrapped(&scene.fixture, scene.repo.as_path(), &["status", "--short"]);
+    let second: Observed =
+        run_wrapped(&scene.fixture, scene.repo.as_path(), &["status", "--short"]);
     assert!(
         !stderr_of(&second).contains("stand-in words of a removal that waits"),
         "once: {}",
