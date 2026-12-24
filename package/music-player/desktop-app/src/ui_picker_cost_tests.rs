@@ -301,6 +301,36 @@ fn measure_what_the_folder_picker_costs() {
     }
 }
 
+/// Times the build another thread does for a large list in each layout,
+/// and the breaking of its lines again while the window is dragged over 100 widths.
+#[test]
+#[ignore = "a measurement, run by name"]
+fn measure_the_picker_build_and_its_line_breaking() {
+    let dragged: Vec<f32> = (0..100_u16).map(|step| return 250.0 + f32::from(step) * 4.0).collect();
+    for folders in [1_000, 10_000, 100_000] {
+        let (app, _host) = fresh_window_at(400.0, 800.0);
+        let (_tracks, list): (Vec<PathBuf>, [Update; 2]) = updates(folders);
+        apply_update(&app, &list[0]);
+        apply_update(&app, &list[1]);
+        settle();
+        // The lines of the folded layout at 400 px and of the two-pane layout at 1280 px.
+        for (form, line_width) in [("folded", 324.0), ("two panes", 564.0)] {
+            for round in 1..=3 {
+                let (build, mut passes) = crate::ui_picker::time_the_build(line_width, &dragged);
+                let all: std::time::Duration = passes.iter().sum();
+                passes.sort();
+                println!(
+                    "{folders:>6} folders, {form}, round {round}: build {:.1} ms; line pass median {:.3} ms, worst {:.3} ms, 100 widths {:.1} ms",
+                    build.as_secs_f64() * 1000.0,
+                    passes[passes.len() / 2].as_secs_f64() * 1000.0,
+                    passes[passes.len() - 1].as_secs_f64() * 1000.0,
+                    all.as_secs_f64() * 1000.0,
+                );
+            }
+        }
+    }
+}
+
 /// What a projection with the picker closed asks of the allocator,
 /// once the list of `folders` artists has been shown.
 fn closed_projections(
@@ -355,6 +385,41 @@ fn shown_projections(
         settle();
     });
     return [changed.allocations, again.allocations];
+}
+
+/// What the window's thread asks of the allocator to have a large list made ahead with the picker closed:
+/// the rest running out,
+/// which starts the other thread,
+/// and showing what it made.
+fn ahead_costs(
+    app: &AppWindow,
+    folders: usize,
+) -> u64 {
+    let (_tracks, list): (Vec<PathBuf>, [Update; 2]) = updates(folders);
+    apply_update(app, &list[0]);
+    apply_update(app, &list[1]);
+    settle();
+    let started: Cost = cost_of(|| advance(1_000));
+    let sent = crate::ui_picker::wait_for_build();
+    assert!(sent.is_some(), "a list of {folders} folders is being made ahead");
+    let mut waiting = Some(sent);
+    let shown: Cost = cost_of(|| {
+        if let Some(taken) = waiting.take() {
+            crate::ui_picker::show_built(app, taken);
+        }
+        settle();
+    });
+    return started.allocations + shown.allocations;
+}
+
+#[test]
+fn making_a_list_ahead_costs_the_window_the_same_at_any_number_of_folders() {
+    let (app, _host) = fresh_window_at(400.0, 800.0);
+    let _first: u64 = ahead_costs(&app, 1_000);
+    let few: u64 = ahead_costs(&app, 1_001);
+    let many: u64 = ahead_costs(&app, 100_000);
+    println!("made ahead: {few} at 1,001 folders, {many} at 100,000");
+    assert!(many < few * 2 + 64, "{few} allocations at 1,001 folders, {many} at 100,000");
 }
 
 #[test]

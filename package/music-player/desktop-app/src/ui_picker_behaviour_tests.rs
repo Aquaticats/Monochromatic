@@ -189,3 +189,55 @@ fn the_newest_of_several_large_lists_is_the_one_shown() {
     wait(&app);
     assert_eq!(built(&app).first().and_then(|name| return name.3), Some(1_000));
 }
+
+/// Lets the window rest past the wait before a picker is made ahead,
+/// and finishes what that started.
+fn rest(app: &AppWindow) {
+    advance(1_000);
+    wait(app);
+}
+
+/// Opens the folded picker and says whether it had its names in the same frame,
+/// with no other thread making them,
+/// and how many folders they are of.
+fn opened_at_once(app: &AppWindow) -> (bool, Option<usize>) {
+    app.invoke_toggle_picker();
+    settle();
+    let count: Option<usize> = built(app).first().and_then(|name| return name.3);
+    return (!crate::ui_picker::building(), count);
+}
+
+#[test]
+fn a_large_list_is_made_ready_while_the_picker_is_closed_and_opens_with_its_names() {
+    let (app, _host) = fresh_window_at(400.0, 800.0);
+    send(&app, &list(3_000));
+    assert!(!crate::ui_picker::building(), "nothing is made before the window rests");
+    rest(&app);
+    assert_eq!(opened_at_once(&app), (true, Some(3_000)));
+}
+
+#[test]
+fn nothing_is_made_ahead_for_a_list_that_is_replaced_before_the_window_rests() {
+    let (app, _host) = fresh_window_at(400.0, 800.0);
+    send(&app, &list(20_000));
+    advance(300);
+    send(&app, &list(30_000));
+    // Past the first list's wait, short of the second's.
+    advance(300);
+    assert!(!crate::ui_picker::building(), "the replaced list is not made and the new one waits its turn");
+    advance(300);
+    assert!(crate::ui_picker::building(), "the newest list is made once the window has rested");
+    wait(&app);
+    assert_eq!(opened_at_once(&app), (true, Some(30_000)));
+}
+
+#[test]
+fn showing_the_same_list_again_does_not_put_off_making_it() {
+    let (app, _host) = fresh_window_at(400.0, 800.0);
+    send(&app, &list(20_000));
+    advance(300);
+    crate::ui_screen::project(&app);
+    advance(300);
+    assert!(crate::ui_picker::building(), "a projection of the same list does not start the wait again");
+    wait(&app);
+}
