@@ -1518,6 +1518,24 @@ so the rewording widened the rule to every small guess.
 The owner then asked for a rule
 "to assume every word choice of mine could be meaningful - but that's not a ban on paraphrasing."
 
+#### Communication style: why a denial is no praise (NEG)
+
+On 2026-12-23 the owner turned down pictures of a new layout and gave a rule against huge unnecessary layout changes,
+adding:
+"'Today' doesn't violate this rule."
+The session read that as "keep today's layout",
+stopped the work on new variants and began to record the choice as made.
+The owner:
+"I wasn't telling you to drop the redo."
+The session then read that as "every variant starts from today's layout".
+Both sentences only took one wrong conclusion away.
+The owner that day:
+"when user tells you 'not asking you to drop A',
+they're not necessarily saying A is the best either.
+The subtleties of English language!"
+What a denial leaves open is still to be compared,
+and is asked about when it is the owner's to choose.
+
 #### Measure-vs-ask: why a question blocks the work (ASK)
 
 On 2026-12-19 an agent was briefed on an issue the project's model made invalid,
