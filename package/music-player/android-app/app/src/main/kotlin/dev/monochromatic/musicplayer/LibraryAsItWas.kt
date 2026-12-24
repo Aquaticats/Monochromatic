@@ -27,7 +27,9 @@ internal fun withChangesSince(tracks: List<Track>, before: LibraryAsItWas, now: 
     val left = HashSet<String>()
     /** Songs that joined it, in path order. */
     val joined = ArrayList<Track>()
+    /** Next position of the library as it was. */
     var old = 0
+    /** Next position of the library as it is. */
     var new = 0
     while (old < before.uris.size || new < now.uris.size) {
         /** Which of the two paths comes first; a list that has ended comes last. */
@@ -77,7 +79,9 @@ private fun PackedTracks.without(left: Set<String>, joined: List<Track>): Packed
     }
     /** The order of those positions. */
     val kept = IntArray(staying.cardinality())
+    /** How many of them are written. */
     var next = 0
+    /** A position that stays. */
     var position: Int = staying.nextSetBit(0)
     while (position >= 0) {
         kept[next++] = order[position]
