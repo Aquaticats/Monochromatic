@@ -1749,6 +1749,67 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### A level that did not fit in the gain table, 2026-12-24
+
+- **Asked:**
+  to bring back a level that the bounded table had dropped,
+  at a press in the desktop player.
+- **Time:**
+  39 minutes,
+  ended by itself.
+- **Done:**
+  a test showed that the brief's premise was wrong for the desktop;
+  the run then found the case in which the level is lost,
+  and mended that.
+  It also counted what the player holds for every track.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing in the diff;
+  the session found from its report that Android had a small gap of the same kind and mended it.
+- **Rounds:**
+  one.
+
+### The desktop suite on Windows after the review's mends, 2026-12-24
+
+- **Asked:**
+  to run Clippy and the whole suite on the real laptop at the merged state,
+  and to mend what fails.
+- **Time:**
+  41 minutes,
+  ended by itself.
+- **Done:**
+  all green after three mends in test code;
+  the command behind "Learn more" is now checked on every system without starting it.
+- **Report against diff:**
+  every claim that was checked held;
+  it said which new tests do not run on Windows.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### Fifth Android emulator round, calls and cards, 2026-12-24
+
+- **Asked:**
+  to try calls,
+  headphones and pulled cards on an emulator after the review's mends,
+  and to mend nothing.
+- **Time:**
+  33 minutes,
+  ended by itself.
+- **Done:**
+  all but the headphones,
+  which that emulator cannot pull.
+  It found the app ended by Android in two of five pulls during measuring.
+- **Report against diff:**
+  the lines of its log carry each point;
+  it lost its last films and said so.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### One update of the session file, 2026-12-24
 
 - **Asked:**
