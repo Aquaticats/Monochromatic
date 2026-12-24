@@ -74,7 +74,11 @@ fn planted(
     std::fs::create_dir_all(records.as_path()).expect("the records' folder");
     std::fs::write(
         records.join("linked"),
-        record_bytes(&identity_of(&held).expect("its identity"), target.as_path(), owner),
+        record_bytes(
+            &identity_of(&held).expect("its identity"),
+            target.as_path(),
+            owner,
+        ),
     )
     .expect("the record");
     return (root, common, target);
@@ -92,7 +96,10 @@ fn a_folder_nothing_registers_is_deleted() {
     let (root, common, target) = planted("git-left-finished", Some(DEAD_OWNER));
     look(common.as_path());
     assert!(!target.exists(), "the folder is gone");
-    assert!(records_a_kill_left(common.as_path()).is_empty(), "and its record");
+    assert!(
+        records_a_kill_left(common.as_path()).is_empty(),
+        "and its record"
+    );
     remove(root.as_path());
 }
 
@@ -141,6 +148,9 @@ fn a_worktree_that_is_still_registered_is_left_alone() {
     )
     .expect("the pointer");
     look(common.as_path());
-    assert!(target.join("built/file").exists(), "Git ended no registration, so nothing is deleted");
+    assert!(
+        target.join("built/file").exists(),
+        "Git ended no registration, so nothing is deleted"
+    );
     remove(root.as_path());
 }

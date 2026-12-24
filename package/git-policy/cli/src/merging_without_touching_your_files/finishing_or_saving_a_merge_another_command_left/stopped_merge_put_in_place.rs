@@ -177,7 +177,10 @@ pub(crate) enum Installed {
 fn by_path(listed: &[(Vec<u8>, Vec<u8>)]) -> HashMap<&[u8], Vec<&[u8]>> {
     let mut found: HashMap<&[u8], Vec<&[u8]>> = HashMap::new();
     for (path, entry) in listed {
-        found.entry(path.as_slice()).or_default().push(entry.as_slice());
+        found
+            .entry(path.as_slice())
+            .or_default()
+            .push(entry.as_slice());
     }
     return found;
 }
@@ -276,7 +279,10 @@ pub(crate) fn install(
     reach(Phase::MergeStopBeforeIndex)?;
     let what: &str = "the new index could not be written";
     if let Ok(found) = std::fs::metadata(place.git_dir.join("index")) {
-        told(std::fs::set_permissions(next.as_path(), found.permissions()), what)?;
+        told(
+            std::fs::set_permissions(next.as_path(), found.permissions()),
+            what,
+        )?;
     }
     let written: std::fs::File = told(std::fs::File::open(next.as_path()), what)?;
     told(flush_file_when_faithful(&written, next.as_path()), what)?;
@@ -294,7 +300,10 @@ pub(crate) fn install(
     told(std::fs::hard_link(next.as_path(), marked.as_path()), what)?;
     told(std::fs::hard_link(next.as_path(), staged.as_path()), what)?;
     told(std::fs::rename(staged.as_path(), lock), what)?;
-    told(std::fs::rename(lock, place.git_dir.join("index")), "the new index could not be put in place")?;
+    told(
+        std::fs::rename(lock, place.git_dir.join("index")),
+        "the new index could not be put in place",
+    )?;
     reach(Phase::MergeStopAfterIndex)?;
     for name in STATE_FILES {
         let from: PathBuf = private.join(name);
@@ -309,5 +318,4 @@ pub(crate) fn install(
         }
     }
     return Ok(Installed::InPlace);
-
 }

@@ -118,7 +118,19 @@ timestamp.
    (`stored-image-bake-gcloud.lock` under the backend's data directory);
    a second bake that meets it answers `already-running` and does nothing.
 4. The bake reads the recipe from the repository root
-   (`devToolsRecipeOf({ root })`) and computes its digest.
+   (`devToolsRecipeOf`) and computes its digest.
+   The Ubuntu bake takes the releases from the `chromapm.lock.json`
+   that the local branch `main` holds when it runs,
+   not from the file of the checkout that started it,
+   because every checkout's creates boot the newest stored image.
+   Where the folder has no `main` to read,
+   it reads the folder's own file and says so.
+   The CachyOS bake reads the checkout's own file,
+   since its create compares recipe digests.
+   An image baked before the daily lock update still holds the earlier releases
+   until it expires,
+   so a machine can find the Rust toolchain one day behind
+   and install the locked one itself.
 5. It makes one small spot machine `mvm-bake-<digest8>-<nowMs>`
    (`e2-medium`,
    2 vCPUs,

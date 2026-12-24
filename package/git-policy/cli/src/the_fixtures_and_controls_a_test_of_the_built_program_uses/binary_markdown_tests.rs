@@ -1241,7 +1241,8 @@ fn a_commit_with_an_unprocessable_markdown_file_goes_through_and_keeps_it_as_typ
     let named: Vec<&str> = stderr
         .lines()
         .filter(|line| {
-            return line.contains("\"policy-incomplete\"") && line.contains("\"path\":\"f01318.md\"");
+            return line.contains("\"policy-incomplete\"")
+                && line.contains("\"path\":\"f01318.md\"");
         })
         .collect();
     assert_eq!(named.len(), 1, "{stderr}");

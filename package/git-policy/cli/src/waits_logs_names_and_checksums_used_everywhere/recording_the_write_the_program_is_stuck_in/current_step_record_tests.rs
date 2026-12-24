@@ -137,7 +137,10 @@ fn a_step_inside_a_step_gives_the_outer_record_back() {
             "the outer record stands again, with the moment it began"
         );
         drop(outer);
-        assert!(!root.join(STEP_FILE).exists(), "and goes with its own guard");
+        assert!(
+            !root.join(STEP_FILE).exists(),
+            "and goes with its own guard"
+        );
     });
     remove(root.as_path());
 }

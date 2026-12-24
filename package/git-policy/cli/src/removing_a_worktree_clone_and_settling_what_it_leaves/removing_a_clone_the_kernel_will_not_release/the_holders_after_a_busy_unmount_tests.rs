@@ -40,12 +40,14 @@ fn a_process(
     for link in ["cwd", "root", "exe"] {
         std::os::unix::fs::symlink("/", process.join(link)).expect("the fixture link");
     }
-    std::os::unix::fs::symlink("/", process.join("task").join(number.to_string()).join("cwd"))
-        .expect("the fixture thread's folder");
+    std::os::unix::fs::symlink(
+        "/",
+        process.join("task").join(number.to_string()).join("cwd"),
+    )
+    .expect("the fixture thread's folder");
     std::os::unix::fs::symlink(namespace, process.join("ns").join("mnt"))
         .expect("the fixture namespace link");
-    std::os::unix::fs::symlink(open, process.join("fd").join("3"))
-        .expect("the fixture descriptor");
+    std::os::unix::fs::symlink(open, process.join("fd").join("3")).expect("the fixture descriptor");
     std::fs::write(process.join("maps"), "").expect("the fixture mappings");
     return process;
 }

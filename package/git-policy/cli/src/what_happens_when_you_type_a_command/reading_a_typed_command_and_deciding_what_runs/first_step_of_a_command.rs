@@ -207,7 +207,11 @@ fn worktree_directories(identity: &WorktreeIdentity) -> Option<(&Path, &Path, &P
             common_dir,
             ..
         } => {
-            return Some((git_dir.as_path(), common_dir.as_path(), worktree_root.as_path()));
+            return Some((
+                git_dir.as_path(),
+                common_dir.as_path(),
+                worktree_root.as_path(),
+            ));
         }
     }
 }
@@ -263,7 +267,13 @@ fn settle_merges(
             format!("isolated merge recovery outcomes: {outcomes:?}").as_str(),
         );
     }
-    hand_over_the_finished_merges(context, worktree_root, environment, outcomes.as_slice(), out);
+    hand_over_the_finished_merges(
+        context,
+        worktree_root,
+        environment,
+        outcomes.as_slice(),
+        out,
+    );
     return Ok(());
 }
 

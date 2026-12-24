@@ -56,7 +56,7 @@ pub(super) trait UnmountedCloneSteps {
 /// The clone could not be mounted,
 /// or the mounted proof kept the tree.
 pub(super) fn prove_an_unmounted_clone<S: UnmountedCloneSteps>(
-    steps: &mut S,
+    steps: &mut S
 ) -> Result<(), String> {
     steps.mount_the_clone_at_its_slot()?;
     return steps.prove_the_mounted_clone();
@@ -103,10 +103,8 @@ pub(super) trait UnmountedCloneMountSteps {
 /// steps.refuseForeignSlotEntries();
 /// steps.setSlotProperty(); steps.requestMount(); steps.waitForMount();
 /// ```
-pub(super) fn mount_the_clone_unless_the_slot_holds_other_entries<
-    S: UnmountedCloneMountSteps,
->(
-    steps: &mut S,
+pub(super) fn mount_the_clone_unless_the_slot_holds_other_entries<S: UnmountedCloneMountSteps>(
+    steps: &mut S
 ) -> Result<(), String> {
     if steps.clone_is_already_mounted()? {
         return Ok(());
@@ -245,9 +243,7 @@ pub(super) fn refuse_a_slot_that_holds_other_entries(
     let expected_registration: PathBuf = match record.registration_path() {
         Some(path) => path,
         None => match record.repository_path() {
-            Some(repository) => repository
-                .join("worktrees")
-                .join(slot.as_str()),
+            Some(repository) => repository.join("worktrees").join(slot.as_str()),
             None => {
                 return Err(format!(
                     "the add's record names no registration, so nothing proves the `.git` entry of the slot folder {} is this add's; the clone {} was not mounted over it and nothing in the folder was changed. Ways forward: inspect the record and the slot, then run the add again",

@@ -66,6 +66,8 @@
 //!   each a job of the blocking pool awaited by a task.
 //! - `service_work_drain_look_again.rs`:
 //!   when the caller of one drain of a work directory must look at it again.
+//! - `service_work_the_line_of_a_try.rs`:
+//!   the journal line of one try of a push the retry plan made.
 //! - `service_work_drains_awaiting_the_due_push_retries.rs`:
 //!   the pushes a round runs again because their retry is due,
 //!   and the programs a record's end gives up.
@@ -299,6 +301,9 @@ pub mod service_work_storage_awaited;
 /// The pushes a round runs again because their retry is due,
 /// and the programs a record's end gives up.
 pub mod service_work_drains_awaiting_the_due_push_retries;
+
+/// The journal line of one try of a push the retry plan made.
+mod service_work_the_line_of_a_try;
 
 pub mod service_work_drains_awaiting;
 

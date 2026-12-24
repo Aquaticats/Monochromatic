@@ -19,6 +19,14 @@
 //!  and only that ref is dropped:
 //! a clone routinely holds one tracking ref a teammate moved on or a merged branch left behind,
 //!  and one such ref must not make every push read the whole history.
+//! Where the in-process scan cannot answer,
+//! `git-lfs` scans by its own rule,
+//!  matching tracking refs to the destination by branch name:
+//! a branch the destination no longer names it leaves out by itself,
+//!  but at a branch standing at another commit there it would stop,
+//! so that case,
+//!  and a destination naming no tracked branch at all,
+//! keep its scan of the whole history (`--all`).
 //! A destination that cannot be asked,
 //! a local listing this cannot read,
 //!  and a clone whose tracking refs the destination confirms none of leave nothing to stop at,
@@ -36,6 +44,7 @@
 use super::lfs_destination_confirms_tracking_refs_reading::{
     TrackingRef,
     is_filled,
+    standing_elsewhere,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// The read-only Git questions,
@@ -199,26 +208,33 @@ fn destination_heads(reported: &str) -> Option<HashMap<String, String>> {
 
 /// What:
 ///  What the destination's answer confirmed about this clone's tracking refs,
-///  and whether it confirmed every one.
+///  and whether `git-lfs` may scan without `--all`.
 /// Why:
 ///   A confirmed ref is the only place an upload may stop:
 ///  the destination reported that very commit,
 /// so it holds that commit and everything behind it,
 ///  while an unconfirmed ref says nothing about the server this push goes to and is dropped
 ///  instead of dropping every ref with it.
-///  Whether every ref is confirmed decides the form `git-lfs` scans in,
-/// because its own skip list matches a cached ref by branch name alone (`calcSkippedRefs`).
+///  The form `git-lfs` scans in has its own rule,
+/// because its skip list (`calcSkippedRefs`,
+///  git-lfs 3.8.1) matches a cached ref by branch name alone:
+///  it stops at every tracking ref whose branch the destination names,
+///  at whatever commit this clone last saw,
+///  leaves out one whose branch the destination no longer names,
+///  and takes every tracking ref when the destination names none of them.
+///  Without `--all` it is complete exactly when some ref is confirmed
+///  and no tracked branch stands on the destination at another commit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ConfirmedTrackingRefs = { confirmed: string[]; every: boolean };
+/// type ConfirmedTrackingRefs = { confirmed: string[]; withoutAll: boolean };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ConfirmedTrackingRefs {
     /// The full names of the tracking refs the destination reports at the commit held here.
     confirmed: Vec<String>,
-    /// Whether the destination confirmed every tracking ref this clone holds for the remote.
-    every: bool,
+    /// Whether `git-lfs` without `--all` stops only at confirmed refs.
+    without_all: bool,
 }
 
 impl ConfirmedTrackingRefs {
@@ -233,7 +249,7 @@ impl ConfirmedTrackingRefs {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// ConfirmedTrackingRefs.unknown(); // { confirmed: [], every: false }
+    /// ConfirmedTrackingRefs.unknown(); // { confirmed: [], withoutAll: false }
     /// ```
     pub fn unknown() -> ConfirmedTrackingRefs {
         return unconfirmed(false);
@@ -245,10 +261,10 @@ impl ConfirmedTrackingRefs {
         return self.confirmed.as_slice();
     }
 
-    /// Whether the destination confirmed every tracking ref,
-    /// so `git-lfs` may scan without `--all`.
-    pub(crate) fn every_tracking_ref_is_confirmed(&self) -> bool {
-        return self.every;
+    /// Whether `git-lfs` may scan without `--all`:
+    /// it then stops only where the destination reported the commit held here.
+    pub(crate) fn git_lfs_may_scan_without_all(&self) -> bool {
+        return self.without_all;
     }
 }
 
@@ -267,12 +283,12 @@ impl ConfirmedTrackingRefs {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const unconfirmed = (every: boolean): ConfirmedTrackingRefs => ({ confirmed: [], every });
+/// const unconfirmed = (withoutAll: boolean): ConfirmedTrackingRefs => ({ confirmed: [], withoutAll });
 /// ```
-fn unconfirmed(every: bool) -> ConfirmedTrackingRefs {
+fn unconfirmed(without_all: bool) -> ConfirmedTrackingRefs {
     return ConfirmedTrackingRefs {
         confirmed: Vec::new(),
-        every,
+        without_all,
     };
 }
 
@@ -332,30 +348,26 @@ fn evidence_holds(
         return unconfirmed(false);
     };
     let confirmed: Vec<String> = confirmed_tracking_refs(tracked, &reported, remote);
-    if confirmed.len() == tracked.len() {
-        debug(
-            TAG,
-            &format!(
-                "the destination of {remote} reports every one of this clone's {} tracking refs, so the upload stops where they reach and git-lfs scans without --all",
-                tracked.len()
-            ),
-        );
-        return ConfirmedTrackingRefs {
-            confirmed,
-            every: true,
-        };
-    }
+    // `git-lfs` stops at any tracking ref whose branch the destination names, so one that stands at another commit
+    //  there, or a destination that names none of them, needs the whole scan.
+    let elsewhere: usize = standing_elsewhere(tracked, &reported);
+    let without_all: bool = elsewhere == 0 && !confirmed.is_empty();
     debug(
         TAG,
         &format!(
-            "the destination of {remote} reports {} of this clone's {} tracking refs at the commits held here, so the upload stops only where those reach and the whole pushed history is scanned otherwise",
+            "the destination of {remote} reports {} of this clone's {} tracking refs at the commits held here and {elsewhere} at other commits; git-lfs, if it has to scan, reads {}",
             confirmed.len(),
-            tracked.len()
+            tracked.len(),
+            if without_all {
+                "without --all"
+            } else {
+                "the whole pushed history"
+            }
         ),
     );
     return ConfirmedTrackingRefs {
         confirmed,
-        every: false,
+        without_all,
     };
 }
 
@@ -489,7 +501,7 @@ async fn read_destination_heads_awaiting(
 
 /// What:
 ///  Which of this clone's tracking refs for `remote` the destination itself confirms,
-///  and whether it confirms every one.
+///  and whether `git-lfs` may scan without `--all`.
 /// Why:
 ///   The confirmed refs are the only places the upload may stop,
 /// so an upload keeps every ref the destination reports and drops only the others;

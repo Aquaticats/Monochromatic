@@ -20,10 +20,7 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
-import {
-  devToolsRecipeOf,
-  type DevToolsRecipe,
-} from '../../dev-tools-recipe.ts';
+import type { DevToolsRecipe, } from '../../dev-tools-recipe.ts';
 import { claimStoredImageBake, } from '../stored-cloud-images/index.ts';
 import { gcloudNetworkRoute, } from './config.ts';
 import { createGcloudIapNatGate, } from './iap-nat-gate.ts';
@@ -46,6 +43,7 @@ import {
 import { waitForBakeMachineHalt, } from './stored-image-bake-halt.ts';
 import { throwIfAborted, } from './stored-image-bake-failure.ts';
 import { removeBakeResources, } from './stored-image-bake-removal.ts';
+import { storedImageBakeRecipeOf, } from './stored-image-bake-recipe.ts';
 import {
   bakeMachineNameOf,
   storedImageLabels,
@@ -353,7 +351,8 @@ export async function bakeGcloudDevToolsImage({
   /**
    Recipe to run, read from the repository unless the caller gave one.
    */
-  const recipe = givenRecipe ?? await devToolsRecipeOf({
+  const recipe = givenRecipe ?? await storedImageBakeRecipeOf({
+    rl,
     root: givenRoot ?? process.env[GCLOUD_BAKE_ROOT_ENV]
       ?? await repositoryRootFrom(process.cwd(),),
     system,

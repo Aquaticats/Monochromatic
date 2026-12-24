@@ -42,8 +42,12 @@ fn a_record(
 /// What the recorded name answers while it still is the record's own clone.
 fn the_recorded(record: &BindingRecord) -> TheNameAnswers {
     return TheNameAnswers::ADataset {
-        guid: record.clone_guid.expect("the fixture records the clone GUID"),
-        createtxg: record.clone_createtxg.expect("the fixture records the clone group"),
+        guid: record
+            .clone_guid
+            .expect("the fixture records the clone GUID"),
+        createtxg: record
+            .clone_createtxg
+            .expect("the fixture records the clone group"),
     };
 }
 
@@ -100,7 +104,9 @@ const ANOTHER_GUID: &str = "1111111111111111111";
 fn a_name_that_is_not_shown_to_be_the_recorded_clone_names_no_destroy() {
     for reason in [SettleReason::Proof, SettleReason::Enospc] {
         let record: BindingRecord = a_record(PathBuf::from("/no/such/slot"), reason);
-        let createtxg: u64 = record.clone_createtxg.expect("the fixture records the clone group");
+        let createtxg: u64 = record
+            .clone_createtxg
+            .expect("the fixture records the clone group");
         let another: DatasetGuid = DatasetGuid::parse(ANOTHER_GUID).expect("a GUID");
         let cases: [TheNameAnswers; 4] = [
             TheNameAnswers::ADataset {
@@ -108,7 +114,9 @@ fn a_name_that_is_not_shown_to_be_the_recorded_clone_names_no_destroy() {
                 createtxg,
             },
             TheNameAnswers::ADataset {
-                guid: record.clone_guid.expect("the fixture records the clone GUID"),
+                guid: record
+                    .clone_guid
+                    .expect("the fixture records the clone GUID"),
                 createtxg: createtxg + 1,
             },
             TheNameAnswers::NoDataset,
@@ -117,7 +125,10 @@ fn a_name_that_is_not_shown_to_be_the_recorded_clone_names_no_destroy() {
         for live in cases {
             let step: String = the_next_step_for_a_settling_clone("one", &record, &live);
             assert!(!step.contains("zfs destroy"), "{live:?}: {step}");
-            assert!(step.contains(record.clone_dataset.as_str()), "{live:?}: {step}");
+            assert!(
+                step.contains(record.clone_dataset.as_str()),
+                "{live:?}: {step}"
+            );
         }
     }
 }
@@ -127,13 +138,21 @@ fn another_dataset_at_the_name_is_said_with_both_guids() {
     let record: BindingRecord = a_record(PathBuf::from("/no/such/slot"), SettleReason::Proof);
     let live: TheNameAnswers = TheNameAnswers::ADataset {
         guid: DatasetGuid::parse(ANOTHER_GUID).expect("a GUID"),
-        createtxg: record.clone_createtxg.expect("the fixture records the clone group"),
+        createtxg: record
+            .clone_createtxg
+            .expect("the fixture records the clone group"),
     };
     let step: String = the_next_step_for_a_settling_clone("one", &record, &live);
-    let recorded: String = record.clone_guid.expect("the fixture records a GUID").file_name();
+    let recorded: String = record
+        .clone_guid
+        .expect("the fixture records a GUID")
+        .file_name();
     assert!(step.contains(ANOTHER_GUID), "{step}");
     assert!(step.contains(recorded.as_str()), "{step}");
-    assert!(step.contains("zfs get -H -p -o property,value guid,createtxg,origin"), "{step}");
+    assert!(
+        step.contains("zfs get -H -p -o property,value guid,createtxg,origin"),
+        "{step}"
+    );
 }
 
 #[test]

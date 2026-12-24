@@ -130,17 +130,19 @@ fn a_receipt_after_the_record_tries_the_proof_again() {
     .expect("the unanswered-proof record writes");
     let _receipts_for_this_thread =
         a_control_uses_receipts_at(fixture.receipts_root.clone(), this_uid());
-    let kept: String =
-        kept_tree_shortcut(
-            fixture.slot_path.as_path(),
-            fixture.home.as_path(),
-            "topic",
-            &fixture.record.nonce,
-        )
-        .expect("no answer after the record keeps the tree at once");
+    let kept: String = kept_tree_shortcut(
+        fixture.slot_path.as_path(),
+        fixture.home.as_path(),
+        "topic",
+        &fixture.record.nonce,
+    )
+    .expect("no answer after the record keeps the tree at once");
     assert!(kept.contains("root handler did not answer"), "{kept}");
     assert!(kept.contains("are kept"), "{kept}");
-    assert!(kept.contains("reconcile-git-worktree-clone-mounts.service"), "{kept}");
+    assert!(
+        kept.contains("reconcile-git-worktree-clone-mounts.service"),
+        "{kept}"
+    );
     assert!(
         kept.contains("git worktree remove --force -- topic"),
         "{kept}"
@@ -167,8 +169,8 @@ fn a_receipt_after_the_record_tries_the_proof_again() {
 #[test]
 fn a_damaged_or_other_add_record_is_treated_as_absent() {
     let fixture: UnansweredFixture = an_unanswered_fixture("unanswered-proof-absent");
-    let other: RequestNonce = RequestNonce::parse("fedcba9876543210fedcba9876543210")
-        .expect("another nonce");
+    let other: RequestNonce =
+        RequestNonce::parse("fedcba9876543210fedcba9876543210").expect("another nonce");
     let mut other_record: BindingRecord = fixture.record.clone();
     other_record.nonce = other;
     publish_unanswered_proof(
@@ -179,12 +181,7 @@ fn a_damaged_or_other_add_record_is_treated_as_absent() {
     )
     .expect("another add's record");
     assert!(
-        read_unanswered_proof(
-            fixture.home.as_path(),
-            "topic",
-            &fixture.record.nonce,
-        )
-        .is_none(),
+        read_unanswered_proof(fixture.home.as_path(), "topic", &fixture.record.nonce,).is_none(),
         "another add's record is absent for this add"
     );
     assert!(
@@ -198,8 +195,7 @@ fn a_damaged_or_other_add_record_is_treated_as_absent() {
         "another add's record keeps nothing"
     );
     let path: PathBuf = fixture.home.join(unanswered_proof_name("topic"));
-    std::fs::write(path.as_path(), b"kind=proof-unanswered\ndamaged\n")
-        .expect("damaged record");
+    std::fs::write(path.as_path(), b"kind=proof-unanswered\ndamaged\n").expect("damaged record");
     assert!(
         kept_tree_shortcut(
             fixture.slot_path.as_path(),

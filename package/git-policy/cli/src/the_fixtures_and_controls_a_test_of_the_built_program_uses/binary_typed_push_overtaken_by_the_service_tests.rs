@@ -68,7 +68,12 @@ fn value_of(
     name: &str,
 ) -> String {
     return String::from_utf8_lossy(
-        &git(fixture, repo, &["for-each-ref", "--format=%(objectname)", name]).stdout,
+        &git(
+            fixture,
+            repo,
+            &["for-each-ref", "--format=%(objectname)", name],
+        )
+        .stdout,
     )
     .trim()
     .to_owned();
@@ -103,16 +108,30 @@ fn overtaken_push(
     git(
         &fixture,
         fixture.root.as_path(),
-        &["init", "--quiet", "--bare", "--initial-branch=main", "origin.git"],
+        &[
+            "init",
+            "--quiet",
+            "--bare",
+            "--initial-branch=main",
+            "origin.git",
+        ],
     );
     git(
         &fixture,
         repo.as_path(),
         &["remote", "add", "origin", origin.to_str().expect("utf-8")],
     );
-    git(&fixture, repo.as_path(), &["switch", "--quiet", "--create", "topic"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "topic"],
+    );
     // No upstream is recorded here, so a control can see whether the typed push recorded one.
-    git(&fixture, repo.as_path(), &["push", "--quiet", "origin", "topic"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["push", "--quiet", "origin", "topic"],
+    );
     std::fs::write(repo.join("next.txt"), "next\n").expect("fixture file");
     git(&fixture, repo.as_path(), &["add", "--", "next.txt"]);
     git(
@@ -120,7 +139,11 @@ fn overtaken_push(
         repo.as_path(),
         &["commit", "--quiet", "--message=next", "--", "next.txt"],
     );
-    git(&fixture, repo.as_path(), &["tag", "--annotate", "--message=v1", "v1"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["tag", "--annotate", "--message=v1", "v1"],
+    );
     // A commit the pushing repository holds that is not the one the typed push sends.
     git(&fixture, repo.as_path(), &["branch", "another", "topic"]);
     git(&fixture, repo.as_path(), &["switch", "--quiet", "another"]);
@@ -129,14 +152,24 @@ fn overtaken_push(
     git(
         &fixture,
         repo.as_path(),
-        &["commit", "--quiet", "--message=another", "--", "another.txt"],
+        &[
+            "commit",
+            "--quiet",
+            "--message=another",
+            "--",
+            "another.txt",
+        ],
     );
     git(&fixture, repo.as_path(), &["switch", "--quiet", "topic"]);
     let gate: PathBuf = fixture.root.join("gate");
     let started: PathBuf = fixture.root.join("hook-started.txt");
     std::fs::write(&gate, b"").expect("gate");
     // So that a push with a push option gets as far as the reference the origin refuses.
-    git(&fixture, origin.as_path(), &["config", "receive.advertisePushOptions", "true"]);
+    git(
+        &fixture,
+        origin.as_path(),
+        &["config", "receive.advertisePushOptions", "true"],
+    );
     install_holding_hook(origin.as_path(), gate.as_path(), started.as_path());
     let mut command: std::process::Command = super::support::bounded_for(
         &fixture,
@@ -154,8 +187,7 @@ fn overtaken_push(
         spawn_owned(&mut command).expect("the wrapped push starts");
     let group: libc::pid_t =
         libc::pid_t::try_from(started_push.id()).expect("a pid fits the pid type");
-    let held: std::process::Child =
-        wait_for_the_hook(started.as_path(), started_push, &command);
+    let held: std::process::Child = wait_for_the_hook(started.as_path(), started_push, &command);
     for words in overtaking {
         git(&fixture, repo.as_path(), words);
     }
@@ -184,7 +216,10 @@ const SAME_COMMIT: &[&str] = &["push", "--quiet", "origin", "topic:refs/heads/to
 /// which is what shows the race happened.
 fn assert_ends_well(overtaken: &Overtaken) {
     let report: &str = overtaken.report.as_str();
-    assert!(report.contains("cannot lock ref"), "the race was made: {report}");
+    assert!(
+        report.contains("cannot lock ref"),
+        "the race was made: {report}"
+    );
     assert_eq!(overtaken.code, Some(0), "{report}");
     assert_eq!(report.matches(HELD_SENTENCE).count(), 1, "{report}");
 }
@@ -192,7 +227,10 @@ fn assert_ends_well(overtaken: &Overtaken) {
 /// Assert that the typed push kept Git's refusal and its status.
 fn assert_stays_refused(overtaken: &Overtaken) {
     let report: &str = overtaken.report.as_str();
-    assert!(report.contains("cannot lock ref"), "the race was made: {report}");
+    assert!(
+        report.contains("cannot lock ref"),
+        "the race was made: {report}"
+    );
     assert_eq!(overtaken.code, Some(1), "{report}");
     assert!(!report.contains(HELD_SENTENCE), "{report}");
 }
@@ -208,7 +246,12 @@ fn a_set_upstream_push_ends_well_and_records_the_upstream() {
         &[SAME_COMMIT],
     );
     assert_ends_well(&overtaken);
-    assert_eq!(upstream_of_topic(&overtaken), "refs/remotes/origin/topic", "{}", overtaken.report);
+    assert_eq!(
+        upstream_of_topic(&overtaken),
+        "refs/remotes/origin/topic",
+        "{}",
+        overtaken.report
+    );
     remove(&overtaken.fixture);
 }
 
@@ -227,7 +270,12 @@ fn an_automatic_upstream_is_recorded_too() {
         &[SAME_COMMIT],
     );
     assert_ends_well(&overtaken);
-    assert_eq!(upstream_of_topic(&overtaken), "refs/remotes/origin/topic", "{}", overtaken.report);
+    assert_eq!(
+        upstream_of_topic(&overtaken),
+        "refs/remotes/origin/topic",
+        "{}",
+        overtaken.report
+    );
     remove(&overtaken.fixture);
 }
 
@@ -281,7 +329,11 @@ fn a_push_with_tags_keeps_its_refusal_while_the_origin_lacks_the_tag() {
     );
     assert_stays_refused(&overtaken);
     assert_eq!(
-        value_of(&overtaken.fixture, overtaken.origin.as_path(), "refs/tags/v1"),
+        value_of(
+            &overtaken.fixture,
+            overtaken.origin.as_path(),
+            "refs/tags/v1"
+        ),
         "",
         "the origin has no tag: {}",
         overtaken.report

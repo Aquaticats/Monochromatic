@@ -395,10 +395,16 @@ fn an_owed_plan_whose_origin_record_failure_is_reported_keeps_the_failure_lines(
         "the finish pass prints the record failure: {lines:?}"
     );
     assert!(
-        !lines.join("\n").to_ascii_lowercase().contains("nothing was destroyed"),
+        !lines
+            .join("\n")
+            .to_ascii_lowercase()
+            .contains("nothing was destroyed"),
         "the finish pass never says nothing was destroyed: {lines:?}"
     );
-    assert!(!stands(path.as_path()), "the owed plan is removed after the attempt");
+    assert!(
+        !stands(path.as_path()),
+        "the owed plan is removed after the attempt"
+    );
 }
 
 #[test]
@@ -425,5 +431,8 @@ fn an_owed_plan_a_process_cannot_see_is_left_without_a_line() {
         lines.is_empty(),
         "a process that cannot see the owed clone prints nothing: {lines:?}"
     );
-    assert!(stands(path.as_path()), "the owed plan stands for the commit service");
+    assert!(
+        stands(path.as_path()),
+        "the owed plan stands for the commit service"
+    );
 }

@@ -284,12 +284,11 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
         write_the_private_index(&admin, bytes.as_slice())?;
         input.stops.after("index");
     }
-    if !only_exchange && the_restore_still_runs(input.admin_path, input.clone_root, already_exchanged)
+    if !only_exchange
+        && the_restore_still_runs(input.admin_path, input.clone_root, already_exchanged)
     {
         restore_the_clone(input, fresh_proof)?;
-        if !fresh_proof
-            && let Some(administration) = original_git.as_deref()
-        {
+        if !fresh_proof && let Some(administration) = original_git.as_deref() {
             record_fill_change(
                 input.home,
                 input.slot,

@@ -579,7 +579,9 @@ fn the_first_origin_write_keeps_a_different_clone_published_during_staging() {
     let path = folder.path().join(ORIGIN_OWN_NAME);
     let mut replacement = an_owed_record();
     replacement.clone_guid = Some(guid(CLONE_GUID + 1));
-    let expected = replacement.encode().expect("the other clone's record encodes");
+    let expected = replacement
+        .encode()
+        .expect("the other clone's record encodes");
     let published = Rc::new(Cell::new(false));
     let fired = Rc::clone(&published);
     AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
@@ -589,7 +591,9 @@ fn the_first_origin_write_keeps_a_different_clone_published_during_staging() {
                 return Ok(());
             }
             fired.set(true);
-            folder.publish(&replacement).expect("the other writer wins the name");
+            folder
+                .publish(&replacement)
+                .expect("the other writer wins the name");
             return Ok(());
         }));
     });
@@ -619,11 +623,17 @@ fn the_first_origin_write_keeps_a_different_clone_published_during_staging() {
     AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| *hook.borrow_mut() = None);
     assert!(published.get(), "the writer published after staging");
     assert!(
-        matches!(result, Err(RemovalStop::TheOriginCleanupCouldNotBeRecorded { .. })),
+        matches!(
+            result,
+            Err(RemovalStop::TheOriginCleanupCouldNotBeRecorded { .. })
+        ),
         "a different clone must stop the removal before the head is destroyed: {result:?}"
     );
     assert!(!hidden.get(), "the clone head still stands");
-    assert_eq!(std::fs::read(path).expect("the winning record stands"), expected);
+    assert_eq!(
+        std::fs::read(path).expect("the winning record stands"),
+        expected
+    );
 }
 
 /// A direct removal whose destroyed origin loses its record keeps the destruction line.
@@ -679,21 +689,38 @@ fn a_destroyed_origin_whose_record_removal_fails_keeps_the_destruction_line() {
         budget: the_budget(),
     })
     .expect_err("the record removal refuses the removal");
-    assert!(reads.fired.get(), "the action ran during the origin attempt");
+    assert!(
+        reads.fired.get(),
+        "the action ran during the origin attempt"
+    );
     let message: String = stop.message();
     let full_name: String = the_origin_full_name();
     let destruction: String = line_of_a_destruction(full_name.as_str());
     assert!(message.contains(destruction.as_str()), "{message}");
     assert!(message.contains("could not be updated"), "{message}");
-    assert!(message.contains(path.display().to_string().as_str()), "{message}");
+    assert!(
+        message.contains(path.display().to_string().as_str()),
+        "{message}"
+    );
     let refusal: String = format!(
         "not-this-accounts on `file`: mode {:04o}",
         A_RECORD_MODE_THE_READER_REFUSES
     );
     assert!(message.contains(refusal.as_str()), "{message}");
-    assert!(!message.to_ascii_lowercase().contains("nothing was destroyed"), "{message}");
-    assert!(!message.contains("snapshot stays until a person acts"), "{message}");
-    assert_eq!(std::fs::read(path.as_path()).expect("the record remains"), record_bytes);
+    assert!(
+        !message
+            .to_ascii_lowercase()
+            .contains("nothing was destroyed"),
+        "{message}"
+    );
+    assert!(
+        !message.contains("snapshot stays until a person acts"),
+        "{message}"
+    );
+    assert_eq!(
+        std::fs::read(path.as_path()).expect("the record remains"),
+        record_bytes
+    );
 }
 
 /// A direct removal with an absent origin reports its absence without a destruction line.
@@ -754,21 +781,35 @@ fn an_absent_origin_whose_record_removal_fails_reports_absence_without_a_destruc
         budget: the_budget(),
     })
     .expect_err("the record removal refuses the removal");
-    assert!(reads.fired.get(), "the action ran during the origin attempt");
+    assert!(
+        reads.fired.get(),
+        "the action ran during the origin attempt"
+    );
     let message: String = stop.message();
     let full_name: String = the_origin_full_name();
     let destruction: String = line_of_a_destruction(full_name.as_str());
     assert!(message.contains("already absent"), "{message}");
     assert!(message.contains("could not be updated"), "{message}");
-    assert!(message.contains(path.display().to_string().as_str()), "{message}");
+    assert!(
+        message.contains(path.display().to_string().as_str()),
+        "{message}"
+    );
     let refusal: String = format!(
         "not-this-accounts on `file`: mode {:04o}",
         A_RECORD_MODE_THE_READER_REFUSES
     );
     assert!(message.contains(refusal.as_str()), "{message}");
     assert!(!message.contains(destruction.as_str()), "{message}");
-    assert!(!message.to_ascii_lowercase().contains("nothing was destroyed"), "{message}");
-    assert_eq!(std::fs::read(path.as_path()).expect("the record remains"), record_bytes);
+    assert!(
+        !message
+            .to_ascii_lowercase()
+            .contains("nothing was destroyed"),
+        "{message}"
+    );
+    assert_eq!(
+        std::fs::read(path.as_path()).expect("the record remains"),
+        record_bytes
+    );
 }
 
 /// A direct removal whose blocked origin cannot be written back keeps the blocked outcome.
@@ -799,11 +840,8 @@ fn a_blocked_origin_whose_record_write_fails_keeps_the_blocked_outcome() {
     let settle: ScriptedSettle = ScriptedSettle::succeeding();
     let change: PathBuf = folder_path.clone();
     let writer = || {
-        std::fs::set_permissions(
-            change.as_path(),
-            std::fs::Permissions::from_mode(0o500),
-        )
-        .expect("the cleanup folder refuses new files during the origin attempt");
+        std::fs::set_permissions(change.as_path(), std::fs::Permissions::from_mode(0o500))
+            .expect("the cleanup folder refuses new files during the origin attempt");
     };
     let reads = AWriterDuringTheOriginAttempt {
         inner: &pool,
@@ -830,18 +868,38 @@ fn a_blocked_origin_whose_record_write_fails_keeps_the_blocked_outcome() {
         std::fs::Permissions::from_mode(THE_PRIVATE_FOLDER_MODE),
     )
     .expect("the cleanup folder's private mode is restored");
-    assert!(reads.fired.get(), "the action ran during the origin attempt");
+    assert!(
+        reads.fired.get(),
+        "the action ran during the origin attempt"
+    );
     let message: String = stop.message();
     assert!(message.contains("still pinned"), "{message}");
     assert!(
         message.contains("1 clone(s) and 0 hold(s) pin the snapshot"),
         "{message}"
     );
-    assert!(!message.contains("a later worktree command tries it again"), "{message}");
-    assert!(message.contains("fix what refused the record update"), "{message}");
+    assert!(
+        !message.contains("a later worktree command tries it again"),
+        "{message}"
+    );
+    assert!(
+        message.contains("fix what refused the record update"),
+        "{message}"
+    );
     assert!(message.contains("could not be updated"), "{message}");
-    assert!(message.contains(path.display().to_string().as_str()), "{message}");
+    assert!(
+        message.contains(path.display().to_string().as_str()),
+        "{message}"
+    );
     assert!(message.contains("unreadable on `file`"), "{message}");
-    assert!(!message.to_ascii_lowercase().contains("nothing was destroyed"), "{message}");
-    assert_eq!(std::fs::read(path.as_path()).expect("the record remains"), record_bytes);
+    assert!(
+        !message
+            .to_ascii_lowercase()
+            .contains("nothing was destroyed"),
+        "{message}"
+    );
+    assert_eq!(
+        std::fs::read(path.as_path()).expect("the record remains"),
+        record_bytes
+    );
 }

@@ -279,8 +279,7 @@ fn the_next_pass_settles_a_clone_a_dead_service_left_at_its_private_slot() {
     }
     let fixture: Fixture = Fixture::prepare();
     fixture.prepare_the_real_handler();
-    let test: &str =
-        "zfs_add_guest::settle_death::the_next_pass_settles_a_clone_a_dead_service_left_at_its_private_slot";
+    let test: &str = "zfs_add_guest::settle_death::the_next_pass_settles_a_clone_a_dead_service_left_at_its_private_slot";
     // `[a, b]` is a fixed list; the loop runs once for each point the service can die at.
     for (name, point) in [("died-mounted", "mounted"), ("died-unmounted", "unmounted")] {
         let (gone, folder) = let_the_service_die(&fixture, test, name, point);
@@ -329,13 +328,18 @@ fn a_write_into_the_clone_a_dead_service_left_mounted_is_kept() {
         "zfs_add_guest::settle_death::a_write_into_the_clone_a_dead_service_left_mounted_is_kept";
     let name: &str = "died-then-written";
     let (gone, folder) = let_the_service_die(&fixture, test, name, "mounted");
-    std::fs::write(folder.join("plain.txt"), b"written after the service died\n")
-        .expect("the person's file writes");
+    std::fs::write(
+        folder.join("plain.txt"),
+        b"written after the service died\n",
+    )
+    .expect("the person's file writes");
     let before: Vec<String> = the_guest_pools_objects(&fixture);
     let lines: Vec<String> = run_one_service_pass(&fixture);
     println!("after a write into the leftover mount, the next pass said: {lines:?}");
     assert!(
-        lines.iter().any(|line| return line.contains("left the proof-refused clone")),
+        lines
+            .iter()
+            .any(|line| return line.contains("left the proof-refused clone")),
         "the written clone is kept: {lines:?}"
     );
     assert_eq!(the_guest_pools_objects(&fixture), before);
@@ -367,8 +371,7 @@ fn the_next_add_after_a_dead_service_keeps_the_clone_and_the_next_pass_settles_i
     }
     let fixture: Fixture = Fixture::prepare();
     fixture.prepare_the_real_handler();
-    let test: &str =
-        "zfs_add_guest::settle_death::the_next_add_after_a_dead_service_keeps_the_clone_and_the_next_pass_settles_it";
+    let test: &str = "zfs_add_guest::settle_death::the_next_add_after_a_dead_service_keeps_the_clone_and_the_next_pass_settles_it";
     for (name, point) in [
         ("add-no-death", None),
         ("add-mounted", Some("mounted")),
@@ -435,13 +438,18 @@ fn a_mount_that_never_came_leaves_no_request_behind() {
     let lines: Vec<String> = settle_the_live_proof_refused_clones(&fixture.common());
     println!("with no handler serving, the pass said: {lines:?}");
     assert!(
-        lines.iter().any(|line| return line.contains("did not mount the clone")),
+        lines
+            .iter()
+            .any(|line| return line.contains("did not mount the clone")),
         "the mount did not come: {lines:?}"
     );
     let asked: String = fixture.zfs_value(DESIRED_STATE_PROPERTY, gone.clone.as_str());
     println!("the clone's desired state afterwards: {asked}");
     // `.ends_with(...)` reads the last word of the request.
-    assert!(asked.ends_with(":unmount"), "no mount request stands: {asked}");
+    assert!(
+        asked.ends_with(":unmount"),
+        "no mount request stands: {asked}"
+    );
     for snapshot in &gone.snapshots {
         fixture.zfs_ok(&["destroy", snapshot.as_str()]);
     }

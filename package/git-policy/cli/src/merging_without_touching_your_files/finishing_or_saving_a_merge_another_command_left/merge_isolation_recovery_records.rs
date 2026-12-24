@@ -221,7 +221,10 @@ fn the_mark_for_a_settle(git_dir: &Path) -> Result<Option<InstallGuard>, Recover
         TakeOutcome::HeldBy(holder_pid) => {
             debug(
                 "recoverInterruptedMerges",
-                format!("process {holder_pid} holds the install mark, so no record is settled here").as_str(),
+                format!(
+                    "process {holder_pid} holds the install mark, so no record is settled here"
+                )
+                .as_str(),
             );
             None
         }
@@ -396,7 +399,11 @@ pub async fn recover_interrupted_merges_awaiting<W: std::io::Write + ?Sized>(
     let (to_settle, replaced) = without_the_records_a_saved_record_replaced(planned)?;
     // A record that went that way is answered as one that was discarded, which says nothing to the person.
     for (record, intent, _) in replaced {
-        outcomes.push(the_outcome_of(record, &intent, MergeRecoveryAction::Discarded));
+        outcomes.push(the_outcome_of(
+            record,
+            &intent,
+            MergeRecoveryAction::Discarded,
+        ));
     }
     for (record, intent, liveness) in to_settle {
         // A record another command settled between the reading and the mark is gone, and settling it again would report

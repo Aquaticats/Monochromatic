@@ -165,7 +165,9 @@ fn core_finding_has_the_incumbent_shape() {
 fn warning_has_its_shape_and_does_not_block() {
     let event: PolicyEvent = PolicyEvent::Warning {
         code: "commit-message/closing-keyword-warning",
-        message: String::from("The closing word \"Fixes\" before the issue reference \"#1\" will close that issue on GitHub when this commit reaches the default branch."),
+        message: String::from(
+            "The closing word \"Fixes\" before the issue reference \"#1\" will close that issue on GitHub when this commit reaches the default branch.",
+        ),
     };
     assert_eq!(
         rendered_without_hint(5, &event),

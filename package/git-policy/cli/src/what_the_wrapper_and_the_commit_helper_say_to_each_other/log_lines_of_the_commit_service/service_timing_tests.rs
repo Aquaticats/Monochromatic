@@ -238,7 +238,10 @@ fn the_answered_line_states_each_phase_of_the_wait() {
         "index_install_ms",
         "index_owed_ms",
     ] {
-        assert_eq!(found[name], "0", "each part of the index update is named: {line}");
+        assert_eq!(
+            found[name], "0",
+            "each part of the index update is named: {line}"
+        );
     }
     assert_eq!(
         found["lock_hold_ms"],

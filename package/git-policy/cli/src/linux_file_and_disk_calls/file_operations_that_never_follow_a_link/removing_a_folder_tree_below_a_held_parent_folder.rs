@@ -301,7 +301,11 @@ fn remove_tree_of_one_owner(
                 // firstRefusal ??= reason;
                 // ```
                 Err(reason) => {
-                    note_what_stayed(stayed_at, Describe::new(top.as_path(), shown.as_slice()).with_entry(entry.as_os_str()));
+                    note_what_stayed(
+                        stayed_at,
+                        Describe::new(top.as_path(), shown.as_slice())
+                            .with_entry(entry.as_os_str()),
+                    );
                     first_refusal.get_or_insert(reason);
                 }
             },
@@ -330,7 +334,11 @@ fn remove_tree_of_one_owner(
                     Ok(()) => {}
                     Err(error) if is_gone(&error) => {}
                     Err(error) => {
-                        note_what_stayed(stayed_at, Describe::new(top.as_path(), shown.as_slice()).with_entry(entry.as_os_str()));
+                        note_what_stayed(
+                            stayed_at,
+                            Describe::new(top.as_path(), shown.as_slice())
+                                .with_entry(entry.as_os_str()),
+                        );
                         first_refusal.get_or_insert(format!(
                             "{} cannot be removed ({error})",
                             Describe::new(top.as_path(), shown.as_slice())
