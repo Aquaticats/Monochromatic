@@ -83,6 +83,12 @@ use std::sync::Arc;
 /// ```
 use std::time::Duration;
 
+/// `ERROR_NO_SUCH_DEVICE` of `winerror.h`,
+/// "A device which does not exist was specified".
+/// Windows answers it for a mount path whose disk was just taken away but is still listed,
+/// seen on a Windows computer right after a virtual disk was detached.
+const NO_SUCH_DEVICE: i32 = 433;
+
 /// How many drive letters there are.
 const DRIVE_LETTERS: u8 = 26;
 
@@ -292,6 +298,16 @@ pub fn windows_volumes<Questions: WindowsQuestions>(
     let mut volumes: Vec<MountedVolume> = Vec::new();
     // `zip` walks the two lists side by side.
     for (mount, answer) in found.into_iter().zip(answers) {
+        // A path with no device behind it is not mounted, so it is left out rather than called silent.
+        // `&answer` lends the value to look into it; `raw_os_error` is the system's error number.
+        if let Some(Asked {
+            information: Err(error),
+            ..
+        }) = &answer
+            && error.raw_os_error() == Some(NO_SUCH_DEVICE)
+        {
+            continue;
+        }
         let (target, information, silence) = match answer {
             Some(Asked {
                 target,

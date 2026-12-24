@@ -103,7 +103,7 @@ impl WindowsQuestions for Laptop {
     /// `P` and `Z`,
     /// one bit each.
     fn drive_letters(&self) -> u32 {
-        return ['C', 'P', 'Z']
+        return ['C', 'G', 'P', 'Z']
             .iter()
             // `fold` is `reduce`; the letter's distance from `A` is its bit.
             .fold(0, |bits, &letter| {
@@ -162,6 +162,10 @@ impl WindowsQuestions for Laptop {
                 std::thread::park();
             }
         }
+        if root == "G:\\" {
+            // A disk taken away a moment ago: its letter is still there, its device is not.
+            return Err(io::Error::from_raw_os_error(433));
+        }
         let letter: String = root.to_string_lossy().chars().take(1).collect();
         let file_system: &str = GET_VOLUME
             .split("\n\n")
@@ -191,7 +195,7 @@ fn a_silent_network_drive_does_not_hold_the_others() {
         .iter()
         .map(|volume| return volume.mount_point.as_path())
         .collect();
-    // Volumes without a mount path are not mounted.
+    // Volumes without a mount path are not mounted, and `G:` has no device behind it.
     assert_eq!(
         points,
         [Path::new("C:\\"), Path::new("P:\\"), Path::new("Z:\\")]

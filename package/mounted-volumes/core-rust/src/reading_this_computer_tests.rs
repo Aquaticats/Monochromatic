@@ -21,10 +21,9 @@ use super::mounted_volumes;
 /// whatever the system is.
 #[test]
 fn the_folder_of_this_package_is_on_a_listed_volume() {
-    // `env!` reads a variable while the program is built; `canonicalize` follows links.
-    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .canonicalize()
-        .expect("the package folder");
+    // `env!` reads a variable while the program is built.
+    // `canonicalize` is not used: on Windows it puts `\\?\` in front, which no mount point carries.
+    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     let volumes = mounted_volumes(std::time::Duration::from_secs(20)).expect("a mount list");
     // `any` is `some`; `starts_with` compares whole path parts.
     assert!(

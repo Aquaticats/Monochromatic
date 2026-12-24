@@ -50,7 +50,11 @@ No program is started on any system.
   `GetLogicalDrives` for network and `subst` letters,
   and `GetVolumeInformationW` for each mount path,
   each on its own thread.
-  A volume without a drive letter or folder is not mounted and not listed.
+  A volume without a drive letter or folder is not mounted and not listed,
+  nor is a path Windows still lists for a disk that was just taken away.
+  Mount points are plain paths such as `C:\`:
+  `std::fs::canonicalize` puts `\\?\` in front of a path,
+  which has to be removed before comparing.
 
 `MountedVolume::details` holds what only one system says:
 on Linux the mount and parent numbers,
