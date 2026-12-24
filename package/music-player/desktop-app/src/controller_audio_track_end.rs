@@ -81,7 +81,22 @@ impl Controller {
         // ```ts
         // const moved = this.queue.advance(true);
         // ```
+        let before = self.queue.current_index();
         let moved = self.queue.advance(true);
+        // With the folder away and the next track not in memory, playback stops on the finished one.
+        // `match` takes the selected path out; `Some(path)` binds it when something is selected.
+        let next_is_away: bool = match self.queue.current_path() {
+            Some(path) => !self.can_be_read(path),
+            None => false,
+        };
+        if moved.is_some() && next_is_away {
+            self.select_again(before);
+            self.set_playing(false);
+            if !self.load_current() {
+                self.emit_no_track();
+            }
+            return;
+        }
         // What:     `self.after_move(moved);`. Load the next or stop. `after_move` lives in
         //           the command-handling half but is the same type's method.
         // Why:      Shared follow-up logic.
@@ -97,6 +112,10 @@ impl Controller {
     /// once the playing one is in memory whole,
     /// so that a change of track waits for no drive.
     pub(crate) fn fetch_next_ahead(&mut self) {
+        // A folder that is away is not asked for what follows at every turn.
+        if self.music_folder_start.folder_gone {
+            return;
+        }
         // `let ... else` leaves when there is no next track.
         let Some(index) = self.queue.peek_next_natural() else {
             return;
@@ -300,6 +319,9 @@ impl Controller {
         let Some(path) = self.queue.tracks().get(index).cloned() else {
             return false;
         };
+        if !self.can_be_read(&path) {
+            return false;
+        }
         // The next track is read into the room the playing one leaves; usually it is there already.
         let held = self.read_ahead.keep_next(&path);
         held.wake_on_news(std::thread::current());

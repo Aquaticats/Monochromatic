@@ -555,6 +555,11 @@ pub(crate) struct Controller {
     pub(crate) folder_questions: crate::controller_folder_questions::FolderQuestions,
     /// The wait for a folder that has not answered or is not there.
     pub(crate) folder_wait: Option<crate::controller_waiting_for_the_folder::FolderWait>,
+    /// The watch that tells when the open folder goes away.
+    pub(crate) folder_presence: Option<crate::folder_presence::FolderPresence>,
+    /// The last listening state the music folder did not take,
+    /// written when a folder that was away is back.
+    pub(crate) listening_owed: Option<truepeak_core::appended_records::ListeningState>,
     /// Listening state waiting for the debounce to end.
     pub(crate) listening_pending: Option<truepeak_core::appended_records::ListeningState>,
     /// Nanosecond time when the waiting listening state is due.
@@ -674,6 +679,8 @@ impl Controller {
             music_folder_start: crate::controller_music_folder::MusicFolderStart::new(),
             folder_questions: crate::controller_folder_questions::FolderQuestions::default(),
             folder_wait: None,
+            folder_presence: None,
+            listening_owed: None,
             listening_pending: None,
             listening_due_nanos: None,
             listening_last_sent: None,

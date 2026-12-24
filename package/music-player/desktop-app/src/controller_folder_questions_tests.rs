@@ -262,6 +262,7 @@ fn a_question_about_a_closed_folder_asks_the_drive_nothing_more() {
         tracks: Arc::default(),
         loaded: None,
         reported: Default::default(),
+        device: None,
     };
     ask(asked, &CacheHandle::open_degraded(), &reply);
     assert!(received.try_recv().is_err(), "nothing was walked or answered");
@@ -485,4 +486,37 @@ fn a_question_does_not_copy_the_failed_files_on_the_controller() {
     let left: Vec<PathBuf> =
         rig.controller.reported_unplayable.lock().expect("reported").keys().cloned().collect();
     assert_eq!(left, [rig.tree.path("x00.flac")], "the files that are gone are forgotten");
+}
+
+/// A walk compared with a newer list is left unapplied when the folder went away while it was compared.
+#[test]
+fn a_walk_compared_with_a_newer_list_is_not_applied_to_a_folder_that_is_gone() {
+    let mut rig = Rig::new("walk-newer-gone");
+    let root: PathBuf = rig.tree.root.clone();
+    let older = crate::folder_question::relist(Arc::default(), &root, Vec::new(), &[]);
+    let away: PathBuf = root.with_extension("away");
+    std::fs::rename(&root, &away).expect("the folder goes away");
+    rig.controller.apply_walk(older, Vec::new(), Vec::new(), Default::default());
+    rig.finish();
+    std::fs::rename(&away, &root).expect("the folder is put back for the tree's removal");
+    assert!(rig.controller.music_folder_start.folder_gone, "the walk was taken for a folder that is there");
+    assert_eq!(rig.names(), NAMES, "the list stays");
+}
+
+/// A sorted-out report that arrives when the folder is away tells nobody and keeps no record.
+#[test]
+fn unreadable_files_sorted_out_after_the_folder_went_away_are_forgotten_and_not_told() {
+    let mut rig = Rig::new("unreadable-gone");
+    let file: PathBuf = rig.tree.path("a2.flac");
+    rig.controller.reported_unplayable.lock().expect("reported").insert(file.clone(), Some(1));
+    rig.controller.music_folder_start.folder_gone = true;
+    let root: Option<PathBuf> = rig.controller.source_root.clone();
+    rig.send(Command::SweepReport(crate::sweep_report::SweepReport::Unplayable { root, files: vec![file] }));
+    let deadline = Instant::now() + PROMPT;
+    while !rig.controller.reported_unplayable.lock().expect("reported").is_empty() {
+        assert!(Instant::now() < deadline, "the record stayed");
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    let updates = rig.updates.lock().expect("the sink is not poisoned");
+    assert!(!updates.iter().any(|update| return matches!(update, Update::Unplayable(_))));
 }

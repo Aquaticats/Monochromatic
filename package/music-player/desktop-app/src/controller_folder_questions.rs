@@ -70,6 +70,15 @@ pub(crate) struct FolderQuestions {
     pub(crate) answers_are_polled_in_a_test: bool,
 }
 
+/// What a test asks about the questions.
+#[cfg(test)]
+impl FolderQuestions {
+    /// Whether nothing is out.
+    pub(crate) fn is_idle(&self) -> bool {
+        return self.in_flight.is_none()
+    }
+}
+
 /// Asking the drive and applying its answers.
 impl Controller {
     /// Close whatever was asked about the folder that was open.
@@ -86,6 +95,10 @@ impl Controller {
     /// asked now,
     /// or merged into what waits.
     pub(crate) fn ask_what_changed(&mut self, change: Change) {
+        // A folder that is away is compared when it is back, and asked nothing until then.
+        if self.music_folder_start.folder_gone {
+            return;
+        }
         // `.take()` moves the value out and leaves `None` behind.
         self.folder_questions.waiting = Some(match self.folder_questions.waiting.take() {
             Some(before) => before.merge(change),
@@ -127,6 +140,7 @@ impl Controller {
             loaded,
             // `Arc::clone` makes a second owner of the same map; the thread copies out of it, not the controller.
             reported: Arc::clone(&self.reported_unplayable),
+            device: self.folder_presence.as_ref().and_then(crate::folder_presence::FolderPresence::device),
         };
         let cache = self.peaks.clone();
         self.answer_from_a_thread(open, move |reply| ask(asked, &cache, &reply));
@@ -240,6 +254,7 @@ impl Controller {
                     self.ask_what_changed(Change::Paths(dirty));
                 }
             }
+            Answer::Gone => self.folder_went_away(),
             Answer::Opened { list, observed, gaps, was_folder } => {
                 let Some(question) = self.folder_questions.in_flight.take() else {
                     return;

@@ -103,6 +103,9 @@ pub(crate) struct Asked {
     /// shared with the controller so that the thread and not the controller copies them out.
     /// `Mutex<T>` is a lock around a value and `Arc<..>` lets two threads own it.
     pub(crate) reported: ReportedFailures,
+    /// The drive the folder was first seen on,
+    /// to tell an empty folder from a mount point its drive has left.
+    pub(crate) device: Option<u64>,
 }
 
 /// What the drive said about single files,
@@ -238,6 +241,9 @@ pub(crate) fn relist(
 
 /// One message from the thread.
 pub(crate) enum Answer {
+    /// The opened folder is no longer there,
+    /// so nothing that was found about it counts.
+    Gone,
     /// A plain open listed its first folder with audio.
     FirstAlbumListed,
     /// A plain open found more tracks.
@@ -445,23 +451,30 @@ fn drive_now(loaded: Option<PathBuf>) -> DriveNow {
 }
 
 /// Walk the whole folder again.
-fn walk_again(root: &Path, base: Arc<Vec<PathBuf>>, loaded: Option<PathBuf>, reply: &Reply) {
+fn walk_again(root: &Path, base: Arc<Vec<PathBuf>>, loaded: Option<PathBuf>, device: Option<u64>, reply: &Reply) {
     tracing::info!(root = %root.display(), "the folder is walked again and every track is refreshed");
     let mut listening: Listener<'_> = listener(root, reply, None);
     // `usize::MAX` as the batch size means no batch is ever reported.
     let fresh: Vec<PathBuf> = scan_streaming(root, usize::MAX, &mut listening);
+    let drive: DriveNow = drive_now(loaded);
+    let relisted: Relisted = relist(base, root, fresh, &listening.unanswered);
+    // Looked at after the walk: a drive that left during it must not have its tracks dropped.
+    if crate::folder_presence::is_gone(root, device) {
+        reply.send(Answer::Gone);
+        return;
+    }
     reply.send(Answer::Walked {
-        relisted: relist(base, root, fresh, &listening.unanswered),
+        relisted,
         observed: listening.observed,
         chunks: listening.chunks,
-        drive: drive_now(loaded),
+        drive,
     });
 }
 
 /// Answer one question.
 /// Every call here may block for as long as the drive likes.
 pub(crate) fn ask(asked: Asked, cache: &CacheHandle, reply: &Reply) {
-    let Asked { root, question, tracks, loaded, reported } = asked;
+    let Asked { root, question, tracks, loaded, reported, device } = asked;
     // A test's stand-in for a drive that does not answer.
     #[cfg(test)]
     hung_drive::wait_for(&root);
@@ -473,11 +486,11 @@ pub(crate) fn ask(asked: Asked, cache: &CacheHandle, reply: &Reply) {
     // `match` picks the arm by the question's kind,
     // like a `switch` on a tag.
     match question {
-        Question::Changed(Change::Everything) => walk_again(&root, tracks, loaded, reply),
+        Question::Changed(Change::Everything) => walk_again(&root, tracks, loaded, device, reply),
         Question::Changed(Change::Paths(dirty)) => {
             // A root that is gone or became a file cannot be planned against.
             if !root.is_dir() {
-                walk_again(&root, tracks, loaded, reply);
+                walk_again(&root, tracks, loaded, device, reply);
                 return;
             }
             let disk: RealDisk = RealDisk::new(&root);
@@ -490,6 +503,11 @@ pub(crate) fn ask(asked: Asked, cache: &CacheHandle, reply: &Reply) {
             let mut drive: DriveNow = drive_now(loaded_touched);
             drive.failed_before = still_failing(&root, &reported);
             let list: Option<PreparedList> = PreparedList::edited(&tracks, &root, &plan);
+            // As after a walk, a plan made as the drive left is not applied.
+            if crate::folder_presence::is_gone(&root, device) {
+                reply.send(Answer::Gone);
+                return;
+            }
             reply.send(Answer::Planned { tracks, dirty, plan, list, observed: disk.observed(), drive });
         }
         Question::PlainOpen => {

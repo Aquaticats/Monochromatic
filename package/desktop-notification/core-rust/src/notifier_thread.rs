@@ -1,12 +1,5 @@
-//! What every notifier of one-call notifications shares:
-//! a thread of its own with a bounded end,
-//! and a line to the notification server that is opened when first needed.
-//!
-//! The users are the notifiers of files that cannot be played,
-//! of a folder that cannot be written,
-//! and of the states and events that the player noticed by itself.
-//! The analysis indicator is not one:
-//! it follows a running job and keeps its own thread.
+//! A thread of its own with a bounded end,
+//! for an app that must never wait for the notification server.
 
 /// Import the channel into the notifier's thread.
 /// What:
@@ -51,160 +44,6 @@ use std::sync::Mutex;
 /// ```
 use std::thread::JoinHandle;
 
-/// Import the bus connection type.
-/// What:
-///     `zbus` is the most used pure Rust D-Bus library,
-/// and `Connection` is one open line to a bus.
-/// Why:
-///     Notifications are posted over the session bus.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { sessionBus } from 'dbus-next';
-/// ```
-use zbus::Connection;
-
-/// What:
-///     `Connect` is the boxed function that opens a bus connection.
-///     `Box<dyn Fn() -> ... + Send>` is "any function of this shape,
-///     owned,
-///     that may move to another thread".
-/// Why:
-///     Production connects to the session bus and a test to a private one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Connect = () => Connection;
-/// ```
-pub(crate) type Connect = Box<dyn Fn() -> zbus::Result<Connection> + Send + 'static>;
-
-/// What:
-///     `ServerLine` holds the way to connect,
-///     the connection once made,
-///     and whether a failure was reported.
-/// Why:
-///     A notifier connects when it first has something to say,
-///     connects anew after a failure,
-///     and warns once instead of once for every report.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type ServerLine = { connect: Connect; connection?: Connection; warned: boolean };
-/// ```
-pub(crate) struct ServerLine {
-    /// Opens a connection when there is none.
-    connect: Connect,
-    /// The open connection;
-    /// `None` before the first use and after a failure.
-    connection: Option<Connection>,
-    /// Whether the one warning of this notifier was already logged.
-    warned: bool,
-}
-
-/// Methods of `ServerLine`.
-impl ServerLine {
-    /// What:
-    ///     `new` builds a line that has not connected yet.
-    /// Why:
-    ///     Starting the player must not wait for the bus.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// const newServerLine = (connect: Connect): ServerLine => ({ connect, warned: false });
-    /// ```
-    pub(crate) fn new(connect: Connect) -> ServerLine {
-        return ServerLine {
-            connect,
-            // `None`: no connection yet.
-            connection: None,
-            warned: false,
-        };
-    }
-
-    /// What:
-    ///     `connection` returns the open connection,
-    ///     or opens one.
-    /// Why:
-    ///     One connection serves every call until a call fails.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// connection(): Connection { return this.open ??= this.connect(); }
-    /// ```
-    pub(crate) fn connection(&mut self) -> zbus::Result<Connection> {
-        // What:     `if let Some(existing) = self.connection.as_ref()` runs when a connection is kept,
-        //           borrowing it; `.clone()` copies the handle, not the socket.
-        // Why:      The kept connection is used again.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (this.open) return this.open;
-        // ```
-        if let Some(existing) = self.connection.as_ref() {
-            // `Ok` is the success case of `Result`.
-            return Ok(existing.clone());
-        }
-        // What:     `(self.connect)()?` calls the stored function; `?` returns its failure to the caller.
-        // Why:      Without a connection there is nothing to post on.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const made = this.connect();
-        // ```
-        let made = (self.connect)()?;
-        tracing::info!("notifier connected to the session bus");
-        // `Some` marks the connection as present; the clone is the copy that is kept.
-        self.connection = Some(made.clone());
-        return Ok(made);
-    }
-
-    /// Forget the connection,
-    /// so the next call opens a new one.
-    pub(crate) fn disconnect(&mut self) {
-        self.connection = None;
-    }
-
-    /// Whether the one warning was logged,
-    /// for the notifiers' tests.
-    #[cfg(test)]
-    pub(crate) fn warned(&self) -> bool {
-        return self.warned;
-    }
-
-    /// Whether a connection is kept,
-    /// for the notifiers' tests.
-    #[cfg(test)]
-    pub(crate) fn connected(&self) -> bool {
-        return self.connection.is_some();
-    }
-
-    /// What:
-    ///     `failed` logs the first failure as a warning and the later ones as debug lines.
-    ///     `what` says which notification could not be posted and what the person still has.
-    /// Why:
-    ///     A desktop without a notification server would otherwise warn on every report.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// failed(what: string, error: unknown): void { this.warned ? debug(what, error) : warn(what, error); }
-    /// ```
-    pub(crate) fn failed(
-        &mut self,
-        // `&'static str` is a text built into the program, not a `String` made while it runs.
-        what: &'static str,
-        // `&` lends the error for the log line.
-        error: &zbus::Error,
-    ) {
-        if self.warned {
-            // `%error` writes the error as its readable text.
-            tracing::debug!(error = %error, "{what}");
-            return;
-        }
-        self.warned = true;
-        tracing::warn!(error = %error, "{what}");
-    }
-}
-
 /// What:
 ///     `NotifierThread<Input>` is the sending end of the queue and the handle of the thread that reads it.
 ///     `<Input>` is the type of the messages,
@@ -217,7 +56,7 @@ impl ServerLine {
 /// ```ts
 /// type NotifierThread<Input> = { send(input: Input): void; shutdown(stop: Input): void };
 /// ```
-pub(crate) struct NotifierThread<Input> {
+pub struct NotifierThread<Input> {
     /// The queue into the thread.
     sender: Sender<Input>,
     /// The thread,
@@ -244,7 +83,7 @@ impl<Input: Send + 'static> NotifierThread<Input> {
     /// ```ts
     /// const spawnNotifier = <Input>(name: string, run: (receiver: Receiver<Input>) => void) => ...;
     /// ```
-    pub(crate) fn spawn(
+    pub fn spawn(
         name: &'static str,
         run: impl FnOnce(&Receiver<Input>) + Send + 'static,
     ) -> NotifierThread<Input> {
@@ -287,7 +126,7 @@ impl<Input: Send + 'static> NotifierThread<Input> {
     /// ```ts
     /// send(input: Input): void { port.postMessage(input); }
     /// ```
-    pub(crate) fn send(
+    pub fn send(
         &self,
         input: Input,
     ) {
@@ -307,7 +146,7 @@ impl<Input: Send + 'static> NotifierThread<Input> {
     /// ```ts
     /// async shutdown(stop: Input) { send(stop); await Promise.race([ended, sleep(bound)]); }
     /// ```
-    pub(crate) fn shutdown(
+    pub fn shutdown(
         &self,
         stop: Input,
     ) {
@@ -340,3 +179,8 @@ impl<Input: Send + 'static> NotifierThread<Input> {
         }
     }
 }
+
+/// Tests of the thread's end.
+#[cfg(test)]
+#[path = "notifier_thread_tests.rs"]
+mod tests;

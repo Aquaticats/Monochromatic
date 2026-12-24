@@ -1066,6 +1066,9 @@ fn a_change_during_the_look_restarts_it_and_keeps_the_new_file() {
 
 #[test]
 fn a_read_only_folder_tells_settings_and_a_write_after_it_is_writable_clears_it() {
+    if crate::folder_rights_and_links_for_tests::writing_cannot_be_taken_away() {
+        return;
+    }
     let tree = TempTree::new("mf-read-only");
     let root = tree.path("library");
     let app = tree.path("app");
@@ -1078,22 +1081,7 @@ fn a_read_only_folder_tells_settings_and_a_write_after_it_is_writable_clears_it(
     open_cached_folder(&mut controller, &root);
     wait_look_done(&mut controller, 0);
     let cache_folder = root.join(".monochromatic-music-player");
-    let mut permissions = std::fs::metadata(&cache_folder).expect("cache metadata").permissions();
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        permissions.set_mode(0o555);
-    }
-    std::fs::set_permissions(&cache_folder, permissions).expect("make cache folder read-only");
-    for entry in std::fs::read_dir(&cache_folder).expect("cache folder").filter_map(|e| return e.ok()) {
-        let mut file_permissions = std::fs::metadata(entry.path()).expect("metadata").permissions();
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            file_permissions.set_mode(0o444);
-        }
-        let _ = std::fs::set_permissions(entry.path(), file_permissions);
-    }
+    crate::folder_rights_and_links_for_tests::take_writing_away(&cache_folder);
     let observed = observed_of(&root, "a.flac");
     controller
         .music_folder_start
@@ -1126,22 +1114,7 @@ fn a_read_only_folder_tells_settings_and_a_write_after_it_is_writable_clears_it(
             "Settings was told about the folder"
         );
     }
-    let mut writable_permissions = std::fs::metadata(&cache_folder).expect("cache metadata").permissions();
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        writable_permissions.set_mode(0o755);
-    }
-    std::fs::set_permissions(&cache_folder, writable_permissions).expect("make cache folder writable");
-    for entry in std::fs::read_dir(&cache_folder).expect("cache folder").filter_map(|e| return e.ok()) {
-        let mut file_permissions = std::fs::metadata(entry.path()).expect("metadata").permissions();
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            file_permissions.set_mode(0o644);
-        }
-        let _ = std::fs::set_permissions(entry.path(), file_permissions);
-    }
+    crate::folder_rights_and_links_for_tests::give_writing_back(&cache_folder);
     controller
         .music_folder_start
         .library
@@ -1392,10 +1365,8 @@ fn a_library_that_cannot_be_opened_is_measured_all_the_same() {
 /// A hidden folder that cannot be listed at the look,
 /// as on a drive with a short failure,
 /// must not swallow that answer.
-#[cfg(unix)]
 #[test]
 fn a_hidden_folder_that_cannot_be_listed_at_the_look_stops_no_measuring() {
-    use std::os::unix::fs::PermissionsExt;
     let tree = TempTree::new("mf-unlisted-at-look");
     let root = tree.path("library");
     let app = tree.path("app");
@@ -1410,11 +1381,11 @@ fn a_hidden_folder_that_cannot_be_listed_at_the_look_stops_no_measuring() {
     let reports = listen_to_sweeps(&mut controller);
     // Files in it can still be opened by name, but it cannot be listed.
     controller.music_folder_start.look_gate = Some(Arc::new(move || {
-        std::fs::set_permissions(&hidden, std::fs::Permissions::from_mode(0o300)).expect("no listing");
+        crate::folder_rights_and_links_for_tests::take_listing_away(&hidden);
     }));
     controller.handle_command(Command::OpenRoot { root: root.clone(), select: None, play: false });
     wait_until(&mut controller, |_state| return a_track_was_measured(&reports), "a measured track");
-    std::fs::set_permissions(&cache_folder, std::fs::Permissions::from_mode(0o700)).expect("listing again");
+    crate::folder_rights_and_links_for_tests::give_listing_back(&cache_folder);
 }
 
 // A folder the system denies keeps the levels known of the files in it, while the rest of the look stays whole.
@@ -1474,7 +1445,7 @@ fn a_look_past_a_refused_folder_drops_what_was_deleted_and_keeps_what_gave_no_an
     seed_cache(&root, &app, &home, &[("a.flac", Some(0.5)), ("b.flac", Some(0.4)), ("c.flac", Some(0.3))]);
     std::fs::remove_file(root.join("b.flac")).expect("deleted while closed");
     std::fs::remove_file(root.join("c.flac")).expect("replaced");
-    std::os::unix::fs::symlink(root.join("c.flac"), root.join("c.flac")).expect("loop");
+    crate::folder_rights_and_links_for_tests::link_to(&root.join("c.flac"), &root.join("c.flac"));
     let _locked = crate::drive_answer::tests::Locked::new(&root.join("lost+found"));
     let (mut controller, _updates) = test_controller(&app, &home);
     open_cached_folder(&mut controller, &root);

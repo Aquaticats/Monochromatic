@@ -141,7 +141,12 @@ impl Controller {
                 // ```ts
                 // const moved = this.queue.advance(false);
                 // ```
+                let before = self.queue.current_index();
                 let moved = self.queue.advance(false);
+                // With the folder away a track not in memory is not moved to; the window says why.
+                if self.refused_because_folder_gone(before) {
+                    return;
+                }
                 // What:     `self.after_move(moved);`. Load the new current or stop.
                 // Why:      Shared follow-up.
                 //
@@ -166,7 +171,12 @@ impl Controller {
                 // ```ts
                 // const moved = this.queue.prev();
                 // ```
+                let before = self.queue.current_index();
                 let moved = self.queue.prev();
+                // As for Next.
+                if self.refused_because_folder_gone(before) {
+                    return;
+                }
                 // What:     `self.after_move(moved);`. Load or stop.
                 // Why:      Shared follow-up.
                 //
@@ -200,7 +210,12 @@ impl Controller {
                 if self.hold_selection_for_the_opening_folder(index) {
                     return;
                 }
+                let before = self.queue.current_index();
                 if self.queue.play_index(index).is_some() {
+                    // As for Next: what plays from memory goes on.
+                    if self.refused_because_folder_gone(before) {
+                        return;
+                    }
                     // What:     `self.load_selected();`. Load the chosen track, and only that track, so its
                     //           name/duration show and its row highlights. The bool result
                     //           is unused: we pause either way.

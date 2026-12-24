@@ -285,6 +285,31 @@ pub(crate) struct ReadAhead {
 
 /// Choosing what is held as the player moves on.
 impl ReadAhead {
+    /// Whether the bytes of `path` are held for playing or for what follows.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// holds(path: string): boolean
+    /// ```
+    pub(crate) fn holds(
+        &self,
+        path: &Path,
+    ) -> bool {
+        // What:     `[&self.playing, &self.next]` is a list of borrows of the two slots;
+        //           `.iter().flatten()` walks only those that are filled.
+        // Why:      Either slot will do; a spent file has given its memory back.
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return [this.playing, this.next].some((kept) => kept?.path === path && !kept.file.isSpent());
+        // ```
+        for kept in [&self.playing, &self.next].into_iter().flatten() {
+            if kept.path == path && !kept.file.is_spent() {
+                return true;
+            }
+        }
+        return false
+    }
+
     /// The held file of the track that is about to be heard.
     /// It gets the whole room,
     /// and what is no longer heard stops reading ahead.

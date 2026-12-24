@@ -1,0 +1,467 @@
+//! The open folder or its drive goes away while the player runs
+
+/// Import what is tested.
+/// What:
+///     `super::*` is everything the file under test can see.
+/// Why:
+///     The tests drive the controller's own methods.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as underTest from './controller_folder_gone';
+/// ```
+use super::*;
+/// Import the commands a window sends.
+/// What:
+///     `Command` is the message to the engine.
+/// Why:
+///     The tests press what a person presses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Command } from './command';
+/// ```
+use crate::command::Command;
+/// Import a cache that stores nothing.
+/// What:
+///     `CacheHandle` is the handle on the peak cache.
+/// Why:
+///     No keystore is asked in a test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CacheHandle } from './peakcache';
+/// ```
+use crate::peakcache::CacheHandle;
+/// Import the folder of files that is removed after a test.
+/// What:
+///     `TempTree` makes a scratch folder and removes it when dropped.
+/// Why:
+///     Each test renames or unmounts a folder of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TempTree } from './refresh_test_support';
+/// ```
+use crate::refresh_test_support::TempTree;
+/// Import the shared list the updates are kept in.
+/// What:
+///     `Arc` shares a value between owners and `Mutex` lets one at a time change it.
+/// Why:
+///     The controller's callback must be able to be sent to another thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const updates: Update[] = [];
+/// ```
+use std::sync::{
+    Arc,
+    Mutex,
+};
+/// Import the clock types.
+/// What:
+///     `Duration` is a length of time and `Instant` a point on a clock.
+/// Why:
+///     A wait for the other thread has a deadline.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const startedAt = performance.now();
+/// ```
+use std::time::{
+    Duration,
+    Instant,
+};
+
+/// The tracks of every test folder.
+const NAMES: [&str; 3] = ["a1.flac", "a2.flac", "a3.flac"];
+
+/// How long a test waits for the watch or the wait,
+/// several looks long.
+const PATIENCE: Duration = Duration::from_secs(20);
+
+/// Copy the fixture tone to every name in `folder`.
+fn fill(folder: &Path) {
+    for name in NAMES {
+        std::fs::copy("fixture/tone.flac", folder.join(name)).expect("the fixture is copied");
+    }
+}
+
+/// One controller with a folder open and playing.
+struct Rig {
+    /// The folder.
+    tree: TempTree,
+    /// Where the folder is put to make it go.
+    elsewhere: PathBuf,
+    /// The controller under test.
+    controller: Controller,
+    /// Everything it told the window.
+    updates: Arc<Mutex<Vec<Update>>>,
+}
+
+/// What the tests do with a rig.
+impl Rig {
+    /// Open a folder of three tracks and play it.
+    fn new(tag: &str) -> Rig {
+        let tree = TempTree::new(tag);
+        fill(&tree.root);
+        return Rig::open(tree)
+    }
+
+    /// Play the folder `tree`,
+    /// which holds its tracks already.
+    fn open(tree: TempTree) -> Rig {
+        crate::session::disposable_session_path();
+        let updates: Arc<Mutex<Vec<Update>>> = Arc::new(Mutex::new(Vec::new()));
+        let sink = Arc::clone(&updates);
+        let mut controller = Controller::new(
+            Box::new(move |update| sink.lock().expect("the sink is not poisoned").push(update)),
+            None,
+            CacheHandle::open_degraded(),
+        );
+        controller.handle_command(Command::OpenRoot { root: tree.root.clone(), select: None, play: true });
+        assert!(controller.playing, "the folder opened and plays");
+        let elsewhere: PathBuf = tree.root.with_extension("away");
+        return Rig { tree, elsewhere, controller, updates }
+    }
+
+    /// Rename the folder away,
+    /// as a person does in a file manager.
+    fn rename_away(&self) {
+        std::fs::rename(&self.tree.root, &self.elsewhere).expect("the folder is renamed");
+    }
+
+    /// Give the folder its name again.
+    fn rename_back(&self) {
+        std::fs::rename(&self.elsewhere, &self.tree.root).expect("the folder is renamed back");
+    }
+
+    /// How many updates so far fit `wanted`.
+    fn told(&self, wanted: fn(&Update) -> bool) -> usize {
+        let updates = self.updates.lock().expect("the sink is not poisoned");
+        return updates.iter().filter(|update| return wanted(update)).count()
+    }
+
+    /// Turn the engine's loop until `done` holds.
+    fn turn_until(&mut self, what: &str, done: fn(&Rig) -> bool) {
+        let deadline = Instant::now() + PATIENCE;
+        while !done(self) {
+            assert!(Instant::now() < deadline, "it did not happen: {what}");
+            self.controller.poll_folder_presence();
+            self.controller.poll_folder_wait();
+            self.controller.poll_folder_answers();
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
+    /// As `turn_until`,
+    /// serving the music folder's own cache too.
+    fn turn_until_with_the_library(&mut self, what: &str, done: fn(&Rig) -> bool) {
+        let deadline = Instant::now() + PATIENCE;
+        while !done(self) {
+            assert!(Instant::now() < deadline, "it did not happen: {what}");
+            self.controller.poll_music_folder_events();
+            self.controller.poll_music_folder_work();
+            self.controller.poll_folder_presence();
+            self.controller.poll_folder_wait();
+            self.controller.poll_folder_answers();
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
+    /// Nothing about the list or its files changed,
+    /// and no file was called broken.
+    fn assert_nothing_lost(&self) {
+        assert_eq!(self.controller.queue.len(), NAMES.len(), "the list stays");
+        assert_eq!(self.told(unplayable), 0, "no file is told as unplayable");
+        let reported = self.controller.reported_unplayable.lock().expect("not poisoned");
+        assert!(reported.is_empty(), "no file is remembered as broken");
+    }
+}
+
+/// Whether the folder was told as gone.
+fn gone(update: &Update) -> bool {
+    return matches!(update, Update::FolderGone { .. })
+}
+
+/// Whether the folder was told as back.
+fn back(update: &Update) -> bool {
+    return matches!(update, Update::FolderBack)
+}
+
+/// Whether a file was told as broken.
+fn unplayable(update: &Update) -> bool {
+    return matches!(update, Update::Unplayable(_) | Update::TapUnplayable(_))
+}
+
+/// Whether the person was told the folder is away.
+fn tapped(update: &Update) -> bool {
+    return matches!(update, Update::TapFolderGone { .. })
+}
+
+#[test]
+fn a_rename_the_watcher_reports_keeps_the_list_and_says_the_folder_is_not_there() {
+    let mut rig = Rig::new("gone-reported");
+    rig.rename_away();
+    rig.controller.handle_command(Command::Rescan);
+    assert_eq!(rig.told(gone), 1);
+    assert!(rig.controller.playing, "the music in memory goes on");
+    assert!(rig.controller.refresh.is_idle(), "no sweep reads the files that are away");
+    rig.assert_nothing_lost();
+}
+
+#[test]
+fn a_rename_that_is_not_reported_is_seen_and_the_folder_is_taken_up_again() {
+    let mut rig = Rig::new("gone-unreported");
+    rig.turn_until("the watch saw the folder", |seen| {
+        return seen.controller.folder_presence.is_some()
+    });
+    std::thread::sleep(Duration::from_millis(100));
+    rig.rename_away();
+    rig.turn_until("gone", |seen| return seen.told(gone) == 1);
+    assert!(rig.controller.refresh.is_idle(), "no sweep reads the files that are away");
+    rig.assert_nothing_lost();
+    rig.rename_back();
+    rig.turn_until("back", |seen| return seen.told(back) == 1);
+    rig.turn_until("compared", |seen| return seen.controller.folder_questions.is_idle());
+    rig.assert_nothing_lost();
+    assert!(rig.controller.playing);
+}
+
+#[test]
+fn a_track_that_is_not_in_memory_is_refused_without_a_mark_and_the_music_goes_on() {
+    let mut rig = Rig::new("gone-pressed");
+    rig.rename_away();
+    rig.controller.handle_command(Command::Rescan);
+    let before = rig.controller.queue.current_index();
+    rig.controller.handle_command(Command::SelectIndex(2));
+    rig.controller.handle_command(Command::Next);
+    assert_eq!(rig.told(tapped), 2, "each press is answered");
+    assert_eq!(rig.controller.queue.current_index(), before, "the playing row stays selected");
+    assert!(rig.controller.playing);
+    rig.assert_nothing_lost();
+}
+
+#[test]
+fn the_track_in_memory_can_be_chosen_while_the_folder_is_away() {
+    let mut rig = Rig::new("gone-held");
+    rig.rename_away();
+    rig.controller.handle_command(Command::Rescan);
+    rig.controller.handle_command(Command::SelectIndex(0));
+    assert_eq!(rig.told(tapped), 0);
+    assert!(rig.controller.source.is_some(), "it is loaded from memory");
+}
+
+#[test]
+fn the_end_of_a_track_stops_on_it_when_the_next_one_is_away() {
+    let mut rig = Rig::new("gone-track-end");
+    rig.rename_away();
+    rig.controller.handle_command(Command::Rescan);
+    let before = rig.controller.queue.current_index();
+    rig.controller.on_track_end();
+    assert_eq!(rig.controller.queue.current_index(), before);
+    assert!(!rig.controller.playing);
+    assert_eq!(rig.told(tapped), 0, "nobody asked, so nothing is answered");
+    rig.assert_nothing_lost();
+}
+
+#[test]
+fn the_listening_state_is_kept_on_this_computer_until_the_folder_is_back() {
+    let mut rig = Rig::new("gone-listening");
+    rig.rename_away();
+    rig.controller.handle_command(Command::Rescan);
+    rig.controller.listening_last_sent = None;
+    rig.controller.handle_command(Command::Pause);
+    assert!(rig.controller.listening_owed.is_some(), "the music folder is owed the state");
+    let kept = crate::session::Session::load();
+    assert_eq!(kept.source_root.as_deref(), Some(rig.tree.root.as_path()));
+    assert!(kept.position_written_at_nanos.is_some());
+    assert!(!rig.tree.root.exists(), "nothing was made where the folder was");
+    rig.rename_back();
+    rig.turn_until("back", |seen| return seen.told(back) == 1);
+    assert!(rig.controller.listening_owed.is_none(), "it was written");
+}
+
+#[test]
+fn what_failed_only_because_the_folder_left_is_not_kept_as_broken() {
+    let mut rig = Rig::new("gone-marks");
+    let missing: PathBuf = rig.tree.path("a2.flac");
+    // What a track pressed in the moment before the folder was found gone leaves behind.
+    rig.controller.reported_unplayable.lock().expect("not poisoned").insert(missing.clone(), None);
+    rig.rename_away();
+    rig.controller.handle_command(Command::Rescan);
+    let unmarked: Vec<PathBuf> = rig
+        .updates
+        .lock()
+        .expect("not poisoned")
+        .iter()
+        .find_map(|update| {
+            return match update {
+                Update::FolderGone { unmarked, .. } => Some(unmarked.clone()),
+                _ => None,
+            };
+        })
+        .expect("the folder was told as gone");
+    assert_eq!(unmarked, vec![missing]);
+    // A sweep still running reports what it could not read.
+    let generation: u64 = rig.controller.analysis_generation;
+    rig.controller.handle_command(Command::SweepReport(crate::sweep_report::SweepReport::Unreadable {
+        generation,
+        versions: vec![None],
+        files: vec![rig.tree.path("a3.flac")],
+    }));
+    rig.assert_nothing_lost();
+}
+
+#[test]
+fn a_folder_emptied_on_its_own_drive_is_not_gone() {
+    // The list of a folder with nothing left in it is kept, as before; it is not taken for a drive that left.
+    let mut rig = Rig::new("gone-emptied");
+    std::thread::sleep(Duration::from_millis(100));
+    for name in NAMES {
+        std::fs::remove_file(rig.tree.path(name)).expect("removed");
+    }
+    rig.controller.handle_command(Command::Rescan);
+    assert_eq!(rig.told(gone), 0);
+}
+
+/// With the music folder's own cache,
+/// as the player runs:
+/// nothing is written into a folder that is away,
+/// and the place kept meanwhile reaches the folder once it is back.
+#[test]
+fn the_place_reaches_the_music_folders_cache_once_the_folder_is_back() {
+    crate::session::disposable_session_path();
+    let tree = TempTree::new("gone-library");
+    let own = TempTree::new("gone-library-own");
+    fill(&tree.root);
+    std::fs::create_dir_all(own.root.join("home")).expect("the home folder");
+    std::fs::create_dir_all(own.root.join("app")).expect("the app folder");
+    let updates: Arc<Mutex<Vec<Update>>> = Arc::new(Mutex::new(Vec::new()));
+    let sink = Arc::clone(&updates);
+    let mut controller = Controller::new(
+        Box::new(move |update| sink.lock().expect("not poisoned").push(update)),
+        None,
+        CacheHandle::open_degraded(),
+    );
+    controller.music_folder_test_paths = Some((own.root.join("app"), own.root.join("home")));
+    controller.handle_command(Command::OpenRoot { root: tree.root.clone(), select: None, play: true });
+    let elsewhere: PathBuf = tree.root.with_extension("away");
+    let mut rig = Rig { tree, elsewhere, controller, updates };
+    rig.turn_until_with_the_library("the library opened and lists the tracks", |seen| {
+        return seen.controller.queue.len() == NAMES.len() && seen.controller.music_folder_start.look.is_none()
+            && seen.controller.music_folder_start.pending_open.is_none()
+    });
+    rig.rename_away();
+    rig.controller.handle_command(Command::Rescan);
+    assert_eq!(rig.told(gone), 1);
+    rig.controller.listening_last_sent = None;
+    rig.controller.handle_command(Command::SelectIndex(0));
+    rig.controller.handle_command(Command::Pause);
+    rig.controller.schedule_listening_state_write(false);
+    rig.controller.request_facts_flush();
+    for _turn in 0..20 {
+        rig.controller.poll_music_folder_events();
+        rig.controller.poll_music_folder_work();
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert!(!rig.tree.root.exists(), "nothing was made where the folder was");
+    assert!(rig.controller.listening_owed.is_some());
+    // What was written before the folder left is removed, so that only a write made after its return counts.
+    remove_listening_records(&rig.elsewhere);
+    rig.rename_back();
+    rig.turn_until_with_the_library("back", |seen| return seen.told(back) == 1);
+    rig.turn_until_with_the_library("the place is in the folder's own records", |seen| {
+        return seen.controller.listening_owed.is_none() && !listening_records(&seen.tree.root).is_empty()
+    });
+}
+
+/// The files of listening states in the cache of the folder `root`.
+fn listening_records(root: &Path) -> Vec<PathBuf> {
+    let mut found: Vec<PathBuf> = Vec::new();
+    let Ok(entries) = std::fs::read_dir(root.join(crate::music_folder_cache::CACHE_FOLDER_NAME)) else {
+        return found;
+    };
+    for entry in entries.flatten() {
+        let kind = truepeak_core::appended_records::parse_file_name(&entry.file_name()).map(|parsed| return parsed.kind);
+        if matches!(kind, Some(truepeak_core::appended_records::FileKind::ListeningState)) {
+            found.push(entry.path());
+        }
+    }
+    return found
+}
+
+/// Remove the files of listening states of the folder `root`.
+fn remove_listening_records(root: &Path) {
+    for path in listening_records(root) {
+        std::fs::remove_file(path).expect("the record is removed");
+    }
+}
+
+/// The mark of the run of the test binary that may mount.
+#[cfg(target_os = "linux")]
+const IN_A_NAMESPACE: &str = "MUSIC_PLAYER_TEST_IN_A_MOUNT_NAMESPACE";
+
+/// Run `mount` or `umount` on `at`.
+#[cfg(target_os = "linux")]
+fn run(program: &str, arguments: &[&str], at: &Path) {
+    let status = std::process::Command::new(program)
+        .args(arguments)
+        .arg(at)
+        .status()
+        .expect("the program runs");
+    assert!(status.success(), "{program} failed");
+}
+
+/// A real drive that is unmounted:
+/// a file system in memory,
+/// mounted over the folder.
+/// Mounting needs no rights in a user and mount namespace of one's own,
+/// so the test runs itself again in one.
+#[cfg(target_os = "linux")]
+#[test]
+fn an_unmounted_drive_keeps_the_list_and_comes_back_when_it_is_mounted_again() {
+    if std::env::var_os(IN_A_NAMESPACE).is_none() {
+        let status = std::process::Command::new("unshare")
+            .args(["--user", "--map-root-user", "--mount"])
+            .arg(std::env::current_exe().expect("the test binary"))
+            .args(["an_unmounted_drive_keeps_the_list", "--nocapture"])
+            .env(IN_A_NAMESPACE, "1")
+            .status();
+        match status {
+            Ok(finished) if finished.success() => return,
+            // A system that forbids the namespace cannot show this; CI containers often do.
+            answer => {
+                let allowed = std::process::Command::new("unshare")
+                    .args(["--user", "--map-root-user", "--mount", "true"])
+                    .status()
+                    .is_ok_and(|probe| return probe.success());
+                assert!(!allowed, "the test failed inside the namespace: {answer:?}");
+                eprintln!("skipped: no mount namespace can be made here");
+                return;
+            }
+        }
+    }
+    let tree = TempTree::new("gone-unmounted");
+    // The mount point lies on the drive the scratch folder is on; the tracks lie on the one mounted over it.
+    run("mount", &["-t", "tmpfs", "none"], &tree.root);
+    fill(&tree.root);
+    let mut rig = Rig::open(tree);
+    rig.turn_until("the watch knows the drive", |seen| {
+        return seen.controller.folder_presence.as_ref().is_some_and(|watch| return watch.device().is_some())
+    });
+    let root: PathBuf = rig.tree.root.clone();
+    run("umount", &["--lazy"], &root);
+    rig.controller.handle_command(Command::Rescan);
+    assert_eq!(rig.told(gone), 1);
+    assert!(rig.controller.playing);
+    assert!(rig.controller.refresh.is_idle(), "no sweep reads the files that are away");
+    rig.assert_nothing_lost();
+    assert_eq!(std::fs::read_dir(&root).expect("the mount point").count(), 0, "nothing was written there");
+    run("mount", &["-t", "tmpfs", "none"], &root);
+    fill(&root);
+    rig.turn_until("back", |seen| return seen.told(back) == 1);
+    rig.turn_until("compared", |seen| return seen.controller.folder_questions.is_idle());
+    rig.assert_nothing_lost();
+    run("umount", &["--lazy"], &root);
+}

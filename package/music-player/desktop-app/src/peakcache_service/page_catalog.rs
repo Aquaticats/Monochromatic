@@ -155,6 +155,18 @@ impl PageCatalog {
         self.generation = self.generation.wrapping_add(1);
     }
 
+    /// How many tracks the catalog lists.
+    /// `usize` is the unsigned integer of a collection's length (not `u64`,
+    /// which `len` does not answer).
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// rowCount(): number { return this.rowOfPath.size; }
+    /// ```
+    pub(super) fn row_count(&self) -> usize {
+        return self.row_of_path.len();
+    }
+
     /// What:
     ///     `pub(super) fn generation(&self) -> u64` reports the count of catalog row changes.
     /// Why:

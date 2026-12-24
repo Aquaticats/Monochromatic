@@ -162,6 +162,8 @@ export component AppWindow inherits Window {
 
     // True while there is no sound output; the line under the track title and the controls' description say so (D150).
     in property <bool> sound-output-missing: false;
+    // True while the open folder or its drive is away; the line under the track title says so (D150).
+    in property <bool> folder-missing: false;
 
     // Search view model.
     in property <[SearchRow]> search-rows: [];
@@ -577,6 +579,7 @@ export component AppWindow inherits Window {
             reveal-folder => { root.reveal-folder(); }
             reveal-enabled: root.route == 0;
             output-missing: root.sound-output-missing;
+            folder-missing: root.folder-missing;
             title-lines-taken: root.first-run-in-controls;
         }
     }
@@ -701,6 +704,7 @@ export component AppWindow inherits Window {
             reveal-folder => { root.reveal-folder(); }
             reveal-enabled: root.route == 0;
             output-missing: root.sound-output-missing;
+            folder-missing: root.folder-missing;
         }
     }
 

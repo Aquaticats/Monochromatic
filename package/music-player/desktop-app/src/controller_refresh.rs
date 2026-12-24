@@ -450,8 +450,15 @@ impl Controller {
             let current: Arc<Vec<PathBuf>> = self.queue.shared_tracks();
             // The parts are put together again and given to the thread, which also frees what it does not send back.
             let older: Relisted = Relisted { base, list, removed };
+            // The drive the folder was first seen on, which tells an empty folder from a mount point its drive has left.
+            let device: Option<u64> = self.folder_presence.as_ref().and_then(crate::folder_presence::FolderPresence::device);
             self.answer_from_a_thread(None, move |reply| {
                 let newer: Relisted = crate::folder_question::over_a_newer_list(older, current, &root);
+                // Comparing takes a while: a folder that went away meanwhile has its walk left unapplied, as after a walk.
+                if crate::folder_presence::is_gone(&root, device) {
+                    reply.send(crate::folder_question::Answer::Gone);
+                    return;
+                }
                 reply.send(crate::folder_question::Answer::Walked { relisted: newer, observed: observed_files, chunks, drive });
             });
             return;

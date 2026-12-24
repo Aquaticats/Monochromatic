@@ -350,6 +350,10 @@ impl Controller {
                 files,
                 versions,
             } => {
+                // Files that could not be read because their folder left are not broken.
+                if self.music_folder_start.folder_gone {
+                    return;
+                }
                 if generation != self.analysis_generation {
                     tracing::debug!(
                         generation,
@@ -371,6 +375,18 @@ impl Controller {
                 root,
                 files,
             } => {
+                // The folder went away while the files were sorted out: as with a report that arrives then, nobody is told,
+                // and the files are forgotten again, on a thread of their own, so that they are told of when they fail again.
+                if self.music_folder_start.folder_gone {
+                    let reported = std::sync::Arc::clone(&self.reported_unplayable);
+                    let _detached = std::thread::spawn(move || {
+                        let mut recorded = crate::mutex_poison_recovery::lock_recovering_from_poison(&reported);
+                        for file in &files {
+                            recorded.remove(file);
+                        }
+                    });
+                    return;
+                }
                 // Another folder was opened while the files were sorted out; they are not in its list.
                 if root != self.source_root {
                     crate::prepared_track_list::free_elsewhere(files);

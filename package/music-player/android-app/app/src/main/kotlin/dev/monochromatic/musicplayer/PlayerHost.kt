@@ -519,6 +519,24 @@ private fun hostKeyRouteOf(route: PlayerRoute): HostKeyRoute = when (route) {
     PlayerRoute.Licenses, PlayerRoute.Permissions -> HostKeyRoute.SETTINGS
 }
 
+// What:     `private fun publishMeasures(...)` hands one read's measures to the controller, merged field by field
+//           into what is already shown.
+// Why:      What is known about a track does not go away and come back: a read made before a returned folder has
+//           answered knows nothing, and must not blank a line. A track measured again is the exception, so what was
+//           read anew replaces what it showed, a level that is gone included.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const publishMeasures = (controller, updates) =>
+//   controller.mergeMeasures(mergeMeasureUpdates(omit(controller.uiState.measures, stale()), updates));
+// ```
+/** Publishes [updates] without dropping what is already known, except for the tracks reported as measured again. */
+private fun publishMeasures(controller: PlayerController, updates: Map<String, TrackMeasure>) {
+    controller.mergeMeasures(
+        mergeMeasureUpdates(controller.uiState.measures - MeasureInvalidation.pending.keys, updates),
+    )
+}
+
 // What:     `@Composable fun playerHost(...)` draws the destination of the current route over the controller state.
 // Why:      The player, Search, Settings, and the editor share one route and one set of template texts, so the host
 //           holds them together and routes each action to the controller or to its own state.
@@ -823,18 +841,20 @@ fun playerHost(
     // }, [pageTracks, stale]);
     // ```
     /** Tracks the analysis measured again, whose shown measures are stale (D113). */
-    val staleMeasures: Set<String> = MeasureInvalidation.pending
+    /** The tracks measured again since their shown measures were read, which keep those until they are read anew. */
+    val staleMeasures: Map<String, Long> = MeasureInvalidation.pending
     LaunchedEffect(staleMeasures, pageTracks) {
-        controller.dropMeasures(MeasureInvalidation.take())
         pageMeasurePasses(
             steps = snapshotFlow { SweepProgress.snapshot.done },
             tracks = pageTracks,
-            known = { controller.uiState.measures },
+            // A stale track counts as unread, so the pass reads it again.
+            known = { controller.uiState.measures - MeasureInvalidation.pending.keys },
             firstVisibleUri = { controller.uriAt(firstVisibleTrack.intValue) },
             visibleCount = { visibleTrackCount.intValue },
             read = { page, start, count -> TrackMeasures.readMeasures(context, page, start, count) },
             publish = { updates ->
-                controller.mergeMeasures(mergeMeasureUpdates(controller.uiState.measures, updates))
+                publishMeasures(controller, updates)
+                MeasureInvalidation.settle(asked = staleMeasures, read = updates.keys)
             },
             log = { line -> Log.i(MEASURE_TAG, line) },
         )
@@ -862,7 +882,7 @@ fun playerHost(
             known = { controller.uiState.measures },
             read = { page, start, count -> TrackMeasures.readMeasures(context, page, start, count) },
             readAhead = { page, start, count -> TrackMeasures.readAheadPeaks(context, page, start, count) },
-            publish = { updates -> controller.mergeMeasures(updates) },
+            publish = { updates -> publishMeasures(controller, updates) },
             log = { line -> Log.i(MEASURE_TAG, line) },
         )
     }
