@@ -9,7 +9,7 @@
 /// The holding hook of the origin and the bounded wait for it.
 use super::push_stacking::{
     install_holding_hook,
-    wait_for,
+    wait_for_the_hook,
 };
 /// The bound one command's line states,
 /// and the wait over a child with two pipes of its own.
@@ -150,9 +150,12 @@ fn overtaken_push(
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped());
-    let held: std::process::Child = spawn_owned(&mut command).expect("the wrapped push starts");
-    let group: libc::pid_t = libc::pid_t::try_from(held.id()).expect("a pid fits the pid type");
-    wait_for(started.as_path());
+    let started_push: std::process::Child =
+        spawn_owned(&mut command).expect("the wrapped push starts");
+    let group: libc::pid_t =
+        libc::pid_t::try_from(started_push.id()).expect("a pid fits the pid type");
+    let held: std::process::Child =
+        wait_for_the_hook(started.as_path(), started_push, &command);
     for words in overtaking {
         git(&fixture, repo.as_path(), words);
     }
