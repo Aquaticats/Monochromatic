@@ -45,7 +45,6 @@ use crate::scale_library_tests::{
 use crate::ui_screen_rows::picker;
 use crate::ui_screen_view::{
     ScreenState,
-    selected_page_scope,
     view,
 };
 
@@ -293,7 +292,7 @@ fn measure_window(
         return state.page_key_of_index(middle);
     });
     timed(&mut stages, "selected page scope", || {
-        return selected_page_scope(&state);
+        return state.selected_page_scope_indices();
     });
     let labels: Vec<String> = state
         .current_pages()

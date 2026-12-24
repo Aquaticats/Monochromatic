@@ -26,12 +26,16 @@ concurrency:
 jobs:
   pack:
     runs-on: ubuntu-latest
+    # The longest of the 4 newest passed runs took 1.1 minutes on 2026-12-24.
+    timeout-minutes: 15
     permissions:
       contents: read
     env:
       pnpm_config_dedupe_direct_deps: 'false'
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
       - name: Set up node, pnpm and the task CLI
         uses: ./.github/actions/pants-setup
       - run: pants --no-pantsd export-codegen "//package/$NPM_PACKAGE:build"
@@ -54,11 +58,15 @@ jobs:
   publish:
     needs: pack
     runs-on: ubuntu-latest
+    # The longest of the 4 newest passed runs took 0.7 minutes on 2026-12-24.
+    timeout-minutes: 10
     permissions:
       contents: read
       id-token: write
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
       - name: Set up node and the task CLI
         uses: ./.github/actions/pants-setup
         with:

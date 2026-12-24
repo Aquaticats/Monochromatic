@@ -13,6 +13,7 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { createHash, } from 'node:crypto';
 import {
   readdir,
   readFile,
@@ -671,7 +672,7 @@ await describe({
         const run = await runSetup({ fixture, tools: 'file-enforcer bogus', platform: 'Linux-X64', },);
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toBe(
-          `::error::repo-tools-setup: unknown tool 'bogus'. The tools input takes names separated by blanks, from: chromapm, file-enforcer, cargo-shadow, git-policy-cli, monochromatic-lint, cargo-dylint, dylint-link, nextest, caddy, pagefind, agent-browser, uv, zig.\n`,
+          `::error::repo-tools-setup: unknown tool 'bogus'. The tools input takes names separated by blanks, from: chromapm, file-enforcer, cargo-shadow, git-policy-cli, monochromatic-lint, cargo-dylint, dylint-link, nextest, caddy, pagefind, agent-browser, uv, zig, zizmor, age, sops.\n`,
         );
         expect(run.stdout,).toContain('file-enforcer 1.2.3-fake\n',);
         expect(run.githubPath,).toBe('',);
@@ -1075,6 +1076,113 @@ await describe({
     },),
 
     //endregion uv, whose archive holds its program inside a folder
+
+    //region age and sops, which the encrypted-file tests start
+
+    it({
+      name: 'installs age with age-keygen beside it, because a job that encrypts needs both',
+      fn: async function installsAge() {
+        await using fixture = await createStepFixture();
+        /**
+         The archive as age publishes it: its programs inside one folder.
+         */
+        const archive = await fixture.makeArchive({
+          name: 'age-v1.4.0-linux-amd64.tar.gz',
+          top: 'age',
+          members: {
+            'age': releaseProgramSource(),
+            'age-keygen': releaseProgramSource(),
+          },
+        },);
+        await writeLock({
+          fixture,
+          lock: {
+            tools: {
+              age: {
+                version: '1.4.0',
+                bins: ['age', 'age-keygen',],
+                artifacts: {
+                  'linux-x64': { url: 'https://example.invalid/age-x64.tar.gz', sha256: archive.sha256, },
+                },
+              },
+            },
+          },
+        },);
+        await fixture.answerCurl([
+          { urlIncludes: 'https://example.invalid/age-x64.tar.gz', status: 200, bodyFile: archive.path, },
+        ],);
+        const run = await runSetup({ fixture, tools: 'age', platform: 'Linux-X64', },);
+        expect(run.stderr,).toBe('',);
+        expect(run.status,).toBe(0,);
+        expect(run.stdout,).toContain('age 1.2.3-fake\n',);
+        expect(
+          (await readdir(join(fixture.runnerTemp, 'repo-tools-bin',),)).toSorted(),
+        ).toEqual(['age', 'age-keygen',],);
+        expectNoSecret(run,);
+      },
+    },),
+    it({
+      name: 'installs sops, whose lock row names the program itself, and refuses one whose bytes differ from the row',
+      fn: async function installsSops() {
+        await using fixture = await createStepFixture();
+        /**
+         The program as sops publishes it: a file that is no archive.
+         */
+        const published = join(fixture.runnerTemp, 'sops-as-published',);
+        /**
+         Its bytes, with the line that lets the system start it.
+         */
+        const programText = `#!${process.execPath}\n${releaseProgramSource()}`;
+        await writeFile(published, programText,);
+        /**
+         The SHA-256 the lock holds for it.
+         */
+        const sha256 = createHash('sha256',)
+          .update(programText,)
+          .digest('hex',);
+        /**
+         Writes a lock whose sops row holds one SHA-256.
+
+         @param sum - the SHA-256 the row holds
+         */
+        async function lockSops(sum: string,): Promise<void> {
+          await writeLock({
+            fixture,
+            lock: {
+              tools: {
+                sops: {
+                  version: '3.13.3',
+                  bins: ['sops',],
+                  artifacts: { 'linux-x64': { url: 'https://example.invalid/sops.linux.amd64', sha256: sum, }, },
+                },
+              },
+            },
+          },);
+        }
+        await fixture.answerCurl([
+          { urlIncludes: 'https://example.invalid/sops.linux.amd64', status: 200, bodyFile: published, },
+        ],);
+
+        await lockSops('0'.repeat(sha256.length,),);
+        const refused = await runSetup({ fixture, tools: 'sops', platform: 'Linux-X64', },);
+        expect(refused.status === 0,).toBe(false,);
+        /**
+         Folder the step installs programs into.
+         */
+        const programs = join(fixture.runnerTemp, 'repo-tools-bin',);
+        expect(await readdir(programs,),).toEqual([],);
+
+        await lockSops(sha256,);
+        const run = await runSetup({ fixture, tools: 'sops', platform: 'Linux-X64', },);
+        expect(run.stderr,).toBe('',);
+        expect(run.status,).toBe(0,);
+        expect(run.stdout,).toContain('sops 1.2.3-fake\n',);
+        expect(await readdir(programs,),).toEqual(['sops',],);
+        expectNoSecret(run,);
+      },
+    },),
+
+    //endregion age and sops, which the encrypted-file tests start
 
     //region Zig, whose archive holds its program beside lib
 

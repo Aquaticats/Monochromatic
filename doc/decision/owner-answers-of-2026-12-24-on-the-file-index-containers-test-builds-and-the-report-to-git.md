@@ -39,6 +39,14 @@ in the list of callers,
 code from used packages shows only the names of functions.
 The wrapper itself is not touched.
 
+What the option had promised and what came of it,
+measured on the same day in both packages
+([the numbers](../../package/git-policy/cli.container-tests/doc/what-makes-one-build-four-gigabytes.md)):
+a build of all tests writes about two thirds less,
+26.6 GiB before and 9.3 GiB after for the container tests.
+The "faster builds" of the option did not show in wall time;
+a rebuild after a change to the wrapper takes about a fifth less processor time.
+
 ## The defect of Git with push options is reported by the owner
 
 Asked whether to report it,
@@ -55,6 +63,12 @@ and how to send it.
 It writes no text of the report,
 no subject line and no commit message for the patch,
 and sends nothing.
+
+The facts,
+the recreation and the patch stand with [the page](../troubleshooting/git-push-dry-run-with-push-options-ends-without-a-word.md),
+and [the runbook](../runbook/report-gits-push-option-defect-from-a-fastmail-address.md) says how to send it.
+It recommends the report alone first,
+because of what the Git project says about AI help.
 
 ## A tool of its own cleans up after Podman
 
