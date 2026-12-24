@@ -55,13 +55,15 @@ impl Look {
         &self,
         group: &Group,
     ) -> bool {
-        // What: `any` is true when one item answers true; `|other|` begins a function without a name.
+        // What: the loop answers true at the first dead group with the same members.
         // Why: a group that gained,
         // lost or replaced a member is a different one.
-        return self
-            .groups
-            .iter()
-            .any(|other| return other.kept.is_none() && other.identities() == group.identities());
+        for other in &self.groups {
+            if other.kept.is_none() && other.identities() == group.identities() {
+                return true;
+            }
+        }
+        return false;
     }
 }
 
@@ -93,11 +95,14 @@ pub(super) fn look(
         Scope::OfARuntimeFolderBeingDeleted(folder) => Some(runtime_folder_pause_file(folder)),
     };
     let named = named_by_a_pause_file(environment, &table.referred_to, ignored.as_deref(), deadline)?;
-    // What: `and_then` reads the file only when there is one to read; `ok()` drops the reason of a failure.
+    // What: `if let` reads the file only when there is one to read; `ok()` turns a failure into "nothing".
     // Why: a folder without a readable number has no pause process of its own to end.
-    let target: Option<i32> = ignored.and_then(|file| {
-        return std::fs::read_to_string(file).ok()?.trim().parse::<i32>().ok();
-    });
+    let mut target: Option<i32> = None;
+    if let Some(file) = ignored
+        && let Ok(text) = std::fs::read_to_string(file)
+    {
+        target = text.trim().parse::<i32>().ok();
+    }
     return Ok(Look {
         groups: judge(environment, &table, &named, scope, target),
     });

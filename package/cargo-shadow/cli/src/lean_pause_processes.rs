@@ -9,6 +9,7 @@
 //! The files of the pass,
 //! each using only the ones before it:
 //! the calls a stand-in replaces (`kernel.rs`),
+//! what tells a pause process from another (`identity.rs`),
 //! the reading of the process table (`table.rs`),
 //! the reading of every `pause.pid` (`runtime_folders.rs`),
 //! the judgement over what was read (`judgement.rs`),
@@ -41,6 +42,8 @@ use std::path::{
 
 /// The calls into the kernel that a test replaces.
 mod kernel;
+/// What tells a pause process from another.
+mod identity;
 /// The process table read once.
 mod table;
 /// The processes that an existing `pause.pid` names.
@@ -91,7 +94,10 @@ pub enum Scope {
     /// for a program that made the folder and is about to delete it:
     /// that file does not count as naming it,
     /// and its age does not either.
-    OfARuntimeFolderBeingDeleted(PathBuf),
+    OfARuntimeFolderBeingDeleted(
+        /// The folder.
+        PathBuf,
+    ),
 }
 
 /// Everything the pass reads of the computer,
@@ -297,14 +303,18 @@ fn end_one_group(
             }
         }
     }
-    // What: `is_ok_and` is true when the look succeeded and the closure answers true for it.
+    // What: `match` takes the two sides of the second look's `Result`; `Err(_)` ignores the reason.
     // Why: a second look that cannot be made ends nothing.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (!(second !== undefined && second.stillDead(group))) { ... }
+    // let unchanged; try { unchanged = look(env, scope, deadline).stillDead(group) } catch { unchanged = false }
     // ```
-    if !look(environment, scope, deadline).is_ok_and(|second| return second.still_dead(group)) {
+    let unchanged: bool = match look(environment, scope, deadline) {
+        Ok(second) => second.still_dead(group),
+        Err(_) => false,
+    };
+    if !unchanged {
         tally.keep("changed between the first look and the signal", group.members.len());
         return;
     }

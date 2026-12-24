@@ -14,9 +14,10 @@ use super::{
     PauseEnvironment,
     Scope,
 };
+/// What a process is to this pass.
+use super::identity::Kind;
 /// What the table holds.
 use super::table::{
-    Kind,
     Process,
     Table,
 };
@@ -120,11 +121,11 @@ pub(super) struct Group {
 impl Group {
     /// The members by number and start time.
     pub(super) fn identities(&self) -> Vec<(i32, Option<u64>)> {
-        return self
-            .members
-            .iter()
-            .map(|member| return (member.pid, member.started))
-            .collect();
+        let mut identities: Vec<(i32, Option<u64>)> = Vec::new();
+        for member in &self.members {
+            identities.push((member.pid, member.started));
+        }
+        return identities;
     }
 }
 
@@ -151,24 +152,30 @@ pub(super) fn judge(
     let mut groups: Vec<Group> = Vec::new();
     for tied in tie(&table.processes) {
         // The members are the processes named like pause processes; a group without one is none of this pass's business.
-        let members: Vec<Member> = tied
-            .iter()
-            .filter(|process| return process.kind != Kind::Other)
-            .map(|process| return member_of(environment, table.uptime, process))
-            .collect();
+        let mut members: Vec<Member> = Vec::new();
+        let mut holds_the_target: bool = false;
+        for process in &tied {
+            if process.kind == Kind::Other {
+                continue;
+            }
+            if Some(process.pid) == target {
+                holds_the_target = true;
+            }
+            members.push(member_of(environment, table.uptime, process));
+        }
         if members.is_empty() {
             continue;
         }
-        if matches!(scope, Scope::OfARuntimeFolderBeingDeleted(_))
-            && !members.iter().any(|member| return Some(member.pid) == target)
-        {
+        if matches!(scope, Scope::OfARuntimeFolderBeingDeleted(_)) && !holds_the_target {
             continue;
         }
         let kept: Option<Keep> = why_kept(table, named, scope, &tied, &members);
-        let mut namespaces: Vec<String> = tied
-            .iter()
-            .flat_map(|process| return process.namespaces.iter().cloned())
-            .collect();
+        let mut namespaces: Vec<String> = Vec::new();
+        for process in &tied {
+            // What: `extend_from_slice` appends copies of every name.
+            // Why: the group owns its list.
+            namespaces.extend_from_slice(&process.namespaces);
+        }
         namespaces.sort();
         // What: `dedup` drops a value equal to the one before it.
         // Why: after sorting that leaves each name once.
@@ -203,29 +210,44 @@ fn why_kept(
     if table.not_joined.is_some() {
         return Some(Keep::NotJoined);
     }
-    if tied.iter().any(|process| return process.shares_own) {
+    // What: four flags, each set by any process of the group.
+    // Why: one pass over the group answers every condition about its processes.
+    let mut shares_own: bool = false;
+    let mut is_named: bool = false;
+    let mut has_pause: bool = false;
+    let mut has_other: bool = false;
+    for process in tied {
+        shares_own |= process.shares_own;
+        is_named |= named.contains(&process.pid);
+        has_pause |= process.kind == Kind::Pause;
+        has_other |= process.kind != Kind::Pause;
+    }
+    if shares_own {
         return Some(Keep::OwnNamespace);
     }
-    if tied.iter().any(|process| return named.contains(&process.pid)) {
+    if is_named {
         return Some(Keep::Named);
     }
-    if !tied.iter().any(|process| return process.kind == Kind::Pause) {
+    if !has_pause {
         return Some(Keep::NotShown);
     }
-    if tied.iter().any(|process| return process.kind != Kind::Pause) {
+    if has_other {
         return Some(Keep::OtherProcess);
     }
     // The maker of a folder being deleted knows that nothing will come back for it, so its age says nothing.
     if matches!(scope, Scope::OfARuntimeFolderBeingDeleted(_)) {
         return None;
     }
-    if members.iter().any(|member| return member.age_seconds.is_none()) {
-        return Some(Keep::AgeUnknown);
+    let mut young: bool = false;
+    for member in members {
+        // What: `let Some(age) = .. else` takes the age out, or runs the block, which leaves.
+        // Why: an age that was not read proves nothing.
+        let Some(age) = member.age_seconds else {
+            return Some(Keep::AgeUnknown);
+        };
+        young |= age < PAUSE_PROCESS_MINIMUM_AGE_SECONDS;
     }
-    if members
-        .iter()
-        .any(|member| return member.age_seconds.is_some_and(|age| return age < PAUSE_PROCESS_MINIMUM_AGE_SECONDS))
-    {
+    if young {
         return Some(Keep::Young);
     }
     return None;
@@ -247,19 +269,20 @@ fn member_of(
     uptime: Option<u64>,
     process: &Process,
 ) -> Member {
-    // What: `zip` pairs two values that may be absent; `checked_div` answers nothing for a division by zero.
-    // `saturating_sub` stops at zero instead of wrapping around.
+    // What: `if let` over a pair of values that may be absent; `checked_div` answers nothing for a division by zero,
+    // and `saturating_sub` stops at zero instead of wrapping around.
     // Why: an age that cannot be computed keeps the process.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const age = uptime !== undefined && started !== undefined ? Math.max(0, uptime - started / ticks) : undefined
     // ```
-    let age_seconds: Option<u64> = uptime.zip(process.started).and_then(|(now, started)| {
-        return started
-            .checked_div(environment.ticks_per_second)
-            .map(|at| return now.saturating_sub(at));
-    });
+    let mut age_seconds: Option<u64> = None;
+    if let (Some(now), Some(started)) = (uptime, process.started)
+        && let Some(at) = started.checked_div(environment.ticks_per_second)
+    {
+        age_seconds = Some(now.saturating_sub(at));
+    }
     return Member {
         pid: process.pid,
         started: process.started,

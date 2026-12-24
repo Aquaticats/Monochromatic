@@ -89,10 +89,14 @@ pub(super) fn proof_line(
     member: &Member,
     group: &Group,
 ) -> String {
+    // The age of a folder's own pause process may not have been read: it was not asked.
+    let age: String = match member.age_seconds {
+        Some(seconds) => seconds.to_string(),
+        None => String::from("an unknown number of"),
+    };
     return format!(
-        "{verb} pause process {}: {} s old, in {}, which holds only pause processes, and no pause.pid that was found names any of them",
+        "{verb} pause process {}: {age} s old, in {}, which holds only pause processes, and no pause.pid that was found names any of them",
         member.pid,
-        member.age_seconds.map_or_else(|| return String::from("an unknown number of"), |age| return age.to_string()),
         group.namespaces.join(" and ")
     );
 }
