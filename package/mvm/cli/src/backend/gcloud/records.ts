@@ -27,6 +27,7 @@ import {
 } from './record-fields.ts';
 import type { GcloudAnswer, } from './runner.ts';
 import type {
+  GcloudConnectionFacts,
   GcloudDisk,
   GcloudMachine,
   GcloudMachineType,
@@ -190,7 +191,7 @@ export function machineOfRecord({
     instanceId: ((typeof id) === 'string') ? id : '',
   };
   return {
-    connectionFacts: function connectionFacts() {
+    connectionFacts: function connectionFacts(): GcloudConnectionFacts {
       return facts;
     },
     attachedDiskNames: attachedDiskNamesOf(value.disks,),
