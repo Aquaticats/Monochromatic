@@ -11,7 +11,9 @@
 //!   the persisted state records.
 //! - `paths.rs`:
 //!   watch roots,
-//!   version roots and path notices.
+//!   version roots and where a path lies.
+//! - `places_of_a_program.rs`:
+//!   where a program can be after an update.
 //! - `other_rule.rs`:
 //!   translation between message and Windows plain firewall rules.
 //! - `state_store.rs`:
@@ -24,8 +26,10 @@
 //!   refused connection counting,
 //!   hiding and the undecided queue.
 //! - `folders.rs`:
-//!   folder scan results,
-//!   notices and the gentle full-check schedule.
+//!   putting found files into the state.
+//! - `folder_checks.rs`:
+//!   notices,
+//!   whose turn it is and what a look at a folder changes.
 //! - `changes.rs`:
 //!   every changing request,
 //!   seen preconditions and undo.
@@ -190,9 +194,21 @@ pub mod data;
 /// ```
 mod decisions_about_a_running_program;
 /// What:
-///     `mod folders` declares the file `src/folders.rs` with folder scans and check scheduling.
+///     `mod folder_checks` decides which look at a watched folder comes next and what its result changes.
 /// Why:
-///     Folder notices and full checks update known program files.
+///     A change is looked at where it happened,
+///     and full checks rest in proportion to the time they need.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as folder_checks from './folder_checks.ts';
+/// ```
+pub mod folder_checks;
+/// What:
+///     `mod folders` declares the file `src/folders.rs`,
+///     which puts found files into the state.
+/// Why:
+///     Looks after a notice and full checks update known program files.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -200,9 +216,9 @@ mod decisions_about_a_running_program;
 /// ```
 pub mod folders;
 /// What:
-///     `mod folders_schedule` declares the folder scheduling methods.
+///     `mod folders_schedule` says for which files the signature is needed.
 /// Why:
-///     Scheduling lives in a sibling file under the repository line limit.
+///     Reading a signature reads the whole file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -262,6 +278,16 @@ pub mod paths;
 /// export * as pipe_instance_order from './pipe_instance_order.ts';
 /// ```
 pub mod pipe_instance_order;
+/// What:
+///     `mod places_of_a_program` lists where a program can be after an update.
+/// Why:
+///     The service looks at these places instead of searching the folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as places_of_a_program from './places_of_a_program.ts';
+/// ```
+pub mod places_of_a_program;
 /// What:
 ///     `pub mod popup_answer` declares the answer-line parser and stored-rule builder.
 /// Why:

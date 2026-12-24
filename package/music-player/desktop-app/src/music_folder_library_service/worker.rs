@@ -22,6 +22,9 @@ pub(crate) enum Request {
 /// `look` holds FolderLook for worker.
         look: FolderLook,
 /// What:
+/// `unread` holds the paths below the opened folder that the system denied.
+        unread: Vec<Vec<u8>>,
+/// What:
 /// `day` holds u32 for worker.
         day: u32,
     },

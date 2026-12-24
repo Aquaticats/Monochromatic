@@ -23,7 +23,7 @@ use crate::error::PlayerError;
 use std::path::Path;
 /// The held file,
 /// the size of its pieces and how ready it is.
-use truepeak_core::read_ahead::{
+use monochromatic_file_read_ahead::{
     HeldFile,
     PIECE_BYTES,
     Readiness,
@@ -39,7 +39,7 @@ pub(crate) fn open_heard(
     // Opening the heard track counts as an opening of an audio file, like `open`.
     #[cfg(test)]
     super::AUDIO_OPENS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let reader = held.heard_reader();
+    let reader = held.leading_reader();
     // The size is known once the file is open; a file that does not open fails here as `File::open` does.
     reader.size()?;
     // `inner` is the decoder over the held bytes; `?` hands its error on.

@@ -31,9 +31,9 @@ use ringbuf::traits::Producer;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { Readiness } from "truepeak-core/read-ahead";
+/// import type { Readiness } from "file-read-ahead";
 /// ```
-use truepeak_core::read_ahead::Readiness;
+use monochromatic_file_read_ahead::Readiness;
 /// What:
 ///      `use std::path::Path` brings the borrowed filesystem path type.
 /// Why:
@@ -158,7 +158,7 @@ impl Controller {
         // const name = index != null ? this.queue.displayPaths()[index] : fileNameOf(path);
         // ```
         let shown = match index {
-            Some(position) => self.queue.display_paths().into_iter().nth(position),
+            Some(position) => self.queue.display_name_at(position),
             None => None,
         };
         let name = match shown {

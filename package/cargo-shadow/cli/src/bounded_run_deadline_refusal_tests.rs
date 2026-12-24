@@ -67,6 +67,28 @@ use crate::bounded_run_deadline_refusal::{
     the_words_of_a_launcher_that_knows_no_assignment,
 };
 /// What:
+/// `run_this_test_again_with_no_descriptor_at_the_numbers_a_mark_may_be_given` starts the running test a second time,
+/// in a child process whose numbers a mark may be given are all free.
+/// Why:
+/// The controls that take those numbers need them free,
+/// whatever the program that started the tests left open there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runThisTestAgainWithNoDescriptorAtTheNumbersAMarkMayBeGiven } from './cgroup_test_support'
+/// ```
+use crate::cgroup_test_support::run_this_test_again_with_no_descriptor_at_the_numbers_a_mark_may_be_given;
+/// What:
+/// `is_the_child` says whether this process is a test started a second time.
+/// Why:
+/// The first run of such a test only starts the second.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isTheChild } from './test_scratch/probe_test_in_a_child'
+/// ```
+use crate::test_scratch::probe_test_in_a_child::is_the_child;
+/// What:
 /// `use crate::test_scratch::scratch;` imports a disposable directory beside this crate's build output.
 /// Why:
 /// The stand-in launcher,
@@ -634,7 +656,25 @@ fn a_manager_that_refuses_the_deadline_ends_the_run_in_the_weaker_path() {
 /// ```
 #[test]
 fn a_refused_start_where_descriptor_nine_is_held_runs_the_command_once() {
-    crate::cgroup_test_support::this_test_needs_a_delegated_scope();
+    // What:     `is_the_child()` asks whether this run is the second one, which began with nothing at the numbers a mark may be
+    //           given; `a_bound().limit * 3` is three times the bound of one run of this file.
+    // Why:      The control takes descriptor 9 below, so the first run only starts the second; the child makes one bounded run,
+    //           and a test program starts around it.
+    // Gotcha:   the delegated scope is asked about here and not in the child.  Asking starts a program, and the thread that reads
+    //           what it wrote can still hold its pipe at a low number when the answer is in, so a number taken right after it
+    //           may be held.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!isTheChild()) { thisTestNeedsADelegatedScope(); runThisTestAgainWithNoDescriptorAtTheNumbersAMarkMayBeGiven(aBound().limit * 3); return }
+    // ```
+    if !is_the_child() {
+        crate::cgroup_test_support::this_test_needs_a_delegated_scope();
+        run_this_test_again_with_no_descriptor_at_the_numbers_a_mark_may_be_given(
+            a_bound().limit * 3,
+        );
+        return;
+    }
     forget_the_deadline_refusal();
     let directory: tempfile::TempDir = scratch();
     let launcher_log: std::path::PathBuf = directory.path().join("launcher-calls");
@@ -760,7 +800,25 @@ fn a_refused_start_where_descriptor_nine_is_held_runs_the_command_once() {
 /// ```
 #[test]
 fn a_refused_start_where_every_number_a_mark_may_be_given_is_held_runs_the_command_no_time() {
-    crate::cgroup_test_support::this_test_needs_a_delegated_scope();
+    // What:     `is_the_child()` asks whether this run is the second one, which began with nothing at the numbers a mark may be
+    //           given; `a_bound().limit * 3` is three times the bound of one run of this file.
+    // Why:      The control takes every one of those numbers below, so the first run only starts the second; the child makes one bounded
+    //           run, and a test program starts around it.
+    // Gotcha:   the delegated scope is asked about here and not in the child.  Asking starts a program, and the thread that reads
+    //           what it wrote can still hold its pipe at a low number when the answer is in, so a number taken right after it
+    //           may be held.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!isTheChild()) { thisTestNeedsADelegatedScope(); runThisTestAgainWithNoDescriptorAtTheNumbersAMarkMayBeGiven(aBound().limit * 3); return }
+    // ```
+    if !is_the_child() {
+        crate::cgroup_test_support::this_test_needs_a_delegated_scope();
+        run_this_test_again_with_no_descriptor_at_the_numbers_a_mark_may_be_given(
+            a_bound().limit * 3,
+        );
+        return;
+    }
     forget_the_deadline_refusal();
     let directory: tempfile::TempDir = scratch();
     let launcher_log: std::path::PathBuf = directory.path().join("launcher-calls");

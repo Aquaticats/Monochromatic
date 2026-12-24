@@ -5,7 +5,7 @@
 //! Why:
 //! The run walks the order once here,
 //! so the order has one place to change,
-//! and the two long passes start after the position the last run recorded.
+//! and the long units pass starts after the position the last run recorded.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -30,12 +30,6 @@ use super::unit_profile_listing::{
     ListedProfile,
     unit_profiles,
 };
-/// Imports the tree a reported position is named by and the trees of the base with the folders of it this pass could not list.
-use crate::lean_build_trees::{
-    SourceScopes,
-    Tree,
-    TreeListing,
-};
 /// Imports the long pass and the position the last run stopped at.
 use crate::lean_progress::{
     LongPass,
@@ -54,11 +48,8 @@ use crate::lean_run_steps::{
     run_toolchains,
     sweep_and_cap,
 };
-/// Imports the tree listing and the report of the idle-trees pass.
-use crate::lean_run_trees::{
-    tree_report_with_the_folders_not_listed,
-    trees_in_order_with_the_folders_not_listed,
-};
+/// Imports the report of the whole-folder step.
+use crate::lean_run_folders::folder_report;
 /// Imports the owned path type the recorded positions are keys of.
 use std::path::PathBuf;
 /// What:
@@ -88,7 +79,7 @@ fn kept_everything(mechanism: Mechanism) -> String {
 /// Why:
 /// `run_lean` walks `RUN_ORDER` and each mechanism is one arm here,
 /// so the order has one place to change,
-/// and the two long passes start after the position the last run recorded.
+/// and the long units pass starts after the position the last run recorded.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -125,70 +116,18 @@ pub(crate) fn run_mechanism(
     }
     return match mechanism {
         Mechanism::Trees => match context.base {
-            Some(found) => {
-                // What: `listing` is the base's trees in the pass's own order and every folder of it this pass could not list.
-                // Why: the trees behind such a folder are not judged, and the report names the folder so a person does not read the
-                // count as the whole base (Medium 3 of the second-pass read of `0.1.5-alpha.25`).
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const listing = treesInOrderWithTheFoldersNotListed(found, context.deadline);
-                // ```
-                // What: `listing` is the base's trees and folders, and nothing when the deadline stopped the listing.
-                // Why: a listing of a loaded base is itself longer than a bound, and a pass that named a part of the base as the base
-                // would report a tree it never reached as absent.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const listing = treesInOrderWithTheFoldersNotListed(found, context.deadline); if (listing === undefined) return { lines: ['idle trees: the deadline passed while listing the host build base, so no tree was judged'], resumeAfter: context.progress.after(LongPass.Trees) };
-                // ```
-                let listing: TreeListing = match trees_in_order_with_the_folders_not_listed(
-                    found,
-                    &context.deadline,
-                ) {
-                    Some(whole_base) => whole_base,
-                    None => {
-                        return MechanismReport {
-                            lines: vec![String::from(
-                                "idle trees: the deadline passed while listing the host build base, so no tree was judged",
-                            )],
-                            resume_after: context
-                                .progress
-                                .after(LongPass::Trees)
-                                .map(PathBuf::from),
-                        };
-                    }
-                };
-                let trees: Vec<Tree> = listing.trees;
-                let mut keys: Vec<PathBuf> = Vec::with_capacity(trees.len());
-                for tree in &trees {
-                    keys.push(tree.path.clone());
-                }
-                let start: usize = resume_index(&keys, context.progress.after(LongPass::Trees));
-                // What: `SourceScopes::new(found, context.cargo_home)` says where this pass's sources can lie: nowhere under
-                // the base, and nowhere under this run's cargo home.
-                // Why: Both are needed to keep a copy's own build output from being read as a lead to a workspace.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const scopes = sourceScopes(found, context.cargoHome);
-                // ```
-                let scopes: SourceScopes = SourceScopes::new(found, context.cargo_home);
-                tree_report_with_the_folders_not_listed(
-                    &trees,
-                    &listing.folders_not_listed,
-                    &listing.directories_left_alone,
-                    start,
-                    context.options,
-                    &context.deadline,
-                    context.environment,
-                    &scopes,
-                    context.pinned,
-                )
-            }
+            Some(found) => folder_report(
+                found,
+                context.options,
+                &context.deadline,
+                context.environment,
+                context.background,
+                crate::lean_clock::pass_now(),
+                None,
+            ),
             None => MechanismReport {
                 lines: vec![String::from(
-                    "idle trees: no build.build-dir with {workspace-path-hash} in the Cargo configuration, so there is no host build base",
+                    "build folders: no build.build-dir with {workspace-path-hash} in the Cargo configuration, so there is no host build base",
                 )],
                 resume_after: None,
             },

@@ -48,6 +48,39 @@ use monochromatic_zfs_request_to_openzfs_kernel_device::NvList;
 use std::path::Path;
 
 /// What:
+///  Whether the clone's durable property asks the root handler to mount it.
+///  A clone that does not stand asks for nothing.
+/// Why:
+///  The handler acts on that property on its own,
+///  so a destroy of such a clone races the handler's mount.
+///
+/// # Errors
+/// The clone's properties cannot be read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aMountIsAskedFor(device, clone): boolean
+/// ```
+pub(crate) fn a_mount_is_asked_for(
+    device: &OpenedDevice,
+    clone: &str,
+) -> Result<bool, String> {
+    let stats = match device.device.objset_stats(clone) {
+        Ok(found) => found,
+        Err(error) if error.errno() == Some(libc::ENOENT) => return Ok(false),
+        Err(error) => {
+            return Err(format!(
+                "the clone `{clone}` properties cannot be read before its rollback ({error})"
+            ));
+        }
+    };
+    return Ok(match read_intent(Some(&stats.properties), clone) {
+        IntentReading::Request(intent) => intent.operation == MountOperation::Mount,
+        _other => false,
+    });
+}
+
+/// What:
 ///  Cancel a pending mount request on a clone before its rollback unmounts or destroys it.
 /// Why:
 ///  The root handler mounts any clone whose durable intent asks for `mount`,
@@ -60,18 +93,8 @@ pub(crate) fn cancel_a_pending_mount(
     device: &OpenedDevice,
     clone: &str,
 ) -> Result<(), String> {
-    let stats = match device.device.objset_stats(clone) {
-        Ok(found) => found,
-        Err(error) if error.errno() == Some(libc::ENOENT) => return Ok(()),
-        Err(error) => {
-            return Err(format!(
-                "the clone `{clone}` properties cannot be read before its rollback ({error})"
-            ));
-        }
-    };
-    match read_intent(Some(&stats.properties), clone) {
-        IntentReading::Request(intent) if intent.operation == MountOperation::Mount => {}
-        _other => return Ok(()),
+    if !a_mount_is_asked_for(device, clone)? {
+        return Ok(());
     }
     let nonce: RequestNonce = match RequestNonce::fresh() {
         Ok(nonce) => nonce,

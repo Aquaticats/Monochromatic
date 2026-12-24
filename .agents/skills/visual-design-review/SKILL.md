@@ -3,7 +3,8 @@ name: visual-design-review
 description: >-
   Visual design work. Use before building or reviewing UI design variants, design matrices,
   HTML review forms, device mockups or frames, Android screen comparisons, a UI matched to a reference screenshot,
-  or any custom interactive element (click or touch target size).
+  any custom interactive element (click or touch target size),
+  or where an app shows a message, warning or notification.
   Loading it is a required step before the first visual artifact, not an option.
 ---
 
@@ -44,6 +45,15 @@ show built screenshots of every option,
 committed as local repository files,
 never only in a network-hosted page.
 
+VCK:
+Before showing variants,
+check every picture,
+enlarged,
+against the accepted design's standing rules,
+such as text kept off a fold's crease,
+and against today's state:
+none may be worse.
+
 RVC:
 After a decision,
 review shows only the active design;
@@ -51,6 +61,33 @@ rejected candidates stay in docs,
 compared only on explicit request.
 
 ## Building and matching
+
+1SN:
+The ideal first screen is no screen.
+Show only what would otherwise block core app functions,
+and try to lead smoothly into the app,
+e.g. by loading its chrome first.
+System dialogs don't count.
+
+Chrome is what stays while the content changes:
+header,
+navigation,
+controls.
+With it in place from the start,
+an answer only fills the content area and no screen replaces another.
+A welcome or an explanation blocks nothing,
+so it is no reason for a first screen.
+
+JMP:
+Huge unnecessary layout changes are banned.
+Judge a state by the overall feel of passing into the next one,
+as when content comes,
+goes or is missing,
+not by its picture alone.
+
+RDR:
+Draw pictures of a design with the renderer the app ships with:
+a viewer's default renderer can space letters differently.
 
 PFG:
 Minimum padding/spacing is a hard floor:
@@ -87,6 +124,34 @@ Multi-row Material Design 1 tabs:
 each label one content-width line plus horizontal padding;
 wrap whole tabs across rows,
 never text inside a tab.
+
+## Messages
+
+UXM:
+A person's action is answered in the app:
+by snackbar,
+or nearly full-window,
+which is no snackbar,
+if nothing else is usable.
+Most others are system notifications,
+persistent while their cause lasts.
+
+UXL:
+A lasting state never rests on its notification,
+which a person or the system may drop:
+the app shows it where it matters,
+posts it once,
+not again after a dismissal,
+and withdraws it at its end.
+
+UXN:
+Whoever denies notifications,
+or uses a system without them,
+does not want to be told:
+going around that,
+even in the app,
+counts as a dark pattern.
+A platform our app lacks code for is our gap.
 
 ## Target size
 

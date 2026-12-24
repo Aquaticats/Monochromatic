@@ -117,6 +117,16 @@ fn a_tapped_file_that_cannot_be_opened_is_answered_in_the_window_once_and_marked
 }
 
 #[test]
+fn a_tapped_file_the_system_denies_is_answered_in_the_window_and_not_marked() {
+    let app = window();
+    let reports = super::record();
+    crate::ui_screen::apply_update(&app, &Update::TapDenied(PathBuf::from("/music/album/closed.flac")));
+    assert_eq!(texts(&app), vec!["Your system does not let the player read closed.flac.".to_string()]);
+    assert!(crate::ui_screen::read_screen().unplayable.is_empty());
+    assert!(reports.borrow().is_empty());
+}
+
+#[test]
 fn a_removed_file_is_a_notification_and_not_a_message_in_the_window() {
     let app = window();
     let reports = super::record();

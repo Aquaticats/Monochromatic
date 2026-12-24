@@ -1,6 +1,8 @@
 //! What:
 //!  The cleanup one whole removal asks for,
-//!  finding the add's compare-clone record by the slot and running the same cleanup the proof runs.
+//!  finding the add's compare-clone record by the slot and running the same cleanup the proof runs,
+//!  and the destroy of an add's origin snapshot,
+//!  which runs that cleanup first.
 //! Why:
 //!  A comparison clone is a clone of the origin snapshot a removal destroys,
 //!  and the binding that names the slot is the parent the private recovery slot sits under,
@@ -14,6 +16,7 @@
 use super::add_proof_compare_clone_cleanup::clean_up_compare_clone;
 use super::add_proof_compare_clone_record::compare_clone_name;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::OpenedDevice;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::read_binding;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
     binding_name,
@@ -92,4 +95,70 @@ pub(crate) fn clear_the_compare_clone_before_a_removal(
         worktrees_parent,
         &device,
     );
+}
+
+/// What:
+///  Destroy the origin snapshot one add recorded,
+///  clearing first the comparison clone a killed proof left of it.
+/// Why:
+///  A comparison clone depends on the snapshot,
+///  so the pool refuses the destroy while one stands.
+///  An add's clone that nobody wrote into is thrown away without the proof that used to clear it,
+///  and a command killed after that clone went leaves only this step to meet.
+///  Every way an add's objects are thrown away ends here:
+///  the rollback of a killed add,
+///  the retry settle,
+///  the fallback and the settle of a clone whose worktree is gone.
+///
+/// # Errors
+/// The record names no repository or slot,
+/// the comparison clone or one of its records cannot be removed,
+/// or the pool refuses the destroy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function destroyTheAddsOriginSnapshot(device, record): void
+/// ```
+pub(crate) fn destroy_the_adds_origin_snapshot(
+    device: &OpenedDevice,
+    record: &BindingRecord,
+) -> Result<(), String> {
+    let (Some(common_dir), Some(slot_path), Some(slot)) = (
+        record.repository_path(),
+        record.slot_path(),
+        record.slot_name(),
+    ) else {
+        return Err(String::from(
+            "the record names no repository and slot, so a comparison clone of its origin snapshot cannot be looked for, and the snapshot stays",
+        ));
+    };
+    let Some(worktrees_parent) = slot_path.parent() else {
+        return Err(String::from(
+            "the slot path has no parent folder, so a comparison clone of its origin snapshot cannot be looked for, and the snapshot stays",
+        ));
+    };
+    if let Err(reason) = clean_up_compare_clone(
+        common_dir.as_path(),
+        home_folder(common_dir.as_path()).as_path(),
+        slot.as_str(),
+        record,
+        worktrees_parent,
+        device,
+    ) {
+        return Err(format!(
+            "the second clone a killed comparison left could not be removed ({reason}), so the origin snapshot it was made from stays"
+        ));
+    }
+    if let (Some(guid), Some(createtxg)) = (
+        record.origin_snapshot_guid,
+        record.origin_snapshot_createtxg,
+    ) {
+        return device.destroy_the_added_snapshot(
+            record.pool.as_str(),
+            record.origin_snapshot.as_str(),
+            guid,
+            createtxg,
+        );
+    }
+    return Ok(());
 }

@@ -50,6 +50,11 @@ export type GcloudMachine = {
    */
   readonly labels: Readonly<Record<string, string>>;
   /**
+   RFC 3339 time Compute Engine says it will delete the instance, when the
+   instance has a run-time limit, or absent when it has none.
+   */
+  readonly terminatesAt?: string;
+  /**
    Names of the disks the instance's record lists as attached.
    */
   readonly attachedDiskNames: readonly string[];

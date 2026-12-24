@@ -144,13 +144,46 @@ impl Controller {
         self.save_session();
         // `let _ =` drops the answer: a closed channel means nobody waits.
         let _ = stages.send(QuitStage::Saved);
+        // `close` frees the controller, so the next line is true when it is sent.
+        self.close();
+        let _ = stages.send(QuitStage::Finished);
+    }
+
+    /// What:
+    ///     `close` takes the controller by value (`mut self`,
+    ///     so nobody can use it afterwards),
+    ///     writes what waits for the music folder,
+    ///     ends its worker and frees the controller.
+    /// Why:
+    ///     it is the part of a quit after the session is saved,
+    ///     and a test measures it as one step.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// close(): void
+    /// ```
+    pub(crate) fn close(mut self) {
         self.flush_before_switch();
         if let Some(library) = self.music_folder_start.library.take() {
             library.close_within(FOLDER_WRITE_WAIT);
         }
-        // `drop` frees the controller here, so the next line is true when it is sent.
+        // What:     the list and the facts are swapped for empty ones; the old ones are freed on their own threads.
+        // Why:      freeing a million tracks here takes a quarter of a second.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.queue.letGoOfTheList(); this.replaceKnownFacts(new Map());
+        // ```
+        self.queue.let_go_of_the_list();
+        // The paths of files that would not play are as many as the library in the worst case: freed elsewhere too.
+        // `std::mem::take` leaves an empty table behind and hands back the full one.
+        let reported = std::mem::take(&mut *crate::mutex_poison_recovery::lock_recovering_from_poison(
+            &self.reported_unplayable,
+        ));
+        crate::prepared_track_list::free_elsewhere(reported);
+        self.replace_known_facts(std::collections::HashMap::new());
+        // `drop` frees the controller here.
         drop(self);
-        let _ = stages.send(QuitStage::Finished);
     }
 }
 

@@ -30,6 +30,10 @@
 //! const prepared = await prepare(invocation, checks, request, scratchName, attempt);
 //! ```
 
+/// Whether a conflicting merge beside staged files is still unfinished in a worktree.
+use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::stopped_merge_left_by_a_dead_process::a_stopped_merge_waits;
+/// How a commit chooses what it takes.
+use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::TransactionMode;
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_conclusion::events_with_changed_summary;
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_index_selection::{IndexSelection, prepare_interactive_selection};
 use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_index_listings::{list_changed_index_paths, list_unmerged_index_paths, write_private_tree};
@@ -128,6 +132,15 @@ pub(crate) fn prepare<F: RepositoryFacts>(
         inputs.standard_input,
         &mut part,
     )?;
+    // A commit that takes the index would take the entries of a merge that is not fully recorded yet, without its
+    //  `MERGE_HEAD`; a commit of named paths builds on `HEAD` and takes none of them.
+    if (setup.selection.mode == TransactionMode::Index || region.include)
+        && setup.capture.layout.real_index_path.parent().is_some_and(a_stopped_merge_waits)
+    {
+        return Err(TransactionStop::Message(String::from(
+            "a conflicting merge is still being recorded in this worktree, and a commit that takes the index would take part of it: nothing was committed. Run the commit again, or commit named paths alone (git commit --message <message> -- <paths>).",
+        )));
+    }
     let retry: Option<&Retry<'_>> = inputs.replay.as_ref();
     let index_selection: IndexSelection<'_> = IndexSelection {
         mode: setup.selection.mode,

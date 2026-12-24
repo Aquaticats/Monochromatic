@@ -20,7 +20,7 @@ import { join, } from 'node:path';
 import { scratchParent, } from '@monochromatic-dev/scratch-parent/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
-import { GCLOUD_GUEST_ACCOUNT, } from './config.ts';
+import { gcloudGuestAccountOf, } from './cachyos-guest.ts';
 import { runGcloudWaitingForIap, } from './iap-not-ready-retry.ts';
 import { maskGcloudText, } from './masking.ts';
 import type {
@@ -127,7 +127,8 @@ export async function gcloudPush({
       'scp',
       ...targetScpArgs(target,),
       hostPath,
-      `${GCLOUD_GUEST_ACCOUNT}@${VM_PREFIX}${name}:${guestPath}`,
+      `${gcloudGuestAccountOf(target.machine
+        .labels,)}@${VM_PREFIX}${name}:${guestPath}`,
     ],
     deadlineMs: GCLOUD_EXEC_TIMEOUT_MS,
     formatJson: false,
@@ -211,7 +212,8 @@ export async function gcloudPull({
       'compute',
       'scp',
       ...targetScpArgs(target,),
-      `${GCLOUD_GUEST_ACCOUNT}@${VM_PREFIX}${name}:${guestPath}`,
+      `${gcloudGuestAccountOf(target.machine
+        .labels,)}@${VM_PREFIX}${name}:${guestPath}`,
       localPath,
     ],
     deadlineMs: GCLOUD_EXEC_TIMEOUT_MS,

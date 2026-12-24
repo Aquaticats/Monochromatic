@@ -113,6 +113,18 @@ fn an_empty_folder_counts_as_away_only_when_a_place_is_saved_in_it() {
 }
 
 #[test]
+fn a_folder_the_system_denies_is_denied_and_not_away() {
+    if crate::drive_answer::tests::rights_cannot_be_taken_away() {
+        return;
+    }
+    let root = scratch("denied");
+    std::fs::create_dir_all(root.join("inner")).expect("a folder below");
+    let _locked = crate::drive_answer::tests::Locked::new(&root);
+    assert_eq!(look_at_saved_folder(&root, true), Looked::Denied);
+    assert_eq!(look_at_saved_folder(&root.join("inner"), false), Looked::Denied, "denied from above");
+}
+
+#[test]
 fn a_file_where_the_folder_was_counts_as_away() {
     let file = scratch("file").join("Music");
     std::fs::write(&file, b"x").expect("a file stands there");

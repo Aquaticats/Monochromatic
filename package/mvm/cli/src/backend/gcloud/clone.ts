@@ -20,6 +20,11 @@ import {
 } from '../../network-mode.ts';
 import { refuseNamedSizeOnClone, } from '../size-request.ts';
 import {
+  GCLOUD_CACHYOS_ACCOUNT_LABEL,
+  GCLOUD_CACHYOS_GUEST_ACCOUNT,
+  gcloudGuestAccountOf,
+} from './cachyos-guest.ts';
+import {
   GCLOUD_MACHINE_TYPE_ENV,
   gcloudMachineTypeOverride,
   gcloudNetworkRoute,
@@ -168,7 +173,10 @@ export async function gcloudClone({
   /**
    Labels carried by the destination.
    */
-  const labels = gcloudLabelsOf(destination,);
+  // A clone of a CachyOS machine keeps the label that names its login account.
+  const labels = (gcloudGuestAccountOf(sourceMachine.labels,) === GCLOUD_CACHYOS_GUEST_ACCOUNT)
+    ? `${gcloudLabelsOf(destination,)},${GCLOUD_CACHYOS_ACCOUNT_LABEL}`
+    : gcloudLabelsOf(destination,);
   /**
    Name of the temporary snapshot this clone creates and deletes.
    */

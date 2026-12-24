@@ -27,7 +27,7 @@
 //   - `appRoot`: the first-run decision + library trigger over a bound
 //     controller. Never asks for audio access by itself (only the Allow access
 //     button does, D151), signals the service to load once a source can be read, and
-//     shows `playerScreen`, which draws the first-run pane over the player when the open source needs it.
+//     shows `playerScreen`, which draws the message without tracks in the player when the open source needs it.
 //   - `playerScreen`: the desktop's narrow layout with responsive progress/transport
 //     and volume/end-of-track pairs, source actions, settings, and tracks.
 //     Each playback pair shares one line when it fits and wraps as a complete group when
@@ -788,6 +788,17 @@ class MainActivity : ComponentActivity() {
     /** Display name of the folder whose grant is held, or null when no folder grant is held. */
     private var heldFolderName: String? by mutableStateOf(null)
 
+    // What:     `private var heldFolderRead: Boolean by mutableStateOf(false)` turns true once the held folder was
+    //           read.
+    // Why:      Until then "no folder" is not a fact, and a message about it would flash up and go.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private heldFolderRead = false;
+    // ```
+    /** True once the held folder has been read from storage. */
+    private var heldFolderRead: Boolean by mutableStateOf(false)
+
     // What:     `private val folderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) {
     //           tree -> ... }`
     //           declares a private read-only field by calling `registerForActivityResult`
@@ -1047,6 +1058,7 @@ class MainActivity : ComponentActivity() {
             heldFolderName = withContext(Dispatchers.IO) {
                 LibraryRoot.heldRoot(this@MainActivity)?.let { treeUri -> heldFolderNameOf(treeUri) }
             }
+            heldFolderRead = true
         }
         // What:     `Log.i(LOG_TAG, "MainActivity.onCreate")` logs an info line at activity
         //           creation. There is no variant suffix because the current build has one engine
@@ -1193,7 +1205,10 @@ class MainActivity : ComponentActivity() {
                         // ```ts
                         // <StartingPlayerContent libraryName={libraryDisplayName(heldFolderName)}/>
                         // ```
-                        startingPlayerContent(libraryName = libraryDisplayName(heldFolderName))
+                        startingPlayerContent(
+                            libraryName = libraryDisplayName(heldFolderName),
+                            folderOpen = heldFolderName != null,
+                        )
                     } else {
                         // What:     `appRoot(controller = controller, onAudioGranted = { binder?.ensureLibraryLoaded()
                         //           }, onChooseFolder = { folderPicker.launch(null) },)`
@@ -1223,6 +1238,7 @@ class MainActivity : ComponentActivity() {
                                 onChooseFolder = { folderPicker.launch(null) },
                                 feedback = feedback,
                                 folderName = heldFolderName,
+                                folderKnown = heldFolderRead,
                             )
                         }
                     }
@@ -1547,13 +1563,14 @@ class MainActivity : ComponentActivity() {
 // ```
 /**
  * Draws the player over the bound controller, starts the library load once a source can be read, and draws the
- * first-run pane when the open source needs it. Only a press on Allow access asks for audio access.
+ * message without tracks when the open source needs it. Only a press on Allow access asks for audio access.
  *
  * @param controller bound controller that owns the library and playback
  * @param onAudioGranted starts the library load and the initial true-peak analysis once a source can be read
  * @param onChooseFolder opens the folder picker
  * @param feedback feedback queue that the player host draws
  * @param folderName display name of the held folder, or null when no folder grant is held
+ * @param folderKnown false until the held folder has been read, so that no message speaks of it before
  */
 private fun appRoot(
     controller: PlayerController,
@@ -1561,6 +1578,7 @@ private fun appRoot(
     onChooseFolder: () -> Unit,
     feedback: FeedbackHostState,
     folderName: String?,
+    folderKnown: Boolean,
 ) {
     // What:     `val access = rememberAudioAccess()` reads the facts about music access (FirstRunAccess.kt).
     // Why:      The decision below needs them; asking happens only through `access.allowAccess` (D151).
@@ -1600,6 +1618,7 @@ private fun appRoot(
         canPromptForPermission = access.canPrompt,
         askedBefore = access.askedBefore,
         libraryUnavailable = controller.uiState.libraryUnavailable,
+        heldFolderKnown = folderKnown,
     )
     /** First-run screen to draw, or null when the player shows, with the Allow access action. */
     val decision: FirstRunDecision = firstRunDecisionFor(inputs)
@@ -1613,16 +1632,18 @@ private fun appRoot(
     LaunchedEffect(decision) {
         Log.i(LOG_TAG, "first-run state=${decision.state?.name ?: "PLAYER"} allowAccess=${decision.allowAccess}")
     }
-    // What:     `val firstRunContent = ...` builds the pane content for the decided state, or null for the player.
-    // Why:      The host draws the pane in its own layout so the Settings route stays reachable from it.
+    // What:     `val firstRunMessage = decision.state?.let { ... }` builds the message of the decided state;
+    //           `?.let` runs
+    //           the block only when the state is not null and yields null otherwise.
+    // Why:      The player draws it where the tracks would be, so no screen of its own replaces the player.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const firstRunContent = decision.state ? firstRunPaneContent(decision.state, ...) : null;
+    // const firstRunMessage = decision.state ? trackListMessage(decision.state, ...) : null;
     // ```
-    /** Pane content for the decided state, or null when the player shows. */
-    val firstRunContent: (@Composable (onSettings: () -> Unit) -> Unit)? = decision.state?.let { shown ->
-        firstRunPaneContent(
+    /** Message of the decided state, or null when none is decided. */
+    val firstRunMessage: TrackListMessage? = decision.state?.let { shown ->
+        trackListMessage(
             state = shown,
             folderName = folderName,
             onAllowAccess = { access.allowAccess(decision.allowAccess) },
@@ -1633,8 +1654,9 @@ private fun appRoot(
         controller = controller,
         onChooseFolder = onChooseFolder,
         feedback = feedback,
-        firstRunContent = firstRunContent,
+        firstRunMessage = firstRunMessage,
         libraryName = libraryDisplayName(folderName),
+        folderOpen = folderName != null,
     )
 }
 
@@ -1676,16 +1698,18 @@ internal fun rememberPlaybackProgress(controller: PlayerController): PlaybackPro
  * Draws the production player screen from the controller state and routes each action to the controller.
  *
  * @param feedback feedback queue that the player host draws and expires
- * @param firstRunContent first-run pane to draw over the player, or null when the player shows
+ * @param firstRunMessage words and buttons shown where the tracks would be, or null when none is decided
  * @param libraryName name of the opened folder, or the name of the MediaStore library, for the folder pane heading
+ * @param folderOpen true when a chosen folder is open
  */
 @Composable
 fun playerScreen(
     controller: PlayerController,
     onChooseFolder: () -> Unit,
     feedback: FeedbackHostState,
-    firstRunContent: (@Composable (onSettings: () -> Unit) -> Unit)?,
+    firstRunMessage: TrackListMessage?,
     libraryName: String,
+    folderOpen: Boolean = false,
 ) {
     Scaffold(contentWindowInsets = WindowInsets(0, 0, 0, 0)) { innerPadding ->
         Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
@@ -1693,106 +1717,10 @@ fun playerScreen(
                 controller = controller,
                 feedback = feedback,
                 onChooseFolder = onChooseFolder,
-                firstRunContent = firstRunContent,
+                firstRunMessage = firstRunMessage,
                 libraryName = libraryName,
-                emptyNotice = { state ->
-                    if (state.queueSize == 0) {
-                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            if (state.loading) {
-                                delayedLoadingNotice()
-                            } else {
-                                Text("No music found in your audio library.")
-                            }
-                        }
-                    }
-                },
+                folderOpen = folderOpen,
             )
         }
-    }
-}
-
-// What:     `@Composable` marks the next function as a Compose component.
-// Why:      `loadingNotice` is a UI component.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // (component function)
-// ```
-@Composable
-// What:     `private fun loadingNotice() { ... }` declares a private no-arg composable.
-// Why:      Shown while a library load or folder scan runs: a spinner and a short loading
-//           line.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function loadingNotice() { ... }
-// ```
-/**
- * Defines loading notice behavior for this music-player component; the TypeScript-oriented notes above explain
- * its call shape and effects.
- */
-private fun loadingNotice() {
-    // What:     `Row( verticalAlignment = Alignment.CenterVertically, horizontalArrangement =
-    //           Arrangement.spacedBy(12.dp), modifier = Modifier.padding(vertical = 12.dp), ) { ... }`
-    //           lays the spinner and text on one centered line, 12dp apart, with vertical
-    //           padding.
-    // Why:      Put the spinner next to its label.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // <Row
-    //   verticalAlignment={Alignment.CenterVertically}
-    //   horizontalArrangement={Arrangement.spacedBy(dp(12))}
-    //   modifier={Modifier.padding({ vertical: dp(12) })}
-    // > ... </Row>
-    // ```
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier.padding(vertical = 12.dp),
-    ) {
-        // What:     `CircularProgressIndicator(modifier = Modifier.size(20.dp))` renders a 20dp
-        //           spinner.
-        // Why:      Show indeterminate progress.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // <CircularProgressIndicator modifier={Modifier.size(dp(20))}/>
-        // ```
-        CircularProgressIndicator(modifier = Modifier.size(20.dp))
-        // What:     `Text("Loading your library…")` shows the loading line.
-        // Why:      Tell the user the library is loading.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // <Text>Loading your library…</Text>
-        // ```
-        Text(LOADING_NOTICE_TEXT)
-    }
-}
-
-/** Text of the loading notice shown while a library load runs longer than [LOADING_NOTICE_DELAY_MS]. */
-internal const val LOADING_NOTICE_TEXT: String = "Loading your library…"
-
-/**
- * Wait before the loading notice appears, so a launch whose media index answer arrives first never shows it.
- *
- * On the owner's Pixel 6 the media index answered in about 0.1 s and the first frame came after 500 to 650 ms, while
- * the folder walk took about 10 s for 4,414 tracks
- * (`doc/planning/music-player-starts-a-track-at-its-saved-level-without-waiting.md`).
- */
-internal const val LOADING_NOTICE_DELAY_MS: Long = 500L
-
-/** Draws the loading notice only once loading has lasted [LOADING_NOTICE_DELAY_MS], so a fast load shows nothing. */
-@Composable
-private fun delayedLoadingNotice() {
-    /** Whether loading has already lasted the delay while this notice stays mounted. */
-    var shown: Boolean by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        delay(LOADING_NOTICE_DELAY_MS)
-        shown = true
-    }
-    if (shown) {
-        loadingNotice()
     }
 }

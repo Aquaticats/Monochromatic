@@ -191,7 +191,7 @@ impl Controller {
         let Some(pending) = self.music_folder_start.pending_open.take() else {
             return;
         };
-        if answer.library.paths.is_empty() {
+        if answer.library.list.tracks.is_empty() {
             if self.peaks.is_asleep() {
                 self.begin_first_opening(pending, &answer);
             } else {
@@ -203,7 +203,7 @@ impl Controller {
             return;
         }
         // `std::mem::take` moves the prepared library out and leaves an empty one in the answer.
-        let paths: Vec<PathBuf> = self.install_library(std::mem::take(&mut answer.library));
+        let list = self.install_library(std::mem::take(&mut answer.library));
         let music_state = answer.last_listening_state.clone();
         if let Some(state) = music_state.as_ref() {
             self.listening_last_sent = Some((state.path.clone(), state.position_secs.floor().to_bits()));
@@ -220,7 +220,7 @@ impl Controller {
                 self.restore_run = None;
                 let (chosen_selected, chosen_position): (Option<PathBuf>, f64) =
                     self.choose_restored_place(&pending.root, &answer, selected, position, &place);
-                self.install_cached_restore(&pending.root, paths, chosen_selected.clone(), chosen_position, volume, playback_mode);
+                self.install_cached_restore(&pending.root, list, chosen_selected.clone(), chosen_position, volume, playback_mode);
                 // A sealed name that counts was written while the folder could not be.
                 if chosen_selected.is_none() && place.holds_sealed_track {
                     self.restore_a_sealed_place(&pending.root, chosen_position);
@@ -231,7 +231,7 @@ impl Controller {
                 play,
                 place,
             } => {
-                self.install_cached_open(&pending.root, &answer, paths, select, play, &place);
+                self.install_cached_open(&pending.root, &answer, list, select, play, &place);
             }
         }
         self.begin_look(&pending.root);

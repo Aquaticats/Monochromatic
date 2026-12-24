@@ -331,7 +331,7 @@ class PlayerController(private val engine: AudioEngine) {
     private var isLoading: Boolean = true
 
     // What:     `private var libraryUnavailable: Boolean = false` records that the last read failed.
-    // Why:      The first-run pane must not call a failed device-library query a device with no audio.
+    // Why:      The message without tracks must not call a failed device-library query a device with no audio.
     /** True when the last device-library read failed, so an empty library is not proof of no music. */
     private var libraryUnavailable: Boolean = false
 
@@ -685,7 +685,7 @@ class PlayerController(private val engine: AudioEngine) {
         refresh()
     }
 
-    /** Ends a failed load without claiming the library is empty; the first-run pane reports the unread library. */
+    /** Ends a failed load without claiming the library is empty; the message without tracks reports it unread. */
     fun libraryLoadFailed() {
         isLoading = false
         libraryUnavailable = true

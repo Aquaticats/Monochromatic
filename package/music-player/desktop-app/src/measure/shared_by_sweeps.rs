@@ -21,6 +21,15 @@ use std::sync::Arc;
 /// The measured level of a file.
 use truepeak_core::Decision;
 
+/// Why a file was not measured.
+pub(crate) struct Unmeasured {
+    /// What went wrong,
+    /// for the log.
+    pub(crate) cause: String,
+    /// Whether the system does not let the player read the file.
+    pub(crate) denied: bool,
+}
+
 /// The questions a sweep asks of the storage,
 /// so that a test can put a drive in memory in its place.
 pub(crate) trait Drive: Send + Sync {
@@ -28,7 +37,7 @@ pub(crate) trait Drive: Send + Sync {
     /// or nothing when the file cannot be looked at.
     fn stamp(&self, path: &Path) -> Option<(u64, FileStamp)>;
     /// Reads the whole file and measures it.
-    fn measure(&self, path: &Path) -> Result<Decision, String>;
+    fn measure(&self, path: &Path) -> Result<Decision, Unmeasured>;
     /// Length from the header,
     /// for a file that could not be measured.
     fn duration_secs(&self, path: &Path) -> Option<f64>;
@@ -46,12 +55,16 @@ impl Drive for FileSystem {
     }
 
     /// The whole-file scan.
-    fn measure(&self, path: &Path) -> Result<Decision, String> {
-        // What:     `match` on success or failure, turning the error into its text.
-        // Why:      The sweep only logs the cause.
+    fn measure(&self, path: &Path) -> Result<Decision, Unmeasured> {
+        // What:     `match` on success or failure, turning the error into its text and whether the system refused.
+        // Why:      The text is for the log; a refusal is not reported. The measuring's error keeps no kind, so the
+        //           file is asked once more here, on the thread that tried to read it.
         return match crate::truepeak::resolve_full(path) {
             Ok(decision) => Ok(decision),
-            Err(error) => Err(error.to_string()),
+            Err(error) => Err(Unmeasured {
+                cause: error.to_string(),
+                denied: crate::drive_answer::system_denies_reading(path),
+            }),
         };
     }
 

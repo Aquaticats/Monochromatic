@@ -252,7 +252,7 @@ pub(crate) struct PendingSelection {
     /// The paths the restore's walk got no answer about.
     /// A track at or below one of them is not in the list,
     /// though nobody said that it is gone.
-    pub(crate) unanswered: Vec<PathBuf>,
+    pub(crate) unanswered: std::collections::HashSet<PathBuf>,
     /// Where the opened name arrives.
     pub(crate) opened: Receiver<Option<Vec<u8>>>,
 }
@@ -315,9 +315,9 @@ impl Controller {
         };
         let (generation, position): (u64, f64) = (waiting.generation, waiting.position);
         // `.take()` empties the slot and hands out the record that was in it.
-        let unanswered: Vec<PathBuf> = match self.selection_open.take() {
+        let unanswered: std::collections::HashSet<PathBuf> = match self.selection_open.take() {
             Some(taken) => taken.unanswered,
-            None => Vec::new(),
+            None => std::collections::HashSet::new(),
         };
         // A later restore, or a track the person picked meanwhile, is left alone.
         if generation != self.restore_generation || self.queue.current_path().is_some() {

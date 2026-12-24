@@ -181,6 +181,9 @@ export async function pruneWindowsTarget(): Promise<void> {
     'truepeak_core-*',
     'libtruepeak_core-*',
     'truepeak-core-*',
+    'monochromatic_file_read_ahead-*',
+    'libmonochromatic_file_read_ahead-*',
+    'monochromatic-file-read-ahead-*',
   ].flatMap(function stepsOf(pattern: string,): readonly Promise<void>[] {
     return [
       runProgramOrEnd({

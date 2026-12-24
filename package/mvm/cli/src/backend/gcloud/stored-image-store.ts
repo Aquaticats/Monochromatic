@@ -17,6 +17,10 @@ import {
   storedImagesAt,
 } from '../stored-cloud-images/index.ts';
 import { LIST_TIMEOUT_MS, } from './config.ts';
+import {
+  CACHYOS_DEV_TOOLS_IMAGE_LABEL_VALUE,
+  CACHYOS_IMAGE_LABEL_VALUE,
+} from './cachyos-image-labels.ts';
 import { maskGcloudText, } from './masking.ts';
 import { parseGcloudJson, } from './records.ts';
 import {
@@ -61,7 +65,7 @@ export type GcloudStoredImagesState = {
    */
   readonly fresh: readonly StoredCloudImage[];
   /**
-   The newest usable image, when one stands.
+   The newest usable dev-tools image, when one stands.
    */
   readonly usable?: StoredCloudImage;
   /**
@@ -81,6 +85,24 @@ export type GcloudStoredImagesState = {
 //endregion Shapes
 
 //region Listing
+
+/**
+ Values of the `mvm` label on the images mvm made.
+ */
+const MVM_IMAGE_LABEL_VALUES: readonly string[] = [
+  'true',
+  CACHYOS_IMAGE_LABEL_VALUE,
+  CACHYOS_DEV_TOOLS_IMAGE_LABEL_VALUE,
+];
+
+/**
+ What the images listing is filtered by: any of mvm's labels.
+ */
+const MVM_IMAGE_LISTING_FILTER: string = MVM_IMAGE_LABEL_VALUES
+  .map(function holds(value,) {
+    return `labels.${MVM_IMAGE_LABEL_KEY}=${value}`;
+  },)
+  .join(' OR ',);
 
 /**
  Every dev-tools image mvm made, read from one `gcloud compute images list`
@@ -116,7 +138,7 @@ export async function listGcloudStoredImages({
       'images',
       'list',
       '--no-standard-images',
-      `--filter=labels.${MVM_IMAGE_LABEL_KEY}=true`,
+      `--filter=${MVM_IMAGE_LISTING_FILTER}`,
       ...project.projectArgs,
     ],
     deadlineMs,
@@ -287,12 +309,19 @@ export async function readGcloudStoredImagesAt({
       rl.info(`could not remove the expired dev-tools image ${image.name}: ${reason}`,);
     }
   }
+  /**
+   Newest fresh dev-tools image; a create never takes a CachyOS image as one.
+   */
+  const usable = at.fresh
+    .find(function isDevTools(image,) {
+      return image.guestSystem === undefined;
+    },);
   return {
     expired: at.expired,
     failures,
     fresh: at.fresh,
     removed,
-    ...((at.usable === undefined) ? {} : { usable: at.usable, }),
+    ...((usable === undefined) ? {} : { usable, }),
   };
 }
 

@@ -919,6 +919,8 @@ pub struct ScreenReadingScratch {
     environment: BTreeMap<OsString, OsString>,
     /// The built `async-prompt` program's path.
     real_binary: PathBuf,
+    /// PowerShell profile text that runs before the hook is sourced.
+    pwsh_profile_prefix: String,
     /// Extra PowerShell profile text placed after the generated hook is sourced,
     /// empty unless a test plants a wrapper around the shell's own functions.
     pwsh_profile_suffix: String,
@@ -1093,7 +1095,89 @@ impl ScreenReadingScratch {
             environment,
             real_binary,
             // `String::new()` starts the optional PowerShell profile suffix as an empty owned text.
+            pwsh_profile_prefix: String::new(),
             pwsh_profile_suffix: String::new(),
+        };
+    }
+
+    /// What:
+    /// Makes this fixture's shells use another build of the program.
+    /// `program` is the borrowed path of its executable file.
+    /// Why:
+    /// The speed test compares the build under test with the last release.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function useProgram(self: ScreenReadingScratch, program: string): void
+    /// ```
+    pub fn use_program(
+        &mut self,
+        program: &Path,
+    ) {
+        let link: PathBuf = self.bin.join("async-prompt");
+        fs::remove_file(&link).expect("remove the link to the built program");
+        symlink(program, &link).expect("link the given program");
+        // `.to_path_buf()` copies the borrowed path; `hook_file` prints the hook with this program.
+        self.real_binary = program.to_path_buf();
+    }
+
+    /// What:
+    /// Sets PowerShell profile text that runs before the generated hook is sourced.
+    /// `prefix` is borrowed;
+    /// the field owns a copy.
+    /// Why:
+    /// A test defines a function a person's own profile would hold,
+    /// which the hook finds when it loads.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function setPwshProfilePrefix(self: ScreenReadingScratch, prefix: string): void {
+    ///   self.pwshProfilePrefix = prefix;
+    /// }
+    /// ```
+    pub fn set_pwsh_profile_prefix(
+        &mut self,
+        prefix: &str,
+    ) {
+        // `.to_string()` copies the borrowed prefix into the owned field.
+        self.pwsh_profile_prefix = prefix.to_string();
+    }
+
+    /// What:
+    /// Makes the working folder's branch file one whose reading waits,
+    /// by putting a link to a named pipe in place of `.git/HEAD`.
+    /// The returned `BranchFileThatWaits` lets the test wait for the reader and answer it.
+    /// Why:
+    /// Drawing a prompt reads that file,
+    /// so a test can hold a worker in the middle of drawing without slowing the machine.
+    /// The program takes a link for a branch file but not a bare named pipe.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function makeTheBranchFileWait(self: ScreenReadingScratch): BranchFileThatWaits
+    /// ```
+    pub fn make_the_branch_file_wait(&self) -> BranchFileThatWaits {
+        // `git_folder` holds the branch file of the repository made in the working folder.
+        let git_folder: PathBuf = self.work.join(".git");
+        let branch_file: PathBuf = git_folder.join("HEAD");
+        let kept_branch_file: PathBuf = self.root.join("kept-branch-file");
+        let pipe: PathBuf = self.root.join("branch-file-pipe");
+        // `Command::new("mkfifo")` makes the named pipe; `.status()` waits for it to finish.
+        let made: std::process::ExitStatus = Command::new("mkfifo")
+            .arg(&pipe)
+            .status()
+            .expect("run mkfifo for the branch file");
+        assert!(made.success(), "mkfifo made the branch file's pipe: {made}");
+        // `fs::copy` keeps the real file's text for the moment the wait is over.
+        fs::copy(&branch_file, &kept_branch_file).expect("keep the real branch file");
+        // The link is made beside the file and renamed over it, so no reader finds the file missing.
+        let link: PathBuf = git_folder.join("HEAD-that-waits");
+        symlink(&pipe, &link).expect("link to the branch file's pipe");
+        fs::rename(&link, &branch_file).expect("put the waiting branch file in place");
+        return BranchFileThatWaits {
+            branch_file,
+            kept_branch_file,
+            pipe,
         };
     }
 
@@ -1506,7 +1590,8 @@ impl ScreenReadingScratch {
             fs::write(
                 &profile_file,
                 format!(
-                    ". {}\n{}",
+                    "{}\n. {}\n{}",
+                    self.pwsh_profile_prefix,
                     quote_pwsh_path(&hook_file),
                     self.pwsh_profile_suffix
                 ),
@@ -1671,6 +1756,134 @@ impl ScreenSnapshot {
     pub fn text(&self) -> String {
         // `.join("\n")` makes one owned text with a line feed between rows.
         return self.rows.join("\n");
+    }
+}
+
+/// What:
+/// A repository's branch file whose reading waits until the test answers,
+/// made by `ScreenReadingScratch::make_the_branch_file_wait`.
+/// Why:
+/// The test must know that a worker is in the middle of drawing before it presses Enter.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type BranchFileThatWaits = { branchFile: string; keptBranchFile: string; pipe: string };
+/// ```
+pub struct BranchFileThatWaits {
+    /// The repository's `.git/HEAD`.
+    branch_file: PathBuf,
+    /// The copy of the real branch file.
+    kept_branch_file: PathBuf,
+    /// The named pipe the branch file links to.
+    pipe: PathBuf,
+}
+
+/// What:
+/// A reader the test holds in the middle of reading the branch file.
+/// Why:
+/// Answering it later than its start is what a slow machine does by chance.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type HeldReader = { answer: File; text: string };
+/// ```
+pub struct HeldReader {
+    /// The writing end of the pipe the reader waits on.
+    answer: std::fs::File,
+    /// The real branch file's text.
+    text: String,
+}
+
+/// What:
+/// The wait for a reader of the branch file.
+/// Why:
+/// It takes the value,
+/// because the real file is back in place afterwards.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function waitForAReader(self: BranchFileThatWaits, limitMs: number): HeldReader
+/// ```
+impl BranchFileThatWaits {
+    /// What:
+    /// Waits until a process reads the branch file,
+    /// then puts the real file back for every later reader.
+    /// `self` is taken whole (sibling:
+    /// `&self`,
+    /// which would leave it usable);
+    /// `limit` bounds the wait.
+    /// Why:
+    /// The next prompt's own drawing reads the same file and must not wait too.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function waitForAReader(limitMs: number): HeldReader
+    /// ```
+    pub fn wait_for_a_reader(
+        self,
+        limit: Duration,
+    ) -> HeldReader {
+        let deadline: Instant = Instant::now() + limit;
+        loop {
+            // What:
+            // `rustix::fs::open(..., NONBLOCK, ...)` opens the pipe for writing without waiting:
+            // it fails while nothing reads the pipe and gives an owned descriptor once something does.
+            // Why:
+            // That moment is the proof that the worker is held in the middle of drawing.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // try { answer = openSync(pipe, constants.O_WRONLY | constants.O_NONBLOCK); } catch { /* no reader yet */ }
+            // ```
+            let opened: Result<OwnedFd, rustix::io::Errno> = rustix::fs::open(
+                &self.pipe,
+                rustix::fs::OFlags::WRONLY
+                    | rustix::fs::OFlags::NONBLOCK
+                    | rustix::fs::OFlags::CLOEXEC,
+                rustix::fs::Mode::empty(),
+            );
+            if let Ok(answer) = opened {
+                let text: String =
+                    fs::read_to_string(&self.kept_branch_file).expect("read the kept branch file");
+                // `fs::rename` puts the real file back in one step; the held reader keeps its open pipe.
+                fs::rename(&self.kept_branch_file, &self.branch_file)
+                    .expect("put the real branch file back");
+                return HeldReader {
+                    answer: std::fs::File::from(answer),
+                    text,
+                };
+            }
+            assert!(Instant::now() < deadline, "no process read the branch file");
+            thread::sleep(Duration::from_millis(5));
+        }
+    }
+}
+
+/// What:
+/// The answer to a held reader.
+/// Why:
+/// The test chooses the moment the worker goes on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function letItGoOn(self: HeldReader): void
+/// ```
+impl HeldReader {
+    /// What:
+    /// Writes the branch file's text to the held reader and closes the pipe,
+    /// so its reading ends.
+    /// Why:
+    /// The worker goes on drawing exactly where it stood.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// letItGoOn(): void { this.answer.write(this.text); this.answer.close(); }
+    /// ```
+    pub fn let_it_go_on(mut self) {
+        // The pipe closes when `self` is dropped at the end of this function.
+        self.answer
+            .write_all(self.text.as_bytes())
+            .expect("answer the held reader");
     }
 }
 
@@ -1895,6 +2108,25 @@ impl ScreenSession {
             .write_all(text.as_bytes())
             .expect("write to pseudo-terminal");
         writer.flush().expect("flush pseudo-terminal input");
+    }
+
+    /// What:
+    /// Sends a signal to the shell process.
+    /// `signal` is copied.
+    /// Why:
+    /// A signal makes a shell draw its prompt again at a moment the test chooses.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function sendSignal(self: ScreenSession, signal: NodeJS.Signals): void { process.kill(this.child.pid, signal); }
+    /// ```
+    pub fn send_signal(
+        &self,
+        signal: rustix::process::Signal,
+    ) {
+        // `Pid::from_child(&self.child)` names the shell by its live child handle.
+        rustix::process::kill_process(rustix::process::Pid::from_child(&self.child), signal)
+            .expect("send a signal to the shell");
     }
 
     /// What:

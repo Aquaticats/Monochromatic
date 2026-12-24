@@ -21,6 +21,18 @@
 //! const intact = addsOnlyPresentObjects(commitName, tipName); // false: ask Git
 //! ```
 
+/// Import the question whether the environment names another store for references or objects.
+/// What:
+///  A function of this package;
+///  it reads three variables of Git's.
+/// Why:
+///  Replacement refs of a moved ref store are not seen at the default places.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { environmentNamesAnotherStore } from './whether-the-refs-or-objects-are-kept-elsewhere';
+/// ```
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::whether_the_refs_or_objects_are_kept_elsewhere::environment_names_another_store;
 use crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::ConfigSnapshot;
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::object_shapes_and_zlib::{
     ObjectKind,
@@ -204,6 +216,10 @@ pub fn history_is_plain(
     snapshot: Option<&ConfigSnapshot>,
 ) -> bool {
     let Some(read) = snapshot else { return false };
+    // Replacement refs of a moved ref store are not at the default places the next checks look at.
+    if environment_names_another_store() {
+        return false;
+    }
     if history_is_rewritten(common_dir) {
         return false;
     }
@@ -510,3 +526,8 @@ pub fn adds_only_present_objects(
     return proof.tree(built.tree.as_slice(), Some(tip_fields.tree.as_slice()), 0)
         == Found::Present;
 }
+
+/// Controls of the reader under the variables that name another store.
+#[cfg(test)]
+#[path = "service_built_checks_store_variable_tests.rs"]
+mod store_variable_tests;

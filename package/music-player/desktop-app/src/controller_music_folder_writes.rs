@@ -169,11 +169,16 @@ impl Controller {
         let Some(library) = self.music_folder_start.library.as_ref() else {
             return;
         };
-        if let Err(error) = library.apply_changes(observed.clone(), removed, current_day()) {
+        // A test keeps a copy of what was sent; the app moves the list to the worker without one,
+        // and so does a test that measures the turns.
+        #[cfg(test)]
+        if !self.folder_questions.answers_are_polled_in_a_test {
+            self.music_folder_start.last_observed = observed.clone();
+        }
+        if let Err(error) = library.apply_changes(observed, removed, current_day()) {
             tracing::warn!(?error, "could not send the rescan's files to the music-folder worker");
             return;
         }
-        self.music_folder_start.last_observed = observed;
     }
 
     /// Apply the refresh plan's audio changes to the library facts from metadata the plan already read.

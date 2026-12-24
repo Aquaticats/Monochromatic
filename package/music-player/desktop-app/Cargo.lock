@@ -3199,6 +3199,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-file-read-ahead"
+version = "0.1.0"
+dependencies = [
+ "tracing",
+]
+
+[[package]]
 name = "moxcms"
 version = "0.8.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3242,6 +3249,7 @@ dependencies = [
  "icu_provider",
  "libc",
  "monochromatic-desktop-notification",
+ "monochromatic-file-read-ahead",
  "notify-debouncer-mini",
  "opus",
  "paired-text",

@@ -30,7 +30,16 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  BAKE_HELPER_MAX_RUN_SECONDS,
   bakeGcloudDevToolsImage,
+  DELETE_TIMEOUT_MS,
+  GCLOUD_CREATE_TIMEOUT_MS,
+  GCLOUD_EXEC_TIMEOUT_MS,
+  GCLOUD_MILLISECONDS_PER_SECOND,
+  GCLOUD_SSH_READY_TIMEOUT_MS,
+  LIST_TIMEOUT_MS,
+  MACHINE_CLEARING_SCRIPT,
+  READY_PROBE_TIMEOUT_MS,
   gcloudBootImageOf,
   GCLOUD_BAKE_UNIT,
   GCLOUD_PLAIN_IMAGE_NAME,
@@ -38,6 +47,7 @@ import {
   GCLOUD_STORED_IMAGE_MADE_AT_LABEL,
   storedImageLabels,
   STORED_IMAGE_LIFETIME_MS,
+  waitForBakeMachineHalt,
 } from '../../../dist/final/node/index.mjs';
 import {
   checkedSandboxEnvironment,
@@ -435,6 +445,28 @@ async function withBakeEnvironment({
         disposable[Symbol.dispose]();
     },
   };
+}
+
+/**
+ Whether one recorded call made an image.
+
+ @param call - words of the call
+
+ @returns whether it is `compute images create`
+ */
+function isImageCreateCall(call: readonly string[],): boolean {
+  return (call[0] === 'compute') && (call[1] === 'images') && (call[2] === 'create');
+}
+
+/**
+ Whether one recorded call read a serial console.
+
+ @param call - words of the call
+
+ @returns whether it is `compute instances get-serial-port-output`
+ */
+function isConsoleReadCall(call: readonly string[],): boolean {
+  return (call[0] === 'compute') && (call[1] === 'instances') && (call[2] === 'get-serial-port-output');
 }
 
 /**
@@ -1472,14 +1504,252 @@ await describe({
         expect(createCall,).toContain('--provisioning-model=SPOT',);
         expect(createCall,).toContain('--instance-termination-action=DELETE',);
         expect(createCall,).toContain('--image-family=ubuntu-2404-lts-amd64',);
+        // Google Cloud deletes a machine the bake left, and its disk, at this end.
+        expect(createCall,).toContain(`--max-run-duration=${String(BAKE_HELPER_MAX_RUN_SECONDS,)}s`,);
+        // A stop would clear that end, so the guest is halted and the machine left running.
         expect(calls.some(function isStop(call,) {
           return (call[0] === 'compute') && (call[1] === 'instances') && (call[2] === 'stop');
-        },),).toBe(true,);
-        expect(calls.some(function isImageCreate(call,) {
-          return (call[0] === 'compute') && (call[1] === 'images') && (call[2] === 'create');
-        },),).toBe(true,);
+        },),).toBe(false,);
+        expect(calls.find(isImageCreateCall,),).toContain('--force',);
       },
       timeout: 30_000,
+    },),
+    it({
+      name: 'gives the bake machine an end that is the sum of the bounds of the steps it has to outlive',
+      fn: async () => {
+        /**
+         Bound of each step between the create and the removal, in the order the bake runs them.
+         */
+        const bounds = [
+          GCLOUD_CREATE_TIMEOUT_MS,
+          // The two listings that find the machine.
+          LIST_TIMEOUT_MS,
+          LIST_TIMEOUT_MS,
+          GCLOUD_SSH_READY_TIMEOUT_MS,
+          READY_PROBE_TIMEOUT_MS,
+          // The recipe, then the clearing script.
+          GCLOUD_EXEC_TIMEOUT_MS,
+          GCLOUD_EXEC_TIMEOUT_MS,
+          // The wait for the guest to halt, then its last console read.
+          DELETE_TIMEOUT_MS,
+          LIST_TIMEOUT_MS,
+          // Making the image.
+          GCLOUD_CREATE_TIMEOUT_MS,
+        ];
+        expect(BAKE_HELPER_MAX_RUN_SECONDS * GCLOUD_MILLISECONDS_PER_SECOND,).toBe(bounds.reduce(
+          function add(total, bound,) {
+            return total + bound;
+          },
+          0,
+        ),);
+      },
+    },),
+    it({
+      name: 'halts the guest as the last step of a clearing script that stops at its first failure',
+      fn: async () => {
+        /**
+         Commands of the clearing script, comments and empty lines left out.
+         */
+        const commands = MACHINE_CLEARING_SCRIPT.split('\n',)
+          .filter(function isCommand(line,) {
+            return (line !== '') && (!line.startsWith('#',));
+          },);
+        expect(commands.at(0,),).toBe('set -eu',);
+        expect(commands.slice(-2,),).toEqual(['sync', 'systemctl halt',],);
+      },
+    },),
+    it({
+      name: 'makes the image only after the console says the guest halted',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory whose console says halted on the third read.
+         */
+        const state = await prepareGcloudWorld({
+          sandbox,
+          world: {
+            images: [],
+            machineTypes: MACHINE_TYPES,
+            project: 'blue-example-project',
+            serialReadsBeforeHalted: 2,
+            zones: ZONES,
+          },
+        },);
+        using _env = await withBakeEnvironment({ sandbox, state, },);
+        using _poll = withEnv({ name: 'MVM_GCLOUD_SSH_READY_POLL_MS', value: '1', },);
+        await bakeGcloudDevToolsImage({
+          nowMs: Date.now(),
+          publicKey: STAND_IN_PUBLIC_KEY,
+          recipe: {
+            digest: DIGEST,
+            script: 'echo direct-recipe-marker',
+          },
+          rl: QUIET_LOG,
+          zone: 'northamerica-northeast1-a',
+        },);
+        /**
+         Console reads and the image create, in the order they were made.
+         */
+        const order = (await gcloudCalls({ state, },))
+          .filter(function readsOrImages(call,) {
+            return isConsoleReadCall(call,) || isImageCreateCall(call,);
+          },)
+          .map(function kindOf(call,) {
+            return isImageCreateCall(call,) ? 'image' : 'console';
+          },);
+        expect(order,).toEqual(['console', 'console', 'console', 'image',],);
+      },
+      timeout: 30_000,
+    },),
+    ...([255, 143,] as const).map(function haltStatusCase(status,) {
+      return it({
+        name: `bakes when the shutdown ends the clearing command with status ${String(status,)}`,
+        fn: async () => {
+          await using sandbox = await createSandbox({},);
+          /**
+           State directory whose guest halts and ends the command with this status.
+           */
+          const state = await prepareGcloudWorld({
+            sandbox,
+            world: {
+              haltSshExitCode: status,
+              images: [],
+              machineTypes: MACHINE_TYPES,
+              project: 'blue-example-project',
+              zones: ZONES,
+            },
+          },);
+          using _env = await withBakeEnvironment({ sandbox, state, },);
+          /**
+           How the bake ended.
+           */
+          const outcome = await bakeGcloudDevToolsImage({
+            nowMs: Date.now(),
+            publicKey: STAND_IN_PUBLIC_KEY,
+            recipe: {
+              digest: DIGEST,
+              script: 'echo direct-recipe-marker',
+            },
+            rl: QUIET_LOG,
+            zone: 'northamerica-northeast1-a',
+          },);
+          expect(outcome.state,).toBe('baked',);
+        },
+        timeout: 30_000,
+      },);
+    },),
+    ...([
+      {
+        expected: 'the console was read and did not say so',
+        name: 'the guest never says it halted',
+        world: {},
+      },
+      {
+        expected: 'reading the console failed: ',
+        name: 'the console cannot be read',
+        world: { serialPortFails: 'permission denied', },
+      },
+    ] as const).map(function haltWaitCase(testCase,) {
+      return it({
+        name: `gives up the wait for the halt at its deadline when ${testCase.name}`,
+        fn: async () => {
+          await using sandbox = await createSandbox({},);
+          /**
+           State directory holding one machine whose guest has not halted.
+           */
+          const state = await prepareGcloudWorld({
+            sandbox,
+            world: {
+              instances: [{
+                name: 'mvm-bake-halt',
+                zone: 'northamerica-northeast1-a',
+              },],
+              project: 'blue-example-project',
+              zones: ZONES,
+              ...testCase.world,
+            },
+          },);
+          using _env = await withBakeEnvironment({ sandbox, state, },);
+          /**
+           What the wait threw.
+           */
+          let caught: unknown;
+          try {
+            await waitForBakeMachineHalt({
+              fullName: 'mvm-bake-halt',
+              pollMs: 1,
+              project: {
+                id: 'blue-example-project',
+                projectArgs: [],
+                shortForm: 'bl...',
+              },
+              rl: QUIET_LOG,
+              timeoutMs: 1,
+              zone: 'northamerica-northeast1-a',
+            },);
+          }
+          catch (error: unknown) {
+            caught = error;
+          }
+          expect(String(caught,),).toContain('did not report on its serial console that it had halted',);
+          expect(String(caught,),).toContain(testCase.expected,);
+        },
+        timeout: 30_000,
+      },);
+    },),
+    it({
+      name: 'removes the machine and disk, and makes no image, when interrupted while the guest is halting',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory whose guest never halts.
+         */
+        const state = await prepareGcloudWorld({
+          sandbox,
+          world: {
+            guestNeverHalts: true,
+            images: [],
+            machineTypes: MACHINE_TYPES,
+            project: 'blue-example-project',
+            zones: ZONES,
+          },
+        },);
+        /**
+         The running bake command.
+         */
+        const child = runCliInBackground({
+          args: ['bake-stored-image',],
+          env: {
+            ...gcloudEnv({ state, }),
+            ...await hostKeyEnv({ sandbox, }),
+            MVM_GCLOUD_BAKE_ROOT: REPOSITORY_ROOT,
+            MVM_GCLOUD_BAKE_ZONE: 'northamerica-northeast1-a',
+          },
+          sandbox,
+        },);
+        /**
+         When this wait gives up unless the console was read first.
+         */
+        const deadline = Date.now() + WAIT_LAST_RESORT_MS;
+        while (Date.now() < deadline) {
+          // oxlint-disable-next-line no-await-in-loop -- short poll until the wait for the halt begins
+          if ((await gcloudCalls({ state, },)).some(isConsoleReadCall,))
+            break;
+          // oxlint-disable-next-line no-await-in-loop -- short poll interval between listing reads
+          await wait(POLL_MS,);
+        }
+        expect((await gcloudCalls({ state, },)).some(isConsoleReadCall,),).toBe(true,);
+        child.kill('SIGINT',);
+        await child.exited;
+        /**
+         World after the interrupted bake.
+         */
+        const world = await readGcloudWorld({ state, },);
+        expect(world.instances ?? [],).toEqual([],);
+        expect(world.disks ?? [],).toEqual([],);
+        expect((await gcloudCalls({ state, },)).some(isImageCreateCall,),).toBe(false,);
+      },
+      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'makes no bake machine in a named zone whose region has no way to the internet and can get none',
@@ -1545,47 +1815,6 @@ await describe({
             machineTypes: MACHINE_TYPES,
             project: 'blue-example-project',
             sshCommandFails: 'mvm machine reset',
-            zones: ZONES,
-          },
-        },);
-        /**
-         What the bake command printed.
-         */
-        const result = await runGcloudCli({
-          args: ['bake-stored-image',],
-          env: {
-            ...gcloudEnv({ state, }),
-            ...await hostKeyEnv({ sandbox, }),
-            MVM_GCLOUD_BAKE_ROOT: REPOSITORY_ROOT,
-            MVM_GCLOUD_BAKE_ZONE: 'northamerica-northeast1-a',
-          },
-          sandbox,
-        },);
-        expect(result.exitCode,).not.toBe(0,);
-        /**
-         World after the failed bake.
-         */
-        const world = await readGcloudWorld({ state, },);
-        expect(world.instances ?? [],).toEqual([],);
-        expect(world.disks ?? [],).toEqual([],);
-        expect(world.images ?? [],).toEqual([],);
-      },
-      timeout: 30_000,
-    },),
-    it({
-      name: 'removes the machine and disk when stopping the bake machine fails',
-      fn: async () => {
-        await using sandbox = await createSandbox({},);
-        /**
-         State directory whose stop is refused.
-         */
-        const state = await prepareGcloudWorld({
-          sandbox,
-          world: {
-            images: [],
-            machineTypes: MACHINE_TYPES,
-            project: 'blue-example-project',
-            stopFails: 'permission denied',
             zones: ZONES,
           },
         },);
@@ -1893,13 +2122,6 @@ await describe({
         name: 'clearing the machine fails',
         world: {
           sshCommandFails: 'mvm machine reset',
-        },
-      },
-      {
-        expected: 'stopping the bake machine failed',
-        name: 'stopping the machine fails',
-        world: {
-          stopFails: 'permission denied',
         },
       },
       {

@@ -37,6 +37,21 @@ pub fn free_bytes(path: &Path) -> Option<u64> {
 }
 
 /// What:
+/// `pub fn total_bytes(path: &Path) -> Option<u64>` is the size of the file system a path sits on,
+/// by blocks times fragment size.
+/// Why:
+/// The build-folder step uses a quarter of the drive's size when the drive is smaller than four times its 344 GiB bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const totalBytes = (path: string): number => statfsSync(path).blocks * statfsSync(path).bsize;
+/// ```
+pub fn total_bytes(path: &Path) -> Option<u64> {
+    let stats = statvfs(path).ok()?;
+    return Some(stats.f_blocks.saturating_mul(stats.f_frsize));
+}
+
+/// What:
 /// `pub fn gib(bytes: u64) -> String` writes bytes as gibibytes with two decimals.
 /// Why:
 /// Reports compare figures in one unit.

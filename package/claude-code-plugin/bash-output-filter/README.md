@@ -126,6 +126,21 @@ Commands matching these patterns are **not** filtered:
 - Interactive docker/podman exec/run
 - `bun build` (structured output needed for verification)
 
+## Never write a file from filtered text
+
+Text a shell command printed is not the file's text any more:
+long lines are cut,
+repeats are collapsed,
+and past the filter's size bound a line of the filter's own is added at the end.
+A script that reads a file with `cat`,
+changes it and writes it back puts all of that into the file.
+On 2026-12-23 that cut thirteen lines of a Pants `BUILD` file
+and left a stray last line in `.github/workflows/cargo-publish.yml`,
+which kept every crate from publishing for four minutes.
+Read a file you will write back with the file tools (`file(path).text()` in a REPL script,
+or `Read`),
+or redirect the command into a file and read that.
+
 ## Setup
 
 The plugin is registered via `.claude-plugin/plugin.json`.

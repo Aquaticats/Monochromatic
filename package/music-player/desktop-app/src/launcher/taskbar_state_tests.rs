@@ -815,7 +815,7 @@ fn a_rescan_that_keeps_the_track_changes_nothing_and_one_that_loses_it_hides_the
         at(1000),
     );
     let same_track = Update::Reconciled {
-        names: vec![String::from("a")],
+        names: vec![String::from("a")].into(),
         index: Some(0),
         name: String::from("a"),
         duration: 100.0,
@@ -826,7 +826,7 @@ fn a_rescan_that_keeps_the_track_changes_nothing_and_one_that_loses_it_hides_the
         None
     );
     let lost_track = Update::Reconciled {
-        names: Vec::new(),
+        names: Vec::new().into(),
         index: None,
         name: String::new(),
         duration: 0.0,

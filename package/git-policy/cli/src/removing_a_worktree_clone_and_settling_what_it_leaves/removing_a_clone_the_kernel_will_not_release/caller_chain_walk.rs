@@ -241,6 +241,48 @@ where
             found: caller.parent,
         });
     }
+    // What: `Some((pid, start))` is the present form of an optional pair: the parent the request recorded.
+    // Why:  the steps that follow are the walk every caller of this file makes, and only this one has a recorded parent to prove.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ancestors = walkTheAncestors(read, caller, [identity.parent, identity.parentStarted]);
+    // ```
+    let ancestors: Vec<ProcessRecord> = walk_the_ancestors_of(
+        &read,
+        &caller,
+        Some((identity.parent, identity.parent_started)),
+    )?;
+    return Ok(CallerChain {
+        caller,
+        ancestors,
+    });
+}
+
+/// What:
+///  Every ancestor of `caller`,
+///  nearest first,
+///  up to and without the first process,
+///  each step proved by reading the child's parent again after reading the parent's record.
+///  `recorded` is a parent and its start written down earlier,
+///  which the walk also proves when it meets it,
+///  or `None` (no such record) when the caller has none.
+/// Why:
+///  A forced removal and a removal that asks which programs led to it follow parents the same way,
+///  so the checks against a parent that ended and whose number passed to another process stand once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// walkTheAncestors(read, caller, recorded); // ProcessRecord[], or throws a ChainRefusal
+/// ```
+pub(crate) fn walk_the_ancestors_of<Read>(
+    read: &Read,
+    caller: &ProcessRecord,
+    recorded: Option<(i32, u64)>,
+) -> Result<Vec<ProcessRecord>, ChainRefusal>
+where
+    Read: AProcessRecordRead,
+{
     let mut ancestors: Vec<ProcessRecord> = Vec::new();
     let mut child: ProcessRecord = caller.clone();
     let mut reached_the_first_process: bool = false;
@@ -267,10 +309,10 @@ where
                 parent_started: parent.started,
             });
         }
-        if parent.pid == identity.parent {
+        if let Some((recorded_parent, recorded_start)) = recorded {
             // The one hop the property records is proved against its own start time, so a number a later process took
             // is not read as the wrapper's parent.
-            if parent.started != identity.parent_started {
+            if parent.pid == recorded_parent && parent.started != recorded_start {
                 return Err(ChainRefusal::ParentGone);
             }
         }
@@ -307,10 +349,7 @@ where
     if !reached_the_first_process {
         return Err(ChainRefusal::TooDeep);
     }
-    return Ok(CallerChain {
-        caller,
-        ancestors,
-    });
+    return Ok(ancestors);
 }
 
 /// What:

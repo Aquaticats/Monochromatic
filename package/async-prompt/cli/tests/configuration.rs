@@ -1151,19 +1151,35 @@ fn a_wrong_account_pattern_hides_the_account_and_names_file_and_rule() {
 }
 
 /// What:
-/// Checks an account rewrite that matches but changes nothing hides the account as stars
+/// Checks an account rewrite that changes nothing or only adds text hides the account as stars
 /// and names the file and rule.
 /// Why:
 /// A configuration cannot remove masking without saying so in a setting of its own,
-/// so a rewrite that leaves the account unchanged must fail closed like a broken rewrite.
+/// so a rewrite that leaves the whole account readable must fail closed like a broken rewrite.
 #[test]
-fn an_account_rewrite_that_changes_nothing_hides_the_account_and_names_file_and_rule() {
+fn an_account_rewrite_that_leaves_the_account_readable_shows_stars_and_names_file_and_rule() {
     // What:
-    // The two rewrites match the account and put back exactly the text they matched.
+    // The rewrites match the account and put back the text they matched,
+    // alone or with other text beside it.
     // Why:
-    // One matches only the empty start and one puts back the whole match,
-    // and both would show the whole address without this guard.
-    let cases: [(&str, &str); 2] = [
+    // Every one would show the whole address without this guard.
+    let cases: [(&str, &str); 6] = [
+        (
+            "spaces added inside",
+            r#"{"value":"account","replace":"@","with":" @ "}"#,
+        ),
+        (
+            "text added between all characters",
+            r#"{"value":"account","replace":".","with":"$0-"}"#,
+        ),
+        (
+            "a space added in front",
+            r#"{"value":"account","replace":"^","with":" "}"#,
+        ),
+        (
+            "text added on both sides",
+            r#"{"value":"account","replace":"^.*$","with":"<$0>"}"#,
+        ),
         (
             "empty match",
             r#"{"value":"account","replace":"^","with":""}"#,

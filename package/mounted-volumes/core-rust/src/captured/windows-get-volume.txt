@@ -1,0 +1,19 @@
+DriveLetter : P
+FileSystem  : exFAT
+DriveType   : Removable
+Path        : \\?\Volume{31fd705b-0000-0000-0000-000000000001}\
+
+DriveLetter :
+FileSystem  : FAT32
+DriveType   : Fixed
+Path        : \\?\Volume{49de26e2-0000-0000-0000-000000000002}\
+
+DriveLetter : C
+FileSystem  : NTFS
+DriveType   : Fixed
+Path        : \\?\Volume{7d6bd7c3-0000-0000-0000-000000000003}\
+
+DriveLetter :
+FileSystem  : NTFS
+DriveType   : Fixed
+Path        : \\?\Volume{d4d7f785-0000-0000-0000-000000000004}\

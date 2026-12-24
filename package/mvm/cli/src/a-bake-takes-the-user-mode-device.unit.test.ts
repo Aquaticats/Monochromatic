@@ -61,6 +61,11 @@ const WINDOWS_ISO_PATH = '/images/windows.iso';
 const VIRTIO_WIN_ISO_PATH = '/images/virtio-win.iso';
 
 /**
+ Name of a bake's machine, of the shape a bake gives it.
+ */
+const BAKE_NAME = 'template-bake-windows-pid4321-1f2e3d4c';
+
+/**
  Each bake's definition, built the way that bake builds one, with the arguments it has.
 
  `build` takes no argument of its own: a bake's definition cannot be told a network mode,
@@ -71,6 +76,7 @@ const BAKE_DEFINITIONS = [
     build: function buildLinuxTemplateDefinition() {
       return linuxTemplateDefinition({
         diskPath: DISK_PATH,
+        name: BAKE_NAME,
         seedIsoPath: SEED_ISO_PATH,
       },);
     },
@@ -81,6 +87,7 @@ const BAKE_DEFINITIONS = [
       return windowsInstallTemplateDefinition({
         autounattendIsoPath: AUTOUNATTEND_ISO_PATH,
         diskPath: DISK_PATH,
+        name: BAKE_NAME,
         virtioWinIsoPath: VIRTIO_WIN_ISO_PATH,
         windowsIsoPath: WINDOWS_ISO_PATH,
       },);
@@ -89,7 +96,7 @@ const BAKE_DEFINITIONS = [
   },
   {
     build: function buildWindowsDevToolsTemplateDefinition() {
-      return windowsDevToolsTemplateDefinition({ diskPath: DISK_PATH, },);
+      return windowsDevToolsTemplateDefinition({ diskPath: DISK_PATH, name: BAKE_NAME, },);
     },
     name: 'the Windows dev tools layer bake',
   },
@@ -98,13 +105,14 @@ const BAKE_DEFINITIONS = [
       return windowsVirtioBindTemplateDefinition({
         bindDiskPath: BIND_DISK_PATH,
         diskPath: DISK_PATH,
+        name: BAKE_NAME,
       },);
     },
     name: 'the Windows VirtIO driver-binding pass',
   },
   {
     build: function buildWindowsVirtioVerifyTemplateDefinition() {
-      return windowsVirtioVerifyTemplateDefinition({ diskPath: DISK_PATH, },);
+      return windowsVirtioVerifyTemplateDefinition({ diskPath: DISK_PATH, name: BAKE_NAME, },);
     },
     name: 'the Windows VirtIO verification pass',
   },

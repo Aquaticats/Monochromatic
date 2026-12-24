@@ -435,9 +435,11 @@ fn a_look_compared_with_a_list_that_changed_since_is_made_again() {
         tracks: Vec::new(),
         plan: super::look::plan_of_a_look(&listed, &[], &[]),
         listed,
+        list: None,
         observed: Vec::new(),
         first_album_listed: false,
         unanswered: Vec::new(),
+        gaps: crate::drive_answer::Gaps::of(&rig.library(), &[], &[]),
     });
     assert_eq!(run.controller.queue.tracks().len(), 2, "the stale plan was not applied");
     assert!(run.controller.music_folder_start.look_retry.is_some(), "the folder is looked at again");

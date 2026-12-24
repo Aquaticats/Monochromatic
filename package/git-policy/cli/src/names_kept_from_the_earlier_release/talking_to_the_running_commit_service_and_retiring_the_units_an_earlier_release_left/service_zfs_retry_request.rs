@@ -19,7 +19,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_sta
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::{
     service_client_connect_within_a_bound::connect_within_for,
     service_client_listen_and_ask_to_retire::connection_is_this_account,
-    session_runtime_directory_and_bus_address::runtime_directory,
+    service_host_of_a_worktree::runtime_directory_of_this_session,
 };
 /// The service owns both the version and the line format.
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_protocol_encode_client_messages::encode_client;
@@ -86,7 +86,7 @@ pub(crate) fn offer(
     attempt: String,
     claim: String,
 ) {
-    let Some(runtime) = runtime_directory() else {
+    let Some(runtime) = runtime_directory_of_this_session() else {
         return;
     };
     let Ok(instance) = try_instance_of(git_dir) else {
