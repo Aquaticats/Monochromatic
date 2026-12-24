@@ -70,7 +70,7 @@ fn a_player_that_dies_while_measuring_keeps_all_but_the_levels_since_the_last_wr
     let opened = tree.path("music");
     let app = tree.path("app");
     fs::create_dir_all(&opened).expect("music fixture");
-    let (library, _answer) = open_library(&tree, &opened, &app);
+    let (library, _opening) = open_library(&tree, &opened, &app);
     let passed = open_and_look(&library);
     let mut written: usize = 0;
     for batch in 0..SONGS / SONGS_A_BATCH {
@@ -79,7 +79,7 @@ fn a_player_that_dies_while_measuring_keeps_all_but_the_levels_since_the_last_wr
     }
     // Gone without a quit: nothing asks for the levels that wait.
     drop(library);
-    let (again, _answer) = open_library(&tree, &opened, &app);
+    let (again, _reopening) = open_library(&tree, &opened, &app);
     let found = levels_wait(&again).len();
     assert_eq!(found, written, "the next start finds what the writes reported");
     // The wait at 1,000 measured songs is a little over 2 s, so at most three batches follow the last write.
@@ -95,14 +95,14 @@ fn a_write_on_a_silent_drive_holds_no_batch_up_and_no_second_write_follows_it() 
     fs::create_dir_all(&opened).expect("music fixture");
     let appends = Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let (release, answer_of_the_drive) = std::sync::mpsc::channel::<()>();
-    let answer_of_the_drive = std::sync::Mutex::new(answer_of_the_drive);
+    let waiting_for_the_drive = std::sync::Mutex::new(answer_of_the_drive);
     let counted = Arc::clone(&appends);
     let hooks = Arc::new(DesktopTestHooks {
         on_open_read: None,
         before_append: Some(Box::new(move |_path| {
             // Only the first addition meets the silent drive.
             if counted.fetch_add(1, Ordering::SeqCst) == 0 {
-                answer_of_the_drive
+                waiting_for_the_drive
                     .lock()
                     .expect("release")
                     .recv_timeout(crate::refresh_test_support::HANG_LIMIT)
@@ -114,7 +114,7 @@ fn a_write_on_a_silent_drive_holds_no_batch_up_and_no_second_write_follows_it() 
         on_cache_operation: None,
     });
     let library = MusicFolderLibrary::start(base_request(&tree, &opened, &app), std::thread::current(), None, Some(hooks));
-    let _answer = wait_open(&library);
+    let _opened = wait_open(&library);
     let passed = open_and_look(&library);
     // The first batches meet the wait of the walk's own write; this one is past it.
     passed.fetch_add(3_600_000, Ordering::SeqCst);

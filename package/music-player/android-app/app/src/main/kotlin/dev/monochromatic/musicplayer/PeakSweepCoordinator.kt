@@ -9,8 +9,9 @@
 // `sweepTracksInParallel` walks a list of work items across N coroutine workers
 // pulling from one lock-free atomic cursor (so every item is claimed exactly
 // once, no matter the worker count or interleaving), reports per-outcome tallies,
-// asks the caller to write what it holds at a pause and at the end, and honors cooperative cancellation (a stopped service/worker unwinds
-// its decoders, and the tail still flushes once under `NonCancellable`).
+// asks the caller to write what it holds at a pause and at the end, and honors
+// cooperative cancellation (a stopped service/worker unwinds its decoders, and
+// the tail still flushes once under `NonCancellable`).
 //
 // It is deliberately generic (`<T>`) and free of any Android type: the per-track
 // op, the flush, and the progress callback are all injected. That is what lets it
