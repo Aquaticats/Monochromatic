@@ -203,7 +203,10 @@ public class ProbeProvider extends DocumentsProvider {
     @Override
     public boolean isChildDocument(String parentDocumentId, String documentId) {
         log("isChildDocument", parentDocumentId + " -> " + documentId);
-        return documentId.equals(parentDocumentId) || documentId.startsWith(parentDocumentId + "/");
+        // Opaque ids spell no path, so compare what they stand for.
+        String parent = ProbeModes.plainOf(parentDocumentId);
+        String child = ProbeModes.plainOf(documentId);
+        return child.equals(parent) || child.startsWith(parent + "/");
     }
 
     // What:     `queryDocument` returns one document row, or hangs for the size-blocked track.
@@ -237,6 +240,12 @@ public class ProbeProvider extends DocumentsProvider {
                 DocumentsContract.Document.COLUMN_SIZE,
                 DocumentsContract.Document.COLUMN_LAST_MODIFIED,
             };
+        }
+        // Mode `bare` leaves columns out of the answer.
+        projection = ProbeModes.columnsAnswered(root, projection);
+        // Mode `mute` never answers a query.
+        if ("mute".equals(ProbeSupport.modeOf(root))) {
+            ProbeSupport.sleepForever();
         }
         MatrixCursor cursor = new MatrixCursor(projection);
         if (ProbeSupport.isKillVirtual(documentId)) {
@@ -319,6 +328,12 @@ public class ProbeProvider extends DocumentsProvider {
                 DocumentsContract.Document.COLUMN_SIZE,
                 DocumentsContract.Document.COLUMN_LAST_MODIFIED,
             };
+        }
+        // Mode `bare` leaves columns out of the answer.
+        projection = ProbeModes.columnsAnswered(root, projection);
+        // Mode `mute` never answers a query.
+        if ("mute".equals(ProbeSupport.modeOf(root))) {
+            ProbeSupport.sleepForever();
         }
         MatrixCursor cursor = new MatrixCursor(projection);
         // What:     `directory` is the physical folder whose children are listed.
@@ -493,7 +508,7 @@ public class ProbeProvider extends DocumentsProvider {
         // ```ts
         // const documentId = `${parentDocumentId}/${displayName}`;
         // ```
-        String documentId = parentDocumentId + "/" + displayName;
+        String documentId = ProbeModes.idOf(ProbeModes.plainOf(parentDocumentId) + "/" + displayName);
         return documentId;
     }
 
@@ -519,6 +534,10 @@ public class ProbeProvider extends DocumentsProvider {
         if ("hang".equals(root) && "open".equals(ProbeSupport.modeOf(root))
                 && "hang/track-blocked.flac".equals(documentId)) {
             ProbeSupport.sleepForever();
+        }
+        // Mode `mute` fails every open at once, while its queries never answer.
+        if ("mute".equals(ProbeSupport.modeOf(root))) {
+            throw new FileNotFoundException("Probe provider does not open files");
         }
         boolean writing = mode != null && !"r".equals(mode);
         if ("nocreate".equals(root) && writing) {
@@ -626,7 +645,9 @@ public class ProbeProvider extends DocumentsProvider {
         // ```ts
         // const parentId = documentId.substring(0, documentId.lastIndexOf("/"));
         // ```
-        String parentId = documentId.substring(0, documentId.lastIndexOf('/'));
+        // The id may be opaque, so the folder is taken from the path it stands for.
+        String plain = ProbeModes.plainOf(documentId);
+        String parentId = plain.substring(0, plain.lastIndexOf('/'));
         // What:     `newId` is the renamed document's path id.
         // Why:      the caller looks the renamed file up by its returned URI.
         //
@@ -634,7 +655,7 @@ public class ProbeProvider extends DocumentsProvider {
         // ```ts
         // const newId = `${parentId}/${displayName}`;
         // ```
-        String newId = parentId + "/" + displayName;
+        String newId = ProbeModes.idOf(parentId + "/" + displayName);
         return newId;
     }
 
