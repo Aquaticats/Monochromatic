@@ -1,0 +1,20 @@
+{
+  "native/removing_a_worktree_clone_and_settling_what_it_leaves/finding_who_keeps_a_refused_destroy_busy/the_layers_an_overlay_mount_names.rs": {
+    "crate": "cli",
+    "folder": "finding_who_keeps_a_refused_destroy_busy",
+    "file": "the_layers_an_overlay_mount_names",
+    "why": "It reads the folders an overlay mount names as its layers out of the options of its mount line, which only the search for who keeps a refused dataset busy asks."
+  },
+  "native/removing_a_worktree_clone_and_settling_what_it_leaves/finding_who_keeps_a_refused_destroy_busy/the_words_about_who_keeps_a_dataset_busy.rs": {
+    "crate": "cli",
+    "folder": "finding_who_keeps_a_refused_destroy_busy",
+    "file": "the_words_about_who_keeps_a_dataset_busy",
+    "why": "It writes the sentences that name each holder of a refused dataset and the command that ends the hold, which are the answer of that search in words."
+  },
+  "native/removing_a_worktree_clone_and_settling_what_it_leaves/finding_who_keeps_a_refused_destroy_busy/who_keeps_a_refused_destroy_busy.rs": {
+    "crate": "cli",
+    "folder": "finding_who_keeps_a_refused_destroy_busy",
+    "file": "who_keeps_a_refused_destroy_busy",
+    "why": "It is the search itself: it reads every process and mount table this account may read, within a bound, and answers who keeps the refused dataset busy."
+  }
+}
