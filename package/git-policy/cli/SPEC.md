@@ -4383,7 +4383,10 @@ the main checkout first,
 whose folder holds a `.git`,
 other than the candidate itself.
 Where no such checkout has the branch,
-the worktree stays and the reason names the branch.
+only an ignored file or link that would be lost keeps the worktree:
+with none it goes,
+with some it stays and the reason names the branch and the files,
+and where they cannot be listed it stays with that reason.
 The reason of a file that differs or is missing names the folder that was compared.
 
 The ordinary add writes `monochromatic-git-policy-cli-worktree-added` in the registration directory.

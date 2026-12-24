@@ -137,7 +137,14 @@ impl AloneHere {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// ignoredEntriesAloneHere(git, worktree, admin, source) // throws the reason
+/// ignoredEntriesAloneHere(git, worktree, admin, source?: string) // throws the reason
+/// ```
+///
+/// With no `source`,
+/// every ignored file and link is alone here.
+///
+/// ```ts
+/// ignoredEntriesAloneHere(git, worktree, admin)
 /// ```
 ///
 /// # Errors
@@ -148,7 +155,7 @@ pub(crate) fn ignored_entries_alone_here(
     git: &GitContext,
     worktree: &Path,
     admin: &Path,
-    source: &Path,
+    source: Option<&Path>,
 ) -> Result<AloneHere, String> {
     let request: GitRequest = GitRequest {
         cwd: worktree.to_path_buf(),
@@ -213,7 +220,7 @@ pub(crate) fn ignored_entries_alone_here(
 /// ```
 fn alone_in_the_worktree(
     worktree: &Path,
-    source: &Path,
+    source: Option<&Path>,
     name: &[u8],
 ) -> Result<bool, String> {
     // The listing names a whole ignored directory with the separator that ends it, which names no entry of its own.
@@ -254,6 +261,11 @@ fn alone_in_the_worktree(
         kind,
         mode: retained_mode(&here),
         relative_path: entry_name.to_vec(),
+    };
+    // What: `let Some(source) = source else` takes the folder out, or answers at once when there is none.
+    // Why:  with nowhere to compare, every file and link listed here would be lost with the worktree.
+    let Some(source) = source else {
+        return Ok(true);
     };
     return match entry_matches(worktree, source, &entry) {
         Ok(same) => Ok(!same),

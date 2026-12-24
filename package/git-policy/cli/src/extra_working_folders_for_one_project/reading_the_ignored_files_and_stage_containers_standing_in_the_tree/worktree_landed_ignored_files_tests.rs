@@ -110,7 +110,7 @@ fn an_ignored_file_the_repository_does_not_hold_is_named() {
         &git_context(),
         ignored.worktree.as_path(),
         ignored.admin.as_path(),
-        ignored.main.as_path(),
+        Some(ignored.main.as_path()),
     )
     .expect("Git lists the ignored files");
     assert!(!alone.is_empty(), "the file is alone here: {alone:?}");
@@ -130,7 +130,7 @@ fn an_ignored_file_the_repository_holds_with_the_same_bytes_is_not_named() {
         &git_context(),
         ignored.worktree.as_path(),
         ignored.admin.as_path(),
-        ignored.main.as_path(),
+        Some(ignored.main.as_path()),
     )
     .expect("Git lists the ignored files");
     assert!(
@@ -151,7 +151,7 @@ fn an_ignored_file_the_repository_holds_with_other_bytes_is_named() {
         &git_context(),
         ignored.worktree.as_path(),
         ignored.admin.as_path(),
-        ignored.main.as_path(),
+        Some(ignored.main.as_path()),
     )
     .expect("Git lists the ignored files");
     assert_eq!(alone.count, 1, "the edited file is alone here: {alone:?}");
@@ -172,7 +172,7 @@ fn an_ignored_directory_is_never_read() {
         &git_context(),
         ignored.worktree.as_path(),
         ignored.admin.as_path(),
-        ignored.main.as_path(),
+        Some(ignored.main.as_path()),
     )
     .expect("Git lists the ignored files");
     assert!(
@@ -201,5 +201,54 @@ fn a_list_longer_than_the_shown_names_counts_the_rest() {
     assert!(
         AloneHere::default().is_empty(),
         "nothing named is nothing alone"
+    );
+}
+
+/// What:
+///  With no folder to compare with,
+///  every ignored file is one a removal would lose,
+///  and a directory still is not read.
+/// Why:
+///  The branch a worktree landed on can have no checkout,
+///  and only a worktree with nothing to lose may go then.
+#[test]
+fn with_no_folder_to_compare_every_ignored_file_is_named() {
+    let ignored: Ignored =
+        a_repository_with_an_ignored_worktree("ignored-alone-nowhere", ".env\nbuild/\n");
+    std::fs::create_dir(ignored.worktree.join("build").as_path()).expect("a build directory");
+    std::fs::write(ignored.worktree.join(".env").as_path(), b"A=1\n").expect("an ignored file");
+    // What: `None` is the absent folder.
+    // Why:  it is what a look passes when no checkout has the branch.
+    let alone: AloneHere = ignored_entries_alone_here(
+        &git_context(),
+        ignored.worktree.as_path(),
+        ignored.admin.as_path(),
+        None,
+    )
+    .expect("Git lists the ignored files");
+    assert_eq!(alone.shown, vec![String::from(".env")], "{alone:?}");
+    assert_eq!(alone.count, 1, "{alone:?}");
+}
+
+/// What:
+///  An index Git cannot read makes the listing fail.
+/// Why:
+///  A failed listing is no empty one,
+///  so it answers the reason that keeps the worktree.
+#[test]
+fn ignored_files_that_cannot_be_listed_are_no_empty_list() {
+    let ignored: Ignored = a_repository_with_an_ignored_worktree("ignored-alone-unlisted", ".env\n");
+    std::fs::write(ignored.admin.join("index").as_path(), b"not an index").expect("a broken index");
+    let listed: Result<AloneHere, String> = ignored_entries_alone_here(
+        &git_context(),
+        ignored.worktree.as_path(),
+        ignored.admin.as_path(),
+        None,
+    );
+    // What: `matches!` is true only for a failure whose words hold the phrase.
+    // Why:  the person reads why nothing was removed.
+    assert!(
+        matches!(&listed, Err(reason) if reason.contains("cannot list the ignored files")),
+        "{listed:?}"
     );
 }

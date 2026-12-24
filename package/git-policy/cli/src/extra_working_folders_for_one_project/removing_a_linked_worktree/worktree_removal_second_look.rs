@@ -256,26 +256,28 @@ pub(crate) fn why_the_worktree_stays(
             return Some(reason);
         }
     }
-    // What: `match` takes the two cases apart; `(PathBuf, String)` is a pair of the folder and the words naming it.
+    // What: `match` takes the two cases apart; `(Option<PathBuf>, String)` is a pair of the folder, or nothing when no
+    //       checkout has the branch, and the words naming it.
     // Why:  a landing is compared with the checkout of its branch, never with where a command happens to run.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const [source, named] = look.landedOn ? checkoutOf(look.landedOn) : [look.source, look.source];
+    // const [source, named]: [string | undefined, string] = look.landedOn ? checkoutOf(look.landedOn) : [look.source, look.source];
     // ```
-    let (source, named): (PathBuf, String) = match look.landed_on {
+    let (source, named): (Option<PathBuf>, String) = match look.landed_on {
         Some(branch) => match checkout_of_branch(look.context, look.common_dir, branch, worktree) {
             // What: `format!` builds owned text; `.display()` views a path as printable text.
             // Why:  the person reads which folder was compared and why that one.
             Ok(Some(found)) => {
                 let named: String = format!("{}, the checkout of {branch},", found.display());
-                (found, named)
+                (Some(found), named)
             }
-            Ok(None) => {
-                return Some(format!(
-                    "no checkout has {branch}, the branch it landed on, so nothing proves the ignored files there are not yours"
-                ));
-            }
+            // What: `None` is the absent folder, paired with the words that say why it is absent.
+            // Why:  only a file that would be lost keeps the worktree then, so the files are still listed below.
+            Ok(None) => (
+                None,
+                format!("no checkout has {branch}, the branch it landed on,"),
+            ),
             Err(reason) => {
                 return Some(format!(
                     "the checkout of {branch}, the branch it landed on, cannot be found, so nothing is removed: {reason}"
@@ -285,7 +287,10 @@ pub(crate) fn why_the_worktree_stays(
         None => match look.source {
             // What: `to_path_buf` copies the borrowed path into an owned one.
             // Why:  both arms of the outer `match` answer with the same owned pair.
-            Some(recorded) => (recorded.to_path_buf(), recorded.display().to_string()),
+            Some(recorded) => (
+                Some(recorded.to_path_buf()),
+                recorded.display().to_string(),
+            ),
             None => {
                 return Some(String::from(
                     "nothing records a checkout to compare its ignored files with, as in a repository without a worktree, so nothing proves they are not yours",
@@ -293,8 +298,18 @@ pub(crate) fn why_the_worktree_stays(
             }
         },
     };
-    match ignored_entries_alone_here(look.context, worktree, admin, source.as_path()) {
+    // What: `as_deref` lends the folder inside the optional value, if there is one.
+    // Why:  with none, every ignored file and link is listed as one the removal would lose.
+    match ignored_entries_alone_here(look.context, worktree, admin, source.as_deref()) {
         Ok(alone) if alone.is_empty() => {}
+        // What: `if source.is_none()` asks whether there was a folder to compare with.
+        // Why:  the sentence must not say that a folder lacks the files when no folder was read.
+        Ok(alone) if source.is_none() => {
+            return Some(format!(
+                "it holds ignored files ({}) and {named} so nothing proves they are not yours",
+                alone.list()
+            ));
+        }
         Ok(alone) => {
             return Some(format!(
                 "it holds ignored files that {named} does not hold with the same bytes ({}), and nothing proves they are not yours",

@@ -2076,7 +2076,9 @@ A landed worktree is removed provided all of these hold:
    else the branch an earlier sweep recorded for a worktree it kept,
    else the branch of the merge.
    Where no checkout has that branch,
-   the worktree stays and the reason names the branch;
+   a worktree with no such file goes,
+   one with such a file stays and the reason names the branch and the files,
+   and one whose files cannot be listed stays;
    otherwise the reason names the folder that was compared.
 - no merge,
    rebase,
