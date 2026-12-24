@@ -723,14 +723,37 @@ fn status_held_at(
     };
 }
 
-/// Release a held command and answer its status and standard error.
-fn released(held: Held) -> (Option<i32>, String) {
+/// Let a held command go on.
+fn release(held: &Held) {
     std::fs::write(held.markers.join(format!("{}.release", held.phase)), b"")
         .expect("the release");
+}
+
+/// Wait for a released command and answer its status and standard error.
+fn ended(held: Held) -> (Option<i32>, String) {
     let code: Option<i32> = wait_within(held.child, Duration::from_secs(120))
         .expect("the held status ends")
         .code();
     return (code, std::fs::read_to_string(held.log).unwrap_or_default());
+}
+
+/// Assert that of two commands exactly one reports the merge,
+/// and neither calls it unfinished.
+fn assert_one_command_finished_it(said: &str) {
+    assert_eq!(
+        said.matches("finished the merge saved on").count(),
+        1,
+        "one command reports the finish: {said}"
+    );
+    assert_eq!(
+        said.matches("your changes to lines.txt").count(),
+        1,
+        "the carry is reported once: {said}"
+    );
+    assert!(
+        !said.contains("was not finished") && !said.contains("partly installed"),
+        "neither command calls the merge unfinished: {said}"
+    );
 }
 
 /// Two commands that both read the record before either settled it:
@@ -745,10 +768,15 @@ fn two_commands_that_read_one_saved_merge_together_land_it_once() {
     release_held_lock(repo.as_path());
     let first: Held = status_held_at(&fixture, repo.as_path(), "merge-recovery-planned", "first");
     let second: Held = status_held_at(&fixture, repo.as_path(), "merge-recovery-planned", "second");
-    let (first_code, first_said): (Option<i32>, String) = released(first);
-    let (second_code, second_said): (Option<i32>, String) = released(second);
+    // Both are let go before either is waited for, so their settles run at the same moment.
+    release(&first);
+    release(&second);
+    let (first_code, first_said): (Option<i32>, String) = ended(first);
+    let (second_code, second_said): (Option<i32>, String) = ended(second);
     let said: String = format!("first: {first_said}\nsecond: {second_said}");
+    println!("{said}");
     assert_eq!((first_code, second_code), (Some(0), Some(0)), "{said}");
+    assert_one_command_finished_it(said.as_str());
     assert_eq!(answer(&fixture, repo.as_path(), &["rev-parse", "HEAD"]), saved.new_oid);
     assert_landed_once(&fixture, repo.as_path(), said.as_str());
     assert_both_edits_are_kept(repo.as_path());
@@ -767,9 +795,12 @@ fn a_command_beside_one_that_is_installing_the_saved_merge_leaves_it_alone() {
     let first: Held = status_held_at(&fixture, repo.as_path(), "merge-recovery-installed", "first");
     let second: Observed = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
     let second_said: String = said_by(&second);
-    let (first_code, first_said): (Option<i32>, String) = released(first);
+    release(&first);
+    let (first_code, first_said): (Option<i32>, String) = ended(first);
     let said: String = format!("first: {first_said}\nsecond: {second_said}");
+    println!("{said}");
     assert_eq!((first_code, second.code), (Some(0), Some(0)), "{said}");
+    assert_one_command_finished_it(said.as_str());
     assert_eq!(answer(&fixture, repo.as_path(), &["rev-parse", "HEAD"]), saved.new_oid);
     assert_landed_once(&fixture, repo.as_path(), said.as_str());
     assert_both_edits_are_kept(repo.as_path());

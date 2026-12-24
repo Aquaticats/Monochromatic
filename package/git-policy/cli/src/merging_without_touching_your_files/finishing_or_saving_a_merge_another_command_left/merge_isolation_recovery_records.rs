@@ -18,8 +18,11 @@
 /// The mark of an install whose merge is gone,
 /// which recovery clears before the records are walked.
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_install_guard::{
+    InstallGuard,
+    TakeOutcome,
     a_dead_install_guard,
     clear_install_guard,
+    take_install_guard,
     dead_install_guard_owner,
     install_guard_holder,
 };
@@ -51,6 +54,7 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
 };
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_kept_copies_decisions_sweep::sweep_kept_copies_awaiting;
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_awaiting;
+use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_records_saved_twice::without_the_records_a_saved_record_replaced;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_notice::recovery_notice;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_place::RecoveryPlace;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::{
@@ -62,7 +66,14 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
     RecoveryError,
     io_failure,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::OwnerLiveness;
+use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::{
+    OwnerLiveness,
+    TransactionOwner,
+    current_transaction_owner,
+};
+/// The identifier and the time of the mark a settle takes.
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
 use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::{
     Phase,
     reach_transaction_phase,
@@ -162,6 +173,35 @@ pub fn merge_intents_to_recover(git_dir: &Path) -> Result<bool, RecoveryError> {
         }
     }
     return Ok(false);
+}
+
+/// What:
+///  Take the worktree's install mark for a settle,
+///  or nothing when a command that still runs holds it.
+/// Why:
+///  A held mark means another command is writing this checkout,
+///  a merge or a settle,
+///  and it settles what it claimed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theMarkForASettle(gitDir: string): InstallGuard | undefined;
+/// ```
+fn the_mark_for_a_settle(git_dir: &Path) -> Result<Option<InstallGuard>, RecoveryError> {
+    let transaction_id: String = random_uuid().map_err(|error| return RecoveryError(error.0))?;
+    let owner: TransactionOwner =
+        current_transaction_owner(transaction_id.as_str(), now_iso().as_str())
+            .map_err(|error| return RecoveryError(error.to_string()))?;
+    return Ok(match take_install_guard(git_dir, &owner)? {
+        TakeOutcome::Took(guard) => Some(guard),
+        TakeOutcome::HeldBy(holder_pid) => {
+            debug(
+                "recoverInterruptedMerges",
+                format!("process {holder_pid} holds the install mark, so no record is settled here").as_str(),
+            );
+            None
+        }
+    });
 }
 
 /// What:
@@ -286,7 +326,33 @@ pub async fn recover_interrupted_merges_awaiting<W: std::io::Write + ?Sized>(
         return Err(RecoveryError(format!("{error}")));
     }
     sweep_kept_copies_awaiting(place, running.as_slice(), out).await;
+    // What: the worktree's one install mark, held while the records of dead merges are settled.
+    // Why:  two commands that both read one dead record would both write the merge: one then reported it unfinished
+    //       while the other landed it, or both reported that they finished it. The mark that keeps two installs apart keeps
+    //       two settles apart too, and the command that does not get it goes on as beside an installing merge.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (planned.some(isDead)) { guard = takeInstallGuard(gitDir); if (!guard) return []; }
+    // ```
+    let _settling: Option<InstallGuard> = match planned.iter().any(|(_, _, liveness)| {
+        return *liveness == OwnerLiveness::Dead;
+    }) {
+        false => None,
+        true => match the_mark_for_a_settle(git_dir)? {
+            Some(guard) => Some(guard),
+            None => return Ok(Vec::new()),
+        },
+    };
+    // A merge with two records is settled from the saved one alone.
+    let planned: Vec<(PathBuf, MergeIntent, OwnerLiveness)> =
+        without_the_records_a_saved_record_replaced(planned)?;
     for (record, intent, liveness) in planned {
+        // A record another command settled between the reading and the mark is gone, and settling it again would report
+        //  that merge a second time.
+        if liveness == OwnerLiveness::Dead && !record.exists() {
+            continue;
+        }
         let action: MergeRecoveryAction = if liveness == OwnerLiveness::Alive {
             debug(
                 "recoverInterruptedMerges",
@@ -337,6 +403,7 @@ pub async fn recover_interrupted_merges_awaiting<W: std::io::Write + ?Sized>(
             old_oid: intent.old_oid.clone(),
             new_oid: intent.new_oid.clone(),
             side_ref: intent.side_ref.clone(),
+            carried: intent.carried.is_some(),
         };
         if let Some(line) = recovery_notice(&outcome) {
             // A closed terminal is not a reason to stop the command the person asked for.

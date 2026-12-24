@@ -80,6 +80,7 @@ fn a_merge_that_never_began_is_discarded() {
             old_oid: world.old_oid.clone(),
             new_oid: world.new_oid.clone(),
             side_ref: None,
+            carried: false,
         }]
     );
     assert!(!record.exists());
