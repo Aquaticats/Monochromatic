@@ -1086,6 +1086,10 @@ fn facts_a_folder_refused_are_written_when_the_listening_place_gets_through() {
     worker.record_measured(measured("A/1.flac", 10, 1_766_500_123_456_000_000, 0.4));
     worker.send_flush();
     assert!(report(&worker).problem.is_some());
+    // A place that does not get through says nothing about the folder, so the facts wait.
+    ops.fail_full_card(Fault::Create);
+    worker.write_listening_state(place(0.5));
+    assert_eq!(report(&worker).written, 0);
     ops.clear_faults();
     worker.write_listening_state(place(1.0));
     let working = report(&worker);

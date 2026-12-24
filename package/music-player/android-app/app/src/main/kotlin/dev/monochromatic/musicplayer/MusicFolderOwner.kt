@@ -453,10 +453,11 @@ internal class MusicFolderOwner(
         val opened: MusicFolderAnswer.Opened = current.opened ?: return
         /** Says which opening it is; null once another folder is open. */
         val ticket: Int = ticketOf(current) ?: return
-        setLevels(current, opened.levels)
         /** Tracks nothing is known of yet, which no later answer named. `filterKeys` keeps the matching entries. */
         val unnamed: Map<String, KnownTrack> =
             tracksOf(current, opened.levels, opened.seconds).filterKeys { uri -> known.trackOf(uri) == null }
+        // A later answer's level is newer than the opening's and stays in the table of gains.
+        setLevels(current, opened.levels.filter { level -> current.facade.trackUriOf(level.path) in unnamed })
         known.answered(
             answered = current.folder,
             tracks = unnamed,

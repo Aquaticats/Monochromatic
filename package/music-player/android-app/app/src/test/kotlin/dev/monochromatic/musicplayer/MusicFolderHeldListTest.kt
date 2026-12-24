@@ -360,6 +360,34 @@ class MusicFolderHeldListTest {
         assertEquals(0.5f, owner.known.trackOf("uri:a.flac")?.gain)
     }
 
+    /** An empty answer of the folder's file, in before the held list is unsealed, is not the list. */
+    @Test(timeout = 10_000L)
+    fun anEmptyFileListDoesNotBeatTheHeldList() {
+        memory.lists[OTHER_FOLDER] = HELD
+        heldAtOnce = false
+        val list = owner.listOf(OTHER_FOLDER)
+        facades[0].answer(MusicFolderAnswer.Opened(paths = emptyList(), levels = emptyList()))
+        assertFalse(list.isCompleted)
+        waiting.toList().forEach(Runnable::run)
+        assertEquals(HELD, list.getCompleted())
+    }
+
+    /** Naming the opening's tracks late must not put its older levels over a later answer's. */
+    @Test(timeout = 10_000L)
+    fun aLaterLevelStaysWhenTheHeldAddressesArrive() {
+        memory.lists[OTHER_FOLDER] = HELD
+        heldAtOnce = false
+        owner.follow { OTHER_FOLDER }
+        val old = MusicFolderLevel(path = "a.flac", gain = 0.5f, kind = 2)
+        facades[0].answer(MusicFolderAnswer.Opened(paths = listOf("a.flac"), levels = listOf(old)))
+        val newer = MusicFolderLevel(path = "a.flac", gain = 0.9f, kind = 2)
+        facades[0].answer(MusicFolderAnswer.Written(listOf(newer), emptyList(), 1, null, paths = listOf("a.flac")))
+        levels.clear()
+        waiting.toList().forEach(Runnable::run)
+        assertEquals(emptyList<String>(), levels)
+        assertEquals(0.9f, owner.known.trackOf("uri:a.flac")?.gain)
+    }
+
     /** A card that was out when the folder was chosen: the library is opened again once a walk finds files. */
     @Test(timeout = 10_000L)
     fun aLibraryThatNeverOpenedIsOpenedByAWalkThatFindsFiles() {
