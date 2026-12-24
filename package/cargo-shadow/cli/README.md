@@ -3398,10 +3398,10 @@ A malformed pin file also stops retirement and can make that total larger than t
 
 ### When a mount point is forgotten
 
-A run takes a remembered mount point out of the record when nothing on the computer can mount something there again,
-and judges everything without it in that same run.
-`--dry-run` prints `mount record: would forget` for each,
-judges the same way and keeps the line.
+A run forgets a remembered mount point that nothing on the computer can mount again,
+and judges without it.
+`--dry-run` prints `mount record: would forget`,
+judges the same and keeps the line.
 
 A mount point is kept while any of these holds:
 

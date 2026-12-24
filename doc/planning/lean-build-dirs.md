@@ -1252,10 +1252,8 @@ controls (host runs through the shadow;
   A workspace confirmed gone is forgotten;
   one that may be on a file system that is not mounted is not.
   Which mount points still make a workspace "maybe not mounted" is bounded since issue 7265:
-  a run takes a remembered mount point out of the record when nothing on the computer can mount something there again,
-  and judges without it in the same run
-  (`src/lean_mounts/forgetting_a_mount_point.rs`,
-  and the package README,
+  a run forgets a remembered mount point that nothing on the computer can mount again and judges without it
+  (the package README,
   section "When a mount point is forgotten").
   A drive or an exported pool that nothing declares and whose folder went is forgotten on purpose:
   that loses at most one download of a nightly,
