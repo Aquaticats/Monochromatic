@@ -185,6 +185,9 @@ impl FixtureService {
             .arg("--instance")
             .arg(instance.as_str())
             .env_clear()
+            // The tests of the built program run in a container too, where a release's service would leave every
+            // removal queued: a fixture's folders are reached by no program outside that container.
+            .env("CLI_GIT_TEST_ONLY_FIXTURE_SERVICE_SEES_ITS_FIXTURE", "1")
             .env(
                 "PATH",
                 format!("{}:/usr/bin:/bin", fixture.root.join("bin").display()),

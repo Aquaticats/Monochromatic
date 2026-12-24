@@ -10327,11 +10327,6 @@
         "after_commit_work_of_the_service",
         "service_work_storage_awaited"
       ],
-      "which_user_namespace_the_service_stands_in": [
-        "cli",
-        "after_commit_work_of_the_service",
-        "which_user_namespace_the_service_stands_in"
-      ],
       "settling_absence": [
         "cli",
         "settling_the_records_of_a_zfs_clone",
