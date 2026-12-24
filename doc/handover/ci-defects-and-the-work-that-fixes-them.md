@@ -1,0 +1,236 @@
+# CI defects found from 2026-12-24T16:47:00-05:00 on
+
+**Written by Claude**,
+session "CI setup coverage and rule enforcement".
+No review by another vendor has read this page yet.
+The owner has accepted nothing in it so far.
+
+## What this page is for
+
+The owner,
+on 2026-12-24:
+
+> Currently our CI setup isn't good enough or expansive enough and many violate our own rules.
+> Fix it.
+
+> Yes,
+> and I can estimate at least 100 big things wrong with our CI right now.
+
+> And many packages don't even have any form of CI,
+> which violates multiple rules.
+
+> If the pkg doesn't have tests defined that CI of them would need,
+> fix that too.
+
+> Yes,
+> and some packages don't have the correct kinds of tests.
+> That should be fixed too.
+
+> Coordinate well with other sessions.
+
+Each entry says what is wrong,
+what shows it,
+and where it stands.
+Only confirmed defects are listed.
+An entry leaves this page when its fix is on `main` and a run there shows it.
+
+## Where the work stands
+
+Open branches,
+each with one writer and its own worktree under `.claude/worktrees/ci-*`:
+
+- `fix/ci-every-workflow-follows-the-repository-rules`:
+  the small workflows,
+  zizmor in the push checks,
+  this page.
+- `feat/monorepo-task-core-exec-push-checks-test-every-changed-package`:
+  `test.unit` of every TypeScript package.
+- `feat/ci-the-android-app-is-tested-on-every-change`:
+  the Android app's host checks.
+- `refactor/cargo-publish-every-crate-shares-the-same-jobs`,
+  `refactor/ide-release-steps-are-tested-programs`,
+  `refactor/music-player-release-steps-are-tested-programs`,
+  `refactor/pants-setup-steps-are-tested-programs`:
+  shell into tested programs.
+- `test/claude-code-plugin-every-shipped-bundle-answers-a-real-event`:
+  a test that starts each shipped plugin bundle.
+
+Next,
+not begun:
+the Rust crates' tests and Clippy (on the shared code of the TypeScript branch),
+`lint.types` of every package,
+the Kotlin linter's tests,
+tests before each publish,
+the missing kinds of tests,
+and a check that fails for a package without the checks its kind needs.
+
+## Main is red and does not say why
+
+- **Oxlint kept `main` red.**
+  Runs 51653311382,
+  51655306195 and 51657487373 failed on a regex in
+  `package/monorepo-task/core-exec/src/music-player-release-selection.unit.test.ts`;
+  the check also counts warnings,
+  and `cargo-fmt-of-the-locked-toolchain.ts` had one.
+  Fixed in `63814517937`;
+  waiting for a green run.
+- **Most red runs name no failing step.**
+  Of the 34 red push runs between 2026-12-23T22:20Z and 2026-12-24T21:46Z,
+  21 show only the last job red,
+  because the checks run with `continue-on-error`.
+  Under review.
+- **Four of 38 finished push runs passed** in that window (360 more were replaced while waiting,
+  which is intended:
+  [push runs on main finish](../planning/push-runs-on-main-finish.md)).
+
+## Packages that CI does not test
+
+Counted on 2026-12-24 over 309 package folders,
+by comparing each `BUILD` file with the tasks the workflows and the push-checks catalogue name.
+
+- **257 packages have test tasks that no workflow runs.**
+  At most 20 have any test in CI.
+  TypeScript in work.
+- **65 of 71 Rust crates are never tested in CI**,
+  and no check runs `lint.clippy` (61 crates declare it) or `format.rust.check` (27).
+  Open;
+  issue 1023.
+- **257 of 262 `lint.types` tasks never run in CI**,
+  so a type error reaches `main` unseen.
+  Open.
+- **The Android app's checks never run**,
+  though its release does.
+  In work;
+  issue 1024.
+- **The Kotlin linter is published without its tests ever running in CI.**
+  Open.
+- **`core-exec`'s own tests never run in CI**,
+  and they are what pins the workflows.
+  In work,
+  with the TypeScript packages.
+- **Code compiled for Windows only is never linted.**
+  `lint.clippy` of `package/windows-firewall/command-app` checks the host target;
+  the same holds for `service-app` and `windows-access-rust`.
+  Reported by the session that develops them.
+  Open.
+- **Twelve tasks are named by hand** in `ci-push-checks-catalogue.data.ts`,
+  which is why coverage did not grow with the repository.
+  In work.
+- **Nothing fails when a new package has no checks.**
+  Open.
+
+## Packages without the right kinds of tests
+
+First count,
+by a script that reads file names and text,
+so each gap is confirmed before a test is written.
+263 packages need tests;
+13 have every kind.
+
+- **19 packages have no unit test**,
+  10 of them Claude Code plugins whose logic is tested elsewhere and whose shipped bundle is not.
+  Plugins in work.
+- **24 commands have no test that starts the command.**
+  Open.
+- **249 packages have no speed test** (rule `HFM` in `AGENTS.md`).
+  Open.
+- **Four packages that read text have no growth or fuzz test**:
+  `css/cli`,
+  `done/variant-postcss`,
+  `linter/kotlin`,
+  `linter/monochromatic-lint-closure`.
+  Open.
+
+## Security
+
+- **`sops` was installed without a checksum.**
+  `push-checks.yml` fetched the program that decrypts secrets with `curl` from a hard-coded address,
+  while `chromapm.lock.json` holds its archive and SHA-256.
+  In work.
+- **29 checkouts left their token for every later step.**
+  12 of them are in the small workflows,
+  and 11 of those are changed on the branch;
+  `npm-release.yml` keeps its token because it pushes.
+  17 are in `cargo-publish.yml`,
+  in work.
+- **Seven High findings of zizmor in `pants-setup`**,
+  the action nearly every job starts with:
+  five writes to `GITHUB_PATH`,
+  two expressions inside a script.
+  In work.
+- **`claude.yml` starts on comments anyone can write** (zizmor,
+  High),
+  and GitHub lists no passed run of it.
+  Needs the owner:
+  keep or remove.
+- **`cache-prune.yml` and `codeql.yml` gave write access to the whole workflow.**
+  Changed on the branch.
+- **No workflow runs zizmor**,
+  though it is in the lock file.
+  In work.
+- **CodeQL reads no Rust**,
+  though the repository holds 71 crates.
+  Open.
+
+## Workflows that break the repository's own rules
+
+- **75 jobs had no time limit**,
+  so one that hangs holds a runner for GitHub's six hours:
+  51 in `cargo-publish.yml`,
+  15 in the small workflows,
+  6 in `music-player-release.yml`,
+  3 in `ide-release.yml`.
+  The small ones are changed on the branch,
+  sized from measured runs;
+  the rest in work.
+- **128 shell steps are over two lines**
+  ([the limit](../planning/workflow-shell-line-limit.md)):
+  86 in `cargo-publish.yml`,
+  17 each in `ide-release.yml` and `music-player-release.yml`,
+  7 in `pants-setup`,
+  1 in `kotlin-linter-publish.yml`.
+  In work,
+  except the last.
+- **13 inline Node scripts outside the release workflows have no test**,
+  up to 91 lines long:
+  `cache-prune.yml`,
+  `kotlin-linter-publish.yml`,
+  `pnpr-publish.yml`,
+  `site-publish.yml`,
+  `pants-setup`.
+  Open.
+- **`cargo-publish.yml` repeats its jobs for each of 19 crates**:
+  57 jobs in 4,352 lines.
+  In work.
+- **64 steps use short options** (rule `LFF`).
+  In work.
+- **Two music player steps install a floating nightly toolchain**
+  instead of the locked one.
+  In work.
+
+## Tools that say yes without looking
+
+- **`pants export-codegen` on a `run_shell_command` target does nothing and exits 0.**
+  `//package/monorepo-task/core-exec:lint.oxlint` is one:
+  it printed "No codegen files/targets matched" and passed while two findings stood.
+  No workflow step names such a target today.
+  Under review.
+- **The push lint reads only changed files**,
+  so a rule that starts to apply to an unchanged file shows up in the daily run alone.
+  Under review.
+
+## Left over
+
+- **Six workflows that no longer exist on `main` are still active on GitHub**:
+  `can-a-github-runner-boot-a-virtual-machine.yml`,
+  `hosted-runner-container-gate-trial.yml`,
+  `hosted-runner-specimen.yml`,
+  `pants-ci-probe.yml`,
+  `probe-403-again.yml`,
+  `probe-release-403.yml`.
+  Open.
+- **A closure test names three package folders that are gone**
+  (`ci-push-checks-closure-rust.unit.test.ts`,
+  lines 383 to 385 and 430).
+  Reported by another session.
+  Open.

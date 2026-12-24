@@ -20,6 +20,8 @@ jobs:
       (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude')) ||
       (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')))
     runs-on: ubuntu-latest
+    # GitHub listed no passed run of this workflow on 2026-12-24, so no measurement sizes this limit.
+    timeout-minutes: 60
     permissions:
       contents: read
       pull-requests: read
@@ -30,6 +32,7 @@ jobs:
     - name: Checkout repository
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       with:
+        persist-credentials: false
         fetch-depth: 1
 
     - name: Run Claude Code
