@@ -395,6 +395,8 @@ fn what_the_shadow_notes_makes_no_folder_and_is_written_once() {
         .join(RECORDS_FOLDER)
         .join(cargo_folder_key(&manifest));
     let words: [OsString; 1] = [OsString::from("build")];
+    note_cargo_folder(&fixture.base, &[OsString::from("metadata")], &package);
+    assert!(!record.exists(), "a command that compiles nothing records nothing");
     note_cargo_folder(&fixture.base, &words, &package);
     assert_eq!(
         fs::read_to_string(&record).expect("record"),
