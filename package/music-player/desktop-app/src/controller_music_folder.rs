@@ -302,6 +302,11 @@ pub(crate) struct MusicFolderStart {
     pub(crate) wake_feed: Option<mpsc::Receiver<()>>,
     /// The session's place while a folder that was never opened before is being walked.
     pub(crate) first_restore: Option<FirstRestore>,
+    /// The track,
+    /// the place in it and whether to play it,
+    /// that were to be chosen and that the list kept in the folder did not hold.
+    /// Chosen once the walk has listed the track.
+    pub(crate) place_awaiting_the_walk: Option<(PathBuf, f64, bool)>,
     /// Test-only gate called before the look walks.
     #[cfg(test)]
     pub(crate) look_gate: Option<Arc<dyn Fn() + Send + Sync>>,
@@ -368,6 +373,7 @@ impl MusicFolderStart {
             look_retries: 0,
             wake_feed: None,
             first_restore: None,
+            place_awaiting_the_walk: None,
             #[cfg(test)]
             look_gate: None,
         };

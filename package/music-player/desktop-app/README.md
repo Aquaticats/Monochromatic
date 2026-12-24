@@ -2376,14 +2376,41 @@ the list is compared with it,
 and a file whose size and modified time are unchanged is not measured again.
 A folder found under another path is not looked for.
 
-One thread looks at the folder's own entry as often as the waiting looks for a folder that is away
-(`folder_presence.rs`),
-so that nothing rests on the system reporting that the watched folder itself went.
+The folder's own entry is looked at (`folder_presence.rs`,
+on a thread of its own)
+when something hints at a loss:
+the watcher reports an error or an event about the folder,
+a file below it does not open,
+read or write,
+or a walk finds nothing.
+A file that does not open is told as unplayable,
+or as away,
+only after that look.
+Without a hint a playing player looks once a minute,
+and a paused one never,
+so a sleeping disk or a network share is not asked for nothing.
+
+What the watcher reports on Linux,
+measured with real mounts:
+a rename,
+removal or unmount of the opened folder is reported,
+a rename of a folder above it is not.
+From the sources of the `notify` crate,
+not measured:
+on Windows a rename of the watched folder is not reported,
+while a removal or a failed read of the watch is;
+on macOS a rename,
+removal or unmount of the watched folder is.
+No system reports a share whose far side stops answering.
 A folder counts as gone when it does not answer as a folder,
 or when it is empty and lies on another drive than before,
 which is what an unmounted drive leaves at its mount point.
-Every walk and every plan of changes checks this before it is applied.
+Every walk and every plan of changes checks this before it is applied too.
 A folder emptied on its own drive is not gone.
+
+A saved track that the list kept in the music folder does not hold,
+because the list was not written yet or the file is newer,
+is chosen once the walk has listed it.
 
 The library and the true peaks follow the disk by themselves (D113);
 no key,

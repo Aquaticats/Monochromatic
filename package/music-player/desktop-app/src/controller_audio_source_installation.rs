@@ -290,7 +290,7 @@ impl Controller {
             // try { const source = this.openHeard(path); ... } catch (e) { ... }
             // ```
             if !self.can_be_read(&path) {
-                self.report_unplayable(failed);
+                self.report_after_a_look(failed);
                 return false;
             }
             match self.open_heard(&path) {
@@ -304,7 +304,7 @@ impl Controller {
                 // ```
                 Ok(source) => {
                     self.install_source(source, &path);
-                    self.report_unplayable(failed);
+                    self.report_after_a_look(failed);
                     return true;
                 }
                 // What:     `Err(e) => { ... }`. Could not open this file; bind the error.
@@ -325,6 +325,14 @@ impl Controller {
                     // logger.warn(`cannot open ${path}: ${e}`);
                     // ```
                     tracing::warn!(path = %path.display(), error = %e, "cannot open file");
+                    // Before the file is called unplayable, or another is tried, the folder is looked at.
+                    if self.waiting_failures.walk_waits
+                        && !crate::drive_answer::is_denial(&e)
+                        && self.look_at_the_folder()
+                    {
+                        self.waiting_failures.walked = Some(path);
+                        return false;
+                    }
                     // What:     `attempts += 1;`. Count this failed open.
                     // Why:      Track progress toward the retry cap.
                     //
@@ -348,7 +356,7 @@ impl Controller {
                     // if (attempts >= maxAttempts) return false;
                     // ```
                     if attempts >= max_attempts {
-                        self.report_unplayable(failed);
+                        self.report_after_a_look(failed);
                         return false;
                     }
                     // What:     `self.queue.advance(false);`. Step forward within the scope;

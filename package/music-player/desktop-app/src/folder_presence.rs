@@ -1,10 +1,12 @@
-//! Watches,
+//! Looks,
 //! on a thread of its own,
-//! that the open folder is still there
+//! whether the open folder is still there
 //!
-//! A renamed folder or a detached drive cannot be counted on to send the watcher anything,
-//! so one thread looks at the folder's own entry,
-//! no more often than the waiting at a start looks for a folder that is away.
+//! A look is a question to the drive,
+//! and on a network share or a sleeping disk a question costs something,
+//! so none is asked on a timer of this file's own.
+//! The controller asks when something hints at a loss,
+//! and at most once a minute while music plays (`controller_folder_gone.rs`).
 
 /// Import the two path types.
 /// What:
@@ -20,6 +22,22 @@
 use std::path::{
     Path,
     PathBuf,
+};
+/// Import the counter threads can share.
+/// What:
+///     `AtomicUsize` is a whole number that several threads may add to without a lock,
+///     and `Ordering` says what else they see in step with it.
+/// Why:
+///     The tests count how often the drive was asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let looks: number = 0;
+/// ```
+#[cfg(test)]
+use std::sync::atomic::{
+    AtomicUsize,
+    Ordering,
 };
 /// Import the shared pointer and the write-once cell.
 /// What:
@@ -51,7 +69,6 @@ use std::sync::{
 use std::sync::mpsc::{
     self,
     Receiver,
-    RecvTimeoutError,
     Sender,
 };
 /// Import threads.
@@ -69,18 +86,6 @@ use std::thread::{
     self,
     Thread,
 };
-/// Import the length of time.
-/// What:
-///     `Duration` is a length of time.
-/// Why:
-///     The rest between two looks is one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const restMs: number = 3000;
-/// ```
-use std::time::Duration;
-
 /// Which drive an entry lies on,
 /// as the number the system gives its file system.
 ///
@@ -170,72 +175,89 @@ pub(crate) fn is_gone(
     }
 }
 
-/// One watch over one open folder.
-/// Dropping it ends the looking thread after the look it is in.
+/// The thread that looks at one open folder when asked.
+/// Dropping it ends the thread after the look it is in.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class FolderPresence { device?: number; hasGone(): boolean }
+/// class FolderPresence { look(): void; answer(): boolean | undefined }
 /// ```
 pub(crate) struct FolderPresence {
-    /// Holds one message once the folder was seen and then found gone.
-    gone: Receiver<()>,
+    /// Each message asks for one look.
+    /// Closing it,
+    /// by dropping this,
+    /// ends the thread.
+    asks: Sender<()>,
+    /// One answer for each look:
+    /// whether the folder has gone.
+    answers: Receiver<bool>,
     /// The drive the folder was on when it was first seen.
     device: Arc<OnceLock<u64>>,
-    /// Never sent on:
-    /// the looking thread sees it closed when this watch is dropped.
-    _wanted: Sender<()>,
+    /// How many looks have been made.
+    #[cfg(test)]
+    looks: Arc<AtomicUsize>,
+    /// Whether a look is out.
+    looking: bool,
+    /// Whether something hinted at a loss after that look was asked for,
+    /// so that its answer may be older than the hint.
+    look_once_more: bool,
 }
 
-/// The methods of a watch.
+/// The methods of the thread's owner.
 impl FolderPresence {
-    /// Start looking at `root`,
-    /// waking `wake` when it has gone.
-    /// A path that is not a folder at the first look is not watched.
+    /// Start the thread for `root` and ask for the first look,
+    /// which notes the drive the folder is on;
+    /// `wake` is woken at each answer.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// static start(root: string, lookAgainAfter: number, wake: Thread): FolderPresence
+    /// static start(root: string, wake: Thread): FolderPresence
     /// ```
     pub(crate) fn start(
         root: PathBuf,
-        look_again_after: Duration,
         wake: Thread,
     ) -> FolderPresence {
         // What:     `mpsc::channel()` makes the two ends of a queue.
-        // Why:      One carries the news out, one only says by being closed that nobody waits.
+        // Why:      One carries the questions to the thread, one the answers back.
         // In TS you'd write (pseudocode):
         // ```ts
         // const { port1, port2 } = new MessageChannel();
         // ```
-        let (gone_out, gone) = mpsc::channel::<()>();
-        let (wanted, still_wanted) = mpsc::channel::<()>();
+        let (asks, asked) = mpsc::channel::<()>();
+        let (answers_out, answers) = mpsc::channel::<bool>();
         let device: Arc<OnceLock<u64>> = Arc::new(OnceLock::new());
-        // What:     `Arc::clone` gives the new thread its own handle on the same cell.
-        // Why:      The thread fills it and this thread's owner reads it.
+        #[cfg(test)]
+        let looks: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
+        // What:     `Arc::clone` gives the new thread its own handle on the same value.
+        // Why:      The thread fills them and this thread's owner reads them.
         // In TS you'd write (pseudocode):
         // ```ts
         // const seenDevice = device;
         // ```
         let seen_device: Arc<OnceLock<u64>> = Arc::clone(&device);
+        #[cfg(test)]
+        let made: Arc<AtomicUsize> = Arc::clone(&looks);
         // What:     `thread::spawn(move || ...)` runs the closure on a new thread, which takes its values with it.
         // Why:      A look may never return.
         // Gotcha:   Nothing joins this thread: a join would wait for the drive.
         // In TS you'd write (pseudocode):
         // ```ts
-        // new Worker(lookUntilGone);
+        // new Worker(lookWhenAsked);
         // ```
         thread::spawn(move || {
             // Only a folder that was once seen can go.
             let mut seen: bool = false;
-            loop {
-                if is_gone(&root, seen_device.get().copied()) {
-                    if seen && gone_out.send(()).is_ok() {
-                        wake.unpark();
-                    }
-                    return;
-                }
-                if !seen {
+            // What:     `for () in asked` waits for each message and ends when the sender is dropped.
+            // Why:      The thread asks the drive only when told to.
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // for await (const _ of asked) { ... }
+            // ```
+            for () in asked {
+                #[cfg(test)]
+                made.fetch_add(1, Ordering::Release);
+                let gone: bool = is_gone(&root, seen_device.get().copied());
+                if !gone && !seen {
                     if let Ok(metadata) = std::fs::metadata(&root) && let Some(number) = device_of(&metadata) {
                         // What:     `set` fills the cell; it answers `Err` when already full, which cannot happen here.
                         // Why:      Later looks compare with the first.
@@ -247,34 +269,92 @@ impl FolderPresence {
                     }
                     seen = true;
                 }
-                // Rest, and end at once when the watch is dropped.
-                if still_wanted.recv_timeout(look_again_after) != Err(RecvTimeoutError::Timeout) {
+                if answers_out.send(seen && gone).is_err() {
                     return;
                 }
+                wake.unpark();
             }
         });
-        return FolderPresence {
-            gone,
+        let mut presence: FolderPresence = FolderPresence {
+            asks,
+            answers,
             device,
-            _wanted: wanted,
-        }
+            #[cfg(test)]
+            looks,
+            looking: false,
+            look_once_more: false,
+        };
+        presence.look();
+        return presence
     }
 
-    /// Whether the folder has gone since the watch began,
-    /// without waiting.
+    /// Ask for a look,
+    /// without waiting for it.
+    /// While one is out no second is piled on it;
+    /// it is asked once that one has answered.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// hasGone(): boolean
+    /// look(): void
     /// ```
-    pub(crate) fn has_gone(&self) -> bool {
-        // What:     `try_recv` takes a waiting message or says at once that there is none.
+    pub(crate) fn look(&mut self) {
+        if self.looking {
+            self.look_once_more = true;
+            return;
+        }
+        // `send` fails only when the thread has ended, and then there is nobody to answer.
+        self.looking = self.asks.send(()).is_ok();
+    }
+
+    /// Whether the folder has gone,
+    /// when a look has answered since the last call.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// answer(): boolean | undefined
+    /// ```
+    pub(crate) fn answer(&mut self) -> Option<bool> {
+        // What:     `let Ok(gone) = ... else` leaves when no message waits.
         // Why:      The engine thread must go on feeding the audio.
         // In TS you'd write (pseudocode):
         // ```ts
-        // return queue.shift() !== undefined;
+        // const gone = queue.shift(); if (gone === undefined) return undefined;
         // ```
-        return self.gone.try_recv().is_ok()
+        let Ok(gone) = self.answers.try_recv() else {
+            return None;
+        };
+        self.looking = false;
+        if self.look_once_more {
+            self.look_once_more = false;
+            // An older answer of "there" does not count; "gone" does.
+            if !gone {
+                self.look();
+                return None;
+            }
+        }
+        return Some(gone)
+    }
+
+    /// Whether an answer is still to come.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// isLooking(): boolean
+    /// ```
+    #[cfg(test)]
+    pub(crate) fn is_looking(&self) -> bool {
+        return self.looking
+    }
+
+    /// How many looks the thread has made.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// looksMade(): number
+    /// ```
+    #[cfg(test)]
+    pub(crate) fn looks_made(&self) -> usize {
+        return self.looks.load(Ordering::Acquire)
     }
 
     /// The drive the folder was first seen on.

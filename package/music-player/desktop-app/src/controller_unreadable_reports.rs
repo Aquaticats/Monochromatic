@@ -111,7 +111,7 @@ impl Controller {
     /// ```ts
     /// takeUnreadable(versions: [string, number | undefined][]): void
     /// ```
-    pub(super) fn take_unreadable(&mut self, versions: Vec<(PathBuf, Option<u64>)>) {
+    pub(crate) fn take_unreadable(&mut self, versions: Vec<(PathBuf, Option<u64>)>) {
         if versions.len() <= LOOKED_THROUGH_IN_ONE_TURN {
             self.report_unplayable_versions(versions);
             return;
