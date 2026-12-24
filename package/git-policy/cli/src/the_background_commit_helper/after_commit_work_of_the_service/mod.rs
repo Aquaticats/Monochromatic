@@ -72,6 +72,8 @@
 //! - `service_work_storage_claims_awaited.rs`:
 //!   the storage steps that touch the queue's own records,
 //!   from the claim of a directory to the claims another instance let run out.
+//! - `service_work_removals_that_wait.rs`:
+//!   what the person hears of removals that wait for a service that sees every program.
 //! - `service_work_drain_housekeeping_and_upkeep.rs`:
 //!   the housekeeping one round of the drain may start,
 //!   the upkeep it runs on the items it holds,
@@ -90,8 +92,6 @@
 //! - `service_work_drain_deletes_subvolumes.rs`:
 //!   the drain's step that deletes the subvolumes a removal handed over
 //!   and runs the landed sweeps.
-//! - `service_work_removals_that_wait.rs`:
-//!   what the person hears of removals that wait for a service that sees every program.
 //! - `service_work_landed_sweep.rs`:
 //!   the service's own run of one landed sweep and the notices it records.
 //! - `service_work_unreachable_repository_plans.rs`:     

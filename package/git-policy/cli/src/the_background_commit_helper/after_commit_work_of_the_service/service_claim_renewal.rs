@@ -168,7 +168,7 @@ pub struct HeldClaims {
     /// and renewed,
     /// until the drain hands them all back to the queue at once,
     /// so no look of the same round takes one again.
-    set_aside: RefCell<Vec<(Claimed, String)>>,
+    pub(super) set_aside: RefCell<Vec<(Claimed, String)>>,
 }
 
 /// What:
@@ -341,32 +341,6 @@ impl HeldClaims {
 
     /// Forget a claim the drain gave up,
     /// so it is no longer renewed.
-    /// What:
-    ///  Keep a held claim aside for the drain to hand back,
-    /// with why.
-    ///  `borrow_mut` writes through the shared `&self`,
-    /// and `push` appends.
-    /// Why:
-    ///  Work this service cannot do is neither settled nor tried.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// setAside(claimed: Claimed, why: string): void { this.#setAside.push([claimed, why]); }
-    /// ```
-    pub(crate) fn set_aside(
-        &self,
-        claimed: Claimed,
-        why: String,
-    ) {
-        self.set_aside.borrow_mut().push((claimed, why));
-    }
-
-    /// The claims set aside since the last call;
-    /// `take` moves the list out and leaves an empty one.
-    pub(crate) fn take_set_aside(&self) -> Vec<(Claimed, String)> {
-        return self.set_aside.take();
-    }
-
     pub fn release(
         &self,
         id: &str,

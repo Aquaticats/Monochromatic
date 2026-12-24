@@ -11,7 +11,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! held = await handBackWhatThisServiceCannotJudge(held, workDir);
+//! held = await handBackTheUnjudged(held, workDir);
 //! ```
 
 /// Import the quoting of a path for a shell.
@@ -126,6 +126,39 @@ use std::path::{
     PathBuf,
 };
 
+/// The way a drain's claims are set aside.
+/// What:
+///  A second `impl` block of `HeldClaims`,
+///  TS's methods added to a class from another file.
+/// Why:
+///  The method stands with the step that takes the records back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// HeldClaims.prototype.setAside = function (claimed, why) { this.setAside.push([claimed, why]); };
+/// ```
+impl HeldClaims {
+    /// What:
+    ///  Keep a held claim aside for the drain to hand back,
+    ///  with why.
+    ///  `borrow_mut` writes through the shared `&self`,
+    ///  and `push` appends.
+    /// Why:
+    ///  Work this service cannot do is neither settled nor tried.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// setAside(claimed: Claimed, why: string): void
+    /// ```
+    pub(super) fn set_aside(
+        &self,
+        claimed: Claimed,
+        why: String,
+    ) {
+        self.set_aside.borrow_mut().push((claimed, why));
+    }
+}
+
 /// What:
 ///  Tell the person of every record set aside,
 ///  then put each back into the queue.
@@ -140,11 +173,12 @@ use std::path::{
 /// ```ts
 /// async function handBack(held: HeldClaims, workDir: string): Promise<HeldClaims | undefined>
 /// ```
-pub(super) async fn hand_back_what_this_service_cannot_judge(
+pub(super) async fn hand_back_the_unjudged(
     held: HeldClaims,
     work_dir: &Path,
 ) -> Option<HeldClaims> {
-    let set_aside: Vec<(Claimed, String)> = held.take_set_aside();
+    // `take` moves the list out and leaves an empty one.
+    let set_aside: Vec<(Claimed, String)> = held.set_aside.take();
     if set_aside.is_empty() {
         return Some(held);
     }
