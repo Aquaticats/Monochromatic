@@ -64,10 +64,20 @@ pub const PHASE_PATIENCE: Duration = Duration::from_secs(5 * 60);
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TestPhase = 'merge-carried' | 'merge-intent' | 'merge-clear-index' | 'merge-clear-file' | 'merge-cleared' | 'merge-applied' | 'merge-carry-index' | 'merge-carry-file' | 'merge-carried-back' | 'service-staged' | 'service-changed-paths-read' | 'service-tree-read' | 'service-prepared' | 'service-sent-back';
+/// type TestPhase = 'merge-stop-made' | 'merge-stop-before-index' | 'merge-stop-after-index' | 'merge-carried' | 'merge-intent' | 'merge-clear-index' | 'merge-clear-file' | 'merge-cleared' | 'merge-applied' | 'merge-carry-index' | 'merge-carry-file' | 'merge-carried-back' | 'service-staged' | 'service-changed-paths-read' | 'service-tree-read' | 'service-prepared' | 'service-sent-back';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Phase {
+    /// Git made a stopped merge beside staged files in a private Git directory,
+    /// and the worktree's own index and state files are still as they were.
+    MergeStopMade,
+    /// The index holding that stopped merge is built and not yet in place.
+    MergeStopBeforeIndex,
+    /// The index holds that stopped merge,
+    /// and no state file of it,
+    /// `MERGE_HEAD` included,
+    /// is in place.
+    MergeStopAfterIndex,
     /// An isolated merge wrote its intent record,
     /// and the bytes of the person's own work in its paths are objects on a ref of their own,
     /// and no byte of the checkout has changed.
@@ -199,6 +209,9 @@ pub enum Phase {
 /// Every phase in the order a command reaches them,
 /// which the refusal message lists.
 pub const TRANSACTION_TEST_PHASES: &[Phase] = &[
+    Phase::MergeStopMade,
+    Phase::MergeStopBeforeIndex,
+    Phase::MergeStopAfterIndex,
     Phase::MergeCarried,
     Phase::MergeIntent,
     Phase::MergeClearIndex,
@@ -235,6 +248,9 @@ impl Phase {
     /// ```
     pub fn name(self) -> &'static str {
         match self {
+            Phase::MergeStopMade => return "merge-stop-made",
+            Phase::MergeStopBeforeIndex => return "merge-stop-before-index",
+            Phase::MergeStopAfterIndex => return "merge-stop-after-index",
             Phase::MergeCarried => return "merge-carried",
             Phase::MergeClearIndex => return "merge-clear-index",
             Phase::MergeClearFile => return "merge-clear-file",

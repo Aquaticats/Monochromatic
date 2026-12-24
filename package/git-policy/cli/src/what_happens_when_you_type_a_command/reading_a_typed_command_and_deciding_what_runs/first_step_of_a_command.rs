@@ -20,6 +20,11 @@
 //! await settleInterruptedMerges({ identity }); // throws the stop
 //! ```
 
+/// A conflicting merge beside staged files that a dead process left part way.
+use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_stopped_on_a_conflict_beside_staged_work::{
+    a_stopped_merge_waits,
+    finish_a_stopped_merge,
+};
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::is_canonical_uuid;
 use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_home;
@@ -220,6 +225,16 @@ fn settle_merges(
     common_dir: &Path,
     out: &mut dyn Write,
 ) -> Result<(), RecoveryError> {
+    // A conflicting merge a dead process made beside staged files is finished first: its index must be in place before
+    //  any command reads it. A failure leaves it for a later command and stops nothing.
+    if a_stopped_merge_waits(git_dir)
+        && let Err(reason) = finish_a_stopped_merge(context, git_dir, out)
+    {
+        let _noted = writeln!(
+            out,
+            "monochromatic-git-policy-cli: a conflicting merge that was stopped part way could not be finished yet ({reason}); a later command tries again."
+        );
+    }
     // A copy a merge kept beside a path is decided here too: it is the one thing a worktree with no merge record still has to
     //  look at, and a copy no later merge touches would otherwise be a file no command ever ends.
     if !merge_intents_to_recover(git_dir)? && !any_kept_copy(git_dir) {

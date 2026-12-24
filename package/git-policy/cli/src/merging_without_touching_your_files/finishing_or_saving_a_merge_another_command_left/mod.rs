@@ -135,6 +135,7 @@ pub mod merge_isolation_recovery_cleanup;
 /// The merges a dead process left,
 /// finished or discarded before this merge reads the checkout.
 pub mod merge_isolation_recovery_before_the_merge;
+pub mod merge_stopped_on_a_conflict_beside_staged_work;
 
 /// The merge a command saves for a later one:
 /// its commit on a side ref,

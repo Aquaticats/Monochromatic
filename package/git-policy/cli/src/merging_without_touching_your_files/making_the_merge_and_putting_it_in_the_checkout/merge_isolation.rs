@@ -89,6 +89,13 @@ pub fn run_isolated_merge(input: &IsolatedMergeInput<'_>) -> IsolatedMerge {
                 notice: None,
             };
         }
+        // A round makes such a stop itself and never lets the request for it escape.
+        Err(Bail::StopAsGitDoes(_)) => {
+            debug(TAG, "a stop request escaped the attempt; native Git runs the merge");
+            return IsolatedMerge::Forward {
+                notice: None,
+            };
+        }
         // A conflict is parked by the round itself and never reaches this face; forwarding is the safe answer to one that did.
         Err(Bail::Conflict(..)) => {
             debug(

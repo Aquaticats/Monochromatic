@@ -23,7 +23,11 @@ use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables
 /// The questions an isolated merge asks Git.
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_git_reads::Session;
 /// The refusal findings.
-use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_report::conflict_finding;
+use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_report::{
+    WhyNotStopped,
+    conflict_finding,
+    work_in_the_way,
+};
 use crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_run_types::{
     Bail,
     refused,
@@ -59,6 +63,26 @@ use std::ffi::OsString;
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
 
+/// What the round already knows of the checkout,
+/// which decides what becomes of a conflict.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheCheckout = { cleanForNative: boolean; mainCheckout: boolean; inTheWay: Uint8Array[]; openMerge: boolean };
+/// ```
+pub struct TheCheckout<'a> {
+    /// Nothing is staged,
+    /// no file of the merge holds work and no merge is open.
+    pub clean_for_native: bool,
+    /// The repository's own checkout,
+    /// where a conflict is parked.
+    pub main_checkout: bool,
+    /// The files the merge writes that hold uncommitted work.
+    pub in_the_way: &'a [Vec<u8>],
+    /// A merge another command left open.
+    pub open_merge: bool,
+}
+
 /// What:
 ///  Compute the merge from objects and return its tree and the files the word pass merged,
 /// or refuse a conflict.
@@ -76,7 +100,7 @@ use std::path::Path;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function mergeTree({ session, shape, ends, places, repository, cleanForNative, mainCheckout }): Promise<{ tree: string; merged: Merged[] }>;
+/// async function mergeTree({ session, shape, ends, places, repository, checkout }): Promise<{ tree: string; merged: Merged[] }>;
 /// ```
 pub fn merge_tree(
     session: &Session,
@@ -84,8 +108,7 @@ pub fn merge_tree(
     ends: (&str, &str, &str),
     places: (&Path, &Path, &[(OsString, OsString)]),
     repository: &[OsString],
-    clean_for_native: bool,
-    main_checkout: bool,
+    checkout: &TheCheckout<'_>,
 ) -> Result<(String, Vec<Merged>), Bail> {
     return match monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(merge_tree_awaiting(
         session,
@@ -93,8 +116,7 @@ pub fn merge_tree(
         ends,
         places,
         repository,
-        clean_for_native,
-        main_checkout,
+        checkout,
     )) {
         Ok(Err(Bail::Conflict(tree, conflicts, report))) => {
             let line: String = crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_park_conflict::park_a_conflict(
@@ -134,7 +156,7 @@ pub fn merge_tree(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const { tree, merged } = await mergeTreeOnTheRuntime({ session, shape, ends, places, repository, cleanForNative, mainCheckout });
+/// const { tree, merged } = await mergeTreeOnTheRuntime({ session, shape, ends, places, repository, checkout });
 /// ```
 pub async fn merge_tree_awaiting(
     session: &Session,
@@ -142,9 +164,10 @@ pub async fn merge_tree_awaiting(
     ends: (&str, &str, &str),
     places: (&Path, &Path, &[(OsString, OsString)]),
     repository: &[OsString],
-    clean_for_native: bool,
-    main_checkout: bool,
+    checkout: &TheCheckout<'_>,
 ) -> Result<(String, Vec<Merged>), Bail> {
+    let clean_for_native: bool = checkout.clean_for_native;
+    let main_checkout: bool = checkout.main_checkout;
     let (head, target, reference): (&str, &str, &str) = ends;
     let (common_dir, root, environment): (&Path, &Path, &[(OsString, OsString)]) = places;
     let mut arguments: Vec<&str> = vec!["merge-tree", "--write-tree", "-z", "--no-messages"];
@@ -270,11 +293,29 @@ pub async fn merge_tree_awaiting(
                     };
                 return Err(Bail::Conflict(parked_tree, conflict_paths, report));
             }
+            // What: A linked worktree with no file of the merge in the way and no other merge open is stopped as Git stops
+            //       it, although files are staged.
+            // Why:  Git itself refuses any merge beside a staged file, so the round makes the stopped merge
+            //       (`merge_stopped_on_a_conflict_beside_staged_work.rs`). The second pass runs on it only where it ran
+            //       here and left a conflict: a pass that settled every conflict there would commit the staged files too.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (inTheWay.length === 0 && !openMerge) throw new StopAsGitDoes(pass !== undefined);
+            // ```
+            if checkout.in_the_way.is_empty() && !checkout.open_merge {
+                return Err(Bail::StopAsGitDoes(pass.is_some()));
+            }
             let mut paths: Vec<String> = Vec::new();
             for conflict in &conflicts {
                 paths.push(path_message_text(conflict.path.as_slice()));
             }
-            return Err(refused(2, conflict_finding(reference, paths.as_slice())));
+            let why: WhyNotStopped = if checkout.open_merge {
+                WhyNotStopped::AnotherMergeIsOpen
+            } else {
+                WhyNotStopped::WorkInTheWay(work_in_the_way(session, checkout.in_the_way).await?)
+            };
+            return Err(refused(2, conflict_finding(reference, paths.as_slice(), &why)));
         }
         _ => {
             return Err(Bail::from(format!(
