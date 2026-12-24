@@ -26,6 +26,11 @@ import {
 import { join, } from 'node:path';
 import { setTimeout as delay, } from 'node:timers/promises';
 
+import {
+  serveStandInTunnel,
+  STAND_IN_INSTANCE_ID,
+} from './fixture.stand-in-guest.ts';
+
 //region State
 
 /**
@@ -66,6 +71,7 @@ const API_BASE = 'https://www.googleapis.com/compute/v1/projects';
  */
 type StandInInstance = {
   readonly name: string;
+  readonly id?: string;
   readonly zone: string;
   readonly status?: string;
   readonly machineType?: string;
@@ -592,7 +598,7 @@ function listInstances({
                 source: `${API_BASE}/${project}/zones/${instance.zone}/disks/${diskName}`,
               };
             },),
-          id: '1234567890123456789',
+          id: instance.id ?? STAND_IN_INSTANCE_ID,
           labels: instance.labels ?? { mvm: 'true', },
           machineType: `${API_BASE}/${project}/zones/${instance.zone}/machineTypes/${instance.machineType ?? 'n4-highcpu-4'}`,
           name: instance.name,
@@ -2546,6 +2552,13 @@ else if ((argv[0] === 'compute')
   await computeSsh({
     argv,
     world,
+  },);
+}
+else if ((argv[0] === 'compute')
+  && (argv[1] === 'start-iap-tunnel')) {
+  await serveStandInTunnel({
+    name: argv[2] ?? '',
+    state: stateDirectory,
   },);
 }
 else if ((argv[0] === 'compute')

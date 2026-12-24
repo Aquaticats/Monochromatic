@@ -446,7 +446,7 @@ function directWay({
       );
     routeOptions = [
       '-o',
-      `ProxyCommand=exec ${proxy}`,
+      `ProxyCommand=${proxy}`,
       '-o',
       'ProxyUseFdpass=no',
     ];
@@ -1077,10 +1077,32 @@ export async function runOnGcloudMachine({
       way,
     },);
     if (opened.timedOut || (opened.status !== 0)) {
-      return {
-        answer: opened,
-        kind: 'answer',
+      /**
+       What the attempt said, masked.
+       */
+      const said = maskGcloudText({
         project,
+        text: opened.stderr,
+      },)
+        .trim();
+      // The connection has been waited for as long as `gcloud` would be.
+      if (isIapNotReadyFailure(said.toLowerCase(),)) {
+        return {
+          answer: opened,
+          kind: 'answer',
+          project,
+        };
+      }
+      // Nothing of the caller's has run, so the call goes on as it would
+      // without a kept connection, and fails as `gcloud` says it does.
+      tagged({
+        tag: runOnGcloudMachine.name,
+        l,
+      },)
+        .warn(`no connection to ${VM_PREFIX}${name} is kept, so this call makes its own through gcloud: ${said}`,);
+      return {
+        kind: 'gcloud',
+        target,
       };
     }
     if (await standsAt(socket,)) {

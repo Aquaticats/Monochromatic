@@ -31,6 +31,7 @@ export const GCLOUD_STAND_IN_PATH: string = join(
  */
 export type WorldInstance = {
   readonly name: string;
+  readonly id?: string;
   readonly zone: string;
   readonly status?: string;
   readonly machineType?: string;
