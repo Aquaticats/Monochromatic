@@ -28502,7 +28502,7 @@ hooks and locks,
 and on an older Git it prints one warning to standard error
 that names the real Git it found,
 the version Git reported,
-the minimum (the warning calls it the version the wrapper was tested with),
+the oldest version it draws no warning for,
 and that the command continues,
 then runs the command as usual
 (owner decision,

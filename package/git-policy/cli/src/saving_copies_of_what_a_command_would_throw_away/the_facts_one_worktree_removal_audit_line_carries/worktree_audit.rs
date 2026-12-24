@@ -34,6 +34,28 @@
 //  and a named function keeps that pass free of closures.
 //
 // The answer is the shared one: `is_line_feed_byte`.
+/// Import the look for a setting that moves the ref store to a path.
+/// What:
+///  A function of this package.
+/// Why:
+///  A worktree's `HEAD` file is not Git's under such a setting.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { movedRefStore } from './the-ref-store-a-setting-moves-to-a-path';
+/// ```
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_ref_store_a_setting_moves_to_a_path::moved_ref_store;
+/// Import the question which directory a worktree's Git directory is a part of.
+/// What:
+///  A function of this package.
+/// Why:
+///  The configuration of a ref store stands in the common directory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { commonDirectory } from './worktree-identity';
+/// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::common_directory_of_a_git_directory::common_directory_named_by;
 use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
 
 // What:
@@ -210,6 +232,14 @@ fn open_without_waiting(path: &Path) -> std::io::Result<std::fs::File> {
 pub fn worktree_head(target: &Path) -> Option<String> {
     // The Git directory the worktree's own `.git` names; a main worktree names none a removal could take.
     let directory: PathBuf = worktree_git_directory(target)?;
+    // Under a ref store at a path this record is not the `HEAD` Git reads, so the line names none rather than a stale
+    //  one. `unwrap_or_else` takes the Git directory itself where no `commondir` file names another.
+    let common: PathBuf = common_directory_named_by(directory.as_path())
+        .unwrap_or_else(|| return directory.clone());
+    let environment: Vec<(std::ffi::OsString, std::ffi::OsString)> = std::env::vars_os().collect();
+    if moved_ref_store(common.as_path(), environment.as_slice()).is_some() {
+        return None;
+    }
     // `HEAD` names a ref or a commit, which is text; a pointer file names a pathname, which is bytes.
     let head: String =
         String::from_utf8(read_pointer_file(directory.join("HEAD").as_path())?).ok()?;

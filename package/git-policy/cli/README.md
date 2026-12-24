@@ -2733,7 +2733,7 @@ and `git worktree remove` once it has destroyed the worktree's subvolume in one 
    such as a commit.
   A Git older than that release is not refused:
    the wrapper prints one warning that names the Git it found,
-   the release it reported and the minimum (the warning calls it the release the wrapper was tested with),
+   the release it reported and the oldest release it draws no warning for,
    says that the command continues,
    and runs the command as usual
    (owner decision,
