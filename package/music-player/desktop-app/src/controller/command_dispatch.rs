@@ -237,7 +237,10 @@ impl Controller {
                     // ```ts
                     // this.setPlaying(false);
                     // ```
-                    self.set_playing(false);
+                    // While the folder is looked at, what plays goes on; the answer pauses it or leaves it.
+                    if self.waiting_failures.chosen.is_none() {
+                        self.set_playing(false);
+                    }
                 }
             }
             // What:     `Command::Seek(secs) => self.seek(secs)`. Tuple-variant binding
@@ -376,6 +379,9 @@ impl Controller {
         }
         // A test build waits here for the drive's answer, so the next line of a test reads the result.
         #[cfg(test)]
-        self.await_folder_answers_in_a_test();
+        {
+            self.await_folder_answers_in_a_test();
+            self.await_the_look_in_a_test();
+        }
     }
 }

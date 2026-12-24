@@ -38,22 +38,22 @@ use crate::controller::Controller;
 /// import type { Update } from './command';
 /// ```
 use crate::command::Update;
-/// Import the rest between two looks.
+/// Import the length of time.
 /// What:
-///     `LOOK_AGAIN_AFTER` is how long the waiting at a start rests between looks.
+///     `Duration` is a length of time.
 /// Why:
-///     A folder that is there is asked no more often than one that is away.
+///     The longest rest between two looks while music plays is one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { LOOK_AGAIN_AFTER } from './waiting_for_a_folder';
+/// const restMs: number = 60_000;
 /// ```
-use crate::waiting_for_a_folder::LOOK_AGAIN_AFTER;
+use std::time::Duration;
 /// Import the path types.
 /// What:
 ///     `Path` is a borrowed file path and `PathBuf` an owned one.
 /// Why:
-///     The unmarked files are handed to the window as owned paths.
+///     The failures that wait keep their files as owned paths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -63,6 +63,42 @@ use std::path::{
     Path,
     PathBuf,
 };
+
+/// The longest a playing player goes without looking at its folder when nothing hints at a loss.
+/// It is needed because no system reports every loss:
+/// Linux says nothing of an unmounted drive,
+/// Windows nothing of a rename of the watched folder,
+/// and no system something of a share whose far side stops answering.
+/// The owner's limit is one look a minute while music plays,
+/// and none while the player is paused.
+const LOOK_WITHOUT_A_HINT_AFTER: Duration = Duration::from_secs(60);
+
+/// Failures to open or read files that wait for a look at the folder:
+/// until it answers,
+/// nobody knows whether the file or the folder is at fault.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WaitingFailures = { chosen?: string; walked?: string; unreadable: [string, number | undefined][] };
+/// ```
+#[derive(Default)]
+pub(crate) struct WaitingFailures {
+    /// The file of a row the person chose.
+    pub(crate) chosen: Option<PathBuf>,
+    /// The file Next,
+    /// Previous or the end of a track came to.
+    pub(crate) walked: Option<PathBuf>,
+    /// Files walked past on the way to one that opened.
+    pub(crate) skipped: Vec<PathBuf>,
+    /// Files a measuring sweep could not decode,
+    /// with their versions.
+    pub(crate) unreadable: Vec<(PathBuf, Option<u64>)>,
+    /// The row that was selected before the last move.
+    pub(crate) moved_from: Option<usize>,
+    /// Whether a person made that move,
+    /// and so is owed an answer.
+    pub(crate) moved_by_person: bool,
+}
 
 /// The methods for a folder that goes away while the player runs.
 impl Controller {
@@ -78,15 +114,17 @@ impl Controller {
         root: &Path,
     ) {
         self.leave_the_folder_gone();
-        // What:     `Some(...)` is the present value of an `Option`; the old watch is dropped by the assignment.
-        // Why:      One folder is watched at a time.
+        // Whatever waited on the folder before has nothing to say about this one.
+        self.waiting_failures = WaitingFailures::default();
+        self.folder_looked_at_nanos = self.listening_now_nanos();
+        // What:     `Some(...)` is the present value of an `Option`; the old thread is ended by the assignment.
+        // Why:      One folder is looked at.
         // In TS you'd write (pseudocode):
         // ```ts
-        // this.folderPresence = FolderPresence.start(root, LOOK_AGAIN_AFTER);
+        // this.folderPresence = FolderPresence.start(root);
         // ```
         self.folder_presence = Some(FolderPresence::start(
             root.to_path_buf(),
-            LOOK_AGAIN_AFTER,
             std::thread::current(),
         ));
     }
@@ -106,24 +144,182 @@ impl Controller {
         self.emit(Update::FolderBack);
     }
 
-    /// Whether the watch has found the folder gone.
+    /// Something hints that the folder may have gone:
+    /// look,
+    /// on the other thread.
+    /// Answers whether a look was asked for,
+    /// which is not so without a folder or with one known to be away.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// lookAtTheFolder(): boolean
+    /// ```
+    pub(crate) fn look_at_the_folder(&mut self) -> bool {
+        if self.music_folder_start.folder_gone {
+            return false;
+        }
+        let now: u64 = self.listening_now_nanos();
+        // What:     `let Some(presence) = self.folder_presence.as_mut() else` borrows the thread's owner or leaves.
+        // Why:      With no folder open there is nothing to look at.
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!this.folderPresence) return false;
+        // ```
+        let Some(presence) = self.folder_presence.as_mut() else {
+            return false;
+        };
+        presence.look();
+        self.folder_looked_at_nanos = now;
+        return true
+    }
+
+    /// Look once a minute while music plays,
+    /// and act on a look that has answered.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// pollFolderPresence(): boolean
     /// ```
     pub(crate) fn poll_folder_presence(&mut self) -> bool {
-        // What:     `is_some_and` runs the closure only when there is a watch.
-        // Why:      Without a folder there is nothing to lose.
+        let since: u64 = self.listening_now_nanos().saturating_sub(self.folder_looked_at_nanos);
+        // `as_nanos` counts in a wider number than the clock here holds; a minute fits.
+        if self.playing && u128::from(since) >= LOOK_WITHOUT_A_HINT_AFTER.as_nanos() {
+            self.look_at_the_folder();
+        }
+        return self.act_on_a_look()
+    }
+
+    /// Act on a look that has answered,
+    /// if one has.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// actOnALook(): boolean
+    /// ```
+    fn act_on_a_look(&mut self) -> bool {
+        // What:     `and_then` runs the method only when there is a thread's owner, and passes its `Option` on.
+        // Why:      Most of the time nothing has answered.
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (!this.folderPresence?.hasGone()) return false;
+        // const gone = this.folderPresence?.answer(); if (gone === undefined) return false;
         // ```
-        if !self.folder_presence.as_ref().is_some_and(FolderPresence::has_gone) {
+        let Some(gone) = self.folder_presence.as_mut().and_then(FolderPresence::answer) else {
             return false;
+        };
+        if gone {
+            self.folder_went_away();
+        } else {
+            self.say_what_failed();
         }
-        self.folder_went_away();
         return true
+    }
+
+    /// Report the files a walk skipped once a look has found the folder there.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// reportAfterALook(files: string[]): void
+    /// ```
+    pub(crate) fn report_after_a_look(
+        &mut self,
+        files: Vec<PathBuf>,
+    ) {
+        if files.is_empty() {
+            return;
+        }
+        if !self.walk_follows_a_look && self.look_at_the_folder() {
+            self.waiting_failures.skipped.extend(files);
+            return;
+        }
+        self.report_unplayable(files);
+    }
+
+    /// The folder is there,
+    /// so what failed is the files' own fault:
+    /// say it now.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// sayWhatFailed(): void
+    /// ```
+    fn say_what_failed(&mut self) {
+        // What:     `take` moves the value out and leaves the empty one.
+        // Why:      Each failure is told once.
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const unreadable = this.waiting.unreadable; this.waiting.unreadable = [];
+        // ```
+        let unreadable = std::mem::take(&mut self.waiting_failures.unreadable);
+        if !unreadable.is_empty() {
+            self.report_unplayable_versions(unreadable);
+        }
+        let skipped: Vec<PathBuf> = std::mem::take(&mut self.waiting_failures.skipped);
+        self.report_unplayable(skipped);
+        // A row that is no longer the selected one was left behind by a later press.
+        if let Some(path) = self.waiting_failures.chosen.take()
+            && self.queue.current_path() == Some(&path)
+        {
+            self.unload_track();
+            self.answer_unplayable_choice(&path);
+            self.emit_now_playing(&path, 0.0);
+            self.set_playing(false);
+        }
+        if let Some(path) = self.waiting_failures.walked.take()
+            && self.queue.current_path() == Some(&path)
+        {
+            // The same walk past unreadable files as before, this time knowing the folder is there.
+            // What it skips is told at once: the look that allowed it has just answered.
+            self.walk_follows_a_look = true;
+            let loaded: bool = self.load_current();
+            self.walk_follows_a_look = false;
+            if !loaded {
+                self.set_playing(false);
+            }
+        }
+    }
+
+    /// The folder has gone:
+    /// the failures were its fault.
+    /// The selection goes back where it was,
+    /// and a person who asked for a track is told where it is.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// dropWhatFailed(): void
+    /// ```
+    fn drop_what_failed(&mut self) {
+        let waiting: WaitingFailures = std::mem::take(&mut self.waiting_failures);
+        if waiting.chosen.is_none() && waiting.walked.is_none() {
+            return;
+        }
+        self.select_again(waiting.moved_from);
+        if waiting.moved_by_person {
+            self.answer_folder_gone();
+            return;
+        }
+        // The end of a track: playback stops on the finished one, which is in memory.
+        self.set_playing(false);
+        if !self.load_current() {
+            self.emit_no_track();
+        }
+    }
+
+    /// Wait in a test for the looks that are out,
+    /// as the engine would at its next turns.
+    #[cfg(test)]
+    pub(crate) fn await_the_look_in_a_test(&mut self) {
+        if self.folder_questions.answers_are_polled_in_a_test
+            || self.source_root.as_deref().is_some_and(crate::folder_question::hung_drive::is_hung)
+        {
+            return;
+        }
+        let deadline = std::time::Instant::now() + Duration::from_secs(120);
+        while self.folder_presence.as_ref().is_some_and(FolderPresence::is_looking) {
+            assert!(std::time::Instant::now() < deadline, "the look did not answer");
+            if !self.act_on_a_look() {
+                std::thread::park_timeout(Duration::from_micros(200));
+            }
+        }
     }
 
     /// Keep everything and wait for the folder.
@@ -151,8 +347,6 @@ impl Controller {
         self.folder_presence = None;
         self.forget_folder_questions();
         self.refresh.reset();
-        // A file that could not be read as it left was not broken: its mark is taken back.
-        let unmarked: Vec<PathBuf> = self.forget_reports_of_missing_files();
         let name: String = crate::controller_measures::display_name_of(&root);
         if self.queue.is_empty() {
             // A window without rows shows the pane of a start whose folder is away.
@@ -163,43 +357,9 @@ impl Controller {
         }
         self.emit(Update::FolderGone {
             name,
-            unmarked,
         });
+        self.drop_what_failed();
         self.wait_for_the_folder_again(root);
-    }
-
-    /// Drop the reports of files that had no size and time to remember,
-    /// which are files that were not there.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// forgetReportsOfMissingFiles(): string[]
-    /// ```
-    fn forget_reports_of_missing_files(&self) -> Vec<PathBuf> {
-        // What:     `lock` takes the map for this thread alone until `reported` goes out of scope.
-        // Why:      The sweep threads share it.
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const reported = this.reportedUnplayable;
-        // ```
-        let mut reported =
-            crate::mutex_poison_recovery::lock_recovering_from_poison(&self.reported_unplayable);
-        let mut missing: Vec<PathBuf> = Vec::new();
-        // What:     `for (path, version) in reported.iter()` walks the map's pairs by reference.
-        // Why:      `None` as the version means the file could not be looked at.
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // for (const [path, version] of reported) if (version === undefined) missing.push(path);
-        // ```
-        for (path, version) in reported.iter() {
-            if version.is_none() {
-                missing.push(path.clone());
-            }
-        }
-        for path in &missing {
-            reported.remove(path);
-        }
-        return missing
     }
 
     /// What the folder's return does:
@@ -268,7 +428,13 @@ impl Controller {
         // ```
         match self.queue.current_path() {
             Some(path) if !self.can_be_read(path) => {}
-            _ => return false,
+            // `_` is every other case.
+            _ => {
+                // Should the file not open, this is where the selection goes back to if the folder is why.
+                self.waiting_failures.moved_from = before;
+                self.waiting_failures.moved_by_person = true;
+                return false;
+            }
         }
         self.select_again(before);
         self.answer_folder_gone();

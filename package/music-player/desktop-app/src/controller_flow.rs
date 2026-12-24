@@ -135,8 +135,13 @@ impl Controller {
             }
             Err(error) => {
                 tracing::warn!(path = %path.display(), error = %error, "cannot open the selected file; the row stays selected");
-                self.unload_track();
                 // A denial is the person's own setting: it is answered in the app and nothing is kept about it.
+                // Unless the system denies the file, the folder is looked at before anything is said.
+                if !crate::drive_answer::is_denial(&error) && self.look_at_the_folder() {
+                    self.waiting_failures.chosen = Some(path);
+                    return false;
+                }
+                self.unload_track();
                 if crate::drive_answer::is_denial(&error) {
                     self.emit(Update::TapDenied(path.clone()));
                 } else {

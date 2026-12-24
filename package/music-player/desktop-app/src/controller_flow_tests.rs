@@ -385,6 +385,8 @@ fn the_natural_end_of_a_track_skips_a_file_that_cannot_be_opened() {
     controller.handle_command(Command::SelectIndex(0));
     controller.handle_command(Command::Play);
     controller.on_track_end();
+    // The engine takes the look's answer at its next turn.
+    controller.await_the_look_in_a_test();
     assert_eq!(
         controller.queue.current_index(),
         Some(2),

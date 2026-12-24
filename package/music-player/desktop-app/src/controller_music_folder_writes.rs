@@ -247,6 +247,10 @@ impl Controller {
             self.music_folder_start.flush_wanted = true;
             return;
         }
+        // A write that failed may be the drive leaving.
+        if result.failure.is_some() {
+            self.look_at_the_folder();
+        }
         let was_writable: Option<bool> = self.music_folder_start.folder_writable;
         let Some(failure) = result.failure.as_ref() else {
             if !result.written.is_empty() {

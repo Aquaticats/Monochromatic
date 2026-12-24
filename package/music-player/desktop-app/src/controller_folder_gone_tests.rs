@@ -169,6 +169,29 @@ impl Rig {
         }
     }
 
+    /// Put the controller's clock `passed` further on.
+    fn pass_time(&mut self, passed: Duration) {
+        let now: u64 = self.controller.listening_now_nanos();
+        let later: u64 = now + u64::try_from(passed.as_nanos()).expect("the time fits");
+        self.controller.listening_test_now_ns = Some(later);
+    }
+
+    /// How often the folder has been looked at.
+    fn looks(&self) -> usize {
+        return self.controller.folder_presence.as_ref().expect("a folder is open").looks_made()
+    }
+
+    /// Turn the loop once a second of the controller's clock for `minutes`,
+    /// as the engine does,
+    /// looks answered.
+    fn play_on(&mut self, minutes: u64) {
+        for _second in 0..minutes * 60 {
+            self.pass_time(Duration::from_secs(1));
+            self.controller.poll_folder_presence();
+            self.controller.await_the_look_in_a_test();
+        }
+    }
+
     /// Nothing about the list or its files changed,
     /// and no file was called broken.
     fn assert_nothing_lost(&self) {
@@ -213,11 +236,9 @@ fn a_rename_the_watcher_reports_keeps_the_list_and_says_the_folder_is_not_there(
 #[test]
 fn a_rename_that_is_not_reported_is_seen_and_the_folder_is_taken_up_again() {
     let mut rig = Rig::new("gone-unreported");
-    rig.turn_until("the watch saw the folder", |seen| {
-        return seen.controller.folder_presence.is_some()
-    });
-    std::thread::sleep(Duration::from_millis(100));
     rig.rename_away();
+    // Nothing hints at the loss, so it is the look a playing player makes once a minute that sees it.
+    rig.pass_time(Duration::from_secs(61));
     rig.turn_until("gone", |seen| return seen.told(gone) == 1);
     assert!(rig.controller.refresh.is_idle(), "no sweep reads the files that are away");
     rig.assert_nothing_lost();
@@ -283,33 +304,86 @@ fn the_listening_state_is_kept_on_this_computer_until_the_folder_is_back() {
 }
 
 #[test]
-fn what_failed_only_because_the_folder_left_is_not_kept_as_broken() {
-    let mut rig = Rig::new("gone-marks");
-    let missing: PathBuf = rig.tree.path("a2.flac");
-    // What a track pressed in the moment before the folder was found gone leaves behind.
-    rig.controller.reported_unplayable.lock().expect("not poisoned").insert(missing.clone(), None);
+fn a_paused_player_asks_the_folder_nothing_in_ten_minutes() {
+    let mut rig = Rig::new("looks-paused");
+    rig.controller.handle_command(Command::Pause);
+    let before = rig.looks();
+    rig.play_on(10);
+    assert_eq!(rig.looks(), before);
+}
+
+#[test]
+fn a_playing_player_looks_at_most_once_a_minute() {
+    let mut rig = Rig::new("looks-playing");
+    let before = rig.looks();
+    rig.play_on(10);
+    let made = rig.looks() - before;
+    assert!((9..=10).contains(&made), "{made} looks in ten minutes of playing");
+}
+
+#[test]
+fn a_file_that_cannot_be_read_is_looked_into_once_before_it_is_called_unplayable() {
+    let mut rig = Rig::new("looks-failed-read");
+    std::fs::write(rig.tree.path("a2.flac"), b"no audio").expect("the file is spoiled");
+    let before = rig.looks();
+    rig.controller.handle_command(Command::SelectIndex(1));
+    assert_eq!(rig.looks(), before + 1);
+    assert_eq!(rig.told(unplayable), 1);
+    assert_eq!(rig.told(tapped), 0);
+}
+
+#[test]
+fn next_onto_a_broken_file_looks_once_and_walks_past_it() {
+    let mut rig = Rig::new("looks-walked");
+    std::fs::write(rig.tree.path("a2.flac"), b"no audio").expect("the file is spoiled");
+    let before = rig.looks();
+    rig.controller.handle_command(Command::Next);
+    assert_eq!(rig.looks(), before + 1);
+    assert_eq!(rig.told(unplayable), 1);
+    assert_eq!(rig.controller.queue.current_path(), Some(&rig.tree.path("a3.flac")));
+    assert!(rig.controller.playing);
+}
+
+#[test]
+fn nothing_is_marked_or_told_while_the_folder_is_being_looked_at() {
+    let mut rig = Rig::new("looks-pending");
     rig.rename_away();
-    rig.controller.handle_command(Command::Rescan);
-    let unmarked: Vec<PathBuf> = rig
-        .updates
-        .lock()
-        .expect("not poisoned")
-        .iter()
-        .find_map(|update| {
-            return match update {
-                Update::FolderGone { unmarked, .. } => Some(unmarked.clone()),
-                _ => None,
-            };
-        })
-        .expect("the folder was told as gone");
-    assert_eq!(unmarked, vec![missing]);
-    // A sweep still running reports what it could not read.
-    let generation: u64 = rig.controller.analysis_generation;
-    rig.controller.handle_command(Command::SweepReport(crate::sweep_report::SweepReport::Unreadable {
-        generation,
-        versions: vec![None],
-        files: vec![rig.tree.path("a3.flac")],
-    }));
+    // The test takes the answers itself, to see the moment between the press and the look's answer.
+    rig.controller.folder_questions.answers_are_polled_in_a_test = true;
+    rig.controller.handle_command(Command::SelectIndex(2));
+    assert_eq!(rig.told(unplayable) + rig.told(tapped) + rig.told(gone), 0);
+    assert!(rig.controller.playing, "what plays goes on meanwhile");
+    rig.turn_until("gone", |seen| return seen.told(gone) == 1);
+    assert_eq!(rig.told(tapped), 1);
+    rig.assert_nothing_lost();
+}
+
+#[test]
+fn a_press_right_after_the_loss_is_told_that_the_folder_is_not_there() {
+    for command in [Command::SelectIndex(2), Command::Next] {
+        let mut rig = Rig::new("looks-first-press");
+        let before = rig.controller.queue.current_index();
+        rig.rename_away();
+        // No watcher, no timer: the press itself is the first hint.
+        rig.controller.handle_command(command);
+        assert_eq!(rig.told(gone), 1);
+        assert_eq!(rig.told(tapped), 1);
+        assert_eq!(rig.controller.queue.current_index(), before, "the playing row stays selected");
+        assert!(rig.controller.playing, "the music in memory goes on");
+        rig.assert_nothing_lost();
+    }
+}
+
+#[test]
+fn a_track_that_ends_right_after_the_loss_stops_on_it_and_marks_nothing() {
+    let mut rig = Rig::new("looks-first-end");
+    let before = rig.controller.queue.current_index();
+    rig.rename_away();
+    rig.controller.on_track_end();
+    rig.controller.await_the_look_in_a_test();
+    assert_eq!(rig.controller.queue.current_index(), before);
+    assert!(!rig.controller.playing);
+    assert_eq!(rig.told(tapped), 0);
     rig.assert_nothing_lost();
 }
 

@@ -227,6 +227,10 @@ impl Controller {
         } = event;
         // The facts mark a file as gone only after a look that was answered everywhere.
         let crate::drive_answer::Gaps { ended_without_error, unread, .. } = gaps;
+        // A walk that found nothing, or could not ask about something, may have met a folder that left.
+        if tracks.is_empty() || !unanswered.is_empty() {
+            self.look_at_the_folder();
+        }
         let matched: bool = match self.music_folder_start.look.as_ref() {
             Some(look) => look.id == id,
             None => false,

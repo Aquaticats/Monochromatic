@@ -362,7 +362,13 @@ impl Controller {
                     );
                     return;
                 }
-                self.report_unplayable_versions(files.into_iter().zip(versions).collect());
+                let unreadable: Vec<(PathBuf, Option<u64>)> = files.into_iter().zip(versions).collect();
+                // Told once a look has found the folder there; a folder that left takes its files with it.
+                if self.look_at_the_folder() {
+                    self.waiting_failures.unreadable.extend(unreadable);
+                } else {
+                    self.report_unplayable_versions(unreadable);
+                }
             }
         }
     }
