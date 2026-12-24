@@ -4299,7 +4299,12 @@ which did the same for the container tests.
   The session had landed the change that broke the fuzz package,
   because its own check before a landing did not build it.
 - **Rounds:**
-  one.
+  two.
+  In the second one a test failed before any change of its own.
+  It said so,
+  and called its explanation a guess;
+  the session measured it,
+  and the guess was right.
 
 ### The gate machine prepares while it fetches, 2026-12-24
 
