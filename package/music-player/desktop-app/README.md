@@ -436,6 +436,26 @@ or macOS privacy protection).
 
 These words are proposed and not decided.
 
+## Flatpak
+
+`pants --no-pantsd export-codegen //package/music-player/desktop-app:build.flatpak` builds the commit checked out
+into the unsigned repository folder `dist/flatpak/repo`
+and `dist/flatpak/dev.monochromatic.musicplayer.flatpak` (the single file),
+with the license notices inside.
+Uncommitted changes are not built.
+It needs `flatpak`,
+`flatpak-builder`,
+`git` and a network for the runtime and the crates of `Cargo.lock`;
+compiling has no network.
+The runtime and SDK go into `target/flatpak/installation` (about 5.5 GB),
+not into the person's own installation.
+The manifest and what each permission is for:
+[`flatpak/dev.monochromatic.musicplayer.yml`](flatpak/dev.monochromatic.musicplayer.yml).
+What the sandbox changes:
+[the study](../../../doc/planning/music-player-desktop-as-a-flatpak.md).
+A track moved to the trash from the Music folder goes into `.Trash-<user number>` inside that folder,
+not into the person's own trash folder.
+
 ## Alpine Linux
 
 The player builds and runs on Alpine Linux (musl libc),
