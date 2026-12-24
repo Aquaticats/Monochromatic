@@ -32,6 +32,7 @@ fn helper_environment(root: &std::path::Path) -> BTreeMap<String, String> {
         root.join("home").join(".config").to_string_lossy().into_owned(),
     );
     environment.insert(String::from("GIT_CONFIG_NOSYSTEM"), String::from("1"));
+    environment.insert(String::from("GIT_CONFIG_GLOBAL"), String::from(git_policy_cli_e2e::fixture_global_git_configuration::FIXTURE_GLOBAL_CONFIG));
     environment.insert(String::from("LANG"), String::from("C"));
     environment.insert(String::from("LC_ALL"), String::from("C"));
     environment.insert(String::from("PATH"), String::from("/usr/bin:/bin"));

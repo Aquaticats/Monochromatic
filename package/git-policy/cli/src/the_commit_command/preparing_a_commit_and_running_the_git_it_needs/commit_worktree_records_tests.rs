@@ -82,13 +82,13 @@ fn hash_object(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const environment = [['GIT_CONFIG_NOSYSTEM', '1'], ['GIT_CONFIG_GLOBAL', '/nonexistent-global-config']];
+    // const environment = [['GIT_CONFIG_NOSYSTEM', '1'], ['GIT_CONFIG_GLOBAL', FIXTURE_GLOBAL_CONFIG]];
     // ```
     let environment: Vec<(OsString, OsString)> = vec![
         (OsString::from("GIT_CONFIG_NOSYSTEM"), OsString::from("1")),
         (
             OsString::from("GIT_CONFIG_GLOBAL"),
-            OsString::from("/nonexistent-global-config"),
+            OsString::from(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::FIXTURE_GLOBAL_CONFIG),
         ),
     ];
     // What: the words `git hash-object` is run with, as owned operating-system text.

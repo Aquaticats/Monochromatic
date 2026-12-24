@@ -2195,12 +2195,6 @@ fn the_clone_without_promisor_flags_of_its_own(clone: &Path) {
     remove_every_promisor_marker(clone);
 }
 
-/// Keep a fetch from starting a detached maintenance run that would still write into the fixture when it is removed.
-fn without_background_maintenance(clone: &Path) {
-    git(clone, &["config", "maintenance.auto", "false"]);
-    git(clone, &["config", "gc.auto", "0"]);
-}
-
 /// The fixture context with some variables of its overlay set or replaced.
 fn a_context_with(pairs: &[(&str, &str)]) -> GitContext {
     let mut context: GitContext = git_context();
@@ -2261,7 +2255,6 @@ fn build_global_config(
     name: &str,
 ) -> (PathBuf, GitContext) {
     let clone: PathBuf = a_sparse_partial_clone(origin, root, name);
-    without_background_maintenance(clone.as_path());
     the_clone_without_promisor_flags_of_its_own(clone.as_path());
     let global: PathBuf = root.join(format!("global-{name}.cfg"));
     std::fs::write(
@@ -2290,7 +2283,6 @@ fn build_object_directory(
     name: &str,
 ) -> (PathBuf, GitContext) {
     let clone: PathBuf = a_sparse_partial_clone(origin, root, name);
-    without_background_maintenance(clone.as_path());
     the_promisor_flags_in_an_included_file(clone.as_path());
     let objects: PathBuf = clone.join(".git/objects");
     return (
@@ -2316,7 +2308,6 @@ fn build_extension_only(
     name: &str,
 ) -> (PathBuf, GitContext) {
     let clone: PathBuf = a_sparse_partial_clone(origin, root, name);
-    without_background_maintenance(clone.as_path());
     let _unset_promisor: std::process::Output = git_output(
         clone.as_path(),
         &["config", "--unset", "remote.origin.promisor"],
@@ -2363,7 +2354,6 @@ fn build_worktree_config(
     name: &str,
 ) -> (PathBuf, GitContext) {
     let clone: PathBuf = a_sparse_partial_clone(origin, root, name);
-    without_background_maintenance(clone.as_path());
     the_clone_without_promisor_flags_of_its_own(clone.as_path());
     git(
         clone.as_path(),
@@ -2400,7 +2390,6 @@ fn build_inherited_zero(
     name: &str,
 ) -> (PathBuf, GitContext) {
     let clone: PathBuf = a_sparse_partial_clone(origin, root, name);
-    without_background_maintenance(clone.as_path());
     the_promisor_flags_in_an_included_file(clone.as_path());
     return (clone, a_context_with(&[("GIT_NO_LAZY_FETCH", "0")]));
 }
@@ -2447,8 +2436,6 @@ fn build_alternate(
         source.as_path(),
         &["update-ref", "refs/heads/main", head.as_str()],
     );
-    git(source.as_path(), &["config", "maintenance.auto", "false"]);
-    git(source.as_path(), &["config", "gc.auto", "0"]);
     git(
         source.as_path(),
         &[

@@ -177,7 +177,7 @@ async fn real_git_and_configure_match_every_captured_case() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const realEnv = { HOME: join(root, 'home'), XDG_CONFIG_HOME: join(root, 'home/.config'), GIT_CONFIG_NOSYSTEM: '1', LANG: 'C', LC_ALL: 'C', PATH: '/usr/bin:/usr/local/bin:/bin' };
+    // const realEnv = { HOME: join(root, 'home'), XDG_CONFIG_HOME: join(root, 'home/.config'), GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: FIXTURE_GLOBAL_CONFIG, LANG: 'C', LC_ALL: 'C', PATH: '/usr/bin:/usr/local/bin:/bin' };
     // ```
     let mut environment: BTreeMap<String, String> = BTreeMap::new();
     environment.insert("HOME".to_owned(), path_text(&home));
@@ -186,6 +186,7 @@ async fn real_git_and_configure_match_every_captured_case() {
         path_text(&home.join(".config")),
     );
     environment.insert("GIT_CONFIG_NOSYSTEM".to_owned(), "1".to_owned());
+    environment.insert("GIT_CONFIG_GLOBAL".to_owned(), git_policy_cli_e2e::fixture_global_git_configuration::FIXTURE_GLOBAL_CONFIG.to_owned());
     environment.insert("LANG".to_owned(), "C".to_owned());
     environment.insert("LC_ALL".to_owned(), "C".to_owned());
     environment.insert(

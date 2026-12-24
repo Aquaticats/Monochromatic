@@ -49,7 +49,7 @@ pub fn isolated_environment(root: &Path) -> BranchEnvironment {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const env = { HOME, XDG_RUNTIME_DIR, GIT_CONFIG_GLOBAL: '/dev/null', ... };
+    // const env = { HOME, XDG_RUNTIME_DIR, GIT_CONFIG_GLOBAL: FIXTURE_GLOBAL_CONFIG, ... };
     // ```
     let folders: [&str; 8] = [
         "home", "runtime", "tmp", "cache", "config", "data", "state", "repo",
@@ -66,7 +66,7 @@ pub fn isolated_environment(root: &Path) -> BranchEnvironment {
     env.insert("XDG_STATE_HOME", root.join("state").to_string_lossy().into_owned());
     env.insert("TMPDIR", root.join("tmp").to_string_lossy().into_owned());
     env.insert("TMP", root.join("tmp").to_string_lossy().into_owned());
-    env.insert("GIT_CONFIG_GLOBAL", "/dev/null");
+    env.insert("GIT_CONFIG_GLOBAL", git_policy_cli_container_tests::fixture_global_git_configuration::FIXTURE_GLOBAL_CONFIG);
     env.insert("GIT_CONFIG_NOSYSTEM", "1");
     env.insert("GIT_AUTHOR_EMAIL", "fixture@example.invalid");
     env.insert("GIT_AUTHOR_NAME", "Fixture");

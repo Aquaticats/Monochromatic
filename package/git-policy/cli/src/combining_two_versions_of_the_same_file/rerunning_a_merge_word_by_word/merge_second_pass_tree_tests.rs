@@ -40,7 +40,7 @@ fn hermetic_variables(root: &Path) -> Vec<(OsString, OsString)> {
         (OsString::from("GIT_CONFIG_NOSYSTEM"), OsString::from("1")),
         (
             OsString::from("GIT_CONFIG_GLOBAL"),
-            OsString::from("/nonexistent-global-config"),
+            OsString::from(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::FIXTURE_GLOBAL_CONFIG),
         ),
     ];
 }
@@ -547,7 +547,7 @@ fn common_variables_cost_no_git_start_and_a_variable_that_moves_an_answer_costs_
             (OsString::from("GIT_CONFIG_NOSYSTEM"), OsString::from("1")),
             (
                 OsString::from("GIT_CONFIG_GLOBAL"),
-                OsString::from("/nonexistent-global-config"),
+                OsString::from(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::FIXTURE_GLOBAL_CONFIG),
             ),
         ];
         variables.extend(extra.iter().map(|(name, value)| {

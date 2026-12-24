@@ -12,6 +12,10 @@
 //!     and a file's when another name of the same file is deleted.
 //!     The list names those,
 //!     so a second try does not take its own traces for someone's work.
+//!     The kernel writes a change time in steps of some milliseconds,
+//!     so two files can carry the same one although one came after the list:
+//!     the list names every file of the newest instant it saw,
+//!     and an entry of that instant it does not name is newer.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -136,13 +140,19 @@ struct Shared {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Stood = { folders: Set<string>; shared: Map<string, Shared> };
+/// type Stood = { folders: Set<string>; shared: Map<string, Shared>; newest?: [bigint, bigint]; ofTheNewest: Set<string> };
 /// ```
 struct Stood {
     /// Every folder that stood.
     folders: BTreeSet<(u64, u64)>,
     /// Every file that had more than one name.
     shared: BTreeMap<(u64, u64), Shared>,
+    /// The newest change time among all that stood,
+    /// as whole seconds and the nanoseconds beside them;
+    /// absent where its line is torn.
+    newest: Option<(i64, i64)>,
+    /// Every file whose change time is that newest one.
+    of_the_newest: BTreeSet<(u64, u64)>,
 }
 
 /// What:
@@ -254,7 +264,16 @@ pub(crate) fn keep_what_stands(
     // let text = '';
     // ```
     let mut text: String = String::new();
+    // The newest change time that stands there, in the pair's order: seconds first, then nanoseconds.
+    let mut newest: (i64, i64) = (i64::MIN, 0);
     for (_path, facts) in &found {
+        newest = newest.max((facts.ctime(), facts.ctime_nsec()));
+    }
+    text.push_str(format!("t {} {}\n", newest.0, newest.1).as_str());
+    for (_path, facts) in &found {
+        if !facts.is_dir() && (facts.ctime(), facts.ctime_nsec()) == newest {
+            text.push_str(format!("n {} {}\n", facts.dev(), facts.ino()).as_str());
+        }
         if facts.is_dir() {
             text.push_str(format!("d {} {}\n", facts.dev(), facts.ino()).as_str());
         } else if facts.nlink() > 1 {
@@ -309,6 +328,8 @@ fn read(list: &Path) -> Option<Stood> {
     let mut stood: Stood = Stood {
         folders: BTreeSet::new(),
         shared: BTreeMap::new(),
+        newest: None,
+        of_the_newest: BTreeSet::new(),
     };
     for line in text.lines() {
         // What:     `.split(' ')` walks the words of the line; `Vec<&str>` collects them as borrowed pieces.
@@ -319,8 +340,20 @@ fn read(list: &Path) -> Option<Stood> {
         // const words = line.split(' ');
         // ```
         let words: Vec<&str> = line.split(' ').collect();
-        // `match` on the list of words: one shape for a folder, one for a shared file.
+        // `match` on the list of words: one shape for each kind of line.
         match words.as_slice() {
+            ["t", seconds_word, nanoseconds_word] => {
+                if let (Ok(seconds), Ok(nanoseconds)) =
+                    (seconds_word.parse::<i64>(), nanoseconds_word.parse::<i64>())
+                {
+                    stood.newest = Some((seconds, nanoseconds));
+                }
+            }
+            ["n", device_word, inode_word] => {
+                if let (Ok(device), Ok(inode)) = (device_word.parse::<u64>(), inode_word.parse::<u64>()) {
+                    stood.of_the_newest.insert((device, inode));
+                }
+            }
             ["d", device_word, inode_word] => {
                 if let (Ok(device), Ok(inode)) = (device_word.parse::<u64>(), inode_word.parse::<u64>()) {
                     stood.folders.insert((device, inode));
@@ -390,10 +423,12 @@ fn only_a_name_left(
 /// Why:
 ///     Anything newer is somebody's work until something else proves it is not.
 ///     With a list,
-///     its own change time is the moment to compare with;
-///     without one,
-///     the record's,
-///     which was written before Git ran.
+///     the newest change time it saw is the moment to compare with,
+///     and a file of that same moment is older only where the list names it.
+///     Without one,
+///     the record's change time is,
+///     which was written before Git ran:
+///     a file of that same moment would have gone with Git's own deletion.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -405,29 +440,43 @@ pub(crate) fn what_is_newer(
 ) -> Option<PathBuf> {
     let list: PathBuf = list_of(record);
     let stood: Option<Stood> = read(list.as_path());
-    // What:     `match` picks the file whose change time is the moment to compare with.
+    // What:     `match` picks the moment to compare with: the list's own, or the change time of the record.
     // Why:      A list is written after Git's own deletion, the record before it.
+    //           A list whose moment is torn vouches for nothing, so everything counts as newer.
+    // Gotcha:   A pair compares by its first part and then its second, which orders two moments.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const marker = stood ? list : record;
+    // const allowed = stood ? stood.newest : changeTimeOf(record);
     // ```
-    let marker: &Path = match stood.as_ref() {
-        Some(_) => list.as_path(),
-        None => record,
+    let allowed: (i64, i64) = match stood.as_ref() {
+        Some(listed) => match listed.newest {
+            Some(moment) => moment,
+            None => return Some(folder.to_path_buf()),
+        },
+        None => match std::fs::symlink_metadata(record) {
+            Ok(marked) => (marked.ctime(), marked.ctime_nsec()),
+            Err(_unread) => return Some(folder.to_path_buf()),
+        },
     };
-    let Ok(marked) = std::fs::symlink_metadata(marker) else {
-        return Some(folder.to_path_buf());
-    };
-    // A pair compares by its first part and then its second, which orders two moments.
-    let allowed: (i64, i64) = (marked.ctime(), marked.ctime_nsec());
     let found: Vec<(PathBuf, std::fs::Metadata)> = match entries(folder) {
         Ok(found) => found,
         Err(unlisted) => return Some(unlisted),
     };
     for (path, facts) in found {
         let key: (u64, u64) = (facts.dev(), facts.ino());
-        let older: bool = (facts.ctime(), facts.ctime_nsec()) <= allowed;
+        let changed: (i64, i64) = (facts.ctime(), facts.ctime_nsec());
+        // What:     `match` picks by whether there is a list.
+        // Why:      Two files of one instant look alike, and only the list tells which of them stood there.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const older = changed < allowed || (changed === allowed && (!stood || stood.ofTheNewest.has(key)));
+        // ```
+        let older: bool = match stood.as_ref() {
+            Some(listed) => changed < allowed || (changed == allowed && listed.of_the_newest.contains(&key)),
+            None => changed <= allowed,
+        };
         // What:     `match (.., ..)` looks at two things at once: is it a folder, and is there a list.
         // Why:      A folder's change time says nothing once a list names it, because the deletion changes it.
         //

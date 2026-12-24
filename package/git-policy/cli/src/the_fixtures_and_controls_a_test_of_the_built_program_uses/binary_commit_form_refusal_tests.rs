@@ -158,11 +158,6 @@ fn a_staged_change(
     name: &str,
 ) -> PathBuf {
     let repo: PathBuf = repository(fixture, OsStr::new(name));
-    git(
-        fixture,
-        repo.as_path(),
-        &["config", "maintenance.autoDetach", "false"],
-    );
     std::fs::write(repo.join("a.txt"), "one\n").expect("a");
     git(fixture, repo.as_path(), &["add", "--", "a.txt"]);
     git(
@@ -388,11 +383,6 @@ fn a_pathspec_file_with_paths_is_refused() {
 fn a_commit_that_names_an_untracked_path_still_commits() {
     let fixture: Fixture = fixture("commit-form-untracked-path");
     let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
-    git(
-        &fixture,
-        repo.as_path(),
-        &["config", "maintenance.autoDetach", "false"],
-    );
     std::fs::write(repo.join("u.txt"), "untracked\n").expect("u");
     let name: String = format!("commit-form-untracked-{}", std::process::id());
     let mut service: Running = start(&fixture, name.as_str());
@@ -629,7 +619,6 @@ fn refuses_as_git_does_arranged(
 fn a_repository_at(path: &Path) {
     std::fs::create_dir_all(path).expect("directory");
     git_at(path, &["init", "--quiet", "--initial-branch=main"]);
-    git_at(path, &["config", "maintenance.autoDetach", "false"]);
     std::fs::write(path.join("a.txt"), "one\n").expect("a");
     git_at(path, &["add", "--", "a.txt"]);
     git_at(path, &["commit", "--quiet", "--message=base"]);
@@ -641,7 +630,7 @@ fn direct_here() -> Command {
     let mut command: Command = Command::new(REAL_GIT);
     command
         .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
+        .env("GIT_CONFIG_GLOBAL", crate::support_program_names_and_time_bound::FIXTURE_GLOBAL_CONFIG)
         .env("GIT_AUTHOR_NAME", "Fixture")
         .env("GIT_AUTHOR_EMAIL", "fixture@example.invalid")
         .env("GIT_COMMITTER_NAME", "Fixture")

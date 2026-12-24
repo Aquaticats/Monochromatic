@@ -24,6 +24,28 @@ use std::process::Output;
 pub(crate) const REAL_GIT: &str = "/usr/bin/git";
 
 /// What:
+///  `FIXTURE_GLOBAL_CONFIG` is the path of the global configuration file every fixture Git reads.
+///  `env!("CARGO_MANIFEST_DIR")` is this package's folder,
+///  read while the test is built,
+///  and `concat!` joins it to the file's place into one constant `&str`
+///  (siblings:
+///  `String` and `PathBuf`,
+///  which are built while the program runs).
+/// Why:
+///  Every environment a fixture hands to Git names it as `GIT_CONFIG_GLOBAL`,
+///  so the settings a fixture's Git runs under stand in one file,
+///  and a constant goes into each of those lists.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FIXTURE_GLOBAL_CONFIG = join(import.meta.dirname, 'the_global_git_configuration_of_every_fixture.gitconfig');
+/// ```
+pub(crate) const FIXTURE_GLOBAL_CONFIG: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/src/the_real_git_and_the_stand_ins_a_control_starts/the_global_git_configuration_of_every_fixture.gitconfig"
+);
+
+/// What:
 ///  Shows each notice to a buffer and answers the words it wrote,
 /// as a command's standard error would have received them without the newline the show adds.
 /// Why:

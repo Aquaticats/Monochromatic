@@ -13,7 +13,10 @@ use crate::guest_script_script_text::{
 /// Import the rented machine refusal type the follower answers when a log cannot be read.
 use crate::remote_machine_error::RentedMachineError;
 /// Import the helper that reads the last line of a page's text.
-use crate::remote_machine_log_pages::tail_line_of;
+use crate::remote_machine_log_pages::{
+    FOLLOW_PAGE_BYTES,
+    tail_line_of,
+};
 /// Import the injectable program runner trait the log commands run through.
 use crate::remote_machine_program_runner::RemoteMachineProgramRunner;
 /// Import the not-run marker and its line sorter that the follower keeps out of summary lines.
@@ -210,7 +213,13 @@ pub fn follow_guest_log_with(
                 return Ok(number);
             }
             PageEnd::NotFound => {
-                wait(FOLLOW_INTERVAL_MS);
+                // A read that filled its page left more behind it,
+                // so the next one has nothing to wait for.
+                // `len` counts bytes,
+                // and `as` widens that count to the constant's type.
+                if (read.text.len() as u64) < FOLLOW_PAGE_BYTES {
+                    wait(FOLLOW_INTERVAL_MS);
+                }
                 from_line = from_line.saturating_add(page.lines);
                 not_run_lines = collected;
             }

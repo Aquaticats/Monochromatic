@@ -162,7 +162,7 @@ fn real_steps(root: &Path) -> impl FnMut(&GitStep<'_>) -> Result<GitStatus, Work
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const command = commandOf(REAL_GIT).args(arguments).envs(environment).env('PATH', '/usr/bin:/bin').env('HOME', home).env('GIT_CONFIG_NOSYSTEM', '1').env('GIT_CONFIG_GLOBAL', join(home, 'no-global-config'));
+            // const command = commandOf(REAL_GIT).args(arguments).envs(environment).env('PATH', '/usr/bin:/bin').env('HOME', home).env('GIT_CONFIG_NOSYSTEM', '1').env('GIT_CONFIG_GLOBAL', FIXTURE_GLOBAL_CONFIG);
             // ```
             let mut command: std::process::Command = std::process::Command::new(REAL_GIT);
             command
@@ -171,7 +171,7 @@ fn real_steps(root: &Path) -> impl FnMut(&GitStep<'_>) -> Result<GitStatus, Work
                 .env("PATH", "/usr/bin:/bin")
                 .env("HOME", home.as_path())
                 .env("GIT_CONFIG_NOSYSTEM", "1")
-                .env("GIT_CONFIG_GLOBAL", home.join("no-global-config").as_path());
+                .env("GIT_CONFIG_GLOBAL", crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::FIXTURE_GLOBAL_CONFIG);
             // What: `output_of_within_bound` runs the step and ends it at `FIXTURE_GIT_BOUND`.
             // Why:  the status it answered is what the runner reports, and a Git that never answers must fail here
             //  instead of holding the run.
