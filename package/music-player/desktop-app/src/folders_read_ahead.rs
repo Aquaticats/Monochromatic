@@ -19,6 +19,17 @@
 /// Import the answer of one folder,
 /// from this crate's `folder_listing.rs`.
 use crate::folder_listing::FolderRead;
+/// Import what a walk tells the folder watcher.
+/// What:
+///     `KnownFolders` comes from `package/debounced-folder-watch/core-rust`.
+/// Why:
+///     each folder is watched before it is listed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { KnownFolders } from 'monochromatic-debounced-folder-watch';
+/// ```
+use monochromatic_debounced_folder_watch::KnownFolders;
 /// Import the search for the number of questions at once,
 /// from this crate's `measure/how_many_readers.rs`.
 use crate::measure::how_many_readers::ReaderCount;
@@ -205,13 +216,17 @@ pub(crate) trait AsksFolders: Send + Sync + 'static {
 
 /// The real drive:
 /// every question is a listing of the file system.
-pub(crate) struct TheDrive;
+pub(crate) struct TheDrive {
+    /// Who is told of each folder listed.
+    pub(crate) known: Option<KnownFolders>,
+}
 
 /// The real drive answers with `read_folder_listing`.
 impl AsksFolders for TheDrive {
     /// List the folder.
     fn ask(&self, folder: &Path, opened: &Path) -> FolderRead {
-        return crate::folder_listing::read_folder_listing(folder, opened);
+        // `.as_ref()` lends what the `Option` holds.
+        return crate::folder_listing::read_folder_listing_telling(folder, opened, self.known.as_ref());
     }
 }
 
@@ -236,10 +251,23 @@ impl Default for HowFoldersAreAsked {
     fn default() -> HowFoldersAreAsked {
         // `Arc::new` moves a value behind a shared pointer; `AtomicBool::new(false)` is a flag not set.
         return HowFoldersAreAsked {
-            drive: Arc::new(TheDrive),
+            drive: Arc::new(TheDrive { known: None }),
             abandoned: Arc::new(AtomicBool::new(false)),
             heard: HeardFirst::shared(),
             silent_after: crate::measure::STALLED_AFTER,
+        };
+    }
+}
+
+/// How a walk of a watched folder asks.
+impl HowFoldersAreAsked {
+    /// The real drive,
+    /// telling `known` of each folder.
+    pub(crate) fn telling(known: Option<KnownFolders>) -> HowFoldersAreAsked {
+        // `..Default::default()` fills the other fields as `default` does.
+        return HowFoldersAreAsked {
+            drive: Arc::new(TheDrive { known }),
+            ..Default::default()
         };
     }
 }
@@ -328,6 +356,16 @@ impl Shared {
         if questions.waiting.is_empty() {
             return false;
         }
+        // The folder the walk waits for is asked at once, whatever else is in flight.
+        if wanted_is_waiting(questions) {
+            return true;
+        }
+        // While a click waits for its sound, or what plays is being read, nothing is read ahead:
+        // the walk goes on one folder at a time, as it would without this file.
+        // It does not stop, because a file that never sounds would then leave the list unfinished.
+        if self.how.heard.is_raised() {
+            return false;
+        }
         // A silent question holds up its own folder and no other.
         let mut counted: usize = 0;
         // `.values()` walks the map's values.
@@ -351,7 +389,7 @@ impl Shared {
             }
         }
         // One for each silent question, which its thread cannot leave, and as many as are allowed beside them.
-        let wanted: usize = (questions.count.allowed() + silent)
+        let wanted: usize = (questions.count.allowed() + silent + usize::from(wanted_is_waiting(questions)))
             .min(questions.in_flight.len() + questions.waiting.len())
             .min(MOST_FOLDERS_AT_ONCE);
         while questions.askers < wanted {
@@ -376,8 +414,6 @@ impl Shared {
     /// keep the answer.
     fn ask_folders(&self) {
         loop {
-            // A click that waits for its sound, and what is being read ahead for playing, go first.
-            self.how.heard.wait_until_lowered();
             let mut questions = self.lock();
             if self.is_over(&questions) {
                 return;
@@ -463,6 +499,15 @@ impl Shared {
         }
         self.new_window(questions);
     }
+}
+
+/// Whether the walk waits for a folder that is not yet asked.
+fn wanted_is_waiting(questions: &Questions) -> bool {
+    // `matches!` answers whether a value has the given shape; `Some(..)` is "a value".
+    return questions
+        .wanted
+        .as_ref()
+        .is_some_and(|wanted| return matches!(questions.folders.get(wanted), Some(Folder::Waiting(_))));
 }
 
 /// The next folder to ask:

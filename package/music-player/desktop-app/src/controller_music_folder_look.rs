@@ -8,6 +8,8 @@ use super::*;
 /// it collects what the music folder is told,
 /// and feeds a private cache that is awake.
 struct LookListener {
+    /// What the walk tells the watcher of the folder.
+    known: Option<monochromatic_debounced_folder_watch::KnownFolders>,
     /// Opened folder.
     root: PathBuf,
     /// The private cache's side of the walk,
@@ -28,6 +30,12 @@ struct LookListener {
 impl crate::scan_stream::BatchListener for LookListener {
     /// Ignore printed batches;
     /// the look reports the finished list once.
+    /// Ask the real drive,
+    /// telling the watcher of each folder.
+    fn how_folders_are_asked(&self) -> crate::folders_read_ahead::HowFoldersAreAsked {
+        return crate::folders_read_ahead::HowFoldersAreAsked::telling(self.known.clone());
+    }
+
     fn on_batch(&mut self, _batch: &[PathBuf]) {}
 
     /// Report the first album listing to the keystore notice timing.
@@ -142,6 +150,7 @@ impl Controller {
         } else {
             Some(wake::PrivateListing::new(self.peaks.clone(), root_path.clone()))
         };
+        let known = self.known_folders.clone();
         let (listed_in, private_done) = mpsc::channel::<()>();
         if private.is_some() {
             self.music_folder_start.wake_feed = Some(private_done);
@@ -155,6 +164,7 @@ impl Controller {
                 feeding.begin();
             }
             let mut listener = LookListener {
+                known,
                 private,
                 root: look_root.clone(),
                 observed: Vec::new(),

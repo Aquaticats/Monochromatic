@@ -22,6 +22,10 @@ const A_QUESTION_TAKES: Duration = Duration::from_millis(10);
 struct Counted {
     /// Questions asked.
     asked: usize,
+    /// Questions not yet answered.
+    in_flight: usize,
+    /// The most there were at once.
+    most_at_once: usize,
     /// The longest chain of answered questions that each had to wait for the one before.
     longest: usize,
 }
@@ -42,12 +46,15 @@ impl AsksFolders for DriveInMemory {
         let chain: usize = {
             let mut counted = self.counted.lock().expect("the counts are not poisoned");
             counted.asked += 1;
+            counted.in_flight += 1;
+            counted.most_at_once = counted.most_at_once.max(counted.in_flight);
             counted.longest + 1
         };
         std::thread::sleep(A_QUESTION_TAKES);
         {
             let mut counted = self.counted.lock().expect("the counts are not poisoned");
             counted.longest = counted.longest.max(chain);
+            counted.in_flight -= 1;
         }
         let (songs, subdirs) = self.folders.get(folder).expect("only folders of the tree are asked");
         let mut paths: Vec<PathBuf> = Vec::new();
@@ -205,21 +212,20 @@ fn a_closed_folder_is_asked_nothing_more_and_leaves_no_asker() {
 }
 
 #[test]
-fn nothing_is_asked_while_what_is_heard_goes_first() {
-    let drive = DriveWithAHeldFolder::new(&[4, 3], "/not-in-the-tree");
+fn nothing_is_read_ahead_while_what_is_heard_goes_first() {
+    let drive = DriveWithAHeldFolder::new(&[300], "/not-in-the-tree");
     let heard = Arc::new(HeardFirst::default());
-    let click = heard.raise();
+    let _click = heard.raise();
     let listener = OnTheHeldDrive {
         drive: drive.clone(),
         abandoned: Arc::new(AtomicBool::new(false)),
         heard: heard.clone(),
     };
     let found = walk_on_a_thread(listener);
-    assert!(found.recv_timeout(Duration::from_millis(300)).is_err(), "the walk waits for the sound");
-    assert_eq!(drive.asked(), 0, "no folder is asked for while a click waits");
-    drop(click);
-    let found: Vec<PathBuf> = found.recv_timeout(Duration::from_secs(10)).expect("the walk ends");
+    let found: Vec<PathBuf> = found.recv_timeout(Duration::from_secs(30)).expect("the walk ends");
     assert_eq!(found, rows_in_walk_order(&drive.tree));
+    let counted = drive.tree.counted.lock().expect("the counts are not poisoned");
+    assert_eq!(counted.most_at_once, 1, "one folder at a time while a click waits");
 }
 
 /// A walk's listener that asks the drive in memory.

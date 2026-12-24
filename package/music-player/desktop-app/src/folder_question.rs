@@ -316,6 +316,8 @@ pub(crate) enum Answer {
 
 /// Where the thread sends its answers.
 pub(crate) struct Reply {
+    /// What a walk tells the watcher of the folder.
+    pub(crate) known: Option<monochromatic_debounced_folder_watch::KnownFolders>,
     /// The channel to the controller.
     /// `Sender<T>` is the sending end of a queue between threads.
     pub(crate) answers: Sender<Answer>,
@@ -377,7 +379,8 @@ impl BatchListener for Listener<'_> {
         return crate::folders_read_ahead::HowFoldersAreAsked {
             // `Arc::clone` hands out another share of the flag.
             abandoned: Arc::clone(&self.reply.abandoned),
-            ..Default::default()
+            // `.clone()` copies the handle for this walk.
+            ..crate::folders_read_ahead::HowFoldersAreAsked::telling(self.reply.known.clone())
         };
     }
 
