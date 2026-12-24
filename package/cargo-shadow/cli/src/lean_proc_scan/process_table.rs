@@ -12,6 +12,29 @@
 //! ```
 
 /// What:
+/// `pub use monochromatic_old_leftover_removal::process_table::UnreadTable;` names the refusal of a table that was not read whole.
+/// Why:
+/// The steps of this crate name it from here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { UnreadTable } from 'old-leftover-removal';
+/// ```
+pub use monochromatic_old_leftover_removal::process_table::UnreadTable;
+
+/// What:
+/// `use monochromatic_old_leftover_removal::process_table::{open_process_table, whole_listing};` imports the opening of the table and the collecting of its entries,
+/// shared with the Podman program.
+/// Why:
+/// This crate puts its test switch between the two.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { openProcessTable, wholeListing } from 'old-leftover-removal';
+/// ```
+use monochromatic_old_leftover_removal::process_table::{open_process_table, whole_listing};
+
+/// What:
 ///     `fs` is the standard library's file system module.
 /// Why:
 ///     The process table is a folder,
@@ -34,30 +57,6 @@ use std::fs;
 use std::path::Path;
 
 /// What:
-///     `UnreadTable` says the process table was not read whole:
-///     it could not be listed at all,
-///     or its listing broke off.
-///     It is the error side of the scan's `Result`,
-///     the sibling of `ScanReport`.
-/// Why:
-///     A process the listing never reached may use anything,
-///     so no report exists then.
-///     Code that wants one has to say what it does without it,
-///     which an empty list of uses with a mark beside it did not make it do.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type UnreadTable = { why: string }
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct UnreadTable {
-    /// The sentence a report prints:
-    /// what could not be read,
-    /// and the kernel's reason.
-    pub why: String,
-}
-
-/// What:
 ///     `list_process_table` reads every entry of the procfs at `proc_root`,
 ///     or answers why it could not.
 ///     `Result<Vec<fs::DirEntry>, UnreadTable>` is either the whole list or the refusal,
@@ -71,24 +70,7 @@ pub struct UnreadTable {
 /// function listProcessTable(procRoot: string): fs.Dirent[] // throws UnreadTable
 /// ```
 pub(crate) fn list_process_table(proc_root: &Path) -> Result<Vec<fs::DirEntry>, UnreadTable> {
-    // What: `match` takes the two sides of the `Result`; `return Err(..)` leaves at once with the refusal.
-    // Why: a folder that cannot be opened answers for no process.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let opened; try { opened = fs.opendirSync(procRoot) } catch (error) { throw new UnreadTable(...) }
-    // ```
-    let opened: fs::ReadDir = match fs::read_dir(proc_root) {
-        Ok(found) => found,
-        Err(error) => {
-            return Err(UnreadTable {
-                why: format!(
-                    "the process table could not be listed ({}: {error})",
-                    proc_root.display()
-                ),
-            });
-        }
-    };
+    let opened: fs::ReadDir = open_process_table(proc_root)?;
     // What: `#[cfg(not(test))]` and `#[cfg(test)]` compile one of the two lines: the shipped program reads the listing as it is,
     // and a test build reads it through the switch that makes one entry fail.
     // Why: no real folder can be made to break off in the middle of its listing.
@@ -101,28 +83,7 @@ pub(crate) fn list_process_table(proc_root: &Path) -> Result<Vec<fs::DirEntry>, 
     let entries: fs::ReadDir = opened;
     #[cfg(test)]
     let entries = crate::failpoints::directory_listing::with_the_armed_failure(proc_root, opened);
-    let mut found: Vec<fs::DirEntry> = Vec::new();
-    for listing in entries {
-        // What: each entry of a listing is itself a `Result`.
-        // Why: skipping a failed one would answer a table with processes missing from it.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (listing instanceof Error) throw new UnreadTable(...)
-        // ```
-        match listing {
-            Ok(entry) => found.push(entry),
-            Err(error) => {
-                return Err(UnreadTable {
-                    why: format!(
-                        "the process table could be read only in part (the listing of {} broke off: {error})",
-                        proc_root.display()
-                    ),
-                });
-            }
-        }
-    }
-    return Ok(found);
+    return whole_listing(proc_root, entries);
 }
 
 /// What:

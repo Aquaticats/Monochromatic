@@ -18,11 +18,34 @@
 //! export const GRACE_SECONDS = 7 * 86_400;
 //! ```
 
+/// What:
+/// `pub use monochromatic_old_leftover_removal::clock::CLOCK_STEP_TOLERANCE_SECONDS;` names the move the two clocks may differ by without a step,
+/// which lives with the clock rule.
+/// Why:
+/// The controls of the rule read it from the policy,
+/// as before.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { CLOCK_STEP_TOLERANCE_SECONDS } from 'old-leftover-removal';
+/// ```
+pub use monochromatic_old_leftover_removal::clock::CLOCK_STEP_TOLERANCE_SECONDS;
+
+/// What:
+/// `pub use monochromatic_old_leftover_removal::free_room::{FREE_SPACE_BOUND_BYTES, GIB, SMALL_DRIVE_BOUND_MULTIPLE};` names the free-room bound and its unit,
+/// which live beside the accounting that weighs them.
+/// Why:
+/// The build-folder step and its sentences read them from the policy,
+/// as before.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { FREE_SPACE_BOUND_BYTES, GIB, SMALL_DRIVE_BOUND_MULTIPLE } from 'old-leftover-removal';
+/// ```
+pub use monochromatic_old_leftover_removal::free_room::{FREE_SPACE_BOUND_BYTES, GIB, SMALL_DRIVE_BOUND_MULTIPLE};
+
 /// Seconds in a day.
 pub const DAY_SECONDS: i64 = 86_400;
-
-/// One gibibyte.
-pub const GIB: u64 = 1 << 30;
 
 /// The window in which the file system may hide a read of a file:
 /// one day,
@@ -48,29 +71,6 @@ pub const RELATIME_WINDOW_SECONDS: i64 = DAY_SECONDS;
 /// open to the owner's veto).
 /// A unit whose access and status-change times are both older than this never counts as used within the day the owner named.
 pub const UNIT_AGE_BAR_SECONDS: i64 = DAY_SECONDS + RELATIME_WINDOW_SECONDS;
-
-/// The seconds the wall clock and this machine's own boot clock may move apart without the wall clock having been set.
-/// A pass weighs ages against the wall clock less the step the two clocks show,
-/// so this is the drift below which there is no step to subtract.
-/// Measured on this machine on 2026-12-01,
-/// eleven readings a minute apart between 14:38:46-05:00 and 14:48:46-05:00,
-/// `date +%s.%N` beside the first field of `/proc/uptime`:
-/// over the 600 s the wall clock moved 600.044 s while the boot clock moved 600.05 s,
-/// so the two drifted less than the hundredth of a second `/proc/uptime` reports with,
-/// which is under 0.01 s in 600 s
-/// (`doc/the-drift-of-the-two-clocks-2026-12-01.tsv` holds every reading).
-/// The tolerance is 60 s,
-/// which is what the two clocks must move apart by before the move is counted as a step.
-/// The measurement above spans 600 s,
-/// so the tolerance is more than six thousand times the drift that span saw;
-/// the span the tolerance is used for is the time between two passes,
-/// which is usually hours and may be days,
-/// and the drift over a span that long was not measured.
-/// At the rate the reading above saw,
-/// which is at most 0.01 s in 600 s,
-/// the drift would reach the tolerance in about six weeks.
-/// The tolerance is also 2880 times smaller than the two days the bar of the state it catches is written in.
-pub const CLOCK_STEP_TOLERANCE_SECONDS: i64 = 60;
 
 /// The grace period of units,
 /// toolchains,
@@ -109,23 +109,6 @@ pub const FOLDER_AGE_BAR_SECONDS: i64 = DAY_SECONDS;
 /// (`doc/troubleshooting/rootless-podman-leaves-a-pause-process-for-each-runtime-folder.md`,
 /// "What goes wrong when a live one is ended").
 pub const PAUSE_PROCESS_MINIMUM_AGE_SECONDS: u64 = 3_600;
-
-/// The free space below which the build-folder step removes the least-recently-built folder next:
-/// 344 GiB.
-/// The owner's decision of 2026-12-23 names the measurement behind it:
-/// the drive lost 343.5 GiB within one pass on 2026-12-22,
-/// between 07:17 and 10:22,
-/// measured in `journalctl --user --unit=cargo-shadow-lean.service`,
-/// and rounded up to 344 GiB
-/// (`doc/decision/owner-answers-of-2026-12-23-on-the-full-home-drive.md`,
-/// "The cleanup of build folders has to be stronger").
-/// On a drive smaller than four times this bound (1,376 GiB) the bound is a quarter of the drive's size instead.
-pub const FREE_SPACE_BOUND_BYTES: u64 = 344 * GIB;
-
-/// The multiple of `FREE_SPACE_BOUND_BYTES` below which the bound becomes a quarter of the drive's size:
-/// four,
-/// as the owner decided on 2026-12-23.
-pub const SMALL_DRIVE_BOUND_MULTIPLE: u64 = 4;
 
 /// The retention age of verification run records:
 /// fourteen days,

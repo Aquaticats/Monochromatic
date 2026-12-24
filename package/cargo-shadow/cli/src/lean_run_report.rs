@@ -11,58 +11,23 @@
 //! export function freeBytes(path: string): number
 //! ```
 
-/// Paths.
-use std::path::Path;
+/// What:
+/// `pub use monochromatic_old_leftover_removal::free_room::{free_bytes, gib, total_bytes};` names the readers of a drive and the writer of a size,
+/// which live in the package both cleaning programs use.
+/// Why:
+/// The reports of this crate read them from here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { freeBytes, gib, totalBytes } from 'old-leftover-removal';
+/// ```
+pub use monochromatic_old_leftover_removal::free_room::{free_bytes, gib, total_bytes};
 
-/// File system statistics.
-use rustix::fs::statvfs;
 
 /// Share the tree report's existing sample size across incomplete listings.
 /// The checkout walk met 337 such targets during the 2026-12-12T16:04:34-05:00 census.
 /// Printing every path on each service run would repeat the same failures in the journal.
 pub(crate) const FOLDER_EXAMPLES: usize = 25;
-
-/// What:
-/// `pub fn free_bytes(path: &Path) -> Option<u64>` is the space an unprivileged user can still write on the file system of a path.
-/// Why:
-/// The report compares it before and after the run.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export const freeBytes = (path: string): number => statfsSync(path).bavail * statfsSync(path).bsize;
-/// ```
-pub fn free_bytes(path: &Path) -> Option<u64> {
-    let stats = statvfs(path).ok()?;
-    return Some(stats.f_bavail.saturating_mul(stats.f_frsize));
-}
-
-/// What:
-/// `pub fn total_bytes(path: &Path) -> Option<u64>` is the size of the file system a path sits on,
-/// by blocks times fragment size.
-/// Why:
-/// The build-folder step uses a quarter of the drive's size when the drive is smaller than four times its 344 GiB bound.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export const totalBytes = (path: string): number => statfsSync(path).blocks * statfsSync(path).bsize;
-/// ```
-pub fn total_bytes(path: &Path) -> Option<u64> {
-    let stats = statvfs(path).ok()?;
-    return Some(stats.f_blocks.saturating_mul(stats.f_frsize));
-}
-
-/// What:
-/// `pub fn gib(bytes: u64) -> String` writes bytes as gibibytes with two decimals.
-/// Why:
-/// Reports compare figures in one unit.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export const gib = (bytes: number): string => (bytes / 2 ** 30).toFixed(2);
-/// ```
-pub fn gib(bytes: u64) -> String {
-    return format!("{:.2} GiB", bytes as f64 / (1_u64 << 30) as f64);
-}
 
 /// A named place whose file system is measured.
 #[derive(Clone, Debug)]

@@ -11,7 +11,7 @@
 /// Directory entries,
 /// files,
 /// paths,
-/// and the descriptor a file is opened on.
+/// and the errors of reading.
 use std::{
     fs::{
         self,
@@ -21,18 +21,31 @@ use std::{
         self,
         Read,
     },
-    os::fd::OwnedFd,
     path::Path,
 };
 
-/// The file type of an opened entry.
-use rustix::fs::{
-    FileType,
-    Mode,
-    OFlags,
-    fstat,
-    open,
-};
+/// What:
+/// `pub use monochromatic_old_leftover_removal::small_files::{open_regular, read_unlinked_small_text};` names the shared open and bounded read,
+/// which the clock record of both cleaning programs uses.
+/// Why:
+/// The readers of this file and of this crate build on them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { openRegular, readUnlinkedSmallText } from 'old-leftover-removal';
+/// ```
+pub use monochromatic_old_leftover_removal::small_files::{open_regular, read_unlinked_small_text};
+
+/// What:
+/// `use monochromatic_old_leftover_removal::small_files::read_small_text_opened;` imports the read both text readers share.
+/// Why:
+/// The reader that follows a link is built on it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readSmallTextOpened } from 'old-leftover-removal';
+/// ```
+use monochromatic_old_leftover_removal::small_files::read_small_text_opened;
 
 /// What:
 /// `pub fn name_of(path: &Path) -> String` is the final component of a path as text,
@@ -116,26 +129,6 @@ pub fn read_small_text(
     limit: usize,
 ) -> io::Result<String> {
     return read_small_text_opened(path, limit, true);
-}
-
-/// What:
-/// `pub fn read_unlinked_small_text(path: &Path, limit: usize) -> std::io::Result<String>` is `read_small_text` with one difference:
-/// a symbolic link at the path fails instead of being followed.
-/// Why:
-/// The record of this tool's own is never read out of a file another name holds:
-/// its name is fixed inside the tool's state directory,
-/// so a link there is not the tool's file,
-/// and following it would take the positions from a file this tool never wrote.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const readUnlinkedSmallText = (path: string, limit: number): string => readFileSync(path, { flag: 'r', noFollow: true }).toString().slice(0, limit + 1);
-/// ```
-pub fn read_unlinked_small_text(
-    path: &Path,
-    limit: usize,
-) -> io::Result<String> {
-    return read_small_text_opened(path, limit, false);
 }
 
 /// What:
@@ -281,87 +274,6 @@ pub fn read_unlinked_small_bytes(
     // return bytes;
     // ```
     return Ok(bytes);
-}
-
-/// What:
-/// `pub fn open_regular(path: &Path, follow_links: bool) -> std::io::Result<fs::File>` is the open every reader here shares,
-/// and the open a caller uses when it must hold a name rather than read it.
-/// Why:
-/// The readers differ in one flag and in how much they read,
-/// and the flags of the open are read in one place.
-/// A caller that takes a build lock on a name in a build tree opens it here too,
-/// so the one rule covers both:
-/// the open never waits for a writer,
-/// and what it opened must be a regular file.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function openRegular(path: string, followLinks: boolean): number
-/// ```
-pub fn open_regular(
-    path: &Path,
-    follow_links: bool,
-) -> io::Result<fs::File> {
-    let mut flags: OFlags = OFlags::RDONLY | OFlags::CLOEXEC | OFlags::NONBLOCK;
-    if !follow_links {
-        flags |= OFlags::NOFOLLOW;
-    }
-    let opened: OwnedFd = open(path, flags, Mode::empty()).map_err(io::Error::from)?;
-    let kind: FileType = FileType::from_raw_mode(fstat(&opened).map_err(io::Error::from)?.st_mode);
-    if kind != FileType::RegularFile {
-        return Err(io::Error::other("not a regular file"));
-    }
-    return Ok(fs::File::from(opened));
-}
-
-/// What:
-/// `fn read_small_text_opened(path: &Path, limit: usize, follow_links: bool) -> std::io::Result<String>` is the text read both text readers
-/// share.
-/// Why:
-/// The two differ in one flag,
-/// and the length no file of its kind exceeds is checked in one place.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function readSmallTextOpened(path: string, limit: number, followLinks: boolean): string
-/// ```
-fn read_small_text_opened(
-    path: &Path,
-    limit: usize,
-    follow_links: bool,
-) -> io::Result<String> {
-    let file: fs::File = open_regular(path, follow_links)?;
-    // What: `file.metadata()?.len()` is the file's own size, read from the descriptor the read is about to use.
-    // Why: a file past the bound was answered with the bound alone, so a reader could not tell a record that outgrew the bound from a
-    // file of another kind put at the name
-    // (Medium 2 of the alpha.23 read).
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const size = fstatSync(fd).size;
-    // ```
-    let size: u64 = file.metadata()?.len();
-    if size > u64::try_from(limit).unwrap_or(u64::MAX) {
-        return Err(io::Error::other(format!(
-            "it is {size} bytes, and the most a file of its kind may be is {limit} bytes"
-        )));
-    }
-    let mut text: String = String::new();
-    file.take(u64::try_from(limit).unwrap_or(u64::MAX).saturating_add(1))
-        .read_to_string(&mut text)?;
-    // What: the length is checked again after the read, because a file that grew while it was read holds bytes past the bound.
-    // Why: the size of a file is not a promise about how many bytes the read finds.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (text.length > limit) throw new Error(`it grew past the ${limit} bytes a file of its kind may be`);
-    // ```
-    if text.len() > limit {
-        return Err(io::Error::other(format!(
-            "it grew past the {limit} bytes a file of its kind may be"
-        )));
-    }
-    return Ok(text);
 }
 
 /// What:

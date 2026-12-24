@@ -53,7 +53,7 @@ files(name="workspace_sources_package_before-enter_cli", sources=["package/jsonc
 
 files(name="workspace_sources_package_browserslist_core-rust", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
 
-files(name="workspace_sources_package_cargo-shadow_cli", sources=["package/dependency-catalog/core-native/**"])
+files(name="workspace_sources_package_cargo-shadow_cli", sources=["package/dependency-catalog/core-native/**", "package/old-leftover-removal/core-rust/**"])
 
 files(name="workspace_sources_package_catalog-specifier_core-rust", sources=["package/jsonc-edit/core-rust/**"])
 
