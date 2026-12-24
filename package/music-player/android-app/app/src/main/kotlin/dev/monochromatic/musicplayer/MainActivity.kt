@@ -1668,15 +1668,26 @@ internal data class PlaybackProgress(
     val duration: Double,
 )
 
-/** Returns Compose-observable playback progress retargeted when controller changes. */
+/**
+ * Returns Compose-observable playback progress retargeted when controller changes.
+ *
+ * The time belongs to a track, so it goes with the track: while none is selected both values are zero from the very
+ * composition that shows the selection gone, not from the next poll of the engine.
+ */
 @Composable
 internal fun rememberPlaybackProgress(controller: PlayerController): PlaybackProgress {
-    /** Holds live playback position. */
-    var position: Double by remember { mutableDoubleStateOf(0.0) }
-    /** Holds live track duration. */
-    var duration: Double by remember { mutableDoubleStateOf(0.0) }
-    LaunchedEffect(controller) {
-        while (true) {
+    /** True while a track is selected, which is the only time there is a time to show. */
+    val hasTrack: Boolean = controller.uiState.currentIndex != null
+    /** Holds live playback position, read at once when a track appears or goes. */
+    var position: Double by remember(controller, hasTrack) {
+        mutableDoubleStateOf(if (hasTrack) controller.positionSec() else 0.0)
+    }
+    /** Holds live track duration, read at once when a track appears or goes. */
+    var duration: Double by remember(controller, hasTrack) {
+        mutableDoubleStateOf(if (hasTrack) controller.durationSec() else 0.0)
+    }
+    LaunchedEffect(controller, hasTrack) {
+        while (hasTrack) {
             position = controller.positionSec()
             duration = controller.durationSec()
             delay(POSITION_POLL_MS)

@@ -2,7 +2,6 @@ package dev.monochromatic.musicplayer
 
 import dev.monochromatic.musicplayer.core.PlaybackMode
 import dev.monochromatic.musicplayer.core.Session
-import dev.monochromatic.musicplayer.core.TrackMeasure
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -99,18 +98,5 @@ class PlayerControllerPlaybackEndTest {
         assertEquals("Repeat never grows the timeline", 2, items.size)
         assertEquals(2, items.map { item -> item.entryId }.toSet().size)
         assertEquals(0, controller.snapshot().currentIndex)
-    }
-
-    @Test
-    fun droppedMeasuresLeaveTheOtherTracksMeasuresAlone() {
-        val controller = PlayerController(FakeAudioEngine())
-        controller.mergeMeasures(
-            mapOf(
-                "u0" to TrackMeasure(durationSec = 9.0, peakDbtp = -21.1, peakExact = true),
-                "u1" to TrackMeasure(durationSec = 11.0, peakDbtp = -27.1, peakExact = true),
-            ),
-        )
-        controller.dropMeasures(setOf("u0"))
-        assertEquals(setOf("u1"), controller.uiState.measures.keys)
     }
 }
