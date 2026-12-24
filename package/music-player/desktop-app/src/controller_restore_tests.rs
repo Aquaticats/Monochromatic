@@ -903,3 +903,36 @@ fn a_restore_of_a_folder_that_is_gone_keeps_only_the_saved_track() {
     wait_for_restore(&mut controller);
     assert_eq!(controller.queue.tracks(), &[saved]);
 }
+
+// The walk got no answer about the saved track, and its sealed name opens only after the walk's end.
+// Without the silence the same track is taken for one that is gone.
+#[test]
+fn a_saved_track_whose_name_opens_late_is_listed_when_the_drive_was_silent_about_it() {
+    crate::session::disposable_session_path();
+    for silent in [true, false] {
+        let tree = crate::refresh_test_support::TempTree::new("restore-late-name");
+        tree.write("a.flac", "not audio, only a name");
+        let listed = tree.path("a.flac");
+        let saved = tree.path("b.flac");
+        let (mut controller, _states) = recording_controller(CacheHandle::open_at(tree.path("cache.db")));
+        controller.handle_command(Command::Restore {
+            root: tree.root.clone(),
+            selected: None,
+            position: 0.0,
+            volume: 1.0,
+            playback_mode: PlaybackMode::InOrder,
+        });
+        wait_for_restore(&mut controller);
+        let (answer, opened) = mpsc::channel();
+        answer.send(Some(b"b.flac".to_vec())).expect("the cache answers");
+        controller.selection_open = Some(crate::controller_sealed_selection::PendingSelection {
+            generation: controller.restore_generation,
+            position: 0.0,
+            unanswered: if silent { vec![saved.clone()] } else { Vec::new() },
+            opened,
+        });
+        assert!(controller.poll_sealed_names());
+        let expected = if silent { vec![listed, saved] } else { vec![listed] };
+        assert_eq!(controller.queue.tracks(), expected.as_slice(), "silent: {silent}");
+    }
+}

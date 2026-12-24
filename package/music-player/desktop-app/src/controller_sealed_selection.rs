@@ -303,9 +303,11 @@ impl Controller {
             Err(std::sync::mpsc::TryRecvError::Disconnected) => None,
         };
         let (generation, position): (u64, f64) = (waiting.generation, waiting.position);
-        // `.take()` empties the slot, and `.map_or_else` hands out the record's paths, or none from an empty slot.
-        let unanswered: Vec<PathBuf> =
-            self.selection_open.take().map_or_else(Vec::new, |taken| return taken.unanswered);
+        // `.take()` empties the slot and hands out the record that was in it.
+        let unanswered: Vec<PathBuf> = match self.selection_open.take() {
+            Some(taken) => taken.unanswered,
+            None => Vec::new(),
+        };
         // A later restore, or a track the person picked meanwhile, is left alone.
         if generation != self.restore_generation || self.queue.current_path().is_some() {
             return false;
