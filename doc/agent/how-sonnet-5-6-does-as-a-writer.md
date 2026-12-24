@@ -1749,6 +1749,26 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### Android: Undo waits for a screen reader, 2026-12-24
+
+- **Asked:**
+  the message stays while TalkBack is on it,
+  and nothing empty is read at the first start.
+- **Time:**
+  53 minutes,
+  ended by itself.
+- **Done:**
+  all of it,
+  with times from the emulator before and after,
+  and a third empty stop that the audit had missed.
+- **Report against diff:**
+  every claim that was checked held;
+  it corrected a count of the audit that the session had carried onto the owner's page.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### A million tracks: a rescan never holds up a click, 2026-12-24
 
 - **Asked:**
