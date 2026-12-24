@@ -139,11 +139,13 @@ impl ClaimExpiry for LeaseRanOut<'_> {
             return true;
         }
         // What: `match` picks one answer per variant of `Claimant`.
-        // Why:  A gone holder frees a push at once, a push that still runs keeps it, and anything else waits the lease.
+        // Why:  A gone holder frees a push at once, and anything else waits the lease. That holds for a push that still
+        //       runs too: nothing ends one that hangs, a second push of the same commit does no harm, and none at all does.
         return match holder_of_a_push(self.work_dir, claim) {
             Claimant::Gone => true,
-            Claimant::PushRuns => false,
-            Claimant::Runs | Claimant::Unjudged => self.now.elapsed_since(stamp) > self.lease,
+            Claimant::PushRuns | Claimant::Runs | Claimant::Unjudged => {
+                self.now.elapsed_since(stamp) > self.lease
+            }
         };
     }
 }

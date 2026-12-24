@@ -124,14 +124,14 @@ fn a_gone_claimants_push_is_taken_back_without_waiting_for_its_lease() {
 }
 
 #[test]
-fn a_gone_claimants_push_that_still_runs_keeps_the_claim_past_its_lease() {
+fn a_gone_claimants_push_that_still_runs_keeps_the_claim_for_its_lease_and_no_longer() {
     let push: ClaimedPush = claimed_push("claimant-push-runs");
     let (program, owner) = a_process();
     name_the_claimant(&push, &an_ended_process());
     std::fs::write(push.record.join("push-0"), owner.token()).expect("the program's record");
-    let long_after: ClaimTime = push.taken.advanced(LEASE * 10);
+    let within: ClaimTime = push.taken.advanced(LEASE / 2);
     assert_eq!(
-        requeue_expired(push.work.as_path(), &long_after, LEASE, TRIES),
+        requeue_expired(push.work.as_path(), &within, LEASE, TRIES),
         0
     );
     // It is looked at again after a pause, not after a lease.
@@ -139,8 +139,13 @@ fn a_gone_claimants_push_that_still_runs_keeps_the_claim_past_its_lease() {
         next_claim_expiry(push.work.as_path(), &push.taken, LEASE),
         Some(Duration::ZERO)
     );
+    // One that hangs is not waited for: the next service pushes the commit itself.
+    let after: ClaimTime = push.taken.advanced(LEASE * 2);
+    assert_eq!(
+        requeue_expired(push.work.as_path(), &after, LEASE, TRIES),
+        1
+    );
     end(program);
-    assert_eq!(moved_at_once(&push), 1);
 }
 
 #[test]

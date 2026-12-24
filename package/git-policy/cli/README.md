@@ -9174,9 +9174,9 @@ fractional or non-numeric value is ignored.
   A claimant that cannot be judged (another PID namespace,
   an unreadable record,
   a claim an earlier release took) keeps the two minutes.
-  Nothing times a `git push` that outlives its service,
-  so one that hangs keeps its record from being tried again until it ends;
-  the next commit's push of the branch carries the same commit.
+  A `git push` that outlives its service is not doubled within those two minutes;
+  after them the next service pushes as well,
+  because nothing ends one that hangs.
   A service starts when a command needs one,
   so with no such command the push waits.
 - `CLI_GIT_PUSH_RETRY_SECONDS`,
