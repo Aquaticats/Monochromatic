@@ -148,13 +148,15 @@ Still open:
   Left,
   each done only when it was seen to work by itself on this computer:
   - `cargo-shadow lean run` (issue 7254):
-    removing a build folder after a day and sooner when room is short is on `main`,
-    with everything its release review found.
-    Left:
-    release `0.1.5-alpha.62`,
-    which also forgets mount points that are gone for good (issue 7265),
-    the install,
-    and one pass of `cargo-shadow-lean.service` watched to its end.
+    release `0.1.5-alpha.62` runs here since 2026-12-23T20:24:58-05:00.
+    Its first pass took 911 seconds and forgot 480 mount points (issue 7265).
+    No build folder was a day old,
+    because the old ones had been removed by hand that afternoon:
+    look on 2026-12-24 whether folders go by themselves.
+    What takes effect only a pass later is a defect by the owner's word (issue 7267,
+    branch `fix/cargo-shadow-cli-one-pass-forgets-and-judges`),
+    and the Podman step says of images that are gone that it keeps them
+    (branch `fix/cargo-shadow-cli-an-image-that-is-gone-is-not-kept`).
   - The clean of `~/temp` works since 2026-12-23T15:27:12-05:00
     ([why it did not](../troubleshooting/systemd-tmpfiles-cannot-empty-a-folder-its-owner-may-not-write-to.md)).
 - **A conflicting merge in a worktree is refused because of an unrelated edit** (issue 7266,
@@ -180,29 +182,13 @@ Still open:
   Branch `fix/git-policy-cli-an-add-starts-again-in-seconds` remembers that size and compares only what was added to it;
   it builds on the branch of issue 7259,
   which has to pass its test on a real pool first.
-- **CachyOS guests in `mvm`** (issue 7257),
-  asked for by the owner on 2026-12-23,
-  plain and with the dev tools baked in.
-  On `main`,
-  each tried for real:
-  `cachyos-plain` and `cachyos` on Podman and libvirt,
-  their daily update (shown with stand-ins only until the timer ran it),
-  and `cachyos-plain` on Google Cloud,
-  where the first create takes about four minutes and the next ones 42 seconds.
-  Open:
-  - `cachyos-plain` in a Beam container
-    (branch `feat/mvm-cli-cachyos-plain-in-a-beam-container`):
-    Beam's builder adds Python with `apt-get`,
-    which CachyOS does not have,
-    so the build has to go through a handler that leaves it out.
-    Beam's virtual machines need Debian or Ubuntu
-    ([why](../../package/mvm/cli/doc/can-beam-boot-an-image-of-our-own.md)).
-  - Every libvirt bake used one machine name and one folder
-    (branch `fix/mvm-cli-two-bakes-at-once-each-have-a-machine-of-their-own`).
-  - The helper machine of the Ubuntu dev-tools bake at Google has no end of its own
-    (branch `fix/mvm-cli-the-dev-tools-helper-at-google-has-an-end-too`).
-  - `cachyos` with the dev tools at Google Cloud,
-    then Hetzner and OVH.
+- **What is left of `mvm` after CachyOS** (issue 7257 is closed):
+  the local CachyOS images hand the same private pacman key to every machine made from them
+  (branch `fix/mvm-cli-no-cachyos-image-hands-out-a-private-key`),
+  and a finished libvirt bake is lost when its machine needs more than two minutes to shut down
+  (branch `fix/mvm-cli-a-finished-bake-is-not-lost-to-a-slow-shutdown`).
+  When Beam bills storage and still has no way to delete an image,
+  it goes out of `mvm` ([the owner's words](../decision/owner-answers-of-2026-12-23-on-cachyos-at-rented-providers.md)).
 - **A release waits for a machine GitHub does not have** (issue 7263):
   repaired on `main`;
   the issue closes when a real release was started again by it.
