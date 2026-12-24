@@ -218,6 +218,30 @@ fn folders_of_an_old_table_become_one() {
     assert!(opens(&scratch.0, &view));
 }
 
+/// Two views of the same files with different times,
+/// each with Opus locks from the same contents,
+/// keep a folder each also when the table is lost.
+#[test]
+fn another_views_folder_of_the_same_contents_stays() {
+    let scratch = Scratch::new("views");
+    let mut first = unit(1000);
+    for row in &mut first {
+        row.name = row.name.replace(".flac", ".opus");
+    }
+    let mut second = first.clone();
+    for row in &mut second {
+        row.mtime_ns += 5_000_000_000;
+    }
+    let contents: Vec<Option<u128>> = (0..first.len()).map(|index| return Some(index as u128 + 1)).collect();
+    let marks: Vec<bool> = vec![true; first.len()];
+    let mut cache = open(&scratch.0);
+    cache.relock(&first, &marks, &contents).expect("first view");
+    fs::remove_file(scratch.0.join("units")).expect("table removed");
+    open(&scratch.0).relock(&second, &marks, &contents).expect("second view");
+    assert!(opens(&scratch.0, &first), "the first view's time locks stay");
+    assert!(opens(&scratch.0, &second));
+}
+
 /// Stopped between any two steps,
 /// a folder opens the cache,
 /// and the next renewal finishes the work.

@@ -79,3 +79,30 @@ fn two_requests_queued_during_a_slice_start_in_arrival_order() {
         "the newer queued request must run last"
     );
 }
+
+/// A renewal gathered across a new listing would cover a part of a folder,
+/// so a listing drops the jobs and none starts while it runs.
+#[test]
+fn no_renewal_runs_across_a_listing() {
+    let mut actor = empty_actor();
+    let paths: Vec<PathBuf> = (0..RELOCK_SLICE_ROWS + 10)
+        .map(|index| return PathBuf::from(format!("/lib/{index}.flac")))
+        .collect();
+    actor.start_relock_unit(paths.clone());
+    actor.start_relock_unit(paths.clone());
+    actor.refreshed_listings.insert(
+        PathBuf::from("/lib/0.flac"),
+        truepeak_core::PrivacyCacheListed {
+            folder: Vec::new(),
+            name: String::from("0.flac"),
+            size: 1,
+            mtime_ns: 1,
+            btime_ns: None,
+        },
+    );
+    actor.begin_listing();
+    assert!(actor.refreshed_listings.is_empty(), "the previous listing's rows are forgotten");
+    assert!(actor.pending_relock.is_none(), "the listing dropped the running job");
+    actor.start_relock_unit(paths);
+    assert!(actor.pending_relock.is_none(), "no job starts during a listing");
+}
