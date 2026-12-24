@@ -10,6 +10,9 @@
 //! if (holdsAlready(location, write)) continue;
 //! ```
 
+/// The reader that opens a plain file alone,
+/// so a pipe at the path cannot hold a command.
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file;
 /// What the putting back plans for one file.
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_carry_write_forms::FileWrite;
 /// `Path` is a borrowed filesystem path.
@@ -69,7 +72,9 @@ pub(crate) fn holds_already(
         Some(wanted) => bits == wanted & 0o7777,
         None => (bits & 0o100 != 0) == (mode == RUNNABLE_MODE),
     };
-    return bits_match && std::fs::read(location).is_ok_and(|held| return held == bytes);
+    // A file longer than what would be written is refused by the limit, so it is not read whole to learn that it differs.
+    return bits_match
+        && read_plain_file(location, bytes.len() as u64).is_ok_and(|held| return held == bytes);
 }
 
 /// Where permission bits cannot be read this way,

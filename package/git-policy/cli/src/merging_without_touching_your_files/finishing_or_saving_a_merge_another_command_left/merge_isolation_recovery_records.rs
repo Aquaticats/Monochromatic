@@ -205,6 +205,32 @@ fn the_mark_for_a_settle(git_dir: &Path) -> Result<Option<InstallGuard>, Recover
 }
 
 /// What:
+///  What one record's recovery answers,
+///  from the record and what was done with it.
+/// Why:
+///  A record settled and one removed unsettled answer in the same shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theOutcomeOf = (record, intent, action) => ({ record, action, ...intent });
+/// ```
+fn the_outcome_of(
+    record: PathBuf,
+    intent: &MergeIntent,
+    action: MergeRecoveryAction,
+) -> MergeRecoveryOutcome {
+    return MergeRecoveryOutcome {
+        record,
+        action,
+        target_ref: intent.target_ref.clone(),
+        old_oid: intent.old_oid.clone(),
+        new_oid: intent.new_oid.clone(),
+        side_ref: intent.side_ref.clone(),
+        carried: intent.carried.is_some(),
+    };
+}
+
+/// What:
 ///  Recover every intent record whose owner is dead.
 /// Why:
 ///   A record whose owner still runs is left alone,
@@ -345,8 +371,11 @@ pub async fn recover_interrupted_merges_awaiting<W: std::io::Write + ?Sized>(
         },
     };
     // A merge with two records is settled from the saved one alone.
-    let planned: Vec<(PathBuf, MergeIntent, OwnerLiveness)> =
-        without_the_records_a_saved_record_replaced(planned)?;
+    let (planned, replaced) = without_the_records_a_saved_record_replaced(planned)?;
+    // A record that went that way is answered as one that was discarded, which says nothing to the person.
+    for (record, intent, _) in replaced {
+        outcomes.push(the_outcome_of(record, &intent, MergeRecoveryAction::Discarded));
+    }
     for (record, intent, liveness) in planned {
         // A record another command settled between the reading and the mark is gone, and settling it again would report
         //  that merge a second time.
@@ -396,15 +425,7 @@ pub async fn recover_interrupted_merges_awaiting<W: std::io::Write + ?Sized>(
                 }
             }
         };
-        let outcome: MergeRecoveryOutcome = MergeRecoveryOutcome {
-            record,
-            action,
-            target_ref: intent.target_ref.clone(),
-            old_oid: intent.old_oid.clone(),
-            new_oid: intent.new_oid.clone(),
-            side_ref: intent.side_ref.clone(),
-            carried: intent.carried.is_some(),
-        };
+        let outcome: MergeRecoveryOutcome = the_outcome_of(record, &intent, action);
         if let Some(line) = recovery_notice(&outcome) {
             // A closed terminal is not a reason to stop the command the person asked for.
             let _noted = out.write_all(line.as_bytes());

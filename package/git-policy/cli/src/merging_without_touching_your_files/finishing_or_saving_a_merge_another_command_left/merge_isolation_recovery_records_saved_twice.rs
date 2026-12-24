@@ -36,6 +36,10 @@ use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transactio
 /// `PathBuf` is an owned filesystem path.
 use std::path::PathBuf;
 
+/// One record a recovery read,
+/// with its path and whether its owner still runs.
+pub(crate) type PlannedRecord = (PathBuf, MergeIntent, OwnerLiveness);
+
 /// What:
 ///  Whether `saved` is the saved record of the very merge `first` records.
 /// Why:
@@ -72,7 +76,7 @@ fn replaces(
 
 /// What:
 ///  Remove every record a saved record replaces,
-///  and answer the records that are left to settle.
+///  and answer the records that are left to settle and the ones removed.
 /// Why:
 ///  The two records have one owner,
 ///  so they are dead together,
@@ -80,18 +84,19 @@ fn replaces(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function withoutTheRecordsASavedRecordReplaced(planned: Planned[]): Planned[];
+/// function withoutTheRecordsASavedRecordReplaced(planned: Planned[]): { kept: Planned[]; removed: Planned[] };
 /// ```
 pub(crate) fn without_the_records_a_saved_record_replaced(
-    planned: Vec<(PathBuf, MergeIntent, OwnerLiveness)>,
-) -> Result<Vec<(PathBuf, MergeIntent, OwnerLiveness)>, RecoveryError> {
+    planned: Vec<PlannedRecord>,
+) -> Result<(Vec<PlannedRecord>, Vec<PlannedRecord>), RecoveryError> {
     let mut saved: Vec<MergeIntent> = Vec::new();
     for (_, intent, _) in &planned {
         if intent.side_ref.is_some() {
             saved.push(intent.clone());
         }
     }
-    let mut kept: Vec<(PathBuf, MergeIntent, OwnerLiveness)> = Vec::with_capacity(planned.len());
+    let mut kept: Vec<PlannedRecord> = Vec::with_capacity(planned.len());
+    let mut removed: Vec<PlannedRecord> = Vec::new();
     for (record, intent, liveness) in planned {
         let replaced: bool = liveness == OwnerLiveness::Dead
             && saved.iter().any(|one| {
@@ -112,6 +117,7 @@ pub(crate) fn without_the_records_a_saved_record_replaced(
             )
             .as_str(),
         );
+        removed.push((record, intent, liveness));
     }
-    return Ok(kept);
+    return Ok((kept, removed));
 }
