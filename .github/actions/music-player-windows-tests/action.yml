@@ -122,7 +122,6 @@ runs:
       shell: bash
       run: node package/monorepo-task/core-exec/src/music-player-windows-tests-action.ts launch-check
     - name: Run the tests (cargo nextest)
-      if: ${{ false }}
       working-directory: package/music-player/desktop-app
       shell: bash
       run: cargo nextest run --locked --target "$TARGET" --no-fail-fast

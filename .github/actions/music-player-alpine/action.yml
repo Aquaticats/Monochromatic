@@ -49,7 +49,6 @@ runs:
       shell: bash
       run: node package/monorepo-task/core-exec/src/music-player-alpine-action.ts show-cache
     - name: Unit tests (cargo nextest)
-      if: ${{ false }}
       shell: bash
       run: node package/monorepo-task/core-exec/src/music-player-alpine-action.ts unit-tests
     - name: Build the app
