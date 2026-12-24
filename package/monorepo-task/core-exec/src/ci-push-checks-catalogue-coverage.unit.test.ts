@@ -26,7 +26,9 @@ import { declaredInputsOf, } from './ci-push-checks-declared-task-inputs.ts';
 import {
   anyPathMatches,
   CHECK_CATALOGUE,
+  committedPluginBundlesOf,
   coverageOf,
+  coveredFoldersOf,
   folderOfPath,
   manifestGraphOf,
   pathMatches,
@@ -399,6 +401,42 @@ await describe({
               'package/volumes/core-rust/src/lib.rs',
               'package/bytes/core-rust/src/lib.rs',
             ],);
+          },
+        },),
+        it({
+          name: 'starts plugin-bundles for every folder a committed plugin build reads',
+          fn: async function everyBundleFolderSelectsTheCheck() {
+            /**
+             The check that rebuilds every committed plugin bundle.
+             */
+            const check = CHECK_CATALOGUE.find(function isPluginBundles(entry,): boolean {
+              return entry.id === 'plugin-bundles';
+            },);
+            if (check === undefined) throw new Error('the catalogue names no plugin-bundles check',);
+            /**
+             Every folder a committed bundle's own build reads, as the check's program computes them.
+             */
+            const folders = committedPluginBundlesOf({ trackedPaths: TRACKED, },)
+              .flatMap(function foldersOfBuild(bundle,): readonly string[] {
+                return coveredFoldersOf({
+                  subjects: [bundle.plugin,],
+                  graph: GRAPH,
+                },);
+              },);
+            expect(folders.length,).toBeGreaterThan(0,);
+            /**
+             The patterns that start the check.
+             */
+            const patterns = patternsOfCheck({
+              check,
+              graph: GRAPH,
+            },);
+            expect([...new Set(folders,),].filter(function doesNotStart(folder: string,): boolean {
+              return !anyPathMatches({
+                path: `${folder}/package.json`,
+                patterns,
+              },);
+            },),).toEqual([],);
           },
         },),
       ],
