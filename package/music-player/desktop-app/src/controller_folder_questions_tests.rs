@@ -261,7 +261,7 @@ fn a_question_about_a_closed_folder_asks_the_drive_nothing_more() {
         question: Question::PlainOpen,
         tracks: Arc::default(),
         loaded: None,
-        reported: Vec::new(),
+        reported: Default::default(),
     };
     ask(asked, &CacheHandle::open_degraded(), &reply);
     assert!(received.try_recv().is_err(), "nothing was walked or answered");
@@ -383,4 +383,107 @@ fn a_restored_folder_drops_the_question_about_the_one_before() {
     drive.release();
     std::thread::sleep(Duration::from_millis(200));
     assert!(!rig.controller.poll_folder_answers(), "no answer of the closed folder arrives");
+}
+
+/// Put `added` into the list and take `removed` out of it,
+/// as a finished look of the folder does.
+fn the_list_changes(rig: &mut Rig, added: &str, removed: &str) {
+    let root: PathBuf = rig.tree.root.clone();
+    let at: usize = rig.controller.queue.position_of_path(&rig.tree.path(removed)).expect("listed");
+    let plan = crate::change_plan::Plan {
+        removed: std::iter::once(at..at + 1).collect(),
+        added: vec![rig.tree.path(added)],
+        touched: Vec::new(),
+    };
+    let list = crate::prepared_track_list::PreparedList::edited(rig.controller.queue.tracks(), &root, &plan);
+    rig.controller.apply_look_plan(&root, &plan, list);
+}
+
+/// The list changes while every walk is out,
+/// and a file arrives that only the walk knows of:
+/// each walk is used,
+/// none is made again,
+/// every file is listed at the end and none that is gone.
+#[test]
+fn a_walk_is_used_although_the_list_changed_meanwhile() {
+    let mut rig = Rig::new("walk-newer-list");
+    let mut expected: Vec<String> = NAMES.iter().map(|name| return (*name).to_string()).collect();
+    for round in 0..3 {
+        let drive = HungDrive::hang(&rig.tree.root);
+        rig.send(Command::Rescan);
+        rig.wait_for_arrivals(&drive, 1);
+        let seen_by_both = format!("b{round}.flac");
+        let seen_by_the_walk = format!("c{round}.flac");
+        let gone = NAMES[round];
+        put(&rig.tree.path(&seen_by_both));
+        put(&rig.tree.path(&seen_by_the_walk));
+        std::fs::remove_file(rig.tree.path(gone)).expect("removed");
+        the_list_changes(&mut rig, &seen_by_both, gone);
+        drive.release();
+        rig.finish();
+        assert_eq!(drive.arrivals(), 1, "round {round}: the folder was walked once");
+        expected.retain(|name| return name != gone);
+        expected.push(seen_by_both);
+        expected.push(seen_by_the_walk);
+        expected.sort();
+        assert_eq!(rig.names(), expected, "round {round}");
+    }
+}
+
+/// A report of many unreadable files is not looked through by the controller,
+/// and the person is told the same:
+/// one message naming every file,
+/// once.
+#[test]
+fn many_unreadable_files_are_sorted_out_away_from_the_controller_and_told_once() {
+    let mut rig = Rig::new("many-unreadable");
+    let reports: Arc<Mutex<Vec<crate::sweep_report::SweepReport>>> = Arc::default();
+    let sink = Arc::clone(&reports);
+    rig.controller.sweep_sink = Arc::new(move |report| sink.lock().expect("reports").push(report));
+    let files: Vec<PathBuf> = (0..3000).map(|index| return rig.tree.path(&format!("x{index:04}.flac"))).collect();
+    let told = |rig: &Rig| {
+        let updates = rig.updates.lock().expect("the sink is not poisoned");
+        return updates
+            .iter()
+            .filter_map(|update| {
+                return match update {
+                    Update::Unplayable(paths) => Some(paths.len()),
+                    _ => None,
+                };
+            })
+            .collect::<Vec<usize>>();
+    };
+    for _time in 0..2 {
+        let _ = crate::walked::taken();
+        rig.send(Command::SweepReport(crate::sweep_report::SweepReport::Unreadable {
+            generation: rig.controller.analysis_generation,
+            versions: vec![None; files.len()],
+            files: files.clone(),
+        }));
+        assert_eq!(crate::walked::taken(), 0, "the controller went through the files");
+        std::thread::sleep(Duration::from_millis(500));
+        let back = std::mem::take(&mut *reports.lock().expect("reports"));
+        for report in back {
+            rig.send(Command::SweepReport(report));
+        }
+    }
+    assert_eq!(told(&rig), [files.len()]);
+}
+
+/// Asking the drive what changed does not copy the failed files on the controller.
+#[test]
+fn a_question_does_not_copy_the_failed_files_on_the_controller() {
+    let mut rig = Rig::new("many-failed");
+    for index in 0..50 {
+        let broken = rig.tree.path(&format!("x{index:02}.flac"));
+        rig.controller.reported_unplayable.lock().expect("reported").insert(broken, None);
+    }
+    put(&rig.tree.path("x00.flac"));
+    let _ = crate::walked::taken();
+    rig.send(named(rig.tree.path("a1.flac")));
+    rig.finish();
+    assert_eq!(crate::walked::taken(), 0, "the controller went through the failed files");
+    let left: Vec<PathBuf> =
+        rig.controller.reported_unplayable.lock().expect("reported").keys().cloned().collect();
+    assert_eq!(left, [rig.tree.path("x00.flac")], "the files that are gone are forgotten");
 }

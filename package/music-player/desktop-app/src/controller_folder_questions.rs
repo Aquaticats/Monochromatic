@@ -118,10 +118,6 @@ impl Controller {
 
     /// Start one question on a thread of its own.
     fn ask_folder(&mut self, root: PathBuf, question: Question, open: Option<Then>) {
-        let reported: Vec<PathBuf> = {
-            let failures = crate::mutex_poison_recovery::lock_recovering_from_poison(&self.reported_unplayable);
-            failures.keys().cloned().collect()
-        };
         // The path out of the loaded pair, when there is one.
         let loaded: Option<PathBuf> = self.loaded_file.as_ref().map(path_of_loaded);
         let asked: Asked = Asked {
@@ -129,8 +125,33 @@ impl Controller {
             question,
             tracks: self.queue.shared_tracks(),
             loaded,
-            reported,
+            // `Arc::clone` makes a second owner of the same map; the thread copies out of it, not the controller.
+            reported: Arc::clone(&self.reported_unplayable),
         };
+        let cache = self.peaks.clone();
+        self.answer_from_a_thread(open, move |reply| ask(asked, &cache, &reply));
+    }
+
+    /// Run `work` on a thread of its own as the one question in flight;
+    /// it sends its answers through the reply it is given.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// answerFromAThread(open: Then | undefined, work: (reply: Reply) => void): void
+    /// ```
+    pub(crate) fn answer_from_a_thread(
+        &mut self,
+        open: Option<Then>,
+        // What: `impl FnOnce(Reply) + Send + 'static` is "any function that may be called once with a reply, may move
+        //       to another thread and borrows nothing that could end first".
+        // Why:  the thread outlives this call.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // work: (reply: Reply) => void
+        // ```
+        work: impl FnOnce(Reply) + Send + 'static,
+    ) {
         let (answers_in, answers) = mpsc::channel::<Answer>();
         let abandoned: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
         let reply: Reply = Reply {
@@ -138,12 +159,9 @@ impl Controller {
             wake: std::thread::current(),
             abandoned: Arc::clone(&abandoned),
         };
-        let cache = self.peaks.clone();
         // `move ||` is a closure that takes ownership of what it names;
         // the dropped handle leaves the thread to end by itself.
-        let _detached = std::thread::spawn(move || {
-            ask(asked, &cache, &reply);
-        });
+        let _detached = std::thread::spawn(move || work(reply));
         self.folder_questions.in_flight = Some(InFlight { answers, abandoned, open, batches_shown: false });
     }
 

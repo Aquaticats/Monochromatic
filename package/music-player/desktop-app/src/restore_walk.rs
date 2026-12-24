@@ -206,7 +206,19 @@ fn run_restore_walk(
     // ```
     cache.finish_listing();
     cache.wait_unlock_settled();
-    let tracks: Vec<PathBuf> = std::mem::take(&mut sink.out);
+    // What:     `mut` makes the list changeable; `if let Some(saved) = ..` runs when a track is saved. `std::slice::from_ref`
+    //           lends one path as a list of one.
+    // Why:      a saved track in a folder that gave no answer stays listed. Adding it sorts the whole list, so it is
+    //           done on this thread and not by the controller.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (selected) keepWhatGaveNoAnswer(root, [selected], tracks, sink.unanswered);
+    // ```
+    let mut tracks: Vec<PathBuf> = std::mem::take(&mut sink.out);
+    if let Some(saved) = selected.as_ref() {
+        crate::drive_answer::keep_what_gave_no_answer(&root, std::slice::from_ref(saved), &mut tracks, &sink.unanswered);
+    }
     let event = RestoreEvent::WalkDone {
         id,
         // The pages are made on this thread.

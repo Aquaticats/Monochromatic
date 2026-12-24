@@ -123,6 +123,15 @@ pub enum SweepReport {
         /// Each failed file.
         files: Vec<PathBuf>,
     },
+    /// Of a report of many unreadable files,
+    /// the ones the person was not told about before,
+    /// sorted out on a thread of their own.
+    Unplayable {
+        /// The folder that was open when the files were reported.
+        root: Option<PathBuf>,
+        /// Each file to tell about.
+        files: Vec<PathBuf>,
+    },
     /// A refresh sweep has visited all its tracks and ended.
     RefreshDone {
         /// Generation of the queue load the sweep belongs to.
