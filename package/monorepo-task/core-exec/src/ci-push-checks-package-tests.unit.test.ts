@@ -22,6 +22,7 @@ import {
   decidePackageTestsCheck,
   legNeedsOf,
   PACKAGE_TEST_EXEMPTIONS,
+  PACKAGE_TEST_OWN_BUILDS,
   PACKAGE_TEST_RUNNER_NEEDS,
   PACKAGE_TESTS_CHECK_ID,
   PACKAGE_TESTS_MARKER,
@@ -29,6 +30,7 @@ import {
   packageTestsShardFoldersOf,
   packageUnitTestTaskOf,
   selectTestedPackages,
+  tasksNeededBy,
   testedPackagesOf,
   testToolsOf,
   type CommitTextReader,
@@ -534,31 +536,97 @@ await describe({
       name: legNeedsOf.name,
       children: [
         it({
-          name: 'asks only for what the packages of one leg need, and names only packages the check tests',
+          name: 'asks only for what the packages of one leg need, each once, sorted by what installs it',
           fn: async () => {
+            /**
+             Needs of two packages, one of which shares a tool with the other.
+             */
+            const needs = [
+              {
+                folder: 'package/one/core',
+                needs: [
+                  'user-manager',
+                  'user-namespaces',
+                  'history',
+                  'tool:sops',
+                  'locked:dprint',
+                  'rust:rustfmt',
+                  'apt:ffmpeg',
+                  'task://package/tool/cli:build',
+                ],
+                reason: 'every kind',
+              },
+              {
+                folder: 'package/two/core',
+                needs: [
+                  'tool:sops',
+                  'tool:age',
+                ],
+                reason: 'a shared tool',
+              },
+            ];
             expect(legNeedsOf({
-              folders: ['package/or-throw/core',],
-              needs: PACKAGE_TEST_RUNNER_NEEDS,
-            },),).toStrictEqual({
-              userManager: false,
-              tools: [],
-              aptPackages: [],
-            },);
-            expect(legNeedsOf({
-              folders: ['package/pi-shared/subagent-driver',],
-              needs: PACKAGE_TEST_RUNNER_NEEDS,
+              folders: [
+                'package/one/core',
+                'package/two/core',
+              ],
+              needs,
             },),).toStrictEqual({
               userManager: true,
+              userNamespaces: true,
+              history: true,
               tools: [
                 'age',
                 'sops',
               ],
+              lockedTools: ['dprint',],
+              rustComponents: ['rustfmt',],
+              aptPackages: ['ffmpeg',],
+            },);
+            expect(legNeedsOf({
+              folders: ['package/other/core',],
+              needs,
+            },),).toStrictEqual({
+              userManager: false,
+              userNamespaces: false,
+              history: false,
+              tools: [],
+              lockedTools: [],
+              rustComponents: [],
               aptPackages: [],
             },);
-            for (const need of PACKAGE_TEST_RUNNER_NEEDS) {
+            expect(tasksNeededBy({
+              folder: 'package/one/core',
+              needs,
+            },),).toStrictEqual(['//package/tool/cli:build',],);
+          },
+        },),
+        it({
+          name: 'holds needs and build exceptions only for packages the check tests, each with a reason, and tasks that exist',
+          fn: async () => {
+            for (const entry of [
+              ...PACKAGE_TEST_RUNNER_NEEDS,
+              ...PACKAGE_TEST_OWN_BUILDS,
+            ]) {
               expect(TESTABLE.tested
-                .has(need.folder,),).toBe(true,);
-              expect(need.reason,).not.toBe('',);
+                .has(entry.folder,),).toBe(true,);
+              expect(entry.reason,).not.toBe('',);
+            }
+            for (const entry of PACKAGE_TEST_RUNNER_NEEDS) {
+              expect(legNeedsOf({
+                folders: [entry.folder,],
+                needs: PACKAGE_TEST_RUNNER_NEEDS,
+              },),).toBeDefined();
+              for (const task of tasksNeededBy({
+                folder: entry.folder,
+                needs: PACKAGE_TEST_RUNNER_NEEDS,
+              },)) {
+                /**
+                 The task's package folder and target name.
+                 */
+                const [folder = '', target = '',] = task.slice('//'.length,).split(':',);
+                expect(textOf(`${folder}/BUILD`,),).toContain(`name="${target}",`,);
+              }
             }
           },
         },),

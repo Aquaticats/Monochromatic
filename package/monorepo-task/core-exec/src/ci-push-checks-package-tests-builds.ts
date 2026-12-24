@@ -36,11 +36,67 @@ export type PackageNeedsReader = (request: {
 
 //endregion What a package needs built
 
+//region The package's own build
+
+/**
+ A package the check does not build by its own `build` target before its tests.
+ */
+export type PackageOwnBuild = {
+  /**
+   The package folder.
+   */
+  readonly folder: string;
+  /**
+   What is built instead: its JavaScript build alone, or nothing.
+   */
+  readonly build: 'build.js' | 'none';
+  /**
+   Why the full build is not run.
+   */
+  readonly reason: string;
+};
+
+/**
+ How a package is built before its own tests: its whole build, its JavaScript build alone, or not at all.
+
+ @param folder - the package
+
+ @param declaresBuild - whether its `BUILD` file declares a build target
+
+ @param exceptions - the packages built another way
+
+ @returns which build runs
+
+ @example
+ ```ts
+ ownBuildOf({ folder: 'package/a/core', declaresBuild: true, exceptions: [] }); // 'build'
+ ```
+ */
+export function ownBuildOf({
+  folder,
+  declaresBuild,
+  exceptions,
+}: {
+  readonly folder: string;
+  readonly declaresBuild: boolean;
+  readonly exceptions: readonly PackageOwnBuild[];
+},): PackageOwnBuild['build'] | 'build' {
+  if (!declaresBuild) return 'none';
+  return exceptions.find(function isOfFolder(exception: PackageOwnBuild,): boolean {
+    return exception.folder === folder;
+  },)
+    ?.build
+    ?? 'build';
+}
+
+//endregion The package's own build
+
 //region Planning the builds
 
 /**
  The folders to build before one package's tests, each dependency before the package that imports it and the package
- itself last when its own output is imported.
+ itself last when its own output is imported. The test loop builds the package itself by {@link ownBuildOf}, whether or
+ not this list names it.
 
  @param folder - the package whose tests run
 

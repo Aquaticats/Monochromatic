@@ -670,6 +670,11 @@ jobs:
         uses: ./.github/actions/repo-tools-setup
         with:
           tools: file-enforcer ${{ steps.needs.outputs.tools }}
+      - name: Install the locked Rust toolchain for the packages that need it
+        if: ${{ steps.needs.outputs.rust != '' }}
+        uses: ./.github/actions/rust-toolchain-setup
+        with:
+          components: ${{ steps.needs.outputs.rust }}
       - name: Prepare the pnpm dependencies and the gitignored local outputs
         run: pants --no-pantsd export-codegen //:prepare.pnpm
       - name: Build and test the packages this push selected
@@ -689,35 +694,6 @@ jobs:
       - name: End this shard red when a package is red
         if: ${{ !cancelled() && steps.package-tests.outcome == 'failure' }}
         run: exit 1
-# TEMPORARY, removed after one run: how long a step name the jobs API gives back whole.
-      - name: probe write long values
-        id: probe
-        if: ${{ !cancelled() && matrix.shard == 1 }}
-        run: node -e "const fs=require('node:fs'); for (const n of [500, 1000, 2000, 4000, 8000, 16000, 32000, 65000]) fs.appendFileSync(process.env.GITHUB_OUTPUT, 'l' + n + '=' + 'x'.repeat(n - 1) + 'Z\n')"
-      - name: probe 500 ${{ steps.probe.outputs.l500 }}
-        if: ${{ !cancelled() && matrix.shard == 1 }}
-        run: echo probe
-      - name: probe 1000 ${{ steps.probe.outputs.l1000 }}
-        if: ${{ !cancelled() && matrix.shard == 1 }}
-        run: echo probe
-      - name: probe 2000 ${{ steps.probe.outputs.l2000 }}
-        if: ${{ !cancelled() && matrix.shard == 1 }}
-        run: echo probe
-      - name: probe 4000 ${{ steps.probe.outputs.l4000 }}
-        if: ${{ !cancelled() && matrix.shard == 1 }}
-        run: echo probe
-      - name: probe 8000 ${{ steps.probe.outputs.l8000 }}
-        if: ${{ !cancelled() && matrix.shard == 1 }}
-        run: echo probe
-      - name: probe 16000 ${{ steps.probe.outputs.l16000 }}
-        if: ${{ !cancelled() && matrix.shard == 1 }}
-        run: echo probe
-      - name: probe 32000 ${{ steps.probe.outputs.l32000 }}
-        if: ${{ !cancelled() && matrix.shard == 1 }}
-        run: echo probe
-      - name: probe 65000 ${{ steps.probe.outputs.l65000 }}
-        if: ${{ !cancelled() && matrix.shard == 1 }}
-        run: echo probe
   closure-rust:
     name: closure rule check (${{ matrix.shard }}/${{ matrix.shards }})
     needs: quick

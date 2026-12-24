@@ -88,9 +88,9 @@ export type PackageTestRunner = (request: {
 //region Running a test task
 
 /**
- Runs one package's unit test task through Pants, printing what it prints as it arrives and keeping it for the verdict.
+ Runs one task through Pants, printing what it prints as it arrives and keeping it for the verdict.
 
- @param folder - repository-relative package folder
+ @param task - the task's Pants address
 
  @param cwd - the checkout root
 
@@ -98,14 +98,14 @@ export type PackageTestRunner = (request: {
 
  @example
  ```ts
- await runPackageTest({ folder: 'package/or-throw/core', cwd: process.cwd() });
+ await runPantsTask({ task: '//package/forbidden-strings/cli:build', cwd: process.cwd() });
  ```
  */
-export async function runPackageTest({
-  folder,
+export async function runPantsTask({
+  task,
   cwd,
 }: {
-  readonly folder: string;
+  readonly task: string;
   readonly cwd: string;
 },): Promise<PackageTestRun> {
   /**
@@ -113,7 +113,7 @@ export async function runPackageTest({
    */
   const child = spawn(
     PANTS_PROGRAM,
-    [...pantsExportCodegenArgsOf({ task: packageUnitTestTaskOf({ folder, },), },),],
+    [...pantsExportCodegenArgsOf({ task, },),],
     {
       cwd,
       stdio: [
@@ -156,6 +156,33 @@ export async function runPackageTest({
     status: (typeof code) === 'number' ? code : 1,
     output: pieces.join('',),
   };
+}
+
+/**
+ Runs one package's unit test task.
+
+ @param folder - repository-relative package folder
+
+ @param cwd - the checkout root
+
+ @returns the task's status and output
+
+ @example
+ ```ts
+ await runPackageTest({ folder: 'package/or-throw/core', cwd: process.cwd() });
+ ```
+ */
+export async function runPackageTest({
+  folder,
+  cwd,
+}: {
+  readonly folder: string;
+  readonly cwd: string;
+},): Promise<PackageTestRun> {
+  return await runPantsTask({
+    task: packageUnitTestTaskOf({ folder, },),
+    cwd,
+  },);
 }
 
 //endregion Running a test task
