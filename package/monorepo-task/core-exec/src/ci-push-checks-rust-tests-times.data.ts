@@ -10,7 +10,7 @@
 /**
  The time of a crate no run has measured.
  */
-export const DEFAULT_CRATE_TEST_MILLISECONDS = 120_000;
+export const DEFAULT_CRATE_TEST_MILLISECONDS = 90_000;
 
 /**
  The measured times, by crate folder.
