@@ -53,6 +53,35 @@ fn saved_library(label: &str) -> PathBuf {
     return root
 }
 
+/// The window saves on a thread of its own,
+/// which ends with the process:
+/// a quit returns only once that thread has saved what it was given.
+#[cfg(unix)]
+#[test]
+fn a_quit_waits_for_the_setting_the_window_saved_last() {
+    let path: PathBuf = crate::session::disposable_session_path();
+    std::fs::create_dir_all(path.parent().expect("the profile folder")).expect("the profile folder is made");
+    // A named pipe holds the save while it reads, as a slow disk does.
+    let made = std::process::Command::new("mkfifo").arg(&path).status().expect("mkfifo runs");
+    assert!(made.success(), "the named pipe is made");
+    Session::update_later("the volume", |session| session.volume = 0.25);
+    let mut pipe = std::fs::OpenOptions::new().write(true).open(&path).expect("the pipe opens");
+    let release = std::thread::spawn(move || {
+        // The disk answers after the quit has begun.
+        std::thread::sleep(Duration::from_millis(100));
+        std::io::Write::write_all(&mut pipe, br#"{"playback_mode":"in_order"}"#).expect("the reader gets the text");
+    });
+    // The end of a quit whose engine thread has already put everything away.
+    let (stages, reached) = mpsc::channel();
+    stages.send(QuitStage::Finished).expect("the stage is sent");
+    wait_for_the_engine(&reached, None, &CacheHandle::open_degraded());
+    // Looked at without waiting: what the quit leaves is what a process that ends now leaves.
+    let saved: bool = std::fs::symlink_metadata(&path).expect("the session is there").is_file();
+    release.join().expect("the release ran");
+    assert!(saved, "the save is finished when the quit returns");
+    assert!((Session::load().volume - 0.25).abs() < f32::EPSILON);
+}
+
 #[test]
 fn an_engine_held_by_a_drive_does_not_hold_the_quit_and_the_place_is_saved() {
     let root = saved_library("held");
