@@ -39,15 +39,15 @@ import org.robolectric.RobolectricTestRunner
 private const val TRACKS: Int = 20_000
 
 // What:     `Long` is a 64-bit whole number; `L` marks the literal as one.
-// Why:      the most heap one track may take in the structures built below, a few bytes above the most that was
-//           read on 2026-12-24, in the whole suite and alone, on two computers. `Long` because the heap's size is
-//           reported as `Long`.
+// Why:      the most live heap one track may take in the structures built below: 100 bytes were counted on
+//           2026-12-24, and the rest is room for a computer that counts higher. `Long` because the histogram's total is
+//           a `Long`.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const BYTES_PER_TRACK_CEILING = 520;
+// const BYTES_PER_TRACK_CEILING = 115;
 // ```
-private const val BYTES_PER_TRACK_CEILING: Long = 520L
+private const val BYTES_PER_TRACK_CEILING: Long = 115L
 
 /** The heap one track takes, and the sharing that keeps it down. */
 @RunWith(RobolectricTestRunner::class)
@@ -55,7 +55,7 @@ class TrackHeapTest {
     /** The granted tree of a phone's own storage, the case most libraries are in. */
     private val tree: Uri = DocumentsContract.buildTreeDocumentUri("com.android.externalstorage.documents", "primary:Music")
 
-    /** Empties the process-wide maps, so no earlier test's entries are counted or shared. */
+    /** Forgets the lists of earlier tests, so none of their entries is counted. */
     @Before
     fun forget() {
         TrackSignatures.clear()
@@ -77,17 +77,6 @@ class TrackHeapTest {
         /** Address of the track. */
         val uri: String = uriOf(path)
         return Track(uri = uri, displayPath = path)
-    }
-
-    /** Returns the bytes of heap in use after full collections. */
-    private fun heapInUse(): Long {
-        repeat(4) {
-            System.gc()
-            Thread.sleep(50L)
-        }
-        /** The JVM's own account of its heap. */
-        val runtime: Runtime = Runtime.getRuntime()
-        return runtime.totalMemory() - runtime.freeMemory()
     }
 
     // The answer is built in its own function: built in the test's body, the map under construction
@@ -161,16 +150,16 @@ class TrackHeapTest {
     @Test
     fun oneTrackTakesNoMoreHeapThanItDidWhenThisWasWritten() {
         /** Heap in use before anything of the library exists. */
-        val before: Long = heapInUse()
+        val before: Long = liveHeapBytes()
         /** The holders of everything the songs put on the heap. */
         val songs: Array<Holders?> = held()
         /** Heap in use with the songs held. */
-        val with: Long = heapInUse()
+        val with: Long = liveHeapBytes()
         songs[0] = null
         TrackSignatures.clear()
         TrackCacheMetadata.clear()
         /** Heap in use once they are let go. */
-        val without: Long = heapInUse()
+        val without: Long = liveHeapBytes()
         /** Bytes each track added. */
         val perTrack: Long = (with - without) / TRACKS
         println("heap per track: $perTrack bytes")

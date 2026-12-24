@@ -35,10 +35,10 @@ private const val SONGS: Int = 100_000
 private const val SONGS_PER_FOLDER: Int = 1_000
 
 /**
- * The most heap one song may take after the scan, taken from a run of this test with room for the
- * collector's own noise. Before the scan's songs were kept in one packed list it took more.
+ * The most live heap one song may take after the scan: 111 bytes were counted, and the rest is room for a computer
+ * that counts higher. With a map keyed by address holding a signature or a cache record for every song it took more.
  */
-private const val BYTES_PER_SONG_CEILING: Long = 445L
+private const val BYTES_PER_SONG_CEILING: Long = 125L
 
 /** The heap a streamed scan leaves held. */
 @RunWith(RobolectricTestRunner::class)
@@ -46,7 +46,7 @@ class StreamedScanHeapTest {
     /** The granted tree. */
     private val tree: Uri = DocumentsContract.buildTreeDocumentUri(AUTHORITY, "primary:Music")
 
-    /** Empties the process-wide maps, so no earlier test's entries are counted or shared. */
+    /** Forgets the lists of earlier tests, so none of their entries is counted. */
     @Before
     fun forget() {
         TrackSignatures.clear()
@@ -84,16 +84,6 @@ class StreamedScanHeapTest {
             )
         }
         provider.answers = answers
-    }
-
-    /** Returns the bytes of heap in use after full collections. */
-    private fun heapInUse(): Long {
-        repeat(4) {
-            System.gc()
-            Thread.sleep(50L)
-        }
-        val runtime: Runtime = Runtime.getRuntime()
-        return runtime.totalMemory() - runtime.freeMemory()
     }
 
     /** Scans the tree as the service does and leaves the walk's answer in `walked`. */
@@ -139,18 +129,18 @@ class StreamedScanHeapTest {
 
     // As in TrackHeapTest, the count is what letting the songs go frees, so that what earlier tests of the same JVM
     // left behind, or what is loaded for the first time here, is in both counts and cancels.
-    /** The library, Search's list, the walk's answer and the maps stay under the ceiling per song. */
+    /** The library, Search's list and the walk's answer stay under the ceiling per song. */
     @Test
     fun aStreamedScanOfAHundredThousandSongsHoldsThemOnce() {
         library()
         val songs: Array<Holders?> = held()
-        val with: Long = heapInUse()
+        val with: Long = liveHeapBytes()
         songs[0]!!.search.close()
         songs[0] = null
         TrackSignatures.clear()
         TrackCacheMetadata.clear()
         shadowOf(Looper.getMainLooper()).idle()
-        val perSong: Long = (with - heapInUse()) / SONGS
+        val perSong: Long = (with - liveHeapBytes()) / SONGS
         println("heap a streamed scan holds per song: $perSong bytes")
         assertTrue("a streamed scan holds $perSong bytes a song", perSong <= BYTES_PER_SONG_CEILING)
     }
