@@ -170,6 +170,19 @@ fn start_writer() -> Option<Sender<Job>> {
     }
 }
 
+/// Put a job on the heap,
+/// in the one shape the queue holds.
+/// Its bound says that the queue keeps the function after the call,
+/// which `Box::new` does not say to the linter.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const boxed = (job: () => void): Job => job;
+/// ```
+fn boxed<F: FnOnce() + Send + 'static>(job: F) -> Job {
+    return Box::new(job);
+}
+
 /// One save of the saving thread,
 /// which has nobody to hand a failure to but the log.
 ///
@@ -319,13 +332,13 @@ impl Session {
         let Some(writer) = WRITER.get_or_init(start_writer) else {
             return save_and_log(what, state, change);
         };
-        // What:     `Box::new(move || ...)` puts on the heap a function that owns `what`, `state` and `change`.
+        // What:     `boxed(move || ...)` puts on the heap a function that owns `what`, `state` and `change`.
         // Why:      The queue takes it to the other thread.
         // In TS you'd write (pseudocode):
         // ```ts
         // writer.write(() => saveAndLog(what, state, change));
         // ```
-        let sent = writer.send(Box::new(move || save_and_log(what, state, change)));
+        let sent = writer.send(boxed(move || save_and_log(what, state, change)));
         // A send fails only when the thread is gone, and gives the job back to be done here.
         if let Err(std::sync::mpsc::SendError(job)) = sent {
             job();
@@ -352,7 +365,7 @@ impl Session {
         // const { promise, resolve } = Promise.withResolvers<void>(); writer.write(resolve);
         // ```
         let (reached, answer) = std::sync::mpsc::channel::<()>();
-        let sent = writer.send(Box::new(move || {
+        let sent = writer.send(boxed(move || {
             // `let _` drops the answer of a send nobody waits for any more.
             let _ = reached.send(());
         }));

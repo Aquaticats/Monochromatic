@@ -159,12 +159,22 @@ pub(crate) fn wire(
     wire_callbacks(app);
 }
 
+/// Set the Invert theme choice in the session record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function setInvertTheme(session: Session, invertTheme: boolean): void
+/// ```
+fn set_invert_theme(session: &mut Session, invert_theme: bool) {
+    // `&mut Session` is a borrowed record that can be changed.
+    session.invert_theme = invert_theme;
+}
+
 /// Save the Invert theme choice made with the Settings switch.
 fn on_settings_invert_changed(invert_theme: bool) {
     tracing::info!(invert_theme, "changed Invert theme");
     // The choice goes to the saving thread, so the window does not wait for the disk.
-    // `|session, invert_theme|` is a function given the record and the choice.
-    Session::update_later("Invert theme", invert_theme, |session, invert_theme| session.invert_theme = invert_theme);
+    Session::update_later("Invert theme", invert_theme, set_invert_theme);
 }
 
 /// What:

@@ -162,6 +162,47 @@ pub(crate) fn place_by_hash_of(session: &Session) -> Option<PlaceByHash> {
 /// ```
 fn keep_as_read(_session: &mut Session, _nothing: ()) {}
 
+/// Set both template texts in the record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function setTemplates(session: Session, [trackRows, playing]: [string?, string?]): void
+/// ```
+fn set_templates(session: &mut Session, (track_rows, playing): (Option<String>, Option<String>)) {
+    session.track_rows_template = track_rows;
+    session.playing_template = playing;
+}
+
+/// Set Auto-play on select in the record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function setAutoPlayOnSelect(session: Session, enabled: boolean): void
+/// ```
+fn set_auto_play_on_select(session: &mut Session, enabled: bool) {
+    session.auto_play_on_select = enabled;
+}
+
+/// Set the text sizes in the record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function setTextSizes(session: Session, sizes: TextSizes): void
+/// ```
+fn set_text_sizes(session: &mut Session, sizes: TextSizes) {
+    session.text_sizes = sizes;
+}
+
+/// Set the memory limit in the record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function setMemoryLimit(session: Session, chosen?: number): void
+/// ```
+fn set_memory_limit(session: &mut Session, chosen: Option<usize>) {
+    session.memory_limit_mb = chosen;
+}
+
 /// Loads,
 ///  migrates,
 ///  and saves sessions.
@@ -335,10 +376,7 @@ impl Session {
     ) -> std::io::Result<()> {
         let track_rows: Option<String> = track_rows.map(str::to_string);
         let playing: Option<String> = playing.map(str::to_string);
-        Session::update_later("the template texts", (track_rows, playing), |session, (track_rows, playing)| {
-            session.track_rows_template = track_rows;
-            session.playing_template = playing;
-        });
+        Session::update_later("the template texts", (track_rows, playing), set_templates);
         return Ok(());
     }
 
@@ -362,9 +400,7 @@ impl Session {
     /// The save happens on the saving thread,
     /// which logs a failure.
     pub fn save_auto_play_on_select(enabled: bool) -> std::io::Result<()> {
-        Session::update_later("the Auto-play on select setting", enabled, |session, enabled| {
-            session.auto_play_on_select = enabled;
-        });
+        Session::update_later("the Auto-play on select setting", enabled, set_auto_play_on_select);
         return Ok(());
     }
 
@@ -387,9 +423,7 @@ impl Session {
     /// The save happens on the saving thread,
     /// which logs a failure.
     pub fn save_text_sizes(sizes: TextSizes) -> std::io::Result<()> {
-        Session::update_later("the Text size setting", sizes, |session, sizes| {
-            session.text_sizes = sizes;
-        });
+        Session::update_later("the Text size setting", sizes, set_text_sizes);
         return Ok(());
     }
 
@@ -418,9 +452,7 @@ impl Session {
     /// The save happens on the saving thread,
     /// which logs a failure.
     pub fn save_memory_limit(chosen: Option<usize>) -> std::io::Result<()> {
-        Session::update_later("the memory limit setting", chosen, |session, chosen| {
-            session.memory_limit_mb = chosen;
-        });
+        Session::update_later("the memory limit setting", chosen, set_memory_limit);
         return Ok(());
     }
 
