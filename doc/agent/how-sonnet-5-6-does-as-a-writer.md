@@ -4209,3 +4209,52 @@ What a review at a gate finds later is added to the run it belongs to.
   it had named that itself as something to weigh.
 - **Rounds:**
   two.
+
+### A push that waits for a running one, 2026-12-24
+
+- **Asked:**
+  what a command says about a queued push is true while the commit service is at work on another one.
+- **Time:**
+  92 minutes,
+  more than the hour a task may take.
+- **Done:**
+  all of it,
+  from records that were there already.
+  It found and mended a fault of its own on the way:
+  the line had said that a commit was not made when only no service could start.
+- **Report against diff:**
+  every claim that was checked held.
+  It said of one of its own proofs that the first try had proved nothing,
+  and tightened it.
+  It gave the cost in opens and stats for each state.
+- **Found by the session:**
+  nothing in the code.
+  The brief asked for five things at once,
+  which is why it took so long.
+- **Rounds:**
+  one.
+
+### The other Rust packages stay formatted, 2026-12-24
+
+- **Asked:**
+  five Rust packages beside the wrapper are laid out by the locked toolchain,
+  and a check that runs by itself keeps them so.
+- **Time:**
+  49 minutes.
+- **Done:**
+  all but one copy of a script,
+  which stood in a file it was not allowed to edit;
+  it named the three lines to change there.
+  It showed for each file that the commit holds exactly what the formatter writes,
+  and it mended the fuzz package,
+  which had not compiled on `main`.
+- **Report against diff:**
+  every claim that was checked held.
+  It named a hole in the check it had just built:
+  the formatter leaves a whole block of imports alone when one path in it is too long.
+- **Found by the session:**
+  nothing in the code.
+  The session had landed the change that broke the fuzz package,
+  because its own check before a landing did not build it.
+- **Rounds:**
+  one.
