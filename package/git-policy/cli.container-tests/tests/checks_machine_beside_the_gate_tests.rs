@@ -73,6 +73,7 @@ use git_policy_cli_container_tests::remote_verdict_checks_process::{
     ChecksProcess,
     HAD_MARKER,
     checks_machine_file_of,
+    this_running_program,
     write_checks_machine_file,
 };
 use git_policy_cli_container_tests::rented_commit_source::RentedFetchedCommit;
@@ -453,6 +454,39 @@ fn a_gate_script_without_checks_is_the_gate_script_less_its_check_lines() {
     }
     assert!(without.contains("run_remote_verification_program"));
     assert!(without.ends_with("exit \"$gate_status\"\n"));
+}
+
+/// A local build replaced the program's file while a gate ran,
+/// and the gate could not start itself for the second machine.
+/// The test copies its own program,
+/// and the copy deletes its file before it starts itself.
+#[test]
+fn a_program_whose_file_was_replaced_still_starts_itself() {
+    const THE_COPY: &str = "CHECKS_CALL_OF_A_PROGRAM_WITHOUT_ITS_FILE";
+    if let Some(own_file) = std::env::var_os(THE_COPY) {
+        std::fs::remove_file(own_file).expect("the copy's file goes");
+        let started = std::process::Command::new(this_running_program().expect("the program"))
+            .arg("--list")
+            .env_remove(THE_COPY)
+            .output()
+            .expect("a program without its file starts itself");
+        assert!(started.status.success());
+        return;
+    }
+    let folder = scratch_dir("checks-call-without-its-file-");
+    let copy: PathBuf = folder.path().join("the-copy");
+    std::fs::copy(std::env::current_exe().expect("this test program"), &copy).expect("a copy");
+    let ran = std::process::Command::new(&copy)
+        .args(["--exact", "a_program_whose_file_was_replaced_still_starts_itself"])
+        .env(THE_COPY, &copy)
+        .output()
+        .expect("the copy runs");
+    assert!(!copy.exists(), "the copy ran and deleted its file");
+    assert!(
+        ran.status.success(),
+        "{}",
+        String::from_utf8_lossy(ran.stdout.as_slice())
+    );
 }
 
 /// The gate program runs as root and makes its build contexts in a folder where a check run by the account makes its own.
