@@ -88,6 +88,13 @@ fn numbers(volume: &MountedVolume) -> Option<(u64, u64)> {
     }
 }
 
+/// The number of a mount itself,
+/// which only a Linux record has.
+fn own_number(volume: &MountedVolume) -> Option<u64> {
+    // `?` returns "nothing" at once; `.0` is the first of the pair.
+    return Some(numbers(volume)?.0);
+}
+
 /// Whether a mount stands in the mount `above`,
 /// or,
 /// with no `above`,
@@ -137,11 +144,8 @@ fn on_top<'volumes>(
     // Each step goes one mount further down, so there are no more steps than mounts.
     // `0..n` counts; `_` says the number itself is not used.
     for _ in 0..volumes.len() {
-        // `and_then` asks for the numbers only when a mount was reached; `?`-like, nothing stays nothing.
-        let above: Option<u64> = match reached.and_then(numbers) {
-            Some((own, _)) => Some(own),
-            None => None,
-        };
+        // `and_then` asks only when a mount was reached; nothing stays nothing.
+        let above: Option<u64> = reached.and_then(own_number);
         let mut next: Option<&MountedVolume> = None;
         for volume in volumes {
             if !path.starts_with(&volume.mount_point) || !stands_in(volume, above, &listed) {
