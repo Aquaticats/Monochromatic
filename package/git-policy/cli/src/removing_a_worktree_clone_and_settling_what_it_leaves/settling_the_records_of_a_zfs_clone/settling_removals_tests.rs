@@ -68,6 +68,8 @@ fn the_removals<'a>(
         slot_path: made.slot_path.as_path(),
         registration: made.registration.as_path(),
         nonce: &record.nonce,
+        origin_snapshot: "pool/dataset@snapshot",
+        end_the_origin_snapshot: &|| return Ok(()),
         clone_guid: a_guid(crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_fixtures::CLONE_GUID),
     };
 }

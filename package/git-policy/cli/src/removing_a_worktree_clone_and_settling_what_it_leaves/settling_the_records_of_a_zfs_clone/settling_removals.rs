@@ -83,6 +83,13 @@ pub struct RemovalsToMake<'a> {
     /// The clone's GUID,
     /// whose name the plan is filed under.
     pub clone_guid: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid,
+    /// The origin snapshot's full name,
+    /// for the stop that says it stays.
+    pub(crate) origin_snapshot: &'a str,
+    /// The destroy of that snapshot.
+    /// `&dyn Fn() -> ...` is a borrowed function value (TS:
+    /// `() => void`).
+    pub(crate) end_the_origin_snapshot: &'a dyn Fn() -> Result<(), String>,
 }
 
 /// What:
@@ -407,7 +414,19 @@ pub fn make_the_removals(
                 remove_and_prove(home.join(name.as_str()).as_path())?;
                 gone.files.push(name);
             }
-            SettlingStep::TheOriginSnapshot | SettlingStep::TheSlotPointer => {}
+            SettlingStep::TheOriginSnapshot => {
+                // `(to.end_the_origin_snapshot)()` calls the function held in that field.
+                if let Err(said) = (to.end_the_origin_snapshot)() {
+                    return Err(SettlingStop::TheOriginSnapshotStays {
+                        snapshot: String::from(to.origin_snapshot),
+                        said,
+                    });
+                }
+            }
+            SettlingStep::TheSlotPointer => {
+                // The read of the slot proved this file names the recorded registration.
+                remove_and_prove(to.slot_path.join(".git").as_path())?;
+            }
             SettlingStep::TheClaim => {
                 if let Err(error) = claim.release() {
                     return Err(SettlingStop::TheClaimCannotBeReleased {

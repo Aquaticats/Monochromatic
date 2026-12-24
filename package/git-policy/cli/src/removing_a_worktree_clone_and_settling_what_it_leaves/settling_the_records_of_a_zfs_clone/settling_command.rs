@@ -44,6 +44,20 @@ use crate::converting_the_main_checkout::single_owner_claim::{
 // import type { BindingRecord } from './binding-record';
 // ```
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
+// The commit service's own answer to "is this worktree gone": slot folder and registration absent.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { theWorktreeIsGone } from './whether-the-recorded-worktree-is-gone';
+// ```
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::whether_the_recorded_worktree_is_gone::the_worktree_is_gone;
+// `shell_quote` writes bytes as one word a shell reads back unchanged.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { shellQuote } from 'fix-packages/quoting';
+// ```
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
     binding_name,
     home_folder,
@@ -286,6 +300,9 @@ fn done_lines(
         gone,
         checkout_begun,
         lock_written,
+        registration_gone,
+        snapshot_left,
+        slot_path,
     }: TheDoneFacts<'_>,
     steps: &[SettlingStep],
     slot: &str,
@@ -297,7 +314,11 @@ fn done_lines(
         ));
     }
     lines.extend(removal_lines(steps));
-    lines.push(what_went(gone, checkout_begun, slot));
+    lines.push(what_went(gone, checkout_begun, registration_gone, slot_path, slot));
+    // `if let Some(x)` runs when there is a value.
+    if let Some(line) = snapshot_left {
+        lines.push(line);
+    }
     lines.push(last_line(slot));
     return lines;
 }
@@ -306,8 +327,16 @@ fn done_lines(
 fn what_went(
     gone: &RemovalsGone,
     checkout_begun: bool,
+    registration_gone: bool,
+    slot_path: &Path,
     slot: &str,
 ) -> String {
+    if checkout_begun && registration_gone {
+        return format!(
+            "the records are gone, and the registration was already gone, so Git lists no worktree there: the folder {} and the files in it stay for a person.",
+            slot_path.display()
+        );
+    }
     if checkout_begun {
         return format!(
             "the records are gone and the registration and the slot stay, because a checkout had begun there: run `git worktree remove {slot}`, and `--force` if Git refuses it because the worktree holds files it did not index."
@@ -317,6 +346,11 @@ fn what_went(
         true => "the registration and its lock are gone",
         false => "the registration was already gone",
     };
+    if !slot_path.exists() {
+        return format!(
+            "{registration}, no folder stands at the slot, and the records are gone."
+        );
+    }
     return format!(
         "{registration}, the records are gone, and the slot folder stays for a person: it is the underlay the worktree's files were written into, and nothing of it is this command's to remove."
     );
@@ -342,6 +376,57 @@ struct TheDoneFacts<'a> {
     checkout_begun: bool,
     /// Whether the lost lock was written again.
     lock_written: bool,
+    /// Whether the registration was gone when the run read it.
+    registration_gone: bool,
+    /// The line about an origin snapshot this run left,
+    /// where it left one.
+    snapshot_left: Option<String>,
+    /// The folder at the slot.
+    slot_path: &'a Path,
+}
+
+/// What:
+///     The line about an origin snapshot that outlives the records,
+///     or nothing (`None`) where
+///     this run ends it or a cleanup record carries it.
+/// Why:
+///     The records are the only memory of the snapshot,
+///     and it is what holds the room,
+///     so the run
+///     that drops them says its name and the command that frees it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const line = theSnapshotLeftLine(snapshot, presence, facts, cleanupStands);
+/// ```
+fn the_snapshot_left_line(
+    snapshot: &str,
+    presence: &TheClonesPresence,
+    facts: TheOrderFacts,
+    cleanup_stands: bool,
+) -> Option<String> {
+    if facts.origin_snapshot_goes || cleanup_stands {
+        return None;
+    }
+    // Why the run may not end it, in the order the checks are made.
+    let why: &str = if *presence != TheClonesPresence::ProvedGone {
+        "the pool could not prove the clone gone"
+    } else {
+        "a folder stands at the slot, so the worktree is not gone by the commit service's check"
+    };
+    return Some(format!(
+        "the origin snapshot `{snapshot}` stays, because {why}. It holds room until it is destroyed, and no record names it after this run: `zfs destroy -- {}`.",
+        shell_quote(snapshot.as_bytes())
+    ));
+}
+
+/// Whether nothing answers at the registration's path.
+/// Any other error leaves it standing.
+fn registration_is_gone(registration: &Path) -> bool {
+    return match std::fs::symlink_metadata(registration) {
+        Ok(_found) => false,
+        Err(error) => error.kind() == std::io::ErrorKind::NotFound,
+    };
 }
 
 /// What:
@@ -372,6 +457,7 @@ pub fn settle_the_records_of_a_slot(
         record.recorded.clone_dataset.as_str(),
         record.recorded.clone_guid,
     );
+    let registration: PathBuf = registration_path(common_dir, &record);
     if presence.stops() {
         // What the plan folder holds for this clone, which a stop at the pool's answer must name, because a refusal
         // about that plan is what sends a person to this command.
@@ -380,6 +466,24 @@ pub fn settle_the_records_of_a_slot(
             &record.recorded,
             request.slot.as_str(),
         );
+        // A clone that stands where Git lists no worktree takes other steps than one whose
+        // worktree stands: `if let` runs when the value is that one variant.
+        if let TheClonesPresence::Stands { name, guid } = &presence
+            && registration_is_gone(registration.as_path())
+        {
+            return Err(SettlingStop::TheCloneStandsAndTheWorktreeIsGone {
+                clone: name.clone(),
+                guid: guid.file_name(),
+                origin: record.recorded.origin_snapshot.clone(),
+                // `.then(...)` is "this value when true, nothing when false".
+                folder: record
+                    .recorded
+                    .slot_path
+                    .exists()
+                    .then(|| return record.recorded.slot_path.clone()),
+                plan: beside,
+            });
+        }
         return Err(presence
             .stop_sentence(beside)
             .expect("a stopping presence says why it stopped"));
@@ -388,7 +492,6 @@ pub fn settle_the_records_of_a_slot(
     let absence: TheAbsenceBesideThePlan = presence
         .absence_beside_a_plan()
         .expect("a presence that does not stop proved or could not prove the absence");
-    let registration: PathBuf = registration_path(common_dir, &record);
     let slot: TheSlot = read_the_slot(
         record.recorded.slot_path.as_path(),
         registration.as_path(),
@@ -402,9 +505,14 @@ pub fn settle_the_records_of_a_slot(
     let facts: TheOrderFacts = TheOrderFacts {
         checkout_begun: slot.a_checkout_has_begun(),
         plan_stands: plan.is_some(),
-        registration_gone: false,
-        pointer_stands: false,
-        origin_snapshot_goes: false,
+        registration_gone: slot.registration == TheRegistration::Gone,
+        pointer_stands: slot.pointer == ThePointer::NamesThis,
+        // The commit service's own checks for this snapshot: the worktree gone (slot folder and
+        // registration both absent) and the clone gone. A standing cleanup record keeps the
+        // snapshot for the look that reads it.
+        origin_snapshot_goes: presence == TheClonesPresence::ProvedGone
+            && the_worktree_is_gone(&record.binding)
+            && cleanup.is_none(),
     };
     let steps: Vec<SettlingStep> = the_steps(facts);
     let to: RemovalsToMake<'_> = RemovalsToMake {
@@ -414,6 +522,9 @@ pub fn settle_the_records_of_a_slot(
         registration: registration.as_path(),
         nonce: &record.nonce,
         clone_guid: record.recorded.clone_guid,
+        origin_snapshot: record.recorded.origin_snapshot.as_str(),
+        // `|| ...` is a closure with no parameters (TS: `() => ...`).
+        end_the_origin_snapshot: &|| return reads.origin.destroy(&record.binding),
     };
     let gone: RemovalsGone = make_the_removals(&to, steps.as_slice(), &mut claim)?;
     let evidence: TheEvidence<'_> = TheEvidence {
@@ -429,6 +540,14 @@ pub fn settle_the_records_of_a_slot(
             gone: &gone,
             checkout_begun: facts.checkout_begun,
             lock_written: gone.lock_written,
+            registration_gone: facts.registration_gone,
+            snapshot_left: the_snapshot_left_line(
+                record.recorded.origin_snapshot.as_str(),
+                &presence,
+                facts,
+                cleanup.is_some(),
+            ),
+            slot_path: record.recorded.slot_path.as_path(),
         },
         steps.as_slice(),
         request.slot.as_str(),

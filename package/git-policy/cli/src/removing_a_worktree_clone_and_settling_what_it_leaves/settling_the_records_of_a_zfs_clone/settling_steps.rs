@@ -127,9 +127,9 @@ pub fn the_steps(
     TheOrderFacts {
         checkout_begun,
         plan_stands,
-        registration_gone: _,
-        pointer_stands: _,
-        origin_snapshot_goes: _,
+        registration_gone,
+        pointer_stands,
+        origin_snapshot_goes,
     }: TheOrderFacts
 ) -> Vec<SettlingStep> {
     let whole: &[SettlingStep] = match checkout_begun {
@@ -137,7 +137,22 @@ pub fn the_steps(
         false => WHEN_NO_CHECKOUT_HAS_BEGUN,
     };
     let mut steps: Vec<SettlingStep> = Vec::new();
+    // The snapshot goes before every record that remembers it, so a refused destroy or a kill
+    // leaves the records for the next run.
+    if origin_snapshot_goes {
+        steps.push(SettlingStep::TheOriginSnapshot);
+    }
+    // With the registration gone there is no lock to write and no recipe to run: only the slot's
+    // `.git` may still name it.
+    if registration_gone && pointer_stands && !checkout_begun {
+        steps.push(SettlingStep::TheSlotPointer);
+    }
     for step in whole.iter().copied() {
+        let of_the_registration: bool = step == SettlingStep::TheLostLock
+            || step == SettlingStep::TheRegistrationRecipe;
+        if registration_gone && of_the_registration {
+            continue;
+        }
         if plan_stands || step != SettlingStep::ThePlan {
             steps.push(step);
         }
