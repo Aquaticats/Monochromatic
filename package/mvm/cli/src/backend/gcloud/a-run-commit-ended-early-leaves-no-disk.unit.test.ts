@@ -536,6 +536,40 @@ await describe({
       },
       timeout: CASE_TIMEOUT_MS,
     },),
+    ...(['compute instances create', 'IOWeight',] as const).map(function keptDiskCase(reached,) {
+      return it({
+        name: `leaves the kept template disk when ended at ${reached} of a run that boots from it`,
+        fn: async () => {
+          /**
+           What an interrupted run that attached the kept disk left.
+           */
+          const left = await endAt({
+            effect: hasMachine,
+            end: async function terminate(run,) {
+              run.signalGroup('SIGTERM',);
+            },
+            reached,
+            world: {
+              disks: [
+                {
+                  labels: {
+                    mvm: 'true',
+                    'mvm-template': ENDED_RUN_NAME,
+                  },
+                  name: DISK,
+                  zone: ENDED_RUN_ZONE,
+                },
+              ],
+              holdAfter: reached,
+              holdAfterMs: HOLD_MS,
+            },
+          },);
+          expect(left.disks,).toEqual([`${DISK} ${ENDED_RUN_ZONE}`,],);
+          expect(left.machines,).toBe(0,);
+        },
+        timeout: CASE_TIMEOUT_MS,
+      },);
+    },),
     it({
       name: 'keeps the disk already labelled as the template when ended during the rest of the save',
       fn: async () => {
