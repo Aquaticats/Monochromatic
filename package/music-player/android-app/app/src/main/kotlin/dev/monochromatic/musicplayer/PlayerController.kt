@@ -583,6 +583,13 @@ class PlayerController(private val engine: AudioEngine) {
         )
         Log.i(LOG_TAG, "the playing volume is leaving; paused at the last sound heard")
         engine.pause()
+        // The pause is for the track that loses its files. A track of another volume that was asked to play while it
+        // opens keeps that wish.
+        /** Track still opening, if any. */
+        val opening: String? = openingUri
+        if (opening != null && latestLoadPlays && !LeavingVolumes.liesOn(opening, folder)) {
+            engine.playOpening()
+        }
         refresh()
     }
 
@@ -698,11 +705,43 @@ class PlayerController(private val engine: AudioEngine) {
         }
     }
 
+    // What:     `fun takeBackLoadedTrack(left: LeftBehind)` takes a record of a second and a yes or no, returns nothing.
+    // Why:      the engine's worker already holds the other track and has closed the shown one's output, so the shown
+    //           track is opened again at its second, playing only if it was.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private takeBackLoadedTrack(left: LeftBehind): void { this.loadTrackUri(uri, left.wasPlaying); this.seek(left); }
+    // ```
+    /** Opens the loaded track again after an open behind it that was too far along to withdraw. */
+    private fun takeBackLoadedTrack(left: LeftBehind) {
+        /** The track the screen names. */
+        val uri: String = loadedUri ?: return
+        // A track whose volume is leaving or gone keeps its held place; it cannot be read now.
+        if (heldForVolume != null || LeavingVolumes.isAway(uri)) {
+            return
+        }
+        loadTrackUri(
+            uri = uri,
+            play = left.wasPlaying,
+            origin = LoadOrigin.TAP,
+            displayPath = detachedDisplayPath,
+            keeps = false,
+        )
+        if (left.positionSec > 0.0) {
+            engine.seekTo(left.positionSec)
+        }
+    }
+
     /** Gives up the track opening behind the shown one, which stays as it is. */
     private fun stayOnLoadedTrack() {
         openingUri = null
-        engine.cancelOpening()
+        /** What was given up when the other track could no longer be withdrawn, or null when it was. */
+        val left: LeftBehind? = engine.cancelOpening()
         returnToLoadedTrack()
+        if (left != null) {
+            takeBackLoadedTrack(left)
+        }
         refresh()
         if (endedWhileOpening) {
             endedWhileOpening = false
@@ -854,7 +893,9 @@ class PlayerController(private val engine: AudioEngine) {
             }
             loadedUri = uri
             detachedDisplayPath = null
-            if (openingUri == uri) {
+            // With nothing else opening, whatever the engine took is what sounds: a newer choice that failed left the
+            // queue on the track before it.
+            if (openingUri == uri || openingUri == null) {
                 openingUri = null
                 endedWhileOpening = false
                 // A new list may have moved the cursor back to the track that went on meanwhile.
@@ -1090,7 +1131,7 @@ class PlayerController(private val engine: AudioEngine) {
         } else {
             // It would take over with no row and no name, so it is given up and the named one goes on.
             openingUri = null
-            engine.cancelOpening()
+            engine.cancelOpening()?.let { left -> takeBackLoadedTrack(left) }
         }
     }
 

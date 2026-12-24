@@ -372,7 +372,17 @@ interface AudioEngine {
     }
 
     /** Drops an open started by [loadBehindCurrent], leaving the loaded track as it is. */
-    fun cancelOpening() {
+    fun cancelOpening(): LeftBehind? = null
+
+    /**
+     * Says the track still opening is wanted playing, without starting the loaded one.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * playOpening(): void {}
+     * ```
+     */
+    fun playOpening() {
     }
 
     /** Sets the second at which the track still opening starts, without moving the track that goes on. */

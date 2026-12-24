@@ -942,14 +942,40 @@ class RustEngine(context: Context) : AudioEngine {
     }
 
     /** Drops the open under way; its late descriptor is closed by [finishLoad]. */
-    override fun cancelOpening() {
-        if (pendingLoad == null) {
-            return
+    override fun cancelOpening(): LeftBehind? {
+        if (pendingLoad != null) {
+            Log.i(LOG_TAG, "RustEngine.cancelOpening")
+            loadGeneration += 1
+            pendingLoad = null
+            queuedLoads.withdrawn()
         }
-        Log.i(LOG_TAG, "RustEngine.cancelOpening")
-        loadGeneration += 1
-        pendingLoad = null
-        queuedLoads.withdrawn()
+        // A track the worker already holds cannot be withdrawn: the worker has closed the earlier track's output,
+        // so that track is asked for again by the caller. Forgetting the hand-over also ends its watch.
+        /** Where the earlier track stood, or null when the worker holds nothing that nobody was told about. */
+        val left: LeftBehind? = handed.withdraw()
+        if (left == null || unloaded) {
+            return null
+        }
+        NativeBridge.nativeEnginePause(handle)
+        return left
+    }
+
+    /** Says the track still opening is wanted playing, without starting one that is being left. */
+    override fun playOpening() {
+        // What:     `val load: PendingLoad? = pendingLoad` keeps the load whose file is still opening, or null.
+        // Why:      such a load starts by its own flag; a track the worker holds is started in the engine.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const load = this.pendingLoad;
+        // ```
+        /** Load still opening its file, or null when none is. */
+        val load: PendingLoad? = pendingLoad
+        if (load != null) {
+            load.play = true
+        } else if (handed.load != null && requestFocus()) {
+            NativeBridge.nativeEnginePlay(handle)
+        }
     }
 
     /** Keeps the second for the track still opening, leaving the loaded one where it is. */
@@ -990,6 +1016,10 @@ class RustEngine(context: Context) : AudioEngine {
         Log.i(LOG_TAG, "RustEngine.load ${uri.substringAfterLast('/')} play=$play keepsCurrent=$keepsCurrent")
         transport.personSpoke()
         unloaded = false
+        if (!keepsCurrent) {
+            // This load replaces the engine's track: a take still awaited must not be told after it.
+            handed.settled()
+        }
         /** Number of this load; a later load makes every answer to this one stale. */
         val generation: Int = ++loadGeneration
         // What:     `val tableGain: Float? = TruePeakGain.tableGain(uri)` reads this track's gain from the shared
@@ -1218,6 +1248,8 @@ class RustEngine(context: Context) : AudioEngine {
         // The borrowed fd is dup'd synchronously by the native loader; `use {}` closes the original afterward.
         /** Where the track that goes on stood before the worker was handed the new one. */
         val secondBefore: Double = if (load.keepsCurrent) NativeBridge.nativeEnginePositionSec(handle) else 0.0
+        /** Whether that track was wanted playing; the load below replaces the engine's wish. */
+        val playedBefore: Boolean = load.keepsCurrent && NativeBridge.nativeEnginePlayWhenReady(handle)
         /** Native return code, 0 for success. */
         val result: Int = outcome.descriptor.use {
             NativeBridge.nativeEngineLoad(handle, it.fd, startPlaying, startGain)
@@ -1273,7 +1305,15 @@ class RustEngine(context: Context) : AudioEngine {
             NativeBridge.nativeEngineSetNormalizationGain(handle, lateGain)
         }
         if (load.keepsCurrent) {
-            awaitedBehind = AwaitedBehind(uri = load.uri, number = queuedLoads.count(), secondBefore = secondBefore)
+            handed.handedOver(
+                HandedOverBehind.Load(
+                    uri = load.uri,
+                    number = queuedLoads.count(),
+                    before = takenUri,
+                    secondBefore = secondBefore,
+                    playedBefore = playedBefore,
+                ),
+            )
             awaitTakeOver(
                 uri = load.uri,
                 gain = knownGainValue,
@@ -1311,8 +1351,8 @@ class RustEngine(context: Context) : AudioEngine {
             load = object : TakeOverWatch.Load {
                 // An unload since has dropped the track, which must not come back as the loaded one; a load handed
                 // over later is waited for by its own watch.
-                /** Unloaded or overtaken by a later hand-over. */
-                override fun dropped(): Boolean = handle == 0L || unloaded || queuedLoads.count() > loadNumber
+                /** Unloaded, withdrawn, replaced, or overtaken by a later hand-over. */
+                override fun dropped(): Boolean = handle == 0L || unloaded || handed.load?.number != loadNumber
 
                 /** The worker has finished with this load. */
                 override fun taken(): Boolean =
@@ -1323,6 +1363,7 @@ class RustEngine(context: Context) : AudioEngine {
 
                 /** Remembers the track as the one a stuck open goes back to, and tells the controller. */
                 override fun onTaken() {
+                    handed.settled()
                     takenUri = uri
                     takenGain = gain
                     onOpened?.invoke(uri)
@@ -1343,7 +1384,7 @@ class RustEngine(context: Context) : AudioEngine {
      * saved as before, and the worker returns to it if it ever comes free.
      */
     private fun giveUpOnWorker(uri: String, second: Double, reason: LoadFailure) {
-        awaitedBehind = null
+        handed.settled()
         Log.w(LOG_TAG, "the engine worker did not take ${uri.substringAfterLast('/')}: ${reason.name}")
         transport.pauseForGood()
         /** Track the worker last took, or null when there is none to go back to. */
@@ -1367,7 +1408,7 @@ class RustEngine(context: Context) : AudioEngine {
      */
     private fun returnFromFailedBehind(): Boolean {
         /** The load handed over behind a playing track, if one is still awaited. */
-        val behind: AwaitedBehind = awaitedBehind ?: return false
+        val behind: HandedOverBehind.Load = handed.load ?: return false
         if (NativeBridge.nativeEngineFailedLoad(handle) != behind.number) {
             return false
         }
@@ -1375,11 +1416,8 @@ class RustEngine(context: Context) : AudioEngine {
         return true
     }
 
-    /** A track handed to the worker behind a playing one: its address, its load number and where the other stood. */
-    private data class AwaitedBehind(val uri: String, val number: Long, val secondBefore: Double)
-
-    /** The load last handed over behind a playing track, or null. */
-    private var awaitedBehind: AwaitedBehind? = null
+    /** The load last handed over behind a playing track, until the worker's take of it is told. */
+    private val handed: HandedOverBehind = HandedOverBehind()
 
     // What:     `private suspend fun resolveNormalizationGain(uri: String): Float? = ...` declares a
     //           PRIVATE SUSPEND function returning a NULLABLE `Float?`.
@@ -1512,6 +1550,7 @@ class RustEngine(context: Context) : AudioEngine {
      */
     override fun play() {
         transport.personSpoke()
+        handed.wish(play = true)
         /** The load still opening its file, whose start state this call changes. */
         val load: PendingLoad? = pendingLoad
         if (load != null) {
@@ -1560,6 +1599,7 @@ class RustEngine(context: Context) : AudioEngine {
         // ```ts
         // this.transport.pauseForGood();
         // ```
+        handed.wish(play = false)
         transport.pauseForGood()
     }
 
@@ -1637,7 +1677,9 @@ class RustEngine(context: Context) : AudioEngine {
      * its call shape and effects.
      */
     override fun positionSec(): Double = shownPositionSec(unloaded = unloaded, pending = pendingLoad) {
-        NativeBridge.nativeEnginePositionSec(handle)
+        // `?.secondBefore ?:` reads the noted second when a take is awaited, else asks the native engine. Until the
+        // take is told the screen names the earlier track, so its second is the one to report and to save.
+        handed.load?.secondBefore ?: NativeBridge.nativeEnginePositionSec(handle)
     }
 
     // What:     `override fun durationSec(): Double = NativeBridge.nativeEngineDurationSec(handle)`
@@ -1723,6 +1765,7 @@ class RustEngine(context: Context) : AudioEngine {
         transport.personSpoke()
         loadGeneration += 1
         pendingLoad = null
+        handed.settled()
         unloaded = true
         knownGainGeneration = -1
         knownGainUri = null
@@ -1737,7 +1780,9 @@ class RustEngine(context: Context) : AudioEngine {
         pendingLoad?.takeUnless { load -> load.keepsCurrent }?.let { load ->
             return LeavingVolumes.liesOn(load.uri, folder)
         }
-        return !unloaded && NativeBridge.nativeEngineNeedsFilesUnder(handle, folder)
+        // The engine's own answer judges the newest file it was handed; until the worker's take is told, the track
+        // the screen names is the earlier one, and its files count as well.
+        return !unloaded && (handed.heardLiesOn(folder) || NativeBridge.nativeEngineNeedsFilesUnder(handle, folder))
     }
 
     /** Stores the single handler of a returned output; a second call replaces it. */

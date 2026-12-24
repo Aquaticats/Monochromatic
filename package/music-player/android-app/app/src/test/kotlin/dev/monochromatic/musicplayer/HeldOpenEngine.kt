@@ -64,6 +64,16 @@ class HeldOpenEngine : AudioEngine {
         onOpened?.invoke(uri)
     }
 
+    /** The worker takes [uri], handed to it before the choice still opening, which then fails. */
+    fun tellTaken(uri: String) {
+        openingUri = null
+        onLoadFailed?.invoke(requests.last(), LoadFailure.UNREADABLE)
+        takeOver(uri, play = true, second = 0.0)
+        onOpened?.invoke(uri)
+    }
+
+    override fun needsFilesUnder(folder: String): Boolean = loadedUri?.let { LeavingVolumes.liesOn(it, folder) } == true
+
     /** Ends the track still opening with [reason]. */
     fun fail(reason: LoadFailure = LoadFailure.TIMED_OUT) {
         val uri: String = openingUri ?: silentUri ?: error("Nothing is opening")
@@ -118,8 +128,31 @@ class HeldOpenEngine : AudioEngine {
         openingSeek = 0.0
     }
 
-    override fun cancelOpening() {
+    /** Whether the worker holds the track still opening, so its open can no longer be withdrawn. */
+    private var handedOver: Boolean = false
+
+    /** Hands the track still opening to the worker, which has not told yet that it took it. */
+    fun handOver() {
+        check(openingUri != null) { "Nothing is opening" }
+        handedOver = true
+    }
+
+    override fun cancelOpening(): LeftBehind? {
+        val handed: String = openingUri?.takeIf { handedOver } ?: run {
+            openingUri = null
+            return null
+        }
+        handedOver = false
         openingUri = null
+        val left = LeftBehind(positionSec = position, wasPlaying = playing)
+        // The worker has the newer track: it is what sounds unless the earlier one is asked for again. The real
+        // engine tells nobody any more.
+        takeOver(handed, openingPlays, openingSeek)
+        return left
+    }
+
+    override fun playOpening() {
+        openingPlays = true
     }
 
     override fun seekOpening(positionSec: Double) {
