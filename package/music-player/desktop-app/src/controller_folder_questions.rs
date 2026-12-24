@@ -15,7 +15,28 @@ use crate::change_set::Change;
 use crate::command::Update;
 /// The playback state machine the methods attach to.
 use crate::controller::Controller;
+/// Import what a press keeps while its list is made.
+/// What:
+///     `ListOfThePress` is the press that waits and `Held` is what waits with it.
+/// Why:
+///     The controller stores the one and hands the other on when it installs a whole list itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type Held, type ListOfThePress } from "./controller_press_during_the_walk";
+/// ```
 use crate::controller_press_during_the_walk::{Held, ListOfThePress};
+/// Import the rows a walk has shown.
+/// What:
+///     `WalkedRows` keeps them in the batches they came in.
+/// Why:
+///     A press copies them by the batch,
+///     not by the path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WalkedRows } from "./walked_rows";
+/// ```
 use crate::walked_rows::WalkedRows;
 /// What a walk could not read,
 /// in the controller's terms.

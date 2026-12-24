@@ -56,10 +56,17 @@ impl Controller {
         // switch (command.kind) { ... }
         // ```
         // What only the whole list can answer waits for the list of a press that is still being made.
-        let Some(command) = self.hold_for_the_list(command) else {
+        // What:     `let Some(ready) = ... else` binds the command when it comes back and leaves when it was kept.
+        // Why:      A kept command is answered later, when the list is there.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const ready = this.holdForTheList(command); if (ready === undefined) return;
+        // ```
+        let Some(ready) = self.hold_for_the_list(command) else {
             return;
         };
-        match command {
+        match ready {
             // What:     `Command::OpenRoot { root, select, play } => { ... }`. STRUCT-variant
             //           pattern: destructure `root`, `select` and `play`. Set `root` as
             //           the Source Root, scan it into the queue, preselect `select` when
