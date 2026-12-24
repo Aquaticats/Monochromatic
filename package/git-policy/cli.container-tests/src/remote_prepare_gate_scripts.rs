@@ -24,6 +24,9 @@ use crate::remote_prepare_downloaded_release_constants::{
     RENTED_MACHINE_ROOT,
     RENTED_PNPM_PREFIX,
 };
+/// Import the path of the folder that holds the build contexts,
+/// which the account has to own.
+use crate::image_retention_scratch::NATIVE_SCRATCH_RELATIVE_PATH;
 /// What:
 /// imports checks_start_lines_of,
 /// mark_line_of,
@@ -229,6 +232,11 @@ fn gate_script_with(
             "pants --no-pantsd export-codegen //package/environment/launcher:build",
         ),
     ]);
+    // The gate program runs as root and makes build contexts below this folder; the checks run as the account and make theirs
+    // there too. Whoever comes first owns the folder, and the account cannot write into one of root, so the account makes it.
+    lines.push(line_as_the_account(&format!(
+        "mkdir --parents {NATIVE_SCRATCH_RELATIVE_PATH}"
+    )));
     lines.extend(check_crates_lines_of());
     lines.push(mark_line_of("install-end"));
     lines.extend(sampler_lines_of());
