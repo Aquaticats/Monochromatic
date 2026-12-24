@@ -78,6 +78,7 @@ use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_anot
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::stopped_merge_put_in_place::{
     PRIVATE_DIRECTORY,
     MOVED_OVER,
+    STAGED_IN_ITS_WAY,
     Installed,
     install,
     release_the_lock,
@@ -334,10 +335,15 @@ fn make_and_install(
         None,
     )?;
     reach(Phase::MergeStopMade)?;
-    if let Installed::BranchMovedOverIt = install(place, private, lock)? {
+    let refused: Option<&str> = match install(place, private, lock)? {
+        Installed::InPlace => None,
+        Installed::BranchMovedOverIt => Some(MOVED_OVER),
+        Installed::StagedInItsWay => Some(STAGED_IN_ITS_WAY),
+    };
+    if let Some(reason) = refused {
         // Nothing of this merge is to be finished later.
         remove_private(private);
-        return Ok(StoppedMerge::NotMade(String::from(MOVED_OVER)));
+        return Ok(StoppedMerge::NotMade(String::from(reason)));
     }
     return Ok(StoppedMerge::Stopped {
         code: ran.code.unwrap_or(1),

@@ -13092,7 +13092,15 @@ A process killed between two of these steps leaves:
   the merge's entries in the index and no `MERGE_HEAD`.
 
 The next command of the wrapper in the worktree runs steps 3 and 4 again in the last two states,
-before anything else reads the index.
+before it reads the index.
+It leaves them for a later command while another program holds the index lock,
+and it puts nothing into the index when a commit has landed on a file of the merge,
+or when such a file holds a staged change that is not the merge's.
+A plain Git that runs before any command of the wrapper meets the state as it is listed:
+after step 3 the index is unmerged and no merge is open.
+A kill in step 1,
+before the private directory has its name,
+leaves a lock that no process holds and a `cli-git-stopped-merge.<id>` folder.
 
 Git never leaves a stopped merge beside staged files,
 so the stop names them:

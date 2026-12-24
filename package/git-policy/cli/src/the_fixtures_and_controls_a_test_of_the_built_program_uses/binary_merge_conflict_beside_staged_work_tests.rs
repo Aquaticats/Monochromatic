@@ -420,6 +420,31 @@ fn a_merge_killed_between_two_steps_is_finished_by_the_next_command() {
     }
 }
 
+/// Something staged at a path of the merge after a kill is not replaced when the merge is finished.
+#[test]
+fn a_change_staged_at_a_merge_path_after_a_kill_is_kept() {
+    let fixture: Fixture = fixture("conflict-staged-after-kill");
+    let (_repo, linked) = conflicting(&fixture, "repo");
+    std::fs::write(linked.join("a.txt"), WORK).expect("a.txt");
+    git(&fixture, linked.as_path(), &["add", "--", "a.txt"]);
+    let markers: PathBuf = fixture.root.join("markers");
+    std::fs::create_dir(&markers).expect("markers");
+    let mut command: Command = wrapped_commit(&fixture, &linked, &["merge", "--no-edit", "feature"]);
+    command.env(PHASE_SIGNAL_VARIABLE, format!("merge-stop-made:kill:{}", markers.display()));
+    let _killed: Observed = observe(&mut command, b"");
+    // The killed merge's lock stands until something proves its holder gone; this control takes it away itself.
+    std::fs::remove_file(git_dir(&fixture, &linked).join("index.lock")).expect("the lock");
+    std::fs::write(linked.join("b.txt"), "staged since\n").expect("b.txt");
+    git(&fixture, linked.as_path(), &["add", "--", "b.txt"]);
+    let staged: String = entry(&fixture, &linked, "b.txt");
+    let after: Observed = run(&fixture, &linked, &["status", "--porcelain=v1"]);
+    assert_eq!(after.code, Some(0), "{}", said(&after));
+    assert!(said(&after).contains("holds a staged change that is not the merge's"), "{}", said(&after));
+    assert_eq!(entry(&fixture, &linked, "b.txt"), staged);
+    assert!(!git_dir(&fixture, &linked).join("MERGE_HEAD").exists());
+    remove_settled(&fixture);
+}
+
 /// A file the merge writes holds uncommitted work:
 /// nothing changes,
 /// and the refusal names each such file,

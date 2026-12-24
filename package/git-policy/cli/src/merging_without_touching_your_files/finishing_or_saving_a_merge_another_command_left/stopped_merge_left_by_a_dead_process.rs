@@ -49,6 +49,7 @@ use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_anot
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::stopped_merge_put_in_place::{
     PRIVATE_DIRECTORY,
     MOVED_OVER,
+    STAGED_IN_ITS_WAY,
     Installed,
     install,
     is_our_lock,
@@ -150,6 +151,7 @@ pub(crate) fn finish_a_stopped_merge(
             "was stopped before its conflict was recorded; it is recorded now, with the staged files as they were"
         }
         Installed::BranchMovedOverIt => MOVED_OVER,
+        Installed::StagedInItsWay => STAGED_IN_ITS_WAY,
     };
     let _noted = writeln!(
         out,

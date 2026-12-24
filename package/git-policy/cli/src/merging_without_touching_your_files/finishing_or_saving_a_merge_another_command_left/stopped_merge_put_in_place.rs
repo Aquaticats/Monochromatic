@@ -125,12 +125,39 @@ pub(crate) fn read_line(
 
 /// How an install ended.
 pub(crate) enum Installed {
+    /// A file of this merge holds a staged change that is not the merge's,
+    /// so none of it was put into the index.
+    StagedInItsWay,
     /// The index and the state files hold the merge.
     InPlace,
     /// A commit landed on files of this merge meanwhile,
     /// so none of it was put into the index.
     BranchMovedOverIt,
 }
+
+/// Whether two listings hold the same entries for one path.
+fn same_entries(
+    one: &[(Vec<u8>, Vec<u8>)],
+    other: &[(Vec<u8>, Vec<u8>)],
+    path: &[u8],
+) -> bool {
+    let mut left: Vec<&[u8]> = Vec::new();
+    for (named, entry) in one {
+        if named.as_slice() == path {
+            left.push(entry.as_slice());
+        }
+    }
+    let mut right: Vec<&[u8]> = Vec::new();
+    for (named, entry) in other {
+        if named.as_slice() == path {
+            right.push(entry.as_slice());
+        }
+    }
+    return left == right;
+}
+
+/// What a person reads when a file of the merge holds a staged change of its own.
+pub(crate) const STAGED_IN_ITS_WAY: &str = "a file of this merge holds a staged change that is not the merge's, so no merge is open and the index is as it was; files Git wrote may hold part of the merge: compare them with `git status`";
 
 /// What a person reads when a commit landed on files of the merge while it was made.
 pub(crate) const MOVED_OVER: &str = "a commit landed on files of this merge while it was made, so no merge is open and the index is as that commit left it; files Git wrote may hold part of the merge: compare them with `git status`";
@@ -191,6 +218,22 @@ pub(crate) fn install(
         &["ls-files", "--stage", "-z"],
         None,
     )?;
+    // A path of the merge whose entry is neither `HEAD`'s nor the merge's was staged by someone, after a kill or at a
+    //  path a folder rename of the merge reaches: replacing it could drop the only copy of those bytes.
+    let held: Vec<u8> = place.output(
+        place.git_dir.as_path(),
+        Some(next.as_path()),
+        &["ls-files", "--stage", "-z"],
+        None,
+    )?;
+    let mine: Vec<(Vec<u8>, Vec<u8>)> = records(held.as_slice());
+    let merged: Vec<(Vec<u8>, Vec<u8>)> = records(stages.as_slice());
+    for path in place.differing(next.as_path(), head.as_str())? {
+        if changed.contains(&path) && !same_entries(mine.as_slice(), merged.as_slice(), path.as_slice())
+        {
+            return Ok(Installed::StagedInItsWay);
+        }
+    }
     place.set_entries(
         next.as_path(),
         zero_of(head.as_str()).as_str(),
