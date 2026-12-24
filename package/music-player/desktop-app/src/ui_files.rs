@@ -246,6 +246,9 @@ fn move_sentence(
         MoveFailure::NoTrash => {
             format!("{name} was not deleted: its drive has no {trash} the player can use.")
         }
+        MoveFailure::TrashFull => {
+            format!("{name} could not be moved to the {trash}: there is no room left for it.")
+        }
         MoveFailure::Other(_) => format!("{name} could not be moved to the {trash}."),
     };
 }
