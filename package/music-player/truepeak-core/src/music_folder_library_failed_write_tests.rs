@@ -204,6 +204,39 @@ fn another_devices_level_reaches_the_own_file_after_a_failed_write_and_a_second_
 }
 
 #[test]
+fn a_file_this_app_cannot_read_survives_every_later_rewrite() {
+    let mut newer = b"MONOAPND".to_vec();
+    newer.extend_from_slice(&(crate::appended_records::FORMAT_VERSION + 1).to_le_bytes());
+    let damaged = b"not a header of this app".to_vec();
+    for held in [newer, damaged] {
+        let cache = InMemoryCache::new();
+        let app = InMemoryApp::new(7);
+        let facts_name = file_name(FileKind::Facts, 7, 1);
+        let listening_name = file_name(FileKind::ListeningState, 7, 1);
+        cache.put_raw(&facts_name, held.clone());
+        cache.put_raw(&listening_name, held.clone());
+        let files = [observed(1)];
+        // Every round is a new launch, and enough of them replace more than half of the records.
+        for round in 1..8_u8 {
+            let mut library = open(&cache, &app);
+            look(&mut library, &files);
+            library.record_measurement(&files[0], decision(f32::from(round) / 10.0), None);
+            assert!(library.flush_facts().failure.is_none());
+            let written = library.write_listening_state(crate::appended_records::ListeningState {
+                path: files[0].path.clone(),
+                position_secs: f64::from(round),
+                written_at_nanos: i128::from(round),
+            });
+            assert!(written.failure.is_none());
+        }
+        assert!(!cache.names().contains(&file_name(FileKind::Facts, 7, 2)), "the facts were rewritten");
+        assert!(!cache.names().contains(&file_name(FileKind::ListeningState, 7, 2)), "the places were rewritten");
+        assert_eq!(cache.bytes(&facts_name), Some(held.clone()));
+        assert_eq!(cache.bytes(&listening_name), Some(held));
+    }
+}
+
+#[test]
 fn a_note_of_a_taken_over_file_waits_for_the_write_and_is_then_written() {
     let cache = InMemoryCache::new();
     let other = InMemoryApp::new(7);

@@ -8,6 +8,17 @@ use crate::appended_records::{
 /// What:
 /// imports `std::io` so rewrite files can reach the shared types and helpers it names.
 use std::io;
+/// Import the check of a file's start.
+/// What:
+///     `start_is_current` says whether this version wrote the file.
+/// Why:
+///     A rewrite deletes only such files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { startIsCurrent } from "../appended_records";
+/// ```
+use crate::appended_records::start_is_current;
 /// What:
 /// imports `super::traits::CacheFolder` so rewrite files can reach the shared types and helpers it names.
 use super::traits::CacheFolder;
@@ -81,6 +92,14 @@ pub(crate) fn delete_older(
             continue;
         }
         if slot.protected_files.iter().any(|name| return name == &entry.name) {
+            continue;
+        }
+        // An earlier launch protected what it could not read, and this one may not have opened it:
+        // only a file whose start says this version wrote it goes.
+        let ours: io::Result<bool> = folder
+            .open_for_read(entry.name.as_os_str())
+            .and_then(|file| return start_is_current(file.as_ref()));
+        if !matches!(ours, Ok(true)) {
             continue;
         }
         if let Err(error) = folder.delete(entry.name.as_os_str()) {
