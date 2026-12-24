@@ -43,6 +43,8 @@ use crate::remote_verdict_error::RemoteVerdictError;
 use crate::remote_verdict_machine_operations::{
     RemoteGateMachineOperations,
 };
+/// Import the running build of the gate's program.
+use crate::remote_ready_program_thread::RunningProgramBuild;
 /// Import the words and records of a checks call beside a gate.
 use crate::remote_verdict_checks_machine::{
     checks_machine_name_of,
@@ -201,6 +203,22 @@ pub fn remote_gate_main<Machine: RemoteGateMachineOperations + ?Sized>(
     }
     let watch = machine.announce_the_machine_on_interrupt(&chosen, &backend)?;
     watch.destroy_on_interrupt(options.keep_machine);
+    // A gate's program is built here while its machine is made and prepared.
+    // A checks call runs none.
+    let building: Option<Box<dyn RunningProgramBuild>> =
+        if options.step == RentedGateStep::Gate && beside_gate.is_none() {
+            let checked_commit: Option<&str> = match &source {
+                RentedCommitSource::Fetch {
+                    fetched,
+                } => Some(fetched.commit.as_str()),
+                RentedCommitSource::Push {
+                    ..
+                } => None,
+            };
+            Some(machine.start_the_program_build(call.root.as_path(), checked_commit))
+        } else {
+            None
+        };
     let create_words: Vec<String> = gate_machine_create_words_with(sizing_kind_of(&backend), options.checks_deadline_seconds, options.keep_machine);
     let made_now: bool = match &beside_gate {
         Some(gate) => {
@@ -239,6 +257,7 @@ pub fn remote_gate_main<Machine: RemoteGateMachineOperations + ?Sized>(
             watch.as_ref(),
             beside_gate.as_ref(),
             &mut checks,
+            building,
             console,
         );
     return match outcome {

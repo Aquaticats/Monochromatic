@@ -1,0 +1,347 @@
+//! The gate's program,
+//! built on the computer the gate is started on,
+//! for the rented machine to run without compiling it.
+//! The build runs in an Ubuntu 24.04 container:
+//! its C library and compiler are the machine's own,
+//! and the sources are mounted at the machine's own path,
+//! which the program carries inside it (`env!("CARGO_MANIFEST_DIR")`).
+
+/// Import the owned and borrowed path types.
+///
+/// What:
+///     `Path` is a borrowed filesystem path and `PathBuf` an owned one.
+/// Why:
+///     The inputs lend folders to the build and its answer keeps the built file's path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as path from 'node:path';
+/// ```
+use std::path::{
+    Path,
+    PathBuf,
+};
+/// Import the clock that cannot run backwards.
+///
+/// What:
+///     `Instant` is a point on a monotonic clock;
+///     its sibling `SystemTime` follows the wall clock and can jump.
+/// Why:
+///     The gate prints how long this build took.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const started = performance.now();
+/// ```
+use std::time::Instant;
+
+/// Import the reader of the last lines of a command's output.
+use crate::guest_script_step_ending::last_lines;
+/// Import the bounded command runner and its request and answer.
+use crate::remote_prepare_gate_command::{
+    GateCommandOutcome,
+    GateCommandRequest,
+    GateCommandRunner,
+};
+/// Import the folder the machine keeps the repository in.
+use crate::remote_prepare_machine_constants::RENTED_REPOSITORY_DIR;
+/// Import the Git question and its answer.
+use crate::rented_commit_git_query::{
+    GitQueries,
+    GitQueryOutcome,
+};
+
+/// The crate that holds the gate's program,
+/// from the repository's top.
+pub const PROGRAM_CRATE_FOLDER: &str = "package/git-policy/cli.container-tests";
+
+/// The program's file name,
+/// and its cargo binary name.
+pub const PROGRAM_NAME: &str = "run_remote_verification_program";
+
+/// Where this build writes,
+/// from the crate's folder:
+/// apart from `target/debug`,
+/// which holds programs for this computer.
+const BUILD_OUTPUT_FOLDER: &str = "target/ready-built-for-the-rented-machine";
+
+/// The image the program is built in.
+const BUILD_IMAGE: &str = "localhost/git-policy-rented-program-build:ubuntu-24.04";
+
+/// What the image is made of:
+/// the rented machine's own release plus the C compiler two dependencies need.
+const BUILD_CONTAINERFILE: &str = "FROM docker.io/library/ubuntu:24.04\nRUN apt-get update && apt-get install --yes --no-install-recommends gcc libc6-dev\n";
+
+/// How long the image or the program may take before it is given up.
+/// The machine's own build took 561 s beside the checks' compiling
+/// (gate `rg-r19`,
+/// 2026-12-24),
+/// and past this the machine builds it itself.
+const BUILD_DEADLINE_MILLISECONDS: u64 = 1_200_000;
+
+/// What the program's build came to.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ReadyProgram {
+    /// The program stands at `path`.
+    Built {
+        /// The built file on this computer.
+        path: PathBuf,
+        /// How long the check and the build took.
+        build_seconds: u64,
+    },
+    /// The machine has to build it,
+    /// for `reason`.
+    NotBuilt {
+        /// One sentence for the gate's line.
+        reason: String,
+        /// How long was spent before giving up.
+        build_seconds: u64,
+    },
+}
+
+/// What one build is made from,
+/// injected so a test names all of it.
+pub struct ReadyProgramInputs<'inputs> {
+    /// The repository's top folder here.
+    pub root: &'inputs Path,
+    /// The commit the gate checks,
+    /// absent when the machine gets this tree itself.
+    pub checked_commit: Option<&'inputs str>,
+    /// Cargo's home,
+    /// whose `registry` holds the crates.
+    pub cargo_home: &'inputs Path,
+    /// The folder of the repository's locked Rust toolchain.
+    pub toolchain_sysroot: &'inputs str,
+    /// The build container's name,
+    /// so it can be removed.
+    pub container_name: &'inputs str,
+}
+
+/// Run one command and answer its standard output,
+/// or one line saying how it failed.
+fn run_of(
+    commands: &mut dyn GateCommandRunner,
+    what: &str,
+    program: &str,
+    words: &[String],
+) -> Result<String, String> {
+    let ran: GateCommandOutcome = commands.run_gate(&GateCommandRequest {
+        program,
+        args: words,
+        deadline_milliseconds: BUILD_DEADLINE_MILLISECONDS,
+        working_directory: None,
+        environment_additions: &[],
+        environment_removals: &[],
+    });
+    if ran.timed_out {
+        return Err(format!(
+            "{what} was still running after {} s",
+            BUILD_DEADLINE_MILLISECONDS / 1_000
+        ));
+    }
+    if let Some(problem) = ran.problem {
+        return Err(format!("{what} could not be run: {problem}"));
+    }
+    if ran.status != 0 {
+        let said: String = format!("{}\n{}", ran.stdout, ran.stderr);
+        return Err(format!(
+            "{what} failed with status {}: {}",
+            ran.status,
+            last_lines(said.as_str()).join(" | ")
+        ));
+    }
+    return Ok(ran.stdout);
+}
+
+/// Ask Git one thing,
+/// refusing a question it did not answer.
+fn git_answer_of<G: GitQueries + ?Sized>(
+    git: &G,
+    root: &str,
+    words: &[&str],
+) -> Result<String, String> {
+    let answer: GitQueryOutcome = git.query(root, words);
+    if answer.status != 0 {
+        return Err(format!(
+            "git {} failed with status {}",
+            words.join(" "),
+            answer.status
+        ));
+    }
+    return Ok(answer.stdout);
+}
+
+/// The folders whose files can change the program:
+/// every local package cargo names,
+/// and the repository's cargo settings.
+fn program_folders_of(
+    commands: &mut dyn GateCommandRunner,
+    root: &Path,
+) -> Result<Vec<String>, String> {
+    let manifest: PathBuf = root.join(PROGRAM_CRATE_FOLDER).join("Cargo.toml");
+    let words: Vec<String> = [
+        "metadata",
+        "--locked",
+        "--offline",
+        "--format-version=1",
+        "--manifest-path",
+    ]
+    .into_iter()
+    .map(String::from)
+    .chain([manifest.to_string_lossy().into_owned()])
+    .collect();
+    let printed: String = run_of(commands, "reading the program's packages", "cargo", &words)?;
+    let metadata: serde_json::Value = serde_json::from_str(printed.as_str())
+        .map_err(|error| return format!("cargo's list of packages is not JSON: {error}"))?;
+    let Some(packages) = metadata.get("packages").and_then(serde_json::Value::as_array) else {
+        return Err(String::from("cargo's list of packages names none"));
+    };
+    let mut folders: Vec<String> = vec![String::from(".cargo")];
+    for package in packages {
+        // A package from a registry has a source; a local one has none.
+        if !package["source"].is_null() {
+            continue;
+        }
+        let folder: Option<&str> = package["manifest_path"]
+            .as_str()
+            .and_then(|path| return Path::new(path).parent())
+            .and_then(|parent| return parent.strip_prefix(root).ok())
+            .and_then(Path::to_str);
+        let Some(inside) = folder else {
+            return Err(format!(
+                "a local package of the program lies outside {}",
+                root.display()
+            ));
+        };
+        folders.push(String::from(inside));
+    }
+    return Ok(folders);
+}
+
+/// Refuse a tree that is not the commit under check in the program's folders.
+fn refuse_another_tree<G: GitQueries + ?Sized>(
+    git: &G,
+    inputs: &ReadyProgramInputs<'_>,
+    folders: &[String],
+) -> Result<(), String> {
+    let root: String = inputs.root.to_string_lossy().into_owned();
+    if let Some(commit) = inputs.checked_commit {
+        let head: String = git_answer_of(git, &root, &["rev-parse", "HEAD"])?;
+        if head.trim() != commit {
+            return Err(format!(
+                "the tree here is at commit {} and not at {commit}, the commit under check",
+                head.trim()
+            ));
+        }
+    }
+    let mut words: Vec<&str> = vec!["status", "--porcelain", "--untracked-files=all", "--"];
+    words.extend(folders.iter().map(String::as_str));
+    let changes: String = git_answer_of(git, &root, &words)?;
+    if let Some(first) = changes.lines().next() {
+        return Err(format!(
+            "the tree here has changes in the program's packages ({} lines of git status, the first: {})",
+            changes.lines().count(),
+            first.trim()
+        ));
+    }
+    return Ok(());
+}
+
+/// The words of the container run that compiles the program.
+fn build_words_of(inputs: &ReadyProgramInputs<'_>, output: &Path) -> Vec<String> {
+    let root: std::path::Display<'_> = inputs.root.display();
+    return [
+        "run",
+        "--rm",
+        "--network=none",
+        "--security-opt",
+        "label=disable",
+        "--name",
+        inputs.container_name,
+    ]
+    .into_iter()
+    .map(String::from)
+    .chain([
+        format!("--timeout={}", BUILD_DEADLINE_MILLISECONDS / 1_000),
+        format!("--volume={root}:{RENTED_REPOSITORY_DIR}:ro"),
+        format!("--volume={}:/toolchain:ro", inputs.toolchain_sysroot),
+        format!("--volume={}:/cargo/registry:ro", inputs.cargo_home.join("registry").display()),
+        format!("--volume={}:/built", output.display()),
+        String::from("--env=CARGO_HOME=/cargo"),
+        String::from("--env=PATH=/toolchain/bin:/usr/sbin:/usr/bin:/sbin:/bin"),
+        String::from("--env=CARGO_PROFILE_DEV_DEBUG=0"),
+        format!("--workdir={RENTED_REPOSITORY_DIR}/{PROGRAM_CRATE_FOLDER}"),
+        String::from(BUILD_IMAGE),
+        String::from("cargo"),
+        String::from("build"),
+        String::from("--locked"),
+        String::from("--offline"),
+        String::from("--target-dir=/built"),
+        format!("--bin={PROGRAM_NAME}"),
+    ])
+    .collect();
+}
+
+/// Check the tree,
+/// build,
+/// and check the tree again.
+fn checked_build_of<G: GitQueries + ?Sized>(
+    git: &G,
+    commands: &mut dyn GateCommandRunner,
+    inputs: &ReadyProgramInputs<'_>,
+) -> Result<PathBuf, String> {
+    let folders: Vec<String> = program_folders_of(commands, inputs.root)?;
+    refuse_another_tree(git, inputs, &folders)?;
+    let root: String = inputs.root.to_string_lossy().into_owned();
+    let head_before: String = git_answer_of(git, &root, &["rev-parse", "HEAD"])?;
+    let output: PathBuf = inputs
+        .root
+        .join(PROGRAM_CRATE_FOLDER)
+        .join(BUILD_OUTPUT_FOLDER);
+    let image_folder: PathBuf = output.join("image");
+    let containerfile: PathBuf = image_folder.join("Containerfile");
+    std::fs::create_dir_all(&image_folder)
+        .and_then(|()| return std::fs::write(&containerfile, BUILD_CONTAINERFILE))
+        .map_err(|error| return format!("{} could not be written: {error}", containerfile.display()))?;
+    let image_words: Vec<String> = vec![
+        String::from("build"),
+        format!("--tag={BUILD_IMAGE}"),
+        format!("--file={}", containerfile.display()),
+        image_folder.to_string_lossy().into_owned(),
+    ];
+    run_of(commands, "making the build image", "podman", &image_words)?;
+    let words: Vec<String> = build_words_of(inputs, &output);
+    run_of(commands, "building the program", "podman", &words)?;
+    // A commit or an edit made while the compiler ran would be inside the program.
+    refuse_another_tree(git, inputs, &folders)?;
+    if git_answer_of(git, &root, &["rev-parse", "HEAD"])? != head_before {
+        return Err(String::from("the tree here moved to another commit during the build"));
+    }
+    let program: PathBuf = output.join("debug").join(PROGRAM_NAME);
+    if !program.is_file() {
+        return Err(format!("the build left no file at {}", program.display()));
+    }
+    return Ok(program);
+}
+
+/// Build the gate's program here,
+/// or say why the machine has to.
+pub fn ready_program_of<G: GitQueries + ?Sized>(
+    git: &G,
+    commands: &mut dyn GateCommandRunner,
+    inputs: &ReadyProgramInputs<'_>,
+) -> ReadyProgram {
+    let started: Instant = Instant::now();
+    let outcome: Result<PathBuf, String> = checked_build_of(git, commands, inputs);
+    let build_seconds: u64 = started.elapsed().as_secs();
+    return match outcome {
+        Ok(path) => ReadyProgram::Built {
+            path,
+            build_seconds,
+        },
+        Err(reason) => ReadyProgram::NotBuilt {
+            reason,
+            build_seconds,
+        },
+    };
+}

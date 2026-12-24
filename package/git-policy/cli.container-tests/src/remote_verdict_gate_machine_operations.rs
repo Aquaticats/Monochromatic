@@ -53,8 +53,12 @@ use crate::remote_prepare_gate_prepare_script::gate_preparation_script_of;
 use crate::remote_prepare_gate_scripts::{
     checks_script_beside_a_gate_of,
     checks_script_of,
-    gate_script_of,
-    gate_script_without_checks_of,
+    gate_script_with,
+};
+/// Import the build of the gate's program in a thread of this process.
+use crate::remote_ready_program_thread::{
+    RunningProgramBuild,
+    start_the_program_build_here,
 };
 /// Import the gate snapshot push step,
 /// kept under a local name beside the trait method.
@@ -125,10 +129,11 @@ impl RemoteGateMachineOperations for SystemMachineOperations {
         request: &GateScriptRequest<'_>,
     ) -> Result<String, RemoteVerdictError> {
         let deadline: u64 = whole_seconds_of(request.checks_deadline_seconds)?;
-        return Ok(gate_script_of(
+        return Ok(gate_script_with(
             request.archive_path,
-            deadline,
+            Some(deadline),
             request.fetched_commit,
+            request.ready_program,
         ));
     }
 
@@ -167,9 +172,11 @@ impl RemoteGateMachineOperations for SystemMachineOperations {
         request: &GateScriptRequest<'_>,
     ) -> Result<String, RemoteVerdictError> {
         // `Ok(...)` is the success value.
-        return Ok(gate_script_without_checks_of(
+        return Ok(gate_script_with(
             request.archive_path,
+            None,
             request.fetched_commit,
+            request.ready_program,
         ));
     }
 
@@ -242,6 +249,19 @@ impl RemoteGateMachineOperations for SystemMachineOperations {
     /// ```
     fn host_command(&self, request: &HostCommandRequest) -> HostCommandAnswer {
         return self.run_host(request);
+    }
+
+    /// Start building the gate's program here.
+    fn start_the_program_build(
+        &self,
+        root: &Path,
+        checked_commit: Option<&str>,
+    ) -> Box<dyn RunningProgramBuild> {
+        return start_the_program_build_here(
+            root.to_path_buf(),
+            checked_commit.map(String::from),
+            self.tokens.hex_token().as_str(),
+        );
     }
 
     /// What:

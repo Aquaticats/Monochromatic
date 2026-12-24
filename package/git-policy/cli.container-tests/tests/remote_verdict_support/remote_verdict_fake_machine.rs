@@ -6,7 +6,10 @@ use std::collections::{
     VecDeque,
 };
 use std::fs;
-use std::path::Path;
+use std::path::{
+    Path,
+    PathBuf,
+};
 use std::rc::Rc;
 
 use git_policy_cli_container_tests::guest_options_backend::GuestBackend;
@@ -28,6 +31,8 @@ use git_policy_cli_container_tests::remote_verdict_machine_operations::{
     RemoteGateWatch,
     RunInMachineRequest,
 };
+use git_policy_cli_container_tests::remote_ready_program_build::ReadyProgram;
+use git_policy_cli_container_tests::remote_ready_program_thread::RunningProgramBuild;
 use git_policy_cli_container_tests::rented_commit_source::RentedFetchedCommit;
 
 use super::fake_machine_records::{
@@ -61,6 +66,20 @@ pub struct MachineCalls {
     pub checks_ended_on_interrupt: Vec<(String, Option<i32>)>,
     pub checks_requests: Vec<ChecksMachineRequest>,
     pub checks_creates: Vec<(CreateRecord, String)>,
+    pub program_builds: Vec<(PathBuf, Option<String>)>,
+    pub ready_programs: Vec<Option<String>>,
+}
+
+struct FakeProgramBuild {
+    calls: Rc<RefCell<MachineCalls>>,
+    program: ReadyProgram,
+}
+
+impl RunningProgramBuild for FakeProgramBuild {
+    fn wait(&mut self) -> ReadyProgram {
+        self.calls.borrow_mut().order.push(String::from("program-built"));
+        return self.program.clone();
+    }
 }
 
 struct FakeWatch {
@@ -142,6 +161,8 @@ pub struct FakeMachine {
     pub checks: Result<FakeChecks, String>,
     /// Whether preparing a machine fails.
     pub prepare_fails: bool,
+    pub program: ReadyProgram,
+    pub push_status: i32,
 }
 
 impl Default for FakeMachine {
@@ -164,6 +185,11 @@ impl Default for FakeMachine {
             kernel_release: String::from("7.0.0-28-generic"),
             checks: Err(String::from("this stand-in has no second machine")),
             prepare_fails: false,
+            program: ReadyProgram::NotBuilt {
+                reason: String::from("this stand-in builds no program"),
+                build_seconds: 0,
+            },
+            push_status: 0,
         };
     }
 }
@@ -189,6 +215,7 @@ impl RemoteGateMachineOperations for FakeMachine {
             checks_deadline_seconds: request.checks_deadline_seconds,
             fetched_commit: request.fetched_commit.cloned(),
         });
+        calls.ready_programs.push(request.ready_program.map(String::from));
         return Ok(self.gate_script_text.clone());
     }
 
@@ -291,6 +318,13 @@ impl RemoteGateMachineOperations for FakeMachine {
         let mut calls = self.calls.borrow_mut();
         calls.order.push(String::from("host-command"));
         calls.host_commands.push(request.clone());
+        if request.args.iter().any(|word| return word == "push") {
+            return HostCommandAnswer {
+                status: self.push_status,
+                stdout: String::new(),
+                stderr: String::from("no route to the machine\n"),
+            };
+        }
         if let Some(status) = self.pull_status {
             return HostCommandAnswer {
                 status,
@@ -323,6 +357,22 @@ impl RemoteGateMachineOperations for FakeMachine {
                 };
             }
         }
+    }
+
+    fn start_the_program_build(
+        &self,
+        root: &Path,
+        checked_commit: Option<&str>,
+    ) -> Box<dyn RunningProgramBuild> {
+        let mut calls = self.calls.borrow_mut();
+        calls.order.push(String::from("start-program-build"));
+        calls
+            .program_builds
+            .push((root.to_path_buf(), checked_commit.map(String::from)));
+        return Box::new(FakeProgramBuild {
+            calls: Rc::clone(&self.calls),
+            program: self.program.clone(),
+        });
     }
 
     fn new_copy_token(&self) -> String {
