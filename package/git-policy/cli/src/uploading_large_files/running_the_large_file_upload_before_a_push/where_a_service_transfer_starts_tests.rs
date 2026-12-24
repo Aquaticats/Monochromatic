@@ -1,7 +1,13 @@
 //! Service transfers may release a worktree only when moving the child
 //! cannot change the destination or select another helper program.
 
-use super::{address_query, outside, PushGit, QueryOutput, RepoLayout};
+use super::{
+    PushGit,
+    QueryOutput,
+    RepoLayout,
+    address_query,
+    outside,
+};
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
 use std::ffi::OsString;
 use std::path::PathBuf;
@@ -48,9 +54,17 @@ fn a_matching_or_explicit_service_push_looks_up_the_already_chosen_remote() {
     for arguments in [
         words(&["push", "backup"]),
         words(&["push", "backup", "HEAD:refs/heads/feature"]),
-        words(&["push", "--set-upstream", "backup", "feature:refs/heads/feature"]),
+        words(&[
+            "push",
+            "--set-upstream",
+            "backup",
+            "feature:refs/heads/feature",
+        ]),
     ] {
-        assert_eq!(address_query(&git, Some(&location), &arguments).as_ref(), Some(&expected));
+        assert_eq!(
+            address_query(&git, Some(&location), &arguments).as_ref(),
+            Some(&expected)
+        );
     }
 }
 
@@ -88,13 +102,24 @@ fn an_unresolved_or_directory_dependent_destination_keeps_the_current_directory(
     failed.code = Some(1);
     assert!(outside(&git, Some(&location), Some(&failed)).is_none());
     for response in [
-        b"".as_slice(), b"\n", b"\xff", b"../backup", b"./a:directory", b"helper::extra",
-        b"DISABLED", b":", b"unknown://host", b"ssh://", b"/absolute\nrelative\n",
+        b"".as_slice(),
+        b"\n",
+        b"\xff",
+        b"../backup",
+        b"./a:directory",
+        b"helper::extra",
+        b"DISABLED",
+        b":",
+        b"unknown://host",
+        b"ssh://",
+        b"/absolute\nrelative\n",
     ] {
         assert!(outside(&git, Some(&location), Some(&addresses(response))).is_none());
     }
     let mut relative = git;
-    relative.environment.push((OsString::from("PATH"), OsString::from("/tools:.")));
+    relative
+        .environment
+        .push((OsString::from("PATH"), OsString::from("/tools:.")));
     let remote = addresses(b"ssh://example.invalid/repository");
     assert!(outside(&relative, Some(&location), Some(&remote)).is_none());
 }
@@ -108,7 +133,11 @@ fn the_transfer_never_needs_the_deleted_git_directory_or_linked_checkout() {
     assert_eq!(git.cwd, location.worktree_root);
     assert_eq!(child.real_git, git.real_git);
     assert!(child.lfs);
-    let root = location.common_dir.parent().expect("main checkout").to_path_buf();
+    let root = location
+        .common_dir
+        .parent()
+        .expect("main checkout")
+        .to_path_buf();
     for (key, path) in [("GIT_DIR", location.common_dir), ("GIT_WORK_TREE", root)] {
         let entry = (OsString::from(key), path.into_os_string());
         assert!(child.environment.contains(&entry));
@@ -141,7 +170,13 @@ fn relative_transfer_programs_and_configuration_files_require_the_checkout() {
         let listing = addresses(format!("{entry}\0").as_bytes());
         assert!(!super::same_settings(&listing, &listing), "{entry}");
     }
-    for variable in ["GIT_SSH", "GIT_SSH_COMMAND", "GIT_PROXY_COMMAND", "SSH_ASKPASS", "GIT_SSL_CAINFO"] {
+    for variable in [
+        "GIT_SSH",
+        "GIT_SSH_COMMAND",
+        "GIT_PROXY_COMMAND",
+        "SSH_ASKPASS",
+        "GIT_SSL_CAINFO",
+    ] {
         let environment = [(OsString::from(variable), OsString::from("./tools/local"))];
         assert!(!super::independent_environment(&environment), "{variable}");
     }
@@ -151,9 +186,13 @@ fn relative_transfer_programs_and_configuration_files_require_the_checkout() {
 /// rejecting an incomplete or changed answer.
 #[test]
 fn a_failed_or_different_configuration_lookup_does_not_move_the_transfer() {
-    let first = addresses(b"core.sshcommand\n/usr/bin/ssh\0credential.helper\nstore --file /shared/store\0");
+    let first = addresses(
+        b"core.sshcommand\n/usr/bin/ssh\0credential.helper\nstore --file /shared/store\0",
+    );
     assert!(super::same_settings(&first, &first));
-    let second = addresses(b"core.sshcommand\n/usr/bin/ssh\0credential.helper\nstore --file /different/store\0");
+    let second = addresses(
+        b"core.sshcommand\n/usr/bin/ssh\0credential.helper\nstore --file /different/store\0",
+    );
     assert!(!super::same_settings(&first, &second));
     let mut failed = first.clone();
     failed.code = Some(1);

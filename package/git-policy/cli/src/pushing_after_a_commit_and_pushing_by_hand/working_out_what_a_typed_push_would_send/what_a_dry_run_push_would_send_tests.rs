@@ -338,10 +338,7 @@ fn a_failure_without_gits_words_stays_a_failure_of_the_probe() {
 #[test]
 fn the_probe_sends_no_push_option() {
     let (repo, origin, _base) = repository_with_origin("mp-probe-push-option");
-    git(
-        &origin,
-        &["config", "receive.advertisePushOptions", "true"],
-    );
+    git(&origin, &["config", "receive.advertisePushOptions", "true"]);
     git(
         &repo,
         &["commit", "--quiet", "--allow-empty", "--message=next"],
@@ -396,12 +393,7 @@ fn the_probe_sends_no_push_option() {
 /// never between an option and its value or among the refs.
 #[test]
 fn probe_arguments_place_their_options_before_the_terminator_git_reads() {
-    let own: [&str; 4] = [
-        "--no-quiet",
-        "--no-push-option",
-        "--dry-run",
-        "--porcelain",
-    ];
+    let own: [&str; 4] = ["--no-quiet", "--no-push-option", "--dry-run", "--porcelain"];
     // The typed words, and how many of them come before the probe's options.
     for (typed, before) in [
         (&["--receive-pack", "--", "origin", "--", "main"][..], 3),

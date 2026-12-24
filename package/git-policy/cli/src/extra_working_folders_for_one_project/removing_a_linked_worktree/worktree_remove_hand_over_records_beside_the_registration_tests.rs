@@ -167,10 +167,13 @@ fn the_identity_of_the_two_directories_is_recorded_with_the_comparison() {
     .expect("the hand-over writes its two records");
     assert_eq!(
         identity_recorded(where_the_records_stand.registration.as_path()),
-        Some(identity_standing_there(
-            where_the_records_stand.worktree.as_path(),
-            where_the_records_stand.registration.as_path()
-        ).expect("both directories are present")),
+        Some(
+            identity_standing_there(
+                where_the_records_stand.worktree.as_path(),
+                where_the_records_stand.registration.as_path()
+            )
+            .expect("both directories are present")
+        ),
         "the identity names the registration and the worktree root the record is about"
     );
 }
@@ -197,7 +200,9 @@ fn a_removal_record_keeps_the_birth_of_the_registration_when_available() {
         .expect("the removal identity is recorded");
     let facts = std::fs::metadata(registration).expect("the registration");
     if let Ok(birth) = facts.created() {
-        let elapsed = birth.duration_since(std::time::UNIX_EPOCH).expect("creation since epoch");
+        let elapsed = birth
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("creation since epoch");
         let suffix = format!(":{}:{}", elapsed.as_secs(), elapsed.subsec_nanos());
         let identity = identity_recorded(registration).expect("the saved identity");
         let first = identity.split_once(' ').expect("both identities").0;

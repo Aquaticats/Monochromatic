@@ -23,6 +23,8 @@ use crate::remote_verdict_checks_machine::{
 };
 /// Import the gate's refusal type every operation answers with.
 use crate::remote_verdict_error::RemoteVerdictError;
+/// Import what starts the build of the gate's program.
+use crate::remote_ready_program_thread::StartsProgramBuild;
 /// Import the fetched commit record that a gate script checks out inside the machine.
 use crate::rented_commit_source::RentedFetchedCommit;
 
@@ -60,6 +62,9 @@ pub struct GateScriptRequest<'request> {
     /// Commit the machine checks out,
     /// when it fetches instead of pushing.
     pub fetched_commit: Option<&'request RentedFetchedCommit>,
+    /// Where the machine finds the program built here,
+    /// absent when it builds its own.
+    pub ready_program: Option<&'request str>,
 }
 
 /// One script to run inside the machine.
@@ -144,7 +149,7 @@ pub trait RemoteGateWatch {
 }
 
 /// Typed machine and preparation operations the gate's run module calls.
-pub trait RemoteGateMachineOperations {
+pub trait RemoteGateMachineOperations: StartsProgramBuild {
     /// Read the pinned tool releases and build the gate preparation script.
     fn gate_preparation_script(&self) -> Result<String, RemoteVerdictError>;
     /// Build the whole gate script.

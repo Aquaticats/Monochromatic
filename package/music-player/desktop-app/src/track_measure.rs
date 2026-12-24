@@ -16,6 +16,8 @@ use std::collections::HashMap;
 /// Imports the path type that keys the measures.
 use std::path::PathBuf;
 
+/// Imports the map of one value for each track and its helpers.
+use crate::values_of_tracks::{KeptInLittle, ValuesOfTracks, halves_of, number_of};
 /// Imports the cached decision,
 /// the peak kind and the peak conversion that a measure is read from.
 use truepeak_core::{
@@ -125,6 +127,73 @@ pub struct TrackMeasure {
     pub peak_dbtp: Option<f64>,
     /// Whether the peak came from a full scan rather than a sampled estimate.
     pub peak_exact: bool,
+}
+
+/// The measures of every track the window was told of,
+/// by path.
+pub type Measures = ValuesOfTracks<TrackMeasure>;
+
+/// Bit of `PackedMeasure::known` set when the length is known.
+const DURATION: u8 = 1;
+/// Bit set when the peak is known.
+const PEAK: u8 = 2;
+/// Bit set when the peak is exact.
+const EXACT: u8 = 4;
+
+/// A `TrackMeasure` as the map keeps it.
+/// What:
+///     `[u32; 2]` holds the halves of an `f64`,
+///     whose bits mean nothing when the number's bit in `known` is clear.
+/// Why:
+///     The measure takes 40 bytes and this takes 20,
+///     for every track of the library.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PackedMeasure = { durationSecs: number; peakDbtp: number; known: number /* bits */ };
+/// ```
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PackedMeasure {
+    /// Halves of the length in seconds.
+    duration_secs: [u32; 2],
+    /// Halves of the peak in dBTP.
+    peak_dbtp: [u32; 2],
+    /// Which values are present,
+    /// and whether the peak is exact.
+    known: u8,
+}
+
+/// The smaller form of a measure.
+impl KeptInLittle for TrackMeasure {
+    /// The form the map holds.
+    type Packed = PackedMeasure;
+
+    /// Puts the measure in the smaller form.
+    fn packed(self) -> PackedMeasure {
+        // One bit for each thing that is so, joined with `|`.
+        let known: u8 = (if self.duration_secs.is_some() { DURATION } else { 0 })
+            | (if self.peak_dbtp.is_some() { PEAK } else { 0 })
+            | (if self.peak_exact { EXACT } else { 0 });
+        return PackedMeasure {
+            duration_secs: halves_of(self.duration_secs.unwrap_or(0.0)),
+            peak_dbtp: halves_of(self.peak_dbtp.unwrap_or(0.0)),
+            known,
+        };
+    }
+
+    /// The measure again.
+    fn unpacked(packed: PackedMeasure) -> TrackMeasure {
+        let mut measure: TrackMeasure = TrackMeasure::default();
+        // `&` tests a bit; a number is there only when its bit is set.
+        if packed.known & DURATION != 0 {
+            measure.duration_secs = Some(number_of(packed.duration_secs));
+        }
+        if packed.known & PEAK != 0 {
+            measure.peak_dbtp = Some(number_of(packed.peak_dbtp));
+        }
+        measure.peak_exact = packed.known & EXACT != 0;
+        return measure;
+    }
 }
 
 /// What:

@@ -28,7 +28,9 @@ use std::collections::BTreeMap;
 /// ```ts
 /// const folders = Map.groupBy([...entries].filter(([, entry]) => entry.isDir), ([, entry]) => entry.identity.inode);
 /// ```
-pub(super) fn folders_by_inode(entries: &BTreeMap<Vec<u8>, TreeEntry>) -> BTreeMap<u64, Vec<&Vec<u8>>> {
+pub(super) fn folders_by_inode(
+    entries: &BTreeMap<Vec<u8>, TreeEntry>
+) -> BTreeMap<u64, Vec<&Vec<u8>>> {
     let mut folders: BTreeMap<u64, Vec<&Vec<u8>>> = BTreeMap::new();
     for (path, entry) in entries {
         if entry.is_dir {

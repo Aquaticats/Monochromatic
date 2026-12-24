@@ -43,7 +43,10 @@ fn a_record_that_differs_in_anything_the_save_copied_is_not_replaced() {
     saved.owner.transaction_id = String::from("saved");
     saved.side_ref = Some(String::from("refs/cli-git/kept/1"));
     assert!(replaces(&saved, &first));
-    assert!(!replaces(&first, &saved), "the saved record is never the one that goes");
+    assert!(
+        !replaces(&first, &saved),
+        "the saved record is never the one that goes"
+    );
     let mut others: Vec<MergeIntent> = vec![first.clone(); 7];
     others[0].owner.owner_pid = 8;
     others[1].owner.created_at = String::from("2026-12-24T00:00:01.000Z");

@@ -86,16 +86,24 @@ pub(super) fn publish_the_compare_clone_plan(
     nonce: &RequestNonce,
 ) -> Result<DestructionPlan, String> {
     let Some(origin_dataset) = source.record.origin_dataset.as_deref() else {
-        return Err(String::from("the add record names no origin dataset for the compare clone plan"));
+        return Err(String::from(
+            "the add record names no origin dataset for the compare clone plan",
+        ));
     };
     let Some(origin_dataset_guid) = source.record.origin_dataset_guid else {
-        return Err(String::from("the add record names no origin dataset GUID for the compare clone plan"));
+        return Err(String::from(
+            "the add record names no origin dataset GUID for the compare clone plan",
+        ));
     };
     let Some(origin_snapshot_guid) = source.record.origin_snapshot_guid else {
-        return Err(String::from("the add record names no origin snapshot GUID for the compare clone plan"));
+        return Err(String::from(
+            "the add record names no origin snapshot GUID for the compare clone plan",
+        ));
     };
     let Some(origin_snapshot_createtxg) = source.record.origin_snapshot_createtxg else {
-        return Err(String::from("the add record names no origin snapshot transaction group for the compare clone plan"));
+        return Err(String::from(
+            "the add record names no origin snapshot transaction group for the compare clone plan",
+        ));
     };
     let clock: TheLiveClock = TheLiveClock;
     let run: RequestNonce = match clock.run() {

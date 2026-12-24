@@ -315,7 +315,10 @@ pub(crate) async fn merge_tree_awaiting(
             } else {
                 WhyNotStopped::WorkInTheWay(work_in_the_way(session, checkout.in_the_way).await?)
             };
-            return Err(refused(2, conflict_finding(reference, paths.as_slice(), &why)));
+            return Err(refused(
+                2,
+                conflict_finding(reference, paths.as_slice(), &why),
+            ));
         }
         _ => {
             return Err(Bail::from(format!(

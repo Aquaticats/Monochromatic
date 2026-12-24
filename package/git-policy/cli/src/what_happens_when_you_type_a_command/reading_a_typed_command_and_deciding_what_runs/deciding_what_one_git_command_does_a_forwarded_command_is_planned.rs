@@ -313,7 +313,9 @@ pub(super) fn plan_with_real_git(
                     break;
                 }
             }
-            if let Some(path) = value && !path.is_empty() {
+            if let Some(path) = value
+                && !path.is_empty()
+            {
                 explicit_targets.push(directory.join(path));
             }
         }

@@ -192,7 +192,10 @@ fun playingRowOrderOf(folderTitle: String, playingItems: List<PageEntry>): List<
 /** Builds the playing track's place from the folder's entries, its prepared row order and the current index. */
 fun playingPlaceIn(playingItems: List<PageEntry>, rowOrder: List<Int>, currentIndex: Int?): PlayingPlace {
     /** Entry of the playing track within its folder, or null when the current index is not in that folder. */
-    val entry: PageEntry? = playingItems.firstOrNull { item -> item.index == currentIndex }
+    val entry: PageEntry? = currentIndex
+        ?.let { index -> playingItems.positionOfTrack(index) }
+        ?.takeIf { position -> position >= 0 }
+        ?.let { position -> playingItems[position] }
     /** Position of the playing row among the track rows, or -1 when the playing track is not in this folder. */
     val rowPosition: Int = if (currentIndex == null) -1 else rowOrder.indexOf(currentIndex)
     return PlayingPlace(entry = entry, rowPosition = rowPosition, folderTrackCount = playingItems.size)
@@ -263,7 +266,7 @@ private fun withLoadIndex(item: FolderListItem, pageItems: List<PageEntry>): Fol
     is FolderListItem.TrackItem -> FolderListItem.TrackItem(
         FolderTrackRow(
             track = item.row.track,
-            indexInLibrary = pageItems[item.row.indexInLibrary].index,
+            indexInLibrary = pageItems.trackIndexAt(item.row.indexInLibrary),
         ),
     )
     is FolderListItem.SubfolderHeader -> item

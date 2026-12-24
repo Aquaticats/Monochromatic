@@ -442,10 +442,7 @@ pub(crate) async fn the_saved_merge_made_again_awaiting<W: Write + ?Sized>(
     };
     let _noted = out.write_all(line.as_bytes());
     for sentence in &warnings {
-        let _warned = writeln!(
-            out,
-            "monochromatic-git-policy-cli: warning: {sentence}"
-        );
+        let _warned = writeln!(out, "monochromatic-git-policy-cli: warning: {sentence}");
     }
     // What: `Some(...)` wraps the action in the `Option` the caller reads, and it is the tail expression.
     // Why:  the caller must know a merge landed here, because that changes what its own command may say.

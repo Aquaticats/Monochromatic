@@ -712,7 +712,9 @@ fn a_blocked_answer_keeps_a_concurrently_retired_record_absent() {
     let answer: LookAnswer =
         pending.attempt_records(&|read: &OriginCleanupRecord| -> super::CleanupOutcome {
             assert_eq!(read, &record);
-            folder.remove(OWN).expect("another command retired the listed record");
+            folder
+                .remove(OWN)
+                .expect("another command retired the listed record");
             let older: OriginCleanupRecord = an_owed_record().blocked(
                 CleanupBlock {
                     reason: BlockReason::Dependency,
@@ -727,7 +729,10 @@ fn a_blocked_answer_keeps_a_concurrently_retired_record_absent() {
                 detail: String::from("1 clone(s) pin the snapshot"),
             };
         });
-    assert!(!path.try_exists().expect("the entry can be checked"), "{answer:?}");
+    assert!(
+        !path.try_exists().expect("the entry can be checked"),
+        "{answer:?}"
+    );
     assert!(answer.lines.is_empty(), "{answer:?}");
     assert_eq!(answer.blocked, 0, "{answer:?}");
     assert_eq!(answer.refused, 0, "{answer:?}");
@@ -739,7 +744,9 @@ fn a_blocked_answer_keeps_a_concurrently_retired_record_absent() {
 fn a_single_unreadable_identity_leaves_the_other_origin_actionable() {
     use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_reading::list_with_metadata;
     let (common, folder) = a_folder("one-unreadable-identity");
-    let usable = folder.publish(&an_owed_record()).expect("the record is written");
+    let usable = folder
+        .publish(&an_owed_record())
+        .expect("the record is written");
     let mut other = String::from(OWN);
     let last = other.pop().expect("a snapshot ends in a hex digit");
     other.push(if last == '0' { '1' } else { '0' });
@@ -759,13 +766,24 @@ fn a_single_unreadable_identity_leaves_the_other_origin_actionable() {
     };
     let answer = pending.attempt_records(&|read: &OriginCleanupRecord| {
         assert_eq!(read, &an_owed_record());
-        return super::CleanupOutcome::Finished { destroyed: None };
+        return super::CleanupOutcome::Finished {
+            destroyed: None,
+        };
     });
     assert_eq!(answer.finished, 1, "{answer:?}");
     assert_eq!(answer.refused, 1, "{answer:?}");
-    assert!(answer.lines.iter().any(|line| return line.contains(&other) && line.contains("fixture metadata read failed")));
+    assert!(
+        answer
+            .lines
+            .iter()
+            .any(|line| return line.contains(&other)
+                && line.contains("fixture metadata read failed"))
+    );
     assert!(!usable.try_exists().expect("the good record was retired"));
-    assert_eq!(std::fs::read(&blocked).expect("the blocked record was kept"), b"unreadable");
+    assert_eq!(
+        std::fs::read(&blocked).expect("the blocked record was kept"),
+        b"unreadable"
+    );
     std::fs::remove_dir_all(common).expect("remove the fixture");
 }
 
@@ -773,23 +791,38 @@ fn a_single_unreadable_identity_leaves_the_other_origin_actionable() {
 #[test]
 fn a_second_writer_cannot_replace_the_answer_being_retired() {
     let (common, folder) = a_folder("update-in-progress");
-    let path = folder.publish(&an_owed_record()).expect("the record is written");
+    let path = folder
+        .publish(&an_owed_record())
+        .expect("the record is written");
     let holder = std::fs::File::open(&path).expect("an update read the original");
-    holder.try_lock().expect("the first writer owns this record");
+    holder
+        .try_lock()
+        .expect("the first writer owns this record");
     let pending = PendingOrigins::before_command(&common).expect("the entry was listed");
     let answer = pending.attempt_records(&|_: &OriginCleanupRecord| {
-        return super::CleanupOutcome::Finished { destroyed: None };
+        return super::CleanupOutcome::Finished {
+            destroyed: None,
+        };
     });
-    assert!(path.try_exists().expect("the entry can be checked"), "{answer:?}");
+    assert!(
+        path.try_exists().expect("the entry can be checked"),
+        "{answer:?}"
+    );
     assert!(answer.lines.is_empty(), "{answer:?}");
     assert_eq!(answer.finished, 0, "{answer:?}");
     drop(holder);
     let retry = PendingOrigins::before_command(&common).expect("the next command sees the record");
     let result = retry.attempt_records(&|_: &OriginCleanupRecord| {
-        return super::CleanupOutcome::Finished { destroyed: None };
+        return super::CleanupOutcome::Finished {
+            destroyed: None,
+        };
     });
     assert_eq!(result.finished, 1, "{result:?}");
-    assert!(!path.try_exists().expect("the next writer retired the record"));
+    assert!(
+        !path
+            .try_exists()
+            .expect("the next writer retired the record")
+    );
     std::fs::remove_dir_all(common).expect("remove the fixture");
 }
 
@@ -814,16 +847,24 @@ fn doctor_reads_the_standing_replacement_and_skips_a_retired_name() {
     let report = super::report_listed_origins(&listed, &unavailable);
     assert!(report.contains("fixture pool unavailable"), "{report}");
     let reason = BlockReason::Dependency.word();
-    assert!(report.contains(&format!("Last attempt {NOW} recorded {reason}")), "{report}");
+    assert!(
+        report.contains(&format!("Last attempt {NOW} recorded {reason}")),
+        "{report}"
+    );
     assert!(report.contains(OWN), "{report}");
     assert_eq!(
         std::fs::read(&path).expect("doctor left the file in place"),
         replacement.encode().expect("the expected bytes")
     );
-    folder.remove(OWN).expect("a concurrent writer retired this name");
+    folder
+        .remove(OWN)
+        .expect("a concurrent writer retired this name");
     let unopened = std::cell::OnceCell::new();
     let empty = super::report_listed_origins(&listed, &unopened);
-    assert!(unopened.get().is_none(), "a retired record needs no pool query");
+    assert!(
+        unopened.get().is_none(),
+        "a retired record needs no pool query"
+    );
     assert!(empty.is_empty(), "{empty}");
     std::fs::remove_dir_all(common).expect("remove the fixture");
 }
@@ -911,7 +952,9 @@ fn a_destroyed_origin_whose_record_removal_fails_keeps_the_destruction_line() {
     let record: OriginCleanupRecord = an_owed_record();
     let path: PathBuf = folder.publish(&record).expect("the record is written");
     let record_bytes: Vec<u8> = std::fs::read(path.as_path()).expect("the record reads");
-    let original = std::fs::metadata(&path).expect("published record").permissions();
+    let original = std::fs::metadata(&path)
+        .expect("published record")
+        .permissions();
     let pool: VisiblePool = VisiblePool::free();
     let device: OneDestroyThatChangesTheRecord = OneDestroyThatChangesTheRecord {
         path: path.clone(),
@@ -927,7 +970,10 @@ fn a_destroyed_origin_whose_record_removal_fails_keeps_the_destruction_line() {
     let full_name: String = record.full_snapshot_name();
     let text: String = answer.lines.join("\n");
     assert!(
-        answer.lines.iter().any(|line| return line == &line_of_a_destruction(full_name.as_str())),
+        answer
+            .lines
+            .iter()
+            .any(|line| return line == &line_of_a_destruction(full_name.as_str())),
         "the destruction line is kept: {answer:?}"
     );
     assert!(text.contains("could not be removed"), "{text}");
@@ -939,9 +985,15 @@ fn a_destroyed_origin_whose_record_removal_fails_keeps_the_destruction_line() {
     assert!(text.contains(refusal.as_str()), "{text}");
     let lower: String = text.to_ascii_lowercase();
     assert!(!lower.contains("nothing was destroyed"), "{text}");
-    assert!(!text.contains("snapshot stays until a person acts"), "{text}");
+    assert!(
+        !text.contains("snapshot stays until a person acts"),
+        "{text}"
+    );
     assert!(!device.present.get(), "the origin snapshot was destroyed");
-    assert_eq!(std::fs::read(path.as_path()).expect("the record remains"), record_bytes);
+    assert_eq!(
+        std::fs::read(path.as_path()).expect("the record remains"),
+        record_bytes
+    );
     let retry = || {
         return the_origin_cleanup_look(&OriginCleanupLook {
             common_dir: common.as_path(),
@@ -958,7 +1010,11 @@ fn a_destroyed_origin_whose_record_removal_fails_keeps_the_destruction_line() {
     assert_eq!(repaired.finished, 1, "{repaired:?}");
     assert_eq!(repaired.refused, 0, "{repaired:?}");
     assert!(!path.try_exists().expect("check the retired record"));
-    assert_eq!(device.sent.borrow().len(), 1, "only the first look destroys a snapshot");
+    assert_eq!(
+        device.sent.borrow().len(),
+        1,
+        "only the first look destroys a snapshot"
+    );
     assert!(text.contains("Correct the reported problem"), "{text}");
 }
 
@@ -999,7 +1055,10 @@ fn an_absent_origin_whose_record_removal_fails_reports_absence_without_a_destruc
     let full_name: String = record.full_snapshot_name();
     let text: String = answer.lines.join("\n");
     assert!(
-        answer.lines.iter().all(|line| return line != &line_of_a_destruction(full_name.as_str())),
+        answer
+            .lines
+            .iter()
+            .all(|line| return line != &line_of_a_destruction(full_name.as_str())),
         "an absent snapshot gets no destruction line: {answer:?}"
     );
     assert!(text.contains("already absent"), "{text}");
@@ -1011,10 +1070,19 @@ fn an_absent_origin_whose_record_removal_fails_reports_absence_without_a_destruc
     );
     assert!(text.contains(refusal.as_str()), "{text}");
     assert!(text.contains("Correct the reported problem"), "{text}");
-    assert!(!text.to_ascii_lowercase().contains("nothing was destroyed"), "{text}");
-    assert!(device.sent.borrow().is_empty(), "no destroy request was sent");
+    assert!(
+        !text.to_ascii_lowercase().contains("nothing was destroyed"),
+        "{text}"
+    );
+    assert!(
+        device.sent.borrow().is_empty(),
+        "no destroy request was sent"
+    );
     assert!(!device.present.get(), "the origin snapshot remains absent");
-    assert_eq!(std::fs::read(path.as_path()).expect("the record remains"), record_bytes);
+    assert_eq!(
+        std::fs::read(path.as_path()).expect("the record remains"),
+        record_bytes
+    );
 }
 
 /// A blocked origin whose record write fails keeps the blocked outcome and the write failure.
@@ -1027,11 +1095,8 @@ fn a_blocked_origin_whose_record_write_fails_keeps_the_blocked_outcome() {
     let folder_path: PathBuf = folder.path().to_path_buf();
     let change: PathBuf = folder_path.clone();
     let action = || {
-        std::fs::set_permissions(
-            change.as_path(),
-            std::fs::Permissions::from_mode(0o500),
-        )
-        .expect("the cleanup folder refuses new files during the attempt");
+        std::fs::set_permissions(change.as_path(), std::fs::Permissions::from_mode(0o500))
+            .expect("the cleanup folder refuses new files during the attempt");
     };
     let pool: VisiblePool = VisiblePool::pinned();
     let reads: APoolThatRunsAnActionDuringTheLook = APoolThatRunsAnActionDuringTheLook {
@@ -1064,8 +1129,17 @@ fn a_blocked_origin_whose_record_write_fails_keeps_the_blocked_outcome() {
     assert!(text.contains(path.display().to_string().as_str()), "{text}");
     assert!(text.contains("unreadable on `file`"), "{text}");
     assert!(text.contains("Correct the reported problem"), "{text}");
-    assert!(!text.to_ascii_lowercase().contains("nothing was destroyed"), "{text}");
-    assert!(device.sent.borrow().is_empty(), "the snapshot stayed blocked");
+    assert!(
+        !text.to_ascii_lowercase().contains("nothing was destroyed"),
+        "{text}"
+    );
+    assert!(
+        device.sent.borrow().is_empty(),
+        "the snapshot stayed blocked"
+    );
     assert!(device.present.get(), "the origin snapshot remains");
-    assert_eq!(std::fs::read(path.as_path()).expect("the record remains"), record_bytes);
+    assert_eq!(
+        std::fs::read(path.as_path()).expect("the record remains"),
+        record_bytes
+    );
 }

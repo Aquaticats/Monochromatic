@@ -101,7 +101,10 @@ impl ScriptedSettlingPool {
         return self.calls.borrow().clone();
     }
 
-    fn position(&self, call: &str) -> Option<usize> {
+    fn position(
+        &self,
+        call: &str,
+    ) -> Option<usize> {
         return self.calls().iter().position(|one| return one == call);
     }
 }
@@ -111,7 +114,9 @@ impl SettlingClonePool for ScriptedSettlingPool {
         &self,
         name: &str,
     ) -> Result<Option<CloneAtName>, String> {
-        self.calls.borrow_mut().push(format!("clone-at-name:{name}"));
+        self.calls
+            .borrow_mut()
+            .push(format!("clone-at-name:{name}"));
         return Ok(self.live.clone());
     }
 
@@ -192,10 +197,8 @@ impl CloneFixture {
         let common: PathBuf = common_directory_in(root.as_path());
         let slot: String = String::from("pi-port-branch-verification-for-git-6360");
         let slot_path: PathBuf = root.join("worktrees").join(slot.as_str());
-        std::fs::create_dir_all(
-            slot_path.parent().expect("the worktrees folder"),
-        )
-        .expect("the worktrees folder");
+        std::fs::create_dir_all(slot_path.parent().expect("the worktrees folder"))
+            .expect("the worktrees folder");
         let registration: PathBuf = common.join("worktrees").join(slot.as_str());
         let mut record: BindingRecord = record_naming(
             Phase::Settling,
@@ -215,11 +218,7 @@ impl CloneFixture {
     }
 
     fn plant_records(&self) {
-        publish_under(
-            self.common.as_path(),
-            &self.record,
-            self.slot.as_str(),
-        );
+        publish_under(self.common.as_path(), &self.record, self.slot.as_str());
         let home: PathBuf = home_folder(self.common.as_path());
         assert!(
             read_binding(home.as_path(), self.slot.as_str()).is_ok(),
@@ -260,7 +259,10 @@ impl CloneFixture {
 
     fn live_clone(&self) -> CloneAtName {
         return CloneAtName {
-            guid: self.record.clone_guid.expect("the fixture records the clone GUID"),
+            guid: self
+                .record
+                .clone_guid
+                .expect("the fixture records the clone GUID"),
             createtxg: self
                 .record
                 .clone_createtxg
@@ -269,7 +271,11 @@ impl CloneFixture {
         };
     }
 
-    fn hourly(&self, name: &str, createtxg: u64) -> ListedSnapshot {
+    fn hourly(
+        &self,
+        name: &str,
+        createtxg: u64,
+    ) -> ListedSnapshot {
         return ListedSnapshot {
             name: String::from(name),
             createtxg,
@@ -329,11 +335,8 @@ fn a_registration_that_cannot_be_read_is_not_gone() {
         .parent()
         .expect("the registration parent")
         .to_path_buf();
-    std::fs::write(
-        registration_parent.as_path(),
-        b"not a folder\n",
-    )
-    .expect("a file at the registration parent");
+    std::fs::write(registration_parent.as_path(), b"not a folder\n")
+        .expect("a file at the registration parent");
     assert!(
         !the_worktree_is_gone(&fixture.record),
         "ENOTDIR on the registration path is not absence"
@@ -441,11 +444,8 @@ fn the_clone_found_in_settling_on_2026_12_23_settles_through_its_hourly_snapshot
         vec![fixture.slot.clone()]
     );
     let ends: Vec<SettledCloneEnd> =
-        settle_proof_refused_clones_with_the_worktree_gone(
-            fixture.common.as_path(),
-            &pool,
-        )
-        .expect("the settle runs");
+        settle_proof_refused_clones_with_the_worktree_gone(fixture.common.as_path(), &pool)
+            .expect("the settle runs");
     assert_eq!(
         ends,
         vec![SettledCloneEnd::Settled {
@@ -514,11 +514,8 @@ fn a_proof_that_cannot_be_given_is_said_once_where_a_person_sees_it() {
         calls: RefCell::new(Vec::new()),
     };
     let ends: Vec<SettledCloneEnd> =
-        settle_proof_refused_clones_with_the_worktree_gone(
-            fixture.common.as_path(),
-            &pool,
-        )
-        .expect("the settle answers the refusal");
+        settle_proof_refused_clones_with_the_worktree_gone(fixture.common.as_path(), &pool)
+            .expect("the settle answers the refusal");
     let SettledCloneEnd::LeftInSettling {
         slot,
         reason,
@@ -528,7 +525,10 @@ fn a_proof_that_cannot_be_given_is_said_once_where_a_person_sees_it() {
     };
     assert_eq!(slot, &fixture.slot);
     assert!(reason.contains("could not prove"), "{reason}");
-    assert!(reason.contains("holds nothing beyond the main checkout"), "{reason}");
+    assert!(
+        reason.contains("holds nothing beyond the main checkout"),
+        "{reason}"
+    );
     assert!(reason.contains("Ways forward"), "{reason}");
     assert!(reason.contains("&& zfs destroy -r -- "), "{reason}");
     assert!(!reason.contains("add again"), "{reason}");
@@ -547,11 +547,8 @@ fn a_proof_that_cannot_be_given_is_said_once_where_a_person_sees_it() {
     let notices = settling_clone_notices(fixture.common.as_path());
     assert_eq!(notices.len(), 1, "one notice stands");
     let second: Vec<SettledCloneEnd> =
-        settle_proof_refused_clones_with_the_worktree_gone(
-            fixture.common.as_path(),
-            &pool,
-        )
-        .expect("the second pass runs");
+        settle_proof_refused_clones_with_the_worktree_gone(fixture.common.as_path(), &pool)
+            .expect("the second pass runs");
     assert!(matches!(
         second.first(),
         Some(SettledCloneEnd::LeftInSettling { .. })
@@ -573,11 +570,8 @@ fn a_proof_that_cannot_be_given_is_said_once_where_a_person_sees_it() {
         "the shown notice is removed"
     );
     let third: Vec<SettledCloneEnd> =
-        settle_proof_refused_clones_with_the_worktree_gone(
-            fixture.common.as_path(),
-            &pool,
-        )
-        .expect("the third pass runs");
+        settle_proof_refused_clones_with_the_worktree_gone(fixture.common.as_path(), &pool)
+            .expect("the third pass runs");
     assert!(matches!(
         third.first(),
         Some(SettledCloneEnd::LeftInSettling { .. })
@@ -618,11 +612,8 @@ fn an_inherited_snapshot_refuses_before_any_destroy() {
         calls: RefCell::new(Vec::new()),
     };
     let ends: Vec<SettledCloneEnd> =
-        settle_proof_refused_clones_with_the_worktree_gone(
-            fixture.common.as_path(),
-            &pool,
-        )
-        .expect("the settle answers the refusal");
+        settle_proof_refused_clones_with_the_worktree_gone(fixture.common.as_path(), &pool)
+            .expect("the settle answers the refusal");
     let SettledCloneEnd::LeftInSettling {
         reason,
         ..
@@ -675,7 +666,11 @@ fn leave_the_clone_in_settling(fixture: &CloneFixture) -> String {
         settle_proof_refused_clones_with_the_worktree_gone(fixture.common.as_path(), &pool)
             .expect("the settle runs");
     // `let Some(..) = ... else` takes the one ending apart or ends the test.
-    let Some(SettledCloneEnd::LeftInSettling { reason, .. }) = ends.first() else {
+    let Some(SettledCloneEnd::LeftInSettling {
+        reason,
+        ..
+    }) = ends.first()
+    else {
         panic!("the clone is left in settling: {ends:?}");
     };
     // `.clone()` copies the borrowed text into one the caller owns.
@@ -711,7 +706,10 @@ fn the_notice_of_a_gone_worktree_names_the_destroy_of_its_clone() {
     let reason: String = leave_the_clone_in_settling(&fixture);
     let destroy: String = format!("&& zfs destroy -r -- {}`", fixture.record.clone_dataset);
     assert!(reason.contains(destroy.as_str()), "{reason}");
-    assert!(reason.contains("then commit in this repository"), "{reason}");
+    assert!(
+        reason.contains("then commit in this repository"),
+        "{reason}"
+    );
     assert!(!reason.contains("add again"), "{reason}");
     assert!(!reason.contains("settle-worktree-clone-record"), "{reason}");
     fixture.cleanup();
@@ -734,10 +732,12 @@ fn a_shown_reason_does_not_silence_another_clone_at_the_slot() {
     let mut fixture: CloneFixture = CloneFixture::new("mark-of-another-clone");
     fixture.plant_records();
     leave_the_clone_in_settling(&fixture);
-    assert!(!show_the_notices(&fixture).is_empty(), "the first reason is said");
+    assert!(
+        !show_the_notices(&fixture).is_empty(),
+        "the first reason is said"
+    );
     // A new add at the slot records its own clone in place of the old binding.
-    fixture.record.clone_guid =
-        Some(DatasetGuid::parse("1234567890123456789").expect("a GUID"));
+    fixture.record.clone_guid = Some(DatasetGuid::parse("1234567890123456789").expect("a GUID"));
     fixture.plant_records_again();
     leave_the_clone_in_settling(&fixture);
     assert!(
@@ -774,7 +774,11 @@ fn a_notice_ends_with_the_settling_it_is_about() {
             fixture.record.settle_reason = None;
             fixture.plant_records_again();
         }
-        assert_eq!(show_the_notices(&fixture), "", "nothing is said after {ending}");
+        assert_eq!(
+            show_the_notices(&fixture),
+            "",
+            "nothing is said after {ending}"
+        );
         let left: usize = std::fs::read_dir(settling_notice_folder(fixture.common.as_path()))
             .expect("the notice folder lists")
             .count();
@@ -842,7 +846,10 @@ fn a_private_slot(fixture: &CloneFixture) -> (PathBuf, ObjectId, BindingRecord) 
     let mut record: BindingRecord = fixture.record.clone();
     // The record's repository is the fixture's, so the pointer names the fixture's own checkout.
     record.repository = fixture.common.as_os_str().as_bytes().to_vec();
-    let private_path: PathBuf = fixture.root.join("worktrees").join("cli-git-settle-control");
+    let private_path: PathBuf = fixture
+        .root
+        .join("worktrees")
+        .join("cli-git-settle-control");
     std::fs::create_dir(private_path.as_path()).expect("the private slot folder");
     std::fs::write(
         private_path.join(".git"),
@@ -877,24 +884,35 @@ fn the_private_slot_folder_goes_only_as_the_specification_says() {
     // The handler has not ended its record: the folder and its pointer stay, and that is said.
     let fixture: CloneFixture = CloneFixture::new("private-slot-record-stands");
     let (private_path, identity, record) = a_private_slot(&fixture);
-    let said: Result<(), String> = put_the_private_slot_folder_away(
-        private_path.as_path(),
-        &identity,
-        &record,
-        &|_slot| return false,
-    );
+    let said: Result<(), String> =
+        put_the_private_slot_folder_away(private_path.as_path(), &identity, &record, &|_slot| {
+            return false;
+        });
     assert!(said.is_err(), "the standing record is said");
-    assert!(private_path.join(".git").exists(), "the folder stays with its pointer");
+    assert!(
+        private_path.join(".git").exists(),
+        "the folder stays with its pointer"
+    );
     // Another folder stands at the path than the one prepared: nothing in it is touched.
     let other: ObjectId = the_identity_of(fixture.root.as_path());
-    put_the_private_slot_folder_away(private_path.as_path(), &other, &record, &|_slot| return true)
-        .expect("another folder is left");
-    assert!(private_path.join(".git").exists(), "another folder's file stays");
+    put_the_private_slot_folder_away(private_path.as_path(), &other, &record, &|_slot| {
+        return true;
+    })
+    .expect("another folder is left");
+    assert!(
+        private_path.join(".git").exists(),
+        "another folder's file stays"
+    );
     // A `.git` this program did not write stays.
-    std::fs::write(private_path.join(".git"), b"gitdir: somewhere a person put it\n")
-        .expect("the person's file writes");
-    put_the_private_slot_folder_away(private_path.as_path(), &identity, &record, &|_slot| return true)
-        .expect("the folder is left");
+    std::fs::write(
+        private_path.join(".git"),
+        b"gitdir: somewhere a person put it\n",
+    )
+    .expect("the person's file writes");
+    put_the_private_slot_folder_away(private_path.as_path(), &identity, &record, &|_slot| {
+        return true;
+    })
+    .expect("the folder is left");
     assert!(private_path.join(".git").exists(), "a person's file stays");
     // The prepared folder with its own pointer goes, asked about by its own name.
     std::fs::write(
@@ -938,7 +956,10 @@ fn another_dataset_at_the_name_is_not_advised_away() {
     settle_proof_refused_clones_with_the_worktree_gone(fixture.common.as_path(), &pool)
         .expect("the settle answers the refusal");
     let shown: String = show_the_notices(&fixture);
-    assert!(shown.contains("answers GUID 1111111111111111111"), "{shown}");
+    assert!(
+        shown.contains("answers GUID 1111111111111111111"),
+        "{shown}"
+    );
     assert!(!shown.contains("zfs destroy"), "{shown}");
     fixture.cleanup();
 }

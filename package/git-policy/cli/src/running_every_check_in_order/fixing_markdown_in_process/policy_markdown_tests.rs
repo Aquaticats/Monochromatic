@@ -750,10 +750,7 @@ fn the_semantic_rule_lints_markdown_and_rust_and_notes_a_non_utf8_file() {
                 ]
             );
             assert_eq!(notes.len(), 1);
-            assert_eq!(
-                notes[0].path,
-                Some(EventPath::from_git_bytes(b"i.md"))
-            );
+            assert_eq!(notes[0].path, Some(EventPath::from_git_bytes(b"i.md")));
             assert!(
                 notes[0].message.contains("not valid UTF-8"),
                 "{}",
@@ -791,7 +788,10 @@ fn the_lfs_rule_alone_skips_a_rust_file() {
         Trigger::DirectCheck,
         false,
     );
-    assert_eq!(outcome, PolicyOutcome::Findings(vec![autofix(b"a.md", false)]));
+    assert_eq!(
+        outcome,
+        PolicyOutcome::Findings(vec![autofix(b"a.md", false)])
+    );
     let linted: Vec<Vec<u8>> = log
         .borrow()
         .iter()
@@ -828,14 +828,8 @@ fn a_linter_failure_becomes_a_note_and_other_candidates_continue() {
         } => {
             assert_eq!(findings, vec![semantic_autofix(b"a.md", true)]);
             assert_eq!(notes.len(), 2);
-            assert_eq!(
-                notes[0].path,
-                Some(EventPath::from_git_bytes(b"bad.md"))
-            );
-            assert_eq!(
-                notes[1].path,
-                Some(EventPath::from_git_bytes(b"bad.rs"))
-            );
+            assert_eq!(notes[0].path, Some(EventPath::from_git_bytes(b"bad.md")));
+            assert_eq!(notes[1].path, Some(EventPath::from_git_bytes(b"bad.rs")));
             for note in &notes {
                 assert!(
                     note.message.contains("planted linter failure"),
@@ -897,12 +891,11 @@ fn an_unprocessable_markdown_file_is_noted_and_left_as_typed_at_a_commit() {
         } => {
             assert!(findings.is_empty(), "{findings:?}");
             assert_eq!(notes.len(), 1, "{notes:?}");
-            assert_eq!(
-                notes[0].path,
-                Some(EventPath::from_git_bytes(b"f01318.md"))
-            );
+            assert_eq!(notes[0].path, Some(EventPath::from_git_bytes(b"f01318.md")));
             assert!(
-                notes[0].message.contains("could not finish (exit status 2)"),
+                notes[0]
+                    .message
+                    .contains("could not finish (exit status 2)"),
                 "{}",
                 notes[0].message
             );

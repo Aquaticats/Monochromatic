@@ -249,23 +249,20 @@ fn before_the_integration(
         // ```
         std::unreachable!("a push that did not fail has no integration");
     };
-    let probed: ProbedPush = match probe_manual_push_and_destination(
-        &git,
-        prefix.as_slice(),
-        region.as_slice(),
-    ) {
-        Ok(found) => found,
-        Err(error) => {
-            debug(
-                TAG,
-                &format!(
-                    "the failed push's updates could not be read: {}",
-                    error.message
-                ),
-            );
-            return BeforeTheIntegration::Ended(code);
-        }
-    };
+    let probed: ProbedPush =
+        match probe_manual_push_and_destination(&git, prefix.as_slice(), region.as_slice()) {
+            Ok(found) => found,
+            Err(error) => {
+                debug(
+                    TAG,
+                    &format!(
+                        "the failed push's updates could not be read: {}",
+                        error.message
+                    ),
+                );
+                return BeforeTheIntegration::Ended(code);
+            }
+        };
     // What: `targets` lists every reference the dry run reported, and `updates` leaves out those Git called up to date.
     // Why:  The commit service publishes the same branch while a typed push is on its way, so the destination can refuse
     //       that push for an expectation only the service outran (`cannot lock ref ...: is at X but expected Y`).  A

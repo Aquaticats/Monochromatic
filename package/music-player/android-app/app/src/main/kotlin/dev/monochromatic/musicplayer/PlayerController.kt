@@ -123,6 +123,14 @@ import dev.monochromatic.musicplayer.core.rowActivationFor
 import dev.monochromatic.musicplayer.core.buildLibrary
 /** Stable page identity distinguishes duplicate displayed labels. */
 import dev.monochromatic.musicplayer.core.pageIdentity
+// What:     the app's question of a page's entries: the track's load-order index at one place.
+// Why:      a page's numbers are read without an entry made for each of its rows.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { trackIndexAt } from './core/PageEntries';
+// ```
+import dev.monochromatic.musicplayer.core.trackIndexAt
 
 // What:     `import dev.monochromatic.musicplayer.core.TrackMeasure` imports the per-track duration and peak value.
 // Why:      The controller publishes the measures the library rows read.
@@ -1196,7 +1204,8 @@ class PlayerController(private val engine: AudioEngine) {
     // ```
     /** Returns load-order indices for one displayed page, or an empty list. */
     private fun pageIndices(page: Int): List<Int> =
-        pages.getOrNull(page)?.entries?.map { entry -> entry.index } ?: emptyList()
+        pages.getOrNull(page)?.entries?.let { entries -> List(entries.size) { place -> entries.trackIndexAt(place) } }
+            ?: emptyList()
 
     // What:     `fun currentSession(): Session { ... }` declares a public method returning a
     //           snapshot of the persistable state as a `core.Session`, expression body.

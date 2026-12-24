@@ -26,6 +26,7 @@ import {
 
 import { showsListWithRows, } from './app-log-lines.ts';
 import { startApp, } from './app-session.ts';
+import { sayResult, } from './say-result.ts';
 import { setTimeout as pause, } from 'node:timers/promises';
 
 /**
@@ -173,8 +174,8 @@ for (const name of [
       return `${entry} ${String((await stat(`${hidden}/${entry}`,)).size,)} bytes`;
     },),)
     : [];
-  process.stdout
-    .write(`${JSON.stringify({
+  // oxlint-disable-next-line eslint/no-await-in-loop -- printed before the next start begins
+  await sayResult(`${JSON.stringify({
     start: name,
     listMs,
     quit,

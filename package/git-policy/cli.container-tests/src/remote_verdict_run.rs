@@ -83,6 +83,7 @@ pub fn run_the_gate_without_checks<Machine: RemoteGateMachineOperations + ?Sized
     checks_deadline_seconds: f64,
     backend: &GuestBackend,
     fetched_commit: Option<&RentedFetchedCommit>,
+    ready_program: Option<&str>,
 ) -> Result<i32, RemoteVerdictError> {
     // `format!` builds an owned `String`,
     // as a TS template string does.
@@ -93,6 +94,7 @@ pub fn run_the_gate_without_checks<Machine: RemoteGateMachineOperations + ?Sized
         archive_path: archive_path.as_str(),
         checks_deadline_seconds,
         fetched_commit,
+        ready_program,
     })?;
     let log: String = gate_stream_log_of(machine.new_call_token().as_str());
     return machine.run_in_the_machine(&RunInMachineRequest {
@@ -117,6 +119,7 @@ pub fn run_the_checks_beside_a_gate<Machine: RemoteGateMachineOperations + ?Size
         archive_path: archive_path.as_str(),
         checks_deadline_seconds,
         fetched_commit,
+        ready_program: None,
     })?;
     let log: String = gate_stream_log_of(machine.new_call_token().as_str());
     return machine.run_in_the_machine(&RunInMachineRequest {
@@ -136,6 +139,7 @@ pub fn run_the_gate<Machine: RemoteGateMachineOperations + ?Sized>(
     backend: &GuestBackend,
     call_token: Option<&str>,
     fetched_commit: Option<&RentedFetchedCommit>,
+    ready_program: Option<&str>,
 ) -> Result<i32, RemoteVerdictError> {
     let token: String = match call_token {
         Some(given) => given.to_string(),
@@ -149,6 +153,7 @@ pub fn run_the_gate<Machine: RemoteGateMachineOperations + ?Sized>(
         archive_path: archive_path.as_str(),
         checks_deadline_seconds,
         fetched_commit,
+        ready_program,
     })?;
     let log: String = gate_stream_log_of(token.as_str());
     return machine.run_in_the_machine(&RunInMachineRequest {
@@ -181,6 +186,7 @@ pub fn run_the_checks<Machine: RemoteGateMachineOperations + ?Sized>(
         archive_path: archive_path.as_str(),
         checks_deadline_seconds,
         fetched_commit,
+        ready_program: None,
     })?;
     let log: String = gate_stream_log_of(token.as_str());
     return machine.run_in_the_machine(&RunInMachineRequest {

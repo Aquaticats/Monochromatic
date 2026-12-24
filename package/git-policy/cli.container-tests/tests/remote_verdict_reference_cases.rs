@@ -15,6 +15,8 @@ mod program_bounds_cases;
 mod program_cases;
 #[path = "remote_verdict_lifecycle_tests/program_stage_cases.rs"]
 mod program_stage_cases;
+#[path = "remote_verdict_lifecycle_tests/ready_built_program_cases.rs"]
+mod ready_built_program_cases;
 #[path = "remote_verdict_lifecycle_tests/remote_verdict_gate_fixtures.rs"]
 mod remote_verdict_gate_fixtures;
 #[path = "remote_verdict_reference_cases/remote_verdict_constants_evidence_cases.rs"]

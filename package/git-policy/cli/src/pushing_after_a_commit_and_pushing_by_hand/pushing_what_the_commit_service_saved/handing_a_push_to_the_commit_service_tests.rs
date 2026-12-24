@@ -361,7 +361,10 @@ fn every_decline_names_its_reason() {
         ],
     );
     assert_eq!(reason(&rewritten), "not-ahead");
-    git(&repo, &["config", "--add", "branch.main.merge", "refs/heads/other"]);
+    git(
+        &repo,
+        &["config", "--add", "branch.main.merge", "refs/heads/other"],
+    );
     assert_eq!(reason(&rewritten), "upstream-not-single");
     git(&repo, &["switch", "--quiet", "--detach"]);
     assert_eq!(reason(&rewritten), "head-detached");
