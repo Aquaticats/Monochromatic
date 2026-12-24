@@ -26,6 +26,7 @@ impl MusicFolderLibrary {
         &self,
         files: Vec<(ObservedFile, Decision)>,
     ) -> io::Result<()> {
+        self.owed.keep(&files, self.identity);
         return self.send(Request::RecordMeasurements {
             files,
         });

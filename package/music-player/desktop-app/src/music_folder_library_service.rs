@@ -40,6 +40,8 @@ pub use self::service_types::{FactChanges, PreparedLibrary};
 mod closing;
 /// Path conversion helpers for the worker.
 mod worker_paths;
+/// Levels kept on this computer until the folder has them.
+mod levels_not_yet_in_the_folder;
 
 /// What:
 ///     `mod before_the_cache;` declares the sibling file with what the opening asks and answers before the
@@ -180,6 +182,13 @@ pub struct MusicFolderLibrary {
     events: mpsc::Receiver<MusicFolderEvent>,
     /// The operation the worker is doing now or last did.
     current_work: Arc<Mutex<&'static str>>,
+    /// Disconnected once the worker has served its last request,
+    /// before it frees what it held.
+    served: mpsc::Receiver<()>,
+    /// Keeps measured levels on this computer until the folder has them.
+    owed: levels_not_yet_in_the_folder::OwedLevels,
+    /// Which measuring code makes the levels of this opening.
+    identity: CacheIdentity,
 }
 
 /// Methods of the desktop library handle.
@@ -211,6 +220,13 @@ impl MusicFolderLibrary {
         let thread_work: Arc<Mutex<&'static str>> = Arc::clone(&current_work);
         // Numbered here, in the order the folders were opened: the worker may reach its drive much later.
         let number: u64 = crate::drive_of_the_folder::number_this_opening();
+        // What:     The sending end is held by the worker's thread and never sends; dropping it is the message.
+        // Why:      A close waits for the requests to be served, not for a large library to be freed.
+        let (serving, served) = mpsc::channel::<()>();
+        let owed = levels_not_yet_in_the_folder::OwedLevels::new(&request.app_folder, &request.opened_folder);
+        // `clone` copies the text of the path, which the thread keeps.
+        let kept_folder: PathBuf = levels_not_yet_in_the_folder::kept_folder(&request.app_folder, &request.opened_folder);
+        let identity: CacheIdentity = request.identity;
         let join: JoinHandle<()> = thread::spawn(move || {
             // The worker before this one is stopped here, not on the controller's thread.
             drop(previous);
@@ -329,8 +345,18 @@ impl MusicFolderLibrary {
                 events: events_tx,
                 touched: std::collections::BTreeSet::new(),
                 kept_told: 0,
+                owed: Vec::new(),
             };
-            let entries = worker.opened_entries(shared_answer.launch_list);
+            // What the player kept on this computer when it ended before the folder had it.
+            // A folder that has no list yet stays without one: the kept levels name only the measured tracks,
+            // and the walk that follows finds every track.
+            let had_kept: bool = worker.take_in_kept_levels(&kept_folder, request.identity);
+            let listed = if had_kept && !shared_answer.launch_list.is_empty() {
+                worker.library.launch_list()
+            } else {
+                shared_answer.launch_list
+            };
+            let entries = worker.opened_entries(listed);
             let answer = OpenAnswer {
                 saved_folder_is_opened,
                 cache_folder: worker.cache_folder.clone(),
@@ -348,12 +374,17 @@ impl MusicFolderLibrary {
                 *work = "idle";
             }
             worker.run(receiver, thread_work, wake);
+            // Said before `worker` is freed at the end of this block.
+            drop(serving);
         });
         return MusicFolderLibrary {
             sender: Some(sender),
             join: Some(join),
             events: events_rx,
             current_work,
+            served,
+            owed,
+            identity,
         };
     }
 
@@ -448,7 +479,9 @@ impl MusicFolderLibrary {
 
     /// Write every held fact change on the worker.
     pub fn flush_facts(&self) -> io::Result<()> {
-        return self.send(Request::FlushFacts);
+        return self.send(Request::FlushFacts {
+            kept: self.owed.close_present(),
+        });
     }
 
     /// Write one last track and position on the worker.

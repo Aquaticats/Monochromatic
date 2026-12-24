@@ -28,6 +28,21 @@ impl Worker {
         ));
     }
 
+    /// Record the levels kept on this computer for this folder,
+    /// and say whether there were any.
+    /// The next write of the folder puts them there.
+    pub(crate) fn take_in_kept_levels(&mut self, folder: &std::path::Path, identity: CacheIdentity) -> bool {
+        let (kept, levels) = super::levels_not_yet_in_the_folder::read_kept(folder, identity);
+        self.owed = kept;
+        let any: bool = !levels.is_empty();
+        for (file, decision) in levels {
+            let observed = self.observe_for_cache(&file);
+            let _ = self.library.record_measurement(&observed, decision, None);
+            self.touched.insert(observed.path);
+        }
+        return any;
+    }
+
     /// Record many measured levels and answer once.
     pub(crate) fn handle_record_measurements(
         &mut self,

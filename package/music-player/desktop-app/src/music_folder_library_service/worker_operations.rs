@@ -70,6 +70,8 @@ pub(crate) struct Worker {
     pub(crate) touched: std::collections::BTreeSet<Vec<u8>>,
     /// How many of the records still waiting for a write the controller was already told.
     pub(crate) kept_told: usize,
+    /// Files of levels on this computer that the next write of the folder that works makes needless.
+    pub(crate) owed: Vec<super::levels_not_yet_in_the_folder::Kept>,
 }
 
 /// What:
@@ -116,6 +118,8 @@ impl Worker {
             kept = new_ones;
         } else {
             self.kept_told = 0;
+            // `std::mem::take` hands over the list and leaves an empty one.
+            super::levels_not_yet_in_the_folder::forget(std::mem::take(&mut self.owed));
         }
         return FlushResult {
             written: result.written,
@@ -286,7 +290,10 @@ impl Worker {
                 // The asker may have given up waiting.
                 let _ = reached.send(());
             }
-            Request::FlushFacts => {
+            Request::FlushFacts {
+                kept,
+            } => {
+                self.owed.extend(kept.map(super::levels_not_yet_in_the_folder::Kept::sent));
                 let shared_result = self.library.flush_facts();
                 let result = self.facts_result(shared_result);
                 let changes = self.drain_changes();

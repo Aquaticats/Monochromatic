@@ -81,7 +81,11 @@ pub(crate) enum Request {
         reached: std::sync::mpsc::Sender<()>,
     },
     /// Write every held fact change.
-    FlushFacts,
+    FlushFacts {
+/// What:
+/// `kept` names the file on this computer that holds the levels sent since the request before.
+        kept: Option<std::path::PathBuf>,
+    },
     /// Write one last track and position.
     WriteListening {
 /// What:
@@ -125,7 +129,9 @@ impl Request {
             Request::Barrier {
                 ..
             } => "barrier",
-            Request::FlushFacts => "flush_facts",
+            Request::FlushFacts {
+                ..
+            } => "flush_facts",
             Request::WriteListening {
                 ..
             } => "write_listening_state",

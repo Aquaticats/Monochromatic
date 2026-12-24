@@ -177,6 +177,12 @@ fn the_place_and_the_settings_at_a_quit_are_found_by_the_next_start() {
             return seen.queue.current_path() == Some(&song);
         });
         quit(again);
+        // That start and its end put the place into the folder too, so it needs this computer's record no more.
+        let _removed = std::fs::remove_file(crate::session::disposable_session_path());
+        let from_the_folder = start_again(&tree, &format!("{pace:?}: the folder did not get the place"), |seen| {
+            return seen.queue.current_path() == Some(&song);
+        });
+        quit(from_the_folder);
         switch.gate.release();
     }
 }
@@ -209,6 +215,35 @@ fn a_new_folder_left_before_its_cache_keeps_the_place_and_gets_its_mark_at_the_n
         gate.release();
         switch.gate.release();
     }
+}
+
+/// Takes five seconds to free,
+/// as a library of a million tracks takes its time.
+struct SlowToFree;
+
+impl Drop for SlowToFree {
+    fn drop(&mut self) {
+        std::thread::sleep(Duration::from_secs(5));
+    }
+}
+
+#[test]
+fn a_close_does_not_wait_for_the_worker_to_free_what_it_held() {
+    let mut rig = Rig::new("quit-slow-to-free");
+    let held = SlowToFree;
+    rig.controller.music_folder_test_hooks = Some(hooks(move |_question| {
+        let _held = &held;
+    }));
+    rig.open(rig.root());
+    rig.rows_show();
+    rig.worker_done();
+    // The worker now holds the only use of the hooks, and frees them when it ends.
+    rig.controller.music_folder_test_hooks = None;
+    let library = rig.controller.music_folder_start.library.take().expect("the folder is open");
+    let began = Instant::now();
+    library.close_within(PROMPT);
+    let took: Duration = began.elapsed();
+    assert!(took < Duration::from_secs(4), "the close took {took:?}");
 }
 
 #[test]
