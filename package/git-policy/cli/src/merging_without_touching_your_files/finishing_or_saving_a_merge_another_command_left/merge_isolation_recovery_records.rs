@@ -176,6 +176,25 @@ pub fn merge_intents_to_recover(git_dir: &Path) -> Result<bool, RecoveryError> {
 }
 
 /// What:
+///  Whether any record the recovery read is one whose owner is gone.
+/// Why:
+///  Only such a record is settled,
+///  so a command that reads none takes no mark.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const aDeadOwnersRecordIsAmong = (planned) => planned.some(([, , liveness]) => liveness === 'dead');
+/// ```
+fn a_dead_owners_record_is_among(planned: &[(PathBuf, MergeIntent, OwnerLiveness)]) -> bool {
+    for (_, _, liveness) in planned {
+        if *liveness == OwnerLiveness::Dead {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// What:
 ///  Take the worktree's install mark for a settle,
 ///  or nothing when a command that still runs holds it.
 /// Why:
@@ -188,10 +207,15 @@ pub fn merge_intents_to_recover(git_dir: &Path) -> Result<bool, RecoveryError> {
 /// function theMarkForASettle(gitDir: string): InstallGuard | undefined;
 /// ```
 fn the_mark_for_a_settle(git_dir: &Path) -> Result<Option<InstallGuard>, RecoveryError> {
-    let transaction_id: String = random_uuid().map_err(|error| return RecoveryError(error.0))?;
+    let transaction_id: String = match random_uuid() {
+        Ok(id) => id,
+        Err(error) => return Err(RecoveryError(error.0)),
+    };
     let owner: TransactionOwner =
-        current_transaction_owner(transaction_id.as_str(), now_iso().as_str())
-            .map_err(|error| return RecoveryError(error.to_string()))?;
+        match current_transaction_owner(transaction_id.as_str(), now_iso().as_str()) {
+            Ok(found) => found,
+            Err(error) => return Err(RecoveryError(error.to_string())),
+        };
     return Ok(match take_install_guard(git_dir, &owner)? {
         TakeOutcome::Took(guard) => Some(guard),
         TakeOutcome::HeldBy(holder_pid) => {
@@ -361,9 +385,7 @@ pub async fn recover_interrupted_merges_awaiting<W: std::io::Write + ?Sized>(
     // ```ts
     // if (planned.some(isDead)) { guard = takeInstallGuard(gitDir); if (!guard) return []; }
     // ```
-    let _settling: Option<InstallGuard> = match planned.iter().any(|(_, _, liveness)| {
-        return *liveness == OwnerLiveness::Dead;
-    }) {
+    let _settling: Option<InstallGuard> = match a_dead_owners_record_is_among(planned.as_slice()) {
         false => None,
         true => match the_mark_for_a_settle(git_dir)? {
             Some(guard) => Some(guard),
@@ -371,12 +393,12 @@ pub async fn recover_interrupted_merges_awaiting<W: std::io::Write + ?Sized>(
         },
     };
     // A merge with two records is settled from the saved one alone.
-    let (planned, replaced) = without_the_records_a_saved_record_replaced(planned)?;
+    let (to_settle, replaced) = without_the_records_a_saved_record_replaced(planned)?;
     // A record that went that way is answered as one that was discarded, which says nothing to the person.
     for (record, intent, _) in replaced {
         outcomes.push(the_outcome_of(record, &intent, MergeRecoveryAction::Discarded));
     }
-    for (record, intent, liveness) in planned {
+    for (record, intent, liveness) in to_settle {
         // A record another command settled between the reading and the mark is gone, and settling it again would report
         //  that merge a second time.
         if liveness == OwnerLiveness::Dead && !record.exists() {

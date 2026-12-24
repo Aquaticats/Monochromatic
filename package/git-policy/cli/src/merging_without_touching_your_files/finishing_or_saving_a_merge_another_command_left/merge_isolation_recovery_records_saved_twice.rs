@@ -74,6 +74,24 @@ fn replaces(
         && saved.carried == first.carried;
 }
 
+/// Whether any of these saved records replaces `first`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const oneOfThemReplaces = (saved, first) => saved.some((one) => replaces(one, first));
+/// ```
+fn one_of_them_replaces(
+    saved: &[MergeIntent],
+    first: &MergeIntent,
+) -> bool {
+    for one in saved {
+        if replaces(one, first) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /// What:
 ///  Remove every record a saved record replaces,
 ///  and answer the records that are left to settle and the ones removed.
@@ -98,10 +116,8 @@ pub(crate) fn without_the_records_a_saved_record_replaced(
     let mut kept: Vec<PlannedRecord> = Vec::with_capacity(planned.len());
     let mut removed: Vec<PlannedRecord> = Vec::new();
     for (record, intent, liveness) in planned {
-        let replaced: bool = liveness == OwnerLiveness::Dead
-            && saved.iter().any(|one| {
-                return replaces(one, &intent);
-            });
+        let replaced: bool =
+            liveness == OwnerLiveness::Dead && one_of_them_replaces(saved.as_slice(), &intent);
         if !replaced {
             kept.push((record, intent, liveness));
             continue;

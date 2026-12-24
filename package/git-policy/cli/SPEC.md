@@ -16466,8 +16466,7 @@ on the commit path:
   (one owner,
   one branch,
   the same two commits and capture,
-  one of them naming no side ref)
-  removes the one with no side ref and settles the other,
+  one of them naming no side ref) removes the one with no side ref and settles the other,
   which also covers the pairs an earlier release left.
   The command says where the merge is and what finishes it,
   and it exits 0.

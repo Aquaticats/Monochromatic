@@ -61,8 +61,10 @@ pub(crate) fn holds_already(
         return false;
     };
     if mode == LINK_MODE {
-        return std::fs::read_link(location)
-            .is_ok_and(|target| return target.as_os_str().as_bytes() == bytes);
+        return match std::fs::read_link(location) {
+            Ok(target) => target.as_os_str().as_bytes() == bytes,
+            Err(_unread) => false,
+        };
     }
     if !metadata.is_file() {
         return false;
@@ -73,8 +75,13 @@ pub(crate) fn holds_already(
         None => (bits & 0o100 != 0) == (mode == RUNNABLE_MODE),
     };
     // A file longer than what would be written is refused by the limit, so it is not read whole to learn that it differs.
-    return bits_match
-        && read_plain_file(location, bytes.len() as u64).is_ok_and(|held| return held == bytes);
+    if !bits_match {
+        return false;
+    }
+    return match read_plain_file(location, bytes.len() as u64) {
+        Ok(held) => held == bytes,
+        Err(_unread) => false,
+    };
 }
 
 /// Where permission bits cannot be read this way,

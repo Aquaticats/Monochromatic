@@ -363,11 +363,12 @@ pub async fn restore_awaiting<W: std::io::Write + ?Sized>(
             keep_the_planned_bytes: false,
         };
         // A path that already holds its captured index entry and file is no step, so it asks for no index lock.
-        let entry_in_place: bool = matches!(put_back.index, IndexWrite::Leave)
-            || current
-                .as_ref()
-                .map(|(mode, oid)| return (mode.as_str(), oid.as_str()))
-                == captured_entry;
+        let held_entry: Option<(&str, &str)> = match current.as_ref() {
+            Some((mode, oid)) => Some((mode.as_str(), oid.as_str())),
+            None => None,
+        };
+        let entry_in_place: bool =
+            matches!(put_back.index, IndexWrite::Leave) || held_entry == captured_entry;
         if entry_in_place && holds_already(location.as_path(), &put_back.worktree) {
             continue;
         }
