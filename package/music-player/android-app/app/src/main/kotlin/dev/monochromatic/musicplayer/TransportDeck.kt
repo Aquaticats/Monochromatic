@@ -88,6 +88,23 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
+// What:     `import androidx.compose.runtime.compositionLocalOf` brings in the maker of a context value.
+// Why:      The deck hands "switched off" down to its buttons.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { createContext } from 'react';
+// ```
+import androidx.compose.runtime.compositionLocalOf
+// What:     `import androidx.compose.runtime.ProvidableCompositionLocal` brings in the type of a context that can
+//           be set.
+// Why:      The deck hands "switched off" down to its buttons.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { createContext } from 'react';
+// ```
+import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -463,6 +480,15 @@ data class TransportDeckModel(
     val folderLabel: String = "",
     /** True while the sound output is missing, which the line under the title then says (D150). */
     val outputMissing: Boolean = false,
+    // What:     `val enabled: Boolean = true` is false while there is no track to control.
+    // Why:      The controls then stand switched off, in their places, instead of going away.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // enabled?: boolean;
+    // ```
+    /** False while the player has no track, which switches every control of the deck off. */
+    val enabled: Boolean = true,
 )
 
 // What:     `data class TransportDeckActions(...)` bundles the callbacks the deck reports through.
@@ -828,7 +854,7 @@ private fun deckContainerColor(): Color = deckContainerColorOf(LocalThemeRoles.c
 // ```
 /** Draws the seek row with the slider converting its fraction into seconds. */
 @Composable
-private fun seekRow(positionSec: Double, durationSec: Double, onSeek: (Double) -> Unit) {
+private fun seekRow(positionSec: Double, durationSec: Double, enabled: Boolean, onSeek: (Double) -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -848,6 +874,7 @@ private fun seekRow(positionSec: Double, durationSec: Double, onSeek: (Double) -
         /** Source the slider and its thumb share, so the thumb can show the focus ring (D117). */
         val sliderSource = remember { MutableInteractionSource() }
         Slider(
+            enabled = enabled,
             state = sliderState,
             onValueChange = { fraction -> onSeek(fraction.toDouble() * durationSec) },
             modifier = Modifier
@@ -859,6 +886,7 @@ private fun seekRow(positionSec: Double, durationSec: Double, onSeek: (Double) -
             thumb = {
                 SliderDefaults.Thumb(
                     interactionSource = sliderSource,
+                    enabled = enabled,
                     modifier = Modifier.focusRingOf(sliderSource, CircleShape),
                 )
             },
@@ -887,7 +915,11 @@ private fun secondaryTransportButton(
     contentDescription: String,
     onClick: () -> Unit,
 ) {
-    OutlinedIconButton(onClick = onClick, modifier = Modifier.size(MIN_TARGET).focusRing(CircleShape)) {
+    OutlinedIconButton(
+        onClick = onClick,
+        enabled = LocalDeckEnabled.current,
+        modifier = Modifier.size(MIN_TARGET).focusRing(CircleShape),
+    ) {
         Icon(imageVector = imageVector, contentDescription = contentDescription)
     }
 }
@@ -928,7 +960,11 @@ private fun transportControls(
                 contentDescription = "Previous track",
                 onClick = onPrevious,
             )
-            FilledIconButton(onClick = onTogglePlay, modifier = Modifier.size(MIN_TARGET).focusRing(CircleShape)) {
+            FilledIconButton(
+                onClick = onTogglePlay,
+                enabled = LocalDeckEnabled.current,
+                modifier = Modifier.size(MIN_TARGET).focusRing(CircleShape),
+            ) {
                 Icon(
                     imageVector = if (playing) PAUSE_ICON else PLAY_ICON,
                     contentDescription = if (playing) "Pause" else "Play",
@@ -1238,6 +1274,7 @@ private fun variableWidthModeSegment(
     }
     OutlinedButton(
         onClick = { onSelectMode(mode) },
+        enabled = LocalDeckEnabled.current,
         shape = shape,
         modifier = modifier
             .defaultMinSize(minWidth = MIN_TARGET, minHeight = MIN_TARGET)
@@ -1251,6 +1288,12 @@ private fun variableWidthModeSegment(
         colors = ButtonDefaults.buttonColors(
             containerColor = containerColor,
             contentColor = contentColor,
+            // Switched off, only the chosen segment keeps a fill, so it still stands out beside its check mark.
+            disabledContainerColor = if (isSelected) {
+                MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_FILL_ALPHA)
+            } else {
+                Color.Transparent
+            },
         ),
         border = BorderStroke(
             width = SegmentedButtonDefaults.BorderWidth,
@@ -1712,6 +1755,20 @@ private fun deckLineUnderTitle(line: String, outputMissing: Boolean, inset: Dp) 
 /** Gap between the parts of the line under the title. */
 private val DECK_LINE_GAP = 4.dp
 
+// What:     `private val LocalDeckEnabled` is a value the deck hands down to every control under it, like a React
+//           context; `compositionLocalOf { true }` makes one whose default is true.
+// Why:      The buttons sit several layout functions deep, and each only has to know whether it is switched on.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const DeckEnabled = createContext(true);
+// ```
+/** Opacity of the chosen segment's fill while the controls are switched off, Material's disabled container. */
+private const val DISABLED_FILL_ALPHA: Float = 0.12f
+
+/** Whether the deck's controls are switched on. */
+private val LocalDeckEnabled: ProvidableCompositionLocal<Boolean> = compositionLocalOf { true }
+
 // What:     `fun transportDeck(...)` draws the playback deck from a state snapshot and callbacks.
 // Why:      The caller owns playback, so the deck stays stateless and previewable.
 //
@@ -1787,8 +1844,8 @@ fun transportDeck(
                     title = model.title,
                     inset = inset,
                     minimum = MIN_TARGET,
-                    onRevealFolder = actions.onRevealFolder,
-                    onRevealPlaying = actions.onRevealPlaying,
+                    onRevealFolder = actions.onRevealFolder.takeIf { model.enabled },
+                    onRevealPlaying = actions.onRevealPlaying.takeIf { model.enabled },
                 )
                 deckLineUnderTitle(
                     line = model.subtitle,
@@ -1807,6 +1864,7 @@ fun transportDeck(
                 seekRow(
                     positionSec = model.positionSec,
                     durationSec = model.durationSec,
+                    enabled = model.enabled,
                     onSeek = actions.onSeek,
                 )
             }
@@ -1817,12 +1875,14 @@ fun transportDeck(
                 .tabletopChildBounds(child = DECK_CONTROLS_GROUP, hop = hopBounds, drawnUnder = hop)
                 .padding(horizontal = inset),
         ) {
-            deckControlsGroup(
-                playing = model.playing,
-                selectedMode = model.mode,
-                shuffleFolderLabel = model.shuffleFolderLabel,
-                actions = actions,
-            )
+            CompositionLocalProvider(LocalDeckEnabled provides model.enabled) {
+                deckControlsGroup(
+                    playing = model.playing,
+                    selectedMode = model.mode,
+                    shuffleFolderLabel = model.shuffleFolderLabel,
+                    actions = actions,
+                )
+            }
         }
     }
 }
