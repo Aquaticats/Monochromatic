@@ -1056,6 +1056,11 @@ run the real Git unchanged.
   or killed before the record was written) go to the proof that follows.
   A mounted clone that already counts another value is not unmounted for this question.
   A clone another mount namespace holds is handled as before.
+  A clone whose mount a killed add asked for is mounted first,
+  so the root handler cannot mount it behind the destroy.
+  On a pool that records access times (`atime=on`),
+  the frozen proof's own reads write into the clone,
+  so a retry after such a proof finds another value and compares.
   An unmounted clone that reaches the proof is mounted at its slot first,
   always;
   a slot folder holding anything other than an empty folder or the one expected `.git` pointer is refused by both the add and the root handler's sweep,
