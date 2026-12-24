@@ -29,6 +29,7 @@ Any root takes three more modes:
 `opaque` answers ids that do not spell the file's path,
 `bare` leaves the size,
   time and type columns out of its answers,
+`sizeless` leaves out the size and time columns only,
 and `mute` never answers a query and fails every open at once.
 Set `bare` and `mute` after the folder is granted:
 the system picker needs the answers they withhold.

@@ -39,7 +39,7 @@ import java.nio.charset.StandardCharsets;
  * What:
  *     Three provider behaviours a run switches on by a root's mode:
  *     `opaque` answers ids that do not spell the file's path,
- *     `bare` leaves out the size, time and type columns,
+ *     `bare` leaves out the size, time and type columns (`sizeless` keeps the type),
  *     and `mute` never answers a query while every open fails at once.
  * Why:
  *     Real providers do each of these,
@@ -144,7 +144,8 @@ final class ProbeModes {
     /**
      * What:
      *     The columns a query of `root` answers:
-     *     the ones asked for, without size, time and type in mode `bare`.
+     *     the ones asked for, without size and time in mode `sizeless`,
+     *     and without size, time and type in mode `bare`.
      * Why:
      *     A provider may leave columns out of its answer altogether.
      *
@@ -154,7 +155,9 @@ final class ProbeModes {
      * ```
      */
     static String[] columnsAnswered(String root, String[] asked) {
-        if (!"bare".equals(ProbeSupport.modeOf(root))) {
+        String mode = ProbeSupport.modeOf(root);
+        boolean typeToo = "bare".equals(mode);
+        if (!typeToo && !"sizeless".equals(mode)) {
             return asked;
         }
         // What:     `ArrayList<String>` is a list of text.
@@ -168,7 +171,7 @@ final class ProbeModes {
         for (String column : asked) {
             boolean dropped = DocumentsContract.Document.COLUMN_SIZE.equals(column)
                     || DocumentsContract.Document.COLUMN_LAST_MODIFIED.equals(column)
-                    || DocumentsContract.Document.COLUMN_MIME_TYPE.equals(column);
+                    || (typeToo && DocumentsContract.Document.COLUMN_MIME_TYPE.equals(column));
             if (!dropped) {
                 kept.add(column);
             }
