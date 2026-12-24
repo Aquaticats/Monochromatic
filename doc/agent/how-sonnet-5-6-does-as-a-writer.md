@@ -1749,6 +1749,65 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The run-throughs in a real window pass on the merged state, 2026-12-24
+
+- **Asked:**
+  every failing check explained as the check's or the player's fault and mended,
+  and new checks for what was merged.
+- **Time:**
+  30 minutes,
+  ended by itself.
+- **Done:**
+  all of it,
+  with the whole run green twice.
+- **Report against diff:**
+  every claim that was checked held;
+  it said which new check it had never seen fail.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### The desktop Permissions page shows notifications, 2026-12-24
+
+- **Asked:**
+  one row on macOS and Windows,
+  empty on Linux,
+  and a click on a notification brings the window to the front.
+- **Time:**
+  35 minutes,
+  ended by itself.
+- **Done:**
+  all but a real Mac or Windows screen,
+  for which it wrote the steps.
+- **Report against diff:**
+  every claim that was checked held;
+  it named ten tests that fail on the Mac without its change too.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### A click in a folder that cannot be written sounds at once, 2026-12-24
+
+- **Asked:**
+  a pressed row loads its own file while the folder is still walked,
+  whatever the private cache and the keyring do.
+- **Time:**
+  two rounds,
+  106 minutes together.
+  It ran past the hour.
+- **Done:**
+  all of it,
+  with nine tests seen failing first.
+- **Report against diff:**
+  every claim that was checked held;
+  it said itself that the bench cannot tell the two builds apart.
+- **Found by the session:**
+  the wait it had only suspected in its first round.
+- **Rounds:**
+  two.
+
 ### Android: a card that is pulled never closes the app, 2026-12-24
 
 - **Asked:**
