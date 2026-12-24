@@ -129,9 +129,9 @@ class SweepLedger private constructor(private val swept: LongArray, private val 
         passedBy: (String) -> Boolean = { false },
     ): SweepPlan {
         /** Tracks the analysis never saw, or saw with another signature. */
-        val fresh = ArrayList<String>()
+        val fresh = Places()
         /** Tracks that failed before with the same signature. */
-        val earlierFailures = ArrayList<String>()
+        val earlierFailures = Places()
         for (at in uris.indices.asSequence().filterNot { place -> passedBy(uris[place]) }) {
             /** The track. */
             val uri: String = uris[at]
@@ -145,17 +145,26 @@ class SweepLedger private constructor(private val swept: LongArray, private val 
                 continue
             }
             if (failed.binarySearch(key) >= 0 || failed.binarySearch(earlierKey) >= 0) {
-                earlierFailures.add(uri)
+                earlierFailures.add(at)
             } else {
-                fresh.add(uri)
+                fresh.add(at)
             }
         }
         /** Whether the failures are tried again in this sweep. */
         // A track the app only failed to reach is new to the ledger without anything having changed.
-        val retry: Boolean = retryFailed || fresh.any { uri -> !unreached(uri) }
+        val retry: Boolean = retryFailed || AtPlaces(uris, fresh.toArray()).any { uri -> !unreached(uri) }
         /** The failures to try again, none when no reason to retry exists. */
-        val retried: List<String> = if (retry) earlierFailures else emptyList()
-        return SweepPlan(todo = fresh + retried, fresh = fresh.size, retried = retried.size)
+        val retried: IntArray = if (retry) earlierFailures.toArray() else IntArray(0)
+        /** The places to analyze: the new work and then what is tried again. `+` joins two number arrays. */
+        val places: IntArray = fresh.toArray() + retried
+        // What:     `AtPlaces(uris, places)` reads the addresses at those places out of [uris].
+        // Why:      A first measuring plans every song, and a list of their addresses is an object for each.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return { todo: atPlaces(uris, places), fresh: fresh.length, retried: retried.length };
+        // ```
+        return SweepPlan(todo = AtPlaces(uris, places), fresh = fresh.size, retried = retried.size)
     }
 
     /**
@@ -176,28 +185,65 @@ class SweepLedger private constructor(private val swept: LongArray, private val 
         failures: List<Pair<String, Long>>,
         noteSwept: Boolean = true,
     ): SweepRecord {
-        /** Keys of the tracks now swept. */
-        val doneKeys: Set<Long> = done.map { (uri, signature) -> keyOf(uri, signature) }.toSet()
-        /** Keys of the tracks that failed now. */
-        val failedKeys: Set<Long> = failures.map { (uri, signature) -> keyOf(uri, signature) }.toSet()
+        // A measuring of a whole library reports every song, so the keys are sorted numbers, 8 bytes each, and the
+        // lists the songs come in are read one pair at a time. A set of `Long` would hold an object for each key.
+        /** Keys of the tracks now swept, ascending. */
+        val doneKeys: LongArray = sortedKeys(done)
+        /** Keys of the tracks that failed now, ascending. */
+        val failedKeys: LongArray = sortedKeys(failures)
+        /** Places in [failures] of the tracks whose key was not in the failed array before. */
+        val news = Places()
+        for (at in failures.indices) {
+            /** Address and signature of one failure. */
+            val (uri, signature) = failures[at]
+            if (failed.binarySearch(keyOf(uri, signature)) < 0) {
+                news.add(at)
+            }
+        }
+        // What:     `AtPlaces(failures, ...)` reads the pairs at those places; `UrisOfPairs` shows their first halves.
+        // Why:      Every song can fail, when a card is bad, and nothing may be copied for each.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const newFailures = uriView(atPlaces(failures, news));
+        // ```
         /** Failed URIs whose key was not in the failed array before. */
-        val newFailures: List<String> = failures
-            .filter { (uri, signature) -> failed.binarySearch(keyOf(uri, signature)) < 0 }
-            .map { (uri, _) -> uri }
+        val newFailures: List<String> = UrisOfPairs(AtPlaces(failures, news.toArray()))
         /** Swept keys now: the earlier ones plus the new ones, minus any that failed this time. */
         // A track measured into its folder's file stops being a failure here, and is not noted as swept.
-        val nextSwept: LongArray = (swept.toList() + if (noteSwept) doneKeys else emptySet())
-            .filter { key -> key !in failedKeys }
-            .distinct()
-            .sorted()
-            .toLongArray()
+        val nextSwept: LongArray = mergedKeys(swept, if (noteSwept) doneKeys else LongArray(0), without = failedKeys)
         /** Failed keys now: the earlier ones plus the new failures, minus any that succeeded this time. */
-        val nextFailed: LongArray = (failed.toList() + failedKeys)
-            .filter { key -> key !in doneKeys }
-            .distinct()
-            .sorted()
-            .toLongArray()
+        val nextFailed: LongArray = mergedKeys(failed, failedKeys, without = doneKeys)
         return SweepRecord(ledger = SweepLedger(nextSwept, nextFailed), newFailures = newFailures)
+    }
+
+    // What:     `LongArray(songs.size) { at -> ... }` makes an array of 64-bit numbers, filled by calling the block for
+    //           each index; `.also { it.sort() }` sorts it where it is and hands it on. Its sibling `List<Long>`
+    //           holds an object for each number.
+    // Why:      A key for every song of a whole measuring, at 8 bytes each.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return BigInt64Array.from(songs, ([uri, signature]) => keyOf(uri, signature)).sort();
+    // ```
+    /** The keys of [songs], ascending. */
+    private fun sortedKeys(songs: List<Pair<String, Long>>): LongArray =
+        LongArray(songs.size) { at -> keyOf(songs[at].first, songs[at].second) }.also { keys -> keys.sort() }
+
+    /** The keys of [first] and [second], ascending, each once, without those of [without]; all three are ascending. */
+    private fun mergedKeys(first: LongArray, second: LongArray, without: LongArray): LongArray {
+        /** Both together, sorted, so that equal keys stand side by side. */
+        val all: LongArray = first + second
+        all.sort()
+        /** How many keys are kept, written over the front of [all]. */
+        var kept = 0
+        for (key in all) {
+            if ((kept == 0 || all[kept - 1] != key) && without.binarySearch(key) < 0) {
+                all[kept] = key
+                kept += 1
+            }
+        }
+        return all.copyOf(kept)
     }
 
     /** Encodes the ledger: a marker, then the swept count and hashes, then the failed count and hashes. */
@@ -288,3 +334,12 @@ class SweepLedger private constructor(private val swept: LongArray, private val 
  */
 fun shouldStartAnalysis(sourceReadable: Boolean, plan: SweepPlan): Boolean =
     sourceReadable && plan.todo.isNotEmpty()
+
+/** The addresses of pairs of address and signature, read in place. */
+private class UrisOfPairs(private val pairs: List<Pair<String, Long>>) : AbstractList<String>() {
+    /** As many addresses as pairs. */
+    override val size: Int get() = pairs.size
+
+    /** The first half of one pair. */
+    override fun get(index: Int): String = pairs[index].first
+}

@@ -430,7 +430,7 @@ and two of its values are in code.
 The guest half is `doc/planning/cli-git-zfs-step-22-guest-half-measurements.md`;
 the request budget is the owner's `doc/decision/cli-git-zfs-removal-batch-request-budget-is-65536-bytes.md`
 and is set at `request_budget.rs:66`.
-The three forced waits are set as the session's picks with the owner's veto open
+The three forced waits are set as the session's picks (**Written by an agent**) with the owner's veto open
 (`forced_arm_numbers.rs:66` to `:195`).
 The mount and unmount waits are not sized:
 the add's and the removal's both take `PROVISIONAL_MOUNT_REQUEST_DEADLINE` (`mount_request_wait.rs:66`,

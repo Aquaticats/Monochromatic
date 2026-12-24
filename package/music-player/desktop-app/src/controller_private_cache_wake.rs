@@ -162,7 +162,6 @@ impl Controller {
             return;
         };
         // The keystore may be asked from here on, so its notices may show.
-        self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FirstAlbumListed));
         let (done_in, done) = mpsc::channel::<()>();
         // `clone` copies the handle, not the cache; `current` names this thread so the walk can wake it.
         let cache = self.peaks.clone();

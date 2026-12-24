@@ -9,8 +9,8 @@
  */
 
 import { join, } from 'node:path';
-import { readdir, } from 'node:fs/promises';
 import { errorCodeOf, } from './error-code-of.ts';
+import { direntsOrNothingIn, } from './newest-finished-run-of-a-name.ts';
 import { StartRefusedError, } from './pi-start-check.ts';
 import {
   NotAnOrdinaryFileError,
@@ -204,10 +204,7 @@ export async function finishedTurnsIn({
   /**
    The runs folder's entries.
    */
-  const entries = await readdir(
-    runsFolder,
-    { withFileTypes: true, },
-  );
+  const entries = await direntsOrNothingIn(runsFolder,);
   /**
    The finished runs found so far.
    */

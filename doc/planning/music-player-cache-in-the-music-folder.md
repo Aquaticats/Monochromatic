@@ -191,7 +191,11 @@ and the rules here answer them.
   and reads one only if it changed since it was last taken over,
   which it notes in its own folder.
   What it brings goes into the device's own file.
-- Facts are written in batches when measuring pauses or ends.
+- Facts are written when measuring pauses or ends,
+  and while it runs,
+  the more seldom the larger the file is
+  ([the facts file on a cloud drive](../../package/music-player/design/plan-the-levels-file-on-a-cloud-drive.md)).
+  A player that is killed loses what was measured since the last write.
 - Whether a library can be written is found out by the first real write,
   not by flags and not by a trial file,
   because each file written there starts a sync.

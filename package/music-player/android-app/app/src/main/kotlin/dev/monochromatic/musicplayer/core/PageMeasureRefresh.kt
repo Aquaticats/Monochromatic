@@ -18,6 +18,15 @@ package dev.monochromatic.musicplayer.core
 // ```ts
 // import type { Track } from "../Track";
 // ```
+// What:     `PackedTracks` and `PackedUris` are the app's packed list and the view of its addresses.
+// Why:      A page over them finds a row by address without making a track for each.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { PackedTracks, PackedUris } from '../PackedTracks';
+// ```
+import dev.monochromatic.musicplayer.PackedTracks
+import dev.monochromatic.musicplayer.PackedUris
 import dev.monochromatic.musicplayer.Track
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -34,8 +43,16 @@ import kotlinx.coroutines.withContext
 //   tracks.findIndex((track) => track.uri === firstVisibleUri);
 // ```
 /** Position in [tracks] of the track whose URI is [firstVisibleUri], or -1 when none is, or when the URI is null. */
-internal fun startPositionFor(tracks: List<Track>, firstVisibleUri: String?): Int =
-    tracks.indexOfFirst { track -> track.uri == firstVisibleUri }
+internal fun startPositionFor(tracks: List<Track>, firstVisibleUri: String?): Int {
+    /** The packed rows behind a page, which find an address without making a track for each row. */
+    val list: PackedTracks? = ((tracks as? PageTracks)?.uris as? PackedUris)?.packed
+    if (tracks is PageTracks && list != null && firstVisibleUri != null) {
+        /** Place of the address in the library, or -1. */
+        val inLibrary: Int = list.byAddress.positionOf(firstVisibleUri)
+        return if (inLibrary < 0) -1 else tracks.positionOfTrack(inLibrary)
+    }
+    return tracks.indexOfFirst { track -> track.uri == firstVisibleUri }
+}
 
 // What:     `private suspend fun readPageOnce(...)` reads the page in one call when any row still needs a measure.
 // Why:      One page read carries all of the page's tracks across the boundary, so the rows on screen and the rest of
@@ -71,19 +88,20 @@ private suspend fun readPageOnce(
     publish: (Map<String, TrackMeasure>) -> Unit,
     log: (String) -> Unit,
 ) {
-    /** Whether any row of the page still lacks a measure or its peak. */
+    /** Position in [tracks] of the first track on screen, or a negative value before the list reports one. */
+    val start: Int = withContext(Dispatchers.Default) {
+        startPositionFor(tracks, firstVisibleUri()).coerceAtLeast(0)
+    }
+    /** Whether any row the read would ask about still lacks a measure or its peak. */
     val pending: Boolean = withContext(Dispatchers.Default) {
         /** The published measures, asked for once, as answering can cost a copy of them all. */
         val published: Map<String, TrackMeasure> = known()
-        tracks.any { track -> measureNeedsRead(published[track.uri]) }
+        // One read asks about a run of the page around the screen, so only that run can be pending.
+        measureWindow(tracks.size, start).any { place -> measureNeedsRead(published[tracks[place].uri]) }
     }
     if (!pending) {
         log("page measures are complete attempted=0")
         return
-    }
-    /** Position in [tracks] of the first track on screen, or a negative value before the list reports one. */
-    val start: Int = withContext(Dispatchers.Default) {
-        startPositionFor(tracks, firstVisibleUri()).coerceAtLeast(0)
     }
     publish(read(tracks, start, visibleCount()))
     log("page measures are complete attempted=${tracks.size}")

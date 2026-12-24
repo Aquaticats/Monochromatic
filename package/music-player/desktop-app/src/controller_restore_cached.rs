@@ -50,7 +50,8 @@ impl Controller {
             loaded: false,
             selected_for_restore: None,
             keystore_answered: false,
-            pending_first_album_listed: false,
+            // The list is on screen already, so only the keystore's answer is waited for.
+            pending_first_album_listed: holds_a_sealed_song,
             cached_start: true,
             sealed: holds_a_sealed_song,
         });

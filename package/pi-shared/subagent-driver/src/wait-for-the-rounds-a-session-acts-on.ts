@@ -9,7 +9,6 @@
  @module
  */
 
-import { readdir, } from 'node:fs/promises';
 import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 import {
@@ -36,6 +35,7 @@ import {
 import { readOrdinaryFile, } from './read-ordinary-file.ts';
 import {
   attemptsOfARun,
+  entriesOrNothingIn,
   isThere,
 } from './newest-finished-run-of-a-name.ts';
 import { DEFAULT_RUNS_FOLDER_IN_HOME, } from './reviewer-of-a-change.ts';
@@ -294,7 +294,7 @@ async function branchOf({ name, }: { readonly name: string },): Promise<{ readon
   /**
    The runs folder's entries.
    */
-  const entries = await readdir(runsFolder,);
+  const entries = await entriesOrNothingIn(runsFolder,);
   /* oxlint-disable eslint/no-await-in-loop -- one prompt after another, because the first that names a branch is the answer. See
      doc/lint/sequential-awaits.md. */
   for (const prompt of entries
@@ -368,7 +368,7 @@ const ending = await waitForTheRounds({
       /**
        The runs folder's entries.
        */
-      const entries = await readdir(runsFolder,);
+      const entries = await entriesOrNothingIn(runsFolder,);
       /**
        How many of that round's run folders hold a summary.
        */

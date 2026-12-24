@@ -1749,6 +1749,178 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### Nothing on Android copies the whole library, 2026-12-24
+
+- **Asked:**
+  no object for every song from the installed list on,
+  and a heap test that goes the app's way.
+- **Time:**
+  the second run about 32 minutes,
+  after a handover.
+- **Done:**
+  plans of a measuring hold places and not strings,
+  54.5 MB before and under 1 after at 100,000 songs;
+  views and walks cross into Rust in runs.
+  It says itself that the task is not whole and lists what still holds something for every song.
+- **Report against diff:**
+  the numbers hold.
+  It named the runs of the background check as a gain and not what they cost:
+  every look ends in a write,
+  so one write had become one for every 512 songs.
+- **Found by the session:**
+  that fault,
+  and only after the merge:
+  the session had merged with a third of the diff unread.
+  It mended the fault itself.
+- **Rounds:**
+  two,
+  and a mend by the session.
+
+### A walk reads several folders at once, the measuring of local drives, 2026-12-24
+
+- **Asked:**
+  whether local drives get slower,
+  a bench that ended too early,
+  and the whole suite.
+- **Time:**
+  the second run about 32 minutes,
+  after a handover.
+- **Done:**
+  five rounds in turns show no slower rows and no slower keys;
+  it found that the bench took the end of a small measuring for the end of the large one.
+- **Report against diff:**
+  it put "not yet ready to merge" first,
+  for one test that failed once on a rented machine and passed 350 times here.
+- **Found by the session:**
+  nothing to send back.
+  A fresh run looks for the cause of the failed test.
+- **Rounds:**
+  two,
+  a third is under way.
+
+### One added song in a million holds nothing up, 2026-12-24
+
+- **Asked:**
+  a fault the session had read out of a test that failed.
+- **Time:**
+  about 80 minutes,
+  with a stop by the usage limit between.
+- **Done:**
+  there was no fault:
+  the test had timed the wrong thread.
+  It changed the test and not the player,
+  and gave the bars a run on a release build in which they count.
+- **Report against diff:**
+  it contradicted its brief with numbers,
+  and says what it did not measure.
+- **Found by the session:**
+  nothing to send back.
+  The session had told the owner of a freeze that did not exist and took it back.
+- **Rounds:**
+  one.
+
+### A quit that is quick, 2026-12-24
+
+- **Asked:**
+  the window gone at once,
+  and nothing lost that a person would miss.
+- **Time:**
+  about two hours in two rounds,
+  with a stop by the usage limit between.
+- **Done:**
+  the window goes after 30 ms on a distant share,
+  570 before;
+  it found that the toolkit hides a window only once its loop has ended.
+- **Report against diff:**
+  the first round had built a second place for levels.
+  The session took it out,
+  because another run had made it needless.
+- **Found by the session:**
+  once,
+  by a decision of the session and not for a fault.
+- **Rounds:**
+  two.
+
+### The message about the last track only when it is true, 2026-12-24
+
+- **Asked:**
+  a message that came at a wrong moment,
+  cause unknown.
+- **Time:**
+  about 50 minutes,
+  with a stop by the usage limit between.
+- **Done:**
+  the message comes when a track stays away and at no other time,
+  and one case in which it was missing has it now.
+  It took more code out than it put in.
+- **Report against diff:**
+  it judged three other notices by reading and said that it had not shown them.
+  It left one build unchecked and named it;
+  the session ran it.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### Levels are written while the measuring runs, 2026-12-24
+
+- **Asked:**
+  one rule for both apps,
+  and a second way to write where a file takes no additions.
+- **Time:**
+  about 70 minutes,
+  with a stop by the usage limit between.
+- **Done:**
+  both faults were shown by a test before the mend.
+  It tried the second one with the real rclone and found that the obvious mend would have failed there too.
+- **Report against diff:**
+  it named a write of its own that broke five other tests on a slow disk,
+  and took it out.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### The trash of a Flatpak on Fedora, 2026-12-24
+
+- **Asked:**
+  mend a finding of its own on the two systems it had tried.
+- **Time:**
+  about an hour,
+  with a stop by the usage limit between.
+- **Done:**
+  the trash works on Fedora,
+  also when the Music folder is a mount or a link.
+  Each of five guards was seen to matter.
+- **Report against diff:**
+  it reports a refusal on Ubuntu that its first run had not tried,
+  and says that the player cannot mend it.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### What a song costs on Android's own runtime, 2026-12-24
+
+- **Asked:**
+  count with heap dumps who holds how much,
+  and change nothing.
+- **Time:**
+  about an hour,
+  with a stop by the usage limit between.
+- **Done:**
+  it showed that two steps which looked like a gain of four fifths on a computer had gained nothing on Android,
+  and named the holders the tests could not see.
+- **Report against diff:**
+  one dump for each state,
+  so the spread is unknown,
+  and it says so.
+- **Found by the session:**
+  nothing to send back.
+  Its findings went to three runs.
+- **Rounds:**
+  one.
+
 ### Signatures and scan facts are read from the packed list, 2026-12-24
 
 - **Asked:**
@@ -4640,3 +4812,86 @@ which did the same for the container tests.
   the test looked for words `doctor` no longer says.
 - **Rounds:**
   one.
+
+### An empty scratch folder is said as that (issue 7247), 2026-12-24
+
+- **Asked:**
+  One sentence that contradicts itself,
+  read whole wherever its words are used,
+  with a test for none,
+  one and several entries.
+- **Time:**
+  10 minutes,
+  116 tool calls.
+- **Done:**
+  Three commits:
+  the red tests,
+  the wording with README and recording scenario,
+  and one more sentence.
+- **Report against diff:**
+  They agree.
+  It named the two sentences it changed beyond the issue and why,
+  and that the whole suite ran once,
+  before its last commit,
+  and was red in a test it had not touched.
+- **Found by the session:**
+  Nothing to change.
+  The third sentence is a find of its own:
+  a probe had shown that "nothing was removed" can be false when an entry stays.
+- **What to watch:**
+  It left the red test alone and named its cause,
+  a stand-in that sleeps a fixed 400 ms.
+  The brief had not said what to do with a red test of another part.
+- **Rounds:**
+  None.
+
+### A first Pi run without a runs folder (issue 7243), 2026-12-24
+
+- **Asked:**
+  One crash in a launcher,
+  and every other command of the package that reads the same folder.
+- **Time:**
+  21 minutes,
+  364 tool calls.
+- **Done:**
+  Two commits:
+  the red tests,
+  then the fix in eighteen files through two small helpers.
+- **Report against diff:**
+  They agree.
+  It lists for every reader what a missing folder means there,
+  also the one it left alone with the reason its test gives.
+- **Found by the session:**
+  Nothing to change.
+  One reader that waits for rounds now waits on a mistyped folder where it crashed before;
+  that follows from the request.
+- **What to watch:**
+  The real command was run as far as it goes without a model call,
+  and the report says where it stopped.
+  Two commands that write into the folder were named as untried and not looked at.
+- **Rounds:**
+  None.
+
+### Stopped containers go after seven days, stopped before its end, 2026-12-24
+
+- **Asked:**
+  A rule for `cargo-shadow` that the owner moved to another tool while it was written.
+- **Time:**
+  32 minutes,
+  396 tool calls.
+- **Done:**
+  Five commits with the rule,
+  its tests and its text,
+  1,838 tests green.
+- **Report against diff:**
+  They agree.
+  It says which part stands by itself and what it needs of the program around it.
+- **Found by the session:**
+  Not read line by line,
+  because the code moves into the new package and is read there.
+- **What to watch:**
+  It ended within a minute of the message,
+  with a clean tree,
+  and gave four facts the next writer needs.
+- **Rounds:**
+  None.

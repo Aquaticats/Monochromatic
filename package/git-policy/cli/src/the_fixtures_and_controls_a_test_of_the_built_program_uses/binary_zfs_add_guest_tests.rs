@@ -2381,7 +2381,8 @@ fn doctor_lists_a_clone_left_in_settling_longer_than_a_pass_takes() {
     );
     // The line names the destroy, and the service's next pass does the rest.
     assert!(!after_shown.contains("add again"), "{after_shown}");
-    let destroy: String = format!("`zfs destroy -r -- {}`", kept.clone);
+    // It asks for the GUID again first, so a clone made anew under the same name is never destroyed by it.
+    let destroy: String = format!("&& zfs destroy -r -- {}`", kept.clone);
     assert!(after_shown.contains(destroy.as_str()), "{after_shown}");
     fixture.zfs_ok(&["destroy", "-r", "--", kept.clone.as_str()]);
     let next_pass: Vec<String> = run_one_service_pass(&fixture);

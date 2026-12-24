@@ -159,6 +159,8 @@ pub use self::writer::{
     append_records,
     write_new_file,
     write_new_file_unforced,
+    write_new_file_without_reading_it_back,
+    verify_read_back,
 };
 
 /// What:

@@ -9,12 +9,12 @@
  @module
  */
 
-import { readdir, } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { batchEntriesIn, } from './batch-list.ts';
 import { batchListsCarrying, } from './name-of-a-batch-list.ts';
 import { readOrdinaryFile, } from './read-ordinary-file.ts';
+import { entriesOrNothingIn, } from './newest-finished-run-of-a-name.ts';
 
 //region What a batch list comes to
 
@@ -106,7 +106,7 @@ export async function batchFileOf({
      The lists of the runs folder that carry that name.
      */
     const found = batchListsCarrying({
-      entries: await readdir(runsFolder,),
+      entries: await entriesOrNothingIn(runsFolder,),
       batch,
     },);
     if (found.length > 1) {
