@@ -11,7 +11,7 @@ import {
 
 import {
   forcedFiles,
-  musicOpens,
+  opensOfFilesEndingIn,
   waitedOn,
 } from './trace-summary.ts';
 import type { Call, } from './trace.ts';
@@ -39,10 +39,10 @@ await describe({
       },
     },),
     it({
-      name: 'counts forced files without the device identifier, and opened music',
+      name: 'counts forced files without the device identifier, and opened files of one ending',
       fn: async ({ expect, }) => {
         expect(forcedFiles(CALLS,),).toEqual({ 'worker /mnt/d/l-<device>': 2, },);
-        expect(musicOpens(CALLS,),).toBe(1,);
+        expect(opensOfFilesEndingIn({ calls: CALLS, ending: '.wav', },),).toBe(1,);
       },
     },),
   ],

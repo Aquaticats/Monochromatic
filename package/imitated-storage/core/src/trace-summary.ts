@@ -1,5 +1,5 @@
 /**
- What the storage calls of one app start add up to, beyond the totals by thread.
+ What the storage calls of one start of the program add up to, beyond the totals by thread.
 
  @packageDocumentation
  */
@@ -20,7 +20,7 @@ const LONGEST_KEPT = 5;
 /**
  What a wait overlapped: the main thread's storage calls added up, and the longest calls of every thread.
 
- @param calls - calls of one app start
+ @param calls - calls of one start of the program
 
  @param from - when the wait began, in milliseconds since the epoch
 
@@ -98,7 +98,7 @@ export function waitedOn(
 /**
  Every `fsync` of one start, counted by the file it forced to the disk.
 
- @param calls - calls of one app start
+ @param calls - calls of one start of the program
 
  @returns counts keyed by thread and path
 
@@ -125,22 +125,32 @@ export function forcedFiles(calls: readonly Call[],): Record<string, number> {
 }
 
 /**
- How often a music file was opened.
+ How often a file of one kind was opened, as the files of a library under test.
 
- @param calls - calls of one app start
+ @param calls - calls of one start of the program
 
- @returns the count of opened `.wav` files
+ @param ending - what such a file's path ends with, as an extension with its point
+
+ @returns the count of opens
 
  @example
  ```ts
- musicOpens([],);
+ opensOfFilesEndingIn({ calls: [], ending: '.wav', },);
  ```
  */
-export function musicOpens(calls: readonly Call[],): number {
-  return calls.filter(function opensMusic(call,): boolean {
+export function opensOfFilesEndingIn(
+  {
+    calls,
+    ending,
+  }: {
+    readonly calls: readonly Call[];
+    readonly ending: string;
+  },
+): number {
+  return calls.filter(function opensOne(call,): boolean {
     return (call.name === 'openat')
       && call.path
-        .endsWith('.wav',);
+        .endsWith(ending,);
   },)
     .length;
 }

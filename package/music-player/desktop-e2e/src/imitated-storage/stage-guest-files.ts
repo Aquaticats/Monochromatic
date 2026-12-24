@@ -6,6 +6,7 @@
 
 import {
   copyFile,
+  cp,
   mkdir,
   writeFile,
 } from 'node:fs/promises';
@@ -17,7 +18,9 @@ import {
 import {
   host,
   librariesOf,
-} from './host-command.ts';
+  placeInGuestFolder,
+} from '@monochromatic-dev/imitated-storage-core/ts';
+
 
 /**
  The C library's own files, which go into the guest beside the app.
@@ -117,13 +120,26 @@ export async function stageGuestFiles(
       'nodelib',
     ],
   },);
+  /**
+   The folder the guest gets its sources in: these ones, and the storage package they import.
+   */
+  const guestSources = join(
+    stage,
+    'sources',
+  );
+  await cp(
+    sources,
+    guestSources,
+    { recursive: true, },
+  );
   await writeFile(
     join(
-      stage,
+      guestSources,
       'package.json',
     ),
     '{"type":"module"}',
   );
+  await placeInGuestFolder({ folder: guestSources, },);
   await host({
     command: 'tar',
     args: [
@@ -134,11 +150,8 @@ export async function stageGuestFiles(
         'sources.tar',
       ),
       '--directory',
-      sources,
+      guestSources,
       '.',
-      '--directory',
-      stage,
-      'package.json',
     ],
   },);
   await copyFile(

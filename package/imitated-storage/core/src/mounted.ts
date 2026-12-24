@@ -10,11 +10,13 @@ import { writeFileSync, } from 'node:fs';
 import { runHoldingEventLoop, } from './shell.ts';
 
 /**
- A mounted storage: where the music lies, where the app keeps its own files, and how to change what is in it from
- "elsewhere" and how to take it away again.
+ A mounted storage: where the library lies, where the program under test keeps its own files, where the library is
+ changed from "elsewhere" (a network folder's server, else the folder itself), how to empty the page cache, how to cut
+ the network and how to take the storage away again.
  */
 export type Mounted = {
-  readonly music: string;
+  readonly library: string;
+  readonly elsewhere: string;
   readonly home: string;
   readonly dropCaches: () => void;
   readonly hang: (ms: number,) => void;
@@ -71,7 +73,7 @@ export function dropPageCache(): void {
     command: 'sync',
     args: [],
   },);
-  // oxlint-disable-next-line no-restricted-syntax/no-sync -- part of the step before a measured click; see doc/synchronous-calls-in-the-imitated-storage-bench.md
+  // oxlint-disable-next-line no-restricted-syntax/no-sync -- part of the step before a measured click; see doc/synchronous-calls-in-the-imitated-storages.md
   writeFileSync(
     '/proc/sys/vm/drop_caches',
     '3',
