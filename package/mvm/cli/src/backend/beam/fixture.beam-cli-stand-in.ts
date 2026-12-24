@@ -16,6 +16,7 @@
 
 import {
   randomUUID,
+  createHash,
 } from 'node:crypto';
 import {
   appendFile,
@@ -1811,7 +1812,10 @@ async function imageBuild(args: readonly string[],): Promise<void> {
   }
   answerJson({ value: {
     error: '',
-    image_id: `image-standin-${String(text.length,)}`,
+    image_id: `image-standin-${createHash('sha256',)
+      .update(text,)
+      .digest('hex',)
+      .slice(0, 12,)}`,
     success: true,
   }, },);
 }

@@ -14,6 +14,7 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { createHash, } from 'node:crypto';
 import {
   mkdir,
   writeFile,
@@ -77,34 +78,61 @@ async function runAtBeam({
     sandbox,
     scenario,
   },);
-  for (const [folderName, fileName, standing,] of [
-    ['beam-container-image-cachyos-plain', 'Containerfile', standingContainerfile,],
-    ['beam-container-image-cachyos-plain-handler', 'mvm_beam_cachyos_plain_image.py', standingHandler,],
-  ] as const) {
-    if (standing === undefined)
-      continue;
+  if ((standingContainerfile !== undefined) || (standingHandler !== undefined)) {
     /**
-     Folder as an earlier mvm would have left it.
+     Numbered folder as an earlier create of today would have left it.
      */
-    const folder = join(
+    const askFolder = join(
       sandbox.home,
       '.cache',
       'mvm',
-      folderName,
+      'beam-container-cachyos-plain-images',
+      '1',
     );
-    // oxlint-disable-next-line no-await-in-loop -- at most two small files, before any command runs
     await mkdir(
-      folder,
+      join(
+        askFolder,
+        'context',
+      ),
       { recursive: true, },
     );
-    // oxlint-disable-next-line no-await-in-loop -- as the folder is made first
+    await mkdir(
+      join(
+        askFolder,
+        'handler',
+      ),
+    );
     await writeFile(
       join(
-        folder,
-        fileName,
+        askFolder,
+        'ask.json',
       ),
-      standing,
+      JSON.stringify({
+        askedAtMs: Date.now(),
+        imageId: '',
+        seenAtMs: Date.now(),
+      },),
     );
+    if (standingContainerfile !== undefined) {
+      await writeFile(
+        join(
+          askFolder,
+          'context',
+          'Containerfile',
+        ),
+        standingContainerfile,
+      );
+    }
+    if (standingHandler !== undefined) {
+      await writeFile(
+        join(
+          askFolder,
+          'handler',
+          'mvm_beam_cachyos_plain_image.py',
+        ),
+        standingHandler,
+      );
+    }
   }
   /**
    Each command's result in order.
@@ -197,7 +225,12 @@ await describe({
           .find(function isCreate(call,) {
             return (call[0] === 'container') && (call[1] === 'create');
           },);
-        expect(create?.[(create.indexOf('--image-id',)) + 1],).toBe(`image-standin-${String(build?.text.length,)}`,);
+        expect(create?.[(create.indexOf('--image-id',)) + 1],).toBe(`image-standin-${
+          createHash('sha256',)
+            .update(build?.text ?? '',)
+            .digest('hex',)
+            .slice(0, 12,)
+        }`,);
         expect(ran.calls[0]?.slice(
           0,
           2,
