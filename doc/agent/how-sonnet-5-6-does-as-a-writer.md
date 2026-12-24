@@ -4483,3 +4483,46 @@ which did the same for the container tests.
   of folders that owe nothing.
 - **Rounds:**
   two.
+
+### Sizes from the kept machine types, 2026-12-24
+
+- **Asked:**
+  every question about the machine types of Google is answered from the answer kept for a day.
+- **Time:**
+  43 minutes.
+- **Done:**
+  all of it.
+  `mvm sizes` went from 27 to 31 seconds to 3 to 4.
+  It also gave `run-commit` the handling of an unknown type that a create has.
+- **Report against diff:**
+  every claim that was checked held.
+  It said that its first round of removed guards was spoiled and which ones it repeated,
+  and that nobody has seen what Google prints for an unknown type.
+- **Found by the session:**
+  nothing.
+- **Rounds:**
+  one.
+
+### What a failed image build of the gate printed, 2026-12-24
+
+- **Asked:**
+  when an image build of a gate fails,
+  its log says why.
+- **Time:**
+  49 minutes.
+- **Done:**
+  the two paths on a rented machine that lost the output,
+  after it had shown for five paths what is lost.
+  It left the three local ones alone,
+  where nothing is.
+- **Report against diff:**
+  every claim that was checked held.
+  It named a commit it had made by mistake on the branch of the session,
+  which the session had not seen.
+- **Found by the session:**
+  it had worked in the worktree of the session,
+  where the harness had started it,
+  and not in the one its brief named.
+  Briefs open with the folder since.
+- **Rounds:**
+  one.
