@@ -1749,6 +1749,26 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The new packages on the Windows laptop, 2026-12-24
+
+- **Asked:**
+  Clippy and the suites of eleven packages,
+  with a look at how Windows spells paths.
+- **Time:**
+  33 minutes,
+  ended by itself.
+- **Done:**
+  one fault in the code,
+  shown by a test first:
+  a song kept under one case of the drive letter was not found under the other.
+  The change that brought it had passed on Linux and on the Mac.
+- **Report against diff:**
+  it read in the source which tests can reach the real Recycle Bin instead of looking into it.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### The open folder picker builds only the names in view, 2026-12-24
 
 - **Asked:**
