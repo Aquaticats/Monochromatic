@@ -152,6 +152,60 @@ fn scan_with_the_handlers_own_holders(
 }
 
 /// What:
+///  The scan a refusal before the first mount call files:
+///  the holders the removal stops for,
+///  each process that stands in another namespace's copy of the clone as a further entry of that namespace,
+///  and the scan's own entry of a namespace such a process is in,
+///  though the removal does not stop for it.
+///  Nothing is added where the removal stops for nobody.
+/// Why:
+///  The task a namespace's table was read through is often not the process that uses the clone,
+///  and root reads what the removal's own command may not,
+///  so the refusal can name that process (issue 7256).
+///  A scan that stops nobody must stay empty:
+///  the wrapper refuses a delete on any holder filed under its request.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const filed = theScanWithUsersBesideTheirNamespaces(scan, stopped, '/proc');
+/// ```
+pub(super) fn the_scan_with_users_beside_their_namespaces(
+    scan: &HolderScan,
+    stopped: &HolderScan,
+    records_root: &Path,
+) -> HolderScan {
+    if stopped.holders.is_empty() {
+        return stopped.clone();
+    }
+    let users: Vec<NamespaceHolder> = the_processes_standing_in_other_copies(scan, records_root);
+    let mut holders: Vec<NamespaceHolder> = Vec::new();
+    for holder in &scan.holders {
+        // What: whether this namespace is one the removal stops for or one a user was seen in.
+        // Why:  a user's entry names it only beside the scan's own entry of the namespace.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const listed = [...stopped.holders, ...users].some((other) => other.namespace === holder.namespace);
+        // ```
+        let mut listed: bool = false;
+        for other in stopped.holders.iter().chain(users.iter()) {
+            if other.namespace() == holder.namespace() {
+                listed = true;
+                break;
+            }
+        }
+        if listed {
+            holders.push(holder.clone());
+        }
+    }
+    holders.extend(users);
+    return HolderScan {
+        holders,
+        ..stopped.clone()
+    };
+}
+
+/// What:
 ///  Every process of another holder namespace whose working folder,
 ///  root,
 ///  program,

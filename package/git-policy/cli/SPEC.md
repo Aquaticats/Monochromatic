@@ -7698,9 +7698,16 @@ its root,
 an open file or a mapped file under the clone.
 The handler reads,
 as root,
-the processes of every holder namespace after a busy unmount,
+the processes of every holder namespace after a busy unmount
+and when it refuses before the first mount call,
 and files each one it sees standing in that namespace's copy as a further entry of the namespace,
 which the report names.
+A refusal before the first mount call files these entries only where it stops the removal,
+beside the scan's own entry of each such namespace.
+Where the report names nobody and either this command could not read a counted process
+or the scan could not finish a read,
+it says that it cannot tell which process kept the clone busy,
+and it does not say that nobody holds it or that the holder ended.
 This is how a user of another account is found,
 whose open files the removal's own command may not read.
 An installed handler that predates this files no such entry.

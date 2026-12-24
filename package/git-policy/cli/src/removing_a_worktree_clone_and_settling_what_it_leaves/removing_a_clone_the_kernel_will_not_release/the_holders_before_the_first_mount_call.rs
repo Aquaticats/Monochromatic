@@ -56,6 +56,7 @@
 //! ```
 
 /// The holders the removal still stops for.
+use super::the_holders_after_a_busy_unmount::the_scan_with_users_beside_their_namespaces;
 use super::the_holders_before_the_first_mount_call_holders::{
     every_copy_follows,
     holders_that_stop_an_ordinary_removal,
@@ -234,8 +235,13 @@ impl ThePreflightTheUnmountTurnMakes<'_> {
         // Read every forced refusal before the generic holder report. The plan is read-only.
         // Even a task with no open path can keep a private mount after a successful preflight.
         if at.forced {
-            if remaining.holders.len() != scan.holders.len()
-                && let Err(error) = self.scan_file.publish_the_scan_file(&remaining)
+            let filed: HolderScan = the_scan_with_users_beside_their_namespaces(
+                &scan,
+                &remaining,
+                self.proc_root.as_path(),
+            );
+            if filed != scan
+                && let Err(error) = self.scan_file.publish_the_scan_file(&filed)
             {
                 return Some(refused(
                     ForcedRefusal::Blind {
@@ -260,8 +266,14 @@ impl ThePreflightTheUnmountTurnMakes<'_> {
         // A holder whose tasks are not shown to use the clone does not stop it,
         // whether it only keeps a copy or its namespace could not be read,
         // so the scan the wrapper verifies before each delete must not name that holder.
-        if stopped.holders.len() != scan.holders.len()
-            && let Err(error) = self.scan_file.publish_the_scan_file(&stopped)
+        // Where the removal does stop, the processes root saw using the clone are filed beside their namespaces.
+        let filed: HolderScan = the_scan_with_users_beside_their_namespaces(
+            &scan,
+            &stopped,
+            self.proc_root.as_path(),
+        );
+        if filed != scan
+            && let Err(error) = self.scan_file.publish_the_scan_file(&filed)
         {
             return Some(refused(
                 ForcedRefusal::Blind {

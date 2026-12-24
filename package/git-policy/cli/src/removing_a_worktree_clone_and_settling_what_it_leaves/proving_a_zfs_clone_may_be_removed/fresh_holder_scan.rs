@@ -378,6 +378,15 @@ fn the_report_of_the_root_scan(
             told.followers_unread
         ));
     }
+    // Somebody was not read, by this command or by the scan, so no sentence may say that nobody holds the clone.
+    if lines.is_empty() && (told.followers_unread > 0 || scan.incomplete_reads() > 0) {
+        return format!(
+            "At {} the root scan of `{}` gave this command no holder to name. {} namespace read(s) were incomplete.{followers}\nNot everything could be read, so this report cannot say which process kept the clone busy.",
+            scan.time,
+            scan.source,
+            scan.incomplete_reads(),
+        );
+    }
     if lines.is_empty() {
         return format!(
             "At {} the root scan of `{}` named no holder whose copy of the mount stays or whose process uses the clone. {} namespace read(s) were incomplete.{followers}\nWhat kept the clone busy ended before the scan, or the scan could not see it.",
