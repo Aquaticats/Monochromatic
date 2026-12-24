@@ -128,11 +128,27 @@ use crate::truepeak::resolve_full;
 /// and each platform answers that request in its own vocabulary,
 /// so the four answers sit together apart from the sweep itself.
 mod thread_idle_priority;
+/// Which files the sweeps have taken (`src/measure/tracks_taken_by_sweeps.rs`).
+pub(crate) mod tracks_taken_by_sweeps;
 /// Page-first peek reporting helpers (`src/measure/page_peek.rs`).
 mod page_peek;
 
 /// Imports the idle-tier request that the coordinator and every worker make before decoding.
 use self::thread_idle_priority::lower_current_thread_to_idle;
+/// Import the table of taken files and its answer.
+/// What:
+///     `Claim` and `TracksTaken` are declared in the child file `measure/tracks_taken_by_sweeps.rs`.
+/// Why:
+///     Each worker asks the table before it reads a file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Claim, TracksTaken } from './measure/tracks_taken_by_sweeps';
+/// ```
+use self::tracks_taken_by_sweeps::{
+    Claim,
+    TracksTaken,
+};
 
 
 /// What:
@@ -159,6 +175,9 @@ const PROGRESS_INTERVAL: Duration = Duration::from_millis(250);
 /// function spawnQueueMeasurement(job: SweepJob): void { startWorker(() => runSweep(job)); }
 /// ```
 pub(crate) fn spawn_queue_measurement(job: SweepJob) {
+    // What:     record the new sweep here, on the caller's thread.
+    // Why:      From this moment an earlier sweep takes no further track.
+    job.taken.sweep_starts(job.generation);
     // What:     `thread::spawn(move || run_sweep(job));`. Spawn the detached coordinator; the
     //           closure takes the whole job. The handle is dropped: the sweep runs to completion.
     // Why:      Background work that does not block the engine and needs no join or cancel.
@@ -224,8 +243,9 @@ struct SweepShared {
     generation: u64,
     /// Pause gate every worker passes before it claims a track (D107).
     gate: Arc<SweepGate>,
-    /// Fingerprints taken by any sweep of this generation.
-    claims: Arc<Mutex<HashSet<u64>>>,
+    /// Files taken by any sweep of this controller,
+    /// and which sweep is the newest.
+    taken: Arc<TracksTaken>,
     /// Files that could not be decoded,
     /// reported together when the sweep ends.
     failed: Mutex<Vec<PathBuf>>,
@@ -341,7 +361,7 @@ fn run_sweep(job: SweepJob) {
         sink: Arc::clone(&job.sink),
         generation: job.generation,
         gate: Arc::clone(&job.gate),
-        claims: Arc::clone(&job.claims),
+        taken: Arc::clone(&job.taken),
         failed: Mutex::new(Vec::new()),
         quiet: job.quiet,
         on_measured: job.on_measured,
@@ -518,6 +538,12 @@ fn run_worker(shared: Arc<SweepShared>) {
         // What:     ask the pause gate for admission before claiming; leave when it is closed.
         // Why:      D107: a pause stops new claims, a track already claimed finishes, and a resume wakes parked
         //           workers. Closing the gate at shutdown releases them so the sweep's joins cannot hang.
+        // What:     a newer sweep ends this one before it takes another track.
+        // Why:      The newer sweep covers the whole list; two sweeps side by side read every file twice.
+        if shared.taken.taken_over(shared.generation) {
+            tracing::debug!(generation = shared.generation, "a newer sweep took over");
+            break;
+        }
         if shared.gate.admit() == Admission::Stop {
             tracing::info!(
                 generation = shared.generation,
@@ -592,17 +618,23 @@ fn measure_one(
         tracing::debug!(path = %path.display(), "skip: no fingerprint");
         return;
     };
-    // What:     `if !claims.insert(key) { return; }`. Take the fingerprint, or leave the file to the sweep that took it.
-    // Why:      A refresh sweep (D113) can run beside the sweep of the load; whoever claims a fingerprint first decodes it,
-    //           so no file is decoded twice for the same size and modified time.
+    // What:     `match` on the table's answer: read the file, leave it, or report what is already known.
+    // Why:      No file is read twice for the same size and modified time, however often a sweep starts.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (!shared.claims.add(key)) return;
+    // switch (claim.kind) { case 'leave': return; case 'report': report(claim.decision); return; }
     // ```
-    if !claim(shared, key) {
-        tracing::debug!(key, "skip: another sweep took it");
-        return;
+    match shared.taken.claim(key, shared.generation) {
+        Claim::Read => {}
+        Claim::Leave => {
+            tracing::debug!(key, "skip: another sweep took it");
+            return;
+        }
+        Claim::Report(decision) => {
+            hand_over(path, stamp, decision, shared.generation, shared);
+            return;
+        }
     }
     // What:     `let decision = match resolve_full(path) { ... };`. Decode the whole file.
     // Why:      A decode failure is logged, and the sweep continues with the next track.
@@ -623,12 +655,12 @@ fn measure_one(
             // ```ts
             // claims.delete(key); failed.push([path, key]); sink(lengthOnly(path));
             // ```
-            release_claim(shared, key);
+            shared.taken.release(key);
             let mut failed =
                 crate::mutex_poison_recovery::lock_recovering_from_poison(&shared.failed);
             failed.push(path.to_path_buf());
             (shared.sink)(SweepReport::Measures {
-                generation: shared.generation,
+                generation: shared.taken.newest(),
                 measures: vec![(
                     path.to_path_buf(),
                     measure_from_duration(probe_duration_secs(path)),
@@ -637,6 +669,29 @@ fn measure_one(
             return;
         }
     };
+    let generation: u64 = shared.taken.measured(key, decision);
+    tracing::debug!(key, "measured; upsert queued");
+    hand_over(path, stamp, decision, generation, shared);
+}
+
+/// Stores one level and tells the controller and the window about it.
+/// What:
+///     `stamp` is the size and time the file had when it was taken;
+///     `generation` is the sweep the report is tagged with.
+/// Why:
+///     A level just measured and one an earlier sweep measured are handed over the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function handOver(path: string, stamp: FileStamp, decision: Decision, generation: number, shared: SweepShared): void
+/// ```
+fn hand_over(
+    path: &Path,
+    stamp: crate::sweep_report::FileStamp,
+    decision: truepeak_core::Decision,
+    generation: u64,
+    shared: &SweepShared,
+) {
     if shared.private_levels.load(Ordering::Acquire) {
         shared.cache.upsert_path(path, decision);
     }
@@ -645,9 +700,8 @@ fn measure_one(
     if let Some(on_measured) = shared.on_measured.as_ref() {
         on_measured(path, stamp, &decision);
     }
-    tracing::debug!(key, "measured; upsert queued");
     (shared.sink)(SweepReport::Measures {
-        generation: shared.generation,
+        generation,
         measures: vec![(path.to_path_buf(), measure_from_decision(&decision))],
     });
 }
@@ -668,48 +722,6 @@ fn already_exact(
     path: &Path,
 ) -> bool {
     return shared.known.contains(path);
-}
-
-/// What:
-///      `fn claim(shared: &SweepShared, key: u64) -> bool`.
-///  Takes a fingerprint for this generation;
-/// true when the caller is the first to take it.
-/// Why:
-///       Two sweeps of one generation (the load's and a refresh) never decode the same file twice.
-/// A poisoned lock is recovered and logged,
-/// so a worker never skips a file or leaks a claim because another thread panicked.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function claim(shared: SweepShared, key: bigint): boolean { if (shared.claims.has(key)) return false; shared.claims.add(key); return true; }
-/// ```
-fn claim(
-    shared: &SweepShared,
-    key: u64,
-) -> bool {
-    let mut claims =
-        crate::mutex_poison_recovery::lock_recovering_from_poison(&shared.claims);
-    return claims.insert(key);
-}
-
-/// What:
-///      `fn release_claim(shared: &SweepShared, key: u64)`.
-///  Gives a fingerprint back after a failed decode.
-/// Why:
-///       A file that could not be decoded is tried again when the library next changes (D113),
-/// so its claim must not stay.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function releaseClaim(shared: SweepShared, key: bigint): void { shared.claims.delete(key); }
-/// ```
-fn release_claim(
-    shared: &SweepShared,
-    key: u64,
-) {
-    let mut claims =
-        crate::mutex_poison_recovery::lock_recovering_from_poison(&shared.claims);
-    claims.remove(&key);
 }
 
 /// What:
@@ -744,7 +756,7 @@ fn report_unreadable(shared: &SweepShared) {
         versions.push(peakcache::fingerprint(file));
     }
     (shared.sink)(SweepReport::Unreadable {
-        generation: shared.generation,
+        generation: shared.taken.newest(),
         versions,
         files,
     });

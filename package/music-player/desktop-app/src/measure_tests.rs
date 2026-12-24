@@ -47,7 +47,7 @@ fn sweep_job(
         sink: crate::sweep_report::noop_sink(),
         generation: 1,
         gate: Arc::new(SweepGate::new()),
-        claims: Arc::new(Mutex::new(HashSet::new())),
+        taken: Arc::default(),
         quiet: false,
         listed: false,
         announce: Vec::new(),
@@ -306,7 +306,7 @@ fn a_paused_sweep_claims_no_track_until_it_is_resumed() {
         sink,
         generation: 1,
         gate: Arc::clone(&gate),
-        claims: Arc::new(Mutex::new(HashSet::new())),
+        taken: Arc::default(),
         quiet: false,
         listed: false,
         announce: Vec::new(),
@@ -364,7 +364,7 @@ fn closing_the_gate_while_paused_ends_the_sweep_without_hanging() {
         sink,
         generation: 1,
         gate: Arc::clone(&gate),
-        claims: Arc::new(Mutex::new(HashSet::new())),
+        taken: Arc::default(),
         quiet: false,
         listed: false,
         announce: Vec::new(),
@@ -432,7 +432,7 @@ fn two_sweeps_of_one_load_decode_a_track_only_once() {
     let cache = CacheHandle::open_at(path.clone());
     let tracks = three_fixture_tracks();
     let (sink, reports) = collecting_sink();
-    let claims: Arc<Mutex<HashSet<u64>>> = Arc::new(Mutex::new(HashSet::new()));
+    let taken: Arc<tracks_taken_by_sweeps::TracksTaken> = Arc::default();
     for quiet in [false, true] {
         spawn_queue_measurement(SweepJob {
             tracks: tracks.clone(),
@@ -441,7 +441,7 @@ fn two_sweeps_of_one_load_decode_a_track_only_once() {
             sink: Arc::clone(&sink),
             generation: 1,
             gate: Arc::new(SweepGate::new()),
-            claims: Arc::clone(&claims),
+            taken: Arc::clone(&taken),
             quiet,
             listed: false,
             announce: Vec::new(),
@@ -489,7 +489,7 @@ fn a_file_that_cannot_be_decoded_is_tried_again_by_the_next_sweep_of_the_same_lo
         .join(format!("music-player-broken-{}.flac", std::process::id()));
     std::fs::write(&broken, b"this is not audio").expect("the broken file is written");
     let (sink, reports) = collecting_sink();
-    let claims: Arc<Mutex<HashSet<u64>>> = Arc::new(Mutex::new(HashSet::new()));
+    let taken: Arc<tracks_taken_by_sweeps::TracksTaken> = Arc::default();
     let unreadable = |log: &Arc<Mutex<Vec<SweepReport>>>| {
         return log
             .lock()
@@ -506,7 +506,7 @@ fn a_file_that_cannot_be_decoded_is_tried_again_by_the_next_sweep_of_the_same_lo
             sink: Arc::clone(&sink),
             generation: 1,
             gate: Arc::new(SweepGate::new()),
-            claims: Arc::clone(&claims),
+            taken: Arc::clone(&taken),
             quiet,
             listed: false,
             announce: Vec::new(),
@@ -588,7 +588,7 @@ fn shared_for_poison_test(sink: SweepSink) -> SweepShared {
         sink,
         generation: 1,
         gate: Arc::new(SweepGate::new()),
-        claims: Arc::new(Mutex::new(HashSet::new())),
+        taken: Arc::default(),
         failed: Mutex::new(Vec::new()),
         quiet: false,
         on_measured: None,
@@ -599,24 +599,18 @@ fn shared_for_poison_test(sink: SweepSink) -> SweepShared {
 #[test]
 fn claim_and_release_survive_a_poisoned_claims_lock() {
     let shared = shared_for_poison_test(crate::sweep_report::noop_sink());
-    poison(&shared.claims);
-    assert!(claim(&shared, 42), "the first claim takes the key");
+    poison(&shared.taken.files);
     assert!(
-        shared
-            .claims
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .contains(&42),
-        "the recovered claim lock still stores the key"
+        matches!(shared.taken.claim(42, 1), Claim::Read),
+        "the first claim takes the key"
     );
-    assert!(!claim(&shared, 42), "a second claim sees the key");
-    release_claim(&shared, 42);
     assert!(
-        !shared
-            .claims
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .contains(&42),
+        matches!(shared.taken.claim(42, 1), Claim::Leave),
+        "a second claim sees the key"
+    );
+    shared.taken.release(42);
+    assert!(
+        matches!(shared.taken.claim(42, 1), Claim::Read),
         "the recovered claim lock releases the key"
     );
 }

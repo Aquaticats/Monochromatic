@@ -40,7 +40,7 @@ pub(crate) mod controller_restore;
 /// ```ts
 /// type Path = string;
 /// ```
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 /// Imports the path types that the controller's opened folder and tracks use.
 use std::path::{
     Path,
@@ -484,9 +484,9 @@ pub(crate) struct Controller {
     /// Generation of the newest queue load;
     /// reports from older generations are dropped.
     pub(crate) analysis_generation: u64,
-    /// Fingerprints taken by the sweeps of the newest queue load,
-    /// shared with every refresh sweep of that load.
-    pub(crate) sweep_claims: Arc<Mutex<HashSet<u64>>>,
+    /// Files taken by every sweep of this controller,
+    /// kept across queue loads so that a newer sweep reads nothing an earlier one read.
+    pub(crate) sweep_taken: Arc<crate::measure::tracks_taken_by_sweeps::TracksTaken>,
     /// The last failed version of each file.
     /// A replacement or a successful decode allows a new report.
     pub(crate) reported_unplayable: Mutex<HashMap<PathBuf, Option<u64>>>,
@@ -652,7 +652,7 @@ impl Controller {
             staged: None,
             sweep_sink: noop_sink(),
             analysis_generation: 0,
-            sweep_claims: Arc::new(Mutex::new(HashSet::new())),
+            sweep_taken: Arc::default(),
             reported_unplayable: Mutex::new(HashMap::new()),
             loaded_file: None,
             refresh: crate::refresh_coalescer::RefreshCoalescer::default(),

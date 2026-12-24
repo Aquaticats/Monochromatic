@@ -454,7 +454,7 @@ fn a_named_file_whose_decision_is_already_stored_is_not_decoded_even_in_a_new_ge
     assert!(rig.wait_for_peaks("b.flac", 1));
     rig.settle();
     // A later run of the app starts with an empty set of claims but the stored decisions of the earlier run.
-    rig.controller.sweep_claims = Arc::new(Mutex::new(std::collections::HashSet::new()));
+    rig.controller.sweep_taken = Arc::default();
     let path = rig.root.join("a.flac");
     rig.controller.handle_command(named(path.clone(), false));
     rig.controller.handle_command(named(path, false));

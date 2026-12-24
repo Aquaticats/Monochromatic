@@ -1,5 +1,4 @@
 //! Queue sweep start method moved out of controller.rs to keep its code lines bounded.
-
 /// Import the controller type.
 use crate::controller::Controller;
 /// Import the sweep spawner.
@@ -8,10 +7,8 @@ use crate::measure::spawn_queue_measurement;
 use crate::sweep_gate::SweepGate;
 /// Import the sweep job record.
 use crate::sweep_report::SweepJob;
-/// Import the fingerprint claims set.
-use std::collections::HashSet;
-/// Import shared ownership and the fingerprint lock.
-use std::sync::{Arc, Mutex};
+/// Import shared ownership of the sweep's inputs.
+use std::sync::Arc;
 
 /// Queue sweep start method on the controller.
 impl Controller {
@@ -45,9 +42,6 @@ impl Controller {
         // this.analysisGeneration += 1;
         // ```
         self.analysis_generation = self.analysis_generation.wrapping_add(1);
-        // What:     `self.sweep_claims = new set`. A new load starts with no fingerprint taken.
-        // Why:      The claims of the replaced queue's sweeps must not make this load's sweep skip a file.
-        self.sweep_claims = Arc::new(Mutex::new(HashSet::new()));
         // What:     `self.refresh.reset();`. The refresh that ran for the replaced queue, and what was asked while it ran, are forgotten.
         // Why:      The sweep of this load looks at every track, and the paths asked before belong to the old queue.
         self.refresh.reset();
@@ -81,7 +75,7 @@ impl Controller {
             sink: Arc::clone(&self.sweep_sink),
             generation: self.analysis_generation,
             gate: SweepGate::shared(),
-            claims: Arc::clone(&self.sweep_claims),
+            taken: Arc::clone(&self.sweep_taken),
             quiet: false,
             listed: false,
             announce: Vec::new(),

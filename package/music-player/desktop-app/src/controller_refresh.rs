@@ -999,7 +999,7 @@ impl Controller {
             // In TS you'd write (pseudocode):
             // ```ts
             // spawnQueueMeasurement({ tracks, current: selected, cache: this.peaks, sink: this.sweepSink, generation: this.analysisGeneration,
-            //   gate: SweepGate.shared(), claims: this.sweepClaims, quiet: true, listed, announce, refreshId: current.id });
+            //   gate: SweepGate.shared(), taken: this.sweepTaken, quiet: true, listed, announce, refreshId: current.id });
             // ```
             let job: SweepJob = SweepJob {
                 tracks,
@@ -1008,7 +1008,7 @@ impl Controller {
                 sink: Arc::clone(&self.sweep_sink),
                 generation: self.analysis_generation,
                 gate: SweepGate::shared(),
-                claims: Arc::clone(&self.sweep_claims),
+                taken: Arc::clone(&self.sweep_taken),
                 quiet: true,
                 listed,
                 announce,

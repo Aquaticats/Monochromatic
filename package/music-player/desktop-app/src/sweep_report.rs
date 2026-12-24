@@ -192,7 +192,7 @@ pub fn noop_sink() -> SweepSink {
 }
 
 /// What:
-///      `pub(crate) struct SweepJob { tracks, current, cache, sink, generation, gate, claims, quiet, listed, announce, pages, refresh_id }`.
+///      `pub(crate) struct SweepJob { tracks, current, cache, sink, generation, gate, taken, quiet, listed, announce, pages, refresh_id }`.
 ///  Everything one sweep needs to start.
 /// Why:
 ///       One value keeps the spawn call small,
@@ -200,7 +200,7 @@ pub fn noop_sink() -> SweepSink {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type SweepJob = { tracks: string[]; current: string | null; cache: CacheHandle; sink: SweepSink; generation: number; gate: SweepGate; claims: Set<bigint>; quiet: boolean; listed: boolean; announce: string[]; pages: number[][]; refreshId: number | null };
+/// type SweepJob = { tracks: string[]; current: string | null; cache: CacheHandle; sink: SweepSink; generation: number; gate: SweepGate; taken: TracksTaken; quiet: boolean; listed: boolean; announce: string[]; pages: number[][]; refreshId: number | null };
 /// ```
 pub(crate) struct SweepJob {
     /// Every track of the queue in queue order,
@@ -217,12 +217,10 @@ pub(crate) struct SweepJob {
     pub(crate) generation: u64,
     /// Pause gate the sweep's workers pass before each claim.
     pub(crate) gate: Arc<SweepGate>,
-    /// Fingerprints that some sweep of this generation has taken,
-    /// measured or in progress.
-    /// A worker measures a track only
-    /// when it is the first to take its fingerprint,
-    /// so a refresh sweep that overlaps the sweep of the load never decodes the same file twice.
-    pub(crate) claims: Arc<Mutex<HashSet<u64>>>,
+    /// The files every sweep of this controller has taken and which sweep is the newest.
+    /// A worker reads a file only when it is the first to take its fingerprint,
+    /// and takes no further track once a newer sweep has started.
+    pub(crate) taken: Arc<crate::measure::tracks_taken_by_sweeps::TracksTaken>,
     /// True for a refresh sweep (D113):
     /// it sends no peeked measures and no progress,
     /// only what it newly measures or fails.
