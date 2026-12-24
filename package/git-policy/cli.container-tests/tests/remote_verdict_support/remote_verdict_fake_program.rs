@@ -87,6 +87,9 @@ pub struct FakeProgram {
     /// The base pull's refusal,
     /// when the pull fails.
     pub pull_refusal: Option<String>,
+    /// The derived base's refusal,
+    /// when it cannot be made.
+    pub base_refusal: Option<String>,
 }
 
 impl Default for FakeProgram {
@@ -105,6 +108,7 @@ impl Default for FakeProgram {
             memory: Some(32 << 30),
             toolchain_refusal: None,
             pull_refusal: None,
+            base_refusal: None,
             calls: Rc::new(RefCell::new(ProgramCalls::default())),
             pid_status: 0,
             disk_weights: vec![
@@ -231,6 +235,9 @@ impl RemoteGateProgramOperations for FakeProgram {
         _pulled: &PulledBase,
     ) -> Result<String, RemoteVerdictError> {
         self.calls.borrow_mut().order.push(String::from("ensure-base"));
+        if let Some(sentence) = &self.base_refusal {
+            return Err(RemoteVerdictError::verification(sentence.clone()));
+        }
         return Ok(self.base_id.clone());
     }
 

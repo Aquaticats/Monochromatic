@@ -64,6 +64,9 @@ use crate::remote_verdict_step::{
 
 /// The name the process controls' stage line carries.
 pub const CONTROLS_STAGE: &str = "pid-namespace controls";
+/// The name the derived base image's stage line carries,
+/// printed by the image layer itself.
+pub const BASE_IMAGE_STAGE: &str = "base image";
 /// The name the image build's stage line carries,
 /// printed by the image layer itself.
 pub const COMPILE_STAGE: &str = "compile";

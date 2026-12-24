@@ -43,6 +43,7 @@ use crate::remote_verdict_script_constants::NATIVE_TEST_IMAGE_REPOSITORY;
 /// Import the running stages,
 /// their names and their printers.
 use crate::remote_verdict_stages::{
+    BASE_IMAGE_STAGE,
     CLIPPY_STAGE,
     COMPILE_STAGE,
     RunningStages,
@@ -88,7 +89,17 @@ pub(crate) struct PreparedImage {
 /// Why no container can be started,
 /// by how far the preparation came.
 pub(crate) enum NotPrepared {
-    /// A step before the image build refused.
+    /// A step before the derived base image refused.
+    BeforeTheBase(
+        /// The refusal.
+        RemoteVerdictError,
+    ),
+    /// The derived base image was asked for and the answer was a refusal.
+    BaseRefused(
+        /// The refusal.
+        RemoteVerdictError,
+    ),
+    /// A step between the base image and the image build refused.
     BeforeTheBuild(
         /// The refusal.
         RemoteVerdictError,
@@ -118,20 +129,20 @@ pub(crate) fn prepared_image_of<Ops: RemoteGateProgramOperations + ?Sized>(
     scratch_base: &Path,
     console: &mut dyn RemoteGateConsole,
 ) -> Result<PreparedImage, NotPrepared> {
-    // What: `map_err(NotPrepared::BeforeTheBuild)` wraps a refusal in the variant naming where it happened,
+    // What: `map_err(NotPrepared::BeforeTheBase)` wraps a refusal in the variant naming where it happened,
     //       and `?` returns it.
     // Why:  the caller says which stages never began from that variant.
     let scratch: PathBuf =
-        scratch_folder_of(Some(scratch_base)).map_err(NotPrepared::BeforeTheBuild)?;
+        scratch_folder_of(Some(scratch_base)).map_err(NotPrepared::BeforeTheBase)?;
     let evidence: PathBuf = child_scratch_of(scratch.as_path(), "evidence-")
-        .map_err(NotPrepared::BeforeTheBuild)?;
+        .map_err(NotPrepared::BeforeTheBase)?;
     let test_image: String = format!(
         "{NATIVE_TEST_IMAGE_REPOSITORY}:{}",
         gate_image_tag_of(environment.image_tag.as_deref())
     );
     let pulled: PulledBase = operations
         .pull_the_base()
-        .map_err(NotPrepared::BeforeTheBuild)?;
+        .map_err(NotPrepared::BeforeTheBase)?;
     console.stdout_line(
         format!(
             "The CachyOS base for this machine's CPU is {}",
@@ -141,13 +152,13 @@ pub(crate) fn prepared_image_of<Ops: RemoteGateProgramOperations + ?Sized>(
     );
     let syscall_profile: SyscallProfile = operations
         .syscall_profile(evidence.as_path())
-        .map_err(NotPrepared::BeforeTheBuild)?;
+        .map_err(NotPrepared::BeforeTheBase)?;
     for line in &syscall_profile.lines {
         console.stdout_line(line.as_str());
     }
     let base: String = operations
         .ensure_the_base(&pulled)
-        .map_err(NotPrepared::BeforeTheBuild)?;
+        .map_err(NotPrepared::BaseRefused)?;
     let context: PathBuf = child_scratch_of(scratch.as_path(), "context-")
         .map_err(NotPrepared::BeforeTheBuild)?;
     let built: BuiltImage = operations
@@ -214,6 +225,25 @@ pub(crate) fn end_without_containers(
     // Why:  each way of not being prepared differs in those three alone.
     let (never_began, reason, answered): (&[&str], String, Result<i32, RemoteVerdictError>) =
         match not_prepared {
+            NotPrepared::BeforeTheBase(error) => (
+                &[BASE_IMAGE_STAGE, COMPILE_STAGE, SUITE_STAGE, CLIPPY_STAGE],
+                format!("the gate was refused before it: {}", error.message()),
+                Err(error),
+            ),
+            NotPrepared::BaseRefused(error) => {
+                console.stdout_line(
+                    format!(
+                        "stage {BASE_IMAGE_STAGE}: left no base image, so this gate is not green: {}",
+                        error.message()
+                    )
+                    .as_str(),
+                );
+                (
+                    &[COMPILE_STAGE, SUITE_STAGE, CLIPPY_STAGE],
+                    format!("the gate was refused before it: {}", error.message()),
+                    Err(error),
+                )
+            }
             NotPrepared::BeforeTheBuild(error) => (
                 &[COMPILE_STAGE, SUITE_STAGE, CLIPPY_STAGE],
                 format!("the gate was refused before it: {}", error.message()),

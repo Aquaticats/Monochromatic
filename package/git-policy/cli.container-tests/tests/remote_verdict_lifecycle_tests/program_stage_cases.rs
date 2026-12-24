@@ -286,11 +286,36 @@ fn a_prerequisite_that_refuses_still_prints_the_controls_and_names_what_never_be
         run_program(&program, &mut console).expect_err("the refusal is passed on");
     assert_eq!(refusal.message(), "the registry did not answer");
     place_of(&console, "stage pid-namespace controls: 1 s, status 0");
-    for name in ["compile", "suite", "clippy"] {
+    for name in ["base image", "compile", "suite", "clippy"] {
         place_of(
             &console,
             format!(
                 "stage {name}: never began, so this gate is not green: the gate was refused before it: the registry did not answer"
+            )
+            .as_str(),
+        );
+    }
+}
+
+#[test]
+fn a_refused_base_image_is_named_and_so_is_every_stage_after_it() {
+    let program = FakeProgram {
+        base_refusal: Some(String::from("the base did not build")),
+        ..Default::default()
+    };
+    let mut console: RecordingConsole = new_console();
+    let refusal: RemoteVerdictError =
+        run_program(&program, &mut console).expect_err("the refusal is passed on");
+    assert_eq!(refusal.message(), "the base did not build");
+    place_of(
+        &console,
+        "stage base image: left no base image, so this gate is not green: the base did not build",
+    );
+    for name in ["compile", "suite", "clippy"] {
+        place_of(
+            &console,
+            format!(
+                "stage {name}: never began, so this gate is not green: the gate was refused before it: the base did not build"
             )
             .as_str(),
         );
