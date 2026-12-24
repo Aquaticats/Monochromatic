@@ -225,7 +225,8 @@ const COMPOSITOR: &str =
 ///     the program ending.
 ///     `from_secs(60)` builds the `Duration` from a count of seconds.
 /// Why:
-///     A first window took under a second on a workstation at a load of 60 on 30 threads (2026-12-24),
+///     A whole passing test took under ten seconds on a workstation at a load of about 60 on 30 threads (2026-12-24),
+///     the file manager's five seconds of waiting included,
 ///     so this leaves a slow runner room,
 ///     and a program that never gets there still fails the test within minutes.
 ///
