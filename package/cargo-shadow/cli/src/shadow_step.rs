@@ -226,6 +226,8 @@ use crate::install_step::{
     StepRequest,
     run_install_step,
 };
+/// The note that holds back a lockfile written without a policy check.
+use crate::lockfile_written_without_a_check;
 /// What:
 /// `use crate::options::{asks_offline, asserts_lock, cargo_net_offline, change_dir, manifest_path};` imports the
 /// command-line readings this module uses.
@@ -269,8 +271,6 @@ use crate::real_binary::find_real_cargo;
 /// import { CratesIo } from 'crate/registry';
 /// ```
 use crate::registry::CratesIo;
-/// The note that holds back a lockfile written without a policy check.
-use crate::lockfile_written_without_a_check;
 /// What:
 /// `use crate::stamp::{is_fresh, stamp_file};` imports `is_fresh`,
 /// `stamp_file` from another module of this crate so this file can name them unqualified.
@@ -838,42 +838,13 @@ pub fn trust_base_setup(
     return (key, Some(factory));
 }
 
-/// What:
-/// `pub enum Preflight { Failed(String), Refused(String) }` is what the install step tells the shim when the user's command
-/// should not simply run.
-/// Why:
-/// `Failed` is an operational problem (no network,
-/// a cargo error,
-/// a stale lockfile under a frozen check):
-/// the shim warns and runs the command with `--locked`,
-/// as recorded in `doc/planning/cargo-shadow-update.md`.
-/// `Refused` is a policy refusal with no older release that passes (local,
-/// and by the delegated pick of 2026-11-03 frozen too):
-/// the command stops,
-/// because a refused release must never run.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Preflight = { kind: 'failed'; message: string } | { kind: 'refused'; message: string };
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub enum Preflight {
-    /// An operational problem or a stale lockfile under a frozen check:
-    /// warn,
-    /// then run with `--locked`.
-    Failed(
-        /// The message to show as the warning,
-        /// as owned text.
-        String,
-    ),
-    /// A policy refusal:
-    /// stop.
-    Refused(
-        /// The findings to show,
-        /// as owned text.
-        String,
-    ),
-}
+/// What the shim is told to do,
+/// and the decision from what the install step did,
+/// split out of this module and re-exported so callers keep their paths.
+pub use crate::shadow_step_preflight::{
+    Preflight,
+    preflight_of,
+};
 
 /// What:
 /// `pub fn before_cargo(arguments: &[OsString]) -> Option<String>` runs the install step for the command line and returns the
@@ -931,52 +902,6 @@ pub fn before_cargo(arguments: &[OsString]) -> Option<Preflight> {
         arguments,
         preflight,
     );
-}
-
-/// What:
-/// `pub fn preflight_of(outcome: StepOutcome) -> Option<Preflight>` turns what the install step did into what the shim must do:
-/// `None` runs the user's command as typed,
-/// `Some(Preflight::Failed)` warns and runs it with `--locked`,
-/// `Some(Preflight::Refused)` stops.
-/// Why:
-/// The decision whether a refusal stops the command is the one place the owner's rule of 2026-11-03 lives,
-/// and a function of the outcome alone can be tested without a registry.
-/// An update is said here,
-/// because the sentence is all the shim does with it:
-/// the command still runs as typed,
-/// and nothing about it changes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function preflightOf(outcome: StepOutcome, offline: boolean): Preflight | undefined
-/// ```
-pub fn preflight_of(
-    outcome: StepOutcome,
-    offline: bool,
-) -> Option<Preflight> {
-    match outcome {
-        // `Some`: the present or the absent value of an `Option`.
-        StepOutcome::Failed(message) => return Some(Preflight::Failed(message)),
-        // `Some`: the present or the absent value of an `Option`.
-        StepOutcome::Refused(message) => return Some(Preflight::Refused(message)),
-        StepOutcome::Updated {
-            crate_dir,
-            added,
-        } => {
-            // The update of a `cargo fetch`, and of CI, may use the network, so the line says "offline" only where it was.
-            let how: &str = if offline { " offline" } else { "" };
-            // Macro `eprintln!`: builds or prints text (or a list) from a template.
-            eprintln!(
-                "cargo-shadow: {crate_dir}/Cargo.lock did not satisfy its manifests and was updated{how} ({} newly locked registry versions passed the policy)",
-                added.len()
-            );
-            // `None`: the present or the absent value of an `Option`.
-            return None;
-        }
-        // `None`: the present or the absent value of an `Option`.
-        // Closure `| StepOutcome::FastPath |`: an anonymous function, like a TS arrow function.
-        StepOutcome::Skipped(_) | StepOutcome::FastPath | StepOutcome::Passed => return None,
-    }
 }
 
 /// Writes the catalog warning for the manifest cargo worked on:

@@ -135,11 +135,6 @@ Outside a repository with a `rust-catalog.toml`,
 and in a workspace without a `Cargo.lock`,
 it does nothing.
 
-**Known issue**:
-the added `--locked` also reaches `cargo fetch`,
-so the fetch its own advice names fails on an uncached crate
-([issue 7213](https://github.com/Aquaticats/Monochromatic/issues/7213)).
-
 A stale lockfile is repaired offline before cargo builds and runs the program:
 
 <a href="https://aquaticats.github.io/Monochromatic/?recording=package/cargo-shadow/cli/asset/readme/shadow-fixes-lockfile-before-cargo.cast">
@@ -358,6 +353,11 @@ The install step:
 - A stale lockfile is updated offline,
   keeping every locked release the manifests still allow (`cargo update --workspace --offline`,
   then `cargo metadata --locked --offline` confirms).
+  The step in front of `cargo fetch` is the exception:
+  it may use the network,
+  unless your command asked cargo to stay offline,
+  so a stale lockfile that names a crate your cache does not hold is resolved,
+  checked against the policy and downloaded before the fetch runs.
 - Every registry version the update newly locked is checked against the release-age and trust policy,
   and so is every version already in the lockfile that the policy covers:
   all of them when `trustLockfile = false` (pnpm's default),
@@ -439,6 +439,7 @@ The install step:
   it prints a warning naming what failed and why,
   and then runs your cargo command with `--locked` added (before any `--`) unless you already passed `--locked` or `--frozen`;
   the warning says so.
+  [Two commands run as typed instead](#commands-that-run-as-typed-after-a-failed-step).
   This is pnpm's behavior:
   for `verifyDepsBeforeRun: install` pnpm says "If that install fails,
   for example because the store is read-only or there is no network,
@@ -451,6 +452,33 @@ The install step:
   `--locked` keeps cargo from rewriting the lock;
   it does not check publisher trust,
   which is why a local policy refusal stops the command instead.
+
+### Commands that run as typed after a failed step
+
+`cargo fetch` and `cargo metadata --offline` get no added `--locked`.
+The first downloads what the lockfile names,
+and Cargo documents that it [generates a missing lockfile first][cargo-fetch];
+the second is the command that brings a lockfile no longer matching its manifest in line.
+`cargo update` and `cargo generate-lockfile` write the lockfile too and are
+[answered as pnpm commands](#mapping-cargo-update-to-pnpm-update) before this rule applies.
+Every other command,
+`cargo metadata` without `--offline` included,
+keeps the added `--locked`.
+A `--locked`,
+`--offline` or `--frozen` you typed is passed on as typed.
+
+Neither command compiles or runs a dependency,
+but either may write a release into `Cargo.lock` that the policy has not checked.
+The next command that resolves dependencies checks it.
+While that check still cannot be made
+(`--offline`,
+or crates.io not answering),
+the command is stopped instead of being run with `--locked`,
+because `--locked` would build the unchecked release.
+For this the shadow keeps the earlier lockfile's bytes under `.cache/cargo-shadow/stamps/`,
+in a file ending `.written-without-a-check`,
+and removes it once a check passes.
+Putting the earlier `Cargo.lock` back also ends the stop.
 
 ### The fast path
 
@@ -5623,6 +5651,7 @@ See the [path diagnosis][test-archive-paths] for missing source files or a refer
   and `test:push-check` reports status 0 after printing every left-out test and its reason,
   while a test that ran and failed still ends 100 and the task's own error still ends 1.
 
+[cargo-fetch]: https://doc.rust-lang.org/cargo/commands/cargo-fetch.html#:~:text=generate%20the%20lock%20file%20before%20fetching
 [pnpm-build]: https://pnpm.io/settings/build
 [pnpm-store]: https://pnpm.io/settings/store
 [pnpm-resolution]: https://pnpm.io/settings/dependency-resolution

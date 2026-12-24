@@ -418,6 +418,9 @@ pub mod toolchain;
 /// Finds the catalog repository and the Cargo workspace of a directory.
 pub mod workspace;
 
+/// What the install step tells the shim about the typed command.
+mod shadow_step_preflight;
+
 /// The note that keeps a lockfile written without a policy check from being built.
 mod lockfile_written_without_a_check;
 

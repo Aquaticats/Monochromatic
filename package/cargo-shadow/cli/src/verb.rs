@@ -322,6 +322,19 @@ pub fn is_fetch(arguments: &[OsString]) -> bool {
 }
 
 /// What:
+/// `fn is_offline_option(word: &str) -> bool` tells whether one command-line word is `--offline`.
+/// Why:
+/// `cargo metadata` runs as typed only with it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isOfflineOption = (word: string) => word === '--offline';
+/// ```
+fn is_offline_option(word: &str) -> bool {
+    return word == OFFLINE_OPTION;
+}
+
+/// What:
 /// `pub fn runs_without_added_lock(arguments: &[OsString]) -> bool` says whether a command runs as typed after an install
 /// step that did not complete,
 /// with no `--locked` added.
@@ -349,7 +362,8 @@ pub fn runs_without_added_lock(arguments: &[OsString]) -> bool {
     return find_verb(arguments).as_deref() == Some(METADATA_VERB)
         && words_before_double_dash(arguments)
             .iter()
-            .any(|word| return word == OFFLINE_OPTION);
+            .map(String::as_str)
+            .any(is_offline_option);
 }
 
 /// What:

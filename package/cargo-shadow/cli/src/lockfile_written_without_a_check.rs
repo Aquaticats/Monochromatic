@@ -48,7 +48,10 @@ use std::fs;
 /// ```ts
 /// import { join } from 'node:path';
 /// ```
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// The lockfile's name,
 /// from this crate's own constants.
@@ -139,8 +142,10 @@ pub fn settle(
         }
         return Some(Preflight::Failed(message));
     }
-    // What: `is_some_and` is true when there is a note and the closure holds for its bytes.
-    if noted.is_some_and(|before| return before != lockfile) {
+    // What: `if let Some(before) = noted && ..` runs the block when there is a note and its bytes differ.
+    if let Some(before) = noted
+        && before != lockfile
+    {
         return Some(Preflight::Refused(format!(
             "{message}\ncargo-shadow: {crate_dir}/Cargo.lock was written by `cargo fetch` or `cargo metadata --offline` while the policy could not be checked, and it still cannot be; run the command again once the check above can be made, or put the earlier Cargo.lock back"
         )));

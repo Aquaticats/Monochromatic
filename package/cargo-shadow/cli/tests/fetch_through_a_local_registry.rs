@@ -1,12 +1,10 @@
 //! The commands a failed install step leaves runnable,
 //! run against the real Cargo:
 //! a registry this test serves on the loopback address stands in for crates.io,
-//! and every run has a Cargo home of
-//! its own.
+//! and every run has a Cargo home of its own.
 //! No run here reaches the network:
 //! the only registry Cargo is told of is this one,
-//! and a proxy that
-//! nothing listens on answers any other request the shadow would make (issue 7213).
+//! and a proxy that nothing listens on answers any other request the shadow would make (issue 7213).
 
 /// What:
 /// `mod paths_of_a_replayed_build;` compiles the folder of that name into this test program.
@@ -28,7 +26,10 @@ mod paths_of_a_replayed_build;
 /// ```ts
 /// import { Readable, Writable } from 'node:stream';
 /// ```
-use std::io::{Read, Write};
+use std::io::{
+    Read,
+    Write,
+};
 /// What:
 /// `TcpListener` accepts connections on a port and `TcpStream` is one accepted connection.
 /// Why:
@@ -38,7 +39,10 @@ use std::io::{Read, Write};
 /// ```ts
 /// import { createServer, Socket } from 'node:net';
 /// ```
-use std::net::{TcpListener, TcpStream};
+use std::net::{
+    TcpListener,
+    TcpStream,
+};
 /// What:
 /// `symlink` makes a symbolic link,
 /// which only Unix offers under this name.
@@ -59,7 +63,10 @@ use std::os::unix::fs::symlink;
 /// ```ts
 /// import { join } from 'node:path';
 /// ```
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// What:
 /// `Command` starts a program and `Output` is what it left:
 /// its status and both streams.
@@ -70,7 +77,10 @@ use std::path::{Path, PathBuf};
 /// ```ts
 /// import { spawnSync, SpawnSyncReturns } from 'node:child_process';
 /// ```
-use std::process::{Command, Output};
+use std::process::{
+    Command,
+    Output,
+};
 /// What:
 /// `Arc` is a shared owner of one value and `Mutex` lets one thread at a time change it.
 /// Why:
@@ -80,7 +90,10 @@ use std::process::{Command, Output};
 /// ```ts
 /// // Built in, so there is nothing to import: a shared array
 /// ```
-use std::sync::{Arc, Mutex};
+use std::sync::{
+    Arc,
+    Mutex,
+};
 
 /// What:
 /// `GzEncoder` and `Compression` come from `flate2`,
@@ -92,7 +105,10 @@ use std::sync::{Arc, Mutex};
 /// ```ts
 /// import { gzipSync } from 'node:zlib';
 /// ```
-use flate2::{Compression, write::GzEncoder};
+use flate2::{
+    Compression,
+    write::GzEncoder,
+};
 /// What:
 /// `Digest` is the trait that gives `Sha256` its hashing calls;
 /// `sha2` is the RustCrypto hashing library.
@@ -103,9 +119,15 @@ use flate2::{Compression, write::GzEncoder};
 /// ```ts
 /// import { createHash } from 'node:crypto';
 /// ```
-use sha2::{Digest, Sha256};
+use sha2::{
+    Digest,
+    Sha256,
+};
 
-use paths_of_a_replayed_build::{built_executable, scratch_root};
+use paths_of_a_replayed_build::{
+    built_executable,
+    scratch_root,
+};
 
 /// The one dependency the registry offers.
 const DEPENDENCY: &str = "probe-dep";
@@ -123,17 +145,16 @@ const STALE_LOCK: &str = "version = 4\n\n[[package]]\nname = \"y\"\nversion = \"
 /// The history under which the trust rule passes the release:
 /// one publisher,
 /// nothing ranked higher before it.
-const PASSING_HISTORY: &str = r#"[{"num":"1.0.1","createdAt":"2020-02-01T00:00:00Z","publisherId":"1"}]"#;
+const PASSING_HISTORY: &str =
+    r#"[{"num":"1.0.1","createdAt":"2020-02-01T00:00:00Z","publisherId":"1"}]"#;
 
 /// The history under which the trust rule refuses the release:
 /// an earlier release came from Trusted Publishing
 /// and this one did not.
 /// The earlier release is outside the manifest's requirement,
-/// so no older release can be
-/// locked in its place.
+/// so no older release can be locked in its place.
 /// An offline command refuses it from this history alone.
-/// An online one asks crates.io for
-/// the crate's owners first,
+/// An online one asks crates.io for the crate's owners first,
 /// which no run here can do,
 /// so it ends with a check that could not be made.
 const REFUSING_HISTORY: &str = r#"[{"num":"0.9.0","createdAt":"2020-01-01T00:00:00Z","trustpubRepository":"owner/repo"},{"num":"1.0.1","createdAt":"2020-02-01T00:00:00Z","publisherId":"1"}]"#;
@@ -156,8 +177,7 @@ struct World {
 
 /// The `.crate` archive of the dependency.
 /// Its build script writes the file `PROBE_MARKER` names,
-/// so a case can
-/// tell whether fetched code ran.
+/// so a case can tell whether fetched code ran.
 fn crate_archive() -> Vec<u8> {
     let manifest: String = format!(
         "[package]\nname = \"{DEPENDENCY}\"\nversion = \"{RELEASE}\"\nedition = \"2021\"\n"
@@ -200,7 +220,10 @@ fn answer(
     let mut request: Vec<u8> = Vec::new();
     let mut chunk: [u8; 1024] = [0; 1024];
     // A request without a body ends with an empty line.
-    while !request.windows(4).any(|window| return window == b"\r\n\r\n") {
+    while !request
+        .windows(4)
+        .any(|window| return window == b"\r\n\r\n")
+    {
         let read: usize = stream.read(&mut chunk).expect("read the request");
         if read == 0 {
             return;
@@ -208,8 +231,15 @@ fn answer(
         request.extend_from_slice(&chunk[..read]);
     }
     let text: String = String::from_utf8_lossy(&request).into_owned();
-    let path: String = text.split_whitespace().nth(1).unwrap_or_default().to_string();
-    requests.lock().expect("record the request").push(path.clone());
+    let path: String = text
+        .split_whitespace()
+        .nth(1)
+        .unwrap_or_default()
+        .to_string();
+    requests
+        .lock()
+        .expect("record the request")
+        .push(path.clone());
     let checksum: String = Sha256::digest(archive)
         .iter()
         .map(|byte| return format!("{byte:02x}"))
@@ -243,8 +273,7 @@ fn answer(
 }
 
 /// A catalog repository whose manifest asks for the dependency while its lockfile does not hold it,
-/// an empty
-/// Cargo home that replaces crates.io with the loopback registry,
+/// an empty Cargo home that replaces crates.io with the loopback registry,
 /// and the given release history.
 fn make_world(history: Option<&str>) -> World {
     let guard: tempfile::TempDir =
@@ -315,9 +344,9 @@ fn write_history(
     history: &str,
 ) {
     std::fs::write(
-        world
-            .root
-            .join(format!("repository/.cache/cargo-shadow/crates-io/{DEPENDENCY}.json")),
+        world.root.join(format!(
+            "repository/.cache/cargo-shadow/crates-io/{DEPENDENCY}.json"
+        )),
         history,
     )
     .expect("history");
@@ -394,15 +423,23 @@ fn the_fetch_the_error_advises_works_for_a_stale_lock_naming_an_uncached_crate()
     let fetched: Output = run(&world, &["fetch"]);
     let fetched_text: String = said(&fetched);
     assert!(fetched.status.success(), "{fetched_text}");
+    // The install step itself resolved the crate and judged it: the fetch did not run past a failed step.
+    assert!(fetched_text.contains("passed the policy"), "{fetched_text}");
     assert!(lock(&world).contains(DEPENDENCY), "{fetched_text}");
     assert_eq!(downloads(&world), 1, "{fetched_text}");
     assert!(!build_script_ran(&world), "{fetched_text}");
 
-    for command in [&["metadata", "--offline", "--format-version", "1"][..], &["check"][..]] {
+    for command in [
+        &["metadata", "--offline", "--format-version", "1"][..],
+        &["check"][..],
+    ] {
         let after: Output = run(&world, command);
         assert!(after.status.success(), "{command:?}: {}", said(&after));
     }
-    assert!(build_script_ran(&world), "the control: a passing release is built and run");
+    assert!(
+        build_script_ran(&world),
+        "the control: a passing release is built and run"
+    );
 }
 
 /// The other command the same error names.
@@ -428,8 +465,7 @@ fn make_lock_stale(world: &World) {
 /// Fills the Cargo home as any other project's fetch would:
 /// Cargo itself is run,
 /// past the shadow,
-/// so that the
-/// shadow remembers no pass of the policy.
+/// so that the shadow remembers no pass of the policy.
 /// The lockfile is stale again afterwards.
 fn fill_the_cache(world: &World) {
     let filled: Output = Command::new(env!("CARGO"))
@@ -440,6 +476,38 @@ fn fill_the_cache(world: &World) {
         .expect("start cargo");
     assert!(filled.status.success(), "{}", said(&filled));
     make_lock_stale(world);
+}
+
+/// Whether the stamp folder holds a note of a lockfile written without a check.
+fn holds_a_note(folder: &Path) -> bool {
+    return std::fs::read_dir(folder)
+        .expect("list the stamps")
+        .any(|entry| {
+            return entry
+                .expect("read an entry")
+                .file_name()
+                .to_string_lossy()
+                .ends_with(".written-without-a-check");
+        });
+}
+
+/// An install step that had the network does not advise a fetch:
+/// the advice would send the reader in a circle.
+#[test]
+fn a_fetch_whose_online_step_fails_is_not_told_to_fetch() {
+    let world: World = make_world(Some(PASSING_HISTORY));
+    let manifest: PathBuf = world.crate_root.join("Cargo.toml");
+    let asked: String = std::fs::read_to_string(&manifest)
+        .expect("read the manifest")
+        .replace("probe-dep = \"1\"", "probe-dep = \"2\"");
+    std::fs::write(&manifest, asked).expect("ask for a release the registry lacks");
+
+    let output: Output = run(&world, &["fetch"]);
+    let text: String = said(&output);
+
+    assert!(!output.status.success(), "{text}");
+    assert!(text.contains("failed in"), "{text}");
+    assert!(!text.contains("(`cargo fetch` in the crate"), "{text}");
 }
 
 /// A release the policy refuses is refused by the install step in front of the fetch:
@@ -476,7 +544,10 @@ fn a_lock_written_by_offline_metadata_is_judged_before_the_next_build() {
     let built: Output = run(&world, &["check", "--offline"]);
     let built_text: String = said(&built);
     assert!(!built.status.success(), "{built_text}");
-    assert!(built_text.contains("the command was not run"), "{built_text}");
+    assert!(
+        built_text.contains("the command was not run"),
+        "{built_text}"
+    );
     assert!(built_text.contains("probe-dep@1.0.1"), "{built_text}");
     assert!(!build_script_ran(&world), "{built_text}");
 }
@@ -498,13 +569,27 @@ fn a_lock_a_fetch_wrote_without_a_check_is_not_built_until_the_check_answers() {
     let output: Output = run(&world, &["check"]);
     let output_text: String = said(&output);
     assert!(!output.status.success(), "{output_text}");
-    assert!(output_text.contains("the command was not run"), "{output_text}");
+    assert!(
+        output_text.contains("the command was not run"),
+        "{output_text}"
+    );
     assert!(!build_script_ran(&world), "{output_text}");
+
+    let note: PathBuf = world.root.join("repository/.cache/cargo-shadow/stamps");
+    assert!(holds_a_note(&note), "{output_text}");
 
     write_history(&world, PASSING_HISTORY);
     let built: Output = run(&world, &["check"]);
     assert!(built.status.success(), "{}", said(&built));
-    assert!(build_script_ran(&world), "the control: once the check answers, the release is built");
+    assert!(
+        !holds_a_note(&note),
+        "a passing check takes the note away: {}",
+        said(&built)
+    );
+    assert!(
+        build_script_ran(&world),
+        "the control: once the check answers, the release is built"
+    );
 }
 
 /// The same hold when the next build asks to stay offline and therefore cannot ask the policy.
