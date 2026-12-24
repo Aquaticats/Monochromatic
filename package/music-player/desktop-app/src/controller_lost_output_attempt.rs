@@ -40,7 +40,10 @@ impl Ring {
     /// never while an output closes.
     pub(super) fn is_lent(&self) -> bool {
         // A poisoned lock counts as not lent: the opening then says what is wrong.
-        return self.home.lock().is_ok_and(|slot| return slot.is_none());
+        return match self.home.lock() {
+            Ok(slot) => slot.is_none(),
+            Err(_poisoned) => false,
+        };
     }
 }
 

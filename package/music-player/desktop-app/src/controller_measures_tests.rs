@@ -745,6 +745,6 @@ fn a_report_of_the_earlier_folders_file_tells_nothing_about_the_open_folder() {
         controller.reported_unplayable.lock().expect("the reports").keys().cloned().collect();
     told.extend(controller.waiting_failures.unreadable.iter().map(|(path, _version)| return path.clone()));
     assert_eq!(told, vec![new_file], "only the open folder's file is told as broken");
-    assert!(tags(&log).contains(&"measures:1".to_string()), "{:?}", tags(&log));
+    assert!(tags(&log).iter().any(|tag| return tag == "measures:1"), "{:?}", tags(&log));
     std::fs::remove_dir_all(&scratch).ok();
 }
