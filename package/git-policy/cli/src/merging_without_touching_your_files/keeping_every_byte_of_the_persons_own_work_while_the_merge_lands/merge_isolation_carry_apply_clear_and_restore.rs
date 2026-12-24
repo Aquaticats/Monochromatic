@@ -61,7 +61,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
 /// A path of the worktree.
 use std::path::Path;
 /// Whether a path already holds what would be written there.
-use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_carry_already_in_place::holds_already;
+use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_carry_apply_clear_and_restore_what_is_already_in_place::holds_already;
 
 /// What the capture and the merge's change say about one path,
 /// and the context the step's reads run from.

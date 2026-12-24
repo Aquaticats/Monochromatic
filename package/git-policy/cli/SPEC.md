@@ -27194,7 +27194,7 @@ A merge that installed nothing is settled from one look at the lock instead
 nothing of it is in the checkout,
 so a command says where the merge is saved and goes on at once,
 a path that already holds the person's captured file and index entry is not written again
-(`merge_isolation_carry_already_in_place.rs`),
+(`merge_isolation_carry_apply_clear_and_restore_what_is_already_in_place.rs`),
 so putting back what never left asks for no lock,
 and the next command finishes the merge once the lock is free,
 because the owner's rule is "nothing should ever wait forever or indefinitely".

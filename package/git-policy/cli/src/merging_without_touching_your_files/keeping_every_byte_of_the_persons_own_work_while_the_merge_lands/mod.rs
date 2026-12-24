@@ -22,8 +22,6 @@
 //!   the two forms one step of a carry writes:
 //!   what one path's index entry becomes,
 //!   and what its worktree file becomes.
-//! - `merge_isolation_carry_already_in_place.rs`:
-//!   whether a path already holds what a putting back would write there.
 //! - `merge_isolation_a_directory_the_branch_explains.rs`:
 //!   whether a directory standing where the merge puts a file holds only files the merge deletes,
 //!   judged through every directory below it.
@@ -137,6 +135,8 @@
 //!   the object and the index entry each side of one captured path holds,
 //!   whether what stands at a path is one of the two the capture and the change explain,
 //!   and the context and the runner its Git starts with.
+//! - `merge_isolation_carry_apply_clear_and_restore_what_is_already_in_place.rs`:
+//!   whether a path already holds what a putting back would write there.
 //! - `merge_isolation_carry_apply_clear_and_restore.rs`:
 //!   the two writes of a carry that put a path back without merging anything:
 //!   the clear before the merge,
@@ -195,7 +195,7 @@ pub mod merge_isolation_take_asides_proof;
 pub mod merge_isolation_take_asides_finish;
 
 /// Whether a path already holds what a putting back would write there.
-pub mod merge_isolation_carry_already_in_place;
+pub mod merge_isolation_carry_apply_clear_and_restore_what_is_already_in_place;
 
 /// Why a carry or a clear stopped,
 /// and the words a write that stopped leaves about the copy it kept.

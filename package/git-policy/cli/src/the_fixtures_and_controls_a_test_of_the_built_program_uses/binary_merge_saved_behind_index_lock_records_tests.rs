@@ -655,6 +655,30 @@ fn a_record_left_after_the_merge_landed_is_finished_once() {
     remove_settled(&fixture);
 }
 
+/// A command killed while it finishes a saved merge leaves the install mark it held:
+/// the next command takes the mark over and finishes the merge once.
+#[test]
+fn a_finish_killed_while_it_holds_the_install_mark_is_finished_by_the_next_command() {
+    let fixture: Fixture = fixture("merge-held-lock-killed-finisher");
+    let repo: PathBuf = carried_edit_repository(&fixture, "repo");
+    let saved: SavedMerge = save_behind_a_held_lock(&fixture, repo.as_path());
+    release_held_lock(repo.as_path());
+    killed_at(
+        &fixture,
+        repo.as_path(),
+        "merge-recovery-installed",
+        &["status", "--porcelain=v1"],
+    );
+    assert!(repo.join(".git/monochromatic-git-policy-cli-merges/.installing").exists());
+    let status: Observed = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    let said: String = said_by(&status);
+    assert_eq!(status.code, Some(0), "status exits 0: {said}");
+    assert_eq!(answer(&fixture, repo.as_path(), &["rev-parse", "HEAD"]), saved.new_oid);
+    assert_landed_once(&fixture, repo.as_path(), said.as_str());
+    assert_both_edits_are_kept(repo.as_path());
+    remove_settled(&fixture);
+}
+
 /// The person's uncommitted edit is on the line the merge changes:
 /// the finished merge holds both sides between markers,
 /// says so once,

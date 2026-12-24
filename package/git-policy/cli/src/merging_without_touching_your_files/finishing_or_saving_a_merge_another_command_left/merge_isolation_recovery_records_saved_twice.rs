@@ -137,3 +137,8 @@ pub(crate) fn without_the_records_a_saved_record_replaced(
     }
     return Ok((kept, removed));
 }
+
+/// Which pairs count as one merge's two records.
+#[cfg(test)]
+#[path = "merge_isolation_recovery_records_saved_twice_tests.rs"]
+mod tests;

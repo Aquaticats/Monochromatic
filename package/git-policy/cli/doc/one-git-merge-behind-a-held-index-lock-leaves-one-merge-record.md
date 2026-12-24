@@ -26,7 +26,7 @@ and a later command finishes the checkout.
   the next command says where the merge is saved and goes on without waiting.
   A branch that moved after the save is reported at once too:
   putting back asks for no lock where every path already holds the person's file and index entry
-  (`merge_isolation_carry_already_in_place.rs`).
+  (`merge_isolation_carry_apply_clear_and_restore_what_is_already_in_place.rs`).
 - The line of a finished saved merge says what was installed and whether the person's edits are on top of it.
   The line about carried edits is printed once.
   An edit of the merge's own line is kept beside the merge's side between conflict markers.
@@ -41,6 +41,9 @@ and a later command finishes the checkout.
   as beside an installing merge:
   a `git commit` in that instant commits on the branch as it stands.
   No test runs that case.
+  It goes on the same way while the holder waits on a held `index.lock` with part of a merge installed,
+  where a command on its own would be stopped.
+- A `git merge` that meets the mark of a settling command waits for it with the words of a merge installing its result.
 - A person who undoes,
   after the save,
   the edit the merge captured,
