@@ -233,7 +233,7 @@ impl Session {
             ended_without_error: look.ended_without_error,
         };
         let applied: LookReport = self.library.apply_look(&cache_look, day);
-        // Every new record, every changed file and every file that left the list is another row than before.
+        // Every new record, among them that of each new and changed file, and every dropped file is another row.
         // `.chain` glues iterators end to end, and `.cloned()` copies the bytes so that the set owns them.
         // A file that is missing again on the same day has no new record, so a look without changes adds nothing.
         self.touched.extend(
@@ -241,7 +241,6 @@ impl Session {
                 .records_to_add
                 .iter()
                 .map(|record| return &record.path)
-                .chain(applied.changed.iter())
                 .chain(applied.dropped.iter())
                 .cloned(),
         );

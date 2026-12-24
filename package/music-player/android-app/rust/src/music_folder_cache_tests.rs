@@ -985,6 +985,28 @@ fn a_missing_file_is_named_once_with_nothing_in_its_row() {
     close_and_finish(worker);
 }
 
+/// A level another device's file brings for a track already listed here names that track.
+#[test]
+fn a_level_taken_over_for_a_listed_track_is_answered() {
+    let ops = StandIn::new(7);
+    let present = observed(b"A/1.flac", 10, 1_700_000_000_000_000_000);
+    // This device lists the file without a level.
+    let (mut library, _) = open_library(&ops);
+    library.apply_look(&look(vec![present.clone()]), 10);
+    assert!(library.flush_facts().failure.is_none());
+    drop(library);
+    let other = StandIn::new(8);
+    seed_facts(&other, vec![present.clone()], 0.35);
+    let other_name = file_name(FileKind::Facts, 8, 1);
+    let other_bytes = other.state.lock().expect("state").files.get(&other_name).cloned().expect("other facts bytes");
+    ops.state.lock().expect("state").files.insert(other_name, other_bytes);
+    let worker = start_worker(&ops, Vec::new());
+    opened(&worker);
+    worker.send_look(look(vec![present]), 10);
+    assert_eq!(levels_of(&report(&worker)).len(), 1);
+    close_and_finish(worker);
+}
+
 /// A folder that cannot be written holds every record,
 /// and each failed write names only the ones that are new,
 /// so the answer stays the size of the batch.

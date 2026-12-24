@@ -160,7 +160,7 @@ class MusicFolderKnownLevelsTest {
         known.opened(FOLDER, mapOf(TRACK to KnownTrack(gain = 0.5f, kind = 2), OTHER to KnownTrack(seconds = 3.0)), false)
         known.changed = { uris -> again.addAll(uris) }
         answerLook(tracks = mapOf(OTHER to KnownTrack(gain = 0.25f, kind = 2, seconds = 3.0)))
-        answerLook(tracks = emptyMap())
+        answerLook(tracks = mapOf(OTHER to KnownTrack(gain = 0.25f, kind = 2, seconds = 3.0)))
         assertEquals(0.5f, known.trackOf(TRACK)?.gain)
         assertEquals(0.25f, known.trackOf(OTHER)?.gain)
         assertEquals(listOf(OTHER), again)
