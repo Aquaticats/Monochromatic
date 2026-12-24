@@ -117,6 +117,87 @@ so the times to the list are compared within this run only.
 - The distant SMB folder could not be tried;
   the bench did not keep the reason.
 
+## The slow clicks on NFS were those of an older build, 2026-12-24T07:40Z
+
+Four runs on NFS over Wi-Fi earlier that night gave 891,
+26,747,
+808 and 8,490 ms from a click to sound while the library was measured,
+and 7,890,
+227,
+28,664 and 159 ms after a restart.
+Their traces show no read-ahead thread:
+they measured a release build from before the read-ahead,
+which a new worktree held as a copy of another checkout's build folder.
+The bench now refuses such a build (`current-build.ts`).
+
+The same guest and storage,
+the two builds in turns,
+with the host's load average between 13 and 40:
+
+- The build of 2026-12-21,
+  three runs:
+  384,
+  801 and 26,158 ms while measuring,
+  and 134,
+  157 and 569 ms after a restart.
+- A build of this branch (`70725851ffd`),
+  seven runs:
+  47 to 92 ms while measuring,
+  and 154 to 234 ms after a restart.
+- The hard disk as a control,
+  this branch,
+  one run:
+  49 and 257 ms.
+
+In the run with 26,158 ms the click reached the window after 2 ms and the walk of the folder ended after 630 ms.
+The player then opened no file for the click until the private cache logged
+that its listing's unlock had finished,
+after 26,090 ms.
+It showed the track after 26,112 ms,
+and measuring started only after the wait had ended.
+The network was not cut during the click,
+and the longest single call on the drive was 164 ms.
+In a fast run of this branch the click reached the window after 14 ms,
+the track showed after 39 ms,
+and sound came after 86 ms:
+the private cache sleeps while the music folder holds the levels.
+The slow case after a restart was not repeated,
+so its cause is not shown.
+
+## A folder that cannot be written, 2026-12-24T08:40Z
+
+In a folder that has refused writes the private cache stays awake,
+and the end of the walk waited for it to take the listing,
+which waits for the keyring.
+A press among the rows of that walk was held until then,
+or dropped after a restart,
+and a saved track waited too.
+Tests with a silent,
+a locked and a missing keyring showed this and now pass
+(`controller_press_during_the_walk_tests.rs`):
+the pressed track loads from its own file,
+and the walk's list is answered before the cache has it.
+A saved track known only by its sealed name still waits for the secret that opens the name.
+
+NFS over Wi-Fi mounted read-only,
+the builds in turns,
+two runs each,
+host load average between 5 and 27,
+click to sound while measuring and after a restart:
+
+- before:
+  128 and 150 ms,
+  130 and 219 ms;
+- after:
+  140 and 173 ms,
+  148 and 150 ms.
+
+The runs do not tell the builds apart:
+the guest has no secret service,
+so the keyring answers at once,
+and the walk ends within a second.
+The bench does not imitate a locked or silent keyring.
+
 ## Figures by storage
 
 These are from the first run.

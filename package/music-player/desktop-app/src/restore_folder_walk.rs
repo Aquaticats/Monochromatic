@@ -321,6 +321,7 @@ impl RestWalk {
             id: self.id,
             first_index,
             names,
+            paths: self.out[first_index..].to_vec(),
         };
         if !self.send(event) {
             return false;

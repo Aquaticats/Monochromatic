@@ -326,6 +326,11 @@ pub(crate) struct MusicFolderStart {
     pub(crate) look_retries: u32,
     /// Hears once that the walk which wakes the private cache has ended.
     pub(crate) wake_feed: Option<mpsc::Receiver<()>>,
+    /// The walk's list was answered before the private cache had the listing;
+    /// a measuring sweep waits until this tells that it has it.
+    /// Apart from `wake_feed`,
+    /// which also says that a refusal to seal a name is not final yet.
+    pub(crate) listing_settling: Option<mpsc::Receiver<()>>,
     /// The session's place while a folder that was never opened before is being walked.
     pub(crate) first_restore: Option<FirstRestore>,
     /// The track,
@@ -398,6 +403,7 @@ impl MusicFolderStart {
             look_retry: None,
             look_retries: 0,
             wake_feed: None,
+            listing_settling: None,
             first_restore: None,
             place_awaiting_the_walk: None,
             #[cfg(test)]

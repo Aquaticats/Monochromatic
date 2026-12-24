@@ -34,7 +34,7 @@ impl Controller {
         }
         // A cache still being given its listing answers nothing yet, so a sweep now would measure
         // again what it holds. `poll_private_listing` starts it once the listing is in.
-        if self.music_folder_start.wake_feed.is_some() {
+        if self.music_folder_start.wake_feed.is_some() || self.music_folder_start.listing_settling.is_some() {
             self.music_folder_start.measurement_wanted = true;
             return;
         }
