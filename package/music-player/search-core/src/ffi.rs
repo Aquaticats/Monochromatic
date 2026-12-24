@@ -395,7 +395,7 @@ fn utf16_ranges(
 /// ```ts
 /// function answerOf(state: SearchState): SearchAnswer { /* map state and convert each row */ }
 /// ```
-fn answer_of(state: SearchState) -> SearchAnswer {
+pub(crate) fn answer_of(state: SearchState) -> SearchAnswer {
     return match state {
         // The query's empty states and the unavailable state cross unchanged.
         SearchState::EmptyQuery => SearchAnswer::EmptyQuery,
