@@ -605,6 +605,16 @@ await describe({
           },
         },),
         it({
+          name: 'runs a second time in the same job',
+          fn: async () => {
+            await using fixture = await createStepFixture();
+            await serveLockedNode({ fixture, platform: LOCKED_PLATFORMS[0], },);
+            expect((await runNode({ fixture, runner: 'Linux-X64', },)).status,).toBe(0,);
+            const again = await runNode({ fixture, runner: 'Linux-X64', },);
+            expect({ status: again.status, stderr: again.stderr, },).toStrictEqual({ status: 0, stderr: '', },);
+          },
+        },),
+        it({
           name: 'refuses a runner it has no release name for, before downloading',
           fn: async () => {
             await using fixture = await createStepFixture();
@@ -700,6 +710,16 @@ await describe({
             expect(run.status,).toBe(0,);
             expect((await recorded({ fixture, name: 'npm-calls.jsonl', },)).at(-1,),).toStrictEqual(['install', '--global', 'pnpm@12',],);
             expect(await downloadedAddresses(fixture,),).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'runs a second time in the same job, as npm install did',
+          fn: async () => {
+            await using fixture = await createStepFixture();
+            await serveLockedPnpm({ fixture, lockName: 'linux-x64', },);
+            expect((await runPnpm({ fixture, runner: 'Linux-X64', },)).status,).toBe(0,);
+            const again = await runPnpm({ fixture, runner: 'Linux-X64', },);
+            expect({ status: again.status, stderr: again.stderr, },).toStrictEqual({ status: 0, stderr: '', },);
           },
         },),
         it({
@@ -828,6 +848,17 @@ await describe({
             const run = await runWord({ fixture, word: 'pants', env: { RUNNER_PLATFORM: 'Linux-X64', }, },);
             expect(run.status,).toBe(6,);
             expect(run.githubPath,).toBe('',);
+          },
+        },),
+        it({
+          name: 'runs a second time in the same job',
+          fn: async () => {
+            await using fixture = await createStepFixture();
+            await serveLockedPants({ fixture, lockName: 'linux-x64', },);
+            const env = { RUNNER_PLATFORM: 'Linux-X64', };
+            expect((await runWord({ fixture, word: 'pants', env, },)).status,).toBe(0,);
+            const again = await runWord({ fixture, word: 'pants', env, },);
+            expect({ status: again.status, stderr: again.stderr, },).toStrictEqual({ status: 0, stderr: '', },);
           },
         },),
         it({

@@ -133,6 +133,14 @@ async function installFromArchive(
     temporary,
     `pnpm-${version}`,
   );
+  // A job may run the action twice, and `link` refuses a name an earlier run left, so each run starts from nothing.
+  await rm(
+    installed,
+    {
+      recursive: true,
+      force: true,
+    },
+  );
   await mkdir(
     installed,
     { recursive: true, },
