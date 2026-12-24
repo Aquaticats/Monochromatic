@@ -92,11 +92,12 @@ never text inside a tab.
 ## Messages
 
 UXM:
-What a person just did is answered in the app:
-by a snackbar,
-or nearly full-window when nothing else is usable,
-which is no snackbar.
-Most other messages are system notifications,
+A person's action is answered in the app:
+by snackbar,
+or nearly full-window,
+which is no snackbar,
+if nothing else is usable.
+Most others are system notifications,
 persistent while their cause lasts.
 
 UXL:
