@@ -170,9 +170,9 @@ Still open:
   and that was a defect of the wrapper:
   a typed push with a push option (`git push -o ci.skip`) was refused now and then without a reason.
   It is mended on `test/git-policy-cli-a-held-push-that-ended-says-what-it-said`,
-  which is checked by the whole suite here and by the gate `rg-r20` since 08:58.
+  which is checked by the whole suite here and by the gate `rg-r21` since 09:05.
   Release and install follow by themselves
-  (units `release-141-b-6360` and `install-141-b-6360`) when nothing is red.
+  (units `release-141-c-6360` and `install-141-c-6360`) when nothing is red.
 - **Being written for the release after it**:
   - a push whose commits change a large ordinary file starts no `git-lfs`
     (`fix/git-policy-cli-a-large-ordinary-file-starts-no-lfs-push`);
