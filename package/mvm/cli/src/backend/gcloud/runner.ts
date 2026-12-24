@@ -147,20 +147,13 @@ function failureAnswer({
 }
 
 /**
- Runs the `gcloud` command once, captures both streams, and bounds the wait
- with a deadline and an optional abort signal.
+ Runs the `gcloud` command, captures both streams, and bounds the wait with a
+ deadline and an optional abort signal. A command kept out of a signal's reach
+ that a signal ended all the same is run again.
 
- @param args - words after the executable's own
-
- @param deadlineMs - milliseconds the command may run, or omitted for no bound
-
- @param formatJson - whether `--format=json` is added, the default for every
- compute command; `gcloud config get-value project` is asked without it
-
- @param forwardStdin - whether the command reads this process's own standard
- input instead of an input already at its end
-
- @param signal - abort signal that stops the command
+ @param run - words after the executable's own, the deadline, whether
+ `--format=json` is added (the default for every compute command), whether this
+ process's standard input is read, and the abort signal
 
  @returns the status and both streams
 
@@ -171,19 +164,64 @@ function failureAnswer({
  const answer = await runGcloud({ args: ['compute', 'instances', 'list'], deadlineMs: 60_000 });
  ```
  */
-export async function runGcloud({
-  args,
-  deadlineMs,
-  formatJson = true,
-  forwardStdin = false,
-  signal,
-}: {
+export async function runGcloud(run: GcloudRun,): Promise<GcloudAnswer> {
+  /**
+   What the command answered last.
+   */
+  let answer = await runGcloudOnce(run,);
+  // A process group of its own is joined only after the process starts, so a signal sent to this group in that
+  // moment still ends the command. Such a command is run again: it was never meant to be reached.
+  for (let again = 0; again < SIGNALLED_STARTS; again += 1) {
+    if ((signalReach.getStore() !== true)
+      || (answer.status !== undefined)
+      || answer.timedOut)
+      break;
+    // oxlint-disable-next-line no-await-in-loop -- one run at a time of the same command
+    answer = await runGcloudOnce(run,);
+  }
+  return answer;
+}
+
+/**
+ Times a command kept out of reach is run again after a signal ended it.
+ */
+const SIGNALLED_STARTS = 3;
+
+/**
+ What one run of the `gcloud` command is asked with.
+ */
+type GcloudRun = {
   readonly args: readonly string[];
   readonly deadlineMs?: number;
   readonly formatJson?: boolean;
   readonly forwardStdin?: boolean;
   readonly signal?: AbortSignal;
-},): Promise<GcloudAnswer> {
+};
+
+/**
+ Runs the command once.
+
+ @param args - words after the executable's own
+
+ @param deadlineMs - milliseconds the command may run, or omitted for no bound
+
+ @param formatJson - whether `--format=json` is added
+
+ @param forwardStdin - whether the command reads this process's standard input
+
+ @param signal - abort signal that stops the command
+
+ @returns the status and both streams
+
+ @throws {@link ExecutableNotFoundError} when the command cannot be started
+ */
+async function runGcloudOnce({
+  args,
+  deadlineMs,
+  formatJson = true,
+  forwardStdin = false,
+  signal,
+}: GcloudRun,): Promise<GcloudAnswer> {
   /**
    Command mvm runs for Google Cloud, read at call time.
    */

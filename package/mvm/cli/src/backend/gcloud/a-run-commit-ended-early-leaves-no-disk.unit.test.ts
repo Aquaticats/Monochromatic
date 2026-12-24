@@ -350,6 +350,53 @@ await describe({
       timeout: CASE_TIMEOUT_MS,
     },),
     it({
+      name: 'waits for a disk create under way rather than letting the signal end it',
+      fn: async () => {
+        /**
+         What a run interrupted before Google Cloud recorded its disk left.
+         */
+        const left = await endAt({
+          end: async function interrupt(run,) {
+            run.signalGroup('SIGINT',);
+          },
+          reached: 'compute disks create',
+          world: {
+            holdAfterMs: HOLD_MS,
+            holdBefore: 'compute disks create',
+          },
+        },);
+        // The create answered, so there was a disk to remove; an ended create would have left the answer unknown.
+        expect(left.calls
+          .some(function isDelete(line,) {
+            return line.startsWith(`compute disks delete ${DISK}`,);
+          },),).toBe(true,);
+        expect(left.disks,).toEqual([],);
+      },
+      timeout: CASE_TIMEOUT_MS,
+    },),
+    it({
+      name: 'runs a removal again when a signal ended it as it started',
+      fn: async () => {
+        /**
+         What a run terminated while its command ran left, the first disk delete ended by a signal.
+         */
+        const left = await endAt({
+          end: async function terminate(run,) {
+            run.signalGroup('SIGTERM',);
+          },
+          reached: 'IOWeight',
+          world: {
+            holdAfter: 'IOWeight',
+            holdAfterMs: HOLD_MS,
+            signalledOnce: 'compute instances delete',
+          },
+        },);
+        expect(left.disks,).toEqual([],);
+        expect(left.machines,).toBe(0,);
+      },
+      timeout: CASE_TIMEOUT_MS,
+    },),
+    it({
       name: 'says so, and names both commands, when it cannot remove what it made',
       fn: async () => {
         /**

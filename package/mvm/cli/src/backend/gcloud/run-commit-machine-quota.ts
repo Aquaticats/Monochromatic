@@ -101,10 +101,6 @@ export async function waitForGcloudRunCommitQuota({
     },);
   }
   catch (error: unknown) {
-    // The terminal's signal also ends the listing this wait was reading; the caller removes what stands.
-    if (abort.signal
-      .aborted)
-      return 'interrupted';
     await dropCandidate();
     if (error instanceof GcloudCreateFailureError) {
       throw new GcloudRunCommitFailureError({

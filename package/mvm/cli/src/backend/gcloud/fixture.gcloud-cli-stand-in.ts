@@ -220,6 +220,11 @@ type StandInWorld = {
    */
   readonly holdBefore?: string;
   readonly holdAfterMs?: number;
+  /**
+   Text of a command line whose next invocation a signal ends before it does
+   anything, as a signal sent while the command starts would.
+   */
+  readonly signalledOnce?: string;
   readonly attachedDiskNames?: readonly string[];
   readonly snapshotDeleteFails?: string;
   readonly snapshotFails?: string;
@@ -2415,6 +2420,16 @@ const world = await readWorld();
  This invocation's words as one line, which the holds are matched against.
  */
 const commandLine = argv.join(' ',);
+if (((world.signalledOnce ?? '') !== '') && commandLine.includes(world.signalledOnce ?? '',)) {
+  await writeWorld({
+    ...world,
+    signalledOnce: '',
+  },);
+  process.kill(
+    process.pid,
+    'SIGKILL',
+  );
+}
 if ((world.holdBefore !== undefined) && commandLine.includes(world.holdBefore,))
   await delay(world.holdAfterMs ?? 0,);
 /**
