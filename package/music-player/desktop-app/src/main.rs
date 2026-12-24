@@ -444,18 +444,6 @@ use music_player::command::{
 };
 
 /// What:
-///      `use music_player::first_run;` brings the library's first-run module under this crate's root.
-/// Why:
-///       The window modules of this binary name its states as `crate::first_run`,
-///       as the library's copy does.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as firstRun from "music-player/first-run";
-/// ```
-use music_player::first_run;
-
-/// What:
 ///      `use music_player::cli::Cli;`.
 ///  The clap-derived argument-parser struct from our library crate (its fields are `start_playing` and `paths`).
 /// Why:
