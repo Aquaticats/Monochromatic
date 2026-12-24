@@ -54,6 +54,9 @@ private const val LOOKUPS: Int = 1_000
 /** Tracks of a list that reaches just into its second block of rows. */
 private const val PAST_A_BLOCK: Int = ROWS_PER_BLOCK + 6
 
+/** The path of the one song whose time is compared. */
+private const val SONG: String = "Song.flac"
+
 /** Where known levels stand, and that they follow the app's list. */
 @RunWith(RobolectricTestRunner::class)
 class LevelsStandInThePackedListTest {
@@ -432,6 +435,66 @@ class LevelsStandInThePackedListTest {
         assertEquals(loud, inColumns(after, song(0).first))
         assertEquals(quiet, inColumns(after, song(1).first))
         assertEquals("a song that went", loud, known.trackOf(song(9).first))
+    }
+
+    /** One walk of the list [listed] of the single song [SONG], found with this size and time. */
+    private fun walkOfOne(listed: PackedTracks, modifiedMs: Long, sizeBytes: Long = 1L): PackedTracks {
+        /** The comparison, as the walk makes it. */
+        val walk = FolderRescanList(listed, "")
+        walk.add(uriOf(SONG), SONG, sizeBytes, modifiedMs, SONG)
+        return walk.result(complete = true).listed
+    }
+
+    /** A list of the single song [SONG] with this time, its level known. */
+    private fun listedWithItsLevel(modifiedMs: Long): PackedTracks {
+        /** The list being made. */
+        val builder = PackedTracksBuilder()
+        builder.add(uri = uriOf(SONG), displayPath = SONG, sizeBytes = 1L, modifiedMs = modifiedMs)
+        /** The list. */
+        val list: PackedTracks = builder.snapshot()
+        known.adopt(list)
+        known.opened(CHOSEN, mapOf(uriOf(SONG) to loud), failed = false)
+        return list
+    }
+
+    /**
+     * The media index gives a file's time in whole seconds and a walk of the folder in milliseconds: the same
+     * second is the same time, whichever of the two listed the song first, and the level stays.
+     */
+    @Test
+    fun aTimeInWholeSecondsAndOneInItsMillisecondsAreTheSameTime() {
+        /** As the media index listed it. */
+        val indexed: PackedTracks = listedWithItsLevel(modifiedMs = 5_000L)
+        assertEquals(loud, inColumns(walkOfOne(indexed, modifiedMs = 5_123L), uriOf(SONG)))
+        /** As a walk listed it, then compared with the index's whole seconds. */
+        val walked: PackedTracks = listedWithItsLevel(modifiedMs = 5_123L)
+        walkOfOne(walked, modifiedMs = 5_000L)
+        assertEquals(loud, inColumns(walked, uriOf(SONG)))
+        assertEquals("the finer time stays", 5_123L, walked.modifiedMsAt(0))
+    }
+
+    /** A file that did change is still seen as changed, also after the index rounded its time. */
+    @Test
+    fun aFileThatChangedStillLosesItsLevel() {
+        /** The changes: another second from either kind of time, another millisecond, and another size. */
+        val changes: List<Triple<Long, Long, Long>> = listOf(
+            Triple(5_000L, 6_123L, 1L),
+            Triple(5_123L, 6_000L, 1L),
+            Triple(5_123L, 5_456L, 1L),
+            Triple(5_000L, 5_123L, 2L),
+        )
+        for ((before, after, size) in changes) {
+            /** The list before. */
+            val list: PackedTracks = listedWithItsLevel(modifiedMs = before)
+            /** After the walk. */
+            val walked: PackedTracks = walkOfOne(list, modifiedMs = after, sizeBytes = size)
+            assertNull("$before to $after, size $size", inColumns(walked, uriOf(SONG)))
+        }
+        // The index's rounding in between does not hide a change within that second.
+        /** As a walk listed it. */
+        val list: PackedTracks = listedWithItsLevel(modifiedMs = 5_123L)
+        walkOfOne(list, modifiedMs = 5_000L)
+        assertNull(inColumns(walkOfOne(list, modifiedMs = 5_456L), uriOf(SONG)))
     }
 
     /** A library the controller installs is where the levels of its tracks are kept. */
