@@ -202,7 +202,11 @@ pub(crate) fn start_cleaning_beside_the_service(
             // await runASlowJob(() => aQuietPass(runtimeDir, stateDir, own));
             // ```
             let ran = run_a_slow_job_within_the_budget(move || {
-                a_quiet_pass(runtime_of_pass.as_path(), state_of_pass.as_path(), own_of_pass.as_str());
+                a_quiet_pass(
+                    runtime_of_pass.as_path(),
+                    state_of_pass.as_path(),
+                    own_of_pass.as_str(),
+                );
             })
             .await;
             // `if let Err(error)` runs only when the job did not finish.
@@ -240,6 +244,10 @@ fn a_quiet_pass(
     };
     let pass: Pass = cleaning_pass(&folders, Some(own), &SHIPPED_LIMITS, SystemTime::now());
     if !pass.removed.is_empty() {
-        log(format!("removed the state folders of {} gone worktrees", pass.removed.len()).as_str());
+        log(format!(
+            "removed the state folders of {} gone worktrees",
+            pass.removed.len()
+        )
+        .as_str());
     }
 }

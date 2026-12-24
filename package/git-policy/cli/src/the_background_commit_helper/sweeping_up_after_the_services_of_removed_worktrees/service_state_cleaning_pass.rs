@@ -281,13 +281,22 @@ fn say_once(
         return;
     }
     let marker: PathBuf = journal.join(KEPT_LOGGED_FILE);
-    let sentence: String = format!("the state folder of instance {instance} is kept at {}, because {why}", journal.display());
+    let sentence: String = format!(
+        "the state folder of instance {instance} is kept at {}, because {why}",
+        journal.display()
+    );
     // `matches!` with a condition is true only when the read worked and the text is the sentence.
     if matches!(read_plain_text(marker.as_path()), Ok(held) if held == sentence) {
         return;
     }
     if let Err(error) = std::fs::write(marker.as_path(), sentence.as_bytes()) {
-        warn(format!("{} could not be written ({error}), so the next walk says this again", marker.display()).as_str());
+        warn(
+            format!(
+                "{} could not be written ({error}), so the next walk says this again",
+                marker.display()
+            )
+            .as_str(),
+        );
     }
     warn(sentence.as_str());
     pass.said.push(sentence);
@@ -439,7 +448,8 @@ fn clean_one(
         // Standing, or out of reach for now: only finished records no client can ask about go.
         let _pruned: usize = prune_done(journal, DONE_RETAINED, &ClaimTime::read());
         // A Git directory that is not there and is not proven gone keeps its folder, which the log says.
-        if matches!(std::fs::symlink_metadata(git_dir), Err(error) if error.kind() == std::io::ErrorKind::NotFound) {
+        if matches!(std::fs::symlink_metadata(git_dir), Err(error) if error.kind() == std::io::ErrorKind::NotFound)
+        {
             say_once(journal, instance, format!("its Git directory {} is missing and nothing proves it deleted: the folder above it may be where a drive that is not mounted goes", git_dir.display()).as_str(), pass);
         }
         return;
@@ -460,10 +470,20 @@ fn clean_one(
         }
     };
     if matches!(mapped, UnitWorktree::Unmapped) {
-        if !is_an_old_empty_folder(journal, listed.as_slice(), limits.unmapped_untouched_for, now) {
+        if !is_an_old_empty_folder(
+            journal,
+            listed.as_slice(),
+            limits.unmapped_untouched_for,
+            now,
+        ) {
             // A young empty folder says nothing; one that holds a file cannot be matched and stays.
             if holds_a_file(listed.as_slice()) {
-                say_once(journal, instance, "it cannot be matched to a worktree and holds records; look at it and remove it yourself if nothing in it is wanted", pass);
+                say_once(
+                    journal,
+                    instance,
+                    "it cannot be matched to a worktree and holds records; look at it and remove it yourself if nothing in it is wanted",
+                    pass,
+                );
             }
             return;
         }
@@ -473,7 +493,12 @@ fn clean_one(
             // `Kept::Read` is a record a client may still read: the folder waits without a word.
             Ok(Some(Kept::Read(_, _))) => return,
             Ok(Some(Kept::Work(entry, reason))) => {
-                say_once(journal, instance, format!("it holds {entry}, {reason}").as_str(), pass);
+                say_once(
+                    journal,
+                    instance,
+                    format!("it holds {entry}, {reason}").as_str(),
+                    pass,
+                );
                 return;
             }
             Err(reason) => {
@@ -538,7 +563,9 @@ pub(crate) fn cleaning_pass(
     if seconds.saturating_sub(place.passed) < limits.between_passes.as_secs() {
         return pass;
     }
-    if place.after.is_empty() && seconds.saturating_sub(place.rounded) < limits.between_rounds.as_secs() {
+    if place.after.is_empty()
+        && seconds.saturating_sub(place.rounded) < limits.between_rounds.as_secs()
+    {
         return pass;
     }
     // The turn is written before the work, so another service that looks now leaves this stretch alone.
@@ -547,14 +574,24 @@ pub(crate) fn cleaning_pass(
         return pass;
     }
     pass.was_due = true;
-    let names: Vec<String> = folders_after(wrapper_state.join(JOURNAL_FOLDER).as_path(), place.after.as_str());
+    let names: Vec<String> = folders_after(
+        wrapper_state.join(JOURNAL_FOLDER).as_path(),
+        place.after.as_str(),
+    );
     let taken: usize = names.len().min(limits.folders_per_pass);
     // `&names[..taken]` is a borrowed view of the first `taken` entries.
     for instance in &names[..taken] {
         if own_instance == Some(instance.as_str()) {
             continue;
         }
-        clean_one(folders, journal_of(wrapper_state.as_path(), instance).as_path(), instance, limits, now, &mut pass);
+        clean_one(
+            folders,
+            journal_of(wrapper_state.as_path(), instance).as_path(),
+            instance,
+            limits,
+            now,
+            &mut pass,
+        );
     }
     if taken == names.len() {
         place.after = String::new();

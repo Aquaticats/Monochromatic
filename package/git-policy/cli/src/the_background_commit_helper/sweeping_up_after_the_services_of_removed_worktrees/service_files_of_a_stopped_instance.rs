@@ -147,14 +147,21 @@ pub fn remove_journal_of_a_stopped_instance(
             // ```
             let removed: Result<bool, String> = match journal.exists() {
                 true => match listed {
-                    Ok(entries) => remove_what_was_listed(journal.as_path(), entries.as_slice(), &(), always_unused),
+                    Ok(entries) => remove_what_was_listed(
+                        journal.as_path(),
+                        entries.as_slice(),
+                        &(),
+                        always_unused,
+                    ),
                     Err(reason) => Err(reason),
                 },
                 false => Ok(true),
             };
             let failure: Option<String> = match removed {
                 Ok(true) => None,
-                Ok(false) => Some(String::from("something was written into it while it was removed")),
+                Ok(false) => Some(String::from(
+                    "something was written into it while it was removed",
+                )),
                 Err(error) => Some(error),
             };
             if let Some(error) = failure {

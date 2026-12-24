@@ -91,17 +91,29 @@ pub(crate) fn listed_in(journal: &Path) -> Result<Vec<PathBuf>, String> {
         // `match` handles both outcomes: the listing, or a sentence naming the folder that refused it.
         let entries = match std::fs::read_dir(folder.as_path()) {
             Ok(entries) => entries,
-            Err(error) => return Err(format!("{} could not be listed ({error})", folder.display())),
+            Err(error) => {
+                return Err(format!(
+                    "{} could not be listed ({error})",
+                    folder.display()
+                ));
+            }
         };
         for entry in entries {
             let found = match entry {
                 Ok(found) => found,
-                Err(error) => return Err(format!("{} could not be listed ({error})", folder.display())),
+                Err(error) => {
+                    return Err(format!(
+                        "{} could not be listed ({error})",
+                        folder.display()
+                    ));
+                }
             };
             let path: PathBuf = found.path();
             let is_folder: bool = match found.file_type() {
                 Ok(kind) => kind.is_dir(),
-                Err(error) => return Err(format!("{} could not be read ({error})", path.display())),
+                Err(error) => {
+                    return Err(format!("{} could not be read ({error})", path.display()));
+                }
             };
             if is_folder && !is_a_copy(path.as_path()) {
                 // `.clone()` makes a second owned path: one goes to the folders to list, one to the answer.
@@ -228,7 +240,10 @@ pub(crate) fn remove_what_was_listed<S>(
     }
     if !still_unused(about) {
         if let Err(error) = create_private_directory_all(journal) {
-            return Err(format!("{} could not be made again ({error})", journal.display()));
+            return Err(format!(
+                "{} could not be made again ({error})",
+                journal.display()
+            ));
         }
         return Ok(false);
     }

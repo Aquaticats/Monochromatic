@@ -44,7 +44,12 @@ fn every_time(folders_per_pass: usize) -> PassLimits {
 
 /// One pass over every folder of the machine.
 fn a_pass(machine: &Machine) -> Pass {
-    return cleaning_pass(&machine.folders(), None, &every_time(1000), SystemTime::now());
+    return cleaning_pass(
+        &machine.folders(),
+        None,
+        &every_time(1000),
+        SystemTime::now(),
+    );
 }
 
 /// The folder of a worktree that was removed,
@@ -78,7 +83,13 @@ fn the_folder_of_a_removed_worktree_that_owes_nothing_goes() {
 
 #[test]
 fn a_folder_that_still_owes_something_stays_and_says_why_once() {
-    for owed in ["9.intent", "9.start", "busy/request.decision", "push-retries/another-file", "unknown-file"] {
+    for owed in [
+        "9.intent",
+        "9.start",
+        "busy/request.decision",
+        "push-retries/another-file",
+        "unknown-file",
+    ] {
         let machine: Machine = machine("cleaning-owed");
         let (instance, journal) = folder_of_a_removed_worktree(&machine, "gone");
         let entry: PathBuf = journal.join(owed);
@@ -90,7 +101,10 @@ fn a_folder_that_still_owes_something_stays_and_says_why_once() {
         assert_eq!(first.said.len(), 1, "{owed}: {first:?}");
         assert!(first.said[0].contains(instance.as_str()), "{first:?}");
         let second: Pass = a_pass(&machine);
-        assert!(second.said.is_empty(), "{owed} was said already: {second:?}");
+        assert!(
+            second.said.is_empty(),
+            "{owed} was said already: {second:?}"
+        );
         assert!(entry.exists());
         remove(machine.root.as_path());
     }
@@ -106,7 +120,10 @@ fn the_folder_goes_once_what_it_owed_is_settled() {
     age_a_journal(journal.as_path());
     let pass: Pass = a_pass(&machine);
     assert_eq!(pass.removed, vec![instance], "{pass:?}");
-    assert!(!journal.exists(), "the note of the reason goes with the folder");
+    assert!(
+        !journal.exists(),
+        "the note of the reason goes with the folder"
+    );
     remove(machine.root.as_path());
 }
 
@@ -164,7 +181,10 @@ fn a_standing_worktree_keeps_its_folder_and_loses_only_records_nobody_can_ask_ab
     let pass: Pass = a_pass(&machine);
     assert!(pass.removed.is_empty(), "{pass:?}");
     assert!(recent.exists(), "a client may still read it");
-    assert!(!journal.join("1.done").exists(), "old and beyond the newest kept");
+    assert!(
+        !journal.join("1.done").exists(),
+        "old and beyond the newest kept"
+    );
     assert!(!journal.join("2.done").exists());
     assert!(journal.join("5.done").exists(), "within the newest kept");
     remove(machine.root.as_path());
@@ -193,7 +213,15 @@ fn a_repository_on_a_drive_that_is_not_mounted_keeps_its_folder() {
 
 #[test]
 fn the_folders_drives_are_mounted_in_prove_nothing_gone() {
-    for parent in ["/", "/mnt", "/media", "/media/someone", "/run/media", "/run/media/someone", "/run"] {
+    for parent in [
+        "/",
+        "/mnt",
+        "/media",
+        "/media/someone",
+        "/run/media",
+        "/run/media/someone",
+        "/run",
+    ] {
         assert!(is_where_drives_are_mounted(Path::new(parent)), "{parent}");
     }
     for other in ["/home/someone", "/media/someone/disk/work", "/mnt/disk"] {
@@ -208,7 +236,10 @@ fn a_folder_whose_service_answers_is_left() {
     let _listening = machine.listening_on(instance.as_str());
     let pass: Pass = a_pass(&machine);
     assert!(pass.removed.is_empty(), "{pass:?}");
-    assert!(journal.join("1.done").exists(), "a service of it may still write");
+    assert!(
+        journal.join("1.done").exists(),
+        "a service of it may still write"
+    );
     remove(machine.root.as_path());
 }
 
@@ -241,11 +272,18 @@ fn each_pass_takes_a_bounded_number_and_the_next_goes_on_where_it_ended() {
     let now: SystemTime = SystemTime::now();
     let mut removed: Vec<usize> = Vec::new();
     for _pass in 0..3 {
-        removed.push(cleaning_pass(&machine.folders(), None, &limits, now).removed.len());
+        removed.push(
+            cleaning_pass(&machine.folders(), None, &limits, now)
+                .removed
+                .len(),
+        );
     }
     assert_eq!(removed, vec![2, 2, 1]);
     let after_the_round: Pass = cleaning_pass(&machine.folders(), None, &limits, now);
-    assert!(!after_the_round.was_due, "the round ended: {after_the_round:?}");
+    assert!(
+        !after_the_round.was_due,
+        "the round ended: {after_the_round:?}"
+    );
     let next_round: Pass = cleaning_pass(
         &machine.folders(),
         None,
@@ -267,9 +305,19 @@ fn no_pass_follows_another_before_the_interval() {
     };
     let now: SystemTime = SystemTime::now();
     assert!(cleaning_pass(&machine.folders(), None, &limits, now).was_due);
-    let soon: Pass = cleaning_pass(&machine.folders(), None, &limits, now + Duration::from_secs(59));
+    let soon: Pass = cleaning_pass(
+        &machine.folders(),
+        None,
+        &limits,
+        now + Duration::from_secs(59),
+    );
     assert!(!soon.was_due, "{soon:?}");
-    let later: Pass = cleaning_pass(&machine.folders(), None, &limits, now + Duration::from_secs(60));
+    let later: Pass = cleaning_pass(
+        &machine.folders(),
+        None,
+        &limits,
+        now + Duration::from_secs(60),
+    );
     assert!(later.was_due, "{later:?}");
     remove(machine.root.as_path());
 }
@@ -319,7 +367,10 @@ fn a_folder_taken_as_its_worktree_returns_is_made_again() {
     })
     .expect("the removal");
     assert!(!gone);
-    assert!(journal.is_dir(), "the service that arrived finds its folder");
+    assert!(
+        journal.is_dir(),
+        "the service that arrived finds its folder"
+    );
     remove(machine.root.as_path());
 }
 
@@ -331,7 +382,12 @@ fn a_folder_another_pass_already_took_is_said_nothing_about() {
     let journal: PathBuf = machine.journal_of(instance.as_str());
     write_a_claim_watch_note(journal.as_path(), git_dir.as_path());
     let mut pass: Pass = Pass::default();
-    say_once(journal.join("gone-already").as_path(), instance.as_str(), "it could not be listed", &mut pass);
+    say_once(
+        journal.join("gone-already").as_path(),
+        instance.as_str(),
+        "it could not be listed",
+        &mut pass,
+    );
     assert!(pass.said.is_empty(), "{pass:?}");
     remove(machine.root.as_path());
 }

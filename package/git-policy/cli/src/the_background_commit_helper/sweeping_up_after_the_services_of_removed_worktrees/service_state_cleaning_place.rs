@@ -138,7 +138,10 @@ pub(crate) fn write_place(
 ) -> bool {
     // `std::process::id()` is this process's number, so two services never write one staging file.
     let staging: PathBuf = file.with_extension(format!("new-{}", std::process::id()));
-    let text: String = format!("after {}\npassed {}\nrounded {}\n", place.after, place.passed, place.rounded);
+    let text: String = format!(
+        "after {}\npassed {}\nrounded {}\n",
+        place.after, place.passed, place.rounded
+    );
     // The rename happens only when the write worked; `match` keeps whichever error came first.
     let written: std::io::Result<()> = match std::fs::write(staging.as_path(), text) {
         Ok(()) => std::fs::rename(staging.as_path(), file),

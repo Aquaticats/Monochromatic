@@ -166,7 +166,11 @@ pub(crate) fn is_where_drives_are_mounted(folder: &Path) -> bool {
         Some(parent) => parent == Path::new("/media") || parent == Path::new("/run/media"),
         None => false,
     };
-    return account_folder || matches!(folder.to_str(), Some("/" | "/mnt" | "/run" | "/media" | "/run/media"));
+    return account_folder
+        || matches!(
+            folder.to_str(),
+            Some("/" | "/mnt" | "/run" | "/media" | "/run/media")
+        );
 }
 
 /// What:
