@@ -119,6 +119,7 @@ mod absence;
 mod an_automount_point_nothing_is_mounted_over;
 /// The file systems that are declared and those that are mounted.
 mod declared_and_mounted;
+mod forgetting_a_mount_point;
 /// Whether a file system is mounted at a folder now,
 /// as the kernel answers it at the moment the question is asked.
 /// Why:
@@ -146,6 +147,7 @@ mod is_a_file_system_mounted_there_now;
 mod one_folder_in_two_spellings;
 /// This tool's own record of the mount points a pass has seen a file system mounted at.
 mod remembered_mount_points;
+mod what_the_computer_declares;
 /// The walk over the folders above a path,
 /// which asks the three readings whether they name one of them.
 /// Why:
@@ -1103,6 +1105,27 @@ pub(crate) fn remember_for_pass(
             points,
             table.as_deref().unwrap_or_default(),
             dry_run,
+            // What: `&Computer { .. }` builds the pair of questions and lends it; `|| ...` is a closure, TypeScript's arrow function.
+            // Why: these are the real questions, which a test replaces with stand-ins.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // { declared: () => askThisComputer(readDeclared()), mountedNow }
+            // ```
+            &forgetting_a_mount_point::Computer {
+                declared: &|| {
+                    // `match` turns the register's reading into a list or the reason there is none.
+                    return what_the_computer_declares::ask_this_computer(match read_declared() {
+                        DeclaredMounts::Names(rows) => Ok(rows),
+                        DeclaredMounts::NotRead(why) => Err(why),
+                    });
+                },
+                mounted_now: &|folder| {
+                    // A folder that is not there holds no mount, whatever the kernel's lookup answers for it.
+                    return std::fs::symlink_metadata(folder).is_ok()
+                        && is_a_file_system_mounted_there_now(folder) == MountedNow::Mounted;
+                },
+            },
         ),
         DeclaredMounts::NotRead(why) => vec![format!(
             "mount table: {why}, so the mount points this pass saw were not kept, and a file system unmounted from now on is a folder this tool will not know"

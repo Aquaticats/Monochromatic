@@ -118,6 +118,14 @@ pub const MOUNT_RECORD_FILE_NAME: &str = "lean-mount-points";
 /// so everything after this prefix is the path as the file system spells it.
 const MOUNT_LINE_PREFIX: &str = "mount ";
 
+/// The opening of the comment that names the ZFS pool of the mount line above it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const POOL_LINE_PREFIX = '# zfs-pool '
+/// ```
+const POOL_LINE_PREFIX: &str = "# zfs-pool ";
+
 /// The number of digits a second has when a line carries one in front of its folder.
 /// A second of the Unix epoch has ten digits from 2001 to 2286,
 /// which is the range of a line a build writes that bounds the record,
@@ -180,6 +188,9 @@ pub(super) struct Record {
     pub(super) points: BTreeSet<PathBuf>,
     /// Optional comments attached to the normal mount lines for new managed clones.
     observations: BTreeMap<PathBuf, String>,
+    /// The ZFS pool each mount point was last seen mounted from,
+    /// for the ones that were.
+    pools: BTreeMap<PathBuf, String>,
     /// Whether a line carried a second in front of its folder,
     /// which no release with this record's shape writes.
     pub(super) stamped: bool,
@@ -649,13 +660,48 @@ pub(super) fn read_apart(state: Option<&Path>) -> Record {
     } else {
         confirmed::recorded(&text)
     };
+    // Reads the pool lines beside the mount lines.
+    let pools: BTreeMap<PathBuf, String> = recorded_pools(&text);
     return Record {
         points,
         observations,
+        pools,
         stamped,
         unmarked,
         unread: None,
     };
+}
+
+/// What:
+///     `fn recorded_pools` reads the `# zfs-pool NAME` comment below a mount line.
+///     `&str` borrows the record's text and
+///     `BTreeMap` is a sorted `Map` from mount point to pool.
+/// Why:
+///     A pool that is not imported is listed nowhere,
+///     so only an earlier pass can say that a mount point was on it.
+///     An older
+///     release reads the mount lines alone and drops the comments when it writes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function recordedPools(text: string): Map<string, string>
+/// ```
+fn recorded_pools(text: &str) -> BTreeMap<PathBuf, String> {
+    let mut pools: BTreeMap<PathBuf, String> = BTreeMap::new();
+    // `Option<&str>` is the mount line the comments belong to, or nothing before the first.
+    let mut point: Option<&str> = None;
+    for line in text.lines() {
+        // `strip_prefix` answers the rest of the line when it starts so; `Some(..)` remembers it.
+        if let Some(named) = line.strip_prefix(MOUNT_LINE_PREFIX) {
+            point = Some(named);
+        } else if let Some(pool) = line.strip_prefix(POOL_LINE_PREFIX)
+            && let Some(named) = point
+        {
+            // `PathBuf::from` and `to_owned` copy the two texts into the map.
+            pools.insert(PathBuf::from(named), pool.to_owned());
+        }
+    }
+    return pools;
 }
 
 /// Exercise the ordinary mount record without any Git evidence.
@@ -664,8 +710,11 @@ pub(super) fn remember(
     state: Option<&Path>,
     mounted: &[PathBuf],
 ) -> Vec<String> {
-    return remember_in(state, mounted, None);
+    return remember_in(state, mounted, None, None);
 }
+
+/// The rule that takes a mount point out of the record.
+use super::forgetting_a_mount_point as forgetting;
 
 /// Collect live observations while preserving the mount writer's single entry point.
 pub(super) use confirmed::remember_for_run;
@@ -685,6 +734,7 @@ fn remember_in(
     state: Option<&Path>,
     mounted: &[PathBuf],
     facts: Option<&confirmed::Observations<'_>>,
+    computer: Option<&forgetting::Computer<'_>>,
 ) -> Vec<String> {
     let Some(directory) = state else {
         return vec![String::from(
@@ -725,6 +775,11 @@ fn remember_in(
     let mut points: BTreeSet<PathBuf> = record.points;
     let mut observations = record.observations;
     let previous = observations.len();
+    let mut pools = record.pools;
+    // `clone` copies both, to compare after the pass has worked on them.
+    let before: (BTreeSet<PathBuf>, BTreeMap<PathBuf, String>) = (points.clone(), pools.clone());
+    // `map_or(&[], ..)` is the mount table's rows, or none when this call was given no observation.
+    let lines = facts.map_or(&[][..], |found| return found.lines);
     // What: keep proposed retirements and skipped mounts in the same report.
     // Why: a dry run can have something to tell the user even when no file needs rewriting.
     //
@@ -739,8 +794,21 @@ fn remember_in(
     changed |= observations.len() != previous;
     let mut added: usize = 0;
     for point in mounted {
-        if !point.is_dir() {
+        if !point.is_dir() || forgetting::is_a_snapshot_folder(point, lines) {
             continue;
+        }
+        // What: `match` on what the mount table says the pool is.
+        // Why: the line keeps the pool it was last seen on, and loses it when something else is mounted there.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // pool ? pools.set(point, pool) : pools.delete(point)
+        // ```
+        if lines.iter().any(|line| return line.point == *point) {
+            match forgetting::pool_mounted_at(point, lines) {
+                Some(pool) => pools.insert(point.clone(), pool),
+                None => pools.remove(point),
+            };
         }
         // What: `why_not_one_line(point)` is the reason this folder cannot be one line of the record, and nothing when it can.
         // Why: such a folder is not added at all, so it neither makes this pass write the record nor names a folder the reader
@@ -789,6 +857,19 @@ fn remember_in(
     // changed = changed || added > 0
     // ```
     changed = changed || added > 0;
+    // Forgets what nothing can mount again, when this pass was given the questions to ask.
+    if let (Some(found), Some(asked)) = (facts, computer) {
+        forgetting::forget_what_nothing_can_mount(
+            &mut points,
+            &pools,
+            found.lines,
+            asked,
+            found.dry_run,
+            &mut notes,
+        );
+    }
+    // `!=` compares the sets and maps by what they hold.
+    changed = changed || points != before.0 || pools != before.1;
     if !changed {
         // What: `notes` is the tail expression here, so a pass that writes nothing still says which folders the record cannot
         // hold.
@@ -803,7 +884,7 @@ fn remember_in(
     return match crate::lean_progress::save_staged(
         directory,
         MOUNT_RECORD_FILE_NAME,
-        &record_text(&points, &observations),
+        &record_text(&points, &observations, &pools),
     ) {
         // What: `Ok(())` is the success variant of `Result`, holding the unit value.
         // Why: the record was written, so a person needs no line about it.
@@ -915,6 +996,7 @@ fn why_not_one_line(point: &Path) -> Option<&'static str> {
 fn record_text(
     points: &BTreeSet<PathBuf>,
     observations: &BTreeMap<PathBuf, String>,
+    pools: &BTreeMap<PathBuf, String>,
 ) -> String {
     // What: `text` is the file's text, opened with the header line.
     // Why: a person who opens the file reads what it is before the mount points.
@@ -939,6 +1021,10 @@ fn record_text(
             text.push_str(&format!("{MOUNT_LINE_PREFIX}{named}\n"));
             if let Some(observation) = observations.get(point) {
                 text.push_str(&format!("# {observation}\n"));
+            }
+            // The pool comment comes after the observation, which its reader looks for directly below the mount line.
+            if let Some(pool) = pools.get(point) {
+                text.push_str(&format!("{POOL_LINE_PREFIX}{pool}\n"));
             }
         }
     }

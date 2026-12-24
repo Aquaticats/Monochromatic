@@ -25,7 +25,7 @@ use paths_of_a_replayed_build::{
 
 /// The programs the tool might start,
 /// each replaced by a logging fake.
-const FAKES: [&str; 5] = ["cargo", "rustup", "podman", "systemctl", "loginctl"];
+const FAKES: [&str; 6] = ["cargo", "rustup", "podman", "systemctl", "loginctl", "zfs"];
 
 /// One disposable world.
 struct World {

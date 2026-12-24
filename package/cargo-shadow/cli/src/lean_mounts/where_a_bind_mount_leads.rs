@@ -110,6 +110,11 @@ pub(super) struct MountLine {
     /// as the kernel writes its type in the field after the separator,
     /// which is `autofs` for an automount point's trigger.
     pub(super) file_system: String,
+    /// What is mounted,
+    /// as the kernel writes it in the second field after the separator:
+    /// a device,
+    /// and for ZFS the dataset's name.
+    pub(super) source: String,
 }
 
 /// What:
@@ -215,6 +220,12 @@ pub(super) fn mount_table_lines(text: &str) -> Vec<MountLine> {
             root: PathBuf::from(unescaped(root)),
             point: PathBuf::from(unescaped(point)),
             file_system: file_system.to_owned(),
+            // The second word after the separator is the source: the device, or for ZFS the dataset.
+            source: line
+                .split_once(" - ")
+                .and_then(|after| return after.1.split(' ').nth(1))
+                .map(unescaped)
+                .unwrap_or_default(),
         });
     }
     // What: `lines` is the answer: one entry a line that names a mount point.

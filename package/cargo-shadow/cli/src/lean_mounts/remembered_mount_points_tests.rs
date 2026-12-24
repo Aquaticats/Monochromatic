@@ -1696,7 +1696,7 @@ fn a_missing_clone_needs_the_exact_completion_and_a_live_checkout() {
             .iter()
             .map(|line| return line.point.clone())
             .collect();
-        return remember_in(Some(state.path()), &mounted, Some(facts));
+        return remember_in(Some(state.path()), &mounted, Some(facts), None);
     };
     let protects = || return read_apart(Some(state.path())).points.contains(&target);
     assert!(run(&live).is_empty());
@@ -1863,7 +1863,16 @@ fn a_contending_mount_writer_keeps_the_previous_file_and_reports_the_skipped_upd
     fs::create_dir(&first).expect("first");
     fs::create_dir(&next).expect("second");
     let update = |point: &PathBuf| {
-        return super::remember_for_run(state.path(), std::slice::from_ref(point), "", false);
+        return super::remember_for_run(
+            state.path(),
+            std::slice::from_ref(point),
+            "",
+            false,
+            &crate::lean_mounts::forgetting_a_mount_point::Computer {
+                declared: &|| return Err(String::from("nothing is asked here")),
+                mounted_now: &|_| return true,
+            },
+        );
     };
     assert!(update(&first).is_empty());
     let original = fs::read(the_record(state.path())).expect("mount history");
@@ -1892,4 +1901,53 @@ fn a_contending_mount_writer_keeps_the_previous_file_and_reports_the_skipped_upd
         read_apart(Some(state.path())).points,
         BTreeSet::from([first, next])
     );
+}
+
+/// A record that names a clone which a pass with real questions forgets,
+/// and the pool a mounted one was on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// remember(record, table); expect(record).toContain('# zfs-pool tank'); ...
+/// ```
+#[test]
+fn the_record_keeps_the_pool_of_a_mount_and_drops_a_line_nothing_can_mount() {
+    let state = scratch();
+    let point: PathBuf = state.path().join("dataset");
+    let snapshot: PathBuf = point.join(".zfs/snapshot/hourly");
+    fs::create_dir_all(&snapshot).expect("snapshot");
+    let mounted: String = format!(
+        "9 1 0:9 / {} rw - zfs tank/a rw\n10 9 0:10 / {} ro - zfs tank/a@hourly ro\n",
+        point.display(),
+        snapshot.display()
+    );
+    let ask = |pools: &[&str], table: &str, mounted_points: &[PathBuf]| {
+        let pools: BTreeSet<String> = pools.iter().map(|pool| return (*pool).to_owned()).collect();
+        return super::remember_for_run(
+            state.path(),
+            mounted_points,
+            table,
+            false,
+            &crate::lean_mounts::forgetting_a_mount_point::Computer {
+                declared: &|| {
+                    return Ok(crate::lean_mounts::what_the_computer_declares::Declarations {
+                        folders: Vec::new(),
+                        pools: pools.clone(),
+                    });
+                },
+                mounted_now: &|_| return false,
+            },
+        );
+    };
+    let record = || return fs::read_to_string(the_record(state.path())).expect("record");
+    ask(&["tank"], &mounted, &[point.clone(), snapshot.clone()]);
+    assert!(record().contains("# zfs-pool tank\n"), "{}", record());
+    assert!(!record().contains(".zfs/snapshot"), "{}", record());
+    fs::remove_dir_all(&point).expect("the pool is exported and its folder goes");
+    fs::write(state.path().join("file"), b"x").expect("the state folder holds something");
+    ask(&[], "", &[]);
+    assert!(read_apart(Some(state.path())).points.contains(&point), "{}", record());
+    ask(&["tank"], "", &[]);
+    assert!(!read_apart(Some(state.path())).points.contains(&point), "{}", record());
+    assert!(!record().contains("zfs-pool"), "{}", record());
 }
