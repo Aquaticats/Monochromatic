@@ -28356,8 +28356,7 @@ which must then record the held step as passed.
 ### Compatibility and degradation
 
 `MINIMUM_GIT_VERSION` in `src/running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/git_version.rs`
-(2.56.0)
-is the oldest real Git release the executable draws no warning for.
+(2.56.0) is the oldest real Git release the executable draws no warning for.
 It moves when the computers that use the wrapper have the newer Git,
 since an older one draws a warning at every command (issue 7252).
 A gate names the Git of its test image in its log (`GATE-GIT=`),

@@ -11386,8 +11386,7 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   and no test in that image starts
   (a rented gate's two checks,
   which run outside the image,
-  have begun by then)
-  (`package/git-policy/cli.container-tests/src/gate_git_release_line.rs`).
+  have begun by then) (`package/git-policy/cli.container-tests/src/gate_git_release_line.rs`).
 - `checks <machine>` runs only the two checks,
   which is what a round runs while it mends one.
   It lays the tree down itself by checking out the full commit from the anonymous remote (or unpacking the pushed
@@ -12217,8 +12216,7 @@ Measured on 2026-12-02,
 that line was `rustc 1.102.0-nightly (2be539647 2026-11-29)` for a lock whose `tools.rust.version` is
 `nightly-2026-11-30`,
 and the base built before this change answered a `rustc 1.100.1` from `Arch Linux rust 1:1.100.1-1`;
-the Git release printed there may be newer than the wrapper's
-`MINIMUM_GIT_VERSION`,
+the Git release printed there may be newer than the wrapper's `MINIMUM_GIT_VERSION`,
 below which a Git draws a warning and is not refused.
 The CachyOS x86-64 image is a slimmed copy:
 most of its packages lost their manual pages,

@@ -175,8 +175,7 @@ Every shipped caller was read for what it does with that `None`:
 ## The refusal and its controls
 
 `objects_are_replaced` returns `true` when `GIT_REF_STORAGE_FORMAT`,
-`GIT_REFERENCE_BACKEND` or `GIT_OBJECT_STORAGE_FORMAT`
-names any store but exactly `files`,
+`GIT_REFERENCE_BACKEND` or `GIT_OBJECT_STORAGE_FORMAT` names any store but exactly `files`,
 when `reftable` exists in the common directory,
 and otherwise reads the repository's own `config` and declines
 `extensions.refStorage` or `extensions.objectStorage` with any value but exactly `files`
