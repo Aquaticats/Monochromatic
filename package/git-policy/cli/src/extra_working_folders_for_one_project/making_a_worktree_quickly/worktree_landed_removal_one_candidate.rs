@@ -265,7 +265,7 @@ pub(crate) fn examine_and_remove(
     let look: SecondLook<'_> = SecondLook {
         context: place.context,
         common_dir: place.common_dir,
-        proc_root: place.proc_root,
+        sight: place.sight,
         source: source_root,
     };
     // What: the complete list of processes that keep this worktree, when processes kept it.

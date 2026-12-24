@@ -118,6 +118,7 @@ function cachyosPlainImageOf(level: CachyosLevel,): LinuxImageSpec {
     integrity: 'cachyos-sha256sums',
     initSystem: 'systemd',
     osFamily: 'linux',
+    pacmanKeyringMadeBy: 'boot-service',
     shell: '/bin/bash',
     templateFileName: CACHYOS_SERVER_EDITION_TEMPLATE_NAME_BY_LEVEL[level],
     url: `${CACHYOS_SERVER_EDITION_RELEASE_URL}/${fileName}`,

@@ -23,13 +23,19 @@ import type { GcloudTarget, } from './target.ts';
 /**
  Lines of the recipe's own machine trace removal, without its shebang: machine
  identity, SSH host keys, histories, every account's SSH folder, cloud-init
- instance state and logs. They are the same paths on Ubuntu and CachyOS.
+ instance state and logs, and pacman's keyring on a system with pacman.
+
+ @param script - machine trace removal of the bake machine's system
+
+ @returns the script's lines after the shebang
  */
-const MACHINE_TRACE_LINES: readonly string[] = machineTracesRemovalScript()
-  .split('\n',)
-  .filter(function withoutShebang(line,) {
-    return !line.startsWith('#!',);
-  },);
+function withoutShebang(script: string,): readonly string[] {
+  return script
+    .split('\n',)
+    .filter(function isNoShebang(line,) {
+      return !line.startsWith('#!',);
+    },);
+}
 
 /**
  Lines that end both clearing scripts: cloud-init's own cleanup, then the halt.
@@ -55,7 +61,7 @@ const CLEARING_END_LINES: readonly string[] = [
  `set -eu` leaves that line unreached when anything before it fails.
  */
 export const MACHINE_CLEARING_SCRIPT: string = [
-  ...MACHINE_TRACE_LINES,
+  ...withoutShebang(machineTracesRemovalScript(),),
   '# mvm machine reset before taking the image',
   '# Google Cloud guest agent state',
   'rm --recursive --force /var/lib/google-guest-agent /var/lib/google/guest-agent-state',
@@ -69,19 +75,13 @@ export const MACHINE_CLEARING_SCRIPT: string = [
  guest agent (no such package in `mkosi.conf` or `mkosi.profiles/cloud` of
  CachyOS/Server-Edition): cloud-init writes the login keys, into
  `/home/cachyos/.ssh`, which the trace removal takes with every account's SSH
- folder. It has one thing Ubuntu has not: pacman's keyring, whose private master
- key `pacman-key --init` makes at a machine's first boot. An image that kept it
- would give one key to every machine, so it goes, as CachyOS's own image build
- removes it (`mkosi.postinst.chroot`), and `cachyos-pacman-init.service`, which
- runs when `trustdb.gpg` is missing, makes a new one at the next start. The
- script fails, and no image is made, when that service is not enabled.
+ folder. It has one thing Ubuntu has not: pacman's keyring, which the trace
+ removal of a system with pacman takes (`pacman-keyring.ts`), as CachyOS's own
+ image build does (`mkosi.postinst.chroot`).
  */
 export const CACHYOS_MACHINE_CLEARING_SCRIPT: string = [
-  ...MACHINE_TRACE_LINES,
+  ...withoutShebang(machineTracesRemovalScript({ pacmanKeyringMadeBy: 'boot-service', },),),
   '# mvm machine reset before taking the image',
-  '# pacman keyring with its private key; the enabled service makes a new one at the next start',
-  'systemctl is-enabled --quiet cachyos-pacman-init.service',
-  'rm --recursive --force /etc/pacman.d/gnupg',
   ...CLEARING_END_LINES,
 ].join('\n',);
 

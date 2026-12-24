@@ -45,7 +45,7 @@ const IS_THE_UNSHARED_CHILD: &str = "CLI_GIT_TEST_USER_NAMESPACE_CHILD";
 
 /// The test's own full module path,
 /// which the child start asks libtest to run exactly.
-const THIS_TEST: &str = "the_background_commit_helper::after_commit_work_of_the_service::which_user_namespace_the_service_stands_in::tests::a_real_process_in_another_user_namespace_is_told_so";
+const THIS_TEST: &str = "extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::which_user_namespace_the_service_stands_in::tests::a_real_process_in_another_user_namespace_is_told_so";
 
 /// What:
 ///  A fixture process table whose `self/ns/user` link holds `target`.
