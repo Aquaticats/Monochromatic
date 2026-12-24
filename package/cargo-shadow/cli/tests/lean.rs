@@ -1521,6 +1521,9 @@ fn a_wall_clock_set_forward_keeps_a_folder_only_the_step_made_old() {
     add_installed_nightly(&world);
     pin_the_nightly(&world.repository);
     let workspace: PathBuf = world.root().join("datasets").join("a-run").join("crate");
+    // The workspace stands, so its folder goes by its age alone: a folder of a gone workspace goes at any age.
+    std::fs::create_dir_all(&workspace).expect("workspace");
+    std::fs::write(workspace.join("Cargo.toml"), "[workspace]\n").expect("manifest");
     let tree: PathBuf = add_keyed_tree(&world, &workspace);
     age_everything(&tree, EIGHT_DAYS);
     // What: a minute of ordinary time moved both of this machine's clocks, which is the pass before every ordinary pass.

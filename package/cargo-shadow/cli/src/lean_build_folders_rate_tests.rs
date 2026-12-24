@@ -183,6 +183,7 @@ fn folders_a_minute_while_room_is_short() {
     let started: Instant = Instant::now();
     let collection = collect_build_folders(
         FolderCollectionRequest {
+            owners: &Default::default(),
             base: &base,
             trees: &trees,
             age_bar_seconds: DAY_SECONDS,

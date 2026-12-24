@@ -58,6 +58,45 @@ marked `Held`.
 The hold ended with the reboot of 2026-12-19T20:51:57-05:00,
 so an entry marked `Held` is open to work.
 
+## Should the nightly file index for `locate` skip the folders agents build in? (2026-12-24)
+
+Your system package `plocate` runs `updatedb` once a night.
+It walks through all files so that `locate <name>` finds them later,
+and that includes every worktree of this repository with its build output and trash
+(40 folders on 2026-12-24) and Cargo's build folders in `~/.cargo/build`.
+
+Measured in the system journal:
+15 minutes on 2026-12-20,
+32 on the 21st,
+88 on the 22nd,
+3 hours and 3 minutes on the 23rd,
+and 96 minutes on the 24th.
+Its index was 3.8 GB on the 23rd.
+While it is inside a worktree it keeps folders there open,
+and it was among the holders when two worktrees could not be removed that night.
+
+- **A (recommended):
+  skip four folders.**
+  `.claude/worktrees` and `.claude/cli-git-trash` in this repository,
+  `~/.cargo/build` and `~/temp`,
+  by one line in `/etc/updatedb.conf` with a copy of the old file beside it.
+  `locate` still finds everything else.
+- **B:
+  turn the index off.**
+  No nightly reading at all,
+  and `locate` knows only the files up to the last run.
+- **C:
+  leave it.**
+  `locate` finds every file,
+  and the run goes on taking hours and blocking removals now and then.
+
+A over B,
+because B gives up `locate` for your own files too.
+B over C,
+because C changes neither problem.
+
+Your answer:
+
 ## Waiting off the priority path: does the music player turn very loud tracks down enough (written 2026-12-23T06:58:07-05:00)
 
 Asked in the session on 2026-12-23,

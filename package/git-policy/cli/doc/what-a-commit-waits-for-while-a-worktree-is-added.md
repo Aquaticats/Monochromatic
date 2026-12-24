@@ -40,8 +40,7 @@ Issue 7272 had said otherwise when it was opened.
 The records are the JSONL files named by the issue,
 one line per landed or stopped commit and one line per add:
 `/home/user/Monochromatic/.git/monochromatic-git-policy-cli-commit-timing.jsonl*`
-and
-`/home/user/Monochromatic/.git/monochromatic-git-policy-cli-worktree-add-timing.jsonl*`.
+and `/home/user/Monochromatic/.git/monochromatic-git-policy-cli-worktree-add-timing.jsonl*`.
 The live files grow and rotate while other agents work,
 so the counts below are the frozen copies read at 2026-12-24T06:02:16Z:
 33,939 commit lines,
@@ -67,16 +66,14 @@ A commit is "with an add" when its interval
   826,
   15.2 %,
   27,791,
-  968 and 3.5 % within the lines
-  appended between the two reads.
+  968 and 3.5 % within the lines appended between the two reads.
 
 ### Same-hour control and the release split
 
 Comparing commits in the same clock hour removes a busy hour's total volume from the comparison.
 There are 855 hours with landed commits and 476 hours that contain both groups.
 Inside those 476 hours there are 5,188 commits with an add (696 over 10 s,
-13.4 %) and
-20,920 without one (857 over 10 s,
+13.4 %) and 20,920 without one (857 over 10 s,
 4.1 %).
 For each hour the difference of the group means,
 with-add minus without-add,
@@ -105,8 +102,7 @@ is:
   median +5.3 ms.
 
 The association survives the same-hour comparison,
-but it is small beside the slow tails and it
-is not uniform across releases.
+but it is small beside the slow tails and it is not uniform across releases.
 For example,
 `0.6.1-alpha.44` has 951 commits with an add (249 over 10 s,
 26.2 %) and 6,493 without
@@ -147,8 +143,7 @@ the mean and median of each recorded part are:
 - The service's answer reports `landing.lockHoldMs`:
   mean 7,527 ms,
   median 2,567 ms,
-  and
-  `landing.readsMs`:
+  and `landing.readsMs`:
   mean 5,908 ms,
   median 2,172 ms.
 
@@ -162,12 +157,10 @@ mostly its `index stat check` span (mean 7,095 ms,
 median 2,687 ms);
 the two `policy security/forbidden-strings` spans average 1,451 ms and 1,109 ms.
 No landed commit's answer reports a sync with `waited: true`:
-all 33,249 landed records have
-only queued syncs with `waited: false` and `ms: 0` in the `landing.syncs` list,
+all 33,249 landed records have only queued syncs with `waited: false` and `ms: 0` in the `landing.syncs` list,
 so no recorded wait in these files is an fsync wait.
 Split by whether an add overlaps,
-slow commits with an add average 15,919 ms of `prepareMs` and
-17,383 ms of `answerWaitMs`,
+slow commits with an add average 15,919 ms of `prepareMs` and 17,383 ms of `answerWaitMs`,
 while slow commits without one average 11,709 ms and 19,240 ms.
 
 ### At which step of the add it fell
@@ -194,8 +187,7 @@ slow commits whose service wait interval overlapped an add had these steps under
 `git diff-files` 7,
 `git rev-parse` 7,
 `zfsPrivateIndex` 6,
-and the rest
-occurred once or twice.
+and the rest occurred once or twice.
 The waits are spread over the snapshot,
 clone,
 mount,
@@ -207,14 +199,12 @@ no single step covers them.
 
 Both are `0.6.1-alpha.139` on `refs/heads/main`,
 both landed,
-and both records are in the current
-commit file (lines 99 and 124 in the frozen copy):
+and both records are in the current commit file (lines 99 and 124 in the frozen copy):
 
 The records pretty-printed here are lines 99 and 124 of the current commit file;
 fields not quoted are unchanged,
 and each record's `landing.syncs` has six entries,
-for
-`intent-file`,
+for `intent-file`,
 `intent-dir`,
 `index-dir`,
 `indexed-file`,
@@ -275,8 +265,7 @@ all with `waited: false` and `ms: 0`.
 
 The 00:26:40 commit started at 00:26:12.600 and ended at 00:26:40.510.
 Its own preparation was 1,462 ms and its build 193 ms;
-it then waited 23,169 ms for the service
-answer,
+it then waited 23,169 ms for the service answer,
 of which the answer reports 22,109 ms holding the service's lock over the branch move and
 index update and 659 ms in residual reads,
 with no sync waited.
@@ -284,39 +273,31 @@ Its wait interval,
 from start plus route,
 prepare,
 build and provision to plus submit,
-is
-approximately 00:26:14.258 to 00:26:37.427.
-The add record that overlaps it (worktree add file line 320) started at 00:26:39.498 and ended at
-00:27:31.435,
+is approximately 00:26:14.258 to 00:26:37.427.
+The add record that overlaps it (worktree add file line 320) started at 00:26:39.498 and ended at 00:27:31.435,
 total 51,937 ms.
-It began 2,071 ms after the commit's wait interval ended and only 1,012 ms before the commit's
-record time;
+It began 2,071 ms after the commit's wait interval ended and only 1,012 ms before the commit's record time;
 its first step `git ls-files` (1,463 ms) covers that tail overlap.
 No add was running during the 23,169 ms wait,
-and no other landed commit overlaps this commit's
-lifetime.
+and no other landed commit overlaps this commit's lifetime.
 The add is not the reason for this commit's wait.
 
 The 00:46:03 commit started at 00:45:41.643 and ended at 00:46:03.888.
 Its own preparation was 3,442 ms,
 its build 4,773 ms,
-and it waited 13,740 ms for the service
-answer (13,741 ms in `submitMs`),
+and it waited 13,740 ms for the service answer (13,741 ms in `submitMs`),
 with `landing.lockHoldMs` 9,255 ms and `landing.readsMs` 4,215 ms.
 Its `waitingNotices` is 1,
-the record of the service's message that the request was inside its
-`git update-ref --stdin` write;
+the record of the service's message that the request was inside its `git update-ref --stdin` write;
 no sync waited.
 No add overlaps it:
 the previous add ended at 00:34:44.599 and the next started at 00:48:11.720.
 Two other commits overlapped its lifetime (00:45:29.548 to 00:45:45.616,
-and 00:45:44.087 to
-00:46:08.448),
+and 00:45:44.087 to 00:46:08.448),
 and the same hour has slow commits at 00:45:29,
 00:45:44,
 00:47:14,
-00:50:52 and
-00:54:35 without any add.
+00:50:52 and 00:54:35 without any add.
 The add is not the reason for this commit's wait either;
 the busy hour is shared by other commits.
 
@@ -325,18 +306,15 @@ the busy hour is shared by other commits.
 The phase-sum method finds the waits that are recorded:
 on line 124,
 whose `waitingNotices` is 1,
-it reports `submitMs` 13,741 and `answerWaitMs` 13,740
-out of 22,244 ms;
+it reports `submitMs` 13,741 and `answerWaitMs` 13,740 out of 22,244 ms;
 on line 99 it reports `submitMs` 23,169 and `answerWaitMs` 23,169 out of 27,910 ms.
 The overlap method also finds a real overlap when one is present:
 line 99 and add line 320 overlap by 1,012 ms and the method reports it,
 while line 124 reports zero overlapping adds.
-For the step-alignment arithmetic a probe at 5,000 ms from add line 320's start returns
-`zfsSnapshot`,
+For the step-alignment arithmetic a probe at 5,000 ms from add line 320's start returns `zfsSnapshot`,
 at 12,000 ms `zfsClone`,
 at 20,000 ms `zfsLeaveOuts`,
-at 40,000 ms
-`git checkout-index`,
+at 40,000 ms `git checkout-index`,
 and at 100 and 500 ms `git ls-files`;
 the step offsets are cumulative durations of the record's own steps,
 and the summed steps plus otherMs match `totalMs` within 22.48 ms on that record.
@@ -393,8 +371,7 @@ print('slow', len(slow),
 ```
 
 The line numbers in this file are from the frozen copy;
-a later read of the live files has more
-lines and may have rotated the current file.
+a later read of the live files has more lines and may have rotated the current file.
 
 ## Answer 2: what the source says the commit write and the add do
 
@@ -416,8 +393,7 @@ and finish the attempt.
   `reference_move_transaction`:
   `start`,
   `update <ref> <new> <old>`,
-  removal of the batch's
-  scratch reference,
+  removal of the batch's scratch reference,
   `prepare`,
   `commit`
   (`package/git-policy/cli/src/the_background_commit_helper/landing_commits/service_land_attempt_branch_move.rs:74`,
@@ -439,14 +415,11 @@ and finish the attempt.
   `the.timing.hold += held.since.elapsed()`
   (`package/git-policy/cli/src/the_background_commit_helper/landing_commits/service_land_attempt_after_the_move.rs:74`).
   The hold covers the branch write and the index build and instalment,
-  so a long branch write or a
-  long index update both appear as `lockHoldMs`.
+  so a long branch write or a long index update both appear as `lockHoldMs`.
 - **The commit's objects** come from `git fast-import` or from an already built commit;
-  the import
-  gets a `core.fsync` value only where the repository flushes loose objects
+  the import gets a `core.fsync` value only where the repository flushes loose objects
   (`package/git-policy/cli/src/running_the_real_git_program/reading_every_git_setting_once_and_looking_them_up/config_snapshot.rs:322`),
-  and this repository sets no `core.fsync` (`git config --get core.fsync` exited 1 on
-  2026-12-24).
+  and this repository sets no `core.fsync` (`git config --get core.fsync` exited 1 on 2026-12-24).
 - **The side reference** `refs/worktree/cli-git-service/<batch>` is written by the landing itself:
   lock file,
   value,
@@ -469,8 +442,7 @@ and finish the attempt.
   (`package/git-policy/cli/src/waiting_your_turn_to_change_git_files/deciding_whether_a_commit_waits_for_the_disk/service_durable.rs:314`).
   `deferral.settle(published)` at `service_land.rs:221` hands the queue to the background task
   for a landing that published a commit,
-  and forces the syncs only for a landing that published
-  nothing (`service_durable.rs:233`).
+  and forces the syncs only for a landing that published nothing (`service_durable.rs:233`).
 - **The index marker** for the next batch is flushed in the background too:
   `marker_of_the_next_batch::start` uses `sync_file`,
   which calls `defer_file`
@@ -486,30 +458,26 @@ and finish the attempt.
   and `hardens_index` is false when `core.fsync` names no index.
 
 Git's own `update-ref` writes the reference by writing a lock file and renaming it,
-and it
-calls `fsync_component(FSYNC_COMPONENT_REFERENCE, ...)` only when `core.fsync` names the reference
+and it calls `fsync_component(FSYNC_COMPONENT_REFERENCE, ...)` only when `core.fsync` names the reference
 (`refs/files-backend.c:2069` in Git `v2.56.1`).
 Git's default component set excludes both the reference and loose objects
 (`write-or-die.h:34` in Git `v2.56.1`,
 assigned at `environment.c:51`).
 So on this repository `git update-ref --stdin` of the branch makes no `fsync`.
 The records agree:
-all 33,249 landed records have `waited: false` and `ms: 0` for every entry of
-`landing.syncs`,
+all 33,249 landed records have `waited: false` and `ms: 0` for every entry of `landing.syncs`,
 so no landed commit in the records waited for a flush.
 
 What remains for the write are the locks and the filesystem's own turn:
 
-- Git's `refs/heads/<branch>.lock` beside the branch is taken and renamed by `update-ref`
-  itself.
+- Git's `refs/heads/<branch>.lock` beside the branch is taken and renamed by `update-ref` itself.
 - File and folder changes on ZFS are committed through `dmu_tx_assign(DMU_TX_WAIT)`,
   which waits
   for a new transaction group when the open one is full or over a dirty-data limit
   (`module/zfs/dmu_tx.c:1191` and `:1358` in `zfs-2.4.4`).
 - `txg_quiesce` takes every `tc_open_lock` before it advances the open transaction group
   (`module/zfs/txg.c:398`),
-  so a write that needs a transaction while a group is quiescing waits
-  there too.
+  so a write that needs a transaction while a group is quiescing waits there too.
 
 ### What the add does at the steps the records put the wait on
 
@@ -531,11 +499,9 @@ The ZFS route runs `zfsSnapshot`,
   The snapshot therefore waits for the transaction group it was assigned to reach disk.
 - **`zfsClone`**:
   `step_clone` calls `clone_the_origin` (`add_route_steps.rs:59`,
-  `add_zfs.rs:236`)
-  which sends the clone request (`add_zfs.rs:254`).
+  `add_zfs.rs:236`) which sends the clone request (`add_zfs.rs:254`).
   OpenZFS runs `dsl_sync_task` in `dsl_dataset_clone` (`module/zfs/dsl_dataset.c:3413`),
-  so the
-  clone waits for its transaction group too.
+  so the clone waits for its transaction group too.
   Right after the clone,
   the same step calls `record_what_the_new_clone_counts_as_written`
   (`add_route_steps.rs:111`),
@@ -575,94 +541,71 @@ The ZFS route runs `zfsSnapshot`,
   `git checkout-index`,
   `zfsRestore` and the conversion steps.
 - **`zfsLeaveOuts`,
-  `zfsFinish` and the Git steps** are ordinary file and metadata work on the
-  same pool:
+  `zfsFinish` and the Git steps** are ordinary file and metadata work on the same pool:
   removals,
   checkout writes,
   conversions and a final cleanup.
-  They do not call
-  `dsl_sync_task`,
-  but they add dirty data to the pool whose transaction groups the commit's
-  writes must join.
+  They do not call `dsl_sync_task`,
+  but they add dirty data to the pool whose transaction groups the commit's writes must join.
 
 For ZFS's own account of a flush waiting on another operation of its pool,
-the manual
-`zfsprops(7)` says `sync=standard` ensures synchronous requests are written to stable storage
+the manual `zfsprops(7)` says `sync=standard` ensures synchronous requests are written to stable storage
 and devices are flushed,
-while `sync=disabled` commits only periodically and ignores synchronous
-demands.
+while `sync=disabled` commits only periodically and ignores synchronous demands.
 The kernel source shows the wait points:
 `zfs_fsync` calls `zil_commit`
 (`module/os/linux/zfs/zfs_vnops.c:112` at `:120` in `zfs-2.4.4`),
-which normally writes the
-intent log,
+which normally writes the intent log,
 and falls back to `txg_wait_synced` only when the log crashed or is suspended
 (`module/zfs/zil.c:4014`,
 `:4028`,
 `:4062`).
 The add's `ZFS_IOC_POOL_SYNC` is the stronger case:
 `zfs_ioc_pool_sync` calls `txg_wait_synced` (`zfs_ioctl.c:7306`),
-which waits on
-`tx_sync_done_cv` until `tx_synced_txg` reaches the target (`txg.c:704`),
-and the sync thread
-runs `spa_sync` for each group in sequence (`txg.c:520`,
+which waits on `tx_sync_done_cv` until `tx_synced_txg` reaches the target (`txg.c:704`),
+and the sync thread runs `spa_sync` for each group in sequence (`txg.c:520`,
 `:602`).
-A write needing a transaction
-meanwhile waits for the open group or for dirty space (`dmu_tx.c:1191`,
+A write needing a transaction meanwhile waits for the open group or for dirty space (`dmu_tx.c:1191`,
 `:1358`).
 
 ## Answer 3: what would keep the commit fast, ranked
 
 No code was changed.
 The options are ranked by how directly the records and source tie them to the wait,
-and each
-states what it costs a power loss or an add.
+and each states what it costs a power loss or an add.
 
 ### Option A: shorten the commit service's index-lock hold
 
-Build the new index before taking `index.lock` and hold the lock only for the branch write and
-the instalment,
+Build the new index before taking `index.lock` and hold the lock only for the branch write and the instalment,
 or otherwise cut what runs inside `lockHoldMs`.
 
 - Pros:
   directly targets the largest recorded part of a slow commit.
-  Among all 1,799 slow
-  commits,
+  Among all 1,799 slow commits,
   `submitMs` is the biggest phase for 958;
-  the service reports `lockHoldMs` averaging
-  7,527 ms (median 2,567 ms).
-  The 00:26:40 commit spent 22,109 ms of its 27,910 ms holding the
-  lock with only 659 ms in other reads.
-  Slow commits with an add have median `lockHoldMs`
-  2,660.5 ms and mean 7,846.1 ms;
+  the service reports `lockHoldMs` averaging 7,527 ms (median 2,567 ms).
+  The 00:26:40 commit spent 22,109 ms of its 27,910 ms holding the lock with only 659 ms in other reads.
+  Slow commits with an add have median `lockHoldMs` 2,660.5 ms and mean 7,846.1 ms;
   without one,
-  median 2,481.5 ms and mean 7,256.9 ms. This
-  option helps slow commits whether or not an add is running.
+  median 2,481.5 ms and mean 7,256.9 ms. This option helps slow commits whether or not an add is running.
 - Cons:
   the two named cases are not explained by an add;
-  line 124's notice names
-  `git update-ref --stdin` as the write in progress,
-  and this option shortens only the index
-  part unless the branch move itself is also made cheaper.
-  Moving index work outside the lock
-  needs the same witness and base checks under the lock,
-  and a mistake there risks installing an
-  index built from a stale snapshot.
+  line 124's notice names `git update-ref --stdin` as the write in progress,
+  and this option shortens only the index part unless the branch move itself is also made cheaper.
+  Moving index work outside the lock needs the same witness and base checks under the lock,
+  and a mistake there risks installing an index built from a stale snapshot.
 - Cost to power loss:
   no change to what is durable;
-  the branch move still follows the journal
-  intent,
+  the branch move still follows the journal intent,
   and the index install still flushes only when `core.fsync` names it,
-  which it does not
-  here.
+  which it does not here.
 - Cost to an add:
   none.
 
 ### Option B: cut the commit command's own index stat check
 
 The command's `prepareMs` is the biggest phase for 736 of 1,799 slow commits,
-and
-`index stat check` alone averages 7,095 ms (median 2,687 ms) in `prepareSpans`.
+and `index stat check` alone averages 7,095 ms (median 2,687 ms) in `prepareSpans`.
 
 - Pros:
   addresses 40.9 % of slow commits directly and has no effect on the add's work.
@@ -672,59 +615,45 @@ and
   touches the command's own correctness:
   a stale stat entry hides a same-second edit,
   so any cache or shortcut must still check what changed.
-  It leaves the service's `lockHoldMs`
-  wait untouched.
+  It leaves the service's `lockHoldMs` wait untouched.
 - Cost to power loss:
   none;
-  the index stat check reads worktree and index metadata and makes no
-  durability promise.
+  the index stat check reads worktree and index metadata and makes no durability promise.
 - Cost to an add:
   none.
 
 ### Option C: remove or narrow the add's forced pool syncs
 
-Stop the add calling `ZFS_IOC_POOL_SYNC` (`sync_pool`) after clone creation and in the
-fresh-clone proof,
-or replace each whole-pool sync with waiting for only the clone's own
-transaction group.
+Stop the add calling `ZFS_IOC_POOL_SYNC` (`sync_pool`) after clone creation and in the fresh-clone proof,
+or replace each whole-pool sync with waiting for only the clone's own transaction group.
 
 - Pros:
   removes a known whole-pool `txg_wait_synced` from every add,
-  which forces the pool's
-  open group toward `spa_sync` while commits need their own transactions.
-  Every add does it
-  twice on the fresh-clone path (`add_proof_untouched_clone.rs:99`,
+  which forces the pool's open group toward `spa_sync` while commits need their own transactions.
+  Every add does it twice on the fresh-clone path (`add_proof_untouched_clone.rs:99`,
   `add_proof_fresh_clone.rs:306`).
   The 00:26 add spent 8,182 ms in `zfsClone`,
-  where the first
-  sync sits,
+  where the first sync sits,
   and `zfsFill`,
   where the proof sync and the large writes sit,
-  covered 61 of the
-  approximate wait overlaps with slow commits on releases 136 to 139.
+  covered 61 of the approximate wait overlaps with slow commits on releases 136 to 139.
 - Cons:
   the records have no waited sync,
-  so the link from this pool sync to a commit's
-  `lockHoldMs` is source reasoning,
+  so the link from this pool sync to a commit's `lockHoldMs` is source reasoning,
   not an isolated measurement.
-  Removing a sync weakens the
-  `written@<snapshot>` proof:
+  Removing a sync weakens the `written@<snapshot>` proof:
   without a sync the value can be stale,
-  so an untouched clone may
-  be classified as possibly written and pay the expensive comparison,
-  or a settle must be
-  proved another way.
+  so an untouched clone may be classified as possibly written and pay the expensive comparison,
+  or a settle must be proved another way.
 - Cost to power loss:
   none for commit durability;
   the commit already waits on no sync.
-  For the
-  add's proof,
+  For the add's proof,
   the cost is extra comparison time on some settles rather than lost data.
 - Cost to an add:
   the sync is removed,
   so the add should get faster,
-  but the proof may take the
-  long comparison path more often.
+  but the proof may take the long comparison path more often.
   The net add cost needs the guest experiment below.
 
 ### Option D: run the add's fill and leave-outs at lower priority than commits
@@ -733,14 +662,12 @@ Give the add's ZFS and Git writes less I/O share while a commit is landing.
 
 - Pros:
   attacks the shared pool's turn directly and leaves commit durability unchanged.
-  It
-  covers the steps that are not sync tasks (`zfsFill`,
+  It covers the steps that are not sync tasks (`zfsFill`,
   `zfsLeaveOuts`,
   `git checkout-index`).
 - Cons:
   ZFS writeback and the sync thread run as kernel threads,
-  so a process cgroup's
-  `io.weight` may not reach the actual pool I/O;
+  so a process cgroup's `io.weight` may not reach the actual pool I/O;
   the effect is unmeasured.
   It slows every add,
   including those with no commit beside them.
@@ -766,35 +693,26 @@ for example to btrfs or a second pool.
   so the benefit here is not sized.
 - Cost to power loss:
   none for commit durability;
-  the other filesystem's sync behaviour must be
-  measured separately.
+  the other filesystem's sync behaviour must be measured separately.
 - Cost to an add:
   the ZFS route's fast clone is lost or must be rebuilt for the new place.
 
 ### Option F: set `sync=disabled` on the repository dataset
 
 - Pros:
-  removes ZFS synchronous transaction waits and `zfsprops(7)` calls it the highest
-  performance setting.
+  removes ZFS synchronous transaction waits and `zfsprops(7)` calls it the highest performance setting.
 - Cons:
-  no landed commit in the records waited for a sync at all (`landing.syncs` has
-  `waited: false` everywhere),
-  and the source shows the landing defers its syncs and Git's
-  default does not fsync the reference.
-  So this option gives up durability for no measured
-  commit benefit.
+  no landed commit in the records waited for a sync at all (`landing.syncs` has `waited: false` everywhere),
+  and the source shows the landing defers its syncs and Git's default does not fsync the reference.
+  So this option gives up durability for no measured commit benefit.
 - Cost to power loss:
-  every synchronous write on the dataset can be lost since the last
-  transaction-group commit,
-  which `zfsprops(7)` describes as ignoring the synchronous demands
-  of applications and as very dangerous.
+  every synchronous write on the dataset can be lost since the last transaction-group commit,
+  which `zfsprops(7)` describes as ignoring the synchronous demands of applications and as very dangerous.
   The interval is the pool's commit interval,
-  not a
-  bound fixed by the setting.
+  not a bound fixed by the setting.
 - Cost to an add:
   no measured change;
-  a clone from the dataset still waits for its own
-  snapshot and clone transaction groups.
+  a clone from the dataset still waits for its own snapshot and clone transaction groups.
 
 ### Ranking
 
@@ -804,47 +722,36 @@ A > B > C > D > E > F.
 - A above B:
   A targets the recorded service lock hold that dominates the 53 % of slow commits
   whose biggest phase is `submitMs` and appears in the two named cases,
-  while B covers only the
-  41 % whose biggest phase is `prepareMs`.
+  while B covers only the 41 % whose biggest phase is `prepareMs`.
   Both have no power-loss or add cost,
-  but A's
-  evidence is a measured phase in the record;
+  but A's evidence is a measured phase in the record;
   B's is too,
   yet B leaves the service wait alone.
 - B above C:
-  B has direct measured evidence (7,095 ms mean `index stat check`) and helps both
-  add and no-add slow commits.
+  B has direct measured evidence (7,095 ms mean `index stat check`) and helps both add and no-add slow commits.
   C is also source-visible and whole-pool,
-  but its effect on the
-  commit's recorded wait is inferred from ZFS's wait points rather than measured beside a
-  commit,
+  but its effect on the commit's recorded wait is inferred from ZFS's wait points rather than measured beside a commit,
   and it can add comparison time to an add.
 - C above D:
   C removes a whole-pool sync;
   D only tries to lower the add's I/O share,
-  and ZFS's
-  kernel threads may sit outside the cgroup's I/O weight.
+  and ZFS's kernel threads may sit outside the cgroup's I/O weight.
   C's add cost is a slower proof path,
   while D costs every add that runs beside a commit.
 - D above E:
   D is a local scheduling change with no migration;
-  E removes the coupling but is a
-  large move whose benefit the records cannot size and which changes the add's route.
+  E removes the coupling but is a large move whose benefit the records cannot size and which changes the add's route.
 - E above F:
   E at least removes a real shared resource,
-  while F trades away durability for a
-  wait the records never show.
+  while F trades away durability for a wait the records never show.
   F stays last because it does not answer the measured wait.
 
 No option gives up a flush that protects a committed branch:
 the records show none waited,
-the
-landing queues its record syncs to the background,
-and Git does not fsync the reference under
-the repository's unset `core.fsync`.
+the landing queues its record syncs to the background,
+and Git does not fsync the reference under the repository's unset `core.fsync`.
 The only option that does give up durability is F,
-and the
-records give it no measured commit benefit.
+and the records give it no measured commit benefit.
 
 ### The experiments that would decide these, not run here
 
@@ -852,36 +759,27 @@ Only reading was allowed on this computer,
 so none of these ran on the real pool.
 
 1.  **Separate branch write from index update.**
-    The service's journald answered line already
-    carries `ref_ms`,
+    The service's journald answered line already carries `ref_ms`,
     `index_update_ms`,
     `objects_ms` and `journal_ms`,
-    which the client's
-    JSONL record does not.
+    which the client's JSONL record does not.
     Replay one real commit in a careful kill-safe fixture or read that
-    line in a guest to see whether the 00:26:40 `lockHoldMs` of 22,109 ms is `ref_ms` or
-    `index_update_ms`.
+    line in a guest to see whether the 00:26:40 `lockHoldMs` of 22,109 ms is `ref_ms` or `index_update_ms`.
 2.  **Pool sync beside a commit,
     with a positive control.**
-    In a guest with a file-backed ZFS
-    pool of the same OpenZFS version,
+    In a guest with a file-backed ZFS pool of the same OpenZFS version,
     alternate:
     a commit alone;
-    a commit during an add with
-    the normal `sync_pool`;
-    and a commit during a probe that calls `ZFS_IOC_POOL_SYNC` for a
-    chosen duration.
-    The probe is the positive control and must lengthen the commit's
-    `lockHoldMs` or its waiting notice.
+    a commit during an add with the normal `sync_pool`;
+    and a commit during a probe that calls `ZFS_IOC_POOL_SYNC` for a chosen duration.
+    The probe is the positive control and must lengthen the commit's `lockHoldMs` or its waiting notice.
     If the add with the sync lengthens the commit but the
     add with the sync replaced by waiting for the clone's own group does not,
-    option C is
-    confirmed.
+    option C is confirmed.
 3.  **Index-lock hold,
     with a positive control.**
     In the same guest,
-    plant a slowed
-    `git update-index` or a held index build in the service and check that the commit's
+    plant a slowed `git update-index` or a held index build in the service and check that the commit's
     `lockHoldMs` and `waitingNotices` grow.
     This shows the record can see the part of the hold
     that option A would remove.

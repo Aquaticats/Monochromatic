@@ -267,8 +267,56 @@ pub fn leave_ledger(
         return;
     }
     if fs::create_dir_all(folder).is_ok() {
-        let _ = fs::write(&ledger, format!("{}\n", root.display()));
+        // What: the first line is the workspace; a second names the checkout it lies in, when there is one.
+        // `if let Some(..)` runs only then, and `push_str` appends.
+        // Why: a folder goes before its day only when that checkout is gone, and a package missing from a checkout
+        // that stands costs no build folder.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let text = `${root}\n`; const checkout = checkoutAbove(root); if (checkout) text += `${checkout}\n`
+        // ```
+        let mut text: String = format!("{}\n", root.display());
+        if let Some(checkout) = crate::lean_checkouts::checkout_above(root) {
+            text.push_str(&format!("{}\n", checkout.display()));
+        }
+        let _ = fs::write(&ledger, text);
     }
+}
+
+/// What:
+/// `pub fn ledger_checkout(folder: &Path, root: &Path) -> Option<PathBuf>` is the checkout the second line of a
+/// ledger names,
+/// when the workspace `root` lies in it.
+/// A ledger with no second line,
+/// one written before the shadow wrote it or for a workspace in no checkout,
+/// answers nothing.
+/// Why:
+/// The cleanup asks whether that checkout is gone before it takes the folder early.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function ledgerCheckout(folder: string, root: string): string | undefined
+/// ```
+pub fn ledger_checkout(
+    folder: &Path,
+    root: &Path,
+) -> Option<PathBuf> {
+    // `.ok()?` takes the text out of a successful read, and otherwise answers nothing.
+    let text: String = read_small_text(&folder.join(LEDGER_FILE), LEDGER_BYTES).ok()?;
+    // What: `lines().nth(1)?` is the second line, counted from 0, or nothing.
+    // Why: the first line is the workspace.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const line = text.split('\n')[1]; if (!line) return undefined
+    // ```
+    let checkout: PathBuf = PathBuf::from(text.lines().nth(1)?);
+    // A line that does not hold the workspace is not believed.
+    if !checkout.is_absolute() || !root.starts_with(&checkout) {
+        return None;
+    }
+    return Some(checkout);
 }
 
 /// What one read of a keyed folder's ledger found.
@@ -463,6 +511,31 @@ const NOT_BUILDING_VERBS: [&str; 19] = [
 ];
 
 /// What:
+/// `pub(crate) fn may_compile(arguments: &[OsString]) -> bool` says whether the words name a subcommand that
+/// may compile.
+/// Why:
+/// The mark of a build and the record of a workspace both follow only such a command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const mayCompile = (args: string[]): boolean => !NOT_BUILDING_VERBS.includes(findVerb(args) ?? 'help')
+/// ```
+pub(crate) fn may_compile(arguments: &[OsString]) -> bool {
+    // What: `let Some(verb) = ... else` takes the subcommand out of the words, or answers no when there is none.
+    // Why: `cargo` with no subcommand builds nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const verb = findVerb(args); if (verb === undefined) return false
+    // ```
+    let Some(verb): Option<String> = crate::verb::find_verb(arguments) else {
+        return false;
+    };
+    // With no `;` the value is what the function returns; `!` negates and `as_str()` borrows the text.
+    return !NOT_BUILDING_VERBS.contains(&verb.as_str());
+}
+
+/// What:
 /// `pub fn mark_built(folder: &Path, arguments: &[OsString])` sets the modification time of the folder's ledger to now
 /// when the words name a subcommand that may compile.
 /// Why:
@@ -479,18 +552,8 @@ pub fn mark_built(
     folder: &Path,
     arguments: &[OsString],
 ) {
-    // What: `let Some(verb) = ... else { return; }` takes the subcommand out of the words,
-    // and leaves when there is none.
-    // Why: `cargo` with no subcommand builds nothing.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const verb = findVerb(args); if (verb === undefined) return
-    // ```
-    let Some(verb): Option<String> = crate::verb::find_verb(arguments) else {
-        return;
-    };
-    if NOT_BUILDING_VERBS.contains(&verb.as_str()) {
+    // A command that compiles nothing is no build of the folder.
+    if !may_compile(arguments) {
         return;
     }
     let ledger: PathBuf = folder.join(LEDGER_FILE);
@@ -553,6 +616,8 @@ pub fn apply_keyed_build_dir(
     };
     let variable: Option<String> = std::env::var("RUSTUP_TOOLCHAIN").ok();
     let Some(toolchain) = toolchain_of(arguments, variable.as_deref()) else {
+        // With no toolchain Cargo names the folder itself, and the shadow only records whose it is.
+        crate::lean_cargo_folder::note_cargo_folder(&base, arguments, working_directory);
         return;
     };
     let start: PathBuf = crate::shadow_step::start_dir(arguments, working_directory);

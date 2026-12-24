@@ -125,6 +125,77 @@ pub fn list_checkouts(
 }
 
 /// What:
+/// `pub fn registered_checkouts(start: &Path) -> Vec<PathBuf>` is the path of every registered worktree of the
+/// repository holding `start`,
+/// whether or not anything is there now.
+/// Why:
+/// The name of a build folder is computed from the path a worktree had,
+/// and the registration of a worktree removed by hand still says it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function registeredCheckouts(start: string): string[]
+/// ```
+pub fn registered_checkouts(start: &Path) -> Vec<PathBuf> {
+    let mut checkouts: Vec<PathBuf> = Vec::new();
+    // `let .. else`: outside a repository nothing is registered.
+    let Some(common) = common_git_directory(start) else {
+        return checkouts;
+    };
+    let Ok(entries) = fs::read_dir(common.join("worktrees")) else {
+        return checkouts;
+    };
+    // `flatten()` skips the entries that could not be read.
+    for entry in entries.flatten() {
+        // What: `gitdir` holds the path of the worktree's `.git` file; its parent is the worktree.
+        // Why: no other record names the worktree's folder.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const worktree = dirname(tryRead(join(entry, 'gitdir'))?.trim())
+        // ```
+        if let Ok(text) = read_regular_text(&entry.path().join("gitdir"))
+            && let Some(worktree) = Path::new(text.trim()).parent()
+        {
+            checkouts.push(worktree.to_path_buf());
+        }
+    }
+    return checkouts;
+}
+
+/// What:
+/// `pub fn checkout_above(folder: &Path) -> Option<PathBuf>` is the nearest folder at or above `folder` that holds
+/// a `.git` entry,
+/// a directory or a worktree's file,
+/// and nothing when no folder above does.
+/// Why:
+/// A workspace of any repository belongs to the checkout it was built in,
+/// and only that checkout going takes its build folder early.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function checkoutAbove(folder: string): string | undefined
+/// ```
+pub fn checkout_above(folder: &Path) -> Option<PathBuf> {
+    // `ancestors()` answers the folder itself and then each folder above it.
+    for above in folder.ancestors() {
+        // What: `symlink_metadata` asks for the entry itself, following no link; `is_ok()` is true when there is one.
+        // Why: the entry's being there is all that is asked.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (lstatSync(join(above, '.git'), { throwIfNoEntry: false })) return above
+        // ```
+        if fs::symlink_metadata(above.join(".git")).is_ok() {
+            // `Some(..)` is the filled case of `Option`.
+            return Some(above.to_path_buf());
+        }
+    }
+    // `None` is the empty case.
+    return None;
+}
+
+/// What:
 /// `pub fn main_checkout(start: &Path) -> Option<PathBuf>` is the main checkout of the repository that holds `start`.
 /// Why:
 /// The timer's working directory and the source scan for named images are the main checkout's.
