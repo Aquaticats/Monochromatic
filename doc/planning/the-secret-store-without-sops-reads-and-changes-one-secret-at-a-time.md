@@ -52,15 +52,26 @@ and the base for everything explored next.
       "read": ["EXA_API_KEY", "LINKUP_API_KEY"]
     },
     "models": {
-      "apps": ["regex:/usr/bin/(pi|claude)"],
-      "read": ["regex:OPENAI_.*"]
+      "apps": ["/usr/bin/(pi|claude)"],
+      "read": ["OPENAI_.*"]
     }
   }
 }
 ```
 
-The `regex:` prefix is Claude's suggestion,
-since slashes around a pattern are easy to confuse with a path.
+Every entry is a regular expression that must match the whole text:
+"It's better to make everything regex and no way to opt-out.
+It would reduce potential user errors."
+
+One error that leaves,
+found in a trial:
+a bare dot matches any character,
+so `~/.local/bin/tool` also allowed `~/xlocal/bin/tool`,
+which another program could create.
+So `secret` refuses a dot that is not written `[.]`,
+unless a quantifier follows it,
+as in `OPENAI_.*`.
+This check is Claude's addition.
 
 It has no secrets or rules kept inside a project,
 which replaces the earlier split between a personal store and projects.

@@ -1,3 +1,15 @@
+error[E0425]: cannot find function `full` in this scope
+  --> src/main.rs:36:68
+error[E0425]: cannot find function `check` in this scope
+  --> src/main.rs:22:161
+error[E0425]: cannot find function `listed` in this scope
+  --> src/main.rs:36:56
+error[E0425]: cannot find function `full` in this scope
+  --> src/main.rs:37:39
+error[E0425]: cannot find function `full` in this scope
+  --> src/main.rs:38:27
+error[E0425]: cannot find function `listed` in this scope
+  --> src/main.rs:56:78
 @@password-start
 $ secret run web-search
 web-search: found 2 results (key ends in 3a91)
@@ -113,7 +125,7 @@ $ secret why
 No app password lists /usr/local/bin/notes.
 @@regex
 $ printf pw-search-91c4 | secret get LINKUP_API_KEY
-lnk-REAL-40be
+secret: blocked. This app password does not open LINKUP_API_KEY.
 $ printf pw-search-91c4 | secret get HCLOUD_TOKEN
 secret: blocked. This app password does not open HCLOUD_TOKEN.
 $ printf pw-search-91c4 | secret get OLD_LINKUP_API_KEY
@@ -141,7 +153,30 @@ To allow it, add it to the "apps" of an app password in ~/.config/secret/rules.j
 then run: sudo secret approve
 # a pattern under ~/
 $ secret run ~/tools/my-tool
+secret: blocked. No app password lists /home/you/tools/my-tool.
+To allow it, add it to the "apps" of an app password in ~/.config/secret/rules.jsonc:
+  "apps": ["/usr/local/bin/web-search", "/home/you/tools/my-tool"]
+then run: sudo secret approve
+@@dot
+# rule: ~/.local/bin/tool, dots allowed
+$ secret run ~/.local/bin/tool
 my-tool 1: works (key ends in 3a91)
+$ secret run ~/xlocal/bin/tool
+secret: blocked. No app password lists /home/you/xlocal/bin/tool.
+To allow it, add it to the "apps" of an app password in ~/.config/secret/rules.jsonc:
+  "apps": ["/usr/local/bin/web-search", "/home/you/xlocal/bin/tool"]
+then run: sudo secret approve
+# the same rule, bare dots refused
+$ secret run ~/.local/bin/tool
+my-tool 1: works (key ends in 3a91)
+# rule: ~/[.]local/bin/tool
+$ secret run ~/.local/bin/tool
+secret: blocked. No app password lists /home/you/.local/bin/tool.
+To allow it, add it to the "apps" of an app password in ~/.config/secret/rules.jsonc:
+  "apps": ["/usr/local/bin/web-search", "/home/you/.local/bin/tool"]
+then run: sudo secret approve
+$ secret run ~/xlocal/bin/tool
+secret: blocked. No app password lists /home/you/xlocal/bin/tool.
 @@two-app-passwords
 $ secret run notes
 notes: opened EXA_API_KEY
