@@ -73,6 +73,15 @@ import android.util.Log
 // import { TemplateKind, evaluateTemplate, parseTemplate } from "./core/TrackTemplate";
 // ```
 import dev.monochromatic.musicplayer.core.PlayingTrackFields
+// What:     `import dev.monochromatic.musicplayer.core.ReadOnlyFolderSituation` names the remembered read-only folder
+//           situations.
+// Why:      A stored situation is decoded back to this enum, and an unknown stored name reads as no remembered one.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { ReadOnlyFolderSituation } from "./core/ReadOnlyFolderNotice";
+// ```
+import dev.monochromatic.musicplayer.core.ReadOnlyFolderSituation
 import dev.monochromatic.musicplayer.core.TEMPLATE_SAMPLE_TRACKS
 import dev.monochromatic.musicplayer.core.TRACK_LEVEL_MEMORY_MIN_MB
 import dev.monochromatic.musicplayer.core.TemplateKind
@@ -237,6 +246,12 @@ object SessionStore {
     /** Raw Double-bit resume-position key. */
     private const val KEY_POSITION: String = "position_bits"
 
+    /** Key of the mark of the library the stored place belongs to. */
+    private const val KEY_PLACE_LIBRARY: String = "place_library"
+
+    /** Key of the time the stored place was written, in nanoseconds since 1970. */
+    private const val KEY_PLACE_WRITTEN_AT: String = "place_written_at"
+
     /** Float output-gain key. */
     private const val KEY_VOLUME: String = "volume"
 
@@ -271,6 +286,17 @@ object SessionStore {
     // ```
     /** Preference key of the flag that records that the app asked for the notification permission. */
     private const val KEY_NOTIFICATION_ACCESS_REQUESTED: String = "notification_access_requested"
+
+    // What:     `private const val KEY_READ_ONLY_FOLDER_NOTICE_PREFIX` starts each remembered read-only folder key.
+    // Why:      D147 remembers the last posted situation per folder; the suffix is the folder's SHA-256 fingerprint,
+    //           so the remembered state holds no readable path.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const KEY_READ_ONLY_FOLDER_NOTICE_PREFIX = "read_only_folder_notice_";
+    // ```
+    /** Prefix of the preference key that remembers one folder's last posted read-only situation. */
+    private const val KEY_READ_ONLY_FOLDER_NOTICE_PREFIX: String = "read_only_folder_notice_"
 
     // What:     `private const val KEY_TEMPLATE_PREFIX: String = "template_"` starts each template's preference key.
     // Why:      Each template kind keeps its own text, so its key is this prefix followed by the kind's name.
@@ -428,6 +454,19 @@ object SessionStore {
             positionSecs = Double.fromBits(preferences.getLong(KEY_POSITION, 0L)),
             volume = preferences.getFloat(KEY_VOLUME, 1.0f),
             playbackMode = playbackMode,
+            placeLibrary = preferences.getString(KEY_PLACE_LIBRARY, null),
+            // What:     `contains` asks whether the key exists, and the `if` is an expression.
+            // Why:      A missing time must stay null, not read as the year 1970.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // placeWrittenAtNanos: preferences.has(KEY) ? preferences.getLong(KEY) : null,
+            // ```
+            placeWrittenAtNanos = if (preferences.contains(KEY_PLACE_WRITTEN_AT)) {
+                preferences.getLong(KEY_PLACE_WRITTEN_AT, 0L)
+            } else {
+                null
+            },
         )
         return StoredSessionRead(session = session, sealedSelection = sealedBytes)
     }
@@ -1045,6 +1084,22 @@ object SessionStore {
             }
             if (!keepStored) {
                 putLong(KEY_POSITION, session.positionSecs.toRawBits())
+                // The library and time belong to the track and position, so they are kept or replaced with them.
+                putString(KEY_PLACE_LIBRARY, session.placeLibrary)
+                // What:     `val x = session.a` copies a nullable field, so the compiler knows it cannot change.
+                // Why:      `putLong` takes no null; a save without a time removes the key.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (writtenAt === null) storage.remove(KEY); else storage.setLong(KEY, writtenAt);
+                // ```
+                /** Time of the place being saved, or null. */
+                val writtenAt: Long? = session.placeWrittenAtNanos
+                if (writtenAt == null) {
+                    remove(KEY_PLACE_WRITTEN_AT)
+                } else {
+                    putLong(KEY_PLACE_WRITTEN_AT, writtenAt)
+                }
             }
             putFloat(KEY_VOLUME, session.volume)
             putString(KEY_PLAYBACK_MODE, session.playbackMode.storedName)
@@ -1286,6 +1341,108 @@ object SessionStore {
     fun saveNotificationAccessRequested(context: Context, requested: Boolean) {
         prefs(context).edit {
             putBoolean(KEY_NOTIFICATION_ACCESS_REQUESTED, requested)
+        }
+    }
+
+    // What:     `fun loadReadOnlyFolderNoticeSituation(context, folderFingerprint)` reads a folder's remembered
+    //           situation.
+    // Why:      D147 posts once for a folder and a situation and keeps that across restarts; a missing key or an
+    //           unknown stored name means nothing was posted for that folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function loadReadOnlyFolderNoticeSituation(context, fingerprint): ReadOnlyFolderSituation | null {
+    //   const stored = prefs(context).getString(KEY_PREFIX + fingerprint, null);
+    //   return ReadOnlyFolderSituation.entries.find((entry) => entry.name === stored) ?? null;
+    // }
+    // ```
+    /**
+     * Returns the last posted read-only situation remembered for a folder fingerprint, or null when none is stored.
+     *
+     * @param context any context of this app
+     * @param folderFingerprint SHA-256 fingerprint of the folder, never its readable path
+     * @return the remembered situation, or null when absent or not a known situation name
+     */
+    fun loadReadOnlyFolderNoticeSituation(context: Context, folderFingerprint: String): ReadOnlyFolderSituation? {
+        // What:     `val stored` reads the enum name under the fingerprint-prefixed key, or null when absent.
+        // Why:      The value names only the situation; the key suffix is already a one-way digest of the folder.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const stored = prefs(context).getString(KEY_READ_ONLY_FOLDER_NOTICE_PREFIX + folderFingerprint, null);
+        // ```
+        /** Stored situation name, or null when this folder has no remembered post. */
+        val stored: String? = prefs(context).getString(KEY_READ_ONLY_FOLDER_NOTICE_PREFIX + folderFingerprint, null)
+        // What:     The tail expression finds the enum entry whose name equals [stored], or null when none matches.
+        // Why:      An unknown or legacy stored name reads as no remembered situation instead of crashing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return ReadOnlyFolderSituation.entries.find((entry) => entry.name === stored) ?? null;
+        // ```
+        return ReadOnlyFolderSituation.entries.firstOrNull { situation -> situation.name == stored }
+    }
+
+    // What:     `fun saveReadOnlyFolderNoticeSituation(context, folderFingerprint, situation)` writes a folder's
+    //           last posted situation.
+    // Why:      D147 remembers a successful post across restarts; only the situation name is stored, never a path.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function saveReadOnlyFolderNoticeSituation(context, fingerprint, situation): void {
+    //   prefs(context).edit { putString(KEY_PREFIX + fingerprint, situation.name); };
+    // }
+    // ```
+    /**
+     * Stores [situation] as the last posted read-only situation for a folder fingerprint.
+     *
+     * @param context any context of this app
+     * @param folderFingerprint SHA-256 fingerprint of the folder, never its readable path
+     * @param situation the situation that was just posted
+     */
+    fun saveReadOnlyFolderNoticeSituation(
+        context: Context,
+        folderFingerprint: String,
+        situation: ReadOnlyFolderSituation,
+    ) {
+        prefs(context).edit {
+            // What:     `putString(key, situation.name)` stores only the enum's name under the fingerprint key.
+            // Why:      The next pass can compare the situation without any readable folder text in storage.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // prefs.putString(KEY_PREFIX + fingerprint, situation.name);
+            // ```
+            putString(KEY_READ_ONLY_FOLDER_NOTICE_PREFIX + folderFingerprint, situation.name)
+        }
+    }
+
+    // What:     `fun clearReadOnlyFolderNoticeSituation(context, folderFingerprint)` forgets one folder's remembered
+    //           read-only situation.
+    // Why:      When a write works again the next failure must be told anew, so the remembered situation has to go.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function clearReadOnlyFolderNoticeSituation(context, fingerprint): void {
+    //   prefs(context).edit { remove(KEY_PREFIX + fingerprint); };
+    // }
+    // ```
+    /**
+     * Removes the remembered read-only situation for a folder fingerprint.
+     *
+     * @param context any context of this app
+     * @param folderFingerprint SHA-256 fingerprint of the folder, never its readable path
+     */
+    fun clearReadOnlyFolderNoticeSituation(context: Context, folderFingerprint: String) {
+        prefs(context).edit {
+            // What:     `remove(key)` deletes only this folder's remembered situation key.
+            // Why:      The next failed write of this folder posts its situation again after a working write.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // prefs.remove(KEY_PREFIX + fingerprint);
+            // ```
+            remove(KEY_READ_ONLY_FOLDER_NOTICE_PREFIX + folderFingerprint)
         }
     }
 

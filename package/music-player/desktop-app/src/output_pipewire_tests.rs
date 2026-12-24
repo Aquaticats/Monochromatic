@@ -3,6 +3,10 @@
 //           later, larger quantum is bounded by it instead of calling Vec::resize on the audio thread.
 
 use super::*;
+use std::sync::Mutex;
+use pipewire::stream::StreamState;
+use ringbuf::HeapRb;
+use ringbuf::traits::Split;
 
 /// What:
 /// `a_callback_never_grows_its_scratch` checks the scratch is allocated for the whole ring capacity before
@@ -44,4 +48,26 @@ fn a_small_request_still_gets_the_fill_floor_when_the_buffer_has_room() {
         fill_frames_for(scratch_frames, 1, scratch_frames),
         FILL_FRAMES_FLOOR
     );
+}
+
+/// A stream's error callback runs,
+/// and a load or a seek asks for a new stream before the engine's loop looked at the flag.
+#[test]
+#[ignore = "needs a sound server of its own, never the one of a person's session"]
+fn an_output_that_was_lost_opens_no_further_stream() {
+    let home: RingHome = Arc::new(Mutex::new(Some(HeapRb::<f32>::new(96_000).split().1)));
+    let mut output = Output::new(std::thread::current()).expect("the test's sound server answers");
+    output.open(&home, 48_000, 2, 48_000).expect("the first stream is built");
+    lost_reports::note_state(
+        &output.lost,
+        &output.flow,
+        &output.worker,
+        &StreamState::Streaming,
+        &StreamState::Error("the sink went".to_string()),
+    );
+    let again = output.open(&home, 48_000, 2, 48_000);
+    assert!(again.is_err(), "a stream built now would be closed at once as lost");
+    // The engine closes the output that refused, and the read end comes home for the next one.
+    drop(output);
+    assert!(home.lock().expect("the ring's home").is_some(), "the read end waits for the next output");
 }

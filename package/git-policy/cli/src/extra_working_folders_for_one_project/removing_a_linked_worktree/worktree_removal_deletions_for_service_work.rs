@@ -64,7 +64,8 @@ pub(crate) fn recorded_deletions_for_work_item(
     common_dir: &Path,
     item: &WorkItem,
 ) -> Option<String> {
-    let text: String = read_plain_text(recorded_deletions_path(common_dir, item.id().as_str()).as_path()).ok()?;
+    let text: String =
+        read_plain_text(recorded_deletions_path(common_dir, item.id().as_str()).as_path()).ok()?;
     let created_line: String = format!("{}\n", item.created);
     let fingerprint: &str = text.strip_prefix(created_line.as_str())?.trim_end();
     return (!fingerprint.is_empty()).then_some(fingerprint.to_owned());

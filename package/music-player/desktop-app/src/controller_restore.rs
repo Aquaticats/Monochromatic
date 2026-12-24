@@ -29,6 +29,9 @@ mod restore_walk;
 /// Declares the finish methods and late-notice state in the sibling file.
 #[path = "controller_restore_finish.rs"]
 mod restore_finish;
+/// Declares the cached-restore methods in the sibling file.
+#[path = "controller_restore_cached.rs"]
+mod restore_cached;
 /// Re-exports the late-notice wait state kept by the controller between restore polls.
 /// What:
 ///     `RestoreNoticeWait` holds a finished restore's identifier and worker-event receiver.
@@ -66,6 +69,8 @@ use self::restore_walk::{
     spawn_keystore_open,
     spawn_restore_walk,
 };
+/// Re-export the background keystore opener for the cached start.
+pub(crate) use self::restore_walk::spawn_keystore_open as spawn_cached_keystore_open;
 
 /// State of one running restore attempt.
 pub(crate) struct RestoreRun {
@@ -87,6 +92,8 @@ pub(crate) struct RestoreRun {
     pub(crate) keystore_answered: bool,
     /// Whether the first album listing waits for the keystore answer event before it is reported.
     pub(crate) pending_first_album_listed: bool,
+    /// Whether the list came from the music folder file and is already shown.
+    pub(crate) cached_start: bool,
 }
 
 /// Restore methods added to `Controller`.
@@ -109,6 +116,29 @@ impl Controller {
         volume: f32,
         playback_mode: PlaybackMode,
     ) {
+        if self.start_restore_with_cache(
+            root.clone(),
+            selected.clone(),
+            position,
+            volume,
+            playback_mode,
+        ) {
+            return;
+        }
+        self.begin_restore_now(root, selected, position, volume, playback_mode);
+    }
+
+    /// Starts the old restore walk and keystore path directly.
+    pub(crate) fn begin_restore_now(
+        &mut self,
+        root: PathBuf,
+        selected: Option<PathBuf>,
+        position: f64,
+        volume: f32,
+        playback_mode: PlaybackMode,
+    ) {
+        // This path keeps the levels in the private cache, so the cache must be awake.
+        self.peaks.wake_up();
         self.volume = volume;
         self.restore_run = None;
         // What:     Drop any notice wait kept from an older restore attempt.
@@ -142,6 +172,15 @@ impl Controller {
         let (events_tx, events_rx) = std::sync::mpsc::channel::<RestoreEvent>();
         let wake = std::thread::current();
         self.peaks.begin_listing();
+        // The walk's end is answered before the private cache has the listing;
+        // a measuring sweep waits for this.
+        let (settled_in, settled) = std::sync::mpsc::channel::<()>();
+        self.music_folder_start.listing_settling = Some(settled);
+        // A saved track named in clear needs neither the keyring nor the walk.
+        let saved: Option<PathBuf> = match selected.as_ref() {
+            Some(path) if path.starts_with(&root) => Some(path.clone()),
+            _ => None,
+        };
         spawn_restore_walk(
             id,
             root,
@@ -149,6 +188,7 @@ impl Controller {
             self.peaks.clone(),
             events_tx.clone(),
             wake.clone(),
+            settled_in,
         );
         spawn_keystore_open(
             id,
@@ -168,7 +208,11 @@ impl Controller {
             selected_for_restore: None,
             keystore_answered: false,
             pending_first_album_listed: false,
+            cached_start: false,
         });
+        if let Some(path) = saved {
+            self.apply_restore_secret(id, true, Some(path));
+        }
     }
 
     /// Applies every restore event waiting on the channel.
@@ -197,7 +241,8 @@ impl Controller {
         // return handled || lateHandled;
         // ```
         let late_handled: bool = self.poll_restore_notice_wait();
-        return handled || late_handled;
+        let music_folder_handled: bool = self.poll_music_folder_events();
+        return handled || late_handled || music_folder_handled;
     }
 
     /// Routes one restore event to its handler.
@@ -217,8 +262,8 @@ impl Controller {
             } => self.on_restore_lock(id, selected),
             RestoreEvent::Page {
                 id,
-                tracks,
-            } => self.on_restore_page(id, tracks),
+                list,
+            } => self.on_restore_page(id, list),
             RestoreEvent::FirstAlbumListed {
                 id,
             } => self.on_restore_first_album_listed(id),
@@ -226,11 +271,15 @@ impl Controller {
                 id,
                 first_index,
                 names,
-            } => self.on_restore_batch(id, first_index, names),
+                paths,
+            } => self.on_restore_batch(id, first_index, names, paths),
             RestoreEvent::WalkDone {
                 id,
-                tracks,
-            } => self.on_restore_walk_done(id, tracks),
+                list,
+                observed,
+                unanswered,
+                gaps,
+            } => self.on_restore_walk_done(id, list, observed, unanswered, gaps),
         }
     }
 
@@ -289,6 +338,13 @@ impl Controller {
         if pending {
             self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FirstAlbumListed));
         }
+        let cached_started: bool = match self.restore_run.as_ref() {
+            Some(run) => run.cached_start,
+            None => false,
+        };
+        if cached_started {
+            self.restore_run = None;
+        }
     }
 
     /// Applies a lock answer that opened the store during listing.
@@ -301,54 +357,6 @@ impl Controller {
             return;
         }
         self.apply_restore_secret(id, true, selected);
-    }
-
-    /// Opens the saved track early from whichever secret answered first.
-    fn apply_restore_secret(
-        &mut self,
-        id: u64,
-        opened: bool,
-        selected: Option<PathBuf>,
-    ) {
-        let already_early: bool = match self.restore_run.as_ref() {
-            Some(run) => run.early,
-            None => false,
-        };
-        let from_plain: bool = match self.restore_run.as_ref() {
-            Some(run) => run.selected_plain.is_some(),
-            None => false,
-        };
-        let resolved: Option<PathBuf> = match selected {
-            Some(path) if opened => {
-                if !from_plain && path.is_relative() {
-                    match self.source_root.as_ref() {
-                        Some(root) => Some(root.join(path)),
-                        None => Some(path),
-                    }
-                } else {
-                    Some(path)
-                }
-            }
-            _ => None,
-        };
-        let position: f64 = match self.restore_run.as_ref() {
-            Some(run) => run.position,
-            None => 0.0,
-        };
-        let early: bool = opened && resolved.is_some();
-        if already_early {
-            return;
-        }
-        if !early {
-            return;
-        }
-        if let Some(run) = self.restore_run.as_mut() {
-            run.early = true;
-            run.selected_for_restore = resolved.clone();
-        }
-        if let Some(path) = resolved {
-            self.load_restored_early(id, path, position);
-        }
     }
 
     /// Loads the saved track at its saved position.
@@ -364,8 +372,8 @@ impl Controller {
         }
         self.queue.set_tracks(vec![path.clone()]);
         self.queue.play_index(0);
-        self.emit(Update::Library(self.queue.tracks().to_vec()));
-        self.emit(Update::Queue(self.queue.display_paths()));
+        self.emit(Update::Library(self.queue.shared_tracks()));
+        self.emit(Update::Queue(self.queue.names()));
         self.emit_source_root();
         self.emit(Update::Volume(self.volume));
         self.emit(Update::PlaybackMode(self.queue.playback_mode()));
@@ -379,8 +387,9 @@ impl Controller {
             Some(current) => current == &path,
             None => false,
         };
-        if loaded && position > 0.0 && still_selected {
-            self.seek(position);
+        let safe_position: f64 = self.restore_position(position);
+        if loaded && safe_position > 0.0 && still_selected {
+            self.seek(safe_position);
         }
         if let Some(run) = self.restore_run.as_mut() {
             run.loaded = loaded;

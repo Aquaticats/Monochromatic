@@ -167,6 +167,19 @@ impl CacheHandle {
         &self,
         pages: Vec<crate::peakcache::pages::PageListingChunk>,
     ) {
+        // What:     `is_asleep()` asks whether the cache takes no requests now; `free_elsewhere(pages)` gives the rows to
+        //           a thread of their own, which frees them, and `return;` leaves.
+        // Why:      A sleeping cache refuses the request, and a refused request is freed by whoever sent it. That is the
+        //           controller, and freeing the rows of a million files takes it over a hundred milliseconds.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.readTx.isAsleep()) { return; } // the garbage collector frees them
+        // ```
+        if self.read_tx.is_asleep() {
+            crate::prepared_track_list::free_elsewhere(pages);
+            return;
+        }
         let _ = self.read_tx.send(Read::AddRescanListing {
             pages,
         });
@@ -195,8 +208,8 @@ impl CacheHandle {
     }
 
     /// What:
-    ///     `pub(crate) fn refresh_listings(&self, paths: &[PathBuf])` asks the actor to restat watched paths and
-    ///     replace their catalog listings when changed.
+    ///     `pub(crate) fn refresh_listings(&self, paths: &[PathBuf])` restats watched paths on the calling thread and
+    ///     hands the actor what to replace.
     /// Why:
     ///     A refresh sweep must not treat a replaced file as exact from the old scan listing or old dirty decision.
     ///
@@ -208,8 +221,22 @@ impl CacheHandle {
         &self,
         paths: &[PathBuf],
     ) {
+        // Read here, on the caller's thread, which may wait for the drive; the actor may not.
+        // A test's stand-in for a drive that does not answer.
+        #[cfg(test)]
+        if let Some(folder) = paths.first().and_then(|path| return path.parent()) {
+            crate::folder_question::hung_drive::wait_for_listing(folder);
+        }
+        // A sleeping cache is told nothing, so no file is asked for its size and time either.
+        if self.is_asleep() {
+            return;
+        }
+        let mut listed = Vec::with_capacity(paths.len());
+        for path in paths {
+            listed.push((path.clone(), crate::peakcache::listed_from_path(path)));
+        }
         let _ = self.read_tx.send(Read::RefreshListings {
-            paths: paths.to_vec(),
+            listed,
         });
     }
 
@@ -278,6 +305,60 @@ impl CacheHandle {
         paths: &[PathBuf],
     ) -> Vec<Option<Decision>> {
         return self.lookup_page_with_fit(paths).decisions;
+    }
+
+    /// What:
+    /// `pub(crate) fn record_gains(&self, gains: Vec<(PathBuf, f32, DecisionKind)>)` stores gains from the music folder in the table.
+    /// The list is taken by value,
+    /// so it moves to the cache's thread without a copy.
+    /// Why:
+    /// the thread may be looking at a slow drive,
+    /// so nobody waits for it;
+    /// a start reads the controller's known facts first and finds a new level there.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// recordGains(gains: [string, number, DecisionKind][]): void
+    /// ```
+    pub(crate) fn record_gains(
+        &self,
+        gains: Vec<(PathBuf, f32, truepeak_core::DecisionKind)>,
+    ) {
+        if gains.is_empty() {
+            return;
+        }
+        // `let _ =` drops the answer "was it sent": a stopped cache has no table to fill.
+        let _ = self.read_tx.send(Read::RecordGains {
+            entries: gains,
+        });
+    }
+
+    /// What:
+    /// `pub(crate) fn forget_gains(&self, paths: Vec<PathBuf>)` drops gains of changed or removed tracks.
+    /// Why:
+    /// a changed file's old level must stop counting at once,
+    /// without waiting for the cache's thread:
+    /// the paths are noted here until that thread reports them dropped.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// forgetGains(paths: string[]): void
+    /// ```
+    pub(crate) fn forget_gains(
+        &self,
+        paths: Vec<PathBuf>,
+    ) {
+        if paths.is_empty() {
+            return;
+        }
+        // Noted before sending, so no question in between sees the old level.
+        let ticket: u64 = self.forgotten.note(&paths);
+        let _ = self.read_tx.send(Read::ForgetGains {
+            paths,
+            ticket,
+            // `Arc::clone` hands the cache's thread the same counter, not a copy of its value.
+            done: std::sync::Arc::clone(&self.forgotten.done),
+        });
     }
 
 }

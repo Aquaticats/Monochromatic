@@ -111,6 +111,7 @@ import android.os.Handler
 // // No equivalent — JS has a single implicit event loop.
 // ```
 import android.os.Looper
+import android.os.SystemClock
 
 // What:     `import android.os.ParcelFileDescriptor` brings in `ParcelFileDescriptor` (a `Closeable`
 //           open-file-descriptor wrapper exposing `.fd`).
@@ -453,6 +454,18 @@ class RustEngine(context: Context) : AudioEngine {
     /** Whether no track is loaded, so position and duration read zero; set by `unload`, cleared by `load`. */
     private var unloaded: Boolean = false
 
+    /** Track the native engine holds, named when its sound output stays away. */
+    private var engineUri: String? = null
+
+    /** The native count of outputs that stayed away, as last seen. */
+    private var outputFailuresSeen: Long = 0L
+
+    /** Whether a missing output was told and has not been seen open since. */
+    private var outputToldMissing: Boolean = false
+
+    /** Told when a missing output opens again. */
+    private var onOutputReturned: (() -> Unit)? = null
+
     /** Generation of the track whose known gain [knownGainValue] describes, or -1 when none does. */
     private var knownGainGeneration: Int = -1
 
@@ -468,6 +481,18 @@ class RustEngine(context: Context) : AudioEngine {
     /** Receives a load that could not start, so the controller can tell the user. */
     private var onLoadFailed: ((String, LoadFailure) -> Unit)? = null
 
+    /** Told when a track opened behind the loaded one has taken over. */
+    private var onOpened: ((String) -> Unit)? = null
+
+    /** Told when a load that keeps no track has its file. */
+    private var onOpenedFromSilence: (() -> Unit)? = null
+
+    /** Track the engine worker last took, which is the one a stuck open goes back to; null before the first. */
+    private var takenUri: String? = null
+
+    /** Known gain of [takenUri] when it was taken. */
+    private var takenGain: Float? = null
+
     /** Counts the loads queued with the native engine, to tell a decode failure of the latest one from an old one. */
     private val queuedLoads: QueuedLoadLedger = QueuedLoadLedger()
 
@@ -475,7 +500,7 @@ class RustEngine(context: Context) : AudioEngine {
     private val descriptorOpener: TimedDescriptorOpen<ParcelFileDescriptor> = TimedDescriptorOpen(
         dispatcher = Dispatchers.IO,
         timeoutMs = OPEN_TIMEOUT_MS,
-        opener = { uri -> openDescriptor(uri) },
+        opener = { uri -> openStartableDescriptor(uri) },
         report = { uri, failure -> Log.w(LOG_TAG, "descriptor open threw for $uri", failure) },
     )
 
@@ -619,6 +644,13 @@ class RustEngine(context: Context) : AudioEngine {
         }
     }
 
+    /** Waits for the worker to take a load, its pauses growing to the poller's step. */
+    private val takeOverWatch: TakeOverWatch = TakeOverWatch(
+        nowMs = SystemClock::elapsedRealtime,
+        later = { pauseMs, step -> poller.postDelayed(step, pauseMs) },
+        longestPauseMs = POLL_MS,
+    )
+
     // What:     `private val audioManager: AudioManager = appContext.getSystemService(Context.AUDIO_SERVICE) as
     //           AudioManager`
     //           declares a private read-only `AudioManager`. `getSystemService(Context.AUDIO_SERVICE)`
@@ -709,20 +741,22 @@ class RustEngine(context: Context) : AudioEngine {
             // ```
             .build()
 
-    // What:     `private var resumeOnFocusGain: Boolean = false` declares a private reassignable
-    //           boolean, initial `false`.
-    // Why:      Set when a transient focus loss paused mid-play, so a later focus GAIN resumes; a
-    //           permanent loss or a user pause clears it.
+    // What:     `private val transport: TransportWish = TransportWish(...)` builds the one place that takes a play
+    //           or a pause. Each `{ ... }` is a small function handed in; `name = value` names the argument.
+    // Why:      A pause from the audio focus or from pulled headphones has to reach a load still opening as well
+    //           as the native engine.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // private resumeOnFocusGain = false;
+    // private readonly transport = new TransportWish(() => this.pendingLoad, ...);
     // ```
-    /**
-     * Defines resume on focus gain value for this music-player component; the TypeScript-oriented notes above
-     * explain its source and use.
-     */
-    private var resumeOnFocusGain: Boolean = false
+    /** Where every play and pause goes; see [TransportWish]. */
+    private val transport: TransportWish = TransportWish(
+        opening = { pendingLoad },
+        engineWishesToPlay = { NativeBridge.nativeEnginePlayWhenReady(handle) },
+        enginePlay = { NativeBridge.nativeEnginePlay(handle) },
+        enginePause = { NativeBridge.nativeEnginePause(handle) },
+    )
 
     // What:     `private var userVolume: Float = 1.0f` declares the volume the user chose, initial full volume.
     // Why:      A duck lowers the volume the engine plays at but must not forget the user's choice, so `setVolume`
@@ -792,23 +826,14 @@ class RustEngine(context: Context) : AudioEngine {
             // if (intent?.action === AudioManager.ACTION_AUDIO_BECOMING_NOISY) { ... }
             // ```
             if (intent?.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) {
-                // What:     `resumeOnFocusGain = false` clears the resume flag.
-                // Why:      A deliberate unplug-pause should NOT auto-resume on a later focus gain.
+                // What:     `pausedByPhone()` pauses both tracks for good and tells the controller.
+                // Why:      Audio must not come from the phone speaker, and a later focus gain must not resume it.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // this.resumeOnFocusGain = false;
+                // this.pausedByPhone();
                 // ```
-                resumeOnFocusGain = false
-                // What:     `NativeBridge.nativeEnginePause(handle)` calls the native pause via the JNI
-                //           bridge, passing the opaque `handle`.
-                // Why:      Pause playback so audio does not blast from the phone speaker.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // NativeBridge.nativeEnginePause(this.handle);
-                // ```
-                NativeBridge.nativeEnginePause(handle)
+                pausedByPhone()
             }
         }
     }
@@ -904,26 +929,121 @@ class RustEngine(context: Context) : AudioEngine {
      * @param savedSessionGain gain the saved session sealed with this track's address, or null for an ordinary load
      */
     override fun load(uri: String, play: Boolean, savedSessionGain: Float?) {
-        Log.i(LOG_TAG, "RustEngine.load ${uri.substringAfterLast('/')} play=$play")
+        startOpening(uri = uri, play = play, savedSessionGain = savedSessionGain, keepsCurrent = false)
+    }
+
+    /** A track is kept only while one is loaded and no earlier open stands in for it. */
+    override fun keepsCurrentWhileOpening(): Boolean =
+        !unloaded && engineUri != null && pendingLoad?.keepsCurrent != false
+
+    /** Opens the file while the loaded track goes on. */
+    override fun loadBehindCurrent(uri: String, play: Boolean, savedSessionGain: Float?) {
+        startOpening(uri = uri, play = play, savedSessionGain = savedSessionGain, keepsCurrent = true)
+    }
+
+    /** Drops the open under way; its late descriptor is closed by [finishLoad]. */
+    override fun cancelOpening(): LeftBehind? {
+        if (pendingLoad != null) {
+            Log.i(LOG_TAG, "RustEngine.cancelOpening")
+            loadGeneration += 1
+            pendingLoad = null
+            queuedLoads.withdrawn()
+        }
+        // A track the worker already holds cannot be withdrawn: the worker has closed the earlier track's output,
+        // so that track is asked for again by the caller. Forgetting the hand-over also ends its watch.
+        /** Where the earlier track stood, or null when the worker holds nothing that nobody was told about. */
+        val left: LeftBehind? = handed.withdraw()
+        if (left == null || unloaded) {
+            return null
+        }
+        NativeBridge.nativeEnginePause(handle)
+        return left
+    }
+
+    /** Says the track still opening is wanted playing, without starting one that is being left. */
+    override fun playOpening() {
+        // What:     `val load: PendingLoad? = pendingLoad` keeps the load whose file is still opening, or null.
+        // Why:      such a load starts by its own flag; a track the worker holds is started in the engine.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const load = this.pendingLoad;
+        // ```
+        /** Load still opening its file, or null when none is. */
+        val load: PendingLoad? = pendingLoad
+        if (load != null) {
+            load.play = true
+        } else if (handed.load != null && requestFocus()) {
+            NativeBridge.nativeEnginePlay(handle)
+        }
+    }
+
+    /** Keeps the second for the track still opening, leaving the loaded one where it is. */
+    override fun seekOpening(positionSec: Double) {
+        /** Load still opening, or null when none is. */
+        val load: PendingLoad? = pendingLoad
+        if (load == null) {
+            seekTo(positionSec)
+        } else {
+            load.seekSec = positionSec
+        }
+    }
+
+    /** A load that keeps no track is the one still opening. */
+    // What:     `override` fills in the interface's method. The body is the plain function of the same name in
+    //           OpeningBehind.kt; the long `dev.monochromatic...` path tells Kotlin to call that one and not this
+    //           method again.
+    // Why:      The decision is then testable without the native engine.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // opensFromSilence(): boolean { return opensFromSilence(this.pendingLoad); }
+    // ```
+    override fun opensFromSilence(): Boolean = dev.monochromatic.musicplayer.opensFromSilence(pendingLoad)
+
+    /** Registers the handler told when such a load has its file. */
+    override fun setOnOpenedFromSilence(callback: () -> Unit) {
+        onOpenedFromSilence = callback
+    }
+
+    /** Registers the handler told when the worker has taken the newly opened track. */
+    override fun setOnOpened(callback: (uri: String) -> Unit) {
+        onOpened = callback
+    }
+
+    /** Opens [uri] off the main thread; with [keepsCurrent] the loaded track goes on until the file is open. */
+    private fun startOpening(uri: String, play: Boolean, savedSessionGain: Float?, keepsCurrent: Boolean) {
+        Log.i(LOG_TAG, "RustEngine.load ${uri.substringAfterLast('/')} play=$play keepsCurrent=$keepsCurrent")
+        if (replacingUnplayable) {
+            transport.carryToReplacement(keepsCurrent = keepsCurrent)
+        } else {
+            transport.personSpoke()
+        }
         unloaded = false
+        if (!keepsCurrent) {
+            // This load replaces the engine's track: a take still awaited must not be told after it.
+            handed.settled()
+        }
         /** Number of this load; a later load makes every answer to this one stale. */
         val generation: Int = ++loadGeneration
-        // What:     `val tableGain: Float? = TruePeakGain.tableGain(uri)` reads this track's gain from the shared
-        //           memory table without creating the service and without waiting for the cache actor.
+        // What:     `gainInMemory` reads this track's gain from the shared memory table, or from what the music
+        //           folder's file holds, without creating the service and without waiting for the cache actor.
         // Why:      A start reads its saved gain from memory, so a hit asks the cache nothing more; a miss/null
         //           starts the cache lookup while the file opens.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const tableGain = TruePeakGain.tableGain(uri);
+        // const tableGain = gainInMemory(app, uri);
         // ```
-        /** Gain saved in the shared table for this track, or null on a miss. */
-        val tableGain: Float? = TruePeakGain.tableGain(uri)
+        /** Gain that stands in memory for this track, or null on a miss. */
+        val tableGain: Float? = MusicFolderMeasuring.gainInMemory(appContext, uri)
         pendingLoad = PendingLoad(
             generation = generation,
             uri = uri,
             play = play,
             savedGain = savedSessionGain,
+            keepsCurrent = keepsCurrent,
+            askedAtMs = SystemClock.elapsedRealtime(),
             tableGain = tableGain,
         )
         // A failure of an older queued load belongs to a replaced request from here on, queued or not.
@@ -1086,10 +1206,9 @@ class RustEngine(context: Context) : AudioEngine {
         pendingLoad = null
         if (outcome !is DescriptorOutcome.Opened) {
             Log.w(LOG_TAG, "could not open a descriptor for ${load.uri}: $outcome")
-            NativeBridge.nativeEnginePause(handle)
-            onLoadFailed?.invoke(
-                load.uri,
-                if (outcome == DescriptorOutcome.TimedOut) LoadFailure.TIMED_OUT else LoadFailure.UNREADABLE,
+            failOpening(
+                load = load,
+                reason = if (outcome == DescriptorOutcome.TimedOut) LoadFailure.TIMED_OUT else LoadFailure.UNREADABLE,
             )
             return
         }
@@ -1108,7 +1227,7 @@ class RustEngine(context: Context) : AudioEngine {
         /** One finished load's starting gain, source label, known gain, and any differing late answer. */
         val resolved: StartGainResolution = resolveStartGain(
             tableGainAtLoad = load.tableGain,
-            readTableGain = { TruePeakGain.tableGain(load.uri) },
+            readTableGain = { MusicFolderMeasuring.gainInMemory(appContext, load.uri) },
             savedGain = load.savedGain,
             gainFoundWhileOpening = load.gainWhileOpening,
         )
@@ -1131,13 +1250,17 @@ class RustEngine(context: Context) : AudioEngine {
         /** Where the starting gain came from: table, saved-session, cache-while-opening, or none. */
         val gainSource: String = resolved.source
         // The borrowed fd is dup'd synchronously by the native loader; `use {}` closes the original afterward.
+        /** Where the track that goes on stood before the worker was handed the new one. */
+        val secondBefore: Double = if (load.keepsCurrent) NativeBridge.nativeEnginePositionSec(handle) else 0.0
+        /** Whether that track was wanted playing; the load below replaces the engine's wish. */
+        val playedBefore: Boolean = load.keepsCurrent && NativeBridge.nativeEnginePlayWhenReady(handle)
         /** Native return code, 0 for success. */
         val result: Int = outcome.descriptor.use {
             NativeBridge.nativeEngineLoad(handle, it.fd, startPlaying, startGain)
         }
         if (result != 0) {
             Log.w(LOG_TAG, "native load failed (code $result) for ${load.uri}")
-            onLoadFailed?.invoke(load.uri, LoadFailure.UNREADABLE)
+            failOpening(load = load, reason = LoadFailure.UNREADABLE)
             return
         }
         // What:     Record the gain this track is known to have for the saved session.
@@ -1160,6 +1283,9 @@ class RustEngine(context: Context) : AudioEngine {
         Log.i(LOG_TAG, "track start gain source=$gainSource gain=$startGain")
         // The worker opens and decodes the file after this call returns; a failure there is read in `poll`.
         queuedLoads.queued(load.uri)
+        engineUri = load.uri
+        // The opening track is the engine's now, so an interruption's end gives the engine that track's wish.
+        transport.openingTookOver()
         loadedGeneration = generation
         load.seekSec?.let { seconds -> NativeBridge.nativeEngineSeek(handle, seconds) }
         // What:     `resolved.lateGain?.let {...}` queues a cache answer that differs from the saved gain through the
@@ -1182,7 +1308,160 @@ class RustEngine(context: Context) : AudioEngine {
             knownGainValue = lateGain
             NativeBridge.nativeEngineSetNormalizationGain(handle, lateGain)
         }
+        if (load.keepsCurrent) {
+            handed.handedOver(
+                HandedOverBehind.Load(
+                    uri = load.uri,
+                    number = queuedLoads.count(),
+                    before = takenUri,
+                    secondBefore = secondBefore,
+                    playedBefore = playedBefore,
+                ),
+            )
+            awaitTakeOver(
+                uri = load.uri,
+                gain = knownGainValue,
+                loadNumber = queuedLoads.count(),
+                deadlineMs = load.askedAtMs + OPEN_TIMEOUT_MS,
+            )
+        } else {
+            takenUri = load.uri
+            takenGain = knownGainValue
+            onOpenedFromSilence?.invoke()
+        }
     }
+
+    /** Told when a failed read has stopped the sound and no announcement explains it. */
+    private var onReadFailed: (() -> Unit)? = null
+
+    /** Waits out the announcement of a leaving volume before a failed read is told. */
+    private val readStops: ReadStopWatch = ReadStopWatch { SystemClock.elapsedRealtime() }
+
+    /** Whether the load being asked for replaces a file that could not be played. */
+    private var replacingUnplayable: Boolean = false
+
+    /** Keeps the handler for a failed read. */
+    override fun setOnReadFailed(callback: () -> Unit) {
+        onReadFailed = callback
+    }
+
+    /** Marks the loads made by [load] as replacements, also when it throws. */
+    override fun loadInPlaceOfUnplayable(load: () -> Unit) {
+        replacingUnplayable = true
+        try {
+            load()
+        } finally {
+            replacingUnplayable = false
+        }
+    }
+
+    /** Told when the phone paused for good on its own; the controller sets it. */
+    private var onPausedByPhone: (() -> Unit)? = null
+
+    /** Keeps the handler for [pausedByPhone]. */
+    override fun setOnPausedByPhone(callback: () -> Unit) {
+        onPausedByPhone = callback
+    }
+
+    /** Pauses for good because the phone says so: no later gain, and no replacement of a bad file, starts again. */
+    private fun pausedByPhone() {
+        handed.wish(play = false)
+        readStops.hush()
+        transport.pauseForGood()
+        onPausedByPhone?.invoke()
+    }
+
+    /**
+     * Ends a load that could not start. A track that goes on behind it is left as it is; with none, playing stops
+     * and nothing counts as loaded, so no second of an earlier track is read under this one's name.
+     */
+    private fun failOpening(load: PendingLoad, reason: LoadFailure) {
+        if (load.keepsCurrent) {
+            queuedLoads.withdrawn()
+        } else {
+            transport.stopForFailedOpen()
+            unloaded = true
+        }
+        onLoadFailed?.invoke(load.uri, reason)
+    }
+
+    /**
+     * Tells [onOpened] once the engine worker has taken load [loadNumber]: from then the engine's seconds are those
+     * of that track. A worker that sits on the file past [deadlineMs] makes the open a failed one, see
+     * [giveUpOnWorker]. Nothing here waits on a thread.
+     */
+    private fun awaitTakeOver(uri: String, gain: Float?, loadNumber: Long, deadlineMs: Long) {
+        takeOverWatch.watch(
+            load = object : TakeOverWatch.Load {
+                // An unload since has dropped the track, which must not come back as the loaded one; a load handed
+                // over later is waited for by its own watch.
+                /** Unloaded, withdrawn, replaced, or overtaken by a later hand-over. */
+                override fun dropped(): Boolean = handle == 0L || unloaded || handed.load?.number != loadNumber
+
+                /** The worker has finished with this load. */
+                override fun taken(): Boolean =
+                    !returnFromFailedBehind() && NativeBridge.nativeEngineHandledLoad(handle) >= loadNumber
+
+                /** A newer open may still fail, after which this one is the one to give up. */
+                override fun heldBack(): Boolean = pendingLoad != null
+
+                /** Remembers the track as the one a stuck open goes back to, and tells the controller. */
+                override fun onTaken() {
+                    handed.settled()
+                    takenUri = uri
+                    takenGain = gain
+                    onOpened?.invoke(uri)
+                }
+
+                /** Ends the open as a failed one. */
+                override fun onGivenUp() {
+                    giveUpOnWorker(uri, NativeBridge.nativeEnginePositionSec(handle), LoadFailure.TIMED_OUT)
+                }
+            },
+            deadlineMs = deadlineMs,
+        )
+    }
+
+    /**
+     * Fails the open of [uri], which the worker holds and does not finish. The worker closed the output of the track
+     * that went on before it began to read, so that track is opened again, paused at its second: it is shown and
+     * saved as before, and the worker returns to it if it ever comes free.
+     */
+    private fun giveUpOnWorker(uri: String, second: Double, reason: LoadFailure) {
+        handed.settled()
+        Log.w(LOG_TAG, "the engine worker did not take ${uri.substringAfterLast('/')}: ${reason.name}")
+        transport.pauseForGood()
+        /** Track the worker last took, or null when there is none to go back to. */
+        val before: String? = takenUri
+        // A track whose own volume is leaving is not opened again here: the controller holds it and its place.
+        if (before == null || LeavingVolumes.isAway(before)) {
+            unloaded = true
+        } else {
+            startOpening(uri = before, play = false, savedSessionGain = takenGain, keepsCurrent = false)
+            seekTo(second)
+        }
+        onLoadFailed?.invoke(uri, reason)
+    }
+
+    /**
+     * Goes back to the track that played when the worker could not open the one handed to it behind that track, for
+     * instance because its card left in between. The worker's seconds are gone with the failure, so the second noted
+     * at the hand-over is used.
+     *
+     * @return whether there was such a failure
+     */
+    private fun returnFromFailedBehind(): Boolean {
+        /** The load handed over behind a playing track, if one is still awaited. */
+        val behind: HandedOverBehind.Load = handed.load ?: return false
+        if (NativeBridge.nativeEngineFailedLoad(handle) != behind.number) {
+            return false
+        }
+        giveUpOnWorker(behind.uri, behind.secondBefore, LoadFailure.UNREADABLE)
+        return true
+    }
+
+    /** The load last handed over behind a playing track, until the worker's take of it is told. */
+    private val handed: HandedOverBehind = HandedOverBehind()
 
     // What:     `private suspend fun resolveNormalizationGain(uri: String): Float? = ...` declares a
     //           PRIVATE SUSPEND function returning a NULLABLE `Float?`.
@@ -1203,7 +1482,24 @@ class RustEngine(context: Context) : AudioEngine {
      * cannot run so the track stays at the ceiling.
      */
     private suspend fun resolveNormalizationGain(uri: String): Float? =
-        normalizationGainResolver.resolve(uri)
+        // A track of a folder that holds its own levels is answered from that file, or measured into it.
+        MusicFolderMeasuring.gainForPlayback(appContext, uri) { track -> normalizationGainResolver.resolve(track) }
+
+    /**
+     * Opens [uri] and keeps the descriptor only when the engine could start what it reads, so that a file that opens
+     * and does not decode never takes the place of the track that plays. Runs on the thread that opens files, under
+     * the same time limit as the open.
+     */
+    private fun openStartableDescriptor(uri: String): ParcelFileDescriptor? {
+        /** Descriptor of the file as opened, before it is looked into. */
+        val descriptor: ParcelFileDescriptor = openDescriptor(uri) ?: return null
+        if (NativeBridge.nativeCanStart(descriptor.fd)) {
+            return descriptor
+        }
+        Log.w(LOG_TAG, "the engine cannot start ${uri.substringAfterLast('/')}")
+        descriptor.close()
+        return null
+    }
 
     // What:     `private fun openDescriptor(uri: String): ParcelFileDescriptor? = try { ... } catch (failure:
     //           Exception) { ... }`
@@ -1297,11 +1593,17 @@ class RustEngine(context: Context) : AudioEngine {
      * call shape and effects.
      */
     override fun play() {
+        transport.personSpoke()
+        handed.wish(play = true)
+        readStops.restart()
         /** The load still opening its file, whose start state this call changes. */
         val load: PendingLoad? = pendingLoad
         if (load != null) {
             load.play = true
-            return
+            // With no track going on behind it there is nothing more to start yet.
+            if (!load.keepsCurrent) {
+                return
+            }
         }
         // What:     `if (requestFocus()) { NativeBridge.nativeEnginePlay(handle) }` requests focus (a side
         //           effect) and plays only if it was granted.
@@ -1335,15 +1637,16 @@ class RustEngine(context: Context) : AudioEngine {
      * call shape and effects.
      */
     override fun pause() {
-        pendingLoad?.play = false
-        // What:     `NativeBridge.nativeEnginePause(handle)` calls the native pause via JNI.
-        // Why:      Pause native playback.
+        // What:     `transport.pauseForGood()` pauses the load still opening and the native engine.
+        // Why:      A pause from a person or the player also ends any wish to resume after an interruption.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // NativeBridge.nativeEnginePause(this.handle);
+        // this.transport.pauseForGood();
         // ```
-        NativeBridge.nativeEnginePause(handle)
+        handed.wish(play = false)
+        readStops.hush()
+        transport.pauseForGood()
     }
 
     // What:     `override fun seekTo(positionSec: Double) { ... }` implements `AudioEngine.seekTo`, taking
@@ -1359,21 +1662,9 @@ class RustEngine(context: Context) : AudioEngine {
      * call shape and effects.
      */
     override fun seekTo(positionSec: Double) {
-        /** The load still opening its file, which takes the seek once the track is loaded. */
-        val load: PendingLoad? = pendingLoad
-        if (load != null) {
-            load.seekSec = positionSec
-            return
+        seekShown(pending = pendingLoad, positionSec = positionSec) { second ->
+            NativeBridge.nativeEngineSeek(handle, second)
         }
-        // What:     `NativeBridge.nativeEngineSeek(handle, positionSec)` calls the native seek via JNI,
-        //           passing seconds directly (the native side handles the unit).
-        // Why:      Move playback to `positionSec`.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // NativeBridge.nativeEngineSeek(this.handle, positionSec);
-        // ```
-        NativeBridge.nativeEngineSeek(handle, positionSec)
     }
 
     // What:     `override fun setVolume(volume: Float) { ... }` implements `AudioEngine.setVolume`, taking
@@ -1431,10 +1722,10 @@ class RustEngine(context: Context) : AudioEngine {
      * Defines position sec behavior for this music-player component; the TypeScript-oriented notes above explain
      * its call shape and effects.
      */
-    override fun positionSec(): Double = if (unloaded) {
-        0.0
-    } else {
-        pendingLoad?.let { load -> load.seekSec ?: 0.0 } ?: NativeBridge.nativeEnginePositionSec(handle)
+    override fun positionSec(): Double = shownPositionSec(unloaded = unloaded, pending = pendingLoad) {
+        // `?.secondBefore ?:` reads the noted second when a take is awaited, else asks the native engine. Until the
+        // take is told the screen names the earlier track, so its second is the one to report and to save.
+        handed.load?.secondBefore ?: NativeBridge.nativeEnginePositionSec(handle)
     }
 
     // What:     `override fun durationSec(): Double = NativeBridge.nativeEngineDurationSec(handle)`
@@ -1449,8 +1740,9 @@ class RustEngine(context: Context) : AudioEngine {
      * Defines duration sec behavior for this music-player component; the TypeScript-oriented notes above explain
      * its call shape and effects.
      */
-    override fun durationSec(): Double =
-        if (unloaded || pendingLoad != null) 0.0 else NativeBridge.nativeEngineDurationSec(handle)
+    override fun durationSec(): Double = shownDurationSec(unloaded = unloaded, pending = pendingLoad) {
+        NativeBridge.nativeEngineDurationSec(handle)
+    }
 
     // What:     `override fun playWhenReady(): Boolean = NativeBridge.nativeEnginePlayWhenReady(handle)`
     //           implements `AudioEngine.playWhenReady` as an expression body delegating to the native getter.
@@ -1464,7 +1756,8 @@ class RustEngine(context: Context) : AudioEngine {
      * Defines play when ready behavior for this music-player component; the TypeScript-oriented notes above
      * explain its call shape and effects.
      */
-    override fun playWhenReady(): Boolean = pendingLoad?.play ?: NativeBridge.nativeEnginePlayWhenReady(handle)
+    override fun playWhenReady(): Boolean =
+        shownPlayWhenReady(pending = pendingLoad) { NativeBridge.nativeEnginePlayWhenReady(handle) }
 
     // What:     `override fun setOnPlayingChanged(callback: (Boolean) -> Unit) { ... }` implements the setter
     //           for the play-state callback (`callback: (Boolean) -> Unit` is a non-nullable function-type param).
@@ -1515,13 +1808,33 @@ class RustEngine(context: Context) : AudioEngine {
     /** Pauses the native engine, zeroes position and duration until the next load, and cancels a pending load. */
     override fun unload() {
         Log.i(LOG_TAG, "RustEngine.unload")
+        transport.personSpoke()
         loadGeneration += 1
         pendingLoad = null
+        handed.settled()
+        readStops.restart()
         unloaded = true
         knownGainGeneration = -1
         knownGainUri = null
         knownGainValue = null
         NativeBridge.nativeEnginePause(handle)
+    }
+
+    /** A load still opening its file is judged by its address; a loaded track by the file the engine holds. */
+    override fun needsFilesUnder(folder: String): Boolean {
+        // `?.let { return ... }` leaves the function from inside the block when there is a pending load.
+        // A load that keeps the current track says nothing about it: that track is judged by the engine's file.
+        pendingLoad?.takeUnless { load -> load.keepsCurrent }?.let { load ->
+            return LeavingVolumes.liesOn(load.uri, folder)
+        }
+        // The engine's own answer judges the newest file it was handed; until the worker's take is told, the track
+        // the screen names is the earlier one, and its files count as well.
+        return !unloaded && (handed.heardLiesOn(folder) || NativeBridge.nativeEngineNeedsFilesUnder(handle, folder))
+    }
+
+    /** Stores the single handler of a returned output; a second call replaces it. */
+    override fun setOnOutputReturned(callback: () -> Unit) {
+        onOutputReturned = callback
     }
 
     /** Stores the single load-failure handler; a second call replaces it. */
@@ -1561,14 +1874,7 @@ class RustEngine(context: Context) : AudioEngine {
         resolveScope.cancel()
         // Stop an in-flight descriptor open and its watchdog, so neither outlives the engine.
         descriptorOpener.close()
-        // What:     `resumeOnFocusGain = false` clears the resume flag.
-        // Why:      No resume should happen during/after teardown.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.resumeOnFocusGain = false;
-        // ```
-        resumeOnFocusGain = false
+        transport.personSpoke()
         // What:     `audioManager.abandonAudioFocusRequest(focusRequest)` gives up the audio focus the
         //           engine held.
         // Why:      Release focus back to the system on teardown.
@@ -1684,27 +1990,18 @@ class RustEngine(context: Context) : AudioEngine {
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // case AudioManager.AUDIOFOCUS_LOSS: { this.resumeOnFocusGain = false;
-            // NativeBridge.nativeEnginePause(this.handle); this.audioManager.abandonAudioFocusRequest(focusRequest);
-            // break; }
+            // case AudioManager.AUDIOFOCUS_LOSS: { this.pausedByPhone();
+            // this.audioManager.abandonAudioFocusRequest(focusRequest); break; }
             // ```
             AudioManager.AUDIOFOCUS_LOSS -> {
-                // What:     `resumeOnFocusGain = false` clears the resume flag.
-                // Why:      A permanent loss should not auto-resume later.
+                // What:     `pausedByPhone()` pauses, drops any wish to resume and tells the controller.
+                // Why:      Another app plays now, and a later gain must not start this one again.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // this.resumeOnFocusGain = false;
+                // this.pausedByPhone();
                 // ```
-                resumeOnFocusGain = false
-                // What:     `NativeBridge.nativeEnginePause(handle)` pauses native playback via JNI.
-                // Why:      Stop playing on the permanent loss.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // NativeBridge.nativeEnginePause(this.handle);
-                // ```
-                NativeBridge.nativeEnginePause(handle)
+                pausedByPhone()
                 // What:     `ducked = false` and `applyVolume()` put the user volume back.
                 // Why:      Focus is given up for good, so no gain event will end a duck that was in progress.
                 //
@@ -1754,35 +2051,24 @@ class RustEngine(context: Context) : AudioEngine {
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // case AudioManager.AUDIOFOCUS_LOSS_TRANSIENT: { this.resumeOnFocusGain =
-            // NativeBridge.nativeEngineIsPlaying(this.handle); NativeBridge.nativeEnginePause(this.handle); break; }
+            // case AudioManager.AUDIOFOCUS_LOSS_TRANSIENT: { this.transport.pauseForAWhile(); break; }
             // ```
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
-                // What:     `resumeOnFocusGain = NativeBridge.nativeEngineIsPlaying(handle)` records whether we
-                //           are currently playing (so we know whether to resume on a later gain).
-                // Why:      Only resume after a transient loss if we were actually playing when it hit.
+                // What:     `transport.pauseForAWhile()` notes whether playing was wanted, then pauses.
+                // Why:      The end of the interruption resumes only what it interrupted.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // this.resumeOnFocusGain = NativeBridge.nativeEngineIsPlaying(this.handle);
+                // this.transport.pauseForAWhile();
                 // ```
-                resumeOnFocusGain = NativeBridge.nativeEngineIsPlaying(handle)
-                // What:     `NativeBridge.nativeEnginePause(handle)` pauses native playback via JNI.
-                // Why:      Pause for the duration of the transient interruption.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // NativeBridge.nativeEnginePause(this.handle);
-                // ```
-                NativeBridge.nativeEnginePause(handle)
+                transport.pauseForAWhile()
             }
             // What:     `AudioManager.AUDIOFOCUS_GAIN -> { ... }` is the arm for (re)gaining focus.
             // Why:      The interruption ended; resume only if a transient loss had paused us.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // case AudioManager.AUDIOFOCUS_GAIN: { if (this.resumeOnFocusGain) { this.resumeOnFocusGain = false;
-            // NativeBridge.nativeEnginePlay(this.handle); } break; }
+            // case AudioManager.AUDIOFOCUS_GAIN: { ...; this.transport.resumeAfterInterruption(); break; }
             // ```
             AudioManager.AUDIOFOCUS_GAIN -> {
                 // What:     `ducked = false` and `applyVolume()` put the user volume back.
@@ -1794,31 +2080,15 @@ class RustEngine(context: Context) : AudioEngine {
                 // ```
                 ducked = false
                 applyVolume()
-                // What:     `if (resumeOnFocusGain) { ... }` resumes only when the resume flag is set.
-                // Why:      Do not auto-start playback the user never had going.
+                // What:     `transport.resumeAfterInterruption()` starts again only if the interruption paused
+                //           wanted playing and nobody spoke since.
+                // Why:      Do not auto-start playback a person paused or never had going.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // if (this.resumeOnFocusGain) { ... }
+                // this.transport.resumeAfterInterruption();
                 // ```
-                if (resumeOnFocusGain) {
-                    // What:     `resumeOnFocusGain = false` clears the flag now that we are resuming.
-                    // Why:      One-shot: do not resume again on a later gain.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // this.resumeOnFocusGain = false;
-                    // ```
-                    resumeOnFocusGain = false
-                    // What:     `NativeBridge.nativeEnginePlay(handle)` resumes native playback via JNI.
-                    // Why:      Continue the track that the transient loss paused.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // NativeBridge.nativeEnginePlay(this.handle);
-                    // ```
-                    NativeBridge.nativeEnginePlay(handle)
-                }
+                transport.resumeAfterInterruption()
             }
         }
     }
@@ -1951,12 +2221,52 @@ class RustEngine(context: Context) : AudioEngine {
         //   if (failedUri !== null) this.onLoadFailed?.(failedUri, "UNREADABLE");
         // }
         // ```
-        if (!unloaded && pendingLoad == null) {
+        // A track that goes on behind an opening one still reports its own sound output.
+        // A failed read of the engine's track, with no other track on its way, is told once it has stood a while.
+        // What:     `&&` chains the conditions; the native call runs only when the others hold.
+        // Why:      a track opening behind takes over by itself, and only if it fails is the stop left to tell.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const stopped = !unloaded && !pending && !handed.load && nativeEngineReadStopped(handle);
+        // ```
+        /** Whether the sound stands stopped for a failed read that nothing else is about to replace. */
+        val readStopped: Boolean = !unloaded && pendingLoad == null && handed.load == null &&
+            NativeBridge.nativeEngineReadStopped(handle)
+        if (readStops.look(stopped = readStopped)) {
+            onReadFailed?.invoke()
+        }
+        if (!returnFromFailedBehind() && !unloaded && pendingLoad?.keepsCurrent != false) {
             /** File of the latest queued load when the worker has newly failed to decode it, else null. */
             val failedUri: String? = queuedLoads.failureToReport(NativeBridge.nativeEngineFailedLoad(handle))
             if (failedUri != null) {
                 Log.w(LOG_TAG, "the engine worker could not decode ${failedUri.substringAfterLast('/')}")
                 onLoadFailed?.invoke(failedUri, LoadFailure.UNREADABLE)
+            }
+            // What:     `val outputFailures: Long = ...` reads the engine's count; a higher one than seen is news.
+            // Why:      The engine tries a lost output again by itself and counts only when it stays away.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (count > this.outputFailuresSeen) this.onLoadFailed?.(uri, "noOutput");
+            // ```
+            /** How many times the sound output has stayed away. */
+            val outputFailures: Long = NativeBridge.nativeEngineOutputFailures(handle)
+            if (outputFailures > outputFailuresSeen) {
+                outputFailuresSeen = outputFailures
+                /** Track that has no output to sound through. */
+                val silentUri: String? = engineUri
+                if (silentUri != null) {
+                    Log.w(LOG_TAG, "no sound output for ${silentUri.substringAfterLast('/')}")
+                    outputToldMissing = true
+                    /** Whether a play, a seek or a load asked for sound since the output went. */
+                    val asked: Boolean = NativeBridge.nativeEngineOutputFailureWasAsked(handle)
+                    onLoadFailed?.invoke(silentUri, if (asked) LoadFailure.NO_OUTPUT else LoadFailure.OUTPUT_LOST)
+                }
+            }
+            if (outputToldMissing && !NativeBridge.nativeEngineOutputMissing(handle)) {
+                outputToldMissing = false
+                onOutputReturned?.invoke()
             }
         }
     }
@@ -2003,6 +2313,7 @@ class RustEngine(context: Context) : AudioEngine {
         private const val POLL_MS: Long = 200L
 
         /** How long a track may wait for its descriptor before the load is reported as stalled. */
-        private const val OPEN_TIMEOUT_MS: Long = 8_000L
+        internal const val OPEN_TIMEOUT_MS: Long = 8_000L
+
     }
 }

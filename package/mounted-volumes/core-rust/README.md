@@ -79,6 +79,17 @@ the root inside the file system and the file system's own options;
 on macOS the flag bits;
 on Windows the kind of the mount and the volume serial.
 
+## Whether anything changed
+
+`what_is_mounted` gives bytes that differ once something is mounted or taken away,
+and asks no volume:
+Linux's mount table,
+macOS's records,
+and on Windows the letters in use,
+the volumes' names and their mount paths.
+A program that waits for a drive compares these often
+and lists the volumes only when they changed.
+
 ## Asking other things with a deadline
 
 `answering_within_a_deadline` is public for callers that ask volumes further questions:

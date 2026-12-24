@@ -28,7 +28,7 @@ use super::scheduling::{
     NextWork,
     next_work,
 };
-/// Import the queue types and wake sender from the service module.
+/// Import the request and queue types the loop serves.
 use super::{
     Read,
     SharedQueues,
@@ -38,7 +38,6 @@ use super::{
 /// Open the encrypted cache library at `root`.
 pub(super) fn open_library(
     root: Option<PathBuf>,
-    cleanup_legacy: bool,
     identity: CacheIdentity,
     cap: usize,
     transient: usize,
@@ -47,9 +46,6 @@ pub(super) fn open_library(
         tracing::debug!("no cache root; running degraded (no persistence)");
         return None;
     };
-    if cleanup_legacy && let Some(parent) = cache_dir.parent() {
-        crate::peakcache::cleanup_legacy_plain_caches(parent);
-    }
     match PrivacyCacheLibrary::open(&cache_dir, identity, cap, transient) {
         Ok(mut lib) => {
             // What:     Set the single-read page prefetch cap to the documented 512 KiB once for the opened library.
@@ -83,11 +79,32 @@ pub(super) fn run(
     transient: usize,
 ) {
     let identity = crate::peakcache::cache_identity();
-    let library = open_library(root, cleanup_legacy, identity, cap, transient);
-    let degraded = library.is_none();
+    // What:     `if a && let Some(x) = ...` runs the block when the flag is set and a folder is known; `as_deref` lends
+    //           the path, `and_then` goes on to its parent folder, `Path::parent` handed over by its name.
+    // Why:      What an earlier version kept unencrypted goes at every start, also while the cache sleeps: the store
+    //           itself is then never opened.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (cleanupLegacy && root !== undefined) cleanupLegacyPlainCaches(dirname(root));
+    // ```
+    if cleanup_legacy && let Some(parent) = root.as_deref().and_then(std::path::Path::parent) {
+        crate::peakcache::cleanup_legacy_plain_caches(parent);
+    }
+    // What:     Keep what opening the store takes, to be taken once. `Some` is the present form of `Option`,
+    //           TypeScript's `T | undefined`.
+    // Why:      A cache that sleeps opens no store: the first work that needs it does.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let unopened: { root: string | undefined } | undefined = { root };
+    // let transientNow = transient;
+    // ```
+    let mut unopened: Option<Option<PathBuf>> = Some(root);
+    let mut transient_now: usize = transient;
     let wake_sender = WakeSender::from_shared(&shared);
     let mut actor = ActorState::new(
-        library,
+        None,
         keystore_source,
         keystore_is_test,
         retry_clock,
@@ -96,12 +113,12 @@ pub(super) fn run(
         gains,
         cap,
     );
-    tracing::info!(degraded, "encrypted peak cache actor started");
+    tracing::info!("encrypted peak cache actor started");
     loop {
         actor.poll_keystore_retry();
         let save_deadline = actor.save_deadline();
         let retry_deadline = actor.next_retry_deadline();
-        match next_work(
+        let work: NextWork = next_work(
             &shared,
             save_deadline,
             retry_deadline,
@@ -109,7 +126,13 @@ pub(super) fn run(
             actor.gain_fill_wants_work(),
             actor.preload_wants_work(),
             actor.relock_wants_work(),
-        ) {
+        );
+        // `take` empties the `Option` and hands out what was in it, so the store is opened once.
+        if work.needs_the_store() && let Some(store_root) = unopened.take() {
+            actor.library = open_library(store_root, identity, actor.memory_cap, transient_now);
+            tracing::info!(degraded = actor.library.is_none(), "encrypted peak cache store opened");
+        }
+        match work {
             NextWork::Read(request) => match request {
                 Read::GetPath {
                     path,
@@ -150,8 +173,8 @@ pub(super) fn run(
                     paths,
                 } => actor.remove_listings(&paths),
                 Read::RefreshListings {
-                    paths,
-                } => actor.refresh_listings(&paths),
+                    listed,
+                } => actor.refresh_listings(listed),
                 Read::SetStartableTracks {
                     current,
                     page_anchor,
@@ -160,7 +183,28 @@ pub(super) fn run(
                 Read::SetMemoryCap {
                     cap: chosen_cap,
                     transient: chosen_transient,
-                } => actor.set_memory_cap(chosen_cap, chosen_transient),
+                } => {
+                    transient_now = chosen_transient;
+                    actor.set_memory_cap(chosen_cap, chosen_transient);
+                }
+                Read::RecordGains {
+                    entries,
+                } => {
+                    for (path, gain, kind) in &entries {
+                        actor.record_music_folder_gain(path, *gain, *kind);
+                    }
+                }
+                Read::ForgetGains {
+                    paths,
+                    ticket,
+                    done,
+                } => {
+                    for path in &paths {
+                        actor.forget_gain(path);
+                    }
+                    // `Ordering::Release` shows the dropped rows to whoever reads this number.
+                    done.store(ticket, std::sync::atomic::Ordering::Release);
+                }
                 Read::LookupPage {
                     paths,
                     reply,
@@ -226,14 +270,22 @@ pub(super) fn run(
                 Read::SealSelected {
                     plaintext,
                     reply,
+                    wake,
                 } => {
                     let _ = reply.send(actor.seal_selected(&plaintext));
+                    if let Some(thread) = wake {
+                        thread.unpark();
+                    }
                 }
                 Read::OpenSelected {
                     sealed,
                     reply,
+                    wake,
                 } => {
                     let _ = reply.send(actor.open_selected(&sealed));
+                    if let Some(thread) = wake {
+                        thread.unpark();
+                    }
                 }
                 Read::UnlockKeystore {
                     reply,
@@ -288,12 +340,7 @@ pub(super) fn run(
             }
             NextWork::RelockUnit(paths) => actor.start_relock_unit(paths),
             NextWork::RelockSlice => actor.run_relock_slice(),
-            #[cfg(test)]
-            NextWork::WriteBarrier {
-                reply,
-            } => {
-                let _ = reply.send(());
-            }
+            NextWork::WriteBarrier { save, reply } => actor.answer_barrier(save, reply),
             NextWork::SaveTick => actor.flush(),
             NextWork::RetryTick => actor.poll_keystore_retry(),
             NextWork::Stop => {

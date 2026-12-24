@@ -16,8 +16,8 @@ package dev.monochromatic.musicplayer.core
 // ```
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 // What:     `class FirstRunStateTest` groups the copy tests for the three first-run states.
@@ -27,7 +27,7 @@ import org.junit.Test
 // ```ts
 // describe("firstRunCopy", () => { ... });
 // ```
-/** Verifies the exact first-run copy, action order, and analysis rules for every state. */
+/** Verifies the exact first-run copy, and actions for every state. */
 class FirstRunStateTest {
     // What:     `declinedTitleIsExact` checks the declined headline word for word.
     // Why:      D101 approves this headline, so any drift from it is a regression.
@@ -69,25 +69,29 @@ class FirstRunStateTest {
     // ```ts
     // test("declined actions", () => expect(copy.primaryAction).toBe("Allow access"));
     // ```
-    /** Confirms the declined state fills Allow access and outlines Open a folder then Settings. */
+    /** Confirms the declined state fills Allow access and outlines Open a folder. */
     @Test
     fun declinedOffersAllowAccessFirst() {
         val copy: FirstRunCopy = firstRunCopy(state = FirstRunState.DECLINED, folderName = null)
         assertEquals(ALLOW_ACCESS_LABEL, copy.primaryAction)
-        assertEquals(listOf(OPEN_FOLDER_LABEL, SETTINGS_LABEL), copy.secondaryActions)
+        assertEquals(OPEN_FOLDER_LABEL, copy.secondaryAction)
     }
 
-    // What:     `declinedExplainsAnalysis` checks that only the declined state carries the explanation.
-    // Why:      D10 and D101 place the true-peak explanation under the declined buttons.
+
+    // What:     `notAskedOffersWhatDeclinedOffers` checks the actions of the screen before the question.
+    // Why:      D151 puts Allow access and Open a folder together there, in the declined state's order.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // test("declined analysis", () => expect(copy.explainsAnalysis).toBe(true));
+    // test("not asked actions", () => expect(actions("NOT_ASKED")).toEqual(actions("DECLINED")));
     // ```
-    /** Confirms the declined state shows the true-peak explanation. */
+    /** Confirms the not-asked screen draws the same actions in the same places as the declined one. */
     @Test
-    fun declinedExplainsAnalysis() {
-        assertTrue(firstRunCopy(state = FirstRunState.DECLINED, folderName = null).explainsAnalysis)
+    fun notAskedOffersWhatDeclinedOffers() {
+        val notAsked: FirstRunCopy = firstRunCopy(state = FirstRunState.NOT_ASKED, folderName = null)
+        val declined: FirstRunCopy = firstRunCopy(state = FirstRunState.DECLINED, folderName = null)
+        assertEquals(declined.primaryAction, notAsked.primaryAction)
+        assertEquals(declined.secondaryAction, notAsked.secondaryAction)
     }
 
     // What:     `systemNoAudioTitleIsExact` checks the device library headline word for word.
@@ -129,19 +133,19 @@ class FirstRunStateTest {
         )
     }
 
-    // What:     `systemNoAudioOffersFolderThenSettings` checks the filled and outlined actions.
+    // What:     `systemNoAudioOffersOnlyAFolder` checks the filled and outlined actions.
     // Why:      The filled button already opens a folder, so no second folder button is drawn.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // test("system actions", () => expect(copy.primaryAction).toBe("Open a folder"));
     // ```
-    /** Confirms the device no-audio state fills Open a folder and outlines only Settings. */
+    /** Confirms the device no-audio state fills Open a folder and nothing else. */
     @Test
-    fun systemNoAudioOffersFolderThenSettings() {
+    fun systemNoAudioOffersOnlyAFolder() {
         val copy: FirstRunCopy = firstRunCopy(state = FirstRunState.SYSTEM_NO_AUDIO, folderName = null)
         assertEquals(OPEN_FOLDER_LABEL, copy.primaryAction)
-        assertEquals(listOf(SETTINGS_LABEL), copy.secondaryActions)
+        assertNull(copy.secondaryAction)
     }
 
     // What:     `folderNoAudioInsertsFolderName` checks that the chosen folder name appears in the headline.
@@ -197,19 +201,19 @@ class FirstRunStateTest {
         )
     }
 
-    // What:     `folderNoAudioOffersFolderThenSettings` checks the folder state's filled and outlined actions.
+    // What:     `folderNoAudioOffersOnlyAFolder` checks the folder state's filled and outlined actions.
     // Why:      The folder state mirrors the device state: Open a folder filled, Settings outlined.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // test("folder actions", () => expect(copy.secondaryActions).toEqual(["Settings"]));
     // ```
-    /** Confirms the folder no-audio state fills Open a folder and outlines only Settings. */
+    /** Confirms the folder no-audio state fills Open a folder and nothing else. */
     @Test
-    fun folderNoAudioOffersFolderThenSettings() {
+    fun folderNoAudioOffersOnlyAFolder() {
         val copy: FirstRunCopy = firstRunCopy(state = FirstRunState.FOLDER_NO_AUDIO, folderName = "Albums")
         assertEquals(OPEN_FOLDER_LABEL, copy.primaryAction)
-        assertEquals(listOf(SETTINGS_LABEL), copy.secondaryActions)
+        assertNull(copy.secondaryAction)
     }
 
     // What:     `folderNoAudioRejectsMissingName` checks that a null folder name throws.
@@ -272,7 +276,7 @@ class FirstRunStateTest {
         FirstRunState.entries.forEach { state ->
             folderNames.forEach { folder ->
                 val copy: FirstRunCopy = firstRunCopy(state = state, folderName = folder)
-                val labels: List<String> = listOfNotNull(copy.primaryAction) + copy.secondaryActions
+                val labels: List<String> = listOfNotNull(copy.primaryAction, copy.secondaryAction)
                 labels.forEach { label ->
                     assertFalse(
                         "$state offered an analysis action: $label",
@@ -283,56 +287,15 @@ class FirstRunStateTest {
         }
     }
 
-    // What:     `onlyDeclinedExplainsAnalysis` checks that the analysis explanation appears only once.
-    // Why:      D101 places the explanation under the declined buttons, and no other state draws it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // test("analysis flag", () => expect(states.filter(s => s.explainsAnalysis)).toEqual(["DECLINED"]));
-    // ```
-    /** Confirms the true-peak explanation is shown only by the declined state. */
-    @Test
-    fun onlyDeclinedExplainsAnalysis() {
-        val explaining: List<FirstRunState> = FirstRunState.entries.filter { state ->
-            firstRunCopy(state = state, folderName = "Albums").explainsAnalysis
-        }
-        assertEquals(listOf(FirstRunState.DECLINED), explaining)
-    }
 
-    // What:     `everyStateOffersSettings` checks that each state keeps a path to in-app Settings.
-    // Why:      No first-run state may lack a way forward, so Settings stays in every state.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // test("settings", () => states.forEach(s => expect(copy(s).secondaryActions).toContain("Settings")));
-    // ```
-    /** Confirms every first-run state lists Settings among its actions. */
+    /** Confirms that no message offers Settings, which the header holds. */
     @Test
-    fun everyStateOffersSettings() {
+    fun noStateOffersSettings() {
         FirstRunState.entries.forEach { state ->
             val copy: FirstRunCopy = firstRunCopy(state = state, folderName = "Albums")
-            assertTrue("$state has no Settings action", copy.secondaryActions.contains(SETTINGS_LABEL))
+            val labels: List<String> = listOfNotNull(copy.primaryAction, copy.secondaryAction)
+            assertFalse("$state offers Settings", "Settings" in labels)
         }
     }
 
-    // What:     `analysisExplanationIsExact` checks the true-peak sentence word for word.
-    // Why:      The first-run study (`package/music-player/design/questions/first-run-access.template.html`)
-    //           gives the approved explanation, which must not be paraphrased.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // test("analysis text", () => expect(ANALYSIS_EXPLANATION).toBe("True peak is measured automatically ..."));
-    // ```
-    /**
-     * Confirms the true-peak explanation matches the
-     * `package/music-player/design/questions/first-run-access.template.html` sentence exactly.
-     */
-    @Test
-    fun analysisExplanationIsExact() {
-        assertEquals(
-            "True peak is measured automatically for every audio file. " +
-                "Analysis uses CPU and battery; playback remains available while it runs.",
-            ANALYSIS_EXPLANATION,
-        )
-    }
 }

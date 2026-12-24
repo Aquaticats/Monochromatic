@@ -92,6 +92,51 @@ pub fn mounted_volumes(_deadline: Duration) -> io::Result<Vec<MountedVolume>> {
     return Err(io::Error::from(io::ErrorKind::Unsupported));
 }
 
+/// What:
+///     Bytes that change when something is mounted or taken away,
+///     got without asking any volume.
+///     Linux gives its mount table and macOS the records the kernel remembers.
+///     Windows gives the letters in use,
+///     the volumes' names and the paths they are mounted at,
+///     which its mount manager answers.
+/// Why:
+///     A program that waits for a drive asks this often and the volumes only when it changed.
+///     The bytes are only for comparing with an earlier answer of the same run.
+///
+/// # Errors
+///
+/// When the list itself cannot be read,
+/// or the operating system is none of the three.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function whatIsMounted(): Uint8Array // throws
+/// ```
+#[cfg(target_os = "linux")]
+pub fn what_is_mounted() -> io::Result<Vec<u8>> {
+    return std::fs::read("/proc/self/mountinfo");
+}
+
+/// The same on macOS,
+/// where the records ask no volume.
+#[cfg(target_os = "macos")]
+pub fn what_is_mounted() -> io::Result<Vec<u8>> {
+    // `format!("{:?}", ..)` writes the records' debugging text, and `into_bytes` hands over its bytes.
+    return Ok(format!("{:?}", mounted_volumes(Duration::ZERO)?).into_bytes());
+}
+
+/// The same on Windows.
+#[cfg(windows)]
+pub fn what_is_mounted() -> io::Result<Vec<u8>> {
+    return crate::windows_volumes::what_is_mounted_in(&crate::asking_windows::ThisWindows);
+}
+
+/// Every other system has no list this crate can read.
+#[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
+pub fn what_is_mounted() -> io::Result<Vec<u8>> {
+    return Err(io::Error::from(io::ErrorKind::Unsupported));
+}
+
 /// The controls of this file,
 /// compiled only for a test run.
 #[cfg(test)]

@@ -97,6 +97,9 @@ export component TrackListPane inherits Rectangle {
     // Fired when the list gains keyboard focus, so the ring can start on a row.
     callback focused();
 
+    // Extra scroll room below the last row, so a row can be scrolled clear of a notice that floats over the end of
+    // the list (placement 2). Zero when no notice covers the list.
+    in property <length> bottom-inset: 0px;
     // Height of a track row without a second line, which is the 48 px touch target.
     property <length> row-min-height: 48px;
     // Height of a track row with a second line.
@@ -268,8 +271,8 @@ export component TrackListPane inherits Rectangle {
         height: root.height;
         content-width: root.width;
         // The content is as tall as every row together although only the rows on screen exist, so the scroll range and the
-        // scrollbar are those of the whole list.
-        content-height: TrackLayout.total-height;
+        // scrollbar are those of the whole list. The bottom inset adds room so the last row scrolls clear of an overlay.
+        content-height: TrackLayout.total-height + root.bottom-inset;
 
         // The pane on screen publishes where the list is, for the pane that is not on screen and for the logs and tests.
         changed content-y => {

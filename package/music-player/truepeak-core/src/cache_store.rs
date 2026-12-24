@@ -10,6 +10,15 @@
 //!   after eviction never read from EOF and panic.
 //! - Cross-platform `read_exact_at` (Unix `pread`,
 //!   Windows `seek_read`) and `#[cfg(unix)]` directory fsync.
+//!
+//! What is forced to the disk:
+//! only a merge,
+//! before it deletes the segments it was made from.
+//! Those hold levels that took hours to measure,
+//! and without the forced write a power loss could leave neither them nor the merged one.
+//! A save and a lock rebuild delete nothing that a manifest on disk may still need,
+//! so a power loss costs them what was written last,
+//! which is measured again.
 
 /// Import the store-family key type.
 use crate::cache_derive::Key;
@@ -19,17 +28,11 @@ use aes_gcm::Aes256Gcm;
 use std::collections::{
     BTreeSet,
     HashMap,
-    HashSet,
 };
 /// Import filesystem types for segment handles.
 use std::fs;
-/// Import the standard I/O result type.
-use std::io;
-/// Import path types for store directories and segment files.
-use std::path::{
-    Path,
-    PathBuf,
-};
+/// Import the path type of the store directory.
+use std::path::PathBuf;
 
 /// Positioned reads and directory fsync across Unix and Windows.
 mod positioned_io;
@@ -48,6 +51,8 @@ mod chunk_cache_reads;
 mod lookup;
 /// Streaming sorted lookups with bucket spilling.
 mod batch_lookup;
+/// Opening a store after whatever ended the last run.
+mod opening;
 /// Manifest and segment writes.
 mod writes;
 /// Streaming merge of size-tiered segments.
@@ -60,10 +65,7 @@ pub use self::positioned_io::{
 
 /// Import segment parsing and naming helpers used by `Store::open`.
 use self::segment_format::{
-    build_seg_cipher,
-    parse_manifest,
     records_per_chunk,
-    seg_file,
 };
 
 /// Plaintext target width of each sealed chunk.
@@ -78,6 +80,44 @@ pub(crate) const SLOT_OVERHEAD: usize = 96;
 
 /// Manifest format header line.
 const MANIFEST_HEAD: &str = "monochromatic-cache-store v3";
+
+/// What:
+///     `const FORCED_MANIFEST: &str` names the file of the manifest that is forced to the disk.
+/// Why:
+///     It is written only before merged segments are deleted.
+///     No other write touches it,
+///     whatever a power loss makes of the others,
+///     also when the program was started again in between and read those from memory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FORCED_MANIFEST = "manifest-forced";
+/// ```
+const FORCED_MANIFEST: &str = "manifest-forced";
+
+/// What:
+///     `const SAVED_MANIFESTS: [&str; 2]` names the files a manifest that is not forced is written to in turn.
+///     `[&str; 2]` is an array of exactly two borrowed strings (not a growable `Vec<String>`).
+/// Why:
+///     A power loss can empty the one written last,
+///     and then the other still counts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SAVED_MANIFESTS = ["manifest-a", "manifest-b"] as const;
+/// ```
+const SAVED_MANIFESTS: [&str; 2] = ["manifest-a", "manifest-b"];
+
+/// What:
+///     `const MANIFEST_SLOTS: [&str; 3]` names every file a manifest can stand in.
+/// Why:
+///     The opening reads all of them and takes the latest that is whole.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MANIFEST_SLOTS = [FORCED_MANIFEST, ...SAVED_MANIFESTS] as const;
+/// ```
+const MANIFEST_SLOTS: [&str; 3] = [FORCED_MANIFEST, SAVED_MANIFESTS[0], SAVED_MANIFESTS[1]];
 
 /// Measured I/O statistics exposed for tests and diagnostics.
 #[derive(Clone, Default, Debug)]
@@ -205,106 +245,28 @@ pub struct Store {
     last_hit: Vec<Option<u128>>,
     /// Manifest sequence number of the last write.
     seq: u64,
+    /// What:
+    ///     `kept: Option<&'static str>` is the manifest this store was opened with,
+    ///     or `None` for a new store and after a forced manifest took its place.
+    ///     `&'static str` borrows a name built into the program (not an owned `String`).
+    /// Why:
+    ///     It mostly reached the disk long ago,
+    ///     so no write goes over it before a forced one says the same and more.
+    kept: Option<&'static str>,
+    /// What:
+    ///     `broken_input: Option<usize>` is the segment a merge found unreadable,
+    ///     by its place in `segs` (`usize` indexes a list;
+    ///     `u32` or `u64` would need casts).
+    /// Why:
+    ///     `save` drops that segment and goes on instead of failing at every later merge.
+    broken_input: Option<usize>,
     /// Cumulative I/O counters for diagnostics and tests.
     pub stats: IoStats,
 }
 
-/// Open a segment store and scan its arrays.
+/// Sizes,
+/// budgets and totals of an open store.
 impl Store {
-    /// Open or create the store at `dir`,
-    /// cleaning up leftover temp files and unlisted segments.
-    pub fn open(
-        dir: &Path,
-        cfg: Config,
-    ) -> io::Result<Store> {
-        fs::create_dir_all(dir)?;
-        let array_count = cfg.rec_lens.len();
-        let mut best: Option<(u64, Vec<(u128, Vec<Vec<u64>>)>)> = None;
-        for name in ["manifest-a", "manifest-b"] {
-            let Ok(text) = fs::read_to_string(dir.join(name)) else {
-                continue;
-            };
-            let Some((seq_num, listed_segs)) = parse_manifest(&text) else {
-                continue;
-            };
-            let is_newer = match best.as_ref() {
-                Some((best_seq, _)) => seq_num > *best_seq,
-                None => true,
-            };
-            if is_newer {
-                best = Some((seq_num, listed_segs));
-            }
-        }
-        let (seq, listed) = best.unwrap_or((0, Vec::new()));
-        let mut keep: HashSet<PathBuf> = HashSet::new();
-        for (seg_id, levels) in &listed {
-            for (arr_idx, arr_levels) in levels.iter().enumerate() {
-                for lvl_idx in 0..arr_levels.len() {
-                    keep.insert(seg_file(dir, *seg_id, arr_idx, lvl_idx));
-                }
-            }
-        }
-        for entry_res in fs::read_dir(dir)? {
-            let entry = entry_res?;
-            let path = entry.path();
-            let name = entry.file_name().to_string_lossy().to_string();
-            if name == "manifest-a" || name == "manifest-b" || keep.contains(&path) {
-                continue;
-            }
-            if path.is_dir() {
-                fs::remove_dir_all(&path)?;
-            } else {
-                fs::remove_file(&path)?;
-            }
-        }
-        let mut segs: Vec<Seg> = Vec::new();
-        for (seg_id, levels) in listed {
-            let mut files: Vec<Vec<fs::File>> = Vec::with_capacity(levels.len());
-            let mut missing = false;
-            for (arr_idx, arr_levels) in levels.iter().enumerate() {
-                let mut arr_files: Vec<fs::File> = Vec::with_capacity(arr_levels.len());
-                for lvl_idx in 0..arr_levels.len() {
-                    match fs::File::open(seg_file(dir, seg_id, arr_idx, lvl_idx)) {
-                        Ok(handle) => arr_files.push(handle),
-                        Err(_) => {
-                            missing = true;
-                            break;
-                        }
-                    }
-                }
-                if missing {
-                    break;
-                }
-                files.push(arr_files);
-            }
-            if missing {
-                continue;
-            }
-            let cipher = build_seg_cipher(&cfg.key, seg_id);
-            segs.push(Seg {
-                id: seg_id,
-                cipher,
-                levels,
-                files,
-            });
-        }
-        let slots = cfg.cache_bytes / (CHUNK + SLOT_OVERHEAD) + 1;
-        let mut cache: HashMap<ChunkKey, (Vec<u8>, u64)> = HashMap::new();
-        cache.reserve(slots);
-        return Ok(Store {
-            dir: dir.to_path_buf(),
-            cfg,
-            segs,
-            cache,
-            order: BTreeSet::new(),
-            held: 0,
-            tick: 0,
-            last_hit: vec![None; array_count],
-            seq,
-            stats: IoStats::default(),
-        });
-    }
-
     /// Number of active segments currently loaded.
     pub fn segments(&self) -> usize {
         return self.segs.len();

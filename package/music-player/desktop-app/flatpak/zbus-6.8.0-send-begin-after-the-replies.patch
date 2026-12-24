@@ -1,0 +1,46 @@
+zbus 6 sends AUTH, NEGOTIATE_UNIX_FD, BEGIN and Hello in one write. xdg-dbus-proxy before 0.1.6, which stands between
+a Flatpak and the session bus on Ubuntu 24.04, then drops the connection ("Invalid message header read").
+Applied to the vendored crate in the Flatpak build only: doc/troubleshooting/zbus-6-inside-a-flatpak-with-xdg-dbus-proxy-before-0-1-6.md.
+
+--- a/cargo/vendor/zbus-6.8.0/src/connection/handshake/client.rs
++++ b/cargo/vendor/zbus-6.8.0/src/connection/handshake/client.rs
+@@ -110,20 +110,11 @@
+         if can_pass_fd {
+             commands.push(Command::NegotiateUnixFD);
+         }
+-        commands.push(Command::Begin);
+-        let hello_method = if self.bus {
+-            Some(create_hello_method_call())
+-        } else {
+-            None
+-        };
+-
+-        self.common
+-            .write_commands(&commands, hello_method.as_ref().map(|m| &**m.data()))
+-            .await?;
++        self.common.write_commands(&commands, None).await?;
+ 
+         // Server replies to all commands except `BEGIN`, and the reply to `AUTH` is read on its
+         // own.
+-        Ok(commands.len() - 2)
++        Ok(commands.len() - 1)
+     }
+ 
+     /// Reads the server's answer to `AUTH`.
+@@ -190,6 +181,16 @@
+                 .await?;
+         }
+ 
++        // BEGIN and Hello only now: xdg-dbus-proxy before 0.1.6 drops a connection that sends them earlier.
++        let hello_method = if self.bus {
++            Some(create_hello_method_call())
++        } else {
++            None
++        };
++        self.common
++            .write_commands(&[Command::Begin], hello_method.as_ref().map(|m| &**m.data()))
++            .await?;
++
+         trace!("Handshake done");
+         #[cfg(unix)]
+         let (socket, mut recv_buffer, received_fds, cap_unix_fd, _) = self.common.into_components();

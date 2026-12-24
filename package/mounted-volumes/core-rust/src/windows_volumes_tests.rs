@@ -19,6 +19,7 @@
 use super::{
     VolumeInformation,
     WindowsQuestions,
+    what_is_mounted_in,
     windows_volumes,
 };
 /// The records.
@@ -221,4 +222,13 @@ fn a_silent_network_drive_does_not_hold_the_others() {
             volume_serial: None,
         })
     );
+}
+
+/// `Z:` of this laptop never answers a question about itself,
+/// so a listing that asked any volume would never return.
+#[test]
+fn what_is_mounted_is_told_without_asking_a_volume() {
+    let once: Vec<u8> = what_is_mounted_in(&Laptop).expect("the laptop lists");
+    assert_eq!(what_is_mounted_in(&Laptop).expect("the laptop lists"), once, "nothing changed");
+    assert!(!once.is_empty(), "letters and names");
 }

@@ -61,6 +61,91 @@ object NativeBridge {
         em: Float,
     ): Boolean
 
+    /** Makes the native owner of a music folder over a MusicFolderCache; returns its number, or 0. */
+    external fun nativeMusicFolderCacheCreate(store: Any): Long
+
+    /** Closes the owner with this number; safe during any other call and safe twice. */
+    external fun nativeMusicFolderCacheRelease(handle: Long)
+
+    /** Waits for the owner's next answer, or returns null when none can come. */
+    external fun nativeMusicFolderEvent(handle: Long): MusicFolderEventResult?
+
+    /** Sends one walk; times are in nanoseconds since 1970. */
+    external fun nativeMusicFolderLook(
+        handle: Long,
+        paths: Array<String>,
+        sizes: LongArray,
+        times: LongArray,
+        ended: Boolean,
+    )
+
+    /** Asks the owner to write what waits. */
+    external fun nativeMusicFolderFlush(handle: Long)
+
+    /** Measures an open file without touching any cache. */
+    // What:     `external fun` names a function written in Rust; `DoubleArray?` may be null.
+    // Why:      measures an open file without touching any cache: gain, kind, peak, seconds, then the content
+    //           identity in four 32-bit parts from the highest, each NaN when the file could not be read for it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // declare function nativeMeasureTrack(fd: number, name: string, size: number, full: boolean): number[] | null;
+    // ```
+    external fun nativeMeasureTrack(fd: Int, name: String, size: Long, full: Boolean): DoubleArray?
+
+    /**
+     * Keeps a level the music folder refused in the private cache, which names the file by the content identity the
+     * measuring handed over in two halves; no file is opened.
+     */
+    external fun nativeStoreMeasured(
+        handle: Long,
+        contentHigh: Long,
+        contentLow: Long,
+        unit: String,
+        folder: String,
+        name: String,
+        size: Long,
+        mtimeNs: Long,
+        gain: Float,
+        kind: Byte,
+        measuredPeak: Float,
+        durationSeconds: Double,
+    )
+
+    /** Sends one measured level to be written at the next flush. */
+    external fun nativeMusicFolderRecordMeasured(
+        handle: Long,
+        trackUri: String,
+        sizeBytes: Long,
+        timeNanos: Long,
+        durationSeconds: Double,
+        gain: Float,
+        measuredPeak: Float,
+        kind: Byte,
+    )
+
+    /** Sends the last track and position, with the caller's time in nanoseconds since 1970. */
+    external fun nativeMusicFolderWriteListeningState(
+        handle: Long,
+        trackUri: String,
+        positionSeconds: Double,
+        writtenAtNanos: Long,
+    )
+
+    /** Queues music-folder levels into the cache service's gain table. */
+    external fun nativeSetMusicFolderLevels(
+        handle: Long,
+        uris: Array<String>,
+        gains: FloatArray,
+        kinds: ByteArray,
+    )
+
+    /** Queues removal of music-folder levels the look found changed. */
+    external fun nativeForgetMusicFolderLevels(
+        handle: Long,
+        uris: Array<String>,
+    )
+
     /** Creates one shared broken-keystore notice decider and returns its opaque handle. */
     external fun nativeKeystoreNoticeCreate(): Long
 
@@ -413,9 +498,10 @@ object NativeBridge {
     external fun nativeFingerprint(path: String, size: Long, mtimeNanos: Long): Long
 
     // What:     `external fun nativePeekPeak(handle: Long, fingerprint: Long): FloatArray?` reads the cached true
-    //           peak of one track without starting a measurement. The reply holds two floats: the peak in dBTP
-    //           (negative infinity for silence), then the kind code (1 for an exact full scan, 0 for a sampled
-    //           estimate). It is null when no decision is cached for the fingerprint, or the handle is null.
+    //           peak of one track without starting a measurement. The reply holds three floats: the peak in dBTP
+    //           (negative infinity for silence), the kind code (1 for an exact full scan, 0 for a sampled
+    //           estimate), then the length in seconds.
+    //           It is null when no decision is cached for the fingerprint, or the handle is null.
     // Why:      The track rows and the details menu show a peak only when it is already known, so the read must
     //           never decode a file.
     //
@@ -436,8 +522,9 @@ object NativeBridge {
     ): FloatArray?
 
     // What:     `external fun nativePeekPeaks(...)` reads the cached true peak of every track of one page in one call.
-    //           The arrays hold the page rows in page order; the reply holds two floats per row, the peak in dBTP
-    //           (NaN when none is cached) followed by the kind code (1 exact, 0 sampled), then one trailing float
+    //           The arrays hold the page rows in page order; the reply holds three floats per row, the peak in dBTP
+    //           (NaN when none is cached), the kind code (1 exact, 0 sampled) and the length in seconds, then one
+    //           trailing float
     //           (1 when the page fit one read, 0 when it did not). `screenStart` and `screenCount` name the rows on
     //           screen, or both are negative when the caller wants the whole page.
     // Why:      One call carries the page's tracks across JNI, so the service looks the page up as one view and one
@@ -761,6 +848,18 @@ object NativeBridge {
      */
     external fun nativeEngineIsEnded(handle: Long): Boolean
 
+    /**
+     * Whether the sound stopped because the file could not be read, and the engine has paused for it.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * declare function nativeEngineReadStopped(handle: bigint): boolean;
+     * ```
+     *
+     * @param handle engine handle from `nativeEngineCreate`
+     */
+    external fun nativeEngineReadStopped(handle: Long): Boolean
+
     // What:     `external fun nativeEngineFailedLoad(handle: Long): Long` is a JNI native function taking the
     //           `handle` and returning a `Long`.
     // Why:      `nativeEngineLoad` returns once the load is queued, so a file that opens but does not decode fails
@@ -778,6 +877,82 @@ object NativeBridge {
      * @param handle engine handle from `nativeEngineCreate`
      */
     external fun nativeEngineFailedLoad(handle: Long): Long
+
+    /**
+     * Whether the loaded track still reads from a file under [folder], a volume's mount folder.
+     *
+     * @param handle engine handle from `nativeEngineCreate`
+     */
+    external fun nativeEngineNeedsFilesUnder(handle: Long, folder: String): Boolean
+
+    /**
+     * Closes every file this process holds under [folder], a volume's mount folder, without waiting for any.
+     *
+     * @return how many there were, or -1 when the name could not be read
+     */
+    external fun nativeCloseFilesUnder(folder: String): Int
+
+    /**
+     * Takes `SIGINT`, which Android's volume service sends to a process that holds a file of a volume being taken
+     * out, instead of being ended by it.
+     *
+     * @return whether it is taken; never on a computer's JVM, which uses the signal itself
+     */
+    external fun nativeTakeInterrupts(): Boolean
+
+    /**
+     * Blocks until the signal `nativeTakeInterrupts` took arrives.
+     *
+     * @return false when none will ever be told
+     */
+    external fun nativeWaitForInterrupt(): Boolean
+
+    /**
+     * Number of the last load the engine worker finished with, started or failed, or zero before the first.
+     *
+     * @param handle engine handle from `nativeEngineCreate`
+     */
+    external fun nativeEngineHandledLoad(handle: Long): Long
+
+    /**
+     * Whether the engine could start the file behind [fd], read from its header without moving its position. Call it
+     * only off the main thread: it reads the file.
+     *
+     * @param fd open descriptor, which stays the caller's
+     */
+    external fun nativeCanStart(fd: Int): Boolean
+
+    // What:     `external fun nativeEngineOutputFailures(handle: Long): Long` is a function written in Rust, taking
+    //           the engine `handle` and returning a `Long`.
+    // Why:      A sound output the device takes away is opened again by the engine; when it stays away the engine
+    //           counts one more, and the poller reports it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // declare function nativeEngineOutputFailures(handle: bigint): bigint;
+    // ```
+    /** How many times the sound output stayed away long enough to be told. */
+    external fun nativeEngineOutputFailures(handle: Long): Long
+
+    // What:     `external fun ...(handle: Long): Boolean` is another function written in Rust.
+    // Why:      A missing output lasts until an attempt opens one, which the app shows for as long.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // declare function nativeEngineOutputMissing(handle: bigint): boolean;
+    // ```
+    /** Whether the last attempt to open the sound output was refused. */
+    external fun nativeEngineOutputMissing(handle: Long): Boolean
+
+    // What:     A third Rust function about the output, answering yes or no.
+    // Why:      A failure the person asked for is answered in the app, any other by the system.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // declare function nativeEngineOutputFailureWasAsked(handle: bigint): boolean;
+    // ```
+    /** Whether the failure last counted followed a play, a seek or a load. */
+    external fun nativeEngineOutputFailureWasAsked(handle: Long): Boolean
 
     // What:     `external fun nativeEnginePlayWhenReady(handle: Long): Boolean` is a JNI native
     //           function taking the `handle` and returning a `Boolean`.

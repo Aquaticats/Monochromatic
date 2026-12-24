@@ -87,8 +87,12 @@ pub(crate) enum Read {
     },
     /// Refresh the catalog's listing for paths that a watcher reported changed.
     RefreshListings {
-        /// Paths whose current metadata should replace their catalog listing.
-        paths: Vec<PathBuf>,
+        /// Each path with the listing metadata the sender just read,
+        /// `None` when the file is gone.
+        /// The sender reads it so that the actor,
+        /// which other threads wait for,
+        /// never waits for a drive here.
+        listed: Vec<(PathBuf, Option<truepeak_core::PrivacyCacheListed>)>,
     },
     /// Replace the tracks that can start next and queue their gain-table fill.
     SetStartableTracks {
@@ -127,6 +131,25 @@ pub(crate) enum Read {
         /// or `None` when the caller waits on the reply channel itself.
         wake: Option<Thread>,
     },
+    /// Store measured-looking gains from the music folder into the in-memory table.
+    /// Why:
+    /// a launch fills the table from the device's own cache file before a track can start.
+    RecordGains {
+        /// Absolute path,
+        /// linear gain and decision kind triples to store.
+        entries: Vec<(PathBuf, f32, truepeak_core::DecisionKind)>,
+    },
+    /// Drop gain-table entries for changed or removed tracks.
+    /// Why:
+    /// a changed file's old level must stop counting at once.
+    ForgetGains {
+        /// Absolute paths whose gains leave the table.
+        paths: Vec<PathBuf>,
+        /// The number the sender gave this message.
+        ticket: u64,
+        /// Where the cache's thread stores that number once the paths are dropped.
+        done: std::sync::Arc<std::sync::atomic::AtomicU64>,
+    },
     /// Report cumulative record-store reads and per-track lookups for tests and diagnostics.
     #[cfg(test)]
     Stats {
@@ -145,6 +168,8 @@ pub(crate) enum Read {
         plaintext: Vec<u8>,
         /// One-shot channel carrying the sealed bytes.
         reply: SyncSender<Option<Vec<u8>>>,
+        /// The thread to wake once the answer is sent.
+        wake: Option<Thread>,
     },
     /// Open a sealed selected track path under any unlocked generation's secret.
     OpenSelected {
@@ -152,6 +177,8 @@ pub(crate) enum Read {
         sealed: Vec<u8>,
         /// One-shot channel carrying the plaintext bytes.
         reply: SyncSender<Option<Vec<u8>>>,
+        /// The thread to wake once the answer is sent.
+        wake: Option<Thread>,
     },
     /// Ask the actor to read the quiet keystore on a worker and try to open a retained generation.
     /// This does not create a generation,

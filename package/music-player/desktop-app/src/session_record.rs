@@ -46,9 +46,34 @@ use crate::command::PlaybackMode;
 /// The four text sizes the Settings page changes.
 use crate::text_size::TextSizes;
 
+/// A track known by a hash of its path,
+/// and a place in it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PlaceByHash = { track: string; positionSecs: number; writtenAtNanos: number };
+/// ```
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct PlaceByHash {
+    /// The hash of the track's path below the opened folder,
+    /// as hexadecimal digits.
+    pub track: String,
+    /// Where playback stood.
+    pub position_secs: f64,
+    /// When that was,
+    /// in nanoseconds since 1970.
+    pub written_at_nanos: u64,
+}
+
 /// Current session shape written to disk.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Session {
+    /// The last track and place the player knows,
+    /// with the track by a hash of its path below the folder and no readable name.
+    /// It is what brings the track back when the folder's own record of it never arrived,
+    /// as on a slow stick the player was closed on.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_place: Option<PlaceByHash>,
     /// Opened directory whose scan produces the queue.
     pub source_root: Option<PathBuf>,
     /// Selected track path,
@@ -61,6 +86,10 @@ pub struct Session {
     pub selected_sealed: Option<String>,
     /// Resume position in seconds.
     pub position_secs: f64,
+    /// Time the saved position and track were written in nanoseconds since the Unix epoch,
+    /// when this record came from a new save.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub position_written_at_nanos: Option<u64>,
     /// Output gain from zero to one.
     pub volume: f32,
     /// Single selected completion and transport behavior.
@@ -102,6 +131,8 @@ pub struct Session {
 #[derive(Debug, Deserialize)]
 #[serde(default)]
 pub(super) struct StoredSession {
+    /// As in `Session`.
+    pub(super) last_place: Option<PlaceByHash>,
     /// Current source root.
     pub(super) source_root: Option<PathBuf>,
     /// Current selected track (legacy plaintext).
@@ -110,6 +141,9 @@ pub(super) struct StoredSession {
     pub(super) selected_sealed: Option<String>,
     /// Current resume position.
     pub(super) position_secs: f64,
+    /// Time the position was written,
+    /// when the record carries one.
+    pub(super) position_written_at_nanos: Option<u64>,
     /// Current output gain.
     pub(super) volume: f32,
     /// Current wire text when it is a string.
@@ -152,10 +186,12 @@ impl Default for StoredSession {
     /// Returns missing-field defaults for current and former JSON shapes.
     fn default() -> StoredSession {
         return StoredSession {
+            last_place: None,
             source_root: None,
             selected: None,
             selected_sealed: None,
             position_secs: 0.0,
+            position_written_at_nanos: None,
             volume: 1.0,
             playback_mode: None,
             shuffle: None,
@@ -175,10 +211,12 @@ impl Default for Session {
     /// Returns first-run desktop session values.
     fn default() -> Session {
         return Session {
+            last_place: None,
             source_root: None,
             selected: None,
             selected_sealed: None,
             position_secs: 0.0,
+            position_written_at_nanos: None,
             volume: 1.0,
             playback_mode: PlaybackMode::InOrder,
             track_rows_template: None,

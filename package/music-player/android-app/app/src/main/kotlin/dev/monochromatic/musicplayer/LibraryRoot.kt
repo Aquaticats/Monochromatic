@@ -176,6 +176,12 @@ object LibraryRoot {
      */
     private const val KEY_TREE_URI: String = "tree_uri"
 
+    /** Start of the key under which a folder's name is kept; the folder's tree URI follows it. */
+    private const val KEY_FOLDER_NAME_PREFIX: String = "folder_name:"
+
+    /** Key of the mark that a chosen folder was forgotten because its grant went. */
+    private const val KEY_CHOSEN_FOLDER_LOST: String = "chosen_folder_lost"
+
     // What:     `fun save(context: Context, treeUri: Uri) { ... }` declares a function named `save`
     //           that takes two parameters and returns nothing (no `: ReturnType` after the
     //           parentheses means the return type is `Unit`, Kotlin's "void"). `context: Context` is
@@ -219,7 +225,13 @@ object LibraryRoot {
         //   editor.putString(KEY_TREE_URI, treeUri.toString()); // toString() ~ String(treeUri)
         // });
         // ```
-        prefs(context).edit { putString(KEY_TREE_URI, treeUri.toString()) }
+        /** Names kept for folders other than this one, which no one asks about again. */
+        val others: List<String> = folderNameKeys(context).filter { key -> key != KEY_FOLDER_NAME_PREFIX + treeUri }
+        prefs(context).edit {
+            putString(KEY_TREE_URI, treeUri.toString())
+            remove(KEY_CHOSEN_FOLDER_LOST)
+            others.forEach { key -> remove(key) }
+        }
         // What:     `Log.i(ROOT_TAG, "saved library root $treeUri")` writes one INFO line to logcat.
         //           `ROOT_TAG` is the filter label. The second argument is a Kotlin STRING TEMPLATE:
         //           `"...$treeUri"` splices the value of `treeUri` into the string (Kotlin calls
@@ -339,50 +351,17 @@ object LibraryRoot {
         val held: Boolean = context.contentResolver.persistedUriPermissions.any { permission ->
             permission.uri == uri && permission.isReadPermission
         }
-        // What:     `if (!held) { ... }` runs the block only when no live read grant was found.
-        //           `!held` is plain logical NOT on a `Boolean`. Nothing exotic here; this is an
-        //           ordinary `if` with a braced body.
-        // Why:      A remembered URI with no backing grant is a dead pointer; we must not return it.
-        //           This branch handles the "stale root" case.
+        // What:     `if (!held) { ... }` returns `null` when no live read grant was found, and changes nothing.
+        // Why:      Access can be taken away in Android's settings. The folder stays remembered, so the player
+        //           can say that it may no longer read it, also after a new start, and opening it again brings
+        //           the list, the levels and the place back.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (!held) { ... }
+        // if (!held) return null;
         // ```
         if (!held) {
-            // What:     `Log.w(ROOT_TAG, "remembered root $uri has no live read grant; forgetting
-            //           it")` writes a WARNING line to logcat. `Log.w` is the warning-level sibling
-            //           of `Log.i`. `$uri` is a string-template interpolation of the `Uri` (its
-            //           `.toString()` is called automatically).
-            // Why:      Record WHY we are about to forget a remembered root, so the on-device trace
-            //           explains the fallback to the device-wide source.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // Log.w(ROOT_TAG, `remembered root ${uri} has no live read grant; forgetting it`);
-            // ```
-            Log.w(ROOT_TAG, "remembered root $uri has no live read grant; forgetting it")
-            // What:     `clear(context)` calls the sibling function below to delete the stale entry
-            //           from the settings file. Plain function call, no special syntax.
-            // Why:      Forget the dead pointer so future reads short-circuit at the very first step
-            //           (the `?: return null` above) instead of re-failing this grant check every
-            //           time.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // clear(context);
-            // ```
-            clear(context)
-            // What:     `return null` exits `heldRoot` with `null`, signalling "no usable remembered
-            //           root". `null` is the explicit empty value; it satisfies the function's
-            //           nullable `Uri?` return type.
-            // Why:      Tell the caller there is nothing live to scan, so it can fall back to the
-            //           device-wide MediaStore source.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return null;
-            // ```
+            Log.w(ROOT_TAG, "remembered root $uri has no live read grant")
             return null
         }
         // What:     `return uri` is the success path: we reached here only when `held` was true, so
@@ -397,6 +376,34 @@ object LibraryRoot {
         // return uri;
         // ```
         return uri
+    }
+
+    /**
+     * Returns the remembered folder that Android no longer lets the app read; null when no folder is remembered or
+     * its grant is held. A binder call: keep it off the main thread where that is cheap to do.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * function folderAccessTaken(app: App): URL | null
+     * ```
+     */
+    fun folderAccessTaken(context: Context): Uri? {
+        // What:     `?: return null` leaves when nothing is remembered; `takeIf` keeps the value only when
+        //           the test holds.
+        // Why:      Only a chosen folder without its grant counts.
+        /** The chosen folder, held or not. */
+        val remembered: Uri = rememberedRoot(context) ?: return null
+        return remembered.takeIf { heldRoot(context) == null }
+    }
+
+    /**
+     * Returns the saved folder URI whether or not a live grant still backs it, so a chosen folder that vanished is
+     * not mistaken for the media library.
+     */
+    fun rememberedRoot(context: Context): Uri? {
+        /** Saved folder URI text, or null when none was remembered. */
+        val saved: String = prefs(context).getString(KEY_TREE_URI, null) ?: return null
+        return saved.toUri()
     }
 
     /**
@@ -438,7 +445,14 @@ object LibraryRoot {
         // ```ts
         // prefs(context).edit((editor) => { editor.remove(KEY_TREE_URI); });
         // ```
-        prefs(context).edit { remove(KEY_TREE_URI) }
+        // Forgetting happens only when the grant is gone, which is not the same as no folder ever chosen.
+        /** The kept names, which go with the folder. */
+        val names: List<String> = folderNameKeys(context)
+        prefs(context).edit {
+            remove(KEY_TREE_URI)
+            putBoolean(KEY_CHOSEN_FOLDER_LOST, true)
+            names.forEach { key -> remove(key) }
+        }
     }
 
     // What:     `private fun prefs(context: Context) = context.getSharedPreferences(PREFS_NAME,
@@ -465,6 +479,26 @@ object LibraryRoot {
      * Defines prefs behavior for this music-player component; the TypeScript-oriented notes above explain its
      * call shape and effects.
      */
+    /** The name the provider last gave the folder of [treeUri], or null when it was never heard. */
+    fun keptFolderName(context: Context, treeUri: Uri): String? =
+        prefs(context).getString(KEY_FOLDER_NAME_PREFIX + treeUri, null)
+
+    /**
+     * Keeps [name] as what the provider calls the folder of [treeUri].
+     * The key holds the folder, so an answer that comes after another folder was chosen is read by no one.
+     */
+    fun keepFolderName(context: Context, treeUri: Uri, name: String) {
+        prefs(context).edit { putString(KEY_FOLDER_NAME_PREFIX + treeUri, name) }
+    }
+
+    /** The settings keys that hold a folder's name. */
+    private fun folderNameKeys(context: Context): List<String> =
+        prefs(context).all.keys.filter { key -> key.startsWith(KEY_FOLDER_NAME_PREFIX) }
+
+    /** Whether a chosen folder was forgotten because its grant went, and none was chosen since. */
+    fun chosenFolderWasLost(context: Context): Boolean = prefs(context).getBoolean(KEY_CHOSEN_FOLDER_LOST, false)
+
+    /** The settings file holding the remembered folder. */
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 }

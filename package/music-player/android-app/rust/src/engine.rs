@@ -182,6 +182,20 @@ use std::thread::{
 use crate::engine_worker;
 
 /// What:
+///      `use crate::engine_worker::AudioOutput;`.
+///      The interface the worker opens its output through.
+/// Why:
+///      The engine is built over whichever output it is given:
+///      AAudio on the phone,
+///      a stand-in in tests.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { AudioOutput } from "./engine_worker";
+/// ```
+use crate::engine_worker::AudioOutput;
+
+/// What:
 ///      `use crate::error::PlayerError;`.
 ///  Import the crate's one unified error enum
 ///           (defined in `error.rs`) so this file can return and construct it.
@@ -389,6 +403,23 @@ pub(crate) struct Control {
     /// ```
     pub(crate) ended: AtomicBool,
     /// What:
+    ///      `pub(crate) read_failed: AtomicBool`,
+    ///      a yes or no shared between threads without a lock.
+    /// Why:
+    ///       Decoding stopped because the file could not be read,
+    ///      so the drained track is not over.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// readFailed: SharedBool;
+    /// ```
+    pub(crate) read_failed: AtomicBool,
+    /// Set with `read_failed` and taken once by the callback,
+    /// which pauses then;
+    /// a later play is not paused again
+    /// before the worker has tried the read.
+    pub(crate) pause_for_failed_read: AtomicBool,
+    /// What:
     ///      `pub(crate) norm: TrackGain` is the loaded track's normalization gain state:
     ///  its target,
     ///  the level the callback last published and the heard flag,
@@ -424,6 +455,31 @@ pub(crate) struct Control {
     /// failedLoad: SharedU64; // 0 = none failed
     /// ```
     pub(crate) failed_load: AtomicU64,
+    /// What:
+    ///     `loads_requested: AtomicU64` counts the loads the engine's caller has asked for,
+    ///     written before the load is queued for the worker.
+    /// Why:
+    ///     An output built for an earlier load stays silent once a later one is asked for,
+    ///     so the play or pause given with the later load cannot make the earlier track sound.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// loadsRequested: SharedU64;
+    /// ```
+    pub(crate) loads_requested: AtomicU64,
+    /// How many loads the worker has finished with,
+    /// started or failed.
+    /// From then the published position and length are that load's,
+    /// not those of the track before it.
+    pub(crate) handled_load: AtomicU64,
+    /// Whether the latest attempt to open the output again was refused,
+    /// so nothing can sound whatever the play wish says.
+    pub(crate) output_refused: AtomicBool,
+    /// How many times the output stayed away long enough for the app to be told.
+    pub(crate) output_failures: AtomicU64,
+    /// Whether the failure last counted followed a play,
+    /// a seek or a load.
+    pub(crate) output_failure_asked: AtomicBool,
 }
 
 /// What:
@@ -553,6 +609,10 @@ impl Control {
             // ended: makeSharedBool(false),
             // ```
             ended: AtomicBool::new(false),
+            // Why:      Nothing has failed to be read yet.
+            read_failed: AtomicBool::new(false),
+            // Why:      There is nothing to pause for yet.
+            pause_for_failed_read: AtomicBool::new(false),
             // What:     `norm: TrackGain::new()`. Wrapper constructor: builds the three atomic
             //           cells holding the ceiling target, the ceiling level and an unheard flag.
             // Why:      No track ever plays at full level before its measurement, and the first
@@ -572,6 +632,18 @@ impl Control {
             // failedLoad: makeSharedU64(0),
             // ```
             failed_load: AtomicU64::new(0),
+            // What:     Another atomic counter starting at 0.
+            // Why:      Nothing has been asked for yet.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // loadsRequested: makeSharedU64(0),
+            // ```
+            loads_requested: AtomicU64::new(0),
+            handled_load: AtomicU64::new(0),
+            output_refused: AtomicBool::new(false),
+            output_failures: AtomicU64::new(0),
+            output_failure_asked: AtomicBool::new(false),
         };
     }
 
@@ -626,19 +698,21 @@ impl Control {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type Command =
-///   | { kind: "load"; file: FileHandle; play: boolean; startingGain: number }
+///   | { kind: "load"; file: FileHandle; startingGain: number }
 ///   | { kind: "setGain"; gain: number }
 ///   | { kind: "seek"; positionSec: number }
 ///   | { kind: "quit" };
 /// ```
 pub(crate) enum Command {
     /// What:
-    ///      `Load(std::fs::File, bool, f32)`.
-    ///  A tuple variant carrying THREE inner values:
+    ///      `Load(std::fs::File, f32)`.
+    ///  A tuple variant carrying TWO inner values:
     ///           a `std::fs::File` (an OWNED open file handle,
     ///  here backed by a duplicate of the `content://` fd Kotlin passed),
-    ///  a `bool` (whether to start playing immediately),
     ///  and an `f32` starting gain.
+    ///  Whether to play is not carried:
+    ///      `Engine` writes that itself,
+    ///      in the order its caller speaks.
     ///  `std::fs::File` owns its fd and closes it on drop.
     ///  The gain is `f32` (not `f64`) because the audio engine and Kotlin's `Float` both use 32-bit floats.
     /// Why:
@@ -649,7 +723,7 @@ pub(crate) enum Command {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// { kind: "load"; file: FileHandle; play: boolean; startingGain: number }
+    /// { kind: "load"; file: FileHandle; startingGain: number }
     /// ```
     Load(
         /// What:
@@ -668,22 +742,9 @@ pub(crate) enum Command {
         /// ```ts
         /// // the `file: FileHandle` payload of { kind: "load" }
         /// ```
-        std::fs::File,
+        Box<dyn symphonia::core::io::MediaSource>,
         /// What:
         ///      Second field `.1` of the `Load` variant:
-        ///  a `bool` flag,
-        ///  `true` to start playing immediately and `false` to load paused.
-        /// Why:
-        ///       Lets a single `Load` command both open the file and set the initial transport state,
-        ///  with no second round-trip down the channel.
-        ///
-        /// In TS you'd write (pseudocode):
-        /// ```ts
-        /// // the `play: boolean` payload of { kind: "load" }
-        /// ```
-        bool,
-        /// What:
-        ///      Third field `.2` of the `Load` variant:
         ///  an `f32` starting gain (32-bit float;
         ///      sibling `f64` would need needless precision for a normalization gain).
         /// Why:
@@ -695,6 +756,10 @@ pub(crate) enum Command {
         /// ```
         f32,
     ),
+    /// Playing was asked for.
+    /// The wish itself is already written;
+    /// this wakes an output that would not open.
+    Play,
     /// What:
     ///      `SetNormalizationGain(f32)`.
     ///  A tuple variant wrapping one `f32` gain,
@@ -788,6 +853,13 @@ pub(crate) enum Command {
 /// }
 /// ```
 pub struct Engine {
+    /// Where the loaded track's file lay when it was handed over,
+    /// or nothing before the first load.
+    /// `Option<PathBuf>` is `string | null` for a path.
+    source_path: Option<std::path::PathBuf>,
+    /// The loaded track as it is being read into memory,
+    /// to ask whether it is there whole.
+    held: Option<monochromatic_file_read_ahead::HeldFile>,
     /// What:
     ///      `tx: Sender<Command>`.
     ///  The SEND end of the command channel.
@@ -868,7 +940,34 @@ pub struct Engine {
 /// ```
 impl Engine {
     /// What:
-    ///      `pub fn new() -> Result<Engine, std::io::Error>`.
+    ///      `pub fn new() -> Result<Engine, std::io::Error>` builds the engine that plays through AAudio.
+    ///      `#[cfg(target_os = "android")]` compiles it for Android only,
+    ///      where AAudio exists.
+    /// Why:
+    ///      The app's JNI entry asks for an engine without naming an output.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static new(): Engine { return Engine.spawnWithOutput(new AaudioOutput()); }
+    /// ```
+    #[cfg(target_os = "android")]
+    pub fn new() -> Result<Engine, std::io::Error> {
+        // What:     `return Engine::spawn_with_output(engine_worker::AaudioOutput);` passes the device's output.
+        //           `AaudioOutput` has no fields, so writing its name makes the value.
+        // Why:      This is the one place that picks the device.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return Engine.spawnWithOutput(new AaudioOutput());
+        // ```
+        return Engine::spawn_with_output(engine_worker::AaudioOutput);
+    }
+
+    /// What:
+    ///      `pub(crate) fn spawn_with_output<O>(output: O) -> Result<Engine, std::io::Error>`.
+    ///  `<O>` is a type parameter for the output;
+    ///  `AudioOutput + Send + 'static` says it opens outputs,
+    ///      may move to the worker thread and borrows nothing.
     ///  The constructor.
     ///  Returns a `Result<Engine, std::io::Error>`:
     ///  Rust's two-channel "either it worked or it failed" type,
@@ -880,9 +979,11 @@ impl Engine {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// static new(): Engine { /* throws on OS thread-spawn failure */ }
+    /// static spawnWithOutput(output: AudioOutput): Engine { /* throws on OS thread-spawn failure */ }
     /// ```
-    pub fn new() -> Result<Engine, std::io::Error> {
+    pub(crate) fn spawn_with_output<O: AudioOutput + Send + 'static>(
+        output: O,
+    ) -> Result<Engine, std::io::Error> {
         // What:     `let control = Arc::new(Control::new());`. Inner first: `Control::new()`
         //           builds a fresh control value; `Arc::new(...)` is the WRAPPER
         //           CONSTRUCTOR that moves it onto the heap behind an atomic refcount so it
@@ -921,7 +1022,7 @@ impl Engine {
         // ```
         let worker_control = Arc::clone(&control);
         // What:     `let worker = thread::Builder::new() .name("mp-engine".to_string())
-        //           .spawn(move || engine_worker::worker_run(rx, worker_control))?;`. A
+        //           .spawn(move || engine_worker::worker_run(rx, worker_control, output))?;`. A
         //           builder chain: `Builder::new()` starts a configurable thread spec;
         //           `.name("mp-engine".to_string())` gives the OS thread a name (the
         //           `&str` literal is converted to an owned `String` via `.to_string()`,
@@ -939,11 +1040,11 @@ impl Engine {
         // In TS you'd write (pseudocode):
         // ```ts
         // const worker = startNamedWorker("mp-engine", () =>
-        //   engineWorker.workerRun(rx, workerControl)); // throws on thread-spawn failure
+        //   engineWorker.workerRun(rx, workerControl, output)); // throws on thread-spawn failure
         // ```
         let worker = thread::Builder::new()
             .name("mp-engine".to_string())
-            .spawn(move || engine_worker::worker_run(rx, worker_control))?;
+            .spawn(move || engine_worker::worker_run(rx, worker_control, output))?;
         // What:     `Ok(Engine { tx, worker: Some(worker), control, play_intent: false })`.
         //           `Engine { ... }` is a struct literal (with field shorthand for `tx` and
         //           `control`, whose variable names match the field names). `Some(worker)`
@@ -958,6 +1059,8 @@ impl Engine {
         // return new Engine(tx, /* worker */ worker, control, /* playIntent */ false);
         // ```
         return Ok(Engine {
+            source_path: None,
+            held: None,
             tx,
             worker: Some(worker),
             control,
@@ -1036,9 +1139,24 @@ impl Engine {
         // ```ts
         // this.playIntent = play;
         // ```
+        // Noted here, while the file is certainly open, for the day its card leaves.
+        self.source_path = crate::files_on_a_leaving_volume::target_of(std::os::fd::AsRawFd::as_raw_fd(&file));
         self.play_intent = play;
-        // What:     `self.tx.send(Command::Load(file, play, starting_gain)) .map_err(PlayerError::engine_worker_gone)?;`.
-        //           `Command::Load(file, play, starting_gain)` is a WRAPPER CONSTRUCTOR building the `Load`
+        // What:     `.fetch_add(1, Ordering::Release)` adds one to the shared counter as one step.
+        //           `.store(play, Ordering::Release)` then writes whether to play.
+        // Why:      The count goes first, so the old output is silent before the new wish reaches it.
+        //           The wish is written here and never by the worker, so a `play` or `pause`
+        //           given while the worker is still opening the file is not overwritten.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // Atomics.add(this.control.loadsRequested, 0, 1);
+        // Atomics.store(this.control.playing, 0, play);
+        // ```
+        self.control.loads_requested.fetch_add(1, Ordering::Release);
+        self.control.playing.store(play, Ordering::Release);
+        // What:     `self.tx.send(Command::Load(file, starting_gain)) .map_err(PlayerError::engine_worker_gone)?;`.
+        //           `Command::Load(file, starting_gain)` is a WRAPPER CONSTRUCTOR building the `Load`
         //           variant (it MOVES the owned `file` into the message). `self.tx.send(...)`
         //           returns a `Result` that errs only if the worker is gone. `.map_err(...)`
         //           takes the named function `PlayerError::engine_worker_gone` (it ignores the
@@ -1051,13 +1169,16 @@ impl Engine {
         // In TS you'd write (pseudocode):
         // ```ts
         // try {
-        //   this.tx.send({ kind: "load", file, play, startingGain: starting_gain });
+        //   this.tx.send({ kind: "load", file, startingGain: starting_gain });
         // } catch {
         //   throw new PlayerError.Unsupported("engine worker gone");
         // }
         // ```
+        // Read ahead from here on: a file that is in memory whole is closed.
+        let (held, source) = crate::read_ahead::hold(file, crate::read_ahead::room_bytes());
+        self.held = Some(held);
         self.tx
-            .send(Command::Load(file, play, starting_gain))
+            .send(Command::Load(Box::new(source), starting_gain))
             .map_err(PlayerError::engine_worker_gone)?;
         // What:     `Ok(())`. `Ok(...)` wraps the success channel of `Result`, and `()` is
         //           the unit value ("nothing"). No trailing `;`, so this is the tail
@@ -1069,6 +1190,28 @@ impl Engine {
         // return; // success, no value
         // ```
         return Ok(());
+    }
+
+    /// Whether the loaded track still reads from a file under `folder`,
+    /// a volume's mount folder.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// needsFilesUnder(folder: string): boolean
+    /// ```
+    pub fn needs_files_under(
+        &self,
+        folder: &std::path::Path,
+    ) -> bool {
+        // `as_deref` lends the path out of the option; `is_some_and` asks only when there is one.
+        // A track that is in memory whole needs no file any more.
+        if self.held.as_ref().is_some_and(monochromatic_file_read_ahead::HeldFile::is_whole) {
+            return false;
+        }
+        return self
+            .source_path
+            .as_deref()
+            .is_some_and(|path| return crate::files_on_a_leaving_volume::is_on_volume(path, folder));
     }
 
     /// What:
@@ -1093,6 +1236,17 @@ impl Engine {
         // this.playIntent = true;
         // ```
         self.play_intent = true;
+        // What:     `if ... .load(Ordering::Acquire)` reads the shared flag; the call inside queues a seek to the
+        //           second already reached, ahead of the play.
+        // Why:      After a read that failed, a play is a wish to try the file again from where the sound stopped.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.control.readFailed) this.seekTo(this.positionSec());
+        // ```
+        if self.control.read_failed.load(Ordering::Acquire) {
+            self.seek_to(self.position_sec());
+        }
         // What:     `self.control.playing.store(true, Ordering::Release);`. `.store(true,
         //           Ordering::Release)` atomically WRITES `true` into the `playing`
         //           `AtomicBool`. `Ordering::Release` means "make all my earlier writes
@@ -1107,6 +1261,14 @@ impl Engine {
         // Atomics.store(this.control.playing, 0, 1); // 1 = true
         // ```
         self.control.playing.store(true, Ordering::Release);
+        // What:     `let _ = self.tx.send(Command::Play);` queues the word for the worker and drops the answer.
+        // Why:      An output that would not open is tried at once; a worker that is gone plays nothing anyway.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.tx.send({ kind: "play" });
+        // ```
+        let _ = self.tx.send(Command::Play);
     }
 
     /// What:
@@ -1356,8 +1518,9 @@ impl Engine {
         // What:     `self.control.playing.load(Ordering::Acquire) &&
         //           !self.control.ended.load(Ordering::Acquire)`. Two atomic
         //           `.load(Ordering::Acquire)` reads combined with `&&` (boolean AND). The
-        //           `!` before the second is boolean NOT: "playing AND not ended". Tail
-        //           expression, so it is the return value.
+        //           `!` before the second is boolean NOT: "playing AND not ended". The third asks
+        //           that a track is loaded (rate 0 means none), the fourth that the output has not been
+        //           refused. Tail expression, so it is the return value.
         // Why:      A track that played to its end is "not playing" even though the play
         //           gate may still be set, so we AND in `!ended`.
         //
@@ -1368,7 +1531,9 @@ impl Engine {
         // );
         // ```
         return self.control.playing.load(Ordering::Acquire)
-            && !self.control.ended.load(Ordering::Acquire);
+            && !self.control.ended.load(Ordering::Acquire)
+            && self.control.rate.load(Ordering::Acquire) != 0
+            && !self.control.output_refused.load(Ordering::Acquire);
     }
 
     /// What:
@@ -1396,6 +1561,29 @@ impl Engine {
     }
 
     /// What:
+    ///      `pub fn read_stopped(&self) -> bool` borrows the engine read-only (`&self`) and answers yes or no.
+    /// Why:
+    ///      Kotlin has to know that the sound stopped because the file could not be read:
+    ///      decoding failed,
+    ///      and the callback has played out what it had and taken its one pause.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// readStopped(): boolean { return this.control.readFailed && !this.control.pauseForFailedRead; }
+    /// ```
+    pub fn read_stopped(&self) -> bool {
+        return self.control.read_failed.load(Ordering::Acquire)
+            && !self.control.pause_for_failed_read.load(Ordering::Acquire);
+    }
+
+    /// What:
+    ///      `pub fn handled_load(&self) -> u64`,
+    ///      the number of the last load the worker finished with.
+    pub fn handled_load(&self) -> u64 {
+        return self.control.handled_load.load(Ordering::Acquire);
+    }
+
+    /// What:
     ///      `pub fn failed_load(&self) -> u64`.
     ///  A read-only-borrow poller returning the sequence number of the most
     ///           recent queued load that the worker could not open for playback,
@@ -1418,6 +1606,24 @@ impl Engine {
         // return Atomics.load(this.control.failedLoad, 0);
         // ```
         return self.control.failed_load.load(Ordering::Acquire);
+    }
+
+    /// How many times so far the output stayed away long enough for the app to be told.
+    /// Kotlin compares it with the count it saw last.
+    pub fn output_failures(&self) -> u64 {
+        return self.control.output_failures.load(Ordering::Acquire);
+    }
+
+    /// Whether the latest attempt to open the output was refused.
+    pub fn output_missing(&self) -> bool {
+        return self.control.output_refused.load(Ordering::Acquire);
+    }
+
+    /// Whether the failure last counted followed a play,
+    /// a seek or a load,
+    /// so that someone waits for the answer.
+    pub fn output_failure_was_asked(&self) -> bool {
+        return self.control.output_failure_asked.load(Ordering::Acquire);
     }
 
     /// What:
@@ -1512,3 +1718,17 @@ impl Drop for Engine {
         }
     }
 }
+
+/// What:
+///      `#[cfg(test)] #[path = "engine_tests.rs"] mod tests;` attaches the sibling file of tests,
+///      compiled by the test runner only.
+/// Why:
+///      The handle and its worker thread are driven together over a stand-in output.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // engine.test.ts
+/// ```
+#[cfg(test)]
+#[path = "engine_tests.rs"]
+mod tests;

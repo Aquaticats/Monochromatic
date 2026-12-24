@@ -27,6 +27,9 @@ import {
 import {
   press,
 } from './press.ts';
+import {
+  moveToSettingsRow,
+} from './settings-row.ts';
 import type {
   Session,
 } from './session.ts';
@@ -104,26 +107,6 @@ async function focusSettingsList(session: Session,): Promise<void> {
 }
 
 /**
- Taps one Settings list row key and gives the ring time to move, which writes no state line.
-
- @param key - key name, such as `down` or `up`
-
- @param session - the running launch
- */
-async function moveListRow(
-  {
-    key,
-    session,
-  }: {
-    readonly key: string;
-    readonly session: Session;
-  },
-): Promise<void> {
-  await session.tap(key,);
-  await wait(LIST_MOVE_SETTLE_MS,);
-}
-
-/**
  Records the wide memory check that switches pages from the Settings list.
 
  @param context - the run's context
@@ -159,17 +142,9 @@ export async function checkMemoryPageSwitching(
     title: `${label}: from the Text size page the wide Settings rows open Memory, then Licenses, and come back to Text size`,
     body: async function switchesPages(): Promise<string> {
       await focusSettingsList(session,);
-      await moveListRow({
-        key: 'end',
+      await moveToSettingsRow({
         session,
-      },);
-      await moveListRow({
-        key: 'up',
-        session,
-      },);
-      await moveListRow({
-        key: 'up',
-        session,
+        row: 'text-size',
       },);
       await press({
         session,
@@ -180,9 +155,9 @@ export async function checkMemoryPageSwitching(
       await wait(LIST_MOVE_SETTLE_MS,);
 
       await focusSettingsList(session,);
-      await moveListRow({
-        key: 'down',
+      await moveToSettingsRow({
         session,
+        row: 'memory',
       },);
       await press({
         session,
@@ -193,9 +168,9 @@ export async function checkMemoryPageSwitching(
       await wait(LIST_MOVE_SETTLE_MS,);
 
       await focusSettingsList(session,);
-      await moveListRow({
-        key: 'down',
+      await moveToSettingsRow({
         session,
+        row: 'licenses',
       },);
       await press({
         session,
@@ -206,9 +181,9 @@ export async function checkMemoryPageSwitching(
       await wait(LIST_MOVE_SETTLE_MS,);
 
       await focusSettingsList(session,);
-      await moveListRow({
-        key: 'up',
+      await moveToSettingsRow({
         session,
+        row: 'memory',
       },);
       await press({
         session,
@@ -219,9 +194,9 @@ export async function checkMemoryPageSwitching(
       await wait(LIST_MOVE_SETTLE_MS,);
 
       await focusSettingsList(session,);
-      await moveListRow({
-        key: 'up',
+      await moveToSettingsRow({
         session,
+        row: 'text-size',
       },);
       await press({
         session,

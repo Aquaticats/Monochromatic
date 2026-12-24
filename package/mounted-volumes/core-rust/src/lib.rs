@@ -58,7 +58,10 @@ mod reading_this_computer;
 
 /// The call,
 /// handed on under the crate's own name.
-pub use crate::reading_this_computer::mounted_volumes;
+pub use crate::reading_this_computer::{
+    mounted_volumes,
+    what_is_mounted,
+};
 /// Which of them holds a path,
 /// likewise.
 pub use crate::the_volume_holding_a_path::volume_holding;

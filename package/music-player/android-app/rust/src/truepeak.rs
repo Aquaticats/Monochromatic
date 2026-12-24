@@ -46,7 +46,7 @@ use crate::error::PlayerError;
 
 /// What:
 ///      `use truepeak_core::{AudioSpec, Decision, TruePeakError, TruePeakSource,
-///           default_policy, resolve_decision, resolve_full_scan};`.
+///           TrackProvenance, default_policy, resolve_for_playback, resolve_full_scan};`.
 ///  The shared source contract and descriptor,
 ///  the decision type,
 ///  the crate error,
@@ -58,15 +58,16 @@ use crate::error::PlayerError;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { AudioSpec, Decision, TruePeakError, TruePeakSource, defaultPolicy, resolveDecision, resolveFullScan } from "truepeak-core";
+/// import { AudioSpec, Decision, TrackProvenance, TruePeakError, TruePeakSource, defaultPolicy, resolveForPlayback, resolveFullScan } from "truepeak-core";
 /// ```
 use truepeak_core::{
     AudioSpec,
     Decision,
+    TrackProvenance,
     TruePeakError,
     TruePeakSource,
     default_policy,
-    resolve_decision,
+    resolve_for_playback,
     resolve_full_scan,
 };
 
@@ -273,43 +274,36 @@ impl TruePeakSource for AndroidSource {
     }
 }
 
+/// Resolve the foreground decision with the file's provenance and bones inputs.
 /// What:
-///      `pub fn resolve_current(source: Box<dyn Source>) -> Result<Decision, TruePeakError>`.
-///  Resolve the foreground gain decision under the shipped policy:
-///           full-scan a short track,
-///  probe a long one.
-///  Takes an already-opened decoder.
+///     Drives an already-opened decoder through `resolve_for_playback` using the same
+///     shared probe inputs desktop reads from the file.
 /// Why:
-///       The current-track path wants a usable gain quickly;
-///  the probe yields one for a long track without decoding the whole file.
-/// Gotcha:
-///    This BLOCKS on decode;
-///  the JNI calls it off the caller's UI path.
+///     Both apps must measure long tracks under the same provenance bucket and bones seeds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function resolveCurrent(source: Source): Decision { return resolveDecision(defaultPolicy(), new AndroidSource(source)); }
+/// function resolveCurrentWithProbeInputs(source, provenance, bones) {
+///   return resolveForPlayback(defaultPolicy(), new AndroidSource(source), provenance, bones, false);
+/// }
 /// ```
-pub fn resolve_current(source: Box<dyn Source>) -> Result<Decision, TruePeakError> {
-    // What:     `let mut adapter = AndroidSource { inner: source };`. Wrap the decoder.
-    // Why:      The resolver needs a `&mut dyn TruePeakSource`.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const adapter = new AndroidSource(source);
-    // ```
+pub fn resolve_current_with_probe_inputs(
+    source: Box<dyn Source>,
+    provenance: TrackProvenance,
+    bones: Option<&[usize]>,
+) -> Result<Decision, TruePeakError> {
+    // Wrap the decoder in the shared-source adapter.
     let mut adapter = AndroidSource {
         inner: source,
     };
-    // What:     `resolve_decision(&default_policy(), &mut adapter)`. Drive the source through
-    //           the probe-or-full policy. Tail -> return.
-    // Why:      The one shared foreground measurement.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return resolveDecision(defaultPolicy(), adapter);
-    // ```
-    return resolve_decision(&default_policy(), &mut adapter);
+    // Use the one shared playback measurement decision.
+    return resolve_for_playback(
+        &default_policy(),
+        &mut adapter,
+        provenance,
+        bones,
+        false,
+    );
 }
 
 /// What:

@@ -251,7 +251,7 @@ impl ActorState {
             None => false,
         };
         report_opened(&self.events, outcome.opened, older_exists);
-        self.unlocked = true;
+        self.mark_opened();
         // What:     Apply the preload a limit raised while locked owes now that the cache opened.
         // Why:      The unlock must run the preload and the library walk as an unlocked raise does.
         //

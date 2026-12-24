@@ -114,16 +114,22 @@ fn an_empty_fixture(name: &str) -> ACompareCloneFixture {
     let slot: String = String::from("topic");
     let slot_path: PathBuf = worktrees_parent.join(slot.as_str());
     let registration: PathBuf = common.join("worktrees").join(slot.as_str());
-    let mut record: BindingRecord =
-        record_naming(Phase::Settling, slot_path.as_path(), registration.as_path(), None);
-    record.repository = common.as_os_str().as_encoded_bytes().to_vec();
-    let temp_slot: String = super::super::add_proof_compare_clone_record::recovery_slot(slot.as_str());
-    let (temp_slot_path, folder) = super::super::add_proof_fresh_clone_cleanup::prepare_the_recovery_slot(
-        &record,
+    let mut record: BindingRecord = record_naming(
+        Phase::Settling,
         slot_path.as_path(),
-        temp_slot.as_str(),
-    )
-    .expect("the recovery slot");
+        registration.as_path(),
+        None,
+    );
+    record.repository = common.as_os_str().as_encoded_bytes().to_vec();
+    let temp_slot: String =
+        super::super::add_proof_compare_clone_record::recovery_slot(slot.as_str());
+    let (temp_slot_path, folder) =
+        super::super::add_proof_fresh_clone_cleanup::prepare_the_recovery_slot(
+            &record,
+            slot_path.as_path(),
+            temp_slot.as_str(),
+        )
+        .expect("the recovery slot");
     let container: &str = record
         .clone_dataset
         .rsplit_once('/')
@@ -136,7 +142,8 @@ fn an_empty_fixture(name: &str) -> ACompareCloneFixture {
         folder.encode(),
         record.nonce.as_str()
     );
-    let compare_record: PathBuf = home.join(super::super::add_proof_compare_clone_record::compare_clone_name(slot.as_str()));
+    let compare_record: PathBuf =
+        home.join(super::super::add_proof_compare_clone_record::compare_clone_name(slot.as_str()));
     std::fs::write(compare_record.as_path(), text.as_bytes()).expect("compare record");
     let guid: DatasetGuid = record.clone_guid.expect("fixture clone guid");
     return ACompareCloneFixture {
@@ -306,13 +313,18 @@ fn assert_no_compare_clone_left(fixture: &ACompareCloneFixture) {
     assert!(
         !fixture
             .home
-            .join(super::super::add_proof_compare_clone_record::compare_clone_name(
-                fixture.slot.as_str(),
-            ))
+            .join(
+                super::super::add_proof_compare_clone_record::compare_clone_name(
+                    fixture.slot.as_str(),
+                )
+            )
             .exists(),
         "no compare record remains"
     );
-    assert!(!fixture.temp_slot_path.exists(), "no recovery slot folder remains");
+    assert!(
+        !fixture.temp_slot_path.exists(),
+        "no recovery slot folder remains"
+    );
     assert!(
         !plans_folder(fixture.common.as_path()).exists(),
         "no plan folder remains"
@@ -324,9 +336,10 @@ fn assert_no_compare_clone_left(fixture: &ACompareCloneFixture) {
 }
 
 fn the_plan_and_claim_name_the_same_request(fixture: &ACompareCloneFixture) {
-    let claim: String =
-        std::fs::read_to_string(staging_claim_path(fixture.common.as_path(), fixture.guid).as_path())
-            .expect("the claim file stands");
+    let claim: String = std::fs::read_to_string(
+        staging_claim_path(fixture.common.as_path(), fixture.guid).as_path(),
+    )
+    .expect("the claim file stands");
     let plan = read_the_plan(fixture.common.as_path(), fixture.guid).expect("the plan parses");
     assert_eq!(plan.facts.unmount_nonce.as_str(), claim.as_str());
     let found = the_plan_naming_the_clone(
@@ -339,7 +352,10 @@ fn the_plan_and_claim_name_the_same_request(fixture: &ACompareCloneFixture) {
     assert_eq!(found.unmount_nonce, claim);
 }
 
-fn kills_then_the_next_cleanup_clears(seam: CompareCloneSeam, name: &str) {
+fn kills_then_the_next_cleanup_clears(
+    seam: CompareCloneSeam,
+    name: &str,
+) {
     let fixture: ACompareCloneFixture = an_empty_fixture(name);
     let cleanup: ATestCleanup = ATestCleanup::new(&fixture);
     let stopped: Result<(), String> = run_the_cleanup(&fixture, &cleanup, &StopAt(seam));
@@ -347,14 +363,19 @@ fn kills_then_the_next_cleanup_clears(seam: CompareCloneSeam, name: &str) {
     assert!(
         fixture
             .home
-            .join(super::super::add_proof_compare_clone_record::compare_clone_name(
-                fixture.slot.as_str(),
-            ))
+            .join(
+                super::super::add_proof_compare_clone_record::compare_clone_name(
+                    fixture.slot.as_str(),
+                )
+            )
             .exists(),
         "the compare record stays after a kill at {seam:?}"
     );
     let cleared: Result<(), String> = run_the_cleanup(&fixture, &cleanup, &NoCompareCloneStop);
-    assert!(cleared.is_ok(), "the next cleanup clears {seam:?}: {cleared:?}");
+    assert!(
+        cleared.is_ok(),
+        "the next cleanup clears {seam:?}: {cleared:?}"
+    );
     assert!(cleanup.destroyed.get());
     assert!(!cleanup.mounted.get());
     assert_no_compare_clone_left(&fixture);
@@ -391,10 +412,16 @@ fn a_kill_when_the_plan_stands_clears_on_the_next_cleanup() {
 fn a_kill_when_the_request_is_written_clears_on_the_next_cleanup() {
     let fixture: ACompareCloneFixture = an_empty_fixture("compare-clone-kill-request");
     let cleanup: ATestCleanup = ATestCleanup::new(&fixture);
-    let stopped: Result<(), String> =
-        run_the_cleanup(&fixture, &cleanup, &StopAt(CompareCloneSeam::RequestWritten));
+    let stopped: Result<(), String> = run_the_cleanup(
+        &fixture,
+        &cleanup,
+        &StopAt(CompareCloneSeam::RequestWritten),
+    );
     assert!(stopped.is_err());
-    assert!(cleanup.mounted.get(), "the request before its answer left the clone mounted");
+    assert!(
+        cleanup.mounted.get(),
+        "the request before its answer left the clone mounted"
+    );
     the_plan_and_claim_name_the_same_request(&fixture);
     let cleared: Result<(), String> = run_the_cleanup(&fixture, &cleanup, &NoCompareCloneStop);
     assert!(cleared.is_ok(), "{cleared:?}");
@@ -407,8 +434,11 @@ fn a_kill_when_the_request_is_written_clears_on_the_next_cleanup() {
 fn a_kill_when_the_handler_answered_clears_on_the_next_cleanup() {
     let fixture: ACompareCloneFixture = an_empty_fixture("compare-clone-kill-answer");
     let cleanup: ATestCleanup = ATestCleanup::new(&fixture);
-    let stopped: Result<(), String> =
-        run_the_cleanup(&fixture, &cleanup, &StopAt(CompareCloneSeam::HandlerAnswered));
+    let stopped: Result<(), String> = run_the_cleanup(
+        &fixture,
+        &cleanup,
+        &StopAt(CompareCloneSeam::HandlerAnswered),
+    );
     assert!(stopped.is_err());
     assert!(!cleanup.mounted.get());
     the_plan_and_claim_name_the_same_request(&fixture);
@@ -490,13 +520,18 @@ fn a_compare_clone_over_removal(fixture: &RemovalFixture) -> ACompareCloneFixtur
         read_binding(home.as_path(), slot.as_str()).expect("the removal fixture's binding reads");
     let temp_slot: String =
         super::super::add_proof_compare_clone_record::recovery_slot(slot.as_str());
-    let (temp_slot_path, folder) = super::super::add_proof_fresh_clone_cleanup::prepare_the_recovery_slot(
-        &record,
-        fixture.slot_path.as_path(),
-        temp_slot.as_str(),
-    )
-    .expect("the recovery slot");
-    let container: &str = record.clone_dataset.rsplit_once('/').expect("a container").0;
+    let (temp_slot_path, folder) =
+        super::super::add_proof_fresh_clone_cleanup::prepare_the_recovery_slot(
+            &record,
+            fixture.slot_path.as_path(),
+            temp_slot.as_str(),
+        )
+        .expect("the recovery slot");
+    let container: &str = record
+        .clone_dataset
+        .rsplit_once('/')
+        .expect("a container")
+        .0;
     let clone: String = format!("{container}/{temp_slot}");
     let text: String = format!(
         "slot={slot}\ntempSlot={temp_slot}\nclone={clone}\nsnapshot={}\nfolder={}\nnonce={}\n",
@@ -504,9 +539,8 @@ fn a_compare_clone_over_removal(fixture: &RemovalFixture) -> ACompareCloneFixtur
         folder.encode(),
         record.nonce.as_str()
     );
-    let compare_record: PathBuf = home.join(
-        super::super::add_proof_compare_clone_record::compare_clone_name(slot.as_str()),
-    );
+    let compare_record: PathBuf =
+        home.join(super::super::add_proof_compare_clone_record::compare_clone_name(slot.as_str()));
     std::fs::write(compare_record.as_path(), text.as_bytes()).expect("compare record");
     let compare_guid: DatasetGuid = guid(CLONE_GUID + 1);
     let worktrees_parent: PathBuf = fixture
@@ -548,9 +582,11 @@ fn a_removal_clears_the_comparison_clone_its_failed_cleanup_left_behind_for(
     assert!(
         compare
             .home
-            .join(super::super::add_proof_compare_clone_record::compare_clone_name(
-                compare.slot.as_str()
-            ))
+            .join(
+                super::super::add_proof_compare_clone_record::compare_clone_name(
+                    compare.slot.as_str()
+                )
+            )
             .exists(),
         "the compare record stands before the removal"
     );
@@ -610,11 +646,11 @@ fn a_removal_clears_the_comparison_clone_its_failed_cleanup_left_behind_for(
         force,
     )
     .expect("the removal clears the comparison clone and finishes");
-    assert!(called.get(), "the removal asked for the comparison clone's cleanup");
     assert!(
-        cleanup.destroyed.get(),
-        "the comparison clone is destroyed"
+        called.get(),
+        "the removal asked for the comparison clone's cleanup"
     );
+    assert!(cleanup.destroyed.get(), "the comparison clone is destroyed");
     assert!(!cleanup.mounted.get(), "the comparison clone is unmounted");
     assert_no_compare_clone_left(&compare);
     assert_eq!(
@@ -699,8 +735,7 @@ impl CleansUpTheCompareClone for RefusingCleanup {
 /// A device handle over a plain file that no step here asks.
 fn unused_device(fixture: &ACompareCloneFixture) -> OpenedDevice {
     let device_file: PathBuf = fixture.root.join("a-file-opened-as-the-device");
-    std::fs::write(device_file.as_path(), b"no pool call is made")
-        .expect("the device file");
+    std::fs::write(device_file.as_path(), b"no pool call is made").expect("the device file");
     return OpenedDevice {
         device: monochromatic_zfs_request_to_openzfs_kernel_device::ZfsDevice::open_at(
             device_file.as_path(),
@@ -713,8 +748,7 @@ fn unused_device(fixture: &ACompareCloneFixture) -> OpenedDevice {
 fn publish_a_kept_path_for_a_draft(fixture: &ACompareCloneFixture) -> PathBuf {
     let clone_root: PathBuf = fixture.worktrees_parent.join(fixture.slot.as_str());
     std::fs::create_dir_all(clone_root.as_path()).expect("the clone root");
-    std::fs::write(clone_root.join("note.txt"), b"a person's draft\n")
-        .expect("the draft");
+    std::fs::write(clone_root.join("note.txt"), b"a person's draft\n").expect("the draft");
     let entry = entry_of_path(clone_root.as_path(), b"note.txt")
         .expect("the entry reads")
         .expect("the entry stands");
@@ -739,10 +773,19 @@ fn a_kept_tree_clears_the_compare_clone_a_killed_cleanup_left() {
         an_empty_fixture("compare-clone-kept-path-clears-leftovers");
     let cleanup: ATestCleanup = ATestCleanup::new(&fixture);
     let clone_root: PathBuf = publish_a_kept_path_for_a_draft(&fixture);
-    let stopped: Result<(), String> =
-        run_the_cleanup(&fixture, &cleanup, &StopAt(CompareCloneSeam::RequestWritten));
-    assert!(stopped.is_err(), "the cleanup stops after the request is written");
-    assert!(cleanup.mounted.get(), "the killed request left the clone mounted");
+    let stopped: Result<(), String> = run_the_cleanup(
+        &fixture,
+        &cleanup,
+        &StopAt(CompareCloneSeam::RequestWritten),
+    );
+    assert!(
+        stopped.is_err(),
+        "the cleanup stops after the request is written"
+    );
+    assert!(
+        cleanup.mounted.get(),
+        "the killed request left the clone mounted"
+    );
     let device: OpenedDevice = unused_device(&fixture);
     let cleaner: CleanTheFixtureWithTheFake = CleanTheFixtureWithTheFake {
         cleanup: &cleanup,
@@ -795,7 +838,10 @@ fn a_kept_tree_names_a_cleanup_that_fails() {
     .expect_err("a cleanup failure keeps the tree");
     assert!(refused.contains("note.txt"), "{refused}");
     assert!(refused.contains("another namespace"), "{refused}");
-    assert!(refused.contains("could not be removed after the comparison"), "{refused}");
+    assert!(
+        refused.contains("could not be removed after the comparison"),
+        "{refused}"
+    );
     remove(fixture.root.as_path());
 }
 
@@ -804,8 +850,11 @@ fn a_kept_tree_names_a_cleanup_that_fails() {
 fn the_compare_plan_parses_and_names_the_clone_and_nonce() {
     let fixture: ACompareCloneFixture = an_empty_fixture("compare-clone-plan-read");
     let cleanup: ATestCleanup = ATestCleanup::new(&fixture);
-    let stopped: Result<(), String> =
-        run_the_cleanup(&fixture, &cleanup, &StopAt(CompareCloneSeam::RequestWritten));
+    let stopped: Result<(), String> = run_the_cleanup(
+        &fixture,
+        &cleanup,
+        &StopAt(CompareCloneSeam::RequestWritten),
+    );
     assert!(stopped.is_err());
     the_plan_and_claim_name_the_same_request(&fixture);
     let plan = read_the_plan(fixture.common.as_path(), fixture.guid).expect("the plan parses");

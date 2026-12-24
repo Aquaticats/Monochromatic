@@ -24,6 +24,16 @@
 #[path = "ui_test_support.rs"]
 pub(crate) mod ui_test_support;
 
+/// Guards that the binary's tests use a disposable profile.
+#[cfg(test)]
+#[path = "ui_disposable_profile_tests.rs"]
+mod ui_disposable_profile_tests;
+
+/// The keys and chord text the window tests take from the binding table.
+#[cfg(test)]
+#[path = "ui_test_shortcuts.rs"]
+pub(crate) mod ui_test_shortcuts;
+
 /// Window tests of the focus model:
 /// Tab order,
 /// rings and the lists' focus keys.
@@ -81,6 +91,11 @@ mod ui_number_stepper_window_tests;
 #[path = "ui_licenses_window_tests.rs"]
 mod ui_licenses_window_tests;
 
+/// Window tests of the Permissions row of Settings and its page.
+#[cfg(test)]
+#[path = "ui_permissions_window_tests.rs"]
+mod ui_permissions_window_tests;
+
 /// Window tests of the template editor's typeface and its fit at both ends of the text-size range.
 #[cfg(test)]
 #[path = "ui_template_editor_fit_window_tests.rs"]
@@ -91,6 +106,11 @@ mod ui_template_editor_fit_window_tests;
 #[cfg(test)]
 #[path = "ui_states_window_tests.rs"]
 mod ui_states_window_tests;
+
+/// Window tests of the player without tracks and of the line "No sound output" (D150).
+#[cfg(test)]
+#[path = "ui_first_run_window_tests.rs"]
+mod ui_first_run_window_tests;
 
 /// Window tests of the second polish review's interaction defects:
 /// click-through,
@@ -186,6 +206,11 @@ mod ui_layout_tests;
 #[path = "ui_overlay_placement_tests.rs"]
 mod ui_overlay_placement_tests;
 
+/// Window tests that every message of the feedback overlay is drawn whole.
+#[cfg(test)]
+#[path = "ui_message_fit_window_tests.rs"]
+mod ui_message_fit_window_tests;
+
 /// Rendered tests of the colours of the Undo and notice pill:
 /// its fill,
 /// its text and its action,
@@ -222,6 +247,12 @@ mod ui_header_open_pill_tests;
 #[path = "scale_library_tests.rs"]
 pub(crate) mod scale_library_tests;
 
+/// Registers the unit-test scratch root,
+/// placed in the build directory instead of `/tmp`.
+#[cfg(test)]
+#[path = "test_scratch.rs"]
+pub(crate) mod test_scratch;
+
 /// Scale tests of the window projection and the Search service at 1k to 1M tracks (`src/scale_tests.rs`).
 #[cfg(test)]
 #[path = "scale_tests.rs"]
@@ -232,12 +263,6 @@ mod scale_tests;
 #[cfg(test)]
 #[path = "ui_search_ingest_tests.rs"]
 mod ui_search_ingest_tests;
-
-/// Registers the unit-test scratch root,
-/// placed in the build directory instead of `/tmp`.
-#[cfg(test)]
-#[path = "test_scratch.rs"]
-pub(crate) mod test_scratch;
 
 /// Tests that read this package's `BUILD` target definitions:
 /// the package environment and the mcp and screenshot task arguments.
@@ -260,3 +285,22 @@ mod keystore_notices_tests;
 #[cfg(test)]
 #[path = "accepted_licenses_tests.rs"]
 mod accepted_licenses_tests;
+
+/// Window tests of the folder write failure notice:
+/// its two placements,
+/// the 48 px actions,
+/// OK and Learn more,
+/// and the Settings line.
+#[cfg(test)]
+#[path = "ui_folder_write_notice_tests.rs"]
+mod ui_folder_write_notice_tests;
+
+/// Where the keyboard is when a message that holds it goes.
+#[cfg(test)]
+#[path = "ui_feedback_focus_tests.rs"]
+mod ui_feedback_focus_tests;
+
+/// What Settings and a new list cost the window's thread at more than one library size.
+#[cfg(test)]
+#[path = "ui_window_thread_cost_tests.rs"]
+mod ui_window_thread_cost_tests;

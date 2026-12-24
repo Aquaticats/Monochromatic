@@ -420,7 +420,10 @@ class FolderIndexSourceTest {
         val treeUri: Uri = storageTree("primary:Music/Albums")
         /** Tracks the folder walk lists, keyed by address, with their signatures and metadata. */
         val walked: List<Track> = runBlocking {
-            SafTreeSource.query(ApplicationProvider.getApplicationContext<android.content.Context>().contentResolver, treeUri)
+            SafTreeSource.query(
+                ApplicationProvider.getApplicationContext<android.content.Context>().contentResolver,
+                treeUri,
+            ).tracks
         }
         /** Metadata the walk recorded, by track address. */
         val walkMeta: Map<String, TrackFingerprint.CacheMeta?> = walked.associate { track ->

@@ -498,7 +498,20 @@ impl Machine {
     }
 
     /// What:
-    /// `bus_failed` ends all use of the bus for the rest of the run.
+    /// `allow_again` lets a machine that gave up open the indicator at the next report.
+    /// Why:
+    /// the notification permission changed,
+    /// so what failed may work now;
+    /// nothing else brings it back.
+    pub fn allow_again(&mut self) {
+        if self.phase == Phase::Disabled {
+            tracing::info!("analysis indicator is tried again");
+            self.phase = Phase::Idle;
+        }
+    }
+
+    /// What:
+    /// `bus_failed` ends all use of the bus until `allow_again`.
     /// Why:
     /// no service answered or a send failed;
     /// retrying on every report would be a retry storm,

@@ -100,9 +100,71 @@ pub(super) const MIN_PART_ENTRIES: usize = PART_ENTRIES / 4;
 #[derive(Clone, Copy, Debug)]
 pub(super) struct GainEntry {
     /// The opaque eight-byte key of the measured track.
-    pub(super) key: TrackGainKey,
+    pub(super) tagged_key: TrackGainKey,
     /// The track's four-byte `f32` normalization gain.
     pub(super) gain: f32,
+}
+
+/// What:
+///     `const STATE_BITS: u8 = 0x0F` names the four bits of a stored key's byte `STATE_BYTE` that hold
+///     what is known of the track beside its gain (`ranked.rs`).
+///     Sibling:
+///     a fifth field,
+///     which would grow the entry to thirteen bytes,
+///     too large for a million tracks in the share.
+/// Why:
+///     Sixty of the digest's bits still tell a million tracks apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const STATE_BITS = 0x0f;
+/// ```
+pub(super) const STATE_BITS: u8 = 0x0F;
+
+/// Which of a key's eight bytes holds the state:
+/// a middle one,
+/// so that keys counted up from either end stay apart,
+/// as tests make them.
+pub(super) const STATE_BYTE: usize = 3;
+
+/// A key without its state bits,
+/// as every search and comparison uses it.
+pub(super) fn bare_key(key: TrackGainKey) -> TrackGainKey {
+    // What:     `u64::from_le_bytes` reads the eight bytes as one number whose lowest byte is the first;
+    //           `<< (8 * STATE_BYTE)` moves the bits to their byte; `& !` clears them and `to_le_bytes` gives the bytes back.
+    // Why:      Writing one byte of a copy and reading all eight makes the processor wait, and a fill
+    //           compares a key per stored entry.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return key & ~STATE_BITS;
+    // ```
+    let state_bits: u64 = u64::from(STATE_BITS) << (8 * STATE_BYTE);
+    return (u64::from_le_bytes(key) & !state_bits).to_le_bytes();
+}
+
+/// A bare key with a track's state written into it.
+pub(super) fn tagged_key(
+    key: TrackGainKey,
+    state: u8,
+) -> TrackGainKey {
+    // What:     `|=` sets the state's bits in the cleared place.
+    let mut tagged: TrackGainKey = bare_key(key);
+    tagged[STATE_BYTE] |= state & STATE_BITS;
+    return tagged;
+}
+
+/// Reading a stored entry.
+impl GainEntry {
+    /// The entry's key without its state.
+    pub(super) fn key(&self) -> TrackGainKey {
+        return bare_key(self.tagged_key);
+    }
+
+    /// The state stored in the entry's key.
+    pub(super) fn state(&self) -> u8 {
+        return self.tagged_key[STATE_BYTE] & STATE_BITS;
+    }
 }
 
 /// What:
@@ -333,7 +395,7 @@ pub(super) fn replace_gain_in_part(
             // ```ts
             // entries.push({ key, gain });
             // ```
-            entries.push(GainEntry { key, gain });
+            entries.push(GainEntry { tagged_key: key, gain });
         } else {
             // What:     Copy the old borrowed entry by value into the new buffer.
             //           `*entry` dereferences the shared reference to copy the `GainEntry`, which is `Copy`.
@@ -453,9 +515,9 @@ pub(super) fn find_existing_entry(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (parts[middle].entries[0].key <= key) { ... }
+        // if (parts[middle].entries[0].key() <= key) { ... }
         // ```
-        if parts[middle].entries[0].key <= key {
+        if parts[middle].entries[0].key() <= key {
             // What:     Move the lower bound past the midpoint.
             // Why:      The searched key is at or after this part's first key.
             //
@@ -515,10 +577,10 @@ pub(super) fn find_existing_entry(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const found = binarySearchBy(entries, (entry) => compareBytes(entry.key, key));
+    // const found = binarySearchBy(entries, (entry) => compareBytes(entry.key(), key));
     // ```
     let found: Result<usize, usize> =
-        entries.binary_search_by(|entry| return entry.key.cmp(&key));
+        entries.binary_search_by(|entry| return entry.key().cmp(&key));
     // What:     Turn the binary-search result into the present or absent option.
     // Why:      `Ok` carries the exact entry index and `Err` means the key is not stored there.
     //
@@ -576,7 +638,7 @@ pub(super) fn find_existing_entry(
 /// function firstNonStartable(parts: Part[], startableKeys: Uint8Array[]): [number, number] | undefined {
 ///   for (const [partIndex, part] of parts.entries())
 ///     for (const [entryIndex, entry] of part.entries.entries())
-///       if (!startableKeys.includes(entry.key)) return [partIndex, entryIndex];
+///       if (!startableKeys.includes(entry.key())) return [partIndex, entryIndex];
 ///   return undefined;
 /// }
 /// ```
@@ -605,9 +667,9 @@ pub(super) fn find_first_non_startable_entry(
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // if (binarySearch(startableKeys, entry.key) < 0) return [partIndex, entryIndex];
+            // if (binarySearch(startableKeys, entry.key()) < 0) return [partIndex, entryIndex];
             // ```
-            if startable_keys.binary_search(&entry.key).is_err() {
+            if startable_keys.binary_search(&entry.key()).is_err() {
                 // What:     Return the found entry's part and entry indexes.
                 // Why:      The caller removes exactly this entry before inserting the new key.
                 //
@@ -661,7 +723,7 @@ pub(super) fn insert_entry(
         // ```ts
         // const entries = [{ key, gain }];
         // ```
-        let entries: [GainEntry; 1] = [GainEntry { key, gain }];
+        let entries: [GainEntry; 1] = [GainEntry { tagged_key: key, gain }];
         // What:     Push a part built from that array converted to a growable `Vec`.
         // Why:      The table now has its first sorted part.
         //
@@ -716,9 +778,9 @@ pub(super) fn insert_entry(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (parts[middle].entries[0].key <= key) { ... }
+        // if (parts[middle].entries[0].key() <= key) { ... }
         // ```
-        if parts[middle].entries[0].key <= key {
+        if parts[middle].entries[0].key() <= bare_key(key) {
             // What:     Move the lower bound past the midpoint.
             // Why:      The key is at or after this part's start.
             //
@@ -762,7 +824,7 @@ pub(super) fn insert_entry(
     // const found = binarySearchBy(oldEntries, e => compareBytes(e.key, key));
     // ```
     let found: Result<usize, usize> =
-        old_entries.binary_search_by(|entry| return entry.key.cmp(&key));
+        old_entries.binary_search_by(|entry| return entry.key().cmp(&bare_key(key)));
     // What:     Extract the insertion position from the binary-search error variant.
     // Why:      The caller guarantees the key is absent, so the sorted insertion point is `Err(position)`.
     //
@@ -811,7 +873,7 @@ pub(super) fn insert_entry(
     // ```ts
     // entries.push({ key, gain });
     // ```
-    entries.push(GainEntry { key, gain });
+    entries.push(GainEntry { tagged_key: key, gain });
     // What:     Copy the old entries after the insertion position into the new buffer.
     // Why:      Sorted order is preserved after the new key.
     //
@@ -1224,7 +1286,7 @@ pub(super) fn evict_snapshot_to_bound(
     // In TS you'd write (pseudocode):
     // ```ts
     // for (const part of read.parts) for (const entry of part.entries) {
-    //   if (remaining === 0) break; if (!startableKeys.includes(entry.key)) { victims.push(entry.key); remaining--; }
+    //   if (remaining === 0) break; if (!startableKeys.includes(entry.key())) { victims.push(entry.key()); remaining--; }
     // }
     // ```
     for part in &read.parts {
@@ -1232,8 +1294,8 @@ pub(super) fn evict_snapshot_to_bound(
             if remaining == 0 {
                 break;
             }
-            if !key_is_startable(startable_keys, &entry.key) {
-                non_startable_victims.push(entry.key);
+            if !key_is_startable(startable_keys, &entry.key()) {
+                non_startable_victims.push(entry.key());
                 remaining -= 1;
             }
         }
@@ -1252,7 +1314,7 @@ pub(super) fn evict_snapshot_to_bound(
     // In TS you'd write (pseudocode):
     // ```ts
     // if (remaining > 0) for (const part of read.parts) for (const entry of part.entries) {
-    //   if (remaining === 0) break; if (startableKeys.includes(entry.key)) { victims.push(entry.key); remaining--; }
+    //   if (remaining === 0) break; if (startableKeys.includes(entry.key())) { victims.push(entry.key()); remaining--; }
     // }
     // ```
     if remaining > 0 {
@@ -1261,8 +1323,8 @@ pub(super) fn evict_snapshot_to_bound(
                 if remaining == 0 {
                     break;
                 }
-                if key_is_startable(startable_keys, &entry.key) {
-                    startable_victims.push(entry.key);
+                if key_is_startable(startable_keys, &entry.key()) {
+                    startable_victims.push(entry.key());
                     remaining -= 1;
                 }
             }
@@ -1282,13 +1344,13 @@ pub(super) fn evict_snapshot_to_bound(
     // In TS you'd write (pseudocode):
     // ```ts
     // for (const part of read.parts) for (const entry of part.entries) {
-    //   if (binarySearch(nonStartableVictims, entry.key) < 0 && binarySearch(startableVictims, entry.key) < 0) survivors.push(entry);
+    //   if (binarySearch(nonStartableVictims, entry.key()) < 0 && binarySearch(startableVictims, entry.key()) < 0) survivors.push(entry);
     // }
     // ```
     for part in &read.parts {
         for entry in part.entries.iter() {
-            let is_victim: bool = non_startable_victims.binary_search(&entry.key).is_ok()
-                || startable_victims.binary_search(&entry.key).is_ok();
+            let is_victim: bool = non_startable_victims.binary_search(&entry.key()).is_ok()
+                || startable_victims.binary_search(&entry.key()).is_ok();
             if !is_victim {
                 survivors.push(*entry);
             }

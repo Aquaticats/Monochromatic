@@ -736,7 +736,7 @@ fn merge_changes(
                 // ```ts
                 // entries.push({ key, gain });
                 // ```
-                entries.push(GainEntry { key, gain });
+                entries.push(GainEntry { tagged_key: key, gain });
             }
         }
         // What:     Allocate the new part list for the split entries.
@@ -794,11 +794,11 @@ fn merge_changes(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const nextFirst = parts[partIndex + 1]?.entries[0].key;
+        // const nextFirst = parts[partIndex + 1]?.entries[0].key();
         // ```
         let next_first: Option<TrackGainKey> = parts
             .get(part_index + 1)
-            .map(|next_part| return next_part.entries[0].key);
+            .map(|next_part| return next_part.entries[0].key());
         // What:     Remember where this part's change slice starts.
         // Why:      The slice is taken after the boundary loop advances the shared pointer.
         //
@@ -949,7 +949,7 @@ fn merge_changes(
             // ```
             let change_first: bool = local_index < part_changes.len()
                 && (old_index >= part.entries.len()
-                    || part_changes[local_index].0 < part.entries[old_index].key);
+                    || part_changes[local_index].0 < part.entries[old_index].key());
             // What:     Branch on which sorted list supplies the next key.
             // Why:      Equal keys merge into one replaced or removed entry.
             //
@@ -982,7 +982,7 @@ fn merge_changes(
                     // ```ts
                     // merged.push({ key, gain });
                     // ```
-                    merged.push(GainEntry { key, gain });
+                    merged.push(GainEntry { tagged_key: key, gain });
                 }
                 // What:     Advance the local change pointer.
                 // Why:      This change has been consumed.
@@ -1002,7 +1002,7 @@ fn merge_changes(
                 // ```
                 let old_first: bool = old_index < part.entries.len()
                     && (local_index >= part_changes.len()
-                        || part.entries[old_index].key < part_changes[local_index].0);
+                        || part.entries[old_index].key() < part_changes[local_index].0);
                 // What:     Branch on an unchanged old entry versus an equal-key change.
                 // Why:      Equal keys replace the gain or remove the entry.
                 //
@@ -1061,7 +1061,7 @@ fn merge_changes(
                         // merged.push({ key: oldEntry.key, gain });
                         // ```
                         merged.push(GainEntry {
-                            key: old_entry.key,
+                            tagged_key: old_entry.key(),
                             gain,
                         });
                     }
@@ -1174,7 +1174,7 @@ fn merge_changes(
 /// ```ts
 /// function firstNonStartableAlive(parts: Part[], startableKeys: Uint8Array[], removed: Set<Uint8Array>): Uint8Array | undefined {
 ///   for (const part of parts) for (const entry of part.entries)
-///     if (!removed.has(entry.key) && !keyIsStartable(startableKeys, entry.key)) return entry.key;
+///     if (!removed.has(entry.key()) && !keyIsStartable(startableKeys, entry.key())) return entry.key();
 ///   return undefined;
 /// }
 /// ```
@@ -1204,9 +1204,9 @@ fn find_first_non_startable_alive(
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // if (removedExisting.has(entry.key)) continue;
+            // if (removedExisting.has(entry.key())) continue;
             // ```
-            if removed_existing.contains(&entry.key) {
+            if removed_existing.contains(&entry.key()) {
                 // What:     Move to the next entry.
                 // Why:      This key no longer exists in the simulation.
                 //
@@ -1221,17 +1221,17 @@ fn find_first_non_startable_alive(
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // if (!keyIsStartable(startableKeys, entry.key)) return entry.key;
+            // if (!keyIsStartable(startableKeys, entry.key())) return entry.key();
             // ```
-            if !key_is_startable(startable_keys, &entry.key) {
+            if !key_is_startable(startable_keys, &entry.key()) {
                 // What:     Return this non-startable key as the victim.
                 // Why:      The batch evicts it before any startable entry.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // return entry.key;
+                // return entry.key();
                 // ```
-                return Some(entry.key);
+                return Some(entry.key());
             }
         }
     }
@@ -1255,7 +1255,7 @@ fn find_first_non_startable_alive(
 /// ```ts
 /// function firstAlive(parts: Part[], removed: Set<Uint8Array>): Uint8Array | undefined {
 ///   for (const part of parts) for (const entry of part.entries)
-///     if (!removed.has(entry.key)) return entry.key;
+///     if (!removed.has(entry.key())) return entry.key();
 ///   return undefined;
 /// }
 /// ```
@@ -1284,17 +1284,17 @@ fn find_first_alive(
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // if (!removedExisting.has(entry.key)) return entry.key;
+            // if (!removedExisting.has(entry.key())) return entry.key();
             // ```
-            if !removed_existing.contains(&entry.key) {
+            if !removed_existing.contains(&entry.key()) {
                 // What:     Return this earliest alive key.
                 // Why:      It matches the first entry single recording would evict.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // return entry.key;
+                // return entry.key();
                 // ```
-                return Some(entry.key);
+                return Some(entry.key());
             }
         }
     }

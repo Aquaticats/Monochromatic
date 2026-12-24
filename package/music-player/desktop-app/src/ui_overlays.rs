@@ -1,7 +1,7 @@
 //! Window binding for the feedback messages and the first-run pane.
 //!
 //! What:
-//! `wire` registers the feedback dismiss and action callbacks and the first-run actions,
+//! `wire` registers the feedback dismiss and action callbacks and the first-run button,
 //! and starts the expiry timer;
 //! `show_error` and `show_undo` add messages from other modules.
 //! Why:
@@ -32,11 +32,8 @@ use music_player::feedback::{
 /// Imports the component handle that reaches the window.
 use slint::ComponentHandle;
 
-/// Imports the file error type and the restore action.
-use crate::ui_files::{
-    FileActionError,
-    restore_from_trash,
-};
+/// Imports the file error type.
+use crate::ui_files::FileActionError;
 /// Imports the pure models of the overlays.
 use crate::ui_overlays_model::{
     Hold,
@@ -50,7 +47,6 @@ use crate::ui_overlays_rows::{
 };
 /// Imports the model builder and the state reader of the screen.
 use crate::ui_screen::{
-    model_of,
     read_state,
 };
 /// Imports the window the overlay is drawn in.
@@ -200,6 +196,8 @@ pub(crate) fn show_file_error(
     window: &AppWindow,
     error: &FileActionError,
 ) {
+    // The message cuts a long name or detail in the middle, so the whole of it is kept here.
+    tracing::warn!(?error, "a file action failed");
     show_error(window, &error.to_string());
 }
 
@@ -225,23 +223,10 @@ pub(crate) fn show_undo(
 }
 
 /// What:
-/// `show_trash_notice` shows a trash move message that has no Undo action.
-/// Why:
-/// a platform that cannot restore from the trash still reports the move,
-/// without offering Undo.
-pub(crate) fn show_trash_notice(
-    window: &AppWindow,
-    text: &str,
-) {
-    add_message(FeedbackKind::Notice, text, Hold::Brief, None, None);
-    project(window);
-}
-
-/// What:
 /// `show_notice` shows a plain message with no action.
 /// Why:
 /// a keyboard action such as Copy filename reports its result as a message;
-/// this is the same message kind as the trash notice,
+/// this is a plain brief message,
 /// named for what it is used for.
 pub(crate) fn show_notice(
     window: &AppWindow,
@@ -348,13 +333,6 @@ pub(crate) fn project(window: &AppWindow) {
         window.set_first_run_title(view.title.as_str().into());
         window.set_first_run_body(view.body.as_str().into());
         window.set_first_run_primary_label(view.primary_label.as_str().into());
-        let mut secondary_labels: Vec<slint::SharedString> =
-            Vec::with_capacity(view.secondary_labels.len());
-        for label in &view.secondary_labels {
-            secondary_labels.push(label.as_str().into());
-        }
-        window.set_first_run_secondary_labels(model_of(secondary_labels));
-        window.set_first_run_explanation(view.explanation.as_str().into());
     }
 }
 
@@ -386,15 +364,11 @@ pub(crate) fn wire_pill_hold(app: &AppWindow) {
 }
 
 /// What:
-/// `wire` registers the feedback,
-/// first-run and expiry behaviour on the window.
+/// `wire_messages` registers what a message's controls and its holding ask for.
 /// Why:
-/// the first-run primary action opens the folder dialog (D10 wording),
-/// and Undo restores from the trash.
-pub(crate) fn wire(
-    app: &AppWindow,
-    engine: &Rc<Engine>,
-) {
+/// none of it needs the engine,
+/// so a window test registers what the application does.
+pub(crate) fn wire_messages(app: &AppWindow) {
     let dismiss_weak = app.as_weak();
     app.on_feedback_dismiss(move |id| {
         if let Some(window) = dismiss_weak.upgrade() {
@@ -408,19 +382,24 @@ pub(crate) fn wire(
             run_feedback_action(&window, id.as_str());
         }
     });
+    wire_pill_hold(app);
+}
+
+/// What:
+/// `wire` registers the feedback,
+/// first-run and expiry behaviour on the window.
+/// Why:
+/// the first-run button opens the folder dialog (D10 wording),
+/// and Undo restores from the trash.
+pub(crate) fn wire(
+    app: &AppWindow,
+    engine: &Rc<Engine>,
+) {
+    wire_messages(app);
     let primary_sender = engine.sender();
     app.on_first_run_primary(move || {
         crate::ui_wire::open_folder_dialog(primary_sender.clone());
     });
-    let settings_weak = app.as_weak();
-    app.on_first_run_secondary(move |position| {
-        if let Some(window) = settings_weak.upgrade()
-            && position == 0
-        {
-            crate::ui_settings::open_settings(&window);
-        }
-    });
-    wire_pill_hold(app);
     start_expiry_timer(app);
 }
 
@@ -428,26 +407,20 @@ pub(crate) fn wire(
 /// `run_feedback_action` runs the action of the message `id`;
 /// only Undo has one.
 /// Why:
-/// Undo restores the trashed file,
-/// and a failed restore is reported as its own error.
-fn run_feedback_action(
+/// Undo asks for the trashed file back on the trash thread;
+/// a failed restore is reported as its own error when the answer comes.
+pub(crate) fn run_feedback_action(
     window: &AppWindow,
     id: &str,
 ) {
-    if id == "keystore-waiting" {
-        crate::keystore_notices::unlock_pressed(window);
-        return;
-    }
     let Some(path) = take_undo_target(id) else {
         dismiss(id);
         project(window);
         return;
     };
     dismiss(id);
-    match restore_from_trash(&path) {
-        Ok(()) => project(window),
-        Err(error) => show_file_error(window, &error),
-    }
+    project(window);
+    crate::ui_trash::ask_to_put_back(window, &path);
 }
 
 /// What:

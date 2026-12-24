@@ -171,12 +171,18 @@ impl FragmentMeasure for SlintFragmentMeasure<'_> {
 pub(crate) fn wire_deck_labels(labels: DeckLabels<'_>) {
     labels.on_split_shuffle_label(split_shuffle_label_callback);
     labels.on_heading(heading::heading);
+    labels.on_even_headline(headline::even_headline);
     labels.on_inter_clock(clock::inter_clock);
 }
 
 /// The heading adapter lays out the title and folder names through Slint's shared Parley context.
 #[path = "ui_deck_heading.rs"]
 mod heading;
+
+/// The even break of the headline a player without tracks shows,
+/// measured the same way.
+#[path = "ui_first_run_headline.rs"]
+mod headline;
 
 /// The clock font adapter is independent of title and folder measurement.
 #[path = "ui_deck_clock.rs"]

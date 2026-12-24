@@ -306,6 +306,9 @@ fn a_rescan_with_nothing_changed_decodes_nothing_and_shows_no_progress() {
     );
     rig.open();
     assert!(rig.wait_for(|updates| return updates.iter().any(|update| return matches!(update, Update::Analysis { done, total } if done == total && *total == 2))));
+    // A worker that took long reports the last track itself and the sweep reports it again once every worker
+    // has ended, so the first "2 of 2" may not be the last word of this sweep.
+    rig.settle();
     let measured = rig.measures_with_peak("a.flac") + rig.measures_with_peak("b.flac");
     let analysis_updates = rig
         .updates

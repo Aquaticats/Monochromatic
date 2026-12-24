@@ -198,7 +198,7 @@ pub fn parse_with_color(color: clap::ColorChoice) -> Cli {
 }
 
 /// What:
-///      `pub fn open_target(path: &Path) -> (PathBuf, Option<PathBuf>)`.
+///      `pub fn open_target(path: &Path, is_folder: bool) -> (PathBuf, Option<PathBuf>)`.
 ///  The Source Root to open and the Selected Track to preselect for one CLI path.
 /// Why:
 ///       a folder opens as the root with nothing selected;
@@ -209,8 +209,8 @@ pub fn parse_with_color(color: clap::ColorChoice) -> Cli {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function openTarget(path: string): [string, string | null] {
-///   if (isDir(path)) return [path, null];
+/// function openTarget(path: string, isFolder: boolean): [string, string | null] {
+///   if (isFolder) return [path, null];
 ///   const parent = dirname(path);
 ///   const root = parent === "" ? "." : parent;
 ///   return [root, root === "." && !path.startsWith("./") ? join(root, basename(path)) : path];
@@ -218,8 +218,10 @@ pub fn parse_with_color(color: clap::ColorChoice) -> Cli {
 /// ```
 pub fn open_target(
     path: &std::path::Path,
+    // The caller has asked the drive what the path is; a question asked here would take silence for "a file".
+    is_folder: bool,
 ) -> (PathBuf, Option<PathBuf>) {
-    if path.is_dir() {
+    if is_folder {
         return (path.to_path_buf(), None);
     }
     // What:     `path.parent()` answers `Some("")` for a bare filename, and `parent == Some(".")`

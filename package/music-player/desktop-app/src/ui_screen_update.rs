@@ -64,6 +64,9 @@ use crate::{
     format_time,
 };
 
+/// Imports the thread that frees what a new list replaces.
+use music_player::prepared_track_list::free_elsewhere;
+
 /// What:
 ///      `use super::{project, write_screen}` brings the projection and the state writer.
 /// Why:
@@ -97,12 +100,14 @@ pub(crate) fn apply_update(
     match update {
         Update::Library(paths) => {
             let mut state = write_screen();
-            state.paths = paths.clone();
+            // The engine's own list, shared: a copy of a million paths is a pause a person sees, and so is
+            // freeing the list it replaces, which another thread does.
+            free_elsewhere(std::mem::replace(&mut state.paths, std::sync::Arc::clone(paths)));
         }
         Update::Queue(names) => {
             let library = {
                 let mut state = write_screen();
-                let library = state.set_names(names);
+                let library = state.set_names(names.clone());
                 state.selected_key = String::new();
                 state.loaded = true;
                 state.reading = false;
@@ -139,7 +144,7 @@ pub(crate) fn apply_update(
             );
             let library = {
                 let mut state = write_screen();
-                let library = state.set_names_keeping_place(names);
+                let library = state.set_names_keeping_place(names.clone());
                 state.loaded = true;
                 state.reading = false;
                 library
@@ -206,6 +211,50 @@ pub(crate) fn apply_update(
         Update::ScanBatch {
             ..
         } => {}
+        // What:     The arm takes the folder's name and whether its drive answered.
+        // Why:      The empty window says which folder it waits for.
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // case 'folderAway': state.sourceRootName = name; state.folderAway = answering;
+        // ```
+        Update::FolderAway {
+            name,
+            answering,
+        } => {
+            {
+                let mut state = write_screen();
+                state.reading = false;
+                state.set_source_root_name(Some(name.clone()));
+                // `Some(...)` is the present value of an `Option`.
+                state.folder_away = Some(*answering);
+            }
+            project(app);
+        }
+        // A folder that goes away while the player runs has a file of its own.
+        Update::FolderGone {
+            ..
+        }
+        | Update::FolderBack
+        | Update::TapFolderGone {
+            ..
+        } => crate::ui_folder_gone::apply(app, update),
+        // A folder that is denied, or two that fit the saved one equally, is named with words of its own.
+        Update::FolderDenied {
+            name,
+        }
+        | Update::FolderTwoFit {
+            name,
+        } => {
+            {
+                let mut state = write_screen();
+                state.reading = false;
+                state.set_source_root_name(Some(name.clone()));
+                // `matches!` says which of the two arrived.
+                state.folder_two_fit = matches!(update, Update::FolderTwoFit { .. });
+                state.folder_denied = !state.folder_two_fit;
+            }
+            project(app);
+        }
         Update::Reading {
             name,
         } => {
@@ -230,24 +279,50 @@ pub(crate) fn apply_update(
             }
             project(app);
         }
+        // The lasting state goes to the desktop as a system notification (D148); the line under the track title and the
+        // controls' description say it for as long as it lasts (D150).
         Update::AudioUnavailable {
             reason,
         } => {
-            tracing::warn!(%reason, "no audio output is available; the window tells the person");
-            crate::ui_overlays::show_notice(app, crate::ui_notices::audio_unavailable_message());
+            tracing::warn!(%reason, "no audio output is available");
+            crate::ui_system_notices::no_sound_output(app);
+        }
+        Update::AudioOutputLost => crate::ui_system_notices::sound_output_lost(app),
+        Update::AudioOutputBack => crate::ui_system_notices::sound_output_back(app),
+        // What the person just did is answered here (D148).
+        Update::PlayUnheard => {
+            crate::ui_overlays::show_notice(
+                app,
+                crate::ui_notices::audio_unavailable_message(),
+            );
+        }
+        // A chosen file that cannot be opened: the row is marked and the window says so (D148).
+        Update::TapUnplayable(path) => {
+            {
+                let mut state = write_screen();
+                // `.clone()` copies the path into the set of marked rows.
+                state.unplayable.insert(path.clone());
+            }
+            project(app);
+            crate::ui_overlays::show_notice(
+                app,
+                &crate::ui_notices::chosen_file_unplayable_message(path),
+            );
+        }
+        // A chosen file the system denies: the window says so (D148), and no notification is posted.
+        Update::TapDenied(path) => {
+            crate::ui_overlays::show_notice(app, &crate::ui_notices::denied_file_message(path));
         }
         Update::FileGone {
             path,
             was_playing,
         } => {
             tracing::info!(path = %path.display(), was_playing, "the selected track's file left the folder");
-            if crate::ui_files::was_just_trashed(path) {
+            // A move still under way has not been recorded yet, and its own answer explains the file.
+            if crate::ui_files::was_just_trashed(path) || crate::ui_trash::is_being_moved(path) {
                 tracing::debug!(path = %path.display(), "the trash message already explains the missing file");
             } else {
-                crate::ui_overlays::show_notice(
-                    app,
-                    &crate::ui_notices::file_gone_message(path, *was_playing),
-                );
+                crate::ui_system_notices::file_removed(path, *was_playing);
             }
         }
         Update::Duration(duration) => {
@@ -268,6 +343,23 @@ pub(crate) fn apply_update(
         }
         Update::KeystoreEvent(event) => {
             crate::keystore_notices::observe_event(app, *event);
+            return;
+        }
+        Update::FolderWriteNotice(view) => {
+            match view {
+                Some(notice) => {
+                    app.set_folder_write_notice_settings_line(slint::SharedString::from(
+                        notice.settings_line.as_str(),
+                    ));
+                    app.set_folder_write_notice_help_url(slint::SharedString::from(
+                        notice.help_url.as_str(),
+                    ));
+                }
+                None => {
+                    app.set_folder_write_notice_settings_line(slint::SharedString::from(""));
+                    app.set_folder_write_notice_help_url(slint::SharedString::from(""));
+                }
+            }
             return;
         }
     }

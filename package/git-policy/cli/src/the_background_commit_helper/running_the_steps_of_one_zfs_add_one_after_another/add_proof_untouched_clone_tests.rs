@@ -64,7 +64,10 @@ fn a_record() -> BindingRecord {
 fn the_written_space_of_a_new_copy_reads_back_only_for_that_copy() {
     let home: PathBuf = fixture("untouched-clone-record");
     let record: BindingRecord = a_record();
-    assert_eq!(written_space_when_made(home.as_path(), "one", &record), None);
+    assert_eq!(
+        written_space_when_made(home.as_path(), "one", &record),
+        None
+    );
     record_the_written_space_of_a_new_clone(&APool(Ok(8192)), home.as_path(), "one", &record)
         .expect("the record is written");
     assert_eq!(
@@ -94,7 +97,10 @@ fn the_written_space_of_a_new_copy_reads_back_only_for_that_copy() {
     // A record cut short must not read as a smaller number.
     for cut in [&text[..text.len() - 2], &text[..text.len() / 2], ""] {
         std::fs::write(path.as_path(), cut).expect("the damaged record");
-        assert_eq!(written_space_when_made(home.as_path(), "one", &record), None);
+        assert_eq!(
+            written_space_when_made(home.as_path(), "one", &record),
+            None
+        );
     }
     remove(home.as_path());
 }

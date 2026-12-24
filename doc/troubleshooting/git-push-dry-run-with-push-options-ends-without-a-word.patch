@@ -1,0 +1,48 @@
+diff --git a/send-pack.c b/send-pack.c
+index f20460f..6bfc8ff 100644
+--- a/send-pack.c
++++ b/send-pack.c
+@@ -676,7 +676,8 @@ int send_pack(struct repository *r,
+ 		}
+ 	}
+ 
+-	if (use_push_options) {
++	/* The receiver reads push options only after a command. */
++	if (use_push_options && cmds_sent) {
+ 		struct string_list_item *item;
+ 
+ 		packet_buf_flush(&req_buf);
+diff --git a/t/t5545-push-options.sh b/t/t5545-push-options.sh
+index 239edd7..0a57920 100755
+--- a/t/t5545-push-options.sh
++++ b/t/t5545-push-options.sh
+@@ -103,6 +103,29 @@ test_expect_success 'two push options work' '
+ 	test_cmp expect upstream/.git/hooks/post-receive.push_options
+ '
+ 
++test_expect_success 'push options are not sent when no command is sent' '
++	mk_repo_pair &&
++	git -C upstream config receive.advertisePushOptions true &&
++	(
++		cd workbench &&
++		test_commit one &&
++		git push --mirror up &&
++
++		GIT_TRACE_PACKET="$(pwd)/up-to-date" \
++			git push --push-option=asdf up main &&
++
++		test_commit two &&
++		GIT_TRACE_PACKET="$(pwd)/dry-run" \
++			git push --dry-run --push-option=asdf up main &&
++
++		GIT_TRACE_PACKET="$(pwd)/update" \
++			git push --push-option=asdf up main
++	) &&
++	test_grep ! "push> asdf" workbench/up-to-date &&
++	test_grep ! "push> asdf" workbench/dry-run &&
++	test_grep "push> asdf" workbench/update
++'
++
+ test_expect_success 'push options and submodules' '
+ 	test_when_finished "rm -rf parent" &&
+ 	test_when_finished "rm -rf parent_upstream" &&

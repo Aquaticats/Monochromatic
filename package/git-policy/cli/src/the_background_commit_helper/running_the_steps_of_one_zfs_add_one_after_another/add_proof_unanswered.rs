@@ -95,7 +95,9 @@ pub(crate) fn a_control_uses_receipts_at(
     owner: u32,
 ) -> ReceiptsForTheControl {
     RECEIPTS_FOLDER_FOR_THIS_THREAD.with(|cell| {
-        let _old: Option<ReceiptsFolder> = cell.borrow_mut().replace(ReceiptsFolder::at(directory, owner));
+        let _old: Option<ReceiptsFolder> = cell
+            .borrow_mut()
+            .replace(ReceiptsFolder::at(directory, owner));
     });
     return ReceiptsForTheControl;
 }

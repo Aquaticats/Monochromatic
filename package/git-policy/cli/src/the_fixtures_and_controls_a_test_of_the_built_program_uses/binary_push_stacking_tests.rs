@@ -526,17 +526,42 @@ pub(super) fn install_holding_hook(
 
 /// Wait,
 /// bounded,
-/// until `path` exists.
-pub(super) fn wait_for(path: &Path) {
-    let began = std::time::Instant::now();
-    while !path.exists() {
-        assert!(
-            began.elapsed() < std::time::Duration::from_secs(60),
-            "the origin's hook never took the push: {}",
-            path.display()
-        );
+/// until the origin's hook has taken the push `held`,
+/// and give the push back.
+/// A push that ended before the hook took it fails the control at once with what it printed:
+/// in the gate of 2026-12-24 a control waited here for a minute and could only say that nothing had come.
+pub(super) fn wait_for_the_hook(
+    started: &Path,
+    held: std::process::Child,
+    command: &std::process::Command,
+) -> std::process::Child {
+    let began: std::time::Instant = std::time::Instant::now();
+    // The state of a process stands after the name in brackets, and `Z` is one that ended and was not waited for yet:
+    // the wait below still has to find it.
+    let state: PathBuf = PathBuf::from(format!("/proc/{}/stat", held.id()));
+    while !started.exists() {
+        let ended: bool = match std::fs::read_to_string(state.as_path()) {
+            Ok(text) => text
+                .rsplit_once(") ")
+                .is_some_and(|(_, rest)| return rest.starts_with('Z')),
+            Err(_) => false,
+        };
+        let late: bool = began.elapsed() >= std::time::Duration::from_secs(60);
+        if (ended || late) && !started.exists() {
+            let group: libc::pid_t =
+                libc::pid_t::try_from(held.id()).expect("a pid fits the pid type");
+            let answer: Answer = wait_under_bound(held, Some(group), line_bound_of(command), b"");
+            panic!(
+                "the origin's hook never took the push, which ended with {} after {} ms: {}{}",
+                answer.status,
+                began.elapsed().as_millis(),
+                String::from_utf8_lossy(answer.stdout.as_slice()),
+                String::from_utf8_lossy(answer.stderr.as_slice())
+            );
+        }
         std::thread::sleep(std::time::Duration::from_millis(10));
     }
+    return held;
 }
 
 /// A push held in the origin's hook while another push of the very same commit lands ends with success,
@@ -586,11 +611,11 @@ fn a_push_the_auto_push_landed_while_it_waited_ends_with_success() {
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped());
-    let held: std::process::Child =
+    let typed: std::process::Child =
         spawn_owned(&mut held_command).expect("the wrapped push starts");
     let held_group: libc::pid_t =
-        libc::pid_t::try_from(held.id()).expect("a pid fits the pid type");
-    wait_for(started.as_path());
+        libc::pid_t::try_from(typed.id()).expect("a pid fits the pid type");
+    let held: std::process::Child = wait_for_the_hook(started.as_path(), typed, &held_command);
     // The auto-push of the same commit lands it, so the origin no longer stands where the held push found it.
     git(
         &fixture,

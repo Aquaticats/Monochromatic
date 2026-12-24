@@ -1762,3 +1762,23 @@ fn preload_stops_at_the_split_measure_budget() {
         "records over the split measure share must not fit the whole cap"
     );
 }
+
+/// Opening with a new identity deletes every other identity directory under `measure/`.
+#[test]
+fn opening_deletes_other_identity_measure_directories() {
+    let scratch = ScratchDir::new("identity-dirs");
+    let root = scratch.path().join("gen-0000000000000001");
+    let key: Key = [7_u8; 32];
+    fs::create_dir_all(root.join("measure/old-other")).expect("old identity dir");
+    fs::write(root.join("measure/old-other/data"), b"old").expect("old identity data");
+    fs::write(root.join("check"), cache_derive::secret_check(&key)).expect("check file");
+    let mut cache = Cache::open(&root, TEST_ID, 16 << 20, 4 << 20).expect("cache opens");
+    assert!(cache.open_with(key).expect("open with secret"));
+    let mine = cache_derive::identity_dir(&key, TEST_ID);
+    let names: Vec<String> = fs::read_dir(root.join("measure"))
+        .expect("measure dir")
+        .flatten()
+        .map(|entry| return entry.file_name().to_string_lossy().to_string())
+        .collect();
+    assert_eq!(names, vec![mine], "only the current identity directory remains");
+}

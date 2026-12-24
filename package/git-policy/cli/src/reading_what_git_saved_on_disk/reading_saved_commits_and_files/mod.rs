@@ -91,14 +91,14 @@ pub mod reading_a_pack_file;
 #[cfg(unix)]
 pub mod the_entries_of_one_pack;
 
-/// Whether a repository keeps its references or its objects where the in-process readers do not look,
-/// so that the caller asks Git.
-#[cfg(unix)]
-pub mod whether_the_refs_or_objects_are_kept_elsewhere;
 /// The setting that moves the ref store to a path,
 /// and the refusal it draws.
 #[cfg(unix)]
 pub mod the_ref_store_a_setting_moves_to_a_path;
+/// Whether a repository keeps its references or its objects where the in-process readers do not look,
+/// so that the caller asks Git.
+#[cfg(unix)]
+pub mod whether_the_refs_or_objects_are_kept_elsewhere;
 
 /// In-process repository reads:
 /// the object database of a repository,

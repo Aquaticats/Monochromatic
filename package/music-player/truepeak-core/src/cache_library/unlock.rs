@@ -18,7 +18,7 @@ use crate::cache_flow::{
     Cache,
     Listed,
     Opened,
-    atomic_write,
+    replace_through_rename_forced_to_disk,
 };
 
 /// Import AES-256-GCM for sealing `chain`.
@@ -189,6 +189,6 @@ impl Library {
         let mut out: Vec<u8> = Vec::with_capacity(12 + ciphertext.len());
         out.extend_from_slice(&nonce_bytes);
         out.extend_from_slice(&ciphertext);
-        return atomic_write(&chain_path, &out);
+        return replace_through_rename_forced_to_disk(&chain_path, &out);
     }
 }

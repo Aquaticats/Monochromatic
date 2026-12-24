@@ -264,6 +264,43 @@ fn found_mounts(questions: &impl WindowsQuestions) -> io::Result<Vec<Found>> {
 }
 
 /// What:
+///     The drive letters in use,
+///     each volume's name and the paths it is mounted at,
+///     as bytes.
+///     No volume is asked about itself:
+///     these three questions are answered by Windows.
+/// Why:
+///     Comparing this with an earlier answer tells whether asking the volumes is worth it.
+///
+/// # Errors
+///
+/// When the volumes cannot be listed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function whatIsMountedIn(questions: WindowsQuestions): Uint8Array // throws
+/// ```
+pub fn what_is_mounted_in(questions: &impl WindowsQuestions) -> io::Result<Vec<u8>> {
+    // `to_le_bytes` gives the number's bytes; `to_vec` copies them into a growable list.
+    let mut mounted: Vec<u8> = questions.drive_letters().to_le_bytes().to_vec();
+    // `?` returns a failure to list at once.
+    for volume in questions.volume_names()? {
+        // `as_encoded_bytes` lends the name's bytes, and `push(0)` ends it.
+        mounted.extend_from_slice(volume.as_encoded_bytes());
+        mounted.push(0);
+        // `if let Ok(..)`: a volume with no answer adds its name alone.
+        if let Ok(paths) = questions.mount_paths(&volume) {
+            for path in paths {
+                mounted.extend_from_slice(path.as_encoded_bytes());
+                mounted.push(0);
+            }
+        }
+        mounted.push(0);
+    }
+    return Ok(mounted)
+}
+
+/// What:
 ///     Every mounted volume,
 ///     each asked on a thread of its own.
 ///     `Arc<impl WindowsQuestions>` is the shared owner of the questions.

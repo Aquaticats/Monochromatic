@@ -154,6 +154,7 @@ struct Input {
 impl Input {
     /// An accurate input seek restarts the decoder at the requested position without buffering the track.
     fn start(&self, secs: f64) -> Result<Stream, PlayerError> {
+        crate::files_on_the_drive::refuse_while_the_drive_leaves()?;
         tracing::debug!(secs, track = self.track.id, "starting FFmpeg audio stream");
         let mut command = Command::new(&self.program);
         #[cfg(windows)]
@@ -173,7 +174,9 @@ impl Input {
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
-            .spawn()?);
+            .spawn()?,
+            // FFmpeg holds the track open for as long as it runs.
+            crate::files_on_the_drive::OpenOnTheDrive::new());
         let Some(stdout) = process.0.stdout.take() else {
             return Err(PlayerError::Audio("FFmpeg did not open its audio pipe".to_string()));
         };
@@ -189,9 +192,6 @@ impl Input {
         let track = audio_track.clone();
         let id = track.id;
         let wav = SymphoniaSource::new(format, track, id)?;
-        if wav.pending.as_ref().is_none_or(Vec::is_empty) {
-            return Err(PlayerError::Audio("FFmpeg returned no audio samples".to_string()));
-        }
         return Ok(Stream {
             wav,
             process,
@@ -205,6 +205,9 @@ impl Input {
 struct Process(
     /// The spawned FFmpeg child process.
     Child,
+    /// Counted until the program is ended and collected.
+    #[allow(dead_code, reason = "held only for what dropping it does")]
+    crate::files_on_the_drive::OpenOnTheDrive,
 );
 
 /// Stop and reap the FFmpeg child when playback releases it.
@@ -256,7 +259,19 @@ impl Source for FfmpegSource {
     }
 
     /// Reads the next chunk and finishes the stream at a clean pipe EOF.
+    /// FFmpeg reads the file for as long as it runs.
+    fn reads_the_file_itself(&self) -> bool {
+        return true;
+    }
+
+    /// The next decoded samples;
+    /// ends FFmpeg when the drive leaves.
     fn next_chunk(&mut self) -> Result<Vec<f32>, PlayerError> {
+        if let Err(error) = crate::files_on_the_drive::refuse_while_the_drive_leaves() {
+            // Dropping the stream ends FFmpeg.
+            self.stream = None;
+            return Err(error.into());
+        }
         let Some(stream) = &mut self.stream else {
             return Ok(Vec::new());
         };

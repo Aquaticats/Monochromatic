@@ -325,6 +325,9 @@ impl Platform for SoftwarePlatform {
 /// export function installSoftwarePlatform(): MinimalSoftwareWindow { ... }
 /// ```
 pub(crate) fn install_software_platform() -> Rc<MinimalSoftwareWindow> {
+    // What:     A call of the window-test helper that names the run's configuration folder.
+    // Why:      A rendered window saves settings like any other.
+    crate::ui_test_support::keep_records_in_scratch();
     // What:     `let window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);` builds the in-memory window. `::new(...)` is
     //           an associated function (a constructor, like a static method), and `RepaintBufferType::NewBuffer` is one case of
     //           an enum that says the renderer starts from a fresh buffer each draw.

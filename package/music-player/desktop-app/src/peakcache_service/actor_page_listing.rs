@@ -172,15 +172,16 @@ impl ActorState {
     pub(super) fn fresh_listing_and_update_changed(
         &mut self,
         path: &Path,
+        read: Option<PrivacyCacheListed>,
     ) -> Option<(PrivacyCacheListed, bool)> {
-        // What:     Read the current file's size, modified time and optional birth time from disk.
-        // Why:      The scan listing may predate a replacement, and the fresh stat is what the row must use now.
+        // What:     `read?` takes the listing the sender read; `?` returns `None` at once when there was none.
+        // Why:      The scan listing may predate a replacement, and a fresh stat is what the row must use now.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const fresh = listedFromPath(path);
+        // if (read === undefined) return undefined; const fresh = read;
         // ```
-        let fresh: PrivacyCacheListed = crate::peakcache::listed_from_path(path)?;
+        let fresh: PrivacyCacheListed = read?;
         // What:     Look up the catalog row for this path, if the current scan listed it.
         // Why:      An unscanned path needs no catalog update and falls back at lookup and write time.
         //
@@ -225,8 +226,8 @@ impl ActorState {
     }
 
     /// What:
-    ///     `pub(super) fn refresh_listings(&mut self, paths: &[PathBuf])` restats each named path and refreshes its
-    ///     catalog listing when changed.
+    ///     `pub(super) fn refresh_listings(&mut self, listed_now)` refreshes each named path's catalog listing from the
+    ///     metadata its sender read.
     /// Why:
     ///     A watcher refresh must not let an old scan listing or unsaved dirty decision answer for a replaced file.
     ///
@@ -236,7 +237,7 @@ impl ActorState {
     /// ```
     pub(super) fn refresh_listings(
         &mut self,
-        paths: &[PathBuf],
+        listed_now: Vec<(PathBuf, Option<PrivacyCacheListed>)>,
     ) {
         // What:     Refresh each named path's listing in place.
         // Why:      Only the paths the watcher reported may have changed; the rest of the scan listing stays trusted.
@@ -245,20 +246,21 @@ impl ActorState {
         // ```ts
         // for (const path of paths) this.freshListingAndUpdate(path);
         // ```
-        for path in paths {
-            match self.fresh_listing_and_update_changed(path) {
+        for (named, read) in listed_now {
+            let path: &Path = named.as_path();
+            match self.fresh_listing_and_update_changed(path, read) {
                 Some((listed, true)) => {
-                    self.refreshed_listings.insert(path.clone(), listed);
-                    self.relock_changed.insert(path.clone());
+                    self.refreshed_listings.insert(path.to_path_buf(), listed);
+                    self.relock_changed.insert(path.to_path_buf());
                     self.forget_gain(path);
                 }
                 Some((listed, false)) => {
-                    self.refreshed_listings.insert(path.clone(), listed);
+                    self.refreshed_listings.insert(path.to_path_buf(), listed);
                 }
                 None => {
                     self.refreshed_listings.remove(path);
                     self.relocked_rows.remove(path);
-                    self.relock_changed.insert(path.clone());
+                    self.relock_changed.insert(path.to_path_buf());
                     self.forget_gain(path);
                 }
             }

@@ -25,9 +25,9 @@
 //
 // The composables, folded from their old KDocs:
 //   - `appRoot`: the first-run decision + library trigger over a bound
-//     controller. Requests audio access once when no folder is held, signals the
-//     service to load once a source can be read, and shows `playerScreen`, which
-//     draws the first-run pane over the player when the open source needs it.
+//     controller. Never asks for audio access by itself (only the Allow access
+//     button does, D151), signals the service to load once a source can be read, and
+//     shows `playerScreen`, which draws the message without tracks in the player when the open source needs it.
 //   - `playerScreen`: the desktop's narrow layout with responsive progress/transport
 //     and volume/end-of-track pairs, source actions, settings, and tracks.
 //     Each playback pair shares one line when it fits and wraps as a complete group when
@@ -100,6 +100,7 @@ import android.content.ServiceConnection
 // import { Uri } from "android/net";
 // ```
 import android.net.Uri
+import android.provider.DocumentsContract
 
 // What:     `import android.os.Bundle` pulls in `Bundle`, Android's key/value state bag
 //           passed to `onCreate` (for saved instance state).
@@ -150,17 +151,6 @@ import android.view.accessibility.AccessibilityManager
 // import { ComponentActivity } from "androidx/activity";
 // ```
 import androidx.activity.ComponentActivity
-
-// What:     `import androidx.activity.compose.rememberLauncherForActivityResult` pulls in
-//           the Compose helper that registers an activity-result launcher INSIDE a
-//           composition (the permission prompt below uses it).
-// Why:      `appRoot` requests the audio permission via this launcher.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { rememberLauncherForActivityResult } from "androidx/activity/compose";
-// ```
-import androidx.activity.compose.rememberLauncherForActivityResult
 
 // What:     `import androidx.activity.compose.setContent` pulls in `setContent`, the
 //           bridge that sets an activity's UI to a Compose tree.
@@ -430,7 +420,7 @@ import dev.monochromatic.musicplayer.core.libraryDisplayName
 // What:     `import androidx.compose.runtime.LaunchedEffect` pulls in `LaunchedEffect`,
 //           the composable that runs a `suspend` side-effect block tied to a key (re-runs
 //           when the key changes; cancels on leave).
-// Why:      `appRoot` and `playerScreen` use `LaunchedEffect` for permission requests and
+// Why:      `appRoot` and `playerScreen` use `LaunchedEffect` for the library load and
 //           position polling.
 //
 // In TS you'd write (pseudocode):
@@ -439,38 +429,11 @@ import dev.monochromatic.musicplayer.core.libraryDisplayName
 // ```
 import androidx.compose.runtime.LaunchedEffect
 
-// What:     `import androidx.compose.runtime.DisposableEffect` runs the resume observer for the screen's lifetime.
-// Why:      The observer is added when the screen appears and removed when it leaves, so no stale callback remains.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { useEffect } from "react";
-// ```
-import androidx.compose.runtime.DisposableEffect
-
-// What:     `import androidx.lifecycle.Lifecycle` names the resume event that rechecks the audio permission.
-// Why:      Android's settings page can grant access while the app is in the background, so the screen rechecks on
-//           resume.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { Lifecycle } from "androidx/lifecycle";
-// ```
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import androidx.lifecycle.Lifecycle
-
-// What:     `import androidx.lifecycle.LifecycleEventObserver` is the observer type that receives lifecycle events.
-// Why:      The observer is registered on the activity's lifecycle to recheck access on resume.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { LifecycleEventObserver } from "androidx/lifecycle";
-// ```
-import androidx.lifecycle.LifecycleEventObserver
-
 // What:     `import androidx.compose.runtime.getValue` imports the `getValue` OPERATOR
 //           used to READ a `by`-delegated state property (the `var x by remember { ... }`
 //           lines).
@@ -495,7 +458,7 @@ import androidx.compose.runtime.mutableDoubleStateOf
 
 // What:     `import androidx.compose.runtime.mutableStateOf` imports `mutableStateOf(x)`,
 //           the general observable state holder.
-// Why:      `boundController` and `appRoot`'s `hasAudioAccess` use it.
+// Why:      `boundController` and the held folder name use it.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -562,16 +525,6 @@ import androidx.compose.ui.Modifier
 // ```
 import androidx.compose.ui.geometry.Offset
 
-// What:     `import androidx.compose.ui.platform.LocalContext` pulls in `LocalContext`, a
-//           Compose CompositionLocal whose `.current` gives the current Android `Context`.
-// Why:      `appRoot` reads `LocalContext.current` to check the permission.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { LocalContext } from "androidx/compose/ui/platform";
-// ```
-import androidx.compose.ui.platform.LocalContext
-
 // What:     `import androidx.compose.ui.text.font.FontWeight` supplies named text weights.
 // Why:      Hardware legends use the supplied design's semibold printed ink.
 //
@@ -605,14 +558,14 @@ import androidx.compose.ui.unit.dp
 // ```
 import dev.monochromatic.musicplayer.core.PageEntry
 
-// What:     `import dev.monochromatic.musicplayer.core.AllowAccessAction` and the first-run decision types.
-// Why:      The first-run decision picks the screen and the Allow access action from the facts this screen reads.
+// What:     `import dev.monochromatic.musicplayer.core.FirstRunDecision` and the two names after it are the first-run
+//           decision, its inputs and the function that decides.
+// Why:      The decision picks the screen and the Allow access action from the facts this screen reads.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { AllowAccessAction, FirstRunDecision, FirstRunInputs, firstRunDecisionFor } from "./core/FirstRunDecision";
+// import { FirstRunDecision, FirstRunInputs, firstRunDecisionFor } from "./core/FirstRunDecision";
 // ```
-import dev.monochromatic.musicplayer.core.AllowAccessAction
 import dev.monochromatic.musicplayer.core.FirstRunDecision
 import dev.monochromatic.musicplayer.core.FirstRunInputs
 import dev.monochromatic.musicplayer.core.firstRunDecisionFor
@@ -834,8 +787,60 @@ class MainActivity : ComponentActivity() {
     // ```ts
     // private heldFolderName: string | null = null; // observable
     // ```
-    /** Display name of the folder whose grant is held, or null when no folder grant is held. */
+    /** Display name of the chosen folder, also when its access was taken away, or null when none is chosen. */
     private var heldFolderName: String? by mutableStateOf(null)
+
+    /** The chosen folder that Android no longer lets the app read, or null. */
+    private var folderAccessTaken: Uri? by mutableStateOf(null)
+
+    /** The read of the chosen folder in progress, which a folder picked meanwhile cancels. */
+    private var chosenFolderRead: Job? = null
+
+    /**
+     * Reads the chosen folder's name and whether its access was taken away, which can change while the app is not in
+     * front, then asks the folder's provider what it is called now.
+     * The kept name is shown at once; the screen waits for no provider.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * readChosenFolder(): void
+     * ```
+     */
+    private fun readChosenFolder() {
+        // What:     `?.cancel()` stops an earlier read that has not finished.
+        // Why:      Only the newest answer may be shown.
+        chosenFolderRead?.cancel()
+        // What:     `launch` starts a coroutine; `withContext(Dispatchers.IO)` reads on a background thread.
+        // Why:      The preference file and Android's grant list are disk reads.
+        chosenFolderRead = lifecycleScope.launch {
+            /** The chosen folder and the one that may not be read, each or null. */
+            val read: Pair<Uri?, Uri?> = withContext(Dispatchers.IO) {
+                /** The folder that may not be read, or null. */
+                val taken: Uri? = LibraryRoot.folderAccessTaken(this@MainActivity)
+                LibraryRoot.rememberedRoot(this@MainActivity) to taken
+            }
+            /** The chosen folder, or null when none is chosen. */
+            val tree: Uri? = read.first
+            heldFolderName = withContext(Dispatchers.IO) { tree?.let { shownFolderNameOf(this@MainActivity, it) } }
+            folderAccessTaken = read.second
+            heldFolderRead = true
+            // A folder the app may no longer read cannot be asked, and its kept name stays.
+            if (tree != null && read.second == null) {
+                heldFolderName = withContext(Dispatchers.IO) { askedFolderNameOf(this@MainActivity, tree) }
+            }
+        }
+    }
+
+    // What:     `private var heldFolderRead: Boolean by mutableStateOf(false)` turns true once the held folder was
+    //           read.
+    // Why:      Until then "no folder" is not a fact, and a message about it would flash up and go.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private heldFolderRead = false;
+    // ```
+    /** True once the held folder has been read from storage. */
+    private var heldFolderRead: Boolean by mutableStateOf(false)
 
     // What:     `private val folderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) {
     //           tree -> ... }`
@@ -1083,20 +1088,6 @@ class MainActivity : ComponentActivity() {
         // ```
         super.onCreate(savedInstanceState)
         ProcessStartCacheGate.needCache()
-        // What:     `heldFolderName = LibraryRoot.heldRoot(this)?.let { ... }` reads the remembered folder's name.
-        // Why:      The first-run copy names the held folder on the first frame, before any folder is picked again.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.heldFolderName = heldRoot(this)?.name ?? null;
-        // ```
-        // The grant is read on the I/O dispatcher (its preference file and permission list are disk reads), so the
-        // library heading shows its generic name for the first frame when a folder is held.
-        lifecycleScope.launch {
-            heldFolderName = withContext(Dispatchers.IO) {
-                LibraryRoot.heldRoot(this@MainActivity)?.let { treeUri -> heldFolderNameOf(treeUri) }
-            }
-        }
         // What:     `Log.i(LOG_TAG, "MainActivity.onCreate")` logs an info line at activity
         //           creation. There is no variant suffix because the current build has one engine
         //           and no `BuildConfig.FLAVOR` constant.
@@ -1242,7 +1233,10 @@ class MainActivity : ComponentActivity() {
                         // ```ts
                         // <StartingPlayerContent libraryName={libraryDisplayName(heldFolderName)}/>
                         // ```
-                        startingPlayerContent(libraryName = libraryDisplayName(heldFolderName))
+                        startingPlayerContent(
+                            libraryName = libraryDisplayName(heldFolderName),
+                            folderOpen = heldFolderName != null,
+                        )
                     } else {
                         // What:     `appRoot(controller = controller, onAudioGranted = { binder?.ensureLibraryLoaded()
                         //           }, onChooseFolder = { folderPicker.launch(null) },)`
@@ -1269,9 +1263,19 @@ class MainActivity : ComponentActivity() {
                                     // The true-peak analysis starts from the playback service after every completed
                                     // library load or rescan, for the tracks it has not looked at yet (M9).
                                 },
-                                onChooseFolder = { folderPicker.launch(null) },
+                                // The picker starts in the folder whose access was taken away, to open it again.
+                                onChooseFolder = {
+                                    folderPicker.launch(folderAccessTaken?.let { tree ->
+                                        DocumentsContract.buildDocumentUriUsingTree(
+                                            tree,
+                                            DocumentsContract.getTreeDocumentId(tree),
+                                        )
+                                    })
+                                },
+                                folderAccessTaken = folderAccessTaken != null,
                                 feedback = feedback,
                                 folderName = heldFolderName,
+                                folderKnown = heldFolderRead,
                             )
                         }
                     }
@@ -1303,6 +1307,7 @@ class MainActivity : ComponentActivity() {
         // super.onStart();
         // ```
         super.onStart()
+        readChosenFolder()
         // What:     `binder?.rescan()` SAFE-CALLs the service's `rescan` (the live-update entry
         //           point) when the binder is present. On the very first foreground the bind
         //           from `onCreate` may not have completed yet (`binder` null), so this no-ops
@@ -1365,7 +1370,15 @@ class MainActivity : ComponentActivity() {
         // ```ts
         // this.binder?.saveSession();
         // ```
-        binder?.saveSession()
+        // What:     `isChangingConfigurations` is true while Android stops the activity only to build it again, as
+        //           after turning or unfolding the phone.
+        // Why:      The app has not left the front then, so the music folder is not written for it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.binder?.saveSession({ leavingFront: !this.isChangingConfigurations });
+        // ```
+        binder?.saveSession(leavingFront = !isChangingConfigurations)
     }
 
     // What:     `override fun onDestroy() { ... }` overrides the final lifecycle hook, called
@@ -1496,14 +1509,21 @@ class MainActivity : ComponentActivity() {
         // LibraryRoot.save(this, treeUri);
         // ```
         LibraryRoot.save(this, treeUri)
-        // What:     `heldFolderName = heldFolderNameOf(treeUri)` updates the name the first-run copy shows.
-        // Why:      A new folder replaces the old one, so the first-run decision reads the new name on the next frame.
+        // The other folder's library closes now and the picked one opens; it returns at once.
+        MusicFolderProcessOwner.followRememberedFolder(this)
+        // What:     `heldFolderName = shownFolderNameOf(this, treeUri)` updates the name the first-run copy shows;
+        //           `readChosenFolder()` then asks the folder's provider for its name in the background.
+        // Why:      A new folder replaces the old one, so the first-run decision reads it on the next frame.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // this.heldFolderName = heldFolderNameOf(treeUri);
+        // this.heldFolderName = shownFolderNameOf(app, treeUri);
+        // void this.readChosenFolder();
         // ```
-        heldFolderName = heldFolderNameOf(treeUri)
+        heldFolderName = shownFolderNameOf(this, treeUri)
+        folderAccessTaken = null
+        heldFolderRead = true
+        readChosenFolder()
         // What:     `val bound = binder` declares a local `bound` (inferred nullable
         //           `PlaybackService.LocalBinder?`) snapshotting the current binder.
         // Why:      Snapshot lets us branch on bound-vs-unbound and smart-cast below.
@@ -1571,8 +1591,8 @@ class MainActivity : ComponentActivity() {
 // ```
 @Composable
 // What:     `private fun appRoot(...)` declares the composable that draws the player over the bound controller.
-// Why:      The first-run decision, the audio permission, and the library trigger share one set of states here, so
-//           the pane and the load agree on which source is open.
+// Why:      The first-run decision and the library trigger read the same access facts here, so the pane and the load
+//           agree on which source is open.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -1585,14 +1605,15 @@ class MainActivity : ComponentActivity() {
 // }) { ... }
 // ```
 /**
- * Draws the player over the bound controller, asks for audio access when no folder is held, starts the library
- * load once a source can be read, and draws the first-run pane when the open source needs it.
+ * Draws the player over the bound controller, starts the library load once a source can be read, and draws the
+ * message without tracks when the open source needs it. Only a press on Allow access asks for audio access.
  *
  * @param controller bound controller that owns the library and playback
  * @param onAudioGranted starts the library load and the initial true-peak analysis once a source can be read
  * @param onChooseFolder opens the folder picker
  * @param feedback feedback queue that the player host draws
  * @param folderName display name of the held folder, or null when no folder grant is held
+ * @param folderKnown false until the held folder has been read, so that no message speaks of it before
  */
 private fun appRoot(
     controller: PlayerController,
@@ -1600,149 +1621,28 @@ private fun appRoot(
     onChooseFolder: () -> Unit,
     feedback: FeedbackHostState,
     folderName: String?,
+    folderKnown: Boolean,
+    folderAccessTaken: Boolean,
 ) {
-    // What:     `val context = LocalContext.current` reads the Android context from the composition.
-    // Why:      The permission check, the saved request flag, and the settings intent all need it.
+    // What:     `val access = rememberAudioAccess()` reads the facts about music access (FirstRunAccess.kt).
+    // Why:      The decision below needs them; asking happens only through `access.allowAccess` (D151).
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const context = useContext(LocalContext);
+    // const access = useAudioAccess();
     // ```
-    /** Android context that the permission check, the saved request flag, and the settings intent use. */
-    val context = LocalContext.current
-    // What:     `checkNotNull(context as? ComponentActivity)` narrows the context to the activity.
-    // Why:      The rationale rule and the lifecycle observer exist only on an activity, and the screen always runs
-    //           inside one, so anything else is a programming error that fails loudly.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const activity = context instanceof ComponentActivity ? context : throwUnreachable();
-    // ```
-    /** Activity that hosts this screen, which reports the permission rationale and the lifecycle. */
-    val activity: ComponentActivity = checkNotNull(context as? ComponentActivity) {
-        "The first-run screen must run inside a ComponentActivity."
-    }
-    // What:     `var hasAudioAccess by remember { mutableStateOf(hasAudioPermission(context)) }` holds the grant.
-    // Why:      It is seeded from the system and rechecked when the screen resumes, so a grant made in Android's
-    //           settings takes effect without a restart.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const [hasAudioAccess, setHasAudioAccess] = useState(hasAudioPermission(context));
-    // ```
-    /** Whether Android grants access to music on this device, rechecked when the screen resumes. */
-    var hasAudioAccess by remember { mutableStateOf(hasAudioPermission(context)) }
-    // What:     `var canPrompt by remember { mutableStateOf(canPromptAudioAccess(activity)) }` holds the prompt rule.
-    // Why:      Once Android stops showing its prompt, the Allow access button can only open the app's settings page.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const [canPrompt, setCanPrompt] = useState(canPromptAudioAccess(activity));
-    // ```
-    /** Whether Android still shows its permission prompt, recomputed after each answer and each resume. */
-    var canPrompt by remember { mutableStateOf(canPromptAudioAccess(activity)) }
-    // What:     `val permissionLauncher = rememberLauncherForActivityResult(...)` registers the permission prompt.
-    // Why:      The answer updates the grant and the prompt rule, so the first-run decision follows the user's choice.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const permissionLauncher = useActivityResult(RequestPermission, (granted) => { ... });
-    // ```
-    /**
-     * Whether the permission prompt is open and unanswered. It starts true when the launch will open the prompt, so
-     * no error shows for the frame before the prompt appears or while it is up.
-     */
-    var promptShowing by remember { mutableStateOf(!hasAudioAccess && folderName == null && canPrompt) }
-    /** Launcher for the audio permission prompt, whose answer updates the grant and the prompt rule. */
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) { granted ->
-        Log.i(LOG_TAG, "audio permission granted=$granted")
-        hasAudioAccess = granted
-        canPrompt = canPromptAudioAccess(activity)
-        promptShowing = false
-    }
-    // What:     `fun requestAudioAccess()` records the request and then opens the permission prompt.
-    // Why:      The request flag is saved first, so the rule can tell a first refusal from a permanent one later.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const requestAudioAccess = () => { saveRequested(); permissionLauncher.launch(AUDIO_PERMISSION); };
-    // ```
-    /** Records that this app asked for music access, then opens Android's permission prompt. */
-    fun requestAudioAccess() {
-        SessionStore.saveAudioAccessRequested(context, requested = true)
-        promptShowing = true
-        permissionLauncher.launch(audioPermission())
-    }
-    // What:     `fun runAllowAccess(action: AllowAccessAction)` performs the action that the decision chose.
-    // Why:      The decision picks the prompt while Android still shows it and the app's settings page after that.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const runAllowAccess = (action) => action === "requestPermission" ? requestAudioAccess() : openSettings();
-    // ```
-    /** Performs the Allow access action: the permission prompt, or the app's page in Android's settings. */
-    fun runAllowAccess(action: AllowAccessAction) {
-        when (action) {
-            AllowAccessAction.RequestPermission -> requestAudioAccess()
-            AllowAccessAction.OpenAppSettings -> {
-                Log.i(LOG_TAG, "opening app settings for audio access")
-                context.startActivity(appDetailsSettingsIntent(context.packageName))
-            }
-        }
-    }
-    // What:     `DisposableEffect(activity) { ... }` observes the lifecycle while this screen is shown.
-    // Why:      On each resume the grant and the prompt rule are read again, because Android's settings page can
-    //           change them while the app is in the background.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // useEffect(() => { const off = onResume(recheck); return off; }, [activity]);
-    // ```
-    DisposableEffect(activity) {
-        // What:     `val observer = LifecycleEventObserver { ... }` reacts to lifecycle events.
-        // Why:      Only the resume event needs a recheck, so other events are ignored.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const observer = (event) => { if (event === "resume") recheck(); };
-        // ```
-        /** Observer that rechecks the grant and the prompt rule when the activity resumes. */
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                Log.i(LOG_TAG, "audio access rechecked after resume")
-                hasAudioAccess = hasAudioPermission(context)
-                canPrompt = canPromptAudioAccess(activity)
-            }
-        }
-        activity.lifecycle.addObserver(observer)
-        onDispose {
-            activity.lifecycle.removeObserver(observer)
-        }
-    }
-    // What:     `LaunchedEffect(Unit)` asks for access once when the screen first appears.
-    // Why:      The first launch asks as before, but not when a folder is held (no permission is needed to read it) or
-    //           when Android no longer shows the prompt.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // useEffect(() => { if (!hasAudioAccess && !folderName && canPrompt) requestAudioAccess(); }, []);
-    // ```
-    LaunchedEffect(Unit) {
-        if (!hasAudioAccess && folderName == null && canPrompt) {
-            requestAudioAccess()
-        }
-    }
-    // What:     `LaunchedEffect(hasAudioAccess, folderName)` starts the library load once a source can be read.
+    /** What the app knows about access to the device's music. */
+    val access: AudioAccess = rememberAudioAccess()
+    // What:     `LaunchedEffect(access.granted, folderName != null)` starts the library load once a source can be read.
     // Why:      A grant or a held folder makes the device library or the folder readable, and the load is idempotent.
+    //           Whether there is a folder counts, not what it is called: its provider can name it later.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // useEffect(() => { if (hasAudioAccess || folderName) onAudioGranted(); }, [hasAudioAccess, folderName]);
+    // useEffect(() => { if (access.granted || folderName) onAudioGranted(); }, [access.granted, folderName !== null]);
     // ```
-    LaunchedEffect(hasAudioAccess, folderName) {
-        if (hasAudioAccess || folderName != null) {
+    LaunchedEffect(access.granted, folderName != null) {
+        if (access.granted || folderName != null) {
             onAudioGranted()
         }
     }
@@ -1752,17 +1652,19 @@ private fun appRoot(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const inputs = { permissionGranted: hasAudioAccess, heldFolderName: folderName, ... };
+    // const inputs = { permissionGranted: access.granted, heldFolderName: folderName, ... };
     // ```
     /** Facts the first-run decision reads this frame, taken from the controller snapshot and the access states. */
     val inputs: FirstRunInputs = FirstRunInputs(
-        permissionGranted = hasAudioAccess,
+        permissionGranted = access.granted,
         heldFolderName = folderName,
         loading = controller.uiState.loading,
         trackCount = controller.uiState.queueSize,
-        canPromptForPermission = canPrompt,
-        promptShowing = promptShowing,
+        canPromptForPermission = access.canPrompt,
+        askedBefore = access.askedBefore,
         libraryUnavailable = controller.uiState.libraryUnavailable,
+        heldFolderKnown = folderKnown,
+        folderAccessTaken = folderAccessTaken,
     )
     /** First-run screen to draw, or null when the player shows, with the Allow access action. */
     val decision: FirstRunDecision = firstRunDecisionFor(inputs)
@@ -1776,33 +1678,31 @@ private fun appRoot(
     LaunchedEffect(decision) {
         Log.i(LOG_TAG, "first-run state=${decision.state?.name ?: "PLAYER"} allowAccess=${decision.allowAccess}")
     }
-    // What:     `val firstRunContent = ...` builds the pane content for the decided state, or null for the player.
-    // Why:      The host draws the pane in its own layout so the Settings route stays reachable from it.
+    // What:     `val firstRunMessage = decision.state?.let { ... }` builds the message of the decided state;
+    //           `?.let` runs
+    //           the block only when the state is not null and yields null otherwise.
+    // Why:      The player draws it where the tracks would be, so no screen of its own replaces the player.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const firstRunContent = decision.state ? firstRunPaneContent(decision.state, ...) : null;
+    // const firstRunMessage = decision.state ? trackListMessage(decision.state, ...) : null;
     // ```
-    /** Pane content for the decided state, or null when the player shows. */
-    val firstRunContent: (@Composable (onSettings: () -> Unit) -> Unit)? = if (decision.awaitingAnswer) {
-        // Until the user answers the permission prompt nothing is known about the library, so the screen stays blank.
-        { _ -> Box(modifier = Modifier.fillMaxSize()) }
-    } else {
-        decision.state?.let { shown ->
-            firstRunPaneContent(
-                state = shown,
-                folderName = folderName,
-                onAllowAccess = { runAllowAccess(decision.allowAccess) },
-                onOpenFolder = onChooseFolder,
-            )
-        }
+    /** Message of the decided state, or null when none is decided. */
+    val firstRunMessage: TrackListMessage? = decision.state?.let { shown ->
+        trackListMessage(
+            state = shown,
+            folderName = folderName,
+            onAllowAccess = { access.allowAccess(decision.allowAccess) },
+            onOpenFolder = onChooseFolder,
+        )
     }
     playerScreen(
         controller = controller,
         onChooseFolder = onChooseFolder,
         feedback = feedback,
-        firstRunContent = firstRunContent,
+        firstRunMessage = firstRunMessage,
         libraryName = libraryDisplayName(folderName),
+        folderOpen = folderName != null,
     )
 }
 
@@ -1814,15 +1714,26 @@ internal data class PlaybackProgress(
     val duration: Double,
 )
 
-/** Returns Compose-observable playback progress retargeted when controller changes. */
+/**
+ * Returns Compose-observable playback progress retargeted when controller changes.
+ *
+ * The time belongs to a track, so it goes with the track: while none is selected both values are zero from the very
+ * composition that shows the selection gone, not from the next poll of the engine.
+ */
 @Composable
 internal fun rememberPlaybackProgress(controller: PlayerController): PlaybackProgress {
-    /** Holds live playback position. */
-    var position: Double by remember { mutableDoubleStateOf(0.0) }
-    /** Holds live track duration. */
-    var duration: Double by remember { mutableDoubleStateOf(0.0) }
-    LaunchedEffect(controller) {
-        while (true) {
+    /** True while a track is selected, which is the only time there is a time to show. */
+    val hasTrack: Boolean = controller.uiState.currentIndex != null
+    /** Holds live playback position, read at once when a track appears or goes. */
+    var position: Double by remember(controller, hasTrack) {
+        mutableDoubleStateOf(if (hasTrack) controller.positionSec() else 0.0)
+    }
+    /** Holds live track duration, read at once when a track appears or goes. */
+    var duration: Double by remember(controller, hasTrack) {
+        mutableDoubleStateOf(if (hasTrack) controller.durationSec() else 0.0)
+    }
+    LaunchedEffect(controller, hasTrack) {
+        while (hasTrack) {
             position = controller.positionSec()
             duration = controller.durationSec()
             delay(POSITION_POLL_MS)
@@ -1844,16 +1755,18 @@ internal fun rememberPlaybackProgress(controller: PlayerController): PlaybackPro
  * Draws the production player screen from the controller state and routes each action to the controller.
  *
  * @param feedback feedback queue that the player host draws and expires
- * @param firstRunContent first-run pane to draw over the player, or null when the player shows
+ * @param firstRunMessage words and buttons shown where the tracks would be, or null when none is decided
  * @param libraryName name of the opened folder, or the name of the MediaStore library, for the folder pane heading
+ * @param folderOpen true when a chosen folder is open
  */
 @Composable
 fun playerScreen(
     controller: PlayerController,
     onChooseFolder: () -> Unit,
     feedback: FeedbackHostState,
-    firstRunContent: (@Composable (onSettings: () -> Unit) -> Unit)?,
+    firstRunMessage: TrackListMessage?,
     libraryName: String,
+    folderOpen: Boolean = false,
 ) {
     Scaffold(contentWindowInsets = WindowInsets(0, 0, 0, 0)) { innerPadding ->
         Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
@@ -1861,106 +1774,10 @@ fun playerScreen(
                 controller = controller,
                 feedback = feedback,
                 onChooseFolder = onChooseFolder,
-                firstRunContent = firstRunContent,
+                firstRunMessage = firstRunMessage,
                 libraryName = libraryName,
-                emptyNotice = { state ->
-                    if (state.queueSize == 0) {
-                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            if (state.loading) {
-                                delayedLoadingNotice()
-                            } else {
-                                Text("No music found in your audio library.")
-                            }
-                        }
-                    }
-                },
+                folderOpen = folderOpen,
             )
         }
-    }
-}
-
-// What:     `@Composable` marks the next function as a Compose component.
-// Why:      `loadingNotice` is a UI component.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // (component function)
-// ```
-@Composable
-// What:     `private fun loadingNotice() { ... }` declares a private no-arg composable.
-// Why:      Shown while a library load or folder scan runs: a spinner and a short loading
-//           line.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function loadingNotice() { ... }
-// ```
-/**
- * Defines loading notice behavior for this music-player component; the TypeScript-oriented notes above explain
- * its call shape and effects.
- */
-private fun loadingNotice() {
-    // What:     `Row( verticalAlignment = Alignment.CenterVertically, horizontalArrangement =
-    //           Arrangement.spacedBy(12.dp), modifier = Modifier.padding(vertical = 12.dp), ) { ... }`
-    //           lays the spinner and text on one centered line, 12dp apart, with vertical
-    //           padding.
-    // Why:      Put the spinner next to its label.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // <Row
-    //   verticalAlignment={Alignment.CenterVertically}
-    //   horizontalArrangement={Arrangement.spacedBy(dp(12))}
-    //   modifier={Modifier.padding({ vertical: dp(12) })}
-    // > ... </Row>
-    // ```
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier.padding(vertical = 12.dp),
-    ) {
-        // What:     `CircularProgressIndicator(modifier = Modifier.size(20.dp))` renders a 20dp
-        //           spinner.
-        // Why:      Show indeterminate progress.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // <CircularProgressIndicator modifier={Modifier.size(dp(20))}/>
-        // ```
-        CircularProgressIndicator(modifier = Modifier.size(20.dp))
-        // What:     `Text("Loading your library…")` shows the loading line.
-        // Why:      Tell the user the library is loading.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // <Text>Loading your library…</Text>
-        // ```
-        Text(LOADING_NOTICE_TEXT)
-    }
-}
-
-/** Text of the loading notice shown while a library load runs longer than [LOADING_NOTICE_DELAY_MS]. */
-internal const val LOADING_NOTICE_TEXT: String = "Loading your library…"
-
-/**
- * Wait before the loading notice appears, so a launch whose media index answer arrives first never shows it.
- *
- * On the owner's Pixel 6 the media index answered in about 0.1 s and the first frame came after 500 to 650 ms, while
- * the folder walk took about 10 s for 4,414 tracks
- * (`doc/planning/music-player-starts-a-track-at-its-saved-level-without-waiting.md`).
- */
-internal const val LOADING_NOTICE_DELAY_MS: Long = 500L
-
-/** Draws the loading notice only once loading has lasted [LOADING_NOTICE_DELAY_MS], so a fast load shows nothing. */
-@Composable
-private fun delayedLoadingNotice() {
-    /** Whether loading has already lasted the delay while this notice stays mounted. */
-    var shown: Boolean by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        delay(LOADING_NOTICE_DELAY_MS)
-        shown = true
-    }
-    if (shown) {
-        loadingNotice()
     }
 }

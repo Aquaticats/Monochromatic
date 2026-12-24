@@ -112,8 +112,8 @@ fn restored_window(
         .iter()
         .map(|name| return std::path::PathBuf::from("/nonexistent-library").join(name))
         .collect();
-    crate::ui_screen::apply_update(&app, &Update::Library(paths));
-    crate::ui_screen::apply_update(&app, &Update::Queue(names.to_vec()));
+    crate::ui_screen::apply_update(&app, &Update::Library(paths.into()));
+    crate::ui_screen::apply_update(&app, &Update::Queue(names.to_vec().into()));
     crate::ui_screen::apply_update(
         &app,
         &Update::NowPlaying {
@@ -310,8 +310,8 @@ fn the_picker_keys_do_not_open_an_empty_picker_before_the_library_has_arrived() 
             .iter()
             .map(|name| return std::path::PathBuf::from("/nonexistent-library").join(name))
             .collect();
-        crate::ui_screen::apply_update(&app, &Update::Library(paths));
-        crate::ui_screen::apply_update(&app, &Update::Queue(names));
+        crate::ui_screen::apply_update(&app, &Update::Library(paths.into()));
+        crate::ui_screen::apply_update(&app, &Update::Queue(names.into()));
         settle();
         advance(300);
         assert!(

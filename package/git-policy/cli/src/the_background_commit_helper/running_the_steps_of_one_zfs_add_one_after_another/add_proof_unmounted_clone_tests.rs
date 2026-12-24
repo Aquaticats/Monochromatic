@@ -71,7 +71,8 @@ fn a_refused_mounted_proof_keeps_the_tree() {
         prove: Some(Err(String::from("a draft differs"))),
         ..ScriptedSteps::default()
     };
-    let refused = prove_an_unmounted_clone(&mut steps).expect_err("the refused proof keeps the tree");
+    let refused =
+        prove_an_unmounted_clone(&mut steps).expect_err("the refused proof keeps the tree");
     assert!(refused.contains("draft differs"), "{refused}");
     assert_eq!(steps.calls, vec!["mount", "prove"]);
 }
@@ -184,7 +185,10 @@ fn a_slot_holding_a_file_a_link_and_an_empty_folder_gets_no_mount_request() {
     let refused: String = mount_the_clone_unless_the_slot_holds_other_entries(&mut steps)
         .expect_err("a slot holding a person's entries gets no mount request");
     let folder: String = fixture.slot.display().to_string();
-    assert!(refused.contains(folder.as_str()), "the refusal names the folder: {refused}");
+    assert!(
+        refused.contains(folder.as_str()),
+        "the refusal names the folder: {refused}"
+    );
     assert!(refused.contains("notes.txt"), "{refused}");
     assert!(refused.contains("draft-link"), "{refused}");
     assert!(refused.contains("drafts"), "{refused}");
@@ -229,7 +233,13 @@ fn an_empty_slot_is_mounted_as_before() {
         .expect("an empty slot is mounted");
     assert_eq!(
         steps.calls,
-        vec!["is-mounted", "check-slot", "slot-property", "mount-request", "wait"]
+        vec![
+            "is-mounted",
+            "check-slot",
+            "slot-property",
+            "mount-request",
+            "wait"
+        ]
     );
     remove(fixture.root.as_path());
 }
@@ -250,7 +260,13 @@ fn a_slot_holding_only_the_adds_pointer_is_mounted_as_before() {
         .expect("the add's own pointer does not stop the mount");
     assert_eq!(
         steps.calls,
-        vec!["is-mounted", "check-slot", "slot-property", "mount-request", "wait"]
+        vec![
+            "is-mounted",
+            "check-slot",
+            "slot-property",
+            "mount-request",
+            "wait"
+        ]
     );
     remove(fixture.root.as_path());
 }
@@ -259,8 +275,11 @@ fn a_slot_holding_only_the_adds_pointer_is_mounted_as_before() {
 #[test]
 fn a_git_pointer_that_is_not_the_adds_gets_no_mount_request() {
     let fixture: SlotFixture = slot_fixture("mount-slot-other-pointer");
-    std::fs::write(fixture.slot.join(".git"), b"gitdir: /another/.git/worktrees/topic\n")
-        .expect("another pointer");
+    std::fs::write(
+        fixture.slot.join(".git"),
+        b"gitdir: /another/.git/worktrees/topic\n",
+    )
+    .expect("another pointer");
     let mut steps: ScriptedMountSteps =
         ScriptedMountSteps::new(fixture.slot.as_path(), &fixture.record);
     let refused: String = mount_the_clone_unless_the_slot_holds_other_entries(&mut steps)
@@ -339,7 +358,13 @@ fn an_absent_slot_folder_mounts_and_a_file_at_the_slot_is_refused() {
         .expect("an absent slot folder has nothing to cover");
     assert_eq!(
         steps.calls,
-        vec!["is-mounted", "check-slot", "slot-property", "mount-request", "wait"]
+        vec![
+            "is-mounted",
+            "check-slot",
+            "slot-property",
+            "mount-request",
+            "wait"
+        ]
     );
     std::fs::write(fixture.slot.as_path(), b"not a folder\n").expect("a file at the slot path");
     let mut refused_steps: ScriptedMountSteps =
@@ -365,8 +390,11 @@ fn the_live_mount_refuses_a_slot_holding_entries_before_any_pool_request() {
     let fixture: SlotFixture = slot_fixture("mount-slot-live-refuses");
     std::fs::write(fixture.slot.join("notes.txt"), b"my notes\n").expect("the person's file");
     let device_file: PathBuf = fixture.root.join("a-file-opened-as-the-device");
-    std::fs::write(device_file.as_path(), b"every request through this file refuses")
-        .expect("the device file");
+    std::fs::write(
+        device_file.as_path(),
+        b"every request through this file refuses",
+    )
+    .expect("the device file");
     let device: OpenedDevice = OpenedDevice {
         device: monochromatic_zfs_request_to_openzfs_kernel_device::ZfsDevice::open_at(
             device_file.as_path(),
@@ -407,7 +435,13 @@ fn a_slot_holding_the_relative_pointer_git_writes_is_mounted_as_before() {
         .expect("the relative pointer names the add's registration");
     assert_eq!(
         steps.calls,
-        vec!["is-mounted", "check-slot", "slot-property", "mount-request", "wait"]
+        vec![
+            "is-mounted",
+            "check-slot",
+            "slot-property",
+            "mount-request",
+            "wait"
+        ]
     );
     remove(fixture.root.as_path());
 }
@@ -417,18 +451,21 @@ fn a_slot_holding_the_relative_pointer_git_writes_is_mounted_as_before() {
 #[test]
 fn a_slot_holding_an_escaped_name_is_refused_with_the_name_encoded() {
     let fixture: SlotFixture = slot_fixture("mount-slot-escaped-name");
-    std::fs::write(
-        fixture.slot.join("line\n\u{1b}[31mred"),
-        b"my notes\n",
-    )
-    .expect("the escaped name");
+    std::fs::write(fixture.slot.join("line\n\u{1b}[31mred"), b"my notes\n")
+        .expect("the escaped name");
     let mut steps: ScriptedMountSteps =
         ScriptedMountSteps::new(fixture.slot.as_path(), &fixture.record);
     let refused: String = mount_the_clone_unless_the_slot_holds_other_entries(&mut steps)
         .expect_err("a slot holding the escaped name gets no mount request");
     assert!(refused.contains("line\\n\\033[31mred"), "{refused}");
-    assert!(!refused.contains('\n'), "the refusal holds no raw line end: {refused:?}");
-    assert!(!refused.contains('\u{1b}'), "the refusal holds no raw escape: {refused:?}");
+    assert!(
+        !refused.contains('\n'),
+        "the refusal holds no raw line end: {refused:?}"
+    );
+    assert!(
+        !refused.contains('\u{1b}'),
+        "the refusal holds no raw escape: {refused:?}"
+    );
     assert_eq!(
         steps.calls,
         vec!["is-mounted", "check-slot"],

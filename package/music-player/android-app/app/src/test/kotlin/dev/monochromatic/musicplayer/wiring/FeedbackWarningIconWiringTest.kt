@@ -46,7 +46,7 @@ import androidx.compose.ui.Modifier
 // import { createComposeRule, onNodeWithTag, getUnclippedBoundsInRoot } from "compose/ui/test";
 // ```
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 
 // What:     `import androidx.compose.ui.unit.DpRect` holds the glyph's placed box in dp.

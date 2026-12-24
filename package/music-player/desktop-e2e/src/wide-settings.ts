@@ -35,6 +35,7 @@ import {
   press,
 } from './press.ts';
 import type { Session, } from './session.ts';
+import { moveToSettingsRow, } from './settings-row.ts';
 import type { UiState, } from './ui-state.ts';
 
 /**
@@ -46,12 +47,6 @@ const FIELD_TAB_LIMIT = 12;
  Wait after each Tab press, so the focus change is logged before the zone is read.
  */
 const TAB_SETTLE_MS = 150;
-
-/**
- Wait after End moves the keyboard to the last Settings row: a move between rows writes no state line, so the key is
- waited out and the Enter press that follows proves the move happened.
- */
-const END_SETTLE_MS = 250;
 
 /**
  Settle time after the double Shift that should do nothing on Settings.
@@ -187,8 +182,10 @@ export async function checkSettings(
     id: 'settings/licenses-row',
     title: 'Licenses opens in wide Settings, Escape closes Settings and reopening focuses the list',
     body: async function licensesRowOpensAndEscapeReturns(): Promise<string> {
-      await session.tap('end',);
-      await wait(END_SETTLE_MS,);
+      await moveToSettingsRow({
+        session,
+        row: 'licenses',
+      },);
       /**
        The state with the Licenses page open.
        */

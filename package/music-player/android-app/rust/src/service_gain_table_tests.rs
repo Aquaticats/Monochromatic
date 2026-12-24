@@ -1940,3 +1940,112 @@ fn memory_limit_helpers_map_whole_megabytes_and_answer_device_sizes() {
     assert!(automatic_mb >= 1, "the automatic size is at least one whole MB");
     assert!(largest_mb >= automatic_mb, "the largest choice is at least the automatic size");
 }
+
+/// Music-folder levels rank with private decisions whether the cache fills before or after them.
+#[test]
+fn music_folder_levels_rank_before_and_after_private_cache_fill_and_survive_it() {
+    let scratch = Scratch::new("music-folder-ranking");
+    let fixture = prepare_store(&scratch, "music-folder-ranking", 3);
+    let extra_uri = "content://test/audio/not-in-private-cache".to_owned();
+    let extra_key = track_gain_key(&extra_uri);
+
+    let mut after = open_actor(&fixture.cache_root, KeystoreAnswer::Opened(SECRET));
+    assert!(after.register_view(payload_of(&fixture)));
+    after.set_startable_request(startable_request(
+        Some(fixture.uris[0].clone()),
+        Some(PLAYING_PAGE),
+        None,
+        Vec::new(),
+        Vec::new(),
+    ));
+    fill_until_done(&mut after);
+    assert_eq!(table_gain(&after, &fixture, 0), Some(gain_for(0)));
+    after.record_music_folder_levels(&[
+        crate::service_actor_music_folder::MusicFolderLevel {
+            uri: fixture.uris[0].clone(),
+            gain: 0.91,
+            kind: DecisionKind::ProbeEstimate,
+        },
+        crate::service_actor_music_folder::MusicFolderLevel {
+            uri: extra_uri.clone(),
+            gain: 0.77,
+            kind: DecisionKind::FullScanExact,
+        },
+    ]);
+    assert_eq!(
+        table_gain(&after, &fixture, 0),
+        Some(gain_for(0)),
+        "a whole private measurement beats a music-folder estimate recorded after the fill"
+    );
+    assert_eq!(after.gain_table_reader.gain(extra_key), Some(0.77));
+
+    let mut locked = open_actor(&fixture.cache_root, KeystoreAnswer::NeedsYou);
+    locked.record_music_folder_levels(&[crate::service_actor_music_folder::MusicFolderLevel {
+        uri: extra_uri.clone(),
+        gain: 0.77,
+        kind: DecisionKind::FullScanExact,
+    }]);
+    locked.note_cache_locked();
+    assert_eq!(
+        locked.gain_table_reader.gain(extra_key),
+        Some(0.77),
+        "a music-folder level returns after a cache lock clears the table"
+    );
+
+    let mut before = open_actor(&fixture.cache_root, KeystoreAnswer::Opened(SECRET));
+    before.record_music_folder_levels(&[
+        crate::service_actor_music_folder::MusicFolderLevel {
+            uri: fixture.uris[0].clone(),
+            gain: 0.91,
+            kind: DecisionKind::ProbeEstimate,
+        },
+        crate::service_actor_music_folder::MusicFolderLevel {
+            uri: extra_uri.clone(),
+            gain: 0.77,
+            kind: DecisionKind::FullScanExact,
+        },
+    ]);
+    assert!(before.register_view(payload_of(&fixture)));
+    before.set_startable_request(startable_request(
+        Some(fixture.uris[0].clone()),
+        Some(PLAYING_PAGE),
+        None,
+        Vec::new(),
+        Vec::new(),
+    ));
+    fill_until_done(&mut before);
+    assert_eq!(
+        table_gain(&before, &fixture, 0),
+        Some(gain_for(0)),
+        "the private cache's whole measurement replaces the earlier music-folder estimate"
+    );
+    assert_eq!(
+        before.gain_table_reader.gain(extra_key),
+        Some(0.77),
+        "a music-folder level for a track the private cache lacks survives its filling"
+    );
+}
+
+/// A level the look found changed leaves the table and the ranking memory.
+#[test]
+fn a_changed_music_folder_level_leaves_the_table_and_ranking() {
+    let scratch = Scratch::new("music-folder-changed");
+    let fixture = prepare_store(&scratch, "music-folder-changed", 2);
+    let mut actor = open_actor(&fixture.cache_root, KeystoreAnswer::Opened(SECRET));
+    actor.record_music_folder_levels(&[crate::service_actor_music_folder::MusicFolderLevel {
+        uri: fixture.uris[0].clone(),
+        gain: 0.66,
+        kind: DecisionKind::FullScanExact,
+    }]);
+    let key = track_gain_key(&fixture.uris[0]);
+    assert_eq!(actor.gain_table_reader.gain(key), Some(0.66));
+    actor.forget_music_folder_levels(std::slice::from_ref(&fixture.uris[0]));
+    assert_eq!(actor.gain_table_reader.gain(key), None);
+    assert!(!actor.gain_ranking.keeps_missing_decision(&actor.gain_table, key));
+    actor.note_cache_locked();
+    assert_eq!(
+        actor.gain_table_reader.gain(key),
+        None,
+        "a cleared table must not restore a changed track's old level"
+    );
+}

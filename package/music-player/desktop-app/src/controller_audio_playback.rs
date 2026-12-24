@@ -21,6 +21,19 @@
 /// // no equivalent: importing an interface to unlock .pushSlice()
 /// ```
 use ringbuf::traits::Producer;
+
+/// What:
+///     `Readiness` says whether a held file's next bytes are there,
+///     coming,
+///     or failing.
+/// Why:
+///     Decoding is asked only when it does not wait.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Readiness } from "file-read-ahead";
+/// ```
+use monochromatic_file_read_ahead::Readiness;
 /// What:
 ///      `use std::path::Path` brings the borrowed filesystem path type.
 /// Why:
@@ -145,7 +158,7 @@ impl Controller {
         // const name = index != null ? this.queue.displayPaths()[index] : fileNameOf(path);
         // ```
         let shown = match index {
-            Some(position) => self.queue.display_paths().into_iter().nth(position),
+            Some(position) => self.queue.display_name_at(position),
             None => None,
         };
         let name = match shown {
@@ -160,8 +173,9 @@ impl Controller {
         // ```ts
         // this.emit({ kind: "nowPlaying", index, name, duration: durationSecs });
         // ```
+        // A pressed row whose list is still being made lies first in the queue and elsewhere in the window.
         self.emit(Update::NowPlaying {
-            index,
+            index: self.shown_row(),
             name,
             duration: duration_secs,
         });
@@ -190,6 +204,8 @@ impl Controller {
         &mut self,
         secs: f64,
     ) {
+        // What is to be heard goes first: background readers wait from here until the sound ring is full.
+        self.heard_until_sound = Some(self.shared_by_sweeps.turns.heard.raise());
         // What:     `let spec: AudioSpec = if self.staged.is_some() { ... } else { ... };`
         //           picks the stream format while seeking and returns the level to what was heard:
         //           in the staged case it reopens and seeks the audible track before committing the
@@ -215,16 +231,16 @@ impl Controller {
             let Some(path) = self.queue.current_path().cloned() else {
                 return;
             };
-            // What:     `let mut source = match crate::decode::open(&path) { ... };` opens the audible
+            // What:     `let mut source = match self.open_heard(&path) { ... };` opens the audible
             //           track again into a fresh decoder, or logs and returns on failure.
             // Why:      The current decoder is the staged next track; the audible one needs its own decoder
             //           to seek before anything in the controller changes.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // let source; try { source = open(path); } catch (e) { warn(e); return; }
+            // let source; try { source = this.openHeard(path); } catch (e) { warn(e); return; }
             // ```
-            let mut source = match crate::decode::open(&path) {
+            let mut source = match self.open_heard(&path) {
                 // What:     `Ok(source) => source` hands the freshly opened decoder out.
                 // Why:      It becomes the controller's source only after the seek succeeds.
                 //
@@ -389,42 +405,15 @@ impl Controller {
             spec
         };
 
-        // What:     `if let Some(output) = self.output.as_mut() { ... }`. Rebuild the stream
-        //           at the SAME format to flush stale buffered audio.
-        // Why:      Otherwise ~1s of pre-seek audio would still play.
+        // What:     `self.configure_output(spec)` replaces the ring and moves the open output onto it.
+        // Why:      What was queued belongs to the place before the seek; with no output the new ring waits.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (this.output) { this.producer = output.reconfigure(spec.rate, spec.channels, spec.rate); }
+        // this.configureOutput(spec); this.askForSoundOutput(performance.now());
         // ```
-        if let Some(output) = self.output.as_mut() {
-            // What:     `match output.reconfigure(spec.rate, spec.channels, spec.rate as usize) { ... }`.
-            //           Same rate/channels, ~1s buffer; new empty producer.
-            // Why:      Clean slate after the jump.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // try { this.producer = output.reconfigure(spec.rate, spec.channels, spec.rate); } catch (e) { ... }
-            // ```
-            match output.reconfigure(spec.rate, spec.channels, spec.rate as usize) {
-                // What:     `Ok(prod) => self.producer = Some(prod)`. Replace the producer.
-                // Why:      Flush.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // this.producer = prod;
-                // ```
-                Ok(prod) => self.producer = Some(prod),
-                // What:     `Err(e) => eprintln!(...)`. Log a reconfigure failure.
-                // Why:      Keep going (position still updates).
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // console.error(e);
-                // ```
-                Err(e) => tracing::warn!(error = %e, "seek reconfigure failed"),
-            }
-        }
+        self.configure_output(spec);
+        self.ask_for_sound_output(std::time::Instant::now());
 
         // What:     `self.pending.clear(); self.pending_pos = 0;`. Drop leftover pre-seek
         //           samples we had not pushed yet.
@@ -480,6 +469,12 @@ impl Controller {
         // if (!this.playing) return false;
         // ```
         if !self.playing {
+            // No sound is coming, so nothing holds the background readers back.
+            self.heard_until_sound = None;
+            return false;
+        }
+        // While the folder is looked at for the next track, the finished source is not asked again.
+        if self.waiting_failures.walked.is_some() {
             return false;
         }
         // What:     `if self.clock.is_draining() { return false; }`. The decoder already reached the end
@@ -537,6 +532,10 @@ impl Controller {
             // this.pendingPos += pushed;
             // ```
             self.pending_pos += pushed;
+            // A ring that takes no more is full.
+            if self.pending_pos < self.pending.len() {
+                self.heard_until_sound = None;
+            }
             // What:     `if self.pending_pos >= self.pending.len() { self.pending.clear(); self.pending_pos = 0; }`.
             //           Fully drained -> reset the buffer.
             // Why:      Ready to decode next time.
@@ -575,6 +574,26 @@ impl Controller {
         // ```ts
         // const decoded = this.source.nextChunk();
         // ```
+        // What:     `match` on how ready the next bytes of the held file are.
+        // Why:      This thread must not sleep in a read of a drive that is slow or gone.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (ready === "waiting" || (ready === "failing" && queuedFrames > 0)) return false;
+        // ```
+        let readiness = match self.source.as_ref() {
+            Some(source) => source.readiness(),
+            None => return false,
+        };
+        // Bytes still coming: the ring plays on and the reading thread wakes this one.
+        if readiness == Readiness::Waiting {
+            return false;
+        }
+        // A failing drive: the track ends only when what was decoded has been heard.
+        if readiness == Readiness::Failing && self.unheard_frames_for_current_track() > 0 {
+            return false;
+        }
+
         let decoded = if let Some(source) = self.source.as_mut() {
             source.next_chunk()
         } else {
@@ -609,6 +628,8 @@ impl Controller {
             // ```
             Err(e) => {
                 tracing::warn!(error = %e, "decode error; treating as end of track");
+                // A read that failed may be the drive leaving.
+                self.look_at_the_folder();
                 self.begin_track_end();
                 return true;
             }
@@ -624,6 +645,7 @@ impl Controller {
         // if (chunk.length === 0) { this.beginTrackEnd(); return true; }
         // ```
         if chunk.is_empty() {
+            self.heard_until_sound = None;
             self.begin_track_end();
             return true;
         }
@@ -679,6 +701,8 @@ impl Controller {
         // if (pushed < chunk.length) { this.pending = chunk; this.pendingPos = pushed; }
         // ```
         if pushed < chunk.len() {
+            // The ring is full.
+            self.heard_until_sound = None;
             self.pending = chunk;
             self.pending_pos = pushed;
         }

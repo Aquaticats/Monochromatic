@@ -8,7 +8,7 @@
 //! made on the first report that has something new to say,
 //! so a library with no broken file costs no connection.
 //! It takes the wording and the "told before" rule from `unplayable_notification_logic` and makes the call in
-//! `unplayable_notification_wire`.
+//! the desktop notification crate.
 //!
 //! - If the bus or the notification service does not answer,
 //!   one warning is logged and nothing is drawn in the window;
@@ -18,29 +18,32 @@
 //! - The analysis indicator (D107) has its own thread and connection with its own failure rule,
 //!   so a failure of one never disables the other.
 //!
-//! Off Linux the handle exists and does nothing;
-//! macOS and Windows have no notification code yet (D122).
+//! The handle is the same on every system,
+//! and the notification crate posts on Linux,
+//! macOS and Windows;
+//! where the system shows none,
+//! the row mark is the only sign.
 
 /// Imports the path type that names an unplayable file.
-#[cfg(target_os = "linux")]
 use std::path::PathBuf;
-/// Imports the channel ends and the module through which the worker takes its inputs.
-#[cfg(target_os = "linux")]
-use std::sync::mpsc::{
-    self,
-    Receiver,
-    Sender,
+/// Imports the receiving end of the channel through which the worker takes its inputs.
+use std::sync::mpsc::Receiver;
+/// Imports the shared ownership type that lets every clone of the notifier reach one worker.
+use std::sync::Arc;
+/// Imports the notifier's own thread.
+use monochromatic_desktop_notification::notifier_thread::NotifierThread;
+/// Imports the line to the notification server.
+use monochromatic_desktop_notification::Poster;
+/// Imports the reason a notification could not be had.
+use monochromatic_desktop_notification::NotificationError;
+/// Imports the notification that the crate posts and the words for how it is shown.
+use monochromatic_desktop_notification::notice::{
+    AfterPress,
+    Lifetime,
+    Notice as SystemNotice,
+    Sound,
+    Urgency,
 };
-/// Imports the shared ownership and lock types that let every clone of the notifier reach one worker.
-#[cfg(target_os = "linux")]
-use std::sync::{
-    Arc,
-    Mutex,
-};
-/// Imports the handle through which the last notifier clone joins the worker thread.
-#[cfg(target_os = "linux")]
-use std::thread::JoinHandle;
-
 /// Imports the D-Bus session connection that the notification travels over.
 #[cfg(target_os = "linux")]
 use zbus::Connection;
@@ -48,7 +51,6 @@ use zbus::Connection;
 /// Imports the identity that names the player to the notification service.
 use crate::analysis_notification::Identity;
 /// Imports the ledger of told files and the notice that the worker sends.
-#[cfg(target_os = "linux")]
 use crate::unplayable_notification_logic::{
     Ledger,
     Notice,
@@ -80,7 +82,7 @@ impl UnplayableConfig {
         return UnplayableConfig {
             identity,
             #[cfg(target_os = "linux")]
-            connect: Box::new(crate::analysis_notification::connect_session),
+            connect: Box::new(monochromatic_desktop_notification::linux::dbus_step_bound::connect_session),
         };
     }
 }
@@ -90,7 +92,6 @@ impl UnplayableConfig {
 /// Why:
 /// the app side speaks to the thread through one channel,
 /// so the thread has one wait point.
-#[cfg(target_os = "linux")]
 enum Input {
     /// Tell the user about these files.
     Report(
@@ -107,88 +108,52 @@ enum Input {
 }
 
 /// What:
-/// `Shared` is the part of the handle every clone points at.
-/// Why:
-/// the last clone to go away drops the only sender,
-/// which ends the thread after it has handled the reports already posted;
-/// `Drop` cannot run per clone,
-/// and a destructor must not block on the bus.
-#[cfg(target_os = "linux")]
-struct Shared {
-    /// Queue through which the app sends the thread its inputs.
-    sender: Sender<Input>,
-    /// Handle of the notifier thread,
-    /// kept so that shutdown can join it.
-    thread: Mutex<Option<JoinHandle<()>>>,
-}
-
-/// What:
 /// `UnplayableNotifier` is the cloneable handle to the notification.
 /// Why:
 /// the engine's update callback needs one,
 /// and the shutdown path needs another.
-#[cfg(target_os = "linux")]
 #[derive(Clone)]
 pub struct UnplayableNotifier {
-    /// The part of the handle that every clone points at.
-    shared: Arc<Shared>,
+    /// The notifier thread and its queue,
+    /// which every clone points at.
+    thread: Arc<NotifierThread<Input>>,
 }
 
 /// What:
 /// `Worker` is the notifier thread's state.
 /// Why:
-/// the connection,
-/// the told-before ledger and the one-warning flag live together on that thread.
-#[cfg(target_os = "linux")]
+/// the server line and the told-before ledger live together on that thread.
 struct Worker {
-    /// The names with which the player introduces itself to the notification service.
-    identity: Identity,
-    /// Opens the session bus connection,
-    /// called again after a failure so that a later report can still succeed.
-    connect: Box<dyn Fn() -> zbus::Result<Connection> + Send + 'static>,
-    /// The open session bus connection,
-    /// once a connect succeeded.
-    connection: Option<Connection>,
+    /// The line to the notification server,
+    /// opened on first use and dropped after a failure.
+    line: Poster,
     /// The files the user was already told about,
     /// so that no file is announced twice.
     ledger: Ledger,
-    /// Whether the first failure was logged as a warning already,
-    /// so that later ones log at debug level.
-    warned: bool,
 }
 
 /// Methods of `UnplayableNotifier`.
-#[cfg(target_os = "linux")]
 impl UnplayableNotifier {
     /// What:
     /// `spawn` starts the notifier thread.
     /// Why:
     /// nothing touches the bus until a report has a file not told before.
     pub fn spawn(config: UnplayableConfig) -> UnplayableNotifier {
-        let (sender, receiver) = mpsc::channel::<Input>();
+        // Linux hands the connection through, so a test can aim it at a private bus; elsewhere the poster finds its own way.
+        #[cfg(target_os = "linux")]
+        let line = Poster::on_bus(config.identity, config.connect);
+        #[cfg(not(target_os = "linux"))]
+        let line = Poster::session(config.identity);
         let worker = Worker {
-            identity: config.identity,
-            connect: config.connect,
-            connection: None,
+            line,
             ledger: Ledger::new(),
-            warned: false,
         };
-        let spawned = std::thread::Builder::new()
-            .name("unplayable-notification".to_string())
-            .spawn(move || worker.run(&receiver));
-        let thread = match spawned {
-            Ok(handle) => Some(handle),
-            Err(error) => {
-                tracing::warn!(error = %error, "unplayable notifier thread could not start; broken files are marked on their rows only");
-                None
-            }
-        };
+        let thread = NotifierThread::spawn("unplayable-notification", move |receiver| {
+            worker.run(receiver);
+        });
         tracing::debug!("unplayable notifier started");
         return UnplayableNotifier {
-            shared: Arc::new(Shared {
-                sender,
-                thread: Mutex::new(thread),
-            }),
+            thread: Arc::new(thread),
         };
     }
 
@@ -202,16 +167,35 @@ impl UnplayableNotifier {
         &self,
         paths: &[PathBuf],
     ) {
-        if self
-            .shared
-            .sender
-            .send(Input::Report(paths.to_vec()))
-            .is_err()
-        {
-            tracing::debug!(
-                files = paths.len(),
-                "unplayable report dropped: the notifier thread has stopped"
-            );
+        self.thread.send(Input::Report(paths.to_vec()));
+    }
+
+    /// What:
+    /// `hear` takes one update from the engine and keeps what concerns this notification:
+    /// files that could not be played,
+    /// and measures that prove a file plays again.
+    /// `match` picks by the update's kind,
+    /// like a `switch` on a tag.
+    /// Why:
+    /// the app hands every update here on every system,
+    /// so no system can be left without one of the two kinds.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function hear(update: Update): void {
+    ///   if (update.kind === 'unplayable') report(update.paths);
+    ///   if (update.kind === 'measures') measured(update.measures);
+    /// }
+    /// ```
+    pub fn hear(
+        &self,
+        update: &crate::command::Update,
+    ) {
+        match update {
+            crate::command::Update::Unplayable(paths) => self.report(paths),
+            crate::command::Update::Measures(measures) => self.measured(measures),
+            // `_` is every other kind, which says nothing about a file that cannot be played.
+            _ => {}
         }
     }
 
@@ -224,8 +208,8 @@ impl UnplayableNotifier {
                 recovered.push(path.clone());
             }
         }
-        if !recovered.is_empty() && self.shared.sender.send(Input::Recovered(recovered)).is_err() {
-            tracing::debug!("unplayable notifier stopped before the recovery report");
+        if !recovered.is_empty() {
+            self.thread.send(Input::Recovered(recovered));
         }
     }
 
@@ -234,28 +218,15 @@ impl UnplayableNotifier {
     /// and waits for it.
     /// Why:
     /// a report posted just before the app closes should still reach the desktop;
-    /// the wait is bounded by the method timeout of the one call that may be in flight.
+    /// a quit is quick,
+    /// so it waits half a second at most (`NOTIFIER_END_WAIT` of the notification crate),
+    /// and a report the server has not taken by then is lost.
     pub fn shutdown(&self) {
-        if self.shared.sender.send(Input::Stop).is_err() {
-            tracing::debug!("unplayable notifier thread already stopped at shutdown");
-        }
-        let taken = match self.shared.thread.lock() {
-            Ok(mut guard) => guard.take(),
-            Err(error) => {
-                tracing::warn!(error = %error, "unplayable notifier thread handle lock was poisoned");
-                None
-            }
-        };
-        if let Some(handle) = taken
-            && handle.join().is_err()
-        {
-            tracing::warn!("unplayable notifier thread panicked");
-        }
+        self.thread.shutdown(Input::Stop);
     }
 }
 
 /// Methods of `Worker`.
-#[cfg(target_os = "linux")]
 impl Worker {
     /// What:
     /// `run` is the thread body:
@@ -296,94 +267,44 @@ impl Worker {
         };
         match self.deliver(&batch.notice) {
             Ok(()) => self.ledger.delivered(batch),
-            Err(error) => self.warn_once(&error),
+            Err(error) => self.line.failed(
+                "unplayable-file notification could not be posted; broken files are marked on their rows only",
+                &error,
+            ),
         }
     }
 
     /// What:
-    /// `deliver` posts `notice` on the session bus,
-    /// making the connection on first use and dropping it when the post fails.
+    /// `deliver` posts `notice` as one new notification with no button,
+    /// of normal weight,
+    /// that goes by the server's own rule.
     /// Why:
-    /// a failed connection is dropped from the state so the next report tries again.
+    /// a file that cannot be played happened once;
+    /// the person clears it.
     fn deliver(
         &mut self,
         notice: &Notice,
-    ) -> zbus::Result<()> {
-        let connection = match self.connection.as_ref() {
-            Some(existing) => existing.clone(),
-            None => {
-                let made = (self.connect)()?;
-                tracing::info!("unplayable notifier connected to the session bus");
-                self.connection = Some(made.clone());
-                made
-            }
-        };
-        if let Err(error) =
-            crate::unplayable_notification_wire::post(&connection, &self.identity, notice)
-        {
-            self.connection = None;
-            return Err(error);
-        }
+    ) -> Result<(), NotificationError> {
+        // `?` returns a failure to the caller; `.to_string()` copies a borrowed text into an owned one.
+        // Windows shows nothing for a player it does not know.
+        crate::windows_notification_registration::register_before_a_notification();
+        let shown = self.line.post(
+            &SystemNotice {
+                title: notice.summary.to_string(),
+                body: notice.body.clone(),
+                urgency: Urgency::Normal,
+                sound: Sound::Allowed,
+                lifetime: Lifetime::GoesByItself,
+                // `Vec::new()` is an empty list: nothing to press.
+                buttons: Vec::new(),
+                after_press: AfterPress::Goes,
+            },
+            // `None`: no callback.
+            None,
+        )?;
+        tracing::info!(id = shown.id(), "unplayable-file notification posted");
         return Ok(());
     }
-
-    /// What:
-    /// `warn_once` logs the first failure as a warning and later ones as debug lines.
-    /// Why:
-    /// a desktop with no notification service would otherwise repeat the same warning for every report.
-    fn warn_once(
-        &mut self,
-        error: &zbus::Error,
-    ) {
-        if self.warned {
-            tracing::debug!(error = %error, "unplayable-file notification could not be posted again");
-            return;
-        }
-        self.warned = true;
-        tracing::warn!(
-            error = %error,
-            "unplayable-file notification could not be posted (no notification service answered, or the call failed); \
-             broken files are marked on their rows only"
-        );
-    }
-}
-
-/// What:
-/// `UnplayableNotifier` off Linux is a handle that does nothing.
-/// Why:
-/// macOS and Windows have no notification code yet (D122),
-/// and the app code that holds the handle stays the same on every platform;
-/// the row mark is all they show.
-#[cfg(not(target_os = "linux"))]
-#[derive(Clone)]
-pub struct UnplayableNotifier;
-
-/// Methods of the off-Linux `UnplayableNotifier`.
-#[cfg(not(target_os = "linux"))]
-impl UnplayableNotifier {
-    /// What:
-    /// `spawn` builds the empty handle.
-    /// Why:
-    /// it mirrors the Linux constructor.
-    pub fn spawn(_config: UnplayableConfig) -> UnplayableNotifier {
-        return UnplayableNotifier;
-    }
-
-    /// What:
-    /// `report` does nothing.
-    /// Why:
-    /// there is no notification off Linux yet.
-    pub fn report(
-        &self,
-        _paths: &[std::path::PathBuf],
-    ) {
-    }
-
-    /// What:
-    /// `shutdown` does nothing.
-    /// Why:
-    /// there is nothing to stop off Linux yet.
-    pub fn shutdown(&self) {}
 }
 
 /// Unit tests of `unplayable_notification`,

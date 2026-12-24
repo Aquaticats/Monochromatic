@@ -15,11 +15,12 @@ import { TrackListPane, TrackListRow } from "tracks.slint";
 import { SearchPage, SearchRow } from "search.slint";
 import { FeedbackOverlay, FeedbackItem } from "overlays.slint";
 import { FileDetails, FileDetailsDialog } from "file_details.slint";
-import { FirstRunPane } from "first_run.slint";
+import { FirstRunPane, FirstRunWords, FirstRunInControls } from "first_run.slint";
 import { TrackMenu, TrackMenuItem } from "menu.slint";
 import { SettingsPage, SettingsTemplateRow } from "settings.slint";
 import { TextSizePage } from "text_size_page.slint";
 import { MemoryPage } from "memory_page.slint";
+import { PermissionsPage } from "permissions_page.slint";
 import { LicensesPage } from "licenses.slint";
 import { TemplateEditor, EditorFieldRow, EditorPreviewRow } from "template_editor.slint";
 
@@ -153,8 +154,16 @@ export component AppWindow inherits Window {
     in property <string> first-run-title: "";
     in property <string> first-run-body: "";
     in property <string> first-run-primary-label: "";
-    in property <[string]> first-run-secondary-labels: [];
-    in property <string> first-run-explanation: "";
+    // Where the message of a player without tracks stands (D150). This is the one place that decides it: in the list's
+    // place, or, when a narrow window leaves less than the message's height between the header and the playback
+    // controls, in the controls' empty title lines.
+    out property <bool> first-run-in-controls: !root.unfolded && root.first-run-state != 0
+        && root.height - cover-top.preferred-height - deck.height < first-run-measure.needed-height;
+
+    // True while there is no sound output; the line under the track title and the controls' description say so (D150).
+    in property <bool> sound-output-missing: false;
+    // True while the open folder or its drive is away; the line under the track title says so (D150).
+    in property <bool> folder-missing: false;
 
     // Search view model.
     in property <[SearchRow]> search-rows: [];
@@ -171,6 +180,16 @@ export component AppWindow inherits Window {
     // Feedback view model.
     in property <[FeedbackItem]> feedback-items: [];
 
+    // Folder write Settings line view model (D147): the notification itself is posted by the system, never drawn in
+    // the window. Settings keeps this one line and its link while the folder cannot be written.
+    in property <string> folder-write-notice-help-url: "";
+    in property <string> folder-write-notice-settings-line: "";
+
+    // True while a locked keyring keeps true peaks waiting (D148); a system notification tells it once.
+    in property <bool> keyring-waiting: false;
+    // The keyring's sentence for its line in Settings, which carries Unlock; empty when nothing waits.
+    in property <string> keyring-waiting-line: "";
+
     // Settings and template editor view models; the Rust side fills them while either route is open.
     in property <[SettingsTemplateRow]> settings-rows: [];
     // Index of the selected Settings row, which is the template the right pane edits on a wide window.
@@ -185,6 +204,8 @@ export component AppWindow inherits Window {
     in-out property <bool> settings-start-on-text-size: false;
     // True while the Settings page should open with the keyboard on its Memory for track levels row.
     in-out property <bool> settings-start-on-memory: false;
+    // True while the Settings page should open with the keyboard on its Permissions row.
+    in-out property <bool> settings-start-on-permissions: false;
     // The line under the Text size row's title, stating the four sizes now in force.
     in property <string> text-size-summary: "";
     // The four sizes spoken with their text names, for the Settings row's accessible description.
@@ -213,7 +234,7 @@ export component AppWindow inherits Window {
     // Changes when the Settings Back arrow is pressed beside a number page, so the page applies its draft and leaves.
     in-out property <int> number-page-leave-tick: 0;
     // What opens once a number page has applied its draft and leaves: 0 is the page's own way back, 1 Text size, 2 Memory,
-    // 3 Licenses, and 4 and up a template row.
+    // 3 Licenses, -1 Permissions, and 4 and up a template row.
     property <int> after-number-page: 0;
     // Whether a number is being typed on the page beside the Settings list. A press on a row does not take the keyboard
     // from the field, so the page must be told to apply what was typed, as leaving the field does (D144).
@@ -235,6 +256,8 @@ export component AppWindow inherits Window {
             root.settings-open-memory();
         } else if (next == 3) {
             root.settings-open-licenses();
+        } else if (next == -1) {
+            root.settings-open-permissions();
         } else if (next >= 4) {
             root.settings-select-template(next - 4);
         } else if (page == 5) {
@@ -324,13 +347,14 @@ export component AppWindow inherits Window {
     callback search-clear();
     callback open-settings();
     callback first-run-primary();
-    callback first-run-secondary(int);
     callback feedback-dismiss(string);
     callback feedback-action(string);
     // Fired with the message id and whether the user is on the Undo and notice pill; the Rust side stops the pill's
     // visible time and starts the whole time again once both focus and the pointer have left (D8 as amended on
     // 2026-12-04).
     callback feedback-pill-in-use(string, bool);
+    // The Settings line's Learn more action hands the help address to the host; it opens nothing itself.
+    callback folder-write-notice-learn-more(string);
     in property <FileDetails> file-details;
     in-out property <bool> details-open;
     changed details-open => {
@@ -347,11 +371,16 @@ export component AppWindow inherits Window {
     public function close-menu() {
         track-menu-popup.close();
     }
+    // Gives the keyboard to the window's key scope; the Rust side calls it when the element that held it is gone.
+    public function focus-keys() {
+        key-scope.focus();
+    }
     callback settings-open-template(int);
     callback settings-select-template(int);
     callback settings-back();
     // The Auto-play on select switch row was toggled by a click, Space or Enter; the Rust side flips and saves the setting.
     callback settings-toggle-auto-play();
+    callback settings-unlock-keyring();
     callback settings-invert-changed(bool);
     // A Text size stepper moved by one pixel: the stepper index (0 pane titles, 1 group heading letter, 2 folder names,
     // 3 track titles) and the step, -1 or 1. The Rust side changes the size within its limits and saves it.
@@ -371,6 +400,17 @@ export component AppWindow inherits Window {
     callback settings-open-memory();
     // Back on the Memory page, by its arrow or Escape; the Rust side returns to Settings or closes it.
     callback memory-back();
+    // The Permissions row was activated by a click, Space or Enter; the Rust side opens its page.
+    callback settings-open-permissions();
+    // Back on the Permissions page, by its arrow or Escape; the Rust side returns to Settings or closes it.
+    callback permissions-back();
+    // Whether the Permissions page has its notification row (macOS and Windows), and what it says of the permission.
+    in property <bool> notifications-row: false;
+    in property <string> notifications-status: "";
+    // The notification row was pressed; the Rust side asks the person or opens the system's settings.
+    callback notifications-pressed();
+    // The Permissions page appeared; the Rust side reads the permission again.
+    callback permissions-page-shown();
     // A Memory stepper moved by one power of two: the step, -1 or 1. The Rust side applies and saves the new size.
     callback settings-step-memory(int);
     // A memory size was typed and applied: the whole new size in MB. The Rust side clamps, saves and shows it.
@@ -455,6 +495,7 @@ export component AppWindow inherits Window {
         focus-gained => {
             Focus.zone = 0;
             Focus.label = "";
+            Focus.before-message = 0;
         }
         capture-key-pressed(event) => {
             if (root.details-open) {
@@ -488,14 +529,11 @@ export component AppWindow inherits Window {
         if root.first-run-state != 0 : FirstRunPane {
             vertical-stretch: 1;
             state: root.first-run-state;
-            folder-name: root.first-run-folder-name;
             title: root.first-run-title;
             body: root.first-run-body;
             primary-label: root.first-run-primary-label;
-            secondary-labels: root.first-run-secondary-labels;
-            explanation: root.first-run-explanation;
+            words-in-controls: root.first-run-in-controls;
             primary => { root.first-run-primary(); }
-            secondary(i) => { root.first-run-secondary(i); }
         }
         if root.first-run-state == 0 && root.picker-open : FolderPickerPane {
             vertical-stretch: 1;
@@ -552,7 +590,32 @@ export component AppWindow inherits Window {
             reveal-playing => { root.reveal-playing(); }
             reveal-folder => { root.reveal-folder(); }
             reveal-enabled: root.route == 0;
+            output-missing: root.sound-output-missing;
+            folder-missing: root.folder-missing;
+            title-lines-taken: root.first-run-in-controls;
         }
+    }
+
+    // The unseen copy of the message as the narrow layout draws it, read only for its height.
+    first-run-measure := FirstRunWords {
+        visible: false;
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        title: root.first-run-title;
+        body: root.first-run-body;
+        has-button: root.first-run-primary-label != "";
+        place-width: root.width;
+    }
+
+    // The message in the controls' title lines, over the switched-off deck of the narrow layout.
+    if root.first-run-in-controls && root.route < 2 : FirstRunInControls {
+        x: 8px;
+        y: deck.y;
+        width: root.width - 16px;
+        height: deck.title-lines-height;
+        title: root.first-run-title;
+        body: root.first-run-body;
     }
 
     // Unfolded layout: the left half has the folder header, the folder picker and the transport deck; the right half has the
@@ -603,14 +666,10 @@ export component AppWindow inherits Window {
             width: root.width / 2;
             height: max(0px, root.height - 56px);
             state: root.first-run-state;
-            folder-name: root.first-run-folder-name;
             title: root.first-run-title;
             body: root.first-run-body;
             primary-label: root.first-run-primary-label;
-            secondary-labels: root.first-run-secondary-labels;
-            explanation: root.first-run-explanation;
             primary => { root.first-run-primary(); }
-            secondary(i) => { root.first-run-secondary(i); }
         }
         if root.first-run-state == 0 : TrackListPane {
             x: root.width / 2;
@@ -656,6 +715,8 @@ export component AppWindow inherits Window {
             reveal-playing => { root.reveal-playing(); }
             reveal-folder => { root.reveal-folder(); }
             reveal-enabled: root.route == 0;
+            output-missing: root.sound-output-missing;
+            folder-missing: root.folder-missing;
         }
     }
 
@@ -701,7 +762,7 @@ export component AppWindow inherits Window {
     // Settings route: the Templates rows. Narrow, a tap opens that template's editor page. Wide, the page is the left pane
     // and a row selects the template that the right pane edits in place. Text size and Licenses keep the list mounted
     // in the wide form and mark their row selected.
-    if root.route == 2 || ((root.route == 4 || root.route == 5 || root.route == 6) && root.unfolded) : SettingsPage {
+    if root.route == 2 || ((root.route == 4 || root.route == 5 || root.route == 6 || root.route == 7) && root.unfolded) : SettingsPage {
         opacity: root.unfolded ? 1 : root.page-enter;
         x: 0px;
         y: 0px;
@@ -715,15 +776,22 @@ export component AppWindow inherits Window {
         licenses-selected: root.route == 4;
         text-size-selected: root.route == 5;
         memory-selected: root.route == 6;
+        permissions-selected: root.route == 7;
         auto-play-enabled: root.auto-play-on-select;
         auto-play-text: root.auto-play-on-select-text;
         start-on-licenses <=> root.settings-start-on-licenses;
         start-on-text-size <=> root.settings-start-on-text-size;
         start-on-memory <=> root.settings-start-on-memory;
+        start-on-permissions <=> root.settings-start-on-permissions;
         text-size-summary: root.text-size-summary;
         text-size-spoken: root.text-size-spoken;
         memory-summary: root.memory-summary;
         keystore-notice: root.keystore-notice;
+        keyring-waiting-line: root.keyring-waiting-line;
+        unlock-keyring => { root.settings-unlock-keyring(); }
+        folder-write-notice: root.folder-write-notice-settings-line;
+        folder-write-notice-help-url: root.folder-write-notice-help-url;
+        folder-write-notice-learn-more(url) => { root.folder-write-notice-learn-more(url); }
         toggle-auto-play => { root.settings-toggle-auto-play(); }
         invert-changed(value) => { root.settings-invert-changed(value); }
         open-text-size => {
@@ -738,6 +806,13 @@ export component AppWindow inherits Window {
                 root.leave-number-page-for(2);
             } else {
                 root.settings-open-memory();
+            }
+        }
+        open-permissions => {
+            if (root.number-field-open()) {
+                root.leave-number-page-for(-1);
+            } else {
+                root.settings-open-permissions();
             }
         }
         open-licenses => {
@@ -822,6 +897,22 @@ export component AppWindow inherits Window {
         back => { root.left-number-page(6); }
     }
 
+    // The Permissions page: its title, and on macOS and Windows the row for notifications (D152). On a wide window it fills the right pane beside the list; on a narrow
+    // window it fills the window and its header has Back.
+    if root.route == 7 : PermissionsPage {
+        opacity: root.page-enter;
+        x: root.unfolded ? root.settings-list-width : 0px;
+        y: 0px;
+        width: root.width - self.x;
+        height: root.height;
+        embedded: root.unfolded;
+        back => { root.permissions-back(); }
+        notifications-row: root.notifications-row;
+        notifications-status: root.notifications-status;
+        press-notifications => { root.notifications-pressed(); }
+        init => { root.permissions-page-shown(); }
+    }
+
     // Right pane of the wide Settings: the editor of the selected row, shown in place. It has no header band or Back of
     // its own, and fades in when the selection changes.
     if root.route == 2 && root.unfolded : TemplateEditor {
@@ -884,7 +975,9 @@ export component AppWindow inherits Window {
     // covers the transport of the left pane.
     FeedbackOverlay {
         x: root.unfolded ? root.width / 2 + 12px : 12px;
-        y: (root.unfolded ? root.height : deck.y) - self.preferred-height - Theme.feedback-owner-separation;
+        // In the smallest window the deck leaves no room above itself, so a message stops just under the window's top
+        // edge and lies over the header and the deck's title lines, above the playback buttons.
+        y: max(8px, (root.unfolded ? root.height : deck.y) - self.preferred-height - Theme.feedback-owner-separation);
         width: (root.unfolded ? root.width / 2 : root.width) - 24px;
         available-width: (root.unfolded ? root.width / 2 : root.width) - 24px;
         items: root.feedback-items;

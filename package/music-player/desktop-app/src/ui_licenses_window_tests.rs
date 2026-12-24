@@ -24,6 +24,7 @@ use music_player::settings_layout::{
     HEADER_HEIGHT,
     ICON_DIAMETER,
     ICON_X_FROM_EDGE,
+    ROW_GAP,
     ROW_HEIGHT,
     SIDE_MARGIN,
     TITLE_X_FROM_EDGE,
@@ -64,6 +65,24 @@ use crate::ui_test_support::{
     settle,
     tap,
 };
+// What:     `use` brings the shortcut helpers of the window tests.
+// Why:      The keys pressed come from the binding table of the running map.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { press } from "./uiTestShortcuts";
+// ```
+use crate::ui_test_shortcuts::{
+    press,
+};
+// What:     `use` brings in the action names of the binding table.
+// Why:      The test names what it does, and the table says which keys that is on each system.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { ShortcutAction } from "./keymap";
+// ```
+use music_player::keymap::ShortcutAction;
 
 /// Height of the section heading above a group:
 /// 16 above the label,
@@ -213,8 +232,8 @@ fn the_licenses_row_is_a_labelled_button_under_an_about_heading_in_both_forms() 
             Some("Third-party notices"),
             "width {width}"
         );
-        // The row sits one 44 px heading below the Memory row that ends the groups, 16 px in from the pane edges,
-        // and is as tall as every row.
+        // The row ends the About group: below the Permissions row, which sits one 44 px heading below the Memory row,
+        // 16 px in from the pane edges and as tall as every row.
         let switch = only(&app, "SettingsPage::switch-row");
         let memory = only(&app, "SettingsPage::memory-touch");
         let (switch_x, _switch_y, switch_width, _switch_height) = box_of(&switch);
@@ -227,7 +246,10 @@ fn the_licenses_row_is_a_labelled_button_under_an_about_heading_in_both_forms() 
             switch_width.min(row_width(list_pane_width(width))),
             "width {width}"
         );
-        assert_eq!(y, memory_y + memory_height + HEADING_HEIGHT, "width {width}");
+        let (_permissions_x, permissions_y, _permissions_width, permissions_height) =
+            box_of(&only(&app, "SettingsPage::permissions-touch"));
+        assert_eq!(permissions_y, memory_y + memory_height + HEADING_HEIGHT, "width {width}");
+        assert_eq!(y, permissions_y + permissions_height + ROW_GAP, "width {width}");
     }
 }
 
@@ -517,7 +539,7 @@ fn settings_opened_afresh_starts_on_the_first_row_not_on_licenses() {
     assert!(escape(&app), "closes Settings");
     assert_eq!(app.get_route(), Route::Player.to_int());
     update_state(|state| state.route = Route::Player);
-    chord(&app, &["Ctrl", "Alt"], "s");
+    press(&app, ShortcutAction::Settings);
     settle();
     assert_eq!(app.get_route(), Route::Settings.to_int());
     tap(&app, "Enter");
@@ -579,6 +601,13 @@ fn every_page_row_opens_from_another_page_or_a_template_by_click_enter_and_space
             "memory-number",
         ),
         (
+            "SettingsPage::permissions-touch",
+            "Permissions",
+            Route::Permissions,
+            "PermissionsPage",
+            "settings-list",
+        ),
+        (
             "SettingsPage::licenses-touch",
             "Licenses",
             Route::Licenses,
@@ -586,10 +615,11 @@ fn every_page_row_opens_from_another_page_or_a_template_by_click_enter_and_space
             "licenses-text",
         ),
     ];
-    let sources: [Option<&str>; 4] = [
+    let sources: [Option<&str>; 5] = [
         None,
         Some("SettingsPage::size-touch"),
         Some("SettingsPage::memory-touch"),
+        Some("SettingsPage::permissions-touch"),
         Some("SettingsPage::licenses-touch"),
     ];
     for source in sources {
@@ -618,6 +648,9 @@ fn every_page_row_opens_from_another_page_or_a_template_by_click_enter_and_space
                         tap(&app, "Up");
                     }
                     if target_route == Route::TextSize {
+                        tap(&app, "Up");
+                    }
+                    if target_route == Route::TextSize || target_route == Route::Memory {
                         tap(&app, "Up");
                     }
                     tap(&app, method);
@@ -685,6 +718,13 @@ fn leaving_a_number_page_for_another_page_applies_the_open_field() {
             Route::Memory,
             "Text size",
             "memory-field",
+        ),
+        (
+            "SettingsPage::memory-touch",
+            "SettingsPage::permissions-touch",
+            Route::Permissions,
+            "Memory for track levels",
+            "settings-list",
         ),
         (
             "SettingsPage::memory-touch",
@@ -773,14 +813,27 @@ fn a_template_row_pressed_while_typing_applies_the_number() {
 //region The ring
 
 #[test]
-fn the_licenses_row_ring_follows_the_14_px_group_corners_and_the_page_back_ring_is_a_circle() {
+fn the_about_rows_rings_follow_their_group_corners_and_the_page_back_ring_is_a_circle() {
     let rendered = Rendered::new(443, 900);
-    chord(&rendered.app, &["Ctrl", "Alt"], "s");
+    press(&rendered.app, ShortcutAction::Settings);
     rendered.wait(300);
     assert_eq!(rendered.app.get_route(), Route::Settings.to_int());
+    // The Permissions row opens the About group, so its ring is round at the top and nearly square at the joint.
+    tap(&rendered.app, "End");
+    tap(&rendered.app, "Up");
+    let permissions = Case {
+        radii: [14.0, 14.0, 2.0, 2.0],
+        ..case(
+            "settings-list",
+            "SettingsPage::permissions-row",
+            (0.0, 0.0),
+            0.0,
+        )
+    };
+    check_focused(&rendered, &permissions);
     tap(&rendered.app, "End");
     let row = Case {
-        radii: [14.0; 4],
+        radii: [2.0, 2.0, 14.0, 14.0],
         ..case(
             "settings-list",
             "SettingsPage::licenses-row",

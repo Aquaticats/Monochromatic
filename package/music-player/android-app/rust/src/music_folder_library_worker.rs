@@ -1,0 +1,267 @@
+//! The worker thread that owns one Android library cache and answers requests by message.
+//!
+//! What:
+//! `MusicFolderLibraryWorker` starts one named thread that finds the folder,
+//! claims it,
+//! opens the shared `MusicFolderLibrary` and serves requests in the order they were sent.
+//! Why:
+//! a document provider can hang for minutes,
+//! so no main-thread call,
+//! cache actor call or
+//! track start may wait for the folder;
+//! the provider thread hangs while playback goes on.
+//! Every method here returns at once,
+//! except `wait_event`.
+
+/// The library and its two folder traits.
+use truepeak_core::music_folder_library::{
+    AppFolder,
+    CacheFolder,
+    MusicFolderLibrary,
+};
+/// The walk's shape.
+use truepeak_core::facts_of_a_library::FolderLook;
+/// The I/O result type.
+use std::io;
+/// The flag that says a write was asked for.
+use std::sync::atomic::{
+    AtomicBool,
+    Ordering,
+};
+/// `Arc` shares a value between threads;
+/// `mpsc` is a channel from many senders to one receiver.
+use std::sync::{
+    Arc,
+    mpsc,
+};
+/// Starting a named thread.
+use std::thread;
+/// The answers and their queue.
+use crate::music_folder_library_events::{
+    Event,
+    Events,
+    problem_of,
+};
+/// The messages and the loop that serves them.
+use crate::music_folder_library_requests::{
+    Measured,
+    Place,
+    Request,
+    Session,
+};
+/// The claim that keeps one folder to one owner.
+use crate::music_folder_one_owner_per_folder::{
+    FolderClaim,
+    claim,
+    wake_waiting_claims,
+};
+
+/// The two folders the library works on.
+/// `Box<dyn Trait>` is "some value that implements the trait",
+/// as a TS interface type.
+pub(crate) type Folders = (Box<dyn CacheFolder>, Box<dyn AppFolder>);
+
+/// What finding the folder told the owner's thread.
+pub(crate) struct Located {
+    /// Names the folder holding the cache;
+    /// two owners with one key never work at once.
+    pub(crate) folder_key: String,
+    /// The opened folder's path below the folder holding the cache.
+    pub(crate) opened_prefix: Vec<u8>,
+    /// Builds the two folders.
+    /// Run after the claim,
+    /// so the writer number is the one the earlier owner left.
+    /// `FnOnce` is a function that can be called once.
+    pub(crate) folders: Box<dyn FnOnce() -> io::Result<Folders> + Send>,
+    /// Gives a track address's path below the opened folder.
+    pub(crate) opened_path_of: Box<dyn Fn(&str) -> Option<Vec<u8>> + Send>,
+}
+
+/// What the handle and the thread both see.
+#[derive(Default)]
+struct Shared {
+    /// Answers for the reading thread,
+    /// and whether the owner was closed or ended.
+    events: Events,
+    /// Whether a measured level,
+    /// a place or a flush was sent.
+    write_sent: AtomicBool,
+}
+
+/// What the thread asks before it opens anything.
+impl Shared {
+    /// Closed with nothing to write:
+    /// nothing needs the folder any more.
+    fn abandoned(&self) -> bool {
+        return self.events.is_closed() && !self.write_sent.load(Ordering::SeqCst);
+    }
+}
+
+/// Ends the answers when the thread leaves,
+/// by returning or by a panic.
+struct EndsOnDrop {
+    /// The shared state to end.
+    shared: Arc<Shared>,
+}
+
+/// End the answers.
+impl Drop for EndsOnDrop {
+    /// Wake the reader so it does not wait for ever.
+    fn drop(&mut self) {
+        self.shared.events.end();
+    }
+}
+
+/// Handle onto the worker thread.
+pub(crate) struct MusicFolderLibraryWorker {
+    /// Sender of requests to the worker thread.
+    sender: mpsc::Sender<Request>,
+    /// State shared with the thread.
+    shared: Arc<Shared>,
+}
+
+/// Methods of the worker handle.
+impl MusicFolderLibraryWorker {
+    /// Start the worker thread and return at once;
+    /// `load` finds the folder on that thread.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static startWith(identity: CacheIdentity, load: () => Located): Worker
+    /// ```
+    pub(crate) fn start_with(
+        identity: truepeak_core::CacheIdentity,
+        load: impl FnOnce() -> io::Result<Located> + Send + 'static,
+    ) -> MusicFolderLibraryWorker {
+        let (sender, receiver) = mpsc::channel::<Request>();
+        let shared: Arc<Shared> = Arc::new(Shared::default());
+        // What:     `Arc::clone` makes a second reference to the same value for the thread.
+        let theirs: Arc<Shared> = Arc::clone(&shared);
+        // What:     `move` hands the listed values to the thread, which runs the closure.
+        let spawned = thread::Builder::new()
+            .name("music-folder-library".to_owned())
+            .spawn(move || serve(identity, load, receiver, theirs));
+        if let Err(error) = spawned {
+            tracing::warn!(%error, "could not start the music folder's thread");
+            shared.events.push(Event::Opened(Err(problem_of(&error, false, 0))));
+            shared.events.end();
+        }
+        return MusicFolderLibraryWorker {
+            sender,
+            shared,
+        };
+    }
+
+    /// Send one request unless the owner was closed.
+    fn send(&self, request: Request) {
+        if self.shared.events.is_closed() {
+            return;
+        }
+        // What:     `is_err` is true when the thread is gone and nobody will receive.
+        if self.sender.send(request).is_err() {
+            tracing::warn!("the music folder's thread has ended; the request is dropped");
+        }
+    }
+
+    /// Send one request that writes.
+    fn send_write(&self, request: Request) {
+        if !self.shared.events.is_closed() {
+            self.shared.write_sent.store(true, Ordering::SeqCst);
+        }
+        self.send(request);
+    }
+
+    /// Apply one walk,
+    /// take over other devices' changed files and write once.
+    pub(crate) fn send_look(
+        &self,
+        look: FolderLook,
+        day: u32,
+    ) {
+        self.send(Request::Look {
+            look,
+            day,
+        });
+    }
+
+    /// Hold one measured level for the next flush.
+    /// The cache actor and JNI both call this with what they have in hand.
+    pub(crate) fn record_measured(&self, measured: Measured) {
+        self.send_write(Request::Record(measured));
+    }
+
+    /// Write the last track and position.
+    pub(crate) fn write_listening_state(&self, place: Place) {
+        self.send_write(Request::Listen(place));
+    }
+
+    /// Write whatever waits.
+    pub(crate) fn send_flush(&self) {
+        self.send_write(Request::Flush);
+    }
+
+    /// Close:
+    /// the reader gets `None` at once,
+    /// later calls do nothing,
+    /// and the thread writes what waits and ends.
+    pub(crate) fn close(&self) {
+        if self.shared.events.is_closed() {
+            return;
+        }
+        self.shared.events.close();
+        // The thread may be gone already, which needs no answer.
+        let _ = self.sender.send(Request::Close);
+        wake_waiting_claims();
+    }
+
+    /// Wait until the thread ended,
+    /// so a test can read what it wrote.
+    #[cfg(test)]
+    pub(crate) fn wait_until_ended(&self) {
+        self.shared.events.wait_until_ended();
+    }
+
+    /// Wait for the next answer,
+    /// or `None` when none can come.
+    pub(crate) fn wait_event(&self) -> Option<Event> {
+        return self.shared.events.wait();
+    }
+}
+
+/// The owner thread's whole life.
+fn serve(
+    identity: truepeak_core::CacheIdentity,
+    load: impl FnOnce() -> io::Result<Located>,
+    receiver: mpsc::Receiver<Request>,
+    shared: Arc<Shared>,
+) {
+    // What:     A value whose only job is its `Drop`; it lives to the end of this function.
+    let _ends: EndsOnDrop = EndsOnDrop { shared: Arc::clone(&shared) };
+    if shared.abandoned() {
+        return;
+    }
+    // What:     `let ... else` leaves the function when the pattern does not match.
+    let located: Located = match load() {
+        Ok(located) => located,
+        Err(error) => {
+            shared.events.push(Event::Opened(Err(problem_of(&error, false, 0))));
+            return;
+        }
+    };
+    let held: Option<FolderClaim> = claim(&located.folder_key, || return shared.abandoned());
+    if held.is_none() {
+        return;
+    }
+    let opened = (located.folders)()
+        .and_then(|(cache, app)| return MusicFolderLibrary::open(cache, app, identity));
+    let library: MusicFolderLibrary = match opened {
+        Ok((library, _)) => library,
+        Err(error) => {
+            shared.events.push(Event::Opened(Err(problem_of(&error, false, 0))));
+            return;
+        }
+    };
+    let mut session: Session = Session::new(library, located.opened_prefix, located.opened_path_of);
+    shared.events.push(Event::Opened(Ok(session.summary())));
+    session.run(&receiver, &shared.events);
+}
