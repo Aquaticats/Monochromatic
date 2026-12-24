@@ -252,6 +252,24 @@ fn only_page(app: &AppWindow) -> ElementHandle {
         .expect("the Permissions page");
 }
 
+/// An assistive technology activates the row without the list holding the keyboard:
+/// beside the list the page has
+/// nothing to focus,
+/// so the list takes it from the page being left.
+#[test]
+fn the_list_takes_the_keyboard_when_the_row_is_activated_from_another_page() {
+    let app = settings_at(WIDE_WIDTH);
+    click(&app, &only(&app, "SettingsPage::licenses-touch"));
+    assert_ne!(focus_label(&app), "settings-list", "the Licenses page holds the keyboard");
+    only(&app, "SettingsPage::permissions-touch").invoke_accessible_default_action();
+    settle();
+    advance(160);
+    assert_eq!(app.get_route(), Route::Permissions.to_int());
+    assert_eq!(focus_label(&app), "settings-list");
+    escape(&app);
+    assert_eq!(app.get_route(), Route::Player.to_int());
+}
+
 /// Narrowing the window while the page is open keeps the page and gives the keyboard to its Back.
 #[test]
 fn narrowing_the_window_on_the_page_leaves_the_keyboard_on_back() {
