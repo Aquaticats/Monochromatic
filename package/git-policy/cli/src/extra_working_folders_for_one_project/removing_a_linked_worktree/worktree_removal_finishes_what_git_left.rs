@@ -649,3 +649,8 @@ pub(crate) fn finished_line(target: &Path) -> String {
         target.display()
     );
 }
+
+/// The guards' tests stay out of the release executable.
+#[cfg(test)]
+#[path = "worktree_removal_finishes_what_git_left_tests.rs"]
+mod tests;

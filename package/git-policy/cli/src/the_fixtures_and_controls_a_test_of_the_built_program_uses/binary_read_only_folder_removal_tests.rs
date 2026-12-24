@@ -318,6 +318,12 @@ fn one_entry_that_cannot_be_deleted_is_told_once_and_everything_else_goes() {
         report.contains("sudo rm --recursive --one-file-system -- "),
         "{report}"
     );
+    let proofs: PathBuf = repo.join(".git/monochromatic-git-policy-cli/leftover-folders");
+    assert_eq!(
+        std::fs::read_dir(proofs).expect("the leftover folders' proofs").count(),
+        1,
+        "what stays is handed to the leftover folders"
+    );
     let again: Observed = run_wrapped(&fixture, &repo, &["status", "--short"]);
     assert!(
         !stderr_of(&again).contains("cannot be deleted"),

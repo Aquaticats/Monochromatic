@@ -433,3 +433,26 @@ fn btrfs_a_folder_holding_the_stand_ins_of_nested_subvolumes_is_removed_whole() 
     );
     remove(root.as_path());
 }
+
+#[test]
+fn a_folder_of_another_account_is_not_entered() {
+    let root: PathBuf = fixture("trash-remove-other-account");
+    put(root.as_path(), "top/a/file", b"a");
+    let held: std::fs::File = open_root(root.as_path()).expect("root");
+    // A test without root cannot give a folder away, so it states that the walk's account is another one.
+    let another: u32 = std::os::unix::fs::MetadataExt::uid(
+        &std::fs::metadata(root.join("top")).expect("the folder"),
+    )
+    .wrapping_add(1);
+    let reason: String = remove_tree_of_one_owner(
+        root.as_path(),
+        &held,
+        std::ffi::OsStr::new("top"),
+        None,
+        another,
+    )
+    .expect_err("another account's folder stays");
+    assert!(reason.contains("belongs to another account"), "{reason}");
+    assert!(root.join("top/a/file").exists(), "nothing in it was deleted");
+    remove(root.as_path());
+}
