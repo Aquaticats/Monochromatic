@@ -180,6 +180,17 @@ Status:
 shown with the unit tests' stand-in for `gcloud` only.
 No real bake has run this way yet,
 and "The live run" is of a bake that stopped its machine.
+A bake that halts its guest ran on a real machine on 2026-12-23,
+from 19:08 to 19:23 local time.
+Its machine was `RUNNING` with its termination time unchanged from the create until the delete after the image was made,
+the serial console said that the guest had halted eight seconds after the wait for it began,
+and the image was made in about two minutes.
+A machine from that image was ready after 61 seconds:
+no journal recovery at its first boot,
+no failed unit,
+and Node.js,
+Cargo,
+Git and Podman answered.
 
 The bake machine is created with `--max-run-duration` and the delete termination action,
 so Compute Engine deletes it and its boot disk
