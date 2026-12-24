@@ -700,6 +700,9 @@ pub mod lean_rustup_toolchains;
 /// so their pins are still read.
 pub mod lean_remembered_workspaces;
 
+/// What each workspace pinned when a pass last read it whole.
+pub mod lean_remembered_pins;
+
 /// The words of the repository's sources that can name an image or a volume.
 pub mod lean_container_references;
 

@@ -661,7 +661,7 @@ pub fn pinned_by(
     base: Option<&Path>,
     fallback_settings: &Path,
 ) -> Pins {
-    return pins_and_blocked_folders(checkouts, settings, base, fallback_settings, None).0;
+    return pins_and_blocked_folders(checkouts, settings, base, fallback_settings, None, true).0;
 }
 
 /// What:
@@ -681,6 +681,7 @@ pub(crate) fn pins_and_blocked_folders(
     base: Option<&Path>,
     fallback_settings: &Path,
     deadline: Option<&Deadline>,
+    writes_records: bool,
 ) -> (Pins, Vec<String>) {
     let mut pins: PinScan = match deadline {
         Some(limit) => PinScan::bounded(*limit),
@@ -722,6 +723,9 @@ pub(crate) fn pins_and_blocked_folders(
     // const seen = new Set<string>()
     // ```
     let mut seen: HashSet<PathBuf> = HashSet::new();
+    // The records of what each workspace pinned are in the state directory, and only a real run changes them.
+    pins.state = crate::lean_progress::state_directory();
+    pins.writes_records = writes_records;
     if let Some(found) = base {
         if pins.out_of_time() {
             return pins.finish();
@@ -740,7 +744,8 @@ pub(crate) fn pins_and_blocked_folders(
         return pins.finish();
     }
     pins_in_remembered_workspaces(
-        crate::lean_progress::state_directory().as_deref(),
+        // `clone()` copies the path, so the scan can be changed while the list is read from it.
+        pins.state.clone().as_deref(),
         &mut seen,
         &mut pins,
     );

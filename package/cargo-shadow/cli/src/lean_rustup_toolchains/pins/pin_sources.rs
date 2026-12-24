@@ -191,6 +191,22 @@ pub(in crate::lean_rustup_toolchains) use self::remembered::pins_in_remembered_w
 /// import * as workspaceMembers from './workspace_members.ts'
 /// ```
 mod workspace_members;
+
+/// What:
+///     `mod workspace_pins;` adds the file that takes the pins of one workspace,
+///     from its folder or from what was written down.
+///     It is named for both sources.
+/// Why:
+///     The ledger walk and the list of remembered workspaces both ask it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import './workspace-pins.ts'
+/// ```
+mod workspace_pins;
+
+// Both walks over workspaces call it: the ledgers here and the remembered list beside this module.
+use self::workspace_pins::pins_of_workspace;
 /// Imports the pin reading of a workspace's member directories.
 /// What:
 /// `pub(crate) use self::workspace_members::pins_in_member_directories;` re-exports the member reading,
@@ -471,47 +487,6 @@ pub(super) fn pins_in_workspaces_of(
     }
 }
 
-/// What:
-/// `fn pins_of_workspace(root: &Path, seen: &mut HashSet<PathBuf>, pins: &mut PinScan)` reads every pin file a build in one
-/// workspace could have read,
-/// once for each workspace of a pass.
-/// `&mut HashSet<PathBuf>` is the caller's own set,
-/// lent so this function may add to it.
-/// Why:
-/// A workspace is named by the ledgers of its build folders and by the list of remembered workspaces,
-/// and a checkout with forty keyed folders would otherwise have its lock read forty times.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function pinsOfWorkspace(root: string, seen: Set<string>, pins: PinScan): void
-/// ```
-fn pins_of_workspace(
-    root: &Path,
-    seen: &mut HashSet<PathBuf>,
-    pins: &mut PinScan,
-) {
-    if !seen.insert(root.to_path_buf()) {
-        return;
-    }
-    // What: `pins_in` reads the lock, the environment record and the two `rust-toolchain` names, which are the four pins a
-    // registered checkout has.
-    // Why: an unregistered clone's only pin is its lock or its environment record, and reading only the two file names
-    // retired its nightly and removed its tree (High 2 of the second-pass read of `0.1.5-alpha.24`).
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // pinsIn(root, pins); pinsInMemberDirectories(root, pins); for (const above of ancestorsOf(root).slice(1)) pinsInDirectory(above, pins);
-    // ```
-    pins_in(root, pins);
-    if pins.out_of_time() {
-        return;
-    }
-    pins_in_member_directories(root, pins);
-    if pins.out_of_time() {
-        return;
-    }
-    pins_in_folders_above(root, pins);
-}
 
 /// What:
 /// `fn pins_in_directory(directory: &Path, pins: &mut PinScan)` reads the two pin file names of one folder,

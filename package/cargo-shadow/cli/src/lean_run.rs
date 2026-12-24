@@ -413,6 +413,8 @@ impl MechanismSteps for RealMechanismSteps<'_> {
             self.base,
             self.fallback_settings,
             deadline,
+            // A dry run reads the records of what workspaces pinned and writes none.
+            !self.options.dry_run,
         );
     }
 
@@ -582,14 +584,14 @@ fn order_uses_pins(order: &[Mechanism]) -> bool {
 }
 
 /// What:
-/// `fn pins_for_run(order, checkouts, settings, base, fallback_settings, deadline) -> (Pins, Vec<String>)` reads the pin set and the folders that blocked checks for a run.
+/// `fn pins_for_run(order, checkouts, settings, base, fallback_settings, deadline, writes_records) -> (Pins, Vec<String>)` reads the pin set and the folders that blocked checks for a run.
 /// Why:
 /// Every run that consults pins reads them once,
 /// and a run that consults no pins reads no pin file and names no blocked folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function pinsForRun(order: Mechanism[], checkouts: string[], settings: string, base: string | undefined, fallback: string, deadline: Deadline): [Pins, string[]]
+/// function pinsForRun(order: Mechanism[], checkouts: string[], settings: string, base: string | undefined, fallback: string, deadline: Deadline, writesRecords: boolean): [Pins, string[]]
 /// ```
 fn pins_for_run(
     order: &[Mechanism],
@@ -598,6 +600,7 @@ fn pins_for_run(
     base: Option<&Path>,
     fallback_settings: &Path,
     deadline: &Deadline,
+    writes_records: bool,
 ) -> (Pins, Vec<String>) {
     if !order_uses_pins(order) {
         return (
@@ -611,6 +614,7 @@ fn pins_for_run(
         base,
         fallback_settings,
         Some(deadline),
+        writes_records,
     );
 }
 
