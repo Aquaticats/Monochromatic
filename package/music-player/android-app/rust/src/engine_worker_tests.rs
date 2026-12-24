@@ -340,6 +340,30 @@ fn a_read_that_fails_pauses_instead_of_ending_the_track() {
 }
 
 #[test]
+fn a_read_that_fails_does_not_end_a_compressed_track_either() {
+    // The committed tracks that are longer than what the reader takes in at once.
+    for name in ["seek.flac", "seek.alac.m4a"] {
+        let (mut state, speaker, control) = idle_worker();
+        let gone = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let path = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../desktop-app/fixture")).join(name);
+        let file = GoneFile {
+            file: std::fs::File::open(path).expect("the committed track opens"),
+            gone: gone.clone(),
+            cut: false,
+        };
+
+        control.playing.store(true, Ordering::Release);
+        handle_load(&mut state, &control, file, 1.0);
+        gone.store(true, Ordering::Release);
+        fill(&mut state, &control);
+        drain(&mut state, &speaker, &control);
+
+        assert!(!control.ended.load(Ordering::Acquire), "{name} ended on a failed read");
+        assert!(!control.playing.load(Ordering::Acquire), "{name} is not paused");
+    }
+}
+
+#[test]
 fn a_file_cut_short_still_ends_the_track() {
     let (mut state, speaker, control) = idle_worker();
     let gone = Arc::new(std::sync::atomic::AtomicBool::new(false));

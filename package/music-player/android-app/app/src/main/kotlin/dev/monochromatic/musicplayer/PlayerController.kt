@@ -705,7 +705,7 @@ class PlayerController(private val engine: AudioEngine) {
         }
     }
 
-    // What:     `fun takeBackLoadedTrack(left: LeftBehind)` takes a record of a second and a yes or no, returns nothing.
+    // What:     `fun takeBackLoadedTrack(left: LeftBehind)` takes a record of two facts and returns nothing.
     // Why:      the engine's worker already holds the other track and has closed the shown one's output, so the shown
     //           track is opened again at its second, playing only if it was.
     //
