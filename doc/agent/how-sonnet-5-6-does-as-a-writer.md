@@ -1749,6 +1749,30 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### Android: a card pulled while it is measured never ends the app, 2026-12-24
+
+- **Asked:**
+  to let the app outlive the signal with which Android asks a process to let go of a card,
+  and to say of a failed read that it was a read.
+- **Time:**
+  56 minutes,
+  ended by itself.
+- **Done:**
+  both,
+  with old and new builds in turns on an emulator:
+  nine of ten apps ended without the mend when the announcement was held back,
+  none with it.
+  It said of its first twenty pulls that they do not show the mend.
+- **Report against diff:**
+  every claim that was checked held;
+  it linked the lines of Android's source for each version.
+- **Found by the session:**
+  nothing to send back;
+  the session runs Clippy for real phones,
+  which had failed there for a toolchain.
+- **Rounds:**
+  one.
+
 ### Android: a folder is called by its name, 2026-12-24
 
 - **Asked:**
