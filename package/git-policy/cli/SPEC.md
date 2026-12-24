@@ -7586,6 +7586,22 @@ The report says where it stopped,
 every holder it named,
 the destroyed names it recorded and that no cancellation restores them,
 and the way back.
+A report made from the handler's scan of an unmount counts a mount namespace and does not name it
+when all of these are read:
+it is not the handler's own namespace,
+every copy of the clone it holds carries `shared:` or `master:` in its own mount table,
+so the copy goes when the host unmounts,
+and no process of it has its working folder,
+its root,
+an open file or a mapped file under the clone.
+The counted namespaces are one number.
+A table this account cannot read,
+a copy the table no longer lists
+and a mount number that now belongs to another filesystem prove nothing,
+so such a namespace is named.
+No program's name or kind decides any of it.
+When the report names nobody it says so,
+and that what kept the clone busy ended before the scan or could not be seen by it.
 An empty list means this attempt reports no destruction.
 A rollback during unmount can precede adoption of the previous plan,
 so a retry in that state directs the reader to check the prior record.
