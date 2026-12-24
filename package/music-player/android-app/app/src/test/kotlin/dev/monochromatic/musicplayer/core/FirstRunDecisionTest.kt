@@ -31,20 +31,21 @@ import org.junit.Test
 // ```
 /** Verifies which first-run screen and Allow access action each combination of source and permission produces. */
 class FirstRunDecisionTest {
-    // What:     `private val withoutSource: FirstRunInputs` is the base case with no permission and no folder.
+    // What:     `private val withoutSource: FirstRunInputs` is the base case after a refusal, with no folder.
     // Why:      Each test changes one fact from this base, so the expected screen follows from that one change.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const withoutSource = { permissionGranted: false, heldFolderName: null, loading: false, trackCount: 0, ... };
     // ```
-    /** Inputs with no permission, no held folder, a finished read, no track, and a prompt still available. */
+    /** Inputs with a refused permission, no held folder, a finished read, no track, and a prompt still available. */
     private val withoutSource: FirstRunInputs = FirstRunInputs(
         permissionGranted = false,
         heldFolderName = null,
         loading = false,
         trackCount = 0,
         canPromptForPermission = true,
+        askedBefore = true,
     )
 
     // What:     `private val withDeviceAccess: FirstRunInputs` is the base case with the permission granted.
@@ -54,25 +55,57 @@ class FirstRunDecisionTest {
     // ```ts
     // const withDeviceAccess = { ...withoutSource, permissionGranted: true };
     // ```
+    // What:     `noRefusalIsClaimedBeforeAnybodyWasAsked` checks the screen of a person who has not been asked.
+    // Why:      Nothing was refused yet, so the screen must not be the declined one (D151).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("not asked", () => expect(decide({ ...withoutSource, askedBefore: false }).state).toBe("NOT_ASKED"));
+    // ```
+    /** Confirms that no access, no folder and no answered prompt give the not-asked screen with the prompt. */
     @Test
-    fun noVerdictAndABlankScreenWhileThePromptIsUnanswered() {
-        val decision = firstRunDecisionFor(withoutSource.copy(promptShowing = true))
-        assertNull(decision.state)
-        assertTrue(decision.awaitingAnswer)
+    fun noRefusalIsClaimedBeforeAnybodyWasAsked() {
+        val decision: FirstRunDecision = firstRunDecisionFor(withoutSource.copy(askedBefore = false))
+        assertEquals(FirstRunState.NOT_ASKED, decision.state)
+        assertEquals(AllowAccessAction.RequestPermission, decision.allowAccess)
     }
 
+    // What:     `anUnreadableHeldFolderIsNotCalledEmpty` checks a folder whose read failed with nothing to show.
+    // Why:      The player's controller marks such a read unavailable (`libraryLoadFailed`), and the screen must
+    //           not say the folder was checked and holds no audio.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("unreadable folder", () => expect(decide({ ...withFolder, libraryUnavailable: true }).state)
+    //   .toBe("FOLDER_UNAVAILABLE"));
+    // ```
+    /** Confirms that a failed read of the held folder gives the unreadable screen, and tracks still show. */
     @Test
-    fun theDeclinedScreenShowsOnceThePromptIsAnswered() {
-        val decision = firstRunDecisionFor(withoutSource.copy(promptShowing = false))
-        assertEquals(FirstRunState.DECLINED, decision.state)
-        assertFalse(decision.awaitingAnswer)
+    fun anUnreadableHeldFolderIsNotCalledEmpty() {
+        /** The held folder after a read that failed and listed nothing. */
+        val failed: FirstRunInputs = withFolder.copy(libraryUnavailable = true)
+        assertEquals(FirstRunState.FOLDER_UNAVAILABLE, firstRunDecisionFor(failed).state)
+        assertNull(firstRunDecisionFor(failed.copy(trackCount = 1)).state)
     }
 
+    // What:     `aGrantOrAFolderNeedsNoQuestion` checks that the not-asked screen needs both facts to be missing.
+    // Why:      With access or a folder there is something to read, whether or not the prompt was ever shown.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("no question needed", () => { expect(...granted).toBe("SYSTEM_NO_AUDIO"); });
+    // ```
+    /** Confirms that a grant or a held folder never gives the not-asked screen. */
     @Test
-    fun aGrantedPermissionIsNeverAwaitingEvenWhileThePromptFlagIsStillSet() {
-        val decision = firstRunDecisionFor(withDeviceAccess.copy(promptShowing = true))
-        assertFalse(decision.awaitingAnswer)
-        assertEquals(FirstRunState.SYSTEM_NO_AUDIO, decision.state)
+    fun aGrantOrAFolderNeedsNoQuestion() {
+        assertEquals(
+            FirstRunState.SYSTEM_NO_AUDIO,
+            firstRunDecisionFor(withDeviceAccess.copy(askedBefore = false)).state,
+        )
+        assertEquals(
+            FirstRunState.FOLDER_NO_AUDIO,
+            firstRunDecisionFor(withFolder.copy(askedBefore = false)).state,
+        )
     }
 
     /** Inputs with the music permission granted, no held folder, a finished read, and no track. */
@@ -189,7 +222,7 @@ class FirstRunDecisionTest {
     }
 
     // What:     `playerWhenDeviceLibraryHasTracks` checks that loaded tracks show the player.
-    // Why:      With tracks in the device library, the first-run pane must not cover the library.
+    // Why:      With tracks in the device library, no message may cover the library.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -364,5 +397,22 @@ class FirstRunDecisionTest {
         // ```
         /** Folder name used by the folder cases. */
         const val FOLDER_NAME_FOR_TESTS: String = "Albums"
+    }
+
+    /** While the held folder is still being read, no message is decided, so none flashes up and goes. */
+    @Test
+    fun nothingIsSaidBeforeTheHeldFolderIsKnown() {
+        val decision: FirstRunDecision = firstRunDecisionFor(
+            FirstRunInputs(
+                permissionGranted = false,
+                heldFolderName = null,
+                loading = true,
+                trackCount = 0,
+                canPromptForPermission = true,
+                askedBefore = false,
+                heldFolderKnown = false,
+            ),
+        )
+        assertNull(decision.state)
     }
 }

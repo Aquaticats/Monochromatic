@@ -608,6 +608,35 @@ process.exit(0);
         },),).toHaveLength(3,);
       },
     },),
+    ...[
+      { name: 'install-macos-nextest checks the archive, unpacks it and puts it on PATH', checksumStatus: 0, },
+      { name: 'install-macos-nextest unpacks nothing when the checksum differs', checksumStatus: 1, },
+    ].map(function installsNextest({ name, checksumStatus, },) {
+      return it({
+        name,
+        fn: async function installsMacOsNextest() {
+          await using fixture = await createStepFixture();
+          await fixture.writeProgram({ name: 'curl', source: recorder('curl', 'process.exit(0);',), },);
+          await fixture.writeProgram({
+            name: 'shasum',
+            source: recorder('shasum', `process.exit(${String(checksumStatus,)});`,),
+          },);
+          await fixture.writeProgram({ name: 'tar', source: recorder('tar', 'process.exit(0);',), },);
+          const run = await runDesktop({
+            fixture,
+            step: 'install-macos-nextest',
+            extra: {
+              NEXTEST_VERSION: '1.2.3',
+              NEXTEST_SHA256: 'recorded-digest',
+              RUNNER_TEMP: fixture.runnerTemp,
+            },
+          },);
+          expect(run.status,).toBe(checksumStatus,);
+          expect(await recordsOf(fixture, 'tar',),).toHaveLength(checksumStatus === 0 ? 1 : 0,);
+          expect(run.githubPath,).toBe(checksumStatus === 0 ? `${fixture.runnerTemp}/nextest\n` : '',);
+        },
+      },);
+    },),
     it({
       name: 'trim-target removes incremental, binaries and this package deps while keeping other files',
       fn: async function trimsTarget() {
@@ -627,6 +656,7 @@ process.exit(0);
         await writeFile(join(targetRelease, 'deps/search_core-abc.rlib',), 'x',);
         await writeFile(join(targetRelease, 'deps/search-core-abc.rlib',), 'x',);
         await writeFile(join(targetRelease, 'deps/libsearch_core-abc.rlib',), 'x',);
+        await writeFile(join(targetRelease, 'deps/libmonochromatic_desktop_notification-abc.rlib',), 'x',);
         await writeFile(join(targetRelease, 'deps/other.rlib',), 'x',);
         const run = await runDesktop({
           fixture,
@@ -648,6 +678,9 @@ process.exit(0);
         ).toBe(false,);
         expect(
           await exists(join(targetRelease, 'deps/libpaired_text-abc.rlib',),),
+        ).toBe(false,);
+        expect(
+          await exists(join(targetRelease, 'deps/libmonochromatic_desktop_notification-abc.rlib',),),
         ).toBe(false,);
         expect(
           await exists(join(targetRelease, 'deps/search_core-abc.rlib',),),

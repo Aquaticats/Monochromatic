@@ -81,7 +81,30 @@ impl Controller {
         // ```ts
         // const moved = this.queue.advance(true);
         // ```
+        // A pressed row whose list is still being made has nothing to go on in yet.
+        if self.a_press_waits_for_its_list() {
+            self.hold_the_end_of_the_track();
+            return;
+        }
+        let before = self.queue.current_index();
         let moved = self.queue.advance(true);
+        // Nobody asked for the next track: should the folder be why it does not open, nobody is answered.
+        self.waiting_failures.moved_from = before;
+        self.waiting_failures.moved_by_person = false;
+        // With the folder away and the next track not in memory, playback stops on the finished one.
+        // `match` takes the selected path out; `Some(path)` binds it when something is selected.
+        let next_is_away: bool = match self.queue.current_path() {
+            Some(path) => !self.can_be_read(path),
+            None => false,
+        };
+        if moved.is_some() && next_is_away {
+            self.select_again(before);
+            self.set_playing(false);
+            if !self.load_current() {
+                self.emit_no_track();
+            }
+            return;
+        }
         // What:     `self.after_move(moved);`. Load the next or stop. `after_move` lives in
         //           the command-handling half but is the same type's method.
         // Why:      Shared follow-up logic.
@@ -91,6 +114,24 @@ impl Controller {
         // this.afterMove(moved);
         // ```
         self.after_move(moved);
+    }
+
+    /// Fetches the track that can come next,
+    /// once the playing one is in memory whole,
+    /// so that a change of track waits for no drive.
+    pub(crate) fn fetch_next_ahead(&mut self) {
+        // A folder that is away is not asked for what follows at every turn.
+        if self.music_folder_start.folder_gone || self.a_drive_is_leaving() || self.a_press_waits_for_its_list() {
+            return;
+        }
+        // `let ... else` leaves when there is no next track.
+        let Some(index) = self.queue.peek_next_natural() else {
+            return;
+        };
+        // `.get(index)` answers `None` past the end.
+        if let Some(path) = self.queue.tracks().get(index) {
+            self.read_ahead.fetch_next(path);
+        }
     }
 
     /// What:
@@ -274,7 +315,8 @@ impl Controller {
     /// stageNextTrack(): boolean { ... }
     /// ```
     pub(crate) fn stage_next_track(&mut self) -> bool {
-        if self.clock.has_boundary() || self.producer.is_none() {
+        // The one file that stands in for a list still being made has no next.
+        if self.clock.has_boundary() || self.producer.is_none() || self.a_press_waits_for_its_list() {
             return false;
         }
         let Some(previous_spec) = self.spec else {
@@ -286,10 +328,17 @@ impl Controller {
         let Some(path) = self.queue.tracks().get(index).cloned() else {
             return false;
         };
-        let source = match crate::decode::open(&path) {
+        if !self.can_be_read(&path) {
+            return false;
+        }
+        // The next track is read into the room the playing one leaves; usually it is there already.
+        let held = self.read_ahead.keep_next(&path);
+        held.wake_on_news(std::thread::current());
+        let source = match crate::decode::open_heard(&path, held) {
             Ok(source) => source,
             Err(e) => {
                 tracing::warn!(path = %path.display(), error = %e, "cannot open the next track early; playing out the ring");
+                self.look_at_the_folder();
                 return false;
             }
         };
@@ -365,7 +414,10 @@ impl Controller {
         }
         tracing::info!(path = %staged.path.display(), "the next track is audible now");
         self.clock.cross_boundary();
+        // The next track is now the playing one: it gets the whole room. `drop` discards the extra pointer.
+        drop(self.read_ahead.play(&staged.path));
         self.emit_now_playing(&staged.path, staged.spec.duration_secs);
+        self.note_loaded_track(&staged.path);
         // What:     Tell the actor which tracks can now start next after the hand-over moved the current track.
         // Why:      The table keeps the newly playing folder and page ahead of the rest of the library.
         //
@@ -472,7 +524,7 @@ impl Controller {
         let Some(path) = self.queue.current_path().cloned() else {
             return;
         };
-        match self.peaks.gain_of_path(&path) {
+        match self.known_gain(&path) {
             Some(gain) => {
                 // What:     Compare the exact bits of both gains before handing over the saved one.
                 // Why:      The same target given again would forget where the change began, and the next seek
@@ -492,6 +544,8 @@ impl Controller {
                     &self.peaks,
                     self.peak_generation,
                     std::thread::current(),
+                    std::sync::Arc::clone(&self.music_folder_start.private_levels),
+                    self.music_folder_start.measure_notify.clone(),
                 ));
             }
         }
@@ -586,6 +640,7 @@ impl Controller {
     /// tickPlayback(): boolean { ... }
     /// ```
     pub(crate) fn tick_playback(&mut self) -> bool {
+        self.fetch_next_ahead();
         // No selected track means the deck owns no position to report.
         if self.queue.current_path().is_none() {
             return false;

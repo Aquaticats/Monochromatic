@@ -123,6 +123,19 @@ class SweepLedgerTest {
     }
 
     @Test
+    fun aTrackOnlyNotReachedDoesNotHaveTheFailuresTriedAgain() {
+        /** One failed file and one the app did not get at. */
+        val ledger = SweepLedger.EMPTY.record(emptyList(), listOf("content://bad" to 1L)).ledger
+        val plan = ledger.plan(
+            listOf("content://bad", "content://unreached"),
+            { 1L },
+            retryFailed = false,
+            unreached = { uri -> uri == "content://unreached" },
+        )
+        assertEquals(listOf("content://unreached"), plan.todo)
+    }
+
+    @Test
     fun theLedgerSurvivesTheRoundTripThroughItsBytes() {
         val ledger = SweepLedger.EMPTY.record(pairs(uris(1000), 9L), listOf("content://bad" to 1L)).ledger
         val restored = SweepLedger.fromBytes(ledger.toBytes())

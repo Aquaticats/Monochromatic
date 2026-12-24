@@ -68,6 +68,10 @@ export type UiState = {
   readonly seq: number;
   readonly settings_selected: number;
   /**
+   Name of the Settings row the keyboard position is on while the Settings list has the keyboard, empty otherwise.
+   */
+  readonly settings_row: string;
+  /**
    The chosen whole-MB memory limit for saved track levels, or `NO_INDEX` for Automatic.
    */
   readonly memory_limit_mb: number;
@@ -467,6 +471,10 @@ export function decodeUiState(value: unknown,): UiState {
     settings_selected: numberField({
       fields: value,
       key: 'settings_selected',
+    },),
+    settings_row: textField({
+      fields: value,
+      key: 'settings_row',
     },),
     memory_limit_mb: indexField({
       fields: value,

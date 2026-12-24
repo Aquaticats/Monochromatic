@@ -151,6 +151,30 @@ pub(crate) trait BatchListener {
         _entries: &[FolderEntry],
     ) {
     }
+
+    /// What:
+    ///     `on_unanswered` receives a folder or entry that gave no answer.
+    ///     A folder that is gone is an answer and is not reported here;
+    ///     a folder the system denies is,
+    ///     here and then to `on_denied`.
+    /// Why:
+    ///     Nothing may leave the list below such a path.
+    fn on_unanswered(
+        &mut self,
+        _path: &Path,
+    ) {
+    }
+
+    /// What:
+    ///     `on_denied` receives a folder or entry that the system does not let the player read.
+    /// Why:
+    ///     The facts kept about the files below it must not count them as gone,
+    ///     while the rest of the walk is still whole.
+    fn on_denied(
+        &mut self,
+        _path: &Path,
+    ) {
+    }
 }
 
 /// A callable of the same shape is a listener too,
@@ -182,6 +206,26 @@ impl<F: FnMut(&[PathBuf])> BatchListener for F {
 /// function scanStreaming(root: string, batch: number, onBatch: BatchListener): string[] { /* DFS */ }
 /// ```
 pub(crate) fn scan_streaming(
+    root: &Path,
+    batch: usize,
+    on_batch: &mut dyn BatchListener,
+) -> Vec<PathBuf> {
+    // The walked folder is the opened one here.
+    return scan_streaming_below(root, root, batch, on_batch);
+}
+
+/// What:
+///     `pub(crate) fn scan_streaming_below(opened, root, batch, on_batch)` walks `root` like `scan_streaming`,
+///     where `opened` is the folder the person opened and `root` is it or a folder below it.
+/// Why:
+///     A failure means something else at the opened folder than below it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function scanStreamingBelow(opened: string, root: string, batch: number, onBatch: BatchListener): string[]
+/// ```
+pub(crate) fn scan_streaming_below(
+    opened: &Path,
     root: &Path,
     batch: usize,
     on_batch: &mut dyn BatchListener,
@@ -231,7 +275,15 @@ pub(crate) fn scan_streaming(
     // ```
     while pending.is_some() || !stack.is_empty() {
         if let Some(dir) = pending.take() {
-            let Some(listing) = crate::folder_listing::read_folder_listing(&dir) else {
+            let read = crate::folder_listing::read_folder_listing(&dir, opened);
+            for silent in &read.unanswered {
+                on_batch.on_unanswered(silent);
+            }
+            for refused in &read.denied {
+                on_batch.on_denied(refused);
+            }
+            // A folder that could not be opened holds nothing to report.
+            let Some(listing) = read.folder else {
                 continue;
             };
             // What:     Report the first folder holding audio to the keystore notice decision.

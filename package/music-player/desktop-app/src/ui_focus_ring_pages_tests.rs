@@ -36,24 +36,41 @@ use crate::ui_render_support::{
     box_of,
 };
 use crate::ui_test_support::{
-    chord,
     tap,
 };
+// What:     `use` brings the shortcut helpers of the window tests.
+// Why:      The keys pressed come from the binding table of the running map.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { press } from "./uiTestShortcuts";
+// ```
+use crate::ui_test_shortcuts::{
+    press,
+};
+// What:     `use` brings in the action names of the binding table.
+// Why:      The test names what it does, and the table says which keys that is on each system.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { ShortcutAction } from "./keymap";
+// ```
+use music_player::keymap::ShortcutAction;
 
 /// What:
-/// `open_search` opens the Search page with Ctrl+F and waits for its fade to end.
+/// `open_search` opens the Search page with the Search chord and waits for its fade to end.
 fn open_search(rendered: &Rendered) {
-    chord(&rendered.app, &["Ctrl"], "f");
+    press(&rendered.app, ShortcutAction::Search);
     rendered.wait(300);
-    assert_eq!(rendered.app.get_route(), 1, "Ctrl+F opened Search");
+    assert_eq!(rendered.app.get_route(), 1, "the Search chord opened Search");
 }
 
 /// What:
-/// `open_settings` opens Settings with Ctrl+Alt+S and waits for its fade to end.
+/// `open_settings` opens Settings with the Settings chord and waits for its fade to end.
 fn open_settings(rendered: &Rendered) {
-    chord(&rendered.app, &["Ctrl", "Alt"], "s");
+    press(&rendered.app, ShortcutAction::Settings);
     rendered.wait(300);
-    assert_eq!(rendered.app.get_route(), 2, "Ctrl+Alt+S opened Settings");
+    assert_eq!(rendered.app.get_route(), 2, "the Settings chord opened Settings");
 }
 
 #[test]
@@ -216,7 +233,8 @@ fn the_text_size_page_number_and_step_button_rings_follow_the_cell_and_the_circl
     let rendered = Rendered::new(443, 900);
     open_settings(&rendered);
     tap(&rendered.app, "End");
-    // Up from Licenses passes the Memory row to Text size.
+    // Up from Licenses passes the Permissions and Memory rows to Text size.
+    tap(&rendered.app, "Up");
     tap(&rendered.app, "Up");
     tap(&rendered.app, "Up");
     tap(&rendered.app, "Enter");
@@ -239,7 +257,7 @@ fn the_text_size_page_number_and_step_button_rings_follow_the_cell_and_the_circl
 }
 
 #[test]
-fn the_first_run_button_rings_follow_the_filled_and_the_outlined_pill() {
+fn the_first_run_button_ring_follows_the_filled_pill() {
     let rendered = Rendered::new(850, 900);
     rendered.app.set_first_run_state(1);
     rendered.app.set_first_run_title("Choose your music".into());
@@ -249,36 +267,12 @@ fn the_first_run_button_rings_follow_the_filled_and_the_outlined_pill() {
     rendered
         .app
         .set_first_run_primary_label("Choose folder".into());
-    rendered
-        .app
-        .set_first_run_secondary_labels(ModelRc::new(VecModel::from(vec![
-            "Not now".into(),
-            "Learn more".into(),
-        ])));
     rendered.wait(100);
     run_case(
         &rendered,
         &case(
             "first-run-primary",
             "FirstRunPane::primary-pill",
-            (0.0, 0.0),
-            24.0,
-        ),
-    );
-    run_case(
-        &rendered,
-        &case(
-            "first-run-secondary-0",
-            "FirstRunPane::secondary-pill",
-            (0.0, 0.0),
-            24.0,
-        ),
-    );
-    run_case(
-        &rendered,
-        &case(
-            "first-run-secondary-1",
-            "FirstRunPane::secondary-pill",
             (0.0, 0.0),
             24.0,
         ),

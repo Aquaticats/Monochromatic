@@ -248,6 +248,7 @@ internal fun isCoverLayout(widthDp: Float): Boolean = widthDp < COVER_LAYOUT_MAX
  *     (E3). It is widened here to D110's crease floor, so no surface below sees a band thinner than the floor.
  * @param onDeckHeight receives the transport deck's measured height in dp, which the caller needs to float the
  *     feedback overlay above the deck (D29).
+ * @param placeholder what stands where the tracks would be while there are none, or null to draw the track list.
  */
 @Composable
 fun playerContent(
@@ -258,6 +259,7 @@ fun playerContent(
     creaseWidthPx: Float? = null,
     tabletopBandPx: TabletopBand? = null,
     onDeckHeight: (Dp) -> Unit = { },
+    placeholder: TrackListPlaceholder? = null,
 ) {
     /** Whether the player is in dark mode, which selects the true-black canvas and the black seams. */
     val dark: Boolean = isPlayerInDarkTheme()
@@ -281,6 +283,7 @@ fun playerContent(
                     actions = actions,
                     dark = dark,
                     onDeckHeight = onDeckHeight,
+                    placeholder = placeholder,
                 )
             } else {
                 unfoldedLayout(
@@ -289,6 +292,7 @@ fun playerContent(
                     canvas = canvas,
                     creaseWidthPx = creaseWidthPx,
                     onDeckHeight = onDeckHeight,
+                    placeholder = placeholder,
                 )
             }
         }
@@ -320,21 +324,34 @@ private fun coverLayout(
     actions: PlayerContentActions,
     dark: Boolean,
     onDeckHeight: (Dp) -> Unit,
+    placeholder: TrackListPlaceholder?,
 ) {
-    BackHandler(enabled = pickerOpen) { actions.onToggleFolderPicker() }
+    /** Whether there is a folder to pick, which without tracks there is not. */
+    val hasFolders: Boolean = model.sections.isNotEmpty()
+    /** Whether the picker shows, which it cannot without a folder. */
+    val showsPicker: Boolean = pickerOpen && hasFolders
+    BackHandler(enabled = showsPicker) { actions.onToggleFolderPicker() }
     /** Seam color for the dark or light theme. */
     val seam: Color = seamColor(dark = dark)
     Column(modifier = Modifier.fillMaxSize()) {
         coverTopRow(
-            folderTitle = model.folderTitle,
-            pickerOpen = pickerOpen,
+            // Without tracks an opened folder keeps its own name; with no folder open there is nothing to name.
+            folderTitle = if (hasFolders) model.folderTitle else model.libraryName.takeIf { model.folderOpen },
+            pickerOpen = showsPicker,
+            folderPickerEnabled = hasFolders,
             onToggleFolderPicker = actions.onToggleFolderPicker,
             onOpen = actions.onOpen,
             onSettings = actions.onSettings,
             onSearch = actions.onSearch,
         )
         seamLine(color = seam)
-        if (pickerOpen) {
+        if (placeholder != null) {
+            trackListPlaceholder(
+                placeholder = placeholder,
+                reachesScreenEdge = false,
+                modifier = Modifier.weight(1f),
+            )
+        } else if (showsPicker) {
             folderPickerPane(
                 sections = model.sections,
                 currentFolder = model.currentFolder,
@@ -395,6 +412,7 @@ private fun unfoldedLayout(
     canvas: Color,
     creaseWidthPx: Float?,
     onDeckHeight: (Dp) -> Unit,
+    placeholder: TrackListPlaceholder?,
 ) {
     /** Physical pixels per dp, which converts the physical crease clearance to dp. */
     val density: Float = LocalDensity.current.density
@@ -428,11 +446,19 @@ private fun unfoldedLayout(
                     onSettings = actions.onSettings,
                     onSearch = actions.onSearch,
                 )
-                trackListPane(
-                    entries = model.entries,
-                    onPlay = actions.onPlay,
-                    modifier = Modifier.weight(1f),
-                )
+                if (placeholder != null) {
+                    trackListPlaceholder(
+                        placeholder = placeholder,
+                        reachesScreenEdge = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                } else {
+                    trackListPane(
+                        entries = model.entries,
+                        onPlay = actions.onPlay,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
         }
     }

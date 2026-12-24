@@ -407,14 +407,14 @@ fn window_hwnd(app: &AppWindow) -> Option<HWND> {
     //           runs the closure with the live winit `Window`, returning
     //           `Some(closure_result)` or `None` if there is no winit window. The closure
     //           itself returns `Option<HWND>`, so the outer result is `Option<Option<HWND>>`;
-    //           `.flatten()` collapses it to `Option<HWND>`. Tail expression -> return value.
+    //           `.flatten()` collapses it to `Option<HWND>`, which `return` hands back.
     // Why:      Reach into the winit window to read its raw Win32 handle.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // return (app.window().withWinitWindow((w) => ...) ?? null);
     // ```
-    app.window()
+    return app.window()
         .with_winit_window(|w| {
             // What:     `match w.window_handle().ok()?.as_raw() { ... }`. `.window_handle()`
             //           returns `Result<WindowHandle, _>`; `.ok()?` yields the handle or
@@ -426,7 +426,7 @@ fn window_hwnd(app: &AppWindow) -> Option<HWND> {
             // ```ts
             // const raw = w.windowHandle(); if (!raw) return null;
             // ```
-            match w.window_handle().ok()?.as_raw() {
+            return match w.window_handle().ok()?.as_raw() {
                 // What:     `RawWindowHandle::Win32(handle) => Some(HWND(handle.hwnd.get() as *mut core::ffi::c_void))`.
                 //           On Windows the handle is the `Win32` variant; `handle.hwnd` is a
                 //           `NonZeroIsize`, `.get()` reads the raw `isize`, and `as *mut
@@ -450,9 +450,9 @@ fn window_hwnd(app: &AppWindow) -> Option<HWND> {
                 // return null;
                 // ```
                 _ => None,
-            }
+            };
         })
-        .flatten()
+        .flatten();
 }
 
 /// What:
@@ -518,15 +518,14 @@ fn create_taskbar_list() -> Option<ITaskbarList3> {
         // if (!taskbar.hrInit()) return null;
         // ```
         taskbar.HrInit().ok()?;
-        // What:     `Some(taskbar)`. Wrap the ready interface as present. Tail expression ->
-        //           return value.
+        // What:     `Some(taskbar)`. Wrap the ready interface as present and `return` it.
         // Why:      Hand the cached interface back to the caller.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // return taskbar;
         // ```
-        Some(taskbar)
+        return Some(taskbar);
     }
 }
 

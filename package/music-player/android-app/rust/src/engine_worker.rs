@@ -1,9 +1,14 @@
 //! The engine worker thread and the AAudio realtime callback.
 //!  The worker owns the decode `Source`,
 //!  the SPSC ring producer,
-//!  and the AAudio stream,
+//!  and the open output,
 //!  and is the only thread that touches them;
-//!  the callback (on AAudio's realtime thread) owns the ring consumer and only pops/gates/advances.
+//!  the output's callback (on AAudio's realtime thread) owns the ring consumer
+//!  and only runs `engine_worker_render_block`,
+//!  which pops,
+//!  gates and advances.
+//! The device is behind `AudioOutput`,
+//!  so this file and what it uses also compile for the tests on the host.
 //!  Load and seek both rebuild the output through `reconfigure_output`,
 //!  which is how the ring is flushed (the desktop engine's mechanism).
 //!
@@ -33,32 +38,6 @@
 //!  and the callback only pops,
 //!  scales samples,
 //!  and writes into a buffer AAudio handed it.
-
-/// What:
-///      `use std::os::raw::c_void;`.
-///  `c_void` is Rust's stand-in for C's `void` type,
-///  used only inside raw-pointer types like `*mut c_void` ("a pointer to memory of unknown type").
-///  The `::` segments are a module path:
-///  crate `std`,
-///  module `os`,
-///  module `raw`,
-///  type `c_void`.
-///  Siblings you might expect in `std::os::raw`:
-///  `c_char`,
-///  `c_int`,
-///  etc. (the C primitive mirrors);
-///  we need only the opaque-pointer one.
-/// Why:
-///       AAudio's data callback hands us the speaker buffer as a raw `*mut c_void`
-///           (a bare memory address with no type),
-///  which we later reinterpret as `f32` samples;
-///  this import names that pointer's element type.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // no import: think of an untyped ArrayBuffer you later view as Float32Array
-/// ```
-use std::os::raw::c_void;
 
 /// What:
 ///      `use std::sync::atomic::Ordering;`.
@@ -129,6 +108,32 @@ use std::sync::mpsc::{
 use std::sync::Arc;
 
 /// What:
+///     `use std::sync::Mutex;`.
+///     A lock that lets one thread at a time use the value inside.
+/// Why:
+///     The ring's read end is sent home through it when a stream closes,
+///     never on the audio thread's block path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // nothing to import: one thread
+/// ```
+use std::sync::Mutex;
+
+/// What:
+///     `use std::sync::atomic::AtomicBool;`.
+///     A true-or-false value several threads may read and write without a lock.
+/// Why:
+///     Each output gets one of its own,
+///     raised when the device takes the output away.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Flag = { value: boolean };
+/// ```
+use std::sync::atomic::AtomicBool;
+
+/// What:
 ///      `use std::thread;`.
 ///  The standard-library threading module,
 ///  which provides `thread::sleep` (pause the current thread).
@@ -163,68 +168,45 @@ use std::thread;
 use std::time::Duration;
 
 /// What:
-///      `use ndk::audio::{ ... };`.
-///  `ndk` is the Rust binding to Android's NDK
-///           (Native Development Kit).
-///  This pulls in several AAudio types at once:
-///           `AudioCallbackResult` (an enum the data callback returns:
-///  `Continue` or `Stop`),
-///  `AudioDirection` (input vs output),
-///  `AudioFormat` (the sample format,
-///  e.g. PCM float),
-///  `AudioPerformanceMode` (latency-vs-power hint),
-///           `AudioStream` (an open stream handle),
-///  and `AudioStreamBuilder` (the builder used to configure and open a stream).
+///     `use std::time::Instant;`.
+///     A point on a clock that never goes back.
 /// Why:
-///       We build,
-///  configure,
-///  open,
-///  and run an AAudio output stream below,
-///  which needs all of these types.
+///     The loop tells the output's recovery what time it is.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { AudioCallbackResult, AudioDirection, AudioFormat, AudioPerformanceMode, AudioStream, AudioStreamBuilder } from "ndk-audio";
+/// const now = performance.now();
 /// ```
-use ndk::audio::{
-    AudioCallbackResult,
-    AudioDirection,
-    AudioFormat,
-    AudioPerformanceMode,
-    AudioStream,
-    AudioStreamBuilder,
-};
+use std::time::Instant;
 
 /// What:
-///      `use ringbuf::traits::{Consumer, Producer, Split};`.
+///      `use ringbuf::traits::{Producer, Split};`.
 ///  These are TRAITS
 ///           (interfaces):
 ///  importing them brings their methods into scope.
 ///  `Split` gives `.split()` (cut one ring buffer into a producer half and a consumer half).
 ///  `Producer` gives `.push_slice(...)` (write samples into the WRITE end).
-///  `Consumer` gives `.pop_slice(...)` (drain samples from the READ end).
 ///           In Rust a trait's methods are callable only when the trait is in scope.
 /// Why:
 ///       We split the ring buffer,
 ///  push from the producer on this thread,
-///  and pop from the consumer in the callback;
-///  all three method families need their trait imported.
+///  and each method family needs its trait imported.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // no equivalent: importing interfaces just to unlock .split()/.pushSlice()/.popSlice()
 /// ```
 use ringbuf::traits::{
-    Consumer,
     Producer,
     Split,
 };
 
 /// What:
-///      `use ringbuf::{HeapCons, HeapProd, HeapRb};`.
+///      `use ringbuf::{HeapProd, HeapRb};`.
 ///  `HeapRb<T>` is a heap-allocated ring buffer (a fixed-size circular queue).
 ///  `.split()` yields a `HeapProd<T>` (the WRITE end) and a `HeapCons<T>` (the READ end).
-///  We name all three because the worker holds the `HeapProd<f32>` and the callback holds the `HeapCons<f32>`.
+///  The worker holds the `HeapProd<f32>`;
+///      the output's callback holds the other half.
 ///  Both halves can live on different threads
 ///           (single-producer,
 ///  single-consumer).
@@ -236,7 +218,6 @@ use ringbuf::traits::{
 /// // a fixed-size lock-free Float32Array queue split into a writer and a reader
 /// ```
 use ringbuf::{
-    HeapCons,
     HeapProd,
     HeapRb,
 };
@@ -289,29 +270,26 @@ use crate::engine::{
 use crate::error::PlayerError;
 
 /// What:
-///  The worker's failure-state reset and audio-error conversion live in a sibling module.
+///  The worker's failure-state reset lives in a sibling module.
 /// Why:
 ///  Keeping those helpers beside the worker leaves this file within the line budget.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { audioError, failLoad } from "./engine_worker_failures";
+/// import { failLoad } from "./engine_worker_failures";
 /// ```
 #[path = "engine_worker_failures.rs"]
 mod engine_worker_failures;
 /// What:
-///  Bring the two failure helpers into this module's scope.
+///  Bring the failure helper into this module's scope.
 /// Why:
-///  `handle_load` and `reconfigure_output` call them by name.
+///  The load steps call it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { audioError, failLoad } from "./engine_worker_failures";
+/// import { failLoad } from "./engine_worker_failures";
 /// ```
-use engine_worker_failures::{
-    audio_error,
-    fail_load,
-};
+use engine_worker_failures::{fail_load, forget_read_failure, note_read_failure};
 
 /// What:
 ///  `use crate::engine_worker_gain_order::{apply_late_gain, perform_load};` brings in the
@@ -328,19 +306,6 @@ use crate::engine_worker_gain_order::{
     apply_late_gain,
     perform_load,
 };
-
-/// What:
-///  `use crate::engine_worker_late_gain::CallbackGain;` brings in the callback's owned gain state,
-///  which holds the shared late-gain movement and the target bits already applied.
-/// Why:
-///  The realtime callback owns one `CallbackGain` closed over inside the AAudio data callback,
-///  so a late gain moves smoothly with no allocation or lock in the realtime path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { CallbackGain } from "./engine_worker_late_gain";
-/// ```
-use crate::engine_worker_late_gain::CallbackGain;
 
 /// What:
 ///  The real decoder and AAudio implementation of the host-testable load steps lives in a sibling module.
@@ -364,6 +329,138 @@ mod engine_worker_load_output;
 /// import { NativeLoadOutput } from "./engine_worker_load_output";
 /// ```
 use engine_worker_load_output::NativeLoadOutput;
+
+/// What:
+///      The interface the output is opened through lives in a sibling module.
+/// Why:
+///      It keeps the device out of this file,
+///      so the host compiles and tests the worker.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { AudioOutput } from "./engine_worker_audio_output";
+/// ```
+#[path = "engine_worker_audio_output.rs"]
+mod engine_worker_audio_output;
+/// What:
+///      `pub(crate) use ...::AudioOutput;` brings the interface into this module and lets the rest of the crate name it.
+/// Why:
+///      `engine.rs` hands the worker the output it is to use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export type { AudioOutput } from "./engine_worker_audio_output";
+/// ```
+pub(crate) use engine_worker_audio_output::AudioOutput;
+
+/// What:
+///      What fills one block of the output lives in a sibling module.
+/// Why:
+///      It runs on the audio thread and has no device type,
+///      so tests run it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { renderBlock } from "./engine_worker_render_block";
+/// ```
+#[path = "engine_worker_render_block.rs"]
+mod engine_worker_render_block;
+/// What:
+///      `use engine_worker_render_block::render_block;` brings that function into scope.
+/// Why:
+///      `reconfigure_output` hands it to each new output.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { renderBlock } from "./engine_worker_render_block";
+/// ```
+use engine_worker_render_block::render_block;
+
+/// What:
+///     `use sound_output_recovery::{LentRing, RingHome};`.
+///     The read end of the sample ring,
+///     lent to an output and given back when the output closes,
+///     from the package both players use.
+/// Why:
+///     The worker keeps the home and lends the read end to each output.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { LentRing, RingHome } from "sound-output-recovery";
+/// ```
+use sound_output_recovery::{
+    LentRing,
+    RingHome,
+};
+
+/// What:
+///     `#[path = "..."] mod engine_worker_lost_output;` attaches a sibling file as a child module.
+/// Why:
+///     When and how often to open a lost output again is one matter of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as lostOutput from "./engine_worker_lost_output";
+/// ```
+#[path = "engine_worker_lost_output.rs"]
+mod engine_worker_lost_output;
+
+/// What:
+///     `use engine_worker_lost_output::{...};`.
+///     The record of a stretch without an output and the three functions that act on it.
+/// Why:
+///     The loop,
+///     a seek and a load call them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Recovery, askForOutput, noteLost, tendOutput } from "./engine_worker_lost_output";
+/// ```
+use engine_worker_lost_output::{
+    Recovery,
+    ask_for_output,
+    note_lost,
+    tend_output,
+};
+
+/// What:
+///      The AAudio implementation of the output,
+///      compiled for Android only (`#[cfg(target_os = "android")]`).
+/// Why:
+///      AAudio does not exist on the host.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { AaudioOutput } from "./engine_worker_aaudio_output";
+/// ```
+#[cfg(target_os = "android")]
+#[path = "engine_worker_aaudio_output.rs"]
+mod engine_worker_aaudio_output;
+/// What:
+///      `pub(crate) use ...::AaudioOutput;` lets the rest of the crate name the device's output,
+///      on Android.
+/// Why:
+///      `Engine::new` builds its worker with it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { AaudioOutput } from "./engine_worker_aaudio_output";
+/// ```
+#[cfg(target_os = "android")]
+pub(crate) use engine_worker_aaudio_output::AaudioOutput;
+
+/// What:
+///      `pub(crate) mod test_output;` under `#[cfg(test)]` declares the tests' stand-in output (the sibling file).
+/// Why:
+///      The worker's tests and the engine's tests both play into it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as testOutput from "./engine_worker_test_output";
+/// ```
+#[cfg(test)]
+#[path = "engine_worker_test_output.rs"]
+pub(crate) mod test_output;
 
 /// What:
 ///      `const MIN_RING: usize = 8192;`.
@@ -409,7 +506,7 @@ const MIN_RING: usize = 8192;
 const IDLE_SLEEP: Duration = Duration::from_millis(5);
 
 /// What:
-///      `struct WorkerState { ... }` declares a record type holding everything the
+///      `struct WorkerState<O: AudioOutput> { ... }` (`O` is whichever output the worker was built with) declares a record type holding everything the
 ///           worker thread owns across iterations.
 ///  Fields:
 ///           - `source: Option<Box<dyn Source>>`.
@@ -421,7 +518,7 @@ const IDLE_SLEEP: Duration = Duration::from_millis(5);
 ///  Siblings of `Box<T>`:
 ///  `Rc<T>`/`Arc<T>` (shared,
 ///  refcounted).
-///           - `stream: Option<AudioStream>`.
+///           - `stream: Option<O::Stream>` (`O::Stream` is the type this kind of output gives for one open output).
 ///  The current AAudio stream,
 ///  owned,
 ///  or `None`.
@@ -458,7 +555,19 @@ const IDLE_SLEEP: Duration = Duration::from_millis(5);
 ///   pendingPos = 0;
 /// }
 /// ```
-struct WorkerState {
+struct WorkerState<O: AudioOutput> {
+    /// What:
+    ///      `output: O` is the value that opens outputs:
+    ///      AAudio on the phone,
+    ///      a stand-in in tests.
+    /// Why:
+    ///      A load and a seek each open a new one.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// output: AudioOutput;
+    /// ```
+    output: O,
     /// What:
     ///      `source: Option<Box<dyn Source>>`.
     ///  The decoder for the loaded track,
@@ -478,7 +587,7 @@ struct WorkerState {
     /// ```
     source: Option<Box<dyn Source>>,
     /// What:
-    ///      `stream: Option<AudioStream>`.
+    ///      `stream: Option<O::Stream>` (`O::Stream` is the type this kind of output gives for one open output).
     ///  The current AAudio output stream,
     ///  owned,
     ///           or `None` before the first track.
@@ -491,7 +600,7 @@ struct WorkerState {
     /// ```ts
     /// stream: AudioStream | null;
     /// ```
-    stream: Option<AudioStream>,
+    stream: Option<O::Stream>,
     /// What:
     ///      `prod: Option<HeapProd<f32>>`.
     ///  The ring buffer's WRITE end for `f32` samples,
@@ -553,10 +662,18 @@ struct WorkerState {
     /// loadsHandled: number;
     /// ```
     loads_handled: u64,
+    /// The place the current ring's read end comes home to;
+    /// nothing while no ring exists.
+    ring_home: Option<RingHome>,
+    /// The flag the open output raises when the device takes it away.
+    lost: Option<Arc<AtomicBool>>,
+    /// The stretch without an output that is running,
+    /// if one is.
+    recovery: Option<Recovery>,
 }
 
 /// What:
-///      `impl WorkerState { ... }`.
+///      `impl<O: AudioOutput> WorkerState<O> { ... }`.
 ///  An `impl` block attaches methods/associated functions to the `WorkerState` type.
 ///  Here it holds just the constructor.
 /// Why:
@@ -566,11 +683,11 @@ struct WorkerState {
 /// ```ts
 /// class WorkerState { /* methods, e.g. a constructor, go here */ }
 /// ```
-impl WorkerState {
+impl<O: AudioOutput> WorkerState<O> {
     /// What:
-    ///      `fn new() -> WorkerState`.
+    ///      `fn new(output: O) -> WorkerState<O>`.
     ///  An ASSOCIATED function (no `self` parameter,
-    ///           so it is called as `WorkerState::new()`,
+    ///           so it is called as `WorkerState::new(output)`,
     ///  like a static factory) that returns a fresh,
     ///  empty `WorkerState`.
     /// Why:
@@ -580,7 +697,7 @@ impl WorkerState {
     /// ```ts
     /// static create(): WorkerState { return new WorkerState(); }
     /// ```
-    fn new() -> WorkerState {
+    fn new(output: O) -> WorkerState<O> {
         // What:     `WorkerState { source: None, stream: None, prod: None, pending: Vec::new(), pending_pos: 0 }`.
         //           Construct the struct. `None` is the empty case of `Option` for the
         //           three owning slots. `Vec::new()` is an associated function (reached
@@ -595,18 +712,22 @@ impl WorkerState {
         // return { source: null, stream: null, prod: null, pending: [], pendingPos: 0 };
         // ```
         return WorkerState {
+            output,
             source: None,
             stream: None,
             prod: None,
             pending: Vec::new(),
             pending_pos: 0,
             loads_handled: 0,
+            ring_home: None,
+            lost: None,
+            recovery: None,
         };
     }
 }
 
 /// What:
-///      `pub(crate) fn worker_run(rx: Receiver<Command>, control: Arc<Control>)`.
+///      `pub(crate) fn worker_run<O: AudioOutput>(rx: Receiver<Command>, control: Arc<Control>, output: O)`.
 ///           `pub(crate)` means "visible everywhere inside THIS crate,
 ///  but not exported to other crates" (a narrower visibility than plain `pub`).
 ///  This is the worker thread's entry point.
@@ -628,12 +749,13 @@ impl WorkerState {
 /// ```ts
 /// function workerRun(rx: Receiver<Command>, control: Control): void { ... }
 /// ```
-pub(crate) fn worker_run(
+pub(crate) fn worker_run<O: AudioOutput>(
     rx: Receiver<Command>,
     control: Arc<Control>,
+    output: O,
 ) {
-    // What:     `let mut state = WorkerState::new();`. Declare a LOCAL variable `state`
-    //           and call the `WorkerState::new()` associated function to fill it. `mut`
+    // What:     `let mut state = WorkerState::new(output);`. Declare a LOCAL variable `state`
+    //           and call the `WorkerState::new(output)` associated function to fill it. `mut`
     //           marks it MUTABLE (Rust variables are read-only by default); we need it
     //           because every command/pump mutates `state`'s fields.
     // Why:      Hold the worker's owned playback state for the whole thread lifetime.
@@ -642,7 +764,7 @@ pub(crate) fn worker_run(
     // ```ts
     // let state = WorkerState.create();
     // ```
-    let mut state = WorkerState::new();
+    let mut state = WorkerState::new(output);
     // What:     `loop { ... }`. Rust's infinite loop (equivalent to `while (true)`). It
     //           runs until something inside `return`s out of the function.
     // Why:      The worker runs forever, one iteration per "drain commands, pump, maybe
@@ -678,11 +800,11 @@ pub(crate) fn worker_run(
             // const res = rx.tryRecv(); // { ok: true, value } | { ok: false, error }
             // ```
             match rx.try_recv() {
-                // What:     `Ok(Command::Load(file, play, starting_gain)) => handle_load(...)`.
+                // What:     `Ok(Command::Load(file, starting_gain)) => handle_load(...)`.
                 //           One match arm. `Ok(...)` is the success case of `Result`;
-                //           inside it `Command::Load(file, play, starting_gain)` matches the `Load`
+                //           inside it `Command::Load(file, starting_gain)` matches the `Load`
                 //           variant of the `Command` enum and binds its three payloads:
-                //           `file` (a `std::fs::File`, moved out), `play` (a `bool`), and
+                //           `file` (a `std::fs::File`, moved out) and
                 //           `starting_gain` (an `f32`).
                 //           The arm calls `handle_load`, passing `&mut state` (an
                 //           EXCLUSIVE borrow: lending `state` mutably) and `&control` (a
@@ -695,11 +817,9 @@ pub(crate) fn worker_run(
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // if (cmd.kind === "load") handleLoad(state, control, cmd.file, cmd.play, cmd.startingGain);
+                // if (cmd.kind === "load") handleLoad(state, control, cmd.file, cmd.startingGain);
                 // ```
-                Ok(Command::Load(file, play, starting_gain)) => {
-                    handle_load(&mut state, &control, file, play, starting_gain)
-                }
+                Ok(Command::Load(file, starting_gain)) => handle_load_boxed(&mut state, &control, file, starting_gain),
                 // What:     `Ok(Command::SetNormalizationGain(gain)) => apply_late_gain(control.as_ref(), gain)`.
                 //           Matches the gain variant inside `Ok`, binds the `f32` gain, and applies it on the
                 //           worker thread so it stays ordered behind the load it belongs to. `as_ref()` borrows
@@ -735,6 +855,14 @@ pub(crate) fn worker_run(
                 // ```ts
                 // if (cmd.kind === "quit") return;
                 // ```
+                // What:     `Ok(Command::Play) => ask_for_output(...)` handles the word that playing was asked for.
+                // Why:      An output that would not open is tried at once when a person presses play.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (cmd.kind === "play") askForOutput(state, control, performance.now());
+                // ```
+                Ok(Command::Play) => ask_for_output(&mut state, &control, Instant::now()),
                 Ok(Command::Quit) => return,
                 // What:     `Err(TryRecvError::Empty) => break`. Match the failure case
                 //           `Err(...)` whose inner error is `TryRecvError::Empty` (the
@@ -761,6 +889,15 @@ pub(crate) fn worker_run(
                 Err(TryRecvError::Disconnected) => return,
             }
         }
+        // What:     `tend_output(...)` notices a disconnected output and opens it again when that is due.
+        //           `Instant::now()` reads the clock.
+        // Why:      The device's own thread may not close its stream; this thread does.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // tendOutput(state, control, performance.now());
+        // ```
+        tend_output(&mut state, &control, Instant::now());
         // What:     `let did_work = if state.source.is_some() { pump(&mut state, &control) } else { false };`.
         //           An `if`/`else` used as an EXPRESSION (its value is assigned to
         //           `did_work`). `state.source.is_some()` returns `true` when the `Option`
@@ -799,16 +936,15 @@ pub(crate) fn worker_run(
 }
 
 /// What:
-///      `fn handle_load(state: &mut WorkerState, control: &Arc<Control>, file: std::fs::File, play: bool, starting_gain: f32)`.
+///      `fn handle_load(state: &mut WorkerState, control: &Arc<Control>, file: std::fs::File, starting_gain: f32)`.
 ///           A private function (no `pub`).
 ///  `state: &mut WorkerState` is an EXCLUSIVE borrow (we mutate the worker state).
 ///  `control: &Arc<Control>` is a SHARED read-only borrow of the refcounted control handle.
 ///  `file: std::fs::File` is taken BY VALUE (the worker now owns the open file).
-///  `play: bool` says whether to start playing once loaded.
 ///  `starting_gain: f32` is the gain the new track begins at.
 /// Why:
 ///       Count this load and hand its file,
-///      play intent and starting gain to the shared load order,
+///      and starting gain to the shared load order,
 ///  which closes the old output,
 ///  stores the starting gain,
 ///  opens the new decoder and starts its output.
@@ -817,16 +953,15 @@ pub(crate) fn worker_run(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function handleLoad(state: WorkerState, control: Control, file: File, play: boolean, startingGain: number): void {
+/// function handleLoad(state: WorkerState, control: Control, file: File, startingGain: number): void {
 ///   state.loadsHandled += 1;
-///   performLoad(new NativeLoadOutput(state, control, file, play), startingGain);
+///   performLoad(new NativeLoadOutput(state, control, file), startingGain);
 /// }
 /// ```
-fn handle_load(
-    state: &mut WorkerState,
+fn handle_load_boxed<O: AudioOutput>(
+    state: &mut WorkerState<O>,
     control: &Arc<Control>,
-    file: std::fs::File,
-    play: bool,
+    file: Box<dyn symphonia::core::io::MediaSource>,
     starting_gain: f32,
 ) {
     // What:     `state.loads_handled += 1;`. Count this load before any failure below.
@@ -837,19 +972,26 @@ fn handle_load(
     // state.loadsHandled += 1;
     // ```
     state.loads_handled += 1;
-    // What:     `let mut output = NativeLoadOutput { state, control, file: Some(file), play };` builds the
+    // What:     `note_lost(state, Instant::now());` looks at the open output's flag.
+    // Why:      A loss not yet noticed would be forgotten when the load closes the old output.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // noteLost(state, performance.now());
+    // ```
+    note_lost(state, Instant::now());
+    // What:     `let mut output = NativeLoadOutput { state, control, file: Some(file) };` builds the
     //           load-output implementation that wraps this worker's state and the opened file.
     // Why:      The shared load order drives the worker's real decoder and AAudio steps through it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const output = new NativeLoadOutput(state, control, file, play);
+    // const output = new NativeLoadOutput(state, control, file);
     // ```
     let mut output = NativeLoadOutput {
         state,
         control,
         file: Some(file),
-        play,
     };
     // What:     `perform_load(&mut output, starting_gain);` runs the shared load order: close the old output,
     //           store the starting gain, prepare the new decoder, and start its output.
@@ -860,6 +1002,22 @@ fn handle_load(
     // performLoad(output, starting_gain);
     // ```
     perform_load(&mut output, starting_gain);
+    // Kotlin shows the new track's name only now, when the published seconds are this load's.
+    control.handled_load.store(state.loads_handled, Ordering::Release);
+}
+
+/// The same load for whatever the decoder can read from,
+/// boxed here.
+/// The tests hand over an open file;
+/// the app hands over a track that is being read into memory.
+#[cfg(test)]
+fn handle_load<O: AudioOutput>(
+    state: &mut WorkerState<O>,
+    control: &Arc<Control>,
+    file: impl symphonia::core::io::MediaSource + 'static,
+    starting_gain: f32,
+) {
+    handle_load_boxed(state, control, Box::new(file), starting_gain);
 }
 
 /// What:
@@ -877,11 +1035,20 @@ fn handle_load(
 /// ```ts
 /// function handleSeek(state: WorkerState, control: Control, positionSec: number): void { ... }
 /// ```
-fn handle_seek(
-    state: &mut WorkerState,
+fn handle_seek<O: AudioOutput>(
+    state: &mut WorkerState<O>,
     control: &Arc<Control>,
     position_sec: f64,
 ) {
+    // What:     `note_lost(state, Instant::now());` looks at the open output's flag.
+    // Why:      A loss not yet noticed would be forgotten when the seek replaces the output,
+    //           and the new one would open without the settle time.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // noteLost(state, performance.now());
+    // ```
+    note_lost(state, Instant::now());
     // What:     `let (rate, channels) = match state.source.as_mut() { ... };`. The left
     //           side `(rate, channels)` is TUPLE DESTRUCTURING: the `match` yields a
     //           `(u32, u16)` pair and binds each element to a name. `state.source.as_mut()`
@@ -920,6 +1087,10 @@ fn handle_seek(
             // ```
             if let Err(error) = source.seek(position_sec) {
                 tracing::warn!(cause = %error, "seek rejected");
+                // A retry that could not even seek pauses again, where a silent "playing" would stay.
+                if control.read_failed.load(Ordering::Acquire) {
+                    note_read_failure(control);
+                }
                 return;
             }
             // What:     `let spec = source.spec();`. Read the decoder's `AudioSpec` (a COPY
@@ -992,6 +1163,8 @@ fn handle_seek(
     // Atomics.store(control.decodeDone, 0, 0 /* false */);
     // ```
     control.decode_done.store(false, Ordering::Release);
+    // Why:      A seek reads the file again, so an earlier failed read no longer holds.
+    forget_read_failure(control);
     // What:     `control.ended.store(false, Ordering::Release);`. Atomically clear the
     //           `ended` flag with `Release` ordering.
     // Why:      A seek un-ends a track that had finished.
@@ -1042,20 +1215,29 @@ fn handle_seek(
     // Atomics.store(control.framesPlayed, 0, 0);
     // ```
     control.frames_played.store(0, Ordering::Release);
-    // What:     `if let Err(error) = reconfigure_output(state, control, rate, channels) { ... }`.
-    //           Rebuild the ring + AAudio stream at the post-seek format; on failure log
-    //           the cause and clear the source so the worker stops decoding into no output.
-    // Why:      The failed rebuild already dropped the old output and left `state.prod` None;
-    //           keeping the source would decode and discard samples silently.
+    // What:     `new_ring(state, rate, channels);` closes the old output and makes an empty ring.
+    // Why:      Samples decoded before the seek must not be heard.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (!tryReconfigureOutput(state, control, rate, channels)) { state.source = null; }
+    // newRing(state, rate, channels);
     // ```
-    if let Err(error) = reconfigure_output(state, control, rate, channels) {
-        tracing::warn!(cause = %error, "output rebuild failed after seek");
-        state.source = None;
+    new_ring(state, rate, channels);
+    let now = Instant::now();
+    // What:     `if state.recovery.is_none()` starts a stretch of trying due at once
+    //           (`Duration::ZERO` is a length of no time) unless one is running already.
+    // Why:      The seek's output is opened by the same attempt as a lost one, so one that will not open
+    //           keeps the track and its position and is tried again.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // state.recovery ??= Recovery.startingAt(now, 0);
+    // askForOutput(state, control, now);
+    // ```
+    if state.recovery.is_none() {
+        state.recovery = Some(Recovery::starting_at(now, Duration::ZERO));
     }
+    ask_for_output(state, control, now);
 }
 
 /// What:
@@ -1078,12 +1260,43 @@ fn handle_seek(
 /// ```ts
 /// function reconfigureOutput(state: WorkerState, control: Control, rate: number, channels: number): void { ... }
 /// ```
-fn reconfigure_output(
-    state: &mut WorkerState,
+fn reconfigure_output<O: AudioOutput>(
+    state: &mut WorkerState<O>,
     control: &Arc<Control>,
     rate: u32,
     channels: u16,
 ) -> Result<(), PlayerError> {
+    new_ring(state, rate, channels);
+    // What:     `open_output(...)` answers success or failure; `if let Err(error)` runs on failure only,
+    //           and `return Err(error)` passes it on.
+    // Why:      A load whose output will not open at all leaves no ring behind.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { openOutput(); } catch (error) { state.prod = undefined; throw error; }
+    // ```
+    if let Err(error) = open_output(state, control, rate, channels) {
+        state.prod = None;
+        state.ring_home = None;
+        return Err(error);
+    }
+    return Ok(());
+}
+
+/// What:
+///     `fn new_ring(...)` closes the open output and replaces the sample ring with an empty one.
+/// Why:
+///     A load and a seek must not play samples decoded before them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function newRing(state: WorkerState, rate: number, channels: number): void
+/// ```
+fn new_ring<O: AudioOutput>(
+    state: &mut WorkerState<O>,
+    rate: u32,
+    channels: u16,
+) {
     // What:     `state.stream = None;`. Drop the previous AAudio stream by assigning the
     //           empty `Option`. Dropping the stream closes it and stops its callback.
     // Why:      Stop the old track's output before opening the new stream, freeing the old
@@ -1102,18 +1315,7 @@ fn reconfigure_output(
     // state.prod = null;
     // ```
     state.prod = None;
-    // What:     `let mut callback_gain = control.norm.callback_for_output(rate, channels);` builds the new
-    //           callback's own gain state from the level the old callback last published, the target the
-    //           worker stored and whether the track has been heard.
-    // Why:      A new load stored its starting gain in both slots and cleared heard, while a seek leaves a
-    //           movement or an unseen start in progress, so a rebuilt output either resumes at the heard
-    //           level or snaps to a gain that arrived before the track's first sample.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let callbackGain = control.norm.callbackForOutput(rate, channels);
-    // ```
-    let mut callback_gain = control.norm.callback_for_output(rate, channels);
+    state.lost = None;
     // What:     `let capacity = ((rate as usize) * (channels as usize)).max(MIN_RING);`.
     //           `rate as usize` and `channels as usize` CAST the `u32`/`u16` to `usize`
     //           (pointer-wide) so the multiply produces a `usize` length. `.max(MIN_RING)`
@@ -1136,18 +1338,69 @@ fn reconfigure_output(
     // const ring = new RingBuffer<number>(capacity);
     // ```
     let ring = HeapRb::<f32>::new(capacity);
-    // What:     `let (prod, mut cons) = ring.split();`. `ring.split()` CONSUMES the ring and
+    // What:     `let (prod, cons) = ring.split();`. `ring.split()` CONSUMES the ring and
     //           returns its two halves, TUPLE-DESTRUCTURED into `prod` (the `HeapProd<f32>`
-    //           write end) and `cons` (the `HeapCons<f32>` read end). `mut cons` because the
-    //           callback will mutate it (popping advances its read cursor).
+    //           write end) and `cons` (the `HeapCons<f32>` read end).
     // Why:      `prod` stays with the worker to push samples; `cons` is moved into the
-    //           callback below to pop them.
+    //           home that lends it to each output.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const { prod, cons } = ring.split();
     // ```
-    let (prod, mut cons) = ring.split();
+    let (prod, cons) = ring.split();
+    // What:     `Arc::new(Mutex::new(Some(cons)))` puts the read end into a shared, locked slot.
+    //           `state.prod = Some(prod)` keeps the write end.
+    // Why:      An output borrows the read end from there and gives it back when it closes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // state.ringHome = { consumer: cons }; state.prod = prod;
+    // ```
+    state.ring_home = Some(Arc::new(Mutex::new(Some(cons))));
+    state.prod = Some(prod);
+}
+
+/// What:
+///     `fn open_output(...) -> Result<(), PlayerError>` opens an output reading the ring that exists,
+///     and succeeds with nothing or fails with the player's error.
+/// Why:
+///     A lost output is opened again around the same ring,
+///     so it goes on with the next sample.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function openOutput(state: WorkerState, control: Control, rate: number, channels: number): void
+/// ```
+fn open_output<O: AudioOutput>(
+    state: &mut WorkerState<O>,
+    control: &Arc<Control>,
+    rate: u32,
+    channels: u16,
+) -> Result<(), PlayerError> {
+    // What:     `.and_then(LentRing::borrow)` takes the read end out of its home when there is one.
+    //           `let Some(mut ring) = ... else { return Err(...) };` leaves with an error otherwise.
+    // Why:      An output without samples to read is not opened.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ring = state.ringHome && LentRing.borrow(state.ringHome); if (!ring) throw new PlayerError();
+    // ```
+    let Some(mut ring) = state.ring_home.as_ref().and_then(LentRing::borrow) else {
+        return Err(PlayerError::Audio("no sample ring".to_owned()));
+    };
+    // What:     `let mut callback_gain = control.norm.callback_for_output(rate, channels);` builds the new
+    //           callback's own gain state from the level the old callback last published, the target the
+    //           worker stored and whether the track has been heard.
+    // Why:      A new load stored its starting gain in both slots and cleared heard, while a seek leaves a
+    //           movement or an unseen start in progress, so a rebuilt output either resumes at the heard
+    //           level or snaps to a gain that arrived before the track's first sample.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let callbackGain = control.norm.callbackForOutput(rate, channels);
+    // ```
+    let mut callback_gain = control.norm.callback_for_output(rate, channels);
     // What:     `let callback_control = Arc::clone(control);`. `Arc::clone(control)` makes
     //           ANOTHER refcounted handle to the SAME shared `Control` block (bumps the
     //           atomic reference count; does not copy the block). `control` is already a
@@ -1170,209 +1423,71 @@ fn reconfigure_output(
     // const callbackChannels = channels;
     // ```
     let callback_channels = channels as usize;
-    // What:     `let stream = AudioStreamBuilder::new() ... .open_stream().map_err(audio_error)?;`.
-    //           A BUILDER chain: `AudioStreamBuilder::new()` makes a builder (returning a
-    //           `Result`, so `.map_err(audio_error)?` converts and propagates any error),
-    //           then each `.direction(...)`, `.format(...)`, `.sample_rate(...)`,
-    //           `.channel_count(...)`, `.performance_mode(...)`, `.data_callback(...)` sets
-    //           one option and returns the builder for the next call, and `.open_stream()`
-    //           finally opens the configured AAudio stream. The whole expression's value is
-    //           bound to `stream`. Each call is annotated on its own line below.
-    // Why:      Configure and open the output stream at this track's rate/format with our
-    //           realtime data callback.
+    // What:     `let stream_load = state.loads_handled;` copies the number of the load this output is for.
+    // Why:      The callback compares it with the number of loads asked for.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const stream = new AudioStreamBuilder()
-    //   .direction("output").format("pcmFloat").sampleRate(rate).channelCount(channels)
-    //   .performanceMode("lowLatency").dataCallback((stream, data, frames) => audioCallback(...))
-    //   .openStream();
+    // const streamLoad = state.loadsHandled;
     // ```
-    let stream = AudioStreamBuilder::new()
-        // What:     `.map_err(audio_error)?`. `AudioStreamBuilder::new()` returns a
-        //           `Result<AudioStreamBuilder, _>`. `.map_err(audio_error)` converts any
-        //           error into our `PlayerError` by passing it to the `audio_error` helper
-        //           (named function used as a value). The trailing `?` then unwraps the `Ok`
-        //           builder or RETURNS the `Err` from `reconfigure_output` early.
-        // Why:      Creating the builder can fail (no AAudio support); convert and propagate.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // // builder creation throws a PlayerError on failure
-        // ```
-        .map_err(audio_error)?
-        // What:     `.direction(AudioDirection::Output)`. Set the stream direction to the
-        //           `Output` variant of the `AudioDirection` enum (sibling: `Input`).
-        // Why:      We are playing audio, so the stream must be an output stream.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // .direction("output")
-        // ```
-        .direction(AudioDirection::Output)
-        // What:     `.format(AudioFormat::PCM_Float)`. Set the sample format to the
-        //           `PCM_Float` variant of `AudioFormat` (32-bit float samples). Siblings you
-        //           might expect: `PCM_I16` (16-bit integer), etc.
-        // Why:      Our ring holds `f32` samples, so the stream must expect float samples;
-        //           this keeps the callback a straight memory copy with no format conversion.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // .format("pcmFloat")
-        // ```
-        .format(AudioFormat::PCM_Float)
-        // What:     `.sample_rate(rate as i32)`. Set the stream's sample rate. `rate as i32`
-        //           CASTS the `u32` rate to `i32` (a 32-bit SIGNED integer; sibling `u32` is
-        //           unsigned) because AAudio's binding takes an `i32` here.
-        // Why:      Open the device at this track's native rate; AAudio resamples to the
-        //           hardware clock, so the engine never resamples.
-        // Gotcha:   `as i32` is a width/signedness cast; an enormous `u32` would wrap to a
-        //           negative `i32`, but real sample rates are tiny so it is safe here.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // .sampleRate(rate)
-        // ```
-        .sample_rate(rate as i32)
-        // What:     `.channel_count(channels as i32)`. Set the channel count. `channels as i32`
-        //           CASTS the `u16` count to the `i32` the AAudio binding wants.
-        // Why:      Open the stream with the track's channel count (mono/stereo/etc.).
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // .channelCount(channels)
-        // ```
-        .channel_count(channels as i32)
-        // What:     `.performance_mode(AudioPerformanceMode::LowLatency)`. Set the
-        //           performance hint to the `LowLatency` variant of `AudioPerformanceMode`
-        //           (siblings: `None` (default) and `PowerSaving`).
-        // Why:      A music player wants small, snappy buffers (low latency) over maximum
-        //           power saving.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // .performanceMode("lowLatency")
-        // ```
-        .performance_mode(AudioPerformanceMode::LowLatency)
-        // What:     `.data_callback(Box::new(move |_stream: &AudioStream, data: *mut c_void, frames: i32| { ... }))`.
-        //           Register the realtime data callback. `Box::new(...)` heap-allocates the
-        //           closure behind an owning pointer (AAudio stores it as a boxed trait
-        //           object). `move |...| { ... }` is a CLOSURE (anonymous function) whose
-        //           `move` keyword transfers ownership of the captured variables (`cons`,
-        //           `callback_control`, `callback_channels`) INTO it. Parameters:
-        //           `_stream: &AudioStream` (the stream, borrowed, ignored via the leading
-        //           `_`), `data: *mut c_void` (a RAW mutable pointer to the speaker buffer,
-        //           untyped), `frames: i32` (how many frames AAudio wants). The closure body
-        //           just delegates to `audio_callback`.
-        // Why:      AAudio invokes this on its realtime thread whenever the speakers need
-        //           more samples; it is where we copy audio out of the ring.
-        // Gotcha:   `data: *mut c_void` is a RAW POINTER (a bare address with no type or
-        //           bounds), nothing like a JS array; we reinterpret it inside `audio_callback`
-        //           under `unsafe`. `move` means the closure now OWNS `cons` and the cloned
-        //           control handle.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // .dataCallback((_stream, data, frames) =>
-        //   audioCallback(cons, data, frames, callbackControl, callbackChannels))
-        // ```
-        .data_callback(Box::new(
-            // What:     `move |_stream: &AudioStream, data: *mut c_void, frames: i32| { ... }`.
-            //           The closure itself (the inner `Box::new` argument). `move` captures
-            //           `cons`/`callback_control`/`callback_channels` by ownership. `&AudioStream`
-            //           is a shared borrow of the stream (we don't use it, hence `_stream`).
-            //           `*mut c_void` is the raw writable speaker buffer; `i32` the frame count.
-            // Why:      Bridge AAudio's C-style callback signature to our `audio_callback`.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // (_stream, data, frames) => audioCallback(cons, data, frames, callbackControl, callbackChannels)
-            // ```
-            move |_stream: &AudioStream, data: *mut c_void, frames: i32| {
-                // What:     `audio_callback(&mut cons, data, frames, &callback_control, callback_channels)`.
-                //           Call the real callback. `&mut cons` lends the captured consumer
-                //           MUTABLY (popping advances its cursor). `data` and `frames` pass
-                //           the raw buffer and frame count straight through. `&callback_control`
-                //           lends the control handle read-only. `callback_channels` is a plain
-                //           `usize` copy. No trailing `;`, so this call's `AudioCallbackResult`
-                //           is the closure's TAIL EXPRESSION and therefore the value AAudio
-                //           receives (telling it to continue or stop).
-                // Why:      Do the actual pop/gate/scale/advance work in a named function the
-                //           closure forwards to.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // return audioCallback(cons, data, frames, callbackControl, callbackChannels);
-                // ```
-                return audio_callback(
-                    &mut cons,
-                    data,
-                    frames,
-                    &callback_control,
-                    callback_channels,
-                    &mut callback_gain,
-                );
-            },
-        ))
-        // What:     `.open_stream()`. Finalize the builder and actually OPEN the configured
-        //           AAudio stream. Returns `Result<AudioStream, _>`.
-        // Why:      Turn the accumulated configuration into a live stream we can start.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // .openStream()
-        // ```
-        .open_stream()
-        // What:     `.map_err(audio_error)?`. Convert any open-stream error into our
-        //           `PlayerError` via the `audio_error` helper, then `?` unwraps the `Ok`
-        //           stream or returns the `Err` from `reconfigure_output` early.
-        // Why:      Opening can fail (device busy, bad config); surface it as our error.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // // openStream throws a PlayerError on failure
-        // ```
-        .map_err(audio_error)?;
-    // What:     `stream.request_start().map_err(audio_error)?;`. `request_start()` asks
-    //           AAudio to start playing the stream (it returns a `Result`). `.map_err(audio_error)`
-    //           converts a failure into our `PlayerError`, and `?` propagates it early.
-    // Why:      The callback only fires once the stream is started; start it now. The play
-    //           GATE (the `playing` atomic) decides whether the callback actually sounds.
+    let stream_load = state.loads_handled;
+    // What:     `Arc::new(AtomicBool::new(false))` is a fresh shared flag.
+    // Why:      A late report from an older output cannot mark this one as lost.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // stream.requestStart(); // throws a PlayerError on failure
+    // const flag = { value: false };
     // ```
-    stream.request_start().map_err(audio_error)?;
-    // What:     `state.stream = Some(stream);`. Store the started stream in the field,
-    //           wrapped in `Some`. Moving it in keeps it alive (and playing) while this
-    //           track plays.
-    // Why:      Dropping the stream would close it; the worker state must own it.
+    let flag = Arc::new(AtomicBool::new(false));
+    // What:     `let stream = state.output.open(rate, channels, flag, move |out: &mut [f32]| { ... })?;`.
+    //           `move |out| { ... }` is a closure (an arrow function) that takes ownership of `ring`,
+    //           `callback_control` and `callback_gain`; `out: &mut [f32]` is the lent block to fill,
+    //           `ring.consumer.as_mut()` lends the read end to be changed, and the trailing `?` returns the error from this
+    //           function when the output does not open.
+    // Why:      The output calls it on its audio thread for every block; on the phone that is AAudio.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // state.stream = stream;
+    // const stream = state.output.open(rate, channels, flag, (out) => {
+    //   renderBlock(ring.consumer, out, callbackControl, callbackChannels, callbackGain);
+    // });
     // ```
+    let stream = state.output.open(rate, channels, Arc::clone(&flag), move |out: &mut [f32]| {
+        // What:     `render_block(&mut cons, out, &callback_control, callback_channels, &mut callback_gain);`
+        //           lends each captured value and the block to the function that fills it.
+        // Why:      All that sounds is decided in one place the host tests run.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // renderBlock(cons, out, callbackControl, callbackChannels, callbackGain);
+        // ```
+        // What:     `out.fill(0.0); return;` writes silence over the block and leaves the closure,
+        //           when a later load than this output's has been asked for.
+        // Why:      The play wish now belongs to that later track.
+        //           One atomic read: the audio thread neither locks nor allocates.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (Atomics.load(callbackControl.loadsRequested, 0) > streamLoad) return out.fill(0);
+        // ```
+        if callback_control.loads_requested.load(Ordering::Acquire) > stream_load {
+            out.fill(0.0);
+            return;
+        }
+        // What:     `if let Some(cons) = ring.consumer.as_mut()` runs the body when the read end is there,
+        //           which it is for as long as this function lives.
+        // Why:      The record gives the read end home only when the function is destroyed.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (ring.consumer) renderBlock(ring.consumer, ...);
+        // ```
+        if let Some(cons) = ring.consumer.as_mut() {
+            render_block(cons, out, &callback_control, callback_channels, &mut callback_gain);
+        }
+    })?;
     state.stream = Some(stream);
-    // What:     `state.prod = Some(prod);`. Store the ring WRITE end only after the stream
-    //           opened and started; a failed builder, open, or start returns above and
-    //           leaves `state.prod` as `None` (no producer with no consumer).
-    // Why:      The pump only pushes samples once a live callback owns the read end.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // state.prod = prod;
-    // ```
-    state.prod = Some(prod);
-    // What:     `Ok(())`. Construct the success variant of `Result`, wrapping the empty
-    //           unit value `()` (Rust's "nothing meaningful", like `void`). No trailing
-    //           `;`, so this is the function's TAIL EXPRESSION and its return value.
-    // Why:      Signal "output rebuilt successfully" with no payload.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return; // success
-    // ```
+    state.lost = Some(flag);
     return Ok(());
 }
 
@@ -1396,8 +1511,8 @@ fn reconfigure_output(
 /// ```ts
 /// function pump(state: WorkerState, control: Control): boolean { ... }
 /// ```
-fn pump(
-    state: &mut WorkerState,
+fn pump<O: AudioOutput>(
+    state: &mut WorkerState<O>,
     control: &Control,
 ) -> bool {
     // What:     `let mut did_work = false;`. A MUTABLE local boolean, initially `false`.
@@ -1568,7 +1683,12 @@ fn pump(
             // ```ts
             // catch { Atomics.store(control.decodeDone, 0, 1); return didWork; }
             // ```
-            Err(_) => {
+            Err(error) => {
+                if error.is_failed_read() {
+                    tracing::warn!(cause = %error, "the file could not be read; pausing, not ending");
+                    // Noted before `decode_done`, so the callback that sees the one sees the other.
+                    note_read_failure(control);
+                }
                 control.decode_done.store(true, Ordering::Release);
                 return did_work;
             }
@@ -1691,245 +1811,6 @@ fn pump(
     // return didWork;
     // ```
     return did_work;
-}
-
-/// What:
-///      `fn audio_callback(cons: &mut HeapCons<f32>, data: *mut c_void, frames: i32, control: &Control, channels: usize) -> AudioCallbackResult`.
-///           The realtime data callback (called by AAudio on its realtime thread).
-///  Params:
-///           `cons: &mut HeapCons<f32>` (the ring's READ end,
-///  borrowed MUTABLY so popping advances its cursor);
-///  `data: *mut c_void` (a RAW writable pointer to the speaker buffer,
-///  untyped);
-///  `frames: i32` (how many frames to fill);
-///  `control: &Control`
-///           (shared read-only borrow of the control block);
-///  `channels: usize` (interleaved channel count).
-///  Returns `AudioCallbackResult` (`Continue` or `Stop`).
-///  The signature is split across lines for width.
-/// Why:
-///       Fill `data` with the next frames:
-///  silence when paused,
-///  otherwise pop from the ring,
-///  apply volume,
-///  zero-fill underrun,
-///  flag end-of-track,
-///  advance the counter.
-/// Gotcha:
-///    This runs on a HARD-REALTIME thread:
-///  it must never allocate,
-///  lock,
-///  or block,
-///  or the audio glitches.
-///  That constraint shapes every line below.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function audioCallback(cons, data, frames, control, channels): "continue" | "stop" { ... }
-/// ```
-fn audio_callback(
-    cons: &mut HeapCons<f32>,
-    data: *mut c_void,
-    frames: i32,
-    control: &Control,
-    channels: usize,
-    gain_state: &mut CallbackGain,
-) -> AudioCallbackResult {
-    // What:     `let total = (frames.max(0) as usize) * channels;`. `frames.max(0)` clamps a
-    //           possibly-negative `i32` up to `0` (defensive). `as usize` CASTS that to the
-    //           pointer-wide unsigned index type, then `* channels` gives the total number of
-    //           INTERLEAVED samples (frames times channels).
-    // Why:      We need the total `f32` slot count to view the raw buffer and to size the
-    //           silence/copy operations.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const total = Math.max(frames, 0) * channels;
-    // ```
-    let total = (frames.max(0) as usize) * channels;
-    // SAFETY: for a PCM_Float output stream AAudio guarantees `data` points to
-    // `frames * channels` writable f32 slots.
-    // What:     `let out = unsafe { std::slice::from_raw_parts_mut(data as *mut f32, total) };`.
-    //           `unsafe { ... }` is a block where we promise the compiler we have upheld
-    //           invariants it cannot check. `data as *mut f32` reinterprets the raw
-    //           `*mut c_void` (untyped pointer) as a raw pointer to `f32`. `std::slice::from_raw_parts_mut(ptr, len)`
-    //           builds a safe mutable slice `&mut [f32]` of length `total` over that memory.
-    // Why:      Turn AAudio's bare buffer pointer into a bounds-checked `f32` slice we can
-    //           fill safely from here on.
-    // Gotcha:   `unsafe` does NOT disable checks for fun; it asserts the `SAFETY` comment's
-    //           promise (`data` really points to `total` writable `f32`s) holds. A wrong
-    //           length here is undefined behaviour, not a thrown error.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const out = new Float32Array(data, 0, total); // typed view over AAudio's buffer
-    // ```
-    let out = unsafe { std::slice::from_raw_parts_mut(data as *mut f32, total) };
-    // What:     `if !control.playing.load(Ordering::Acquire) { ... }`. `control.playing.load(Ordering::Acquire)`
-    //           atomically READS the play gate; `Acquire` pairs with the engine's `Release`
-    //           writes. `!` negates it: the block runs when we are PAUSED.
-    // Why:      When paused we must output silence and NOT drain the ring, so the buffered
-    //           audio survives for a seamless resume.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (Atomics.load(control.playing, 0) === 0) { ... }
-    // ```
-    if !control.playing.load(Ordering::Acquire) {
-        // What:     `out.fill(0.0);`. `.fill(0.0)` writes the `f32` value `0.0` into every
-        //           slot of the `out` slice (the speaker buffer).
-        // Why:      Output pure silence this cycle while paused.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // out.fill(0);
-        // ```
-        out.fill(0.0);
-        // What:     `return AudioCallbackResult::Continue;`. Return the `Continue` variant of
-        //           `AudioCallbackResult` (sibling: `Stop`, which would end the stream). This
-        //           exits the callback early, telling AAudio to keep calling us.
-        // Why:      We handled this cycle (silence); keep the stream alive for the next one.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return "continue";
-        // ```
-        return AudioCallbackResult::Continue;
-    }
-    // What:     `let popped = cons.pop_slice(out);`. `pop_slice(out)` pops up to `out.len()`
-    //           samples from the ring's read end STRAIGHT into the `out` buffer and returns
-    //           how many were actually available (a `usize`). `out` is `&mut [f32]`, lent to
-    //           the popper to write into.
-    // Why:      Copy decoded audio from the ring into the speaker buffer in one move (no
-    //           allocation, realtime-safe).
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const popped = cons.popSlice(out);
-    // ```
-    let popped = cons.pop_slice(out);
-    // What:     `let volume = control.volume();` atomically reads the user's volume, including
-    //           any ducking the main thread applied.
-    // Why:      The volume applies at full strength to this block while the normalization level
-    //           moves at its own limited rate inside `gain_state`.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const volume = control.volume();
-    // ```
-    let volume = control.volume();
-    // What:     `control.norm.process_block(gain_state, &mut out[..popped], volume);` scales each whole popped
-    //           frame by the current level times the volume, snaps when the track is unheard or moves the level
-    //           at most one decibel per played second toward the target, publishes the new level and marks the
-    //           track heard once a whole frame played.
-    // Why:      The callback runs one host-tested path over the shared gain state, so this path allocates
-    //           nothing, takes no lock, and logs nothing.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // control.norm.processBlock(gainState, out.subarray(0, popped), volume);
-    // ```
-    control
-        .norm
-        .process_block(gain_state, &mut out[..popped], volume);
-    // What:     `for sample in &mut out[..popped] { *sample = (*sample).clamp(-1.0, 1.0); }` visits
-    //           every popped sample through a mutable reference (`&mut`) and hard-limits it to the
-    //           valid output range. `*sample` dereferences the borrow to read and write the `f32`.
-    // Why:      This is the final clamp of a sample to -1..1, kept here after the volume and the
-    //           normalization level so a clipped master cannot push samples past full scale.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (let i = 0; i < popped; i++) out[i] = Math.max(-1, Math.min(1, out[i]));
-    // ```
-    for sample in &mut out[..popped] {
-        *sample = (*sample).clamp(-1.0, 1.0);
-    }
-    // What:     `if popped < total { ... }`. Compare popped samples to the total requested.
-    //           Fewer popped than requested means the ring under-ran (not enough decoded yet).
-    // Why:      Detect underrun so we can zero the tail and possibly flag end-of-track.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (popped < total) { ... }
-    // ```
-    if popped < total {
-        // What:     `out[popped..].fill(0.0);`. `out[popped..]` is the SLICE from index
-        //           `popped` to the end (range syntax). `.fill(0.0)` writes `0.0` into every
-        //           slot of that tail.
-        // Why:      Output silence for the unfilled tail instead of leaving stale/garbage data.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // out.fill(0, popped); // zero from `popped` to the end
-        // ```
-        out[popped..].fill(0.0);
-        // What:     `if control.decode_done.load(Ordering::Acquire) { ... }`. Atomically READ
-        //           the `decode_done` flag with `Acquire`. True means the decoder is finished.
-        // Why:      An underrun WHILE decoding is done means the track has fully drained, i.e.
-        //           it ended.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (Atomics.load(control.decodeDone, 0) !== 0) { ... }
-        // ```
-        if control.decode_done.load(Ordering::Acquire) {
-            // What:     `control.ended.store(true, Ordering::Release);`. Atomically set the
-            //           `ended` flag to `true` with `Release`, publishing it to Kotlin's
-            //           pollers.
-            // Why:      Signal "track ended" so the controller can advance to the next track.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // Atomics.store(control.ended, 0, 1 /* true */);
-            // ```
-            control.ended.store(true, Ordering::Release);
-        }
-    }
-    // What:     `if let Some(played_frames) = popped.checked_div(channels) { ... }`.
-    //           `checked_div` divides `popped` (a SAMPLE count) by `channels`, returning
-    //           `None` when `channels == 0` (a checked divide that cannot divide-by-zero)
-    //           and `Some(played_frames)` otherwise, where `played_frames` is the FRAME
-    //           count (samples per frame equals channels). The `if let` runs the body only
-    //           on `Some`. The name differs from the `frames` callback parameter so the
-    //           played count never shadows the requested one.
-    // Why:      Only advance the played-frame counter when channels is valid; `checked_div`
-    //           folds the zero-guard and the divide into one call (no separate `> 0` check).
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const playedFrames = channels > 0 ? Math.floor(popped / channels) : null;
-    // if (playedFrames !== null) { ... }
-    // ```
-    if let Some(played_frames) = popped.checked_div(channels) {
-        // What:     `control.frames_played.fetch_add(played_frames as u64, Ordering::AcqRel);`.
-        //           `as u64` CASTS the `usize` frame count to the atomic's 64-bit width.
-        //           `.fetch_add(delta, ordering)` atomically ADDS the delta to the counter
-        //           (a read-modify-write). `Ordering::AcqRel` is both Acquire and Release at
-        //           once, correct for a read-modify-write that both observes and publishes.
-        // Why:      Advance the position counter by the frames we just played, so Kotlin's
-        //           polled position moves forward.
-        // Gotcha:   `fetch_add` is an ATOMIC increment (not a plain `+=`); it returns the OLD
-        //           value, which we ignore here.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // Atomics.add(control.framesPlayed, 0, playedFrames);
-        // ```
-        control
-            .frames_played
-            .fetch_add(played_frames as u64, Ordering::AcqRel);
-    }
-    // What:     `AudioCallbackResult::Continue`. The `Continue` variant as the function's
-    //           TAIL EXPRESSION (no trailing `;`), so it is what the callback returns,
-    //           telling AAudio to keep calling us. Sibling: `Stop`.
-    // Why:      We finished this cycle successfully; keep the stream running.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return "continue";
-    // ```
-    return AudioCallbackResult::Continue;
 }
 
 /// What:

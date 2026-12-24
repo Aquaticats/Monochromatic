@@ -15,6 +15,32 @@ use std::path::{
 /// Import bounded one-shot reply channels.
 use std::sync::mpsc;
 
+/// What:
+/// `mod folder_queries` holds the open-state and many-decision queries of the handle.
+/// Why:
+/// the music-folder facts ask them before carrying levels over.
+#[path = "peakcache_handle_folder_queries.rs"]
+mod folder_queries;
+
+/// Levels forgotten without waiting for the cache's thread.
+#[path = "peakcache_handle_forgotten_levels.rs"]
+mod forgotten_levels;
+
+/// Putting the cache to sleep while the music folder holds the levels,
+/// and waking it.
+#[path = "peakcache_handle_sleep.rs"]
+mod sleep;
+
+/// Import the methods that seal and open the session's selected name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import './peakcache_handle_sealed_names';
+/// ```
+#[path = "peakcache_handle_sealed_names.rs"]
+mod sealed_names;
+/// The record of those levels.
+use forgotten_levels::ForgottenLevels;
 /// Import the shared `Decision` value type.
 use truepeak_core::Decision;
 /// Import the lock-free gain-table reader this handle carries.
@@ -22,8 +48,7 @@ use truepeak_core::GainsOfTracksReader;
 /// Import the key derivation the controller's thread uses for a table read.
 use truepeak_core::track_gain_key_from_bytes;
 /// Import the quiet keystore answer type that the test constructors carry.
-#[cfg(test)]
-use truepeak_core::KeystoreAnswer;
+#[cfg(test)] use truepeak_core::KeystoreAnswer;
 
 /// Import the sibling actor module.
 use super::service::{
@@ -35,8 +60,7 @@ use super::service::{
     WriteSender,
 };
 /// Import the retry clock the test constructors use.
-#[cfg(test)]
-use super::service::keystore_retry::RetryClock;
+#[cfg(test)] use super::service::keystore_retry::RetryClock;
 
 /// Shareable handle holding only channel senders to the peak-cache actor thread.
 #[derive(Clone)]
@@ -47,6 +71,10 @@ pub(crate) struct CacheHandle {
     write_tx: WriteSender,
     /// Lock-free reader of the actor's in-memory gain table.
     gains: GainsOfTracksReader,
+
+    /// Levels forgotten whose dropping the cache's thread has not reported yet.
+
+    forgotten: ForgottenLevels,
     /// Clock a retry test moves from another thread.
     #[cfg(test)]
     retry_clock: RetryClock,
@@ -76,6 +104,7 @@ impl CacheHandle {
             read_tx,
             write_tx,
             gains,
+            forgotten: ForgottenLevels::default(),
             #[cfg(test)]
             retry_clock: RetryClock::production(),
         };
@@ -109,6 +138,8 @@ impl CacheHandle {
             read_tx,
             write_tx,
             gains,
+            forgotten: ForgottenLevels::default(),
+            #[cfg(test)]
             retry_clock: clock,
         };
         // What:     Ask the worker for the constant test answer and wait for it to settle.
@@ -148,6 +179,8 @@ impl CacheHandle {
             read_tx,
             write_tx,
             gains,
+            forgotten: ForgottenLevels::default(),
+            #[cfg(test)]
             retry_clock: clock,
         };
     }
@@ -161,6 +194,8 @@ impl CacheHandle {
             read_tx,
             write_tx,
             gains,
+            forgotten: ForgottenLevels::default(),
+            #[cfg(test)]
             retry_clock: clock,
         };
     }
@@ -243,6 +278,10 @@ impl CacheHandle {
         // ```ts
         // return this.gains.gain(trackGainKeyFromBytes(path.asOsStr().asEncodedBytes()));
         // ```
+        // A level on its way out of the table is not one to start a track with.
+        if self.forgotten.is_pending(path) {
+            return None;
+        }
         return self.gains.gain(track_gain_key_from_bytes(path.as_os_str().as_encoded_bytes()));
     }
 
@@ -428,39 +467,6 @@ impl CacheHandle {
         });
     }
 
-    /// What:
-    ///     `pub(crate) fn wait_for_writes(&self)` blocks until the actor handled every earlier queued write.
-    /// Why:
-    ///     tests need a stable moment after a sweep's queued relock before reading the written locks or opened files.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// waitForWrites(): void { sendWrite({ kind: "barrier", reply }); reply.receive(); }
-    /// ```
-    #[cfg(test)]
-    pub(crate) fn wait_for_writes(&self) {
-        // What:     Create the one-shot reply channel the test barrier answers on.
-        // Why:      The actor runs on another thread, so its answer crosses this bounded channel.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const [replyTx, replyRx] = oneShot();
-        // ```
-        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
-        // What:     Queue the barrier behind every earlier write and wait for its answer.
-        // Why:      The write queue is first-in first-out, so this reply proves the relock before it finished.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (this.writeTx.send({ kind: "barrier", reply: replyTx })) replyRx.receive();
-        // ```
-        if self.write_tx.send(Write::Barrier {
-            reply: reply_tx,
-        }) {
-            let _ = reply_rx.recv();
-        }
-    }
-
     /// Try to unlock the cache from the OS keystore alone.
     /// False leaves time and Opus locks for later;
     /// an unreachable answer keeps this reply waiting through the quiet retry window.
@@ -472,41 +478,6 @@ impl CacheHandle {
             return false;
         }
         return reply_rx.recv().unwrap_or(false);
-    }
-
-    /// Seal a selected track path as lowercase hex using the unlocked working generation secret.
-    pub(crate) fn seal_selected(
-        &self,
-        path: &Path,
-    ) -> Option<String> {
-        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
-        let plaintext = path.to_string_lossy().into_owned().into_bytes();
-        if !self.read_tx.send(Read::SealSelected {
-            plaintext,
-            reply: reply_tx,
-        }) {
-            return None;
-        }
-        let bytes = reply_rx.recv().ok().flatten()?;
-        return Some(super::encode_hex(&bytes));
-    }
-
-    /// Open a hex-encoded sealed selected track path using any unlocked generation secret.
-    pub(crate) fn open_selected(
-        &self,
-        sealed_hex: &str,
-    ) -> Option<PathBuf> {
-        let sealed = super::decode_hex(sealed_hex)?;
-        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
-        if !self.read_tx.send(Read::OpenSelected {
-            sealed,
-            reply: reply_tx,
-        }) {
-            return None;
-        }
-        let plain = reply_rx.recv().ok().flatten()?;
-        let text = String::from_utf8(plain).ok()?;
-        return Some(PathBuf::from(text));
     }
 
     /// Compute a keyed opaque 16-byte reference for a file's content.
@@ -575,6 +546,20 @@ impl CacheHandle {
         return reply_rx.recv().unwrap_or_default();
     }
 
+    /// Give the actor a cap in bytes,
+    /// below the whole megabytes a person can choose,
+    /// so a test can hold a gain table smaller than its folder.
+    #[cfg(test)]
+    pub(crate) fn set_memory_cap_bytes_for_test(
+        &self,
+        cap: usize,
+    ) {
+        let _ = self.read_tx.send(Read::SetMemoryCap {
+            cap,
+            transient: cap,
+        });
+    }
+
     /// What:
     ///     `gain_capacity_for_test` reads the in-memory gain table's entry capacity through this handle's reader.
     /// Why:
@@ -627,6 +612,22 @@ mod listing_and_lookup;
 /// ```
 #[path = "peakcache_handle_visible_lookup.rs"]
 mod visible_lookup;
+
+/// Waiting for what was queued to be written:
+/// at a quit,
+/// and in tests that open the folder again.
+/// What:
+///     `mod finishing_writes;` adds the methods that wait for the actor's writes to `CacheHandle`.
+/// Why:
+///     They belong together,
+/// and a sibling file keeps this module within the code-line budget.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import "./peakcacheHandleFinishingWrites";
+/// ```
+#[path = "peakcache_handle_finishing_writes.rs"]
+mod finishing_writes;
 
 /// Retry-clock movement used only by retry tests.
 #[cfg(test)]

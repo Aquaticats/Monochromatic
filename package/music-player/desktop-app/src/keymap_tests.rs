@@ -1043,6 +1043,7 @@ fn d106_player_page_chords_do_nothing_on_other_pages() {
         // ```
         (KeyRoute::Memory, FocusZone::Button),
         (KeyRoute::Memory, FocusZone::TextField),
+        (KeyRoute::Permissions, FocusZone::Button),
     ];
     for (name, chord) in chords {
         for (route, zone) in pages {

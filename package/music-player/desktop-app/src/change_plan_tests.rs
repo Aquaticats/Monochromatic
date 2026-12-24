@@ -54,6 +54,9 @@ impl World {
             tree.write(file, "first");
         }
         let queue = tree.walk();
+        // The app's own hidden folder, as a folder it has opened holds it. Without it a folder emptied to the last
+        // entry would read as a mount point whose drive went, and nothing would leave the list.
+        std::fs::create_dir_all(tree.path(crate::music_folder_cache::CACHE_FOLDER_NAME)).expect("the hidden folder");
         return World {
             tree,
             outside: TempTree::new(&format!("{tag}-outside")),
@@ -85,7 +88,7 @@ impl World {
         &mut self,
         dirty: &DirtyPaths,
     ) -> Plan {
-        let plan = plan_changes(&self.queue, &self.tree.root, dirty, &RealDisk);
+        let plan = plan_changes(&self.queue, &self.tree.root, dirty, &RealDisk::new(&self.tree.root));
         self.queue = apply_plan(std::mem::take(&mut self.queue), &self.tree.root, &plan);
         return plan;
     }
@@ -465,6 +468,9 @@ fn pretend_disk(files: impl IntoIterator<Item = PathBuf>) -> MemoryDisk {
         files: files.into_iter().collect(),
         asked: RefCell::new(HashMap::new()),
         root: PathBuf::from(crate::refresh_scale_support::ROOT),
+        silent: std::collections::BTreeSet::new(),
+        broken: std::collections::BTreeSet::new(),
+        gone_after: None,
     };
 }
 

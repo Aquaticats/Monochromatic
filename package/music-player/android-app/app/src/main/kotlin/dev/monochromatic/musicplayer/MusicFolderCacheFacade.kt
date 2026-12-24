@@ -1,0 +1,173 @@
+// The facade over the native owner, MusicFolderCache, in the words the process owner of the folder asks in.
+
+// What:     `package dev.monochromatic.musicplayer` is the namespace of the app's own classes.
+// Why:      it sits between the process owner of the folder and the facade over the native owner.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Module identity comes from the file path.
+// ```
+package dev.monochromatic.musicplayer
+
+// What:     `Context` gives the resolver and the app's files.
+// Why:      the facade over the native owner needs both.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { Context } from "android/content";
+// ```
+import android.content.Context
+
+// What:     `Uri` is a parsed address.
+// Why:      the facade is made for the tree address of the folder.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // the built-in URL
+// ```
+import android.net.Uri
+// What:     `FolderWalkResult` is what one walk of the chosen folder found, with whether it was whole.
+// Why:      a walk is handed to the folder's library so the file in the folder follows what is there.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { FolderWalkResult } from "./core/FolderWalkResult";
+// ```
+import dev.monochromatic.musicplayer.core.FolderWalkResult
+
+// What:     `FolderPlace` is the last track and position of a folder.
+// Why:      The folder's answer carries one and the owner hands it to whoever asks.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { FolderPlace } from "./core/LastPlace";
+// ```
+import dev.monochromatic.musicplayer.core.FolderPlace
+
+/** Code the native answer gives the event of an opened folder. */
+private const val OPENED_EVENT_KIND: Int = 1
+
+/**
+ * What:
+ * `class` implementing the interface over [MusicFolderCache], whose answers it turns into the owner's.
+ * Why:
+ * the owner is tested with a stand-in, and only this file knows the fields of a native answer.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * class MusicFolderCacheFacade implements MusicFolderFacade {}
+ * ```
+ */
+internal class MusicFolderCacheFacade(
+    context: Context,
+    folder: Uri,
+) : MusicFolderFacade {
+    /** Facade over the native owner; making it asks no provider. */
+    private val cache = MusicFolderCache(context = context, openedTreeUri = folder)
+
+    /** Hands the held addresses to the native owner's path translation. */
+    override fun remember(tracks: List<Pair<String, String>>) {
+        cache.remember(tracks)
+    }
+
+    /** Opens the folder on the native owner's thread. */
+    override fun start() {
+        cache.start()
+    }
+
+    /** Waits for the next answer; null once closed or ended. */
+    override fun nextEvent(): MusicFolderAnswer? = cache.nextEvent()?.let(::answerOf)
+
+    /** Hands one walk on. */
+    override fun look(walk: FolderWalkResult) {
+        cache.look(walk)
+    }
+
+    /** Sends the last track and position into the folder's file. */
+    override fun keepPlace(trackUri: String, positionSecs: Double, writtenAtNanos: Long) {
+        cache.writeListeningState(trackUri, positionSecs, writtenAtNanos)
+    }
+
+    /** Address of the track at [path] below the folder. */
+    override fun trackUriOf(path: String): String? = cache.trackUriOf(path)
+
+    /** Holds one measured level. */
+    override fun recordMeasured(level: MusicFolderMeasuredLevel) {
+        cache.recordMeasured(level)
+    }
+
+    /** Asks for the held levels to be written. */
+    override fun flush() {
+        cache.flush()
+    }
+
+    /** Ends the owner's work; a waiting [nextEvent] returns null. */
+    override fun close() {
+        cache.close()
+    }
+}
+
+/** Turns a native answer into the owner's. */
+internal fun answerOf(event: MusicFolderEventResult): MusicFolderAnswer {
+    /** Levels of the paths that carry one. */
+    val levels: List<MusicFolderLevel> = event.paths.indices.mapNotNull { index ->
+        event.gains.getOrNull(index)?.takeUnless { gain -> gain.isNaN() }?.let { gain ->
+            MusicFolderLevel(
+                path = event.paths[index],
+                gain = gain,
+                kind = event.kinds[index],
+                // `getOrNull` is null past the end; `takeUnless` drops the "not a number" filler.
+                peak = event.peaks.getOrNull(index)?.takeUnless { peak -> peak.isNaN() },
+            )
+        }
+    }
+    if (event.kind == OPENED_EVENT_KIND) {
+        // What:     `?.let { }` runs the block only when the value is not null, and answers null otherwise.
+        // Why:      A folder without a listening state has no last path.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const lastPlace = event.lastPath === null ? null : { path: event.lastPath, ... };
+        // ```
+        /** The folder's last place, its track named by path, or null when it has none. */
+        val lastPlace: FolderPlace? = event.lastPath?.let { path ->
+            FolderPlace(null, path, event.lastPositionSeconds, event.lastWrittenAtNanos)
+        }
+        return MusicFolderAnswer.Opened(
+            paths = event.paths.toList(),
+            levels = levels,
+            seconds = secondsByPath(event.paths, event.durations),
+            failed = event.errorCode != MUSIC_FOLDER_ERROR_NONE,
+            lastPlace = lastPlace,
+        )
+    }
+    /** The failed write with what the message about it needs, or null after one that worked. */
+    val failure: MusicFolderWriteFailureReport? = if (event.errorCode == MUSIC_FOLDER_ERROR_NONE) {
+        null
+    } else {
+        MusicFolderWriteFailureReport(
+            errorCode = event.errorCode,
+            failure = event.failure,
+            earlierWriteWorked = event.earlierWriteWorked,
+            bytesNeeded = event.bytesNeeded,
+        )
+    }
+    return MusicFolderAnswer.Written(
+        levels = levels,
+        noLongerCounting = event.changedPaths.toList(),
+        recordsWritten = event.written,
+        failure = failure,
+        looked = event.looked,
+        kept = event.keptPaths.toList(),
+        seconds = secondsByPath(event.paths, event.durations),
+        paths = event.paths.toList(),
+    )
+}
+
+/** Pairs each path with its length, leaving out the "not a number" of a track without one. */
+private fun secondsByPath(paths: Array<String>, seconds: DoubleArray): Map<String, Double> =
+    paths.indices
+        .mapNotNull { index ->
+            seconds.getOrNull(index)?.takeUnless { length -> length.isNaN() }?.let { length -> paths[index] to length }
+        }
+        .toMap()

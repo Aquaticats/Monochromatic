@@ -241,7 +241,7 @@ fn the_notices_script_finds_its_files_under_a_path_with_a_space() {
     let bin = root.join("bin");
     write_file(
         &bin.join("cargo-about"),
-        "#!/usr/bin/env node\nconst fs = require('node:fs');\nconst args = process.argv.slice(2);\nif (args.includes('--version')) { console.log('cargo-about 0.9.2'); process.exit(0); }\nconst out = args[args.indexOf('--output-file') + 1];\nfs.writeFileSync(out, JSON.stringify({\n  licenses: [{ id: 'MIT', name: 'MIT License', text: 'MIT license text', used_by: [{ crate: { name: 'fake-crate', version: '1.0.0' } }] }],\n  crates: [{ package: { name: 'slint', version: '1.19.1', manifest_path: process.env.FAKE_SLINT_MANIFEST }, license: 'LicenseRef-Slint-Royalty-free-2.0' }],\n}));\n",
+        "#!/usr/bin/env node\nconst fs = process.getBuiltinModule('node:fs');\nconst args = process.argv.slice(2);\nif (args.includes('--version')) { console.log('cargo-about 0.9.2'); process.exit(0); }\nconst out = args[args.indexOf('--output-file') + 1];\nfs.writeFileSync(out, JSON.stringify({\n  licenses: [{ id: 'MIT', name: 'MIT License', text: 'MIT license text', used_by: [{ crate: { name: 'fake-crate', version: '1.0.0' } }] }],\n  crates: [{ package: { name: 'slint', version: '1.19.1', manifest_path: process.env.FAKE_SLINT_MANIFEST }, license: 'LicenseRef-Slint-Royalty-free-2.0' }],\n}));\n",
         true,
     );
     write_file(

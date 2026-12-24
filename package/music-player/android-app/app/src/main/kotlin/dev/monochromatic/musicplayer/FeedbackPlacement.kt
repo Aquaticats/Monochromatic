@@ -71,6 +71,7 @@ import androidx.compose.ui.Alignment
 // import type { Modifier } from "compose/ui";
 // ```
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 
 // What:     `import androidx.compose.ui.layout.onGloballyPositioned` runs a callback after a child has been placed.
 // Why:      The deck's height is known only from its layout, and the overlay needs that height to clear it.
@@ -161,7 +162,7 @@ internal val FEEDBACK_DECK_GAP: Dp = 16.dp
 // What:     `internal val FEEDBACK_EDGE_INSET: Dp = 16.dp` is the distance the overlay keeps from the start, end and
 //           bottom edges it floats over.
 // Why:      The accepted study keeps 16dp between a message and the edges of the surface beneath it, and the bottom
-//           edge keeps it only where no deck owns that edge, such as the first-run pane.
+//           edge keeps it only where no deck owns that edge, such as a page without a deck.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -228,6 +229,26 @@ internal fun Modifier.reportsDeckHeight(onHeight: (Dp) -> Unit): Modifier {
     // ```
     return this.onGloballyPositioned { coordinates ->
         onHeight(with(density) { coordinates.size.height.toDp() })
+    }
+}
+
+/**
+ * Stands the messages [lift] above the bottom edge. Where the room above that is lower than they are, at a large
+ * font or in a low window, they come down over the deck by what is missing, so that no line of them is cut off.
+ *
+ * @param lift height the messages stand above the bottom edge while there is room
+ */
+private fun Modifier.liftedAsFarAsTheMessagesFit(lift: Dp): Modifier = layout { measurable, constraints ->
+    /** The messages at their own height, whatever room is left above the deck. */
+    val placed = measurable.measure(constraints.copy(minHeight = 0))
+    /** Height left under the messages, never more than leaves them whole inside the window. */
+    val under: Int = if (constraints.hasBoundedHeight) {
+        lift.roundToPx().coerceAtMost((constraints.maxHeight - placed.height).coerceAtLeast(0))
+    } else {
+        lift.roundToPx()
+    }
+    layout(placed.width, placed.height + under) {
+        placed.placeRelative(0, 0)
     }
 }
 
@@ -302,11 +323,8 @@ internal fun BoxScope.feedbackOverlayPlacement(
         modifier = width
             .testTag(FEEDBACK_OVERLAY_TAG)
             .align(Alignment.BottomStart)
-            .padding(
-                start = FEEDBACK_EDGE_INSET,
-                end = FEEDBACK_EDGE_INSET,
-                bottom = deckHeightDp + FEEDBACK_DECK_GAP,
-            ),
+            .padding(start = FEEDBACK_EDGE_INSET, end = FEEDBACK_EDGE_INSET)
+            .liftedAsFarAsTheMessagesFit(deckHeightDp + FEEDBACK_DECK_GAP),
     ) {
         content()
     }

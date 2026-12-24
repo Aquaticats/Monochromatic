@@ -42,6 +42,31 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+// What:     `import androidx.compose.foundation.layout.Spacer` brings in an empty element that only takes room.
+// Why:      The room of the absent trigger is kept.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// <div style={{ flex: 1 }} />
+// ```
+import androidx.compose.foundation.layout.Spacer
+// What:     `import android.os.Environment` brings in the names of the storage folders Android defines, the music
+//           one among them.
+// Why:      It stands for the folder name that is not known yet.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const DIRECTORY_MUSIC = 'Music';
+// ```
+import android.os.Environment
+// What:     `import androidx.compose.material3.LocalContentColor` reads the ink color that content inherits here.
+// Why:      The switched-off caret is that ink, faded.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const ink = 'currentColor';
+// ```
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -86,6 +111,9 @@ private val TOP_BAR_MIN_HEIGHT: Dp = 56.dp
 // ```
 /** Minimum width and height of each tappable control in the bars. */
 private val TOUCH_TARGET: Dp = 48.dp
+
+/** Opacity of the caret while there is no folder to pick, Material's disabled content. */
+private const val DISABLED_CARET_ALPHA: Float = 0.38f
 
 // What:     `private val BAR_START_PADDING: Dp = 16.dp` is the start inset of each bar row.
 // Why:      The row starts at the same 16dp inset as the folder names and the transport deck.
@@ -153,13 +181,14 @@ private fun folderTitleTrigger(
     folderTitle: String,
     pickerOpen: Boolean,
     onToggleFolderPicker: () -> Unit,
+    enabled: Boolean,
     modifier: Modifier,
 ) {
     Row(
         modifier = modifier
             .defaultMinSize(minHeight = TOUCH_TARGET)
             .focusRing(RectangleShape)
-            .clickable(role = Role.Button, onClick = onToggleFolderPicker)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onToggleFolderPicker)
             .semantics {
                 contentDescription = folderTriggerContentDescription(folderTitle)
                 stateDescription = folderTriggerStateDescription(pickerOpen)
@@ -170,6 +199,7 @@ private fun folderTitleTrigger(
         folderTitleContent(
             folderTitle = folderTitle,
             pickerOpen = pickerOpen,
+            enabled = enabled,
             titleModifier = Modifier.weight(1f, fill = false),
         )
     }
@@ -189,7 +219,12 @@ private fun folderTitleTrigger(
  * @param titleModifier layout modifier for the title text, which the trigger gives its leftover room
  */
 @Composable
-private fun folderTitleContent(folderTitle: String, pickerOpen: Boolean, titleModifier: Modifier) {
+private fun folderTitleContent(
+    folderTitle: String,
+    pickerOpen: Boolean,
+    titleModifier: Modifier,
+    enabled: Boolean = true,
+) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         // The title is always one line and a name too long for the room loses its middle, so both ends stay readable.
         // A second line, or reserving one, left the caret under a short name and the actions on a row of their own
@@ -204,6 +239,12 @@ private fun folderTitleContent(folderTitle: String, pickerOpen: Boolean, titleMo
         Icon(
             imageVector = if (pickerOpen) ARROW_DROP_UP_ICON else ARROW_DROP_DOWN_ICON,
             contentDescription = null,
+            // Switched off, the caret fades while the word beside it stays as readable as any heading.
+            tint = if (enabled) {
+                LocalContentColor.current
+            } else {
+                LocalContentColor.current.copy(alpha = DISABLED_CARET_ALPHA)
+            },
         )
     }
 }
@@ -301,23 +342,26 @@ private fun searchButton(onSearch: () -> Unit) {
  *
  * The row pads for the status bar itself, so the caller places it at the top of the screen without extra inset.
  *
- * @param folderTitle name of the current folder, shown as the trigger label
+ * @param folderTitle name of the current folder, shown as the trigger label, or null while no folder is open, which
+ *     leaves the trigger's room empty
  * @param pickerOpen true while the folder picker is open, which points the caret up
  * @param onToggleFolderPicker invoked when the title trigger is tapped
  * @param onOpen invoked when the Open button is tapped
  * @param onSettings invoked when the settings button is tapped
  * @param onSearch invoked when the search button is tapped, or null to hide the search button
  * @param modifier outer modifier applied to the row
+ * @param folderPickerEnabled false while there is no folder to pick, which switches the title trigger off
  */
 @Composable
 fun coverTopRow(
-    folderTitle: String,
+    folderTitle: String?,
     pickerOpen: Boolean,
     onToggleFolderPicker: () -> Unit,
     onOpen: () -> Unit,
     onSettings: () -> Unit,
     onSearch: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    folderPickerEnabled: Boolean = true,
 ) {
     SubcomposeLayout(modifier = modifier.fillMaxWidth()) { constraints ->
         /** Width of the row's content between its start and end padding, in pixels. */
@@ -328,7 +372,13 @@ fun coverTopRow(
         }.first().measure(Constraints()).width
         /** Pixel width the folder title and its caret need to show whole. */
         val triggerWidthPx: Int = subcompose(CoverRowSlot.TITLE_PROBE) {
-            folderTitleContent(folderTitle = folderTitle, pickerOpen = pickerOpen, titleModifier = Modifier)
+            // Without a folder nothing is drawn here, and the space is kept for a name that is not known yet: the
+            // name of Android's own music folder stands in for it, so that Open keeps its form when tracks arrive.
+            folderTitleContent(
+                folderTitle = folderTitle ?: Environment.DIRECTORY_MUSIC,
+                pickerOpen = pickerOpen,
+                titleModifier = Modifier,
+            )
         }.first().measure(Constraints()).width
         /** Number of action buttons beside the title trigger, which fixes how many gaps the row spends. */
         val actionCount: Int = if (onSearch == null) 2 else 3
@@ -351,6 +401,7 @@ fun coverTopRow(
                 folderTitle = folderTitle,
                 pickerOpen = pickerOpen,
                 onToggleFolderPicker = onToggleFolderPicker,
+                folderPickerEnabled = folderPickerEnabled,
                 onOpen = onOpen,
                 onSettings = onSettings,
                 onSearch = onSearch,
@@ -414,9 +465,10 @@ private enum class CoverRowSlot {
 /** Draws the cover screen's top row: the folder trigger, an optional search action, Open and settings. */
 @Composable
 private fun coverTopRowContent(
-    folderTitle: String,
+    folderTitle: String?,
     pickerOpen: Boolean,
     onToggleFolderPicker: () -> Unit,
+    folderPickerEnabled: Boolean,
     onOpen: () -> Unit,
     onSettings: () -> Unit,
     onSearch: (() -> Unit)?,
@@ -431,12 +483,18 @@ private fun coverTopRowContent(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ACTION_SPACING),
     ) {
-        folderTitleTrigger(
-            folderTitle = folderTitle,
-            pickerOpen = pickerOpen,
-            onToggleFolderPicker = onToggleFolderPicker,
-            modifier = Modifier.weight(1f),
-        )
+        if (folderTitle == null) {
+            // No folder is open: the trigger's room stays empty, and the actions keep their places.
+            Spacer(modifier = Modifier.weight(1f))
+        } else {
+            folderTitleTrigger(
+                folderTitle = folderTitle,
+                pickerOpen = pickerOpen,
+                onToggleFolderPicker = onToggleFolderPicker,
+                enabled = folderPickerEnabled,
+                modifier = Modifier.weight(1f),
+            )
+        }
         if (onSearch != null) {
             searchButton(onSearch = onSearch)
         }
@@ -512,15 +570,27 @@ fun unfoldedTrackHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ACTION_SPACING),
     ) {
-        Text(
-            text = folderTitle,
-            modifier = Modifier
-                .weight(1f)
-                .semantics { heading() },
-            style = MaterialTheme.typography.titleLarge,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        // What:     `isEmpty()` is true for a string of no characters. A `Spacer` is a box that only takes room.
+        // Why:      A heading without a word is still an element a screen reader stops on, with nothing to say, so
+        //           while no folder is named only its room is kept, which keeps the actions at the pane's end.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // folderTitle === "" ? <div style={{ flex: 1 }} /> : <h1 style={{ flex: 1 }}>{folderTitle}</h1>
+        // ```
+        if (folderTitle.isEmpty()) {
+            Spacer(modifier = Modifier.weight(1f))
+        } else {
+            Text(
+                text = folderTitle,
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { heading() },
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
         if (onSearch != null) {
             searchButton(onSearch = onSearch)
         }

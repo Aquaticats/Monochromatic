@@ -16,12 +16,12 @@ package dev.monochromatic.musicplayer
 // ```ts
 // import { PlaybackMode } from "core/PlaybackMode";
 // ```
+import dev.monochromatic.musicplayer.core.NO_SOUND_OUTPUT_TEXT
 import dev.monochromatic.musicplayer.core.RoleSet
 import dev.monochromatic.musicplayer.core.PlaybackMode
 import dev.monochromatic.musicplayer.core.shuffleFolderRoomPx
 import dev.monochromatic.musicplayer.core.shuffleFolderTextWidthPx
 import dev.monochromatic.musicplayer.core.shuffleLabelSlotWidthPx
-import dev.monochromatic.musicplayer.core.shuffleRoomHoldsReference
 import dev.monochromatic.musicplayer.core.TabletopBand
 import dev.monochromatic.musicplayer.core.TabletopRowHop
 
@@ -87,9 +87,25 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
+// What:     `import androidx.compose.runtime.compositionLocalOf` brings in the maker of a context value.
+// Why:      The deck hands "switched off" down to its buttons.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { createContext } from 'react';
+// ```
+import androidx.compose.runtime.compositionLocalOf
+// What:     `import androidx.compose.runtime.ProvidableCompositionLocal` brings in the type of a context that can
+//           be set.
+// Why:      The deck hands "switched off" down to its buttons.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { createContext } from 'react';
+// ```
+import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 
@@ -460,6 +476,17 @@ data class TransportDeckModel(
     // ```
     /** Name of the directory that holds the playing track, or an empty text when no track is playing. */
     val folderLabel: String = "",
+    /** True while the sound output is missing, which the line under the title then says (D150). */
+    val outputMissing: Boolean = false,
+    // What:     `val enabled: Boolean = true` is false while there is no track to control.
+    // Why:      The controls then stand switched off, in their places, instead of going away.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // enabled?: boolean;
+    // ```
+    /** False while the player has no track, which switches every control of the deck off. */
+    val enabled: Boolean = true,
 )
 
 // What:     `data class TransportDeckActions(...)` bundles the callbacks the deck reports through.
@@ -825,7 +852,7 @@ private fun deckContainerColor(): Color = deckContainerColorOf(LocalThemeRoles.c
 // ```
 /** Draws the seek row with the slider converting its fraction into seconds. */
 @Composable
-private fun seekRow(positionSec: Double, durationSec: Double, onSeek: (Double) -> Unit) {
+private fun seekRow(positionSec: Double, durationSec: Double, enabled: Boolean, onSeek: (Double) -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -845,6 +872,7 @@ private fun seekRow(positionSec: Double, durationSec: Double, onSeek: (Double) -
         /** Source the slider and its thumb share, so the thumb can show the focus ring (D117). */
         val sliderSource = remember { MutableInteractionSource() }
         Slider(
+            enabled = enabled,
             state = sliderState,
             onValueChange = { fraction -> onSeek(fraction.toDouble() * durationSec) },
             modifier = Modifier
@@ -856,6 +884,7 @@ private fun seekRow(positionSec: Double, durationSec: Double, onSeek: (Double) -
             thumb = {
                 SliderDefaults.Thumb(
                     interactionSource = sliderSource,
+                    enabled = enabled,
                     modifier = Modifier.focusRingOf(sliderSource, CircleShape),
                 )
             },
@@ -884,7 +913,11 @@ private fun secondaryTransportButton(
     contentDescription: String,
     onClick: () -> Unit,
 ) {
-    OutlinedIconButton(onClick = onClick, modifier = Modifier.size(MIN_TARGET).focusRing(CircleShape)) {
+    OutlinedIconButton(
+        onClick = onClick,
+        enabled = LocalDeckEnabled.current,
+        modifier = Modifier.size(MIN_TARGET).focusRing(CircleShape),
+    ) {
         Icon(imageVector = imageVector, contentDescription = contentDescription)
     }
 }
@@ -925,7 +958,11 @@ private fun transportControls(
                 contentDescription = "Previous track",
                 onClick = onPrevious,
             )
-            FilledIconButton(onClick = onTogglePlay, modifier = Modifier.size(MIN_TARGET).focusRing(CircleShape)) {
+            FilledIconButton(
+                onClick = onTogglePlay,
+                enabled = LocalDeckEnabled.current,
+                modifier = Modifier.size(MIN_TARGET).focusRing(CircleShape),
+            ) {
                 Icon(
                     imageVector = if (playing) PAUSE_ICON else PLAY_ICON,
                     contentDescription = if (playing) "Pause" else "Play",
@@ -981,6 +1018,17 @@ internal enum class ShuffleSegmentWidth {
     // ```
     /** The segment fills its cell and asks for no more than the cell's own width. */
     FILL_CELL,
+
+    // What:     `PREFIX_ONLY` asks for the width of `Shuffle ` alone, with no room for the folder name.
+    // Why:      A stacked cell may cut the folder name to nothing but never the verb, so this is the narrowest the
+    //           segment can be, which the 2×2 block is measured against before it is chosen.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const prefixOnly = "prefix-only";
+    // ```
+    /** The narrowest the segment can be, measured to decide the 2×2 block and never drawn. */
+    PREFIX_ONLY,
 }
 
 /** Match the deck's 150 ms selection transition on desktop. Compose applies the system animator scale. */
@@ -1032,8 +1080,7 @@ private object ModeLabelRow {
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function shuffleModeLabel(props: { folderName: string; widthPlan: ShuffleSegmentWidth;
-//   onOverflow(): void }): UIElement;
+// function shuffleModeLabel(props: { folderName: string; widthPlan: ShuffleSegmentWidth }): UIElement;
 // ```
 /**
  * Draws the shuffle-folder label, cutting the folder name in the middle when it is wider than the label.
@@ -1047,7 +1094,6 @@ private fun shuffleModeLabel(
     selected: Boolean,
     folderName: String,
     widthPlan: ShuffleSegmentWidth,
-    onOverflow: () -> Unit,
 ) {
     /** Label text style shared by the prefix and the folder name. */
     val textStyle = MaterialTheme.typography.labelLarge
@@ -1065,11 +1111,13 @@ private fun shuffleModeLabel(
     val prefix = remember(textMeasurer, textStyle) {
         textMeasurer.measure(text = SHUFFLE_PREFIX, style = textStyle).size
     }
-    if (widthPlan == ShuffleSegmentWidth.HUG_REFERENCE) {
+    if (widthPlan == ShuffleSegmentWidth.HUG_REFERENCE || widthPlan == ShuffleSegmentWidth.PREFIX_ONLY) {
+        /** Room kept for the folder name: the reference name's width, or none for the narrowest the label can be. */
+        val namePixels: Int = if (widthPlan == ShuffleSegmentWidth.PREFIX_ONLY) 0 else referenceWidthPixels
         /** Width of the whole label slot, the same for every folder name. */
         val slotWidthPixels: Int = shuffleLabelSlotWidthPx(
             prefixPx = prefix.width,
-            referencePx = referenceWidthPixels,
+            referencePx = namePixels,
         )
         shuffleLabelRow(
             selected = selected,
@@ -1077,12 +1125,10 @@ private fun shuffleModeLabel(
             lineHeightPx = prefix.height,
             folderWidthPx = shuffleFolderTextWidthPx(
                 naturalPx = naturalFolderWidthPixels,
-                roomPx = referenceWidthPixels,
+                roomPx = namePixels,
             ),
             labelWidthPixels = slotWidthPixels,
             textStyle = textStyle,
-            onOverflow = onOverflow,
-            onRoomTooShort = null,
         )
         return
     }
@@ -1104,21 +1150,6 @@ private fun shuffleModeLabel(
             ),
             labelWidthPixels = labelRoomPixels,
             textStyle = textStyle,
-            onOverflow = onOverflow,
-            onRoomTooShort = if (widthPlan == ShuffleSegmentWidth.FILL_ROW) {
-                {
-                    if (!shuffleRoomHoldsReference(
-                            labelRoomPx = labelRoomPixels,
-                            prefixPx = prefix.width,
-                            referencePx = referenceWidthPixels,
-                        )
-                    ) {
-                        onOverflow()
-                    }
-                }
-            } else {
-                null
-            },
         )
     }
 }
@@ -1130,7 +1161,7 @@ private fun shuffleModeLabel(
 // In TS you'd write (pseudocode):
 // ```ts
 // function shuffleLabelRow(props: { folderName: string; folderWidthPx: number; labelWidthPixels: number;
-//   textStyle: TextStyle; onOverflow(): void; onRoomTooShort: (() => void) | null }): UIElement;
+//   textStyle: TextStyle }): UIElement;
 // ```
 /** Draws the fixed prefix and the folder name, cut in the middle at the given folder width. */
 @Composable
@@ -1141,8 +1172,6 @@ private fun shuffleLabelRow(
     folderWidthPx: Int,
     labelWidthPixels: Int,
     textStyle: TextStyle,
-    onOverflow: () -> Unit,
-    onRoomTooShort: (() -> Unit)?,
 ) {
     /** Density used to convert the pixel widths back to Dp for the layout modifiers. */
     val density = LocalDensity.current
@@ -1166,11 +1195,6 @@ private fun shuffleLabelRow(
             maxLines = 1,
             overflow = TextOverflow.Clip,
             style = textStyle,
-            onTextLayout = { result ->
-                if (result.hasVisualOverflow) {
-                    onOverflow()
-                }
-            },
         )
         Text(
             text = folderName,
@@ -1179,15 +1203,6 @@ private fun shuffleLabelRow(
             maxLines = 1,
             overflow = TextOverflow.MiddleEllipsis,
             style = textStyle,
-            onTextLayout = { result ->
-                if (result.size.width < folderWidthPx) {
-                    onOverflow()
-                }
-                // What:     `onRoomTooShort?.invoke()` runs the segment's own width report after layout.
-                // Why:      An own-row one row that leaves the name less than the reference width is too narrow, so
-                //           the control moves to its 2×2 block instead of cutting the name earlier than D1 allows.
-                onRoomTooShort?.invoke()
-            },
         )
     }
 }
@@ -1200,7 +1215,7 @@ private fun shuffleLabelRow(
 // ```ts
 // function variableWidthModeSegment(props: { mode: PlaybackMode; selected: PlaybackMode;
 //   shuffleFolderLabel: string; shape: Shape; shuffleWidth: ShuffleSegmentWidth;
-//   onSelect(m: PlaybackMode): void; onOverflow(): void }): UIElement;
+//   onSelect(m: PlaybackMode): void }): UIElement;
 // ```
 /**
  * Draws one radio-style mode segment with a 48dp minimum target.
@@ -1217,7 +1232,6 @@ private fun variableWidthModeSegment(
     contentPadding: PaddingValues,
     shuffleWidth: ShuffleSegmentWidth,
     onSelectMode: (PlaybackMode) -> Unit,
-    onOverflow: () -> Unit,
 ) {
     /** True when this segment is the playback mode in effect. */
     val isSelected: Boolean = mode == selectedMode
@@ -1235,6 +1249,7 @@ private fun variableWidthModeSegment(
     }
     OutlinedButton(
         onClick = { onSelectMode(mode) },
+        enabled = LocalDeckEnabled.current,
         shape = shape,
         modifier = modifier
             .defaultMinSize(minWidth = MIN_TARGET, minHeight = MIN_TARGET)
@@ -1248,6 +1263,12 @@ private fun variableWidthModeSegment(
         colors = ButtonDefaults.buttonColors(
             containerColor = containerColor,
             contentColor = contentColor,
+            // Switched off, only the chosen segment keeps a fill, so it still stands out beside its check mark.
+            disabledContainerColor = if (isSelected) {
+                MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_FILL_ALPHA)
+            } else {
+                Color.Transparent
+            },
         ),
         border = BorderStroke(
             width = SegmentedButtonDefaults.BorderWidth,
@@ -1260,7 +1281,6 @@ private fun variableWidthModeSegment(
                 selected = isSelected,
                 folderName = shuffleFolderLabel,
                 widthPlan = shuffleWidth,
-                onOverflow = onOverflow,
             )
         } else {
             ModeLabelRow(selected = isSelected) {
@@ -1269,11 +1289,6 @@ private fun variableWidthModeSegment(
                     modifier = Modifier.clearAndSetSemantics {},
                     maxLines = 1,
                     overflow = TextOverflow.Clip,
-                    onTextLayout = { result ->
-                        if (result.hasVisualOverflow) {
-                            onOverflow()
-                        }
-                    },
                 )
             }
         }
@@ -1301,7 +1316,6 @@ private fun oneRowModeControl(
     contentPadding: PaddingValues,
     fillRow: Boolean,
     onSelectMode: (PlaybackMode) -> Unit,
-    onOverflow: () -> Unit,
 ) {
     Row(
         modifier = if (fillRow) Modifier.fillMaxWidth().selectableGroup() else Modifier.selectableGroup(),
@@ -1326,7 +1340,6 @@ private fun oneRowModeControl(
                     else -> ShuffleSegmentWidth.HUG_REFERENCE
                 },
                 onSelectMode = onSelectMode,
-                onOverflow = onOverflow,
             )
         }
     }
@@ -1342,9 +1355,9 @@ private fun oneRowModeControl(
 /**
  * Draws the four mode segments as a connected two-by-two block.
  *
- * Each row is a plain row of two equal-weight segments, so a label too wide for half the width is clipped and
- * reported through [onOverflow], which moves the control to four rows. A wrapping flow would instead push the wide
- * shuffle segment onto a row of its own and leave a ragged block that nothing reports.
+ * Each row is a plain row of two equal-weight segments, and [modeControl] chooses this block only when every
+ * segment fits half the width. A wrapping flow would instead push the wide shuffle segment onto a row of its own
+ * and leave a ragged block.
  */
 @Composable
 private fun twoRowModeControl(
@@ -1352,7 +1365,6 @@ private fun twoRowModeControl(
     shuffleFolderLabel: String,
     contentPadding: PaddingValues,
     onSelectMode: (PlaybackMode) -> Unit,
-    onOverflow: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -1382,7 +1394,6 @@ private fun twoRowModeControl(
                         contentPadding = contentPadding,
                         shuffleWidth = ShuffleSegmentWidth.FILL_CELL,
                         onSelectMode = onSelectMode,
-                        onOverflow = onOverflow,
                     )
                 }
             }
@@ -1430,21 +1441,56 @@ private fun fourRowModeControl(
                 contentPadding = contentPadding,
                 shuffleWidth = ShuffleSegmentWidth.FILL_CELL,
                 onSelectMode = onSelectMode,
-                onOverflow = {},
             )
         }
     }
 }
 
-// What:     `@Composable private fun modeControl(...)` measures width and picks one of three layouts.
-// Why:      The control uses the fewest rows that fit, and text that clips at one width moves the
-//           control to the next arrangement.
+// What:     `private enum class ModeControlProbe` names the two hidden measurements of the mode control.
+// Why:      A `SubcomposeLayout` tells what it composes apart by a key, and these must differ from the keys of
+//           the arrangement it draws, which are the `ModeControlLayout` values.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function modeControl(props: ModeControlProps & { modifier: Modifier }): UIElement;
+// type ModeControlProbe = "one-row-probe" | "cells-probe";
 // ```
-/** Chooses the mode-control arrangement from the available width and recorded text overflow. */
+/** Subcomposition slots of the mode control's hidden measurements. */
+private enum class ModeControlProbe {
+    // What:     `ONE_ROW` is the hidden one-row control at its natural width.
+    // Why:      Its width says whether one row holds every full label.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const oneRowProbe = "one-row-probe";
+    // ```
+    /** The one-row control at its natural width. */
+    ONE_ROW,
+
+    // What:     `CELLS` is the four segments, each on its own at its narrowest.
+    // Why:      The widest of them says whether two of them share a row.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cellsProbe = "cells-probe";
+    // ```
+    /** The four segments, each at the narrowest it can be in a stacked cell. */
+    CELLS,
+}
+
+// What:     `@Composable private fun modeControl(...)` measures the arrangements and draws the one that fits.
+// Why:      The control uses the fewest rows that fit. A `SubcomposeLayout` composes and measures hidden copies
+//           while it is being measured itself, so the rows are chosen before anything is drawn; choosing from what a
+//           drawn row reported would show that row for a frame before the control moved to more rows.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function modeControl(props: ModeControlProps & { modifier: Modifier }): UIElement {
+//   const oneRow = measureHidden(oneRowModeControl);
+//   const widestCell = Math.max(...segments.map(measureHidden));
+//   return draw(modeControlLayoutFor(width, oneRow > width, 2 * widestCell + overlap > width));
+// }
+// ```
+/** Chooses the mode-control arrangement from the available width and what each arrangement measures. */
 @Composable
 private fun modeControl(
     selectedMode: PlaybackMode,
@@ -1452,46 +1498,68 @@ private fun modeControl(
     onSelectMode: (PlaybackMode) -> Unit,
     modifier: Modifier,
 ) {
-    /** Density whose font scale resets the overflow flags when the user changes text size. */
-    val density = LocalDensity.current
     /** Standard padding that keeps each segment at its minimum horizontal content width. */
     val contentPadding: PaddingValues = SegmentedButtonDefaults.ContentPadding
-    BoxWithConstraints(
-        modifier = modifier,
-        contentAlignment = Alignment.Center,
-    ) {
-        /** True when one row clipped a label at this width and font scale. */
-        val oneRowOverflow = remember(maxWidth, density.fontScale) { mutableStateOf(false) }
-        /** True when two rows clipped a label at this width and font scale. */
-        val twoRowOverflow = remember(maxWidth, density.fontScale) { mutableStateOf(false) }
-        /** Arrangement chosen for the current width and recorded overflow. */
-        val layout: ModeControlLayout = modeControlLayoutFor(
-            widthDp = maxWidth,
-            oneRowOverflowed = oneRowOverflow.value,
-            twoRowOverflowed = twoRowOverflow.value,
+    SubcomposeLayout(modifier = modifier) { constraints ->
+        /** Width the control is given, which its arrangement fills. */
+        val widthPx: Int = constraints.maxWidth
+        /** True when the four full labels are wider than one row. */
+        val oneRowOverflows: Boolean = subcompose(ModeControlProbe.ONE_ROW) {
+            oneRowModeControl(
+                selectedMode = selectedMode,
+                shuffleFolderLabel = shuffleFolderLabel,
+                contentPadding = contentPadding,
+                fillRow = false,
+                onSelectMode = onSelectMode,
+            )
+        }.first().measure(Constraints()).width > widthPx
+        /** Narrowest width of the widest segment. */
+        val widestCellPx: Int = subcompose(ModeControlProbe.CELLS) {
+            for (mode in MODE_SEGMENT_ORDER) {
+                variableWidthModeSegment(
+                    mode = mode,
+                    selectedMode = selectedMode,
+                    shuffleFolderLabel = shuffleFolderLabel,
+                    shape = RectangleShape,
+                    modifier = Modifier,
+                    contentPadding = contentPadding,
+                    shuffleWidth = ShuffleSegmentWidth.PREFIX_ONLY,
+                    onSelectMode = onSelectMode,
+                )
+            }
+        }.maxOf { cell -> cell.measure(Constraints()).width }
+        /** Arrangement chosen for this width. */
+        val arrangement: ModeControlLayout = modeControlLayoutFor(
+            widthDp = widthPx.toDp(),
+            oneRowOverflowed = oneRowOverflows,
+            twoRowOverflowed = 2 * widestCellPx + SEGMENT_OVERLAP.roundToPx() > widthPx,
         )
-        when (layout) {
-            ModeControlLayout.ONE_ROW -> oneRowModeControl(
-                selectedMode = selectedMode,
-                shuffleFolderLabel = shuffleFolderLabel,
-                contentPadding = contentPadding,
-                fillRow = true,
-                onSelectMode = onSelectMode,
-                onOverflow = { oneRowOverflow.value = true },
-            )
-            ModeControlLayout.TWO_ROW -> twoRowModeControl(
-                selectedMode = selectedMode,
-                shuffleFolderLabel = shuffleFolderLabel,
-                contentPadding = contentPadding,
-                onSelectMode = onSelectMode,
-                onOverflow = { twoRowOverflow.value = true },
-            )
-            ModeControlLayout.FOUR_ROW -> fourRowModeControl(
-                selectedMode = selectedMode,
-                shuffleFolderLabel = shuffleFolderLabel,
-                contentPadding = contentPadding,
-                onSelectMode = onSelectMode,
-            )
+        /** The chosen arrangement, the only thing placed. */
+        val placed = subcompose(arrangement) {
+            when (arrangement) {
+                ModeControlLayout.ONE_ROW -> oneRowModeControl(
+                    selectedMode = selectedMode,
+                    shuffleFolderLabel = shuffleFolderLabel,
+                    contentPadding = contentPadding,
+                    fillRow = true,
+                    onSelectMode = onSelectMode,
+                )
+                ModeControlLayout.TWO_ROW -> twoRowModeControl(
+                    selectedMode = selectedMode,
+                    shuffleFolderLabel = shuffleFolderLabel,
+                    contentPadding = contentPadding,
+                    onSelectMode = onSelectMode,
+                )
+                ModeControlLayout.FOUR_ROW -> fourRowModeControl(
+                    selectedMode = selectedMode,
+                    shuffleFolderLabel = shuffleFolderLabel,
+                    contentPadding = contentPadding,
+                    onSelectMode = onSelectMode,
+                )
+            }
+        }.first().measure(Constraints(maxWidth = widthPx))
+        layout(width = widthPx, height = placed.height) {
+            placed.place((widthPx - placed.width) / 2, 0)
         }
     }
 }
@@ -1567,101 +1635,153 @@ private fun deckControlsGroup(
     shuffleFolderLabel: String,
     actions: TransportDeckActions,
 ) {
-    /** Density whose font scale resets the one-line overflow flag when the user changes text size. */
-    val density = LocalDensity.current
     /** Standard padding that keeps each segment at its minimum horizontal content width. */
     val contentPadding: PaddingValues = SegmentedButtonDefaults.ContentPadding
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        /** True when the one-line row clipped a label at this width and font scale, which forces the column. */
-        val oneLineOverflow = remember(maxWidth, density.fontScale) { mutableStateOf(false) }
-        SubcomposeLayout(modifier = Modifier.fillMaxWidth()) { constraints ->
-            /** Natural width of the transport buttons in pixels, measured without a width cap. */
-            val transportWidthPx: Int = subcompose(DeckControlsSlot.TRANSPORT_PROBE) {
-                transportControls(
-                    playing = playing,
-                    onPrevious = actions.onPrevious,
-                    onTogglePlay = actions.onTogglePlay,
-                    onNext = actions.onNext,
-                    modifier = Modifier,
-                )
-            }.first().measure(Constraints()).width
-            /** Natural width of the one-row mode control in pixels, measured without a width cap. */
-            val modeWidthPx: Int = subcompose(DeckControlsSlot.MODE_PROBE) {
-                oneRowModeControl(
-                    selectedMode = selectedMode,
-                    shuffleFolderLabel = shuffleFolderLabel,
-                    contentPadding = contentPadding,
-                    fillRow = false,
-                    onSelectMode = actions.onSelectMode,
-                    onOverflow = {},
-                )
-            }.first().measure(Constraints()).width
-            /** Gap between the two groups converted to pixels for the width check. */
-            val gapPx: Int = ONE_LINE_CONTROL_GAP.roundToPx()
-            /** True when both groups fit side by side and the one-line row has not clipped at this width. */
-            val oneLine: Boolean = !oneLineOverflow.value && deckControlsFitOneLine(
-                availableWidthPx = constraints.maxWidth,
-                transportWidthPx = transportWidthPx,
-                modeWidthPx = modeWidthPx,
-                gapPx = gapPx,
+    SubcomposeLayout(modifier = Modifier.fillMaxWidth()) { constraints ->
+        /** Natural width of the transport buttons in pixels, measured without a width cap. */
+        val transportWidthPx: Int = subcompose(DeckControlsSlot.TRANSPORT_PROBE) {
+            transportControls(
+                playing = playing,
+                onPrevious = actions.onPrevious,
+                onTogglePlay = actions.onTogglePlay,
+                onNext = actions.onNext,
+                modifier = Modifier,
             )
-            /** Arrangement drawn for this pass, measured to the available width. */
-            val placed = subcompose(
-                if (oneLine) DeckControlsSlot.ONE_LINE else DeckControlsSlot.STACKED,
-            ) {
-                if (oneLine) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(
-                            ONE_LINE_CONTROL_GAP,
-                            Alignment.CenterHorizontally,
-                        ),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        transportControls(
-                            playing = playing,
-                            onPrevious = actions.onPrevious,
-                            onTogglePlay = actions.onTogglePlay,
-                            onNext = actions.onNext,
-                            modifier = Modifier,
-                        )
-                        oneRowModeControl(
-                            selectedMode = selectedMode,
-                            shuffleFolderLabel = shuffleFolderLabel,
-                            contentPadding = contentPadding,
-                            fillRow = false,
-                            onSelectMode = actions.onSelectMode,
-                            onOverflow = { oneLineOverflow.value = true },
-                        )
-                    }
-                } else {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(STACKED_CONTROL_SPACING),
-                    ) {
-                        transportControls(
-                            playing = playing,
-                            onPrevious = actions.onPrevious,
-                            onTogglePlay = actions.onTogglePlay,
-                            onNext = actions.onNext,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        modeControl(
-                            selectedMode = selectedMode,
-                            shuffleFolderLabel = shuffleFolderLabel,
-                            onSelectMode = actions.onSelectMode,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
+        }.first().measure(Constraints()).width
+        /** Natural width of the one-row mode control in pixels, measured without a width cap. */
+        val modeWidthPx: Int = subcompose(DeckControlsSlot.MODE_PROBE) {
+            oneRowModeControl(
+                selectedMode = selectedMode,
+                shuffleFolderLabel = shuffleFolderLabel,
+                contentPadding = contentPadding,
+                fillRow = false,
+                onSelectMode = actions.onSelectMode,
+            )
+        }.first().measure(Constraints()).width
+        /** Gap between the two groups converted to pixels for the width check. */
+        val gapPx: Int = ONE_LINE_CONTROL_GAP.roundToPx()
+        /** True when both groups fit side by side, which their natural widths settle before anything is drawn. */
+        val oneLine: Boolean = deckControlsFitOneLine(
+            availableWidthPx = constraints.maxWidth,
+            transportWidthPx = transportWidthPx,
+            modeWidthPx = modeWidthPx,
+            gapPx = gapPx,
+        )
+        /** Arrangement drawn for this pass, measured to the available width. */
+        val placed = subcompose(
+            if (oneLine) DeckControlsSlot.ONE_LINE else DeckControlsSlot.STACKED,
+        ) {
+            if (oneLine) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(
+                        ONE_LINE_CONTROL_GAP,
+                        Alignment.CenterHorizontally,
+                    ),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    transportControls(
+                        playing = playing,
+                        onPrevious = actions.onPrevious,
+                        onTogglePlay = actions.onTogglePlay,
+                        onNext = actions.onNext,
+                        modifier = Modifier,
+                    )
+                    oneRowModeControl(
+                        selectedMode = selectedMode,
+                        shuffleFolderLabel = shuffleFolderLabel,
+                        contentPadding = contentPadding,
+                        fillRow = false,
+                        onSelectMode = actions.onSelectMode,
+                    )
                 }
-            }.first().measure(Constraints(maxWidth = constraints.maxWidth))
-            layout(width = placed.width, height = placed.height) {
-                placed.place(0, 0)
+            } else {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(STACKED_CONTROL_SPACING),
+                ) {
+                    transportControls(
+                        playing = playing,
+                        onPrevious = actions.onPrevious,
+                        onTogglePlay = actions.onTogglePlay,
+                        onNext = actions.onNext,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    modeControl(
+                        selectedMode = selectedMode,
+                        shuffleFolderLabel = shuffleFolderLabel,
+                        onSelectMode = actions.onSelectMode,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
+        }.first().measure(Constraints(maxWidth = constraints.maxWidth))
+        layout(width = placed.width, height = placed.height) {
+            placed.place(0, 0)
         }
     }
 }
+
+// What:     `private fun deckLineUnderTitle(...)` draws the line under the track title: a `Text`, or with no
+//           sound output a `Row`, which lays its children side by side.
+// Why:      D150: a missing output is said after the track's place, in the same text size, on the same one line,
+//           so nothing else in the deck moves when the output goes or comes back.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const DeckLine = ({ line, outputMissing }) => outputMissing
+//   ? <div style={{ display: "flex" }}><span>{line}</span><VolumeOff /><span>No sound output</span></div>
+//   : <span>{line}</span>;
+// ```
+/** Draws [line] under the title, followed by the missing sound output while [outputMissing]. */
+@Composable
+private fun deckLineUnderTitle(line: String, outputMissing: Boolean, inset: Dp) {
+    /** The muted ink and small size both forms of the line are written in. */
+    val color: Color = MaterialTheme.colorScheme.onSurfaceVariant
+    /** The deck's small text style, so the line adds no text size. */
+    val style: TextStyle = MaterialTheme.typography.bodySmall
+    if (!outputMissing) {
+        Text(text = line, modifier = Modifier.padding(horizontal = inset), color = color, style = style)
+        return
+    }
+    /** Edge of the icon, the height of the text's letters, so the row is no taller than the line. */
+    val iconEdge: Dp = with(LocalDensity.current) { style.fontSize.toDp() }
+    Row(
+        modifier = Modifier.padding(horizontal = inset),
+        horizontalArrangement = Arrangement.spacedBy(DECK_LINE_GAP),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // The place gives way, never the words about the output.
+        Text(
+            text = line,
+            modifier = Modifier.weight(weight = 1f, fill = false),
+            color = color,
+            style = style,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Icon(imageVector = VOLUME_OFF_ICON, contentDescription = null, modifier = Modifier.size(iconEdge), tint = color)
+        Text(text = NO_SOUND_OUTPUT_TEXT, color = color, style = style, maxLines = 1)
+    }
+}
+
+/** Gap between the parts of the line under the title. */
+private val DECK_LINE_GAP = 4.dp
+
+// What:     `private val LocalDeckEnabled` is a value the deck hands down to every control under it, like a React
+//           context; `compositionLocalOf { true }` makes one whose default is true.
+// Why:      The buttons sit several layout functions deep, and each only has to know whether it is switched on.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const DeckEnabled = createContext(true);
+// ```
+/** Opacity of the chosen segment's fill while the controls are switched off, Material's disabled container. */
+private const val DISABLED_FILL_ALPHA: Float = 0.12f
+
+/** Whether the deck's controls are switched on. */
+private val LocalDeckEnabled: ProvidableCompositionLocal<Boolean> = compositionLocalOf { true }
 
 // What:     `fun transportDeck(...)` draws the playback deck from a state snapshot and callbacks.
 // Why:      The caller owns playback, so the deck stays stateless and previewable.
@@ -1738,14 +1858,13 @@ fun transportDeck(
                     title = model.title,
                     inset = inset,
                     minimum = MIN_TARGET,
-                    onRevealFolder = actions.onRevealFolder,
-                    onRevealPlaying = actions.onRevealPlaying,
+                    onRevealFolder = actions.onRevealFolder.takeIf { model.enabled },
+                    onRevealPlaying = actions.onRevealPlaying.takeIf { model.enabled },
                 )
-                Text(
-                    text = model.subtitle,
-                    modifier = Modifier.padding(horizontal = inset),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall,
+                deckLineUnderTitle(
+                    line = model.subtitle,
+                    outputMissing = model.outputMissing,
+                    inset = inset,
                 )
             }
         }
@@ -1759,6 +1878,7 @@ fun transportDeck(
                 seekRow(
                     positionSec = model.positionSec,
                     durationSec = model.durationSec,
+                    enabled = model.enabled,
                     onSeek = actions.onSeek,
                 )
             }
@@ -1769,12 +1889,14 @@ fun transportDeck(
                 .tabletopChildBounds(child = DECK_CONTROLS_GROUP, hop = hopBounds, drawnUnder = hop)
                 .padding(horizontal = inset),
         ) {
-            deckControlsGroup(
-                playing = model.playing,
-                selectedMode = model.mode,
-                shuffleFolderLabel = model.shuffleFolderLabel,
-                actions = actions,
-            )
+            CompositionLocalProvider(LocalDeckEnabled provides model.enabled) {
+                deckControlsGroup(
+                    playing = model.playing,
+                    selectedMode = model.mode,
+                    shuffleFolderLabel = model.shuffleFolderLabel,
+                    actions = actions,
+                )
+            }
         }
     }
 }

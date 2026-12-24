@@ -3,6 +3,7 @@
     <!-- Exclude device-bound keystore wrapper and legacy plain caches from cloud backups and device transfers (API 31+). -->
     <cloud-backup>
         <exclude domain="file" path="peak-cache/secret.sealed" />
+        <exclude domain="file" path="music-folder-library/" />
         <exclude domain="file" path="decisions.db" />
         <exclude domain="file" path="decisions.db-wal" />
         <exclude domain="file" path="decisions.db-shm" />
@@ -13,6 +14,7 @@
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="peak-cache/secret.sealed" />
+        <exclude domain="file" path="music-folder-library/" />
         <exclude domain="file" path="decisions.db" />
         <exclude domain="file" path="decisions.db-wal" />
         <exclude domain="file" path="decisions.db-shm" />

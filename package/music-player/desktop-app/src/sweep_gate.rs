@@ -67,6 +67,12 @@ pub struct SweepGate {
     /// guarded so that a pause,
     /// a resume and a close never race.
     state: Mutex<GateState>,
+    /// What:
+    ///     `AtomicBool` is a true or false several threads read without the lock.
+    /// Why:
+    ///     An eject holds the workers apart from the person's pause,
+    ///     and reading threads ask it at every read.
+    drive_leaving: std::sync::atomic::AtomicBool,
     /// Parks the sweep threads until a resume or a close.
     wake: Condvar,
 }
@@ -103,6 +109,7 @@ impl SweepGate {
         return SweepGate {
             state: Mutex::new(GateState::Running),
             wake: Condvar::new(),
+            drive_leaving: std::sync::atomic::AtomicBool::new(false),
         };
     }
 
@@ -159,6 +166,31 @@ impl SweepGate {
         return *self.lock() == GateState::Paused;
     }
 
+    /// Hold the workers while the drive is being ejected,
+    /// or let them go on.
+    /// What:
+    ///     the lock is taken although the flag does not need it,
+    ///     so that a worker cannot fall asleep between its look at the flag and the wake.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// setDriveLeaving(leaving: boolean): void
+    /// ```
+    pub fn set_drive_leaving(&self, leaving: bool) {
+        let _state = self.lock();
+        // What: `store` writes the flag; `Release` makes the write seen by a thread that reads it next.
+        self.drive_leaving.store(leaving, std::sync::atomic::Ordering::Release);
+        self.wake.notify_all();
+        if leaving {
+            crate::what_is_heard_goes_first::HeardFirst::shared().wake_waiters();
+        }
+    }
+
+    /// Whether the drive is being ejected.
+    pub fn is_drive_leaving(&self) -> bool {
+        return self.drive_leaving.load(std::sync::atomic::Ordering::Acquire);
+    }
+
     /// What:
     /// `close` ends the gate for good and wakes every parked worker.
     /// Why:
@@ -178,7 +210,7 @@ impl SweepGate {
     /// a track already claimed is not interrupted.
     pub fn admit(&self) -> Admission {
         let mut state = self.lock();
-        while *state == GateState::Paused {
+        while *state == GateState::Paused || (*state != GateState::Closed && self.is_drive_leaving()) {
             tracing::debug!("sweep worker parked: the gate is paused");
             state = self
                 .wake

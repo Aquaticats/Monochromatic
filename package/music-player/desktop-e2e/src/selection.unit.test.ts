@@ -21,7 +21,7 @@ await describe({
     it({
       name: 'runs every session in order for an empty filter',
       fn: async ({ expect, }) => {
-        expect(sessionsFor({ only: '', },),).toEqual(['wide', 'narrow', 'dialog', 'auto-play', 'text-size', 'memory', 'quit', 'states', 'visual',],);
+        expect(sessionsFor({ only: '', },),).toEqual(['wide', 'narrow', 'dialog', 'auto-play', 'text-size', 'memory', 'quit', 'states', 'visual', 'music-folder-cache', 'merged',],);
       },
     },),
     it({
@@ -44,6 +44,7 @@ await describe({
         expect(sessionsFor({ only: 'auto-play/on-click-selects-and-plays', },),).toEqual(['auto-play',],);
         expect(sessionsFor({ only: 'states/in-order-stops', },),).toEqual(['states',],);
         expect(sessionsFor({ only: 'visual/dark', },),).toEqual(['visual',],);
+        expect(sessionsFor({ only: 'music-folder-cache/step-1-levels-are-in-facts', },),).toEqual(['music-folder-cache',],);
       },
     },),
     it({

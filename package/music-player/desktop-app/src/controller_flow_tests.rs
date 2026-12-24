@@ -71,6 +71,8 @@ impl Library {
                 let text = match &update {
                     Update::Playing(on) => format!("playing {on}"),
                     Update::Unplayable(paths) => format!("unplayable {}", paths.len()),
+                    Update::TapUnplayable(_) => "tapped unplayable".to_string(),
+                    Update::PlayUnheard => "play unheard".to_string(),
                     Update::Measures(measures) => {
                         format!(
                             "peaks {}",
@@ -132,6 +134,15 @@ fn unplayable_reports(library: &Library) -> usize {
         .updates()
         .iter()
         .filter(|text| return text.starts_with("unplayable "))
+        .count();
+}
+
+/// How many chosen files were answered as unplayable.
+fn tapped_unplayable(library: &Library) -> usize {
+    return library
+        .updates()
+        .iter()
+        .filter(|text| return text.as_str() == "tapped unplayable")
         .count();
 }
 
@@ -374,6 +385,8 @@ fn the_natural_end_of_a_track_skips_a_file_that_cannot_be_opened() {
     controller.handle_command(Command::SelectIndex(0));
     controller.handle_command(Command::Play);
     controller.on_track_end();
+    // The engine takes the look's answer at its next turn.
+    controller.await_the_look_in_a_test();
     assert_eq!(
         controller.queue.current_index(),
         Some(2),
@@ -454,11 +467,20 @@ fn opening_a_folder_says_it_is_being_read_before_the_queue_arrives() {
 }
 
 #[test]
-fn no_library_command_says_no_folder_is_open() {
+fn a_player_with_no_folder_and_no_music_folder_says_no_folder_is_open() {
     let library = Library::new("no-library", &[]);
     let mut controller = library.controller();
-    controller.handle_command(Command::NoLibrary);
-    assert_eq!(library.updates(), vec!["root None".to_string()]);
+    controller.handle_command(Command::RestoreDefault {
+        find: || return None,
+        volume: 1.0,
+        playback_mode: crate::command::PlaybackMode::InOrder,
+    });
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    while !controller.poll_folder_wait() {
+        assert!(std::time::Instant::now() < deadline, "the look answers");
+        std::thread::park_timeout(std::time::Duration::from_millis(10));
+    }
+    assert_eq!(library.updates().last(), Some(&"root None".to_string()));
 }
 
 #[test]
@@ -531,6 +553,30 @@ fn selecting_a_row_loads_it_paused_and_stops_the_playing_track() {
 }
 
 #[test]
+fn play_without_a_sound_output_is_answered_each_time_it_starts() {
+    let library = Library::new("play-unheard", &["A/1.flac"]);
+    let mut controller = library.controller();
+    open(&mut controller, &library);
+    let unheard = |seen: &Library| {
+        return seen
+            .updates()
+            .iter()
+            .filter(|text| return text.as_str() == "play unheard")
+            .count();
+    };
+    controller.handle_command(Command::Play);
+    assert_eq!(unheard(&library), 0, "with an output nothing is said");
+    controller.handle_command(Command::Pause);
+    controller.report_no_sound_output("no server".to_string());
+    controller.handle_command(Command::TogglePlay);
+    assert_eq!(unheard(&library), 1);
+    controller.handle_command(Command::TogglePlay);
+    assert_eq!(unheard(&library), 1, "pausing is not answered");
+    controller.handle_command(Command::Play);
+    assert_eq!(unheard(&library), 2);
+}
+
+#[test]
 fn selecting_a_row_that_cannot_be_opened_keeps_that_row_selected_and_paused() {
     let library = Library::new("select-unreadable", &["A/1.flac", "A/2.wav", "A/3.flac"]);
     let mut controller = library.controller();
@@ -547,11 +593,12 @@ fn selecting_a_row_that_cannot_be_opened_keeps_that_row_selected_and_paused() {
         "nothing is loaded for a file that cannot be opened"
     );
     assert_eq!(
-        unplayable_reports(&library),
+        tapped_unplayable(&library),
         1,
-        "the file is named as unplayable once: {:?}",
+        "the chosen file is answered in the window: {:?}",
         library.updates()
     );
+    assert_eq!(unplayable_reports(&library), 0, "and not told by a notification (D148)");
     assert!(
         library
             .updates()
@@ -596,10 +643,14 @@ fn a_second_click_on_the_unreadable_current_row_tries_again_and_reports_nothing_
         "and nothing plays when the file still cannot be opened"
     );
     assert!(controller.source.is_none());
+    assert_eq!(tapped_unplayable(&library), 2, "each press is answered");
+    // Joined part by part, as a walk joins: a version is made of the path's text, and `A/2.wav` is another text
+    // than `A\2.wav` on Windows.
+    controller.report_unplayable_once(vec![library.root.join("A").join("2.wav")]);
     assert_eq!(
         unplayable_reports(&library),
-        1,
-        "the file was reported once, not again by the retry"
+        0,
+        "a sweep that meets the file later posts nothing about it"
     );
 }
 
@@ -653,7 +704,8 @@ fn the_play_button_on_an_unreadable_selected_row_tries_that_row_and_not_the_next
         "Play does not move the selection to a playable file"
     );
     assert!(!controller.playing);
-    assert_eq!(unplayable_reports(&library), 1);
+    assert_eq!(tapped_unplayable(&library), 2, "the choice and the Play are each answered");
+    assert_eq!(unplayable_reports(&library), 0);
 }
 
 /// A failed saved selection may walk to another track,

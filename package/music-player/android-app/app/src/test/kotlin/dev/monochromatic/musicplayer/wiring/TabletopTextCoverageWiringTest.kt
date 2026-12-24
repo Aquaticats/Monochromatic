@@ -1,6 +1,5 @@
 // Wiring cases of E3's row hop on every text surface the hinge band crosses, rendered for real under Robolectric: the
-// Search results, the Search status block, the Settings form, the template editor, the Licenses list and the first-run
-// pane each move the text the band would cut below it, and no text box is left inside the band.
+// Search results, the Search status block, the Settings form, the template editor and the Licenses list each move the text the band would cut below it, and no text box is left inside the band.
 
 // What:     `package ...wiring` groups the Robolectric Compose tests, which share the fixtures of this package.
 // Why:      The cases reach the real surfaces, the composition local they read and the states they draw.
@@ -26,11 +25,11 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.junit4.createComposeRule
-import dev.monochromatic.musicplayer.FirstRunActions
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import dev.monochromatic.musicplayer.LocalTabletopBand
+import dev.monochromatic.musicplayer.PermissionsAllowed
+import dev.monochromatic.musicplayer.permissionsPage
 import dev.monochromatic.musicplayer.TemplateEditorActions
-import dev.monochromatic.musicplayer.core.FirstRunState
 import dev.monochromatic.musicplayer.core.SearchResult
 import dev.monochromatic.musicplayer.core.SearchResultKind
 import dev.monochromatic.musicplayer.core.SearchState
@@ -38,7 +37,6 @@ import dev.monochromatic.musicplayer.core.TabletopBand
 import dev.monochromatic.musicplayer.core.TemplateEditorState
 import dev.monochromatic.musicplayer.core.TemplateKind
 import dev.monochromatic.musicplayer.core.TrackLevelMemoryLimit
-import dev.monochromatic.musicplayer.firstRunPane
 import dev.monochromatic.musicplayer.licensesPage
 import dev.monochromatic.musicplayer.searchPage
 import dev.monochromatic.musicplayer.settingsPageContent
@@ -301,6 +299,7 @@ class TabletopTextCoverageWiringTest {
                 onBack = { },
                 onOpenTemplate = { },
                 onOpenLicenses = { },
+                onOpenPermissions = { },
                 trackLevelMemoryLimit = TrackLevelMemoryLimit.Automatic,
                 deviceMemoryMb = 2048,
                 onChooseTrackLevelMemoryLimit = { },
@@ -323,6 +322,25 @@ class TabletopTextCoverageWiringTest {
     // ```ts
     // test("template editor hops", () => { render(<Editor />); handOver(dodged(row)); expect(boxesIn(band)).toEqual([]); });
     // ```
+    /** The entry of the Permissions page that the band would cut moves below it (E3). */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun thePermissionsPageHopsTheEntryTheBandCuts() {
+        /** Band the case hands the page after measuring. */
+        val band: MutableState<TabletopBand?> = mutableStateOf(null)
+        show(band = band) {
+            permissionsPage(
+                allowed = PermissionsAllowed(music = true, notifications = false),
+                onPress = { },
+                onBack = { },
+            )
+        }
+        /** The band over a text of the first entry, widened to the floor. */
+        val cut: TabletopBand = dodgedBandOver(text = textBoxes()[2])
+        assertTrue("control: the band cuts an entry's text", boxesIn(band = cut).isNotEmpty())
+        handOver(band = band, next = cut)
+        assertNoTextIn(band = cut)
+    }
+
     /** The editor block the band would cut moves below it, and no block's text stays on the band. */
     @Test(timeout = CASE_LIMIT_MS)
     fun theTemplateEditorHopsTheBlockTheBandCuts() {
@@ -369,38 +387,6 @@ class TabletopTextCoverageWiringTest {
         /** The band over a notice block low in the list, which is a block of the list and not the page's header. */
         val cut: TabletopBand = dodgedBandOver(text = textBoxes().first { box -> box.top > 200f })
         assertTrue("control: the band cuts a notice text", boxesIn(band = cut).isNotEmpty())
-        handOver(band = band, next = cut)
-        assertNoTextIn(band = cut)
-    }
-
-    // What:     `theFirstRunPaneHopsTheCopyTheBandCuts` covers the pane that fills the window before a folder is open.
-    // Why:      Its copy is the whole screen on a half-opened Fold, so the band crosses it and the block it cuts has to
-    //           move below it with the actions under it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // test("first run hops", () => { render(<FirstRun />); handOver(dodged(body)); expect(boxesIn(band)).toEqual([]); });
-    // ```
-    /** The first-run block the band would cut moves below it, and no block's text stays on the band. */
-    @Test(timeout = CASE_LIMIT_MS)
-    fun theFirstRunPaneHopsTheCopyTheBandCuts() {
-        /** Band the case hands the pane after measuring. */
-        val band: MutableState<TabletopBand?> = mutableStateOf(null)
-        show(band = band) {
-            firstRunPane(
-                state = FirstRunState.DECLINED,
-                folderName = null,
-                actions = FirstRunActions(
-                    onAllowAccess = { },
-                    onOpenFolder = { },
-                    onSettings = { },
-                ),
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-        /** The band over the pane's body copy, widened to the floor. */
-        val cut: TabletopBand = dodgedBandOver(text = textBoxes()[1])
-        assertTrue("control: the band cuts the first-run copy", boxesIn(band = cut).isNotEmpty())
         handOver(band = band, next = cut)
         assertNoTextIn(band = cut)
     }

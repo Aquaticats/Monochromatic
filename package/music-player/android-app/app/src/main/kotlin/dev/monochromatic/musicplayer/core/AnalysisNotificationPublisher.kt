@@ -135,7 +135,7 @@ class AnalysisNotificationPublisher(
      * @throws kotlinx.coroutines.CancellationException when the caller cancels the loop
      */
     suspend fun run() {
-        combine(state, paused) { counts, isPaused -> counts.copy(paused = isPaused) }
+        combine(state, paused) { _, isPaused -> state.value.copy(paused = isPaused) }
             .transformWhile { snapshot ->
                 emit(snapshot)
                 snapshot.end == AnalysisEnd.RUNNING

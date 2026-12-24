@@ -118,6 +118,16 @@ import dev.monochromatic.musicplayer.core.parentFolderNameOf
 import dev.monochromatic.musicplayer.core.relativeDisplayPathOf
 import dev.monochromatic.musicplayer.core.treeDocumentPathOf
 
+// What:     `import dev.monochromatic.musicplayer.core.liesInATrashFolder` imports the app's own
+//           `liesInATrashFolder` function from `core/TrashFolders.kt`, which holds what counts as a trash.
+// Why:      The media index indexes some trash folders, such as `$RECYCLE.BIN`, like any other folder.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { liesInATrashFolder } from "./core/TrashFolders";
+// ```
+import dev.monochromatic.musicplayer.core.liesInATrashFolder
+
 // What:     `import kotlinx.coroutines.CancellationException` is the cancellation signal a coroutine throws.
 // Why:      A cancelled listing must propagate, never be logged as a failed query.
 //
@@ -524,6 +534,17 @@ object FolderIndexSource {
         if (!isUnderFolder(rowFolderParts, folder.folderParts)) {
             return null
         }
+        // What:     `rowFolderParts.drop(n)` is `slice(n)`: the row's folders below the chosen folder.
+        // Why:      A row in a trash is no track. The chosen folder's own names do not count, so a trash opened
+        //           on purpose lists its songs.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (liesInATrashFolder(rowFolderParts.slice(folder.folderParts.length))) return null;
+        // ```
+        if (liesInATrashFolder(rowFolderParts.drop(folder.folderParts.size))) {
+            return null
+        }
         /** Byte size of the file. */
         val size: Long = cursor.getLong(columns.size)
         /** Whole-second modification time of the row. */
@@ -532,7 +553,8 @@ object FolderIndexSource {
         val documentId: String = documentIdOf(folder.documentVolume, rowFolderParts, name)
         /** Per-track content URI inside the granted tree, the same address the walk gives the file. */
         val uri: String = DocumentsContract.buildDocumentUriUsingTree(treeUri, documentId).toString()
-        TrackSignatures.record(
+        /** The one string held for this address, which `record` hands back for the track to keep. */
+        val sharedUri: String = TrackSignatures.record(
             uri,
             TrackSignatures.signatureOf(sizeBytes = size, modifiedMs = modifiedSeconds * MILLIS_PER_SECOND),
         )
@@ -546,6 +568,6 @@ object FolderIndexSource {
                 unit = treeUri.toString(),
             ),
         )
-        return Track(uri = uri, displayPath = relativeDisplayPathOf(folder.folderParts, rowFolderParts, name))
+        return Track(uri = sharedUri, displayPath = relativeDisplayPathOf(folder.folderParts, rowFolderParts, name))
     }
 }

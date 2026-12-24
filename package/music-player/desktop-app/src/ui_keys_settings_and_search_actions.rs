@@ -94,6 +94,7 @@ pub(super) fn run_settings_action(
             Route::Settings => crate::ui_settings::close_settings(window),
             Route::Search => crate::ui_search::close_search_route(window),
             Route::Licenses => crate::ui_licenses::close_licenses(window),
+            Route::Permissions => crate::ui_permissions::close_permissions_page(window),
             Route::TextSize => {
                 // While a number is being typed, Escape puts its old value back in the field instead of leaving the page.
                 if window.get_number_editing() {

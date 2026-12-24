@@ -2,7 +2,7 @@
 //!
 //! What:
 //! `page_listing_chunks_for_folder` turns one completed folder's scan entries into per-page listing rows;
-//! `page_groups` turns a queue's display names into page orderings of queue indices.
+//! `page_groups` turns a list's page index into page orderings of queue indices.
 //! Why:
 //! the cache stores a page's size+time records together,
 //! so it needs the page's full listing before it can derive cluster keys and look up one view;
@@ -61,6 +61,25 @@ pub(crate) struct PageListingChunk {
     pub(crate) identity: String,
     /// Rows of this page in the order the walk listed them.
     pub(crate) rows: Vec<PageListingRow>,
+}
+
+/// What:
+///     `impl Drop for PageListingChunk` runs `drop` when the last owner lets go of a chunk;
+///     `#[cfg(test)]` builds it in test builds only,
+///     and `crate::walked::note` adds the rows to the running thread's count.
+/// Why:
+///     A test sees on which thread the rows are freed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // the garbage collector frees; there is nothing to hook
+/// ```
+#[cfg(test)]
+impl Drop for PageListingChunk {
+    /// One count for each row.
+    fn drop(&mut self) {
+        crate::walked::note(self.rows.len());
+    }
 }
 
 /// What:
@@ -263,7 +282,7 @@ pub(crate) fn page_listing_chunks_for_folder(
 }
 
 /// What:
-///     `pub(crate) fn page_groups(display_names: &[String]) -> Vec<Vec<usize>>` returns every page's queue indices
+///     `pub(crate) fn page_groups(index: &PageIndex) -> Vec<Vec<usize>>` returns every page's queue indices
 ///     in page display order.
 /// Why:
 ///     The sweep walks pages in the order the user sees them,
@@ -272,20 +291,9 @@ pub(crate) fn page_listing_chunks_for_folder(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const pageGroups = (displayNames: string[]): number[][] => {
-///   const index = PageIndex.build(displayNames);
-///   return [...index.pages()].map((page) => [...page.indices()]);
-/// };
+/// const pageGroups = (index: PageIndex): number[][] => [...index.pages()].map((page) => [...page.indices()]);
 /// ```
-pub(crate) fn page_groups(display_names: &[String]) -> Vec<Vec<usize>> {
-    // What:     Build the canonical page index once from the display names.
-    // Why:      It owns the folder/letter bucketing and the display order the window uses.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const index = PageIndex.build(displayNames);
-    // ```
-    let index: PageIndex = PageIndex::build(display_names);
+pub(crate) fn page_groups(index: &PageIndex) -> Vec<Vec<usize>> {
     // What:     Collect one owned index vector per page in display order.
     // Why:      The sweep needs indices into the queue, not copies of every path.
     //

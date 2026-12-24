@@ -1,7 +1,10 @@
 <?xml version='1.0' encoding='utf-8'?>
-<manifest xmlns:android='http://schemas.android.com/apk/res/android'>
+<manifest xmlns:android='http://schemas.android.com/apk/res/android' xmlns:tools='http://schemas.android.com/tools'>
+  <!-- A permission is held only for something the app does (decision D151). MergedManifestPermissionsTest lists
+         every one the release build may hold, libraries' included, and README.md says what goes without each. -->
   <!-- Read the shared audio library: the granular media permission on API 33+, the broad storage
-         permission (capped so it is not requested on API 33+) on API 26-32. -->
+         permission (capped so it is not requested on API 33+) on API 26-32. Asked for only on a press of Allow
+         access (D151). Without it the device's library stays unread and a chosen folder plays everything. -->
   <uses-permission android:name='android.permission.READ_MEDIA_AUDIO' />
   <uses-permission
     android:name='android.permission.READ_EXTERNAL_STORAGE'
@@ -10,14 +13,34 @@
 
   <!-- Background playback runs in a mediaPlayback foreground service. At targetSdk 37 (>= 34) both
          the base permission and the typed FOREGROUND_SERVICE_MEDIA_PLAYBACK are mandatory or
-         startForeground throws. POST_NOTIFICATIONS is asked for once, when the first true-peak analysis starts
+         startForeground throws. Android grants these at install; without them playback could not go on behind
+         another app. POST_NOTIFICATIONS is asked for once, when the first true-peak analysis starts
          (decision D107), because the analysis progress notification needs it on Android 13 and later; the
-         media-session notification itself is exempt from that gate and shows without it. -->
+         media-session notification itself is exempt from that gate and shows without it. Without
+         POST_NOTIFICATIONS nothing is told and everything else works (D148). -->
   <uses-permission android:name='android.permission.FOREGROUND_SERVICE' />
   <uses-permission android:name='android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK' />
-  <!-- The initial parallel peak index runs as a dataSync foreground service (PeakSweepService). -->
+  <!-- The initial parallel peak index runs as a dataSync foreground service (PeakSweepService); without this
+         one the measuring would stop when the app leaves the screen. -->
   <uses-permission android:name='android.permission.FOREGROUND_SERVICE_DATA_SYNC' />
   <uses-permission android:name='android.permission.POST_NOTIFICATIONS' />
+  <!-- Two more come in with libraries and stay: androidx.work's WAKE_LOCK (it keeps the processor awake around
+         its own work) and androidx.core's DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION (this app's own name, which
+         keeps other apps out of receivers registered in code). -->
+
+  <!-- Taken out of the finished app (D151), although libraries ask for them.
+         ACCESS_NETWORK_STATE (androidx.media3:media3-common and androidx.work): the app has no work that waits for
+         a network and nothing that reads the kind of network.
+         RECEIVE_BOOT_COMPLETED (androidx.work): without it a restart of the phone does not wake the app, so the
+         background measuring rests until the app is next opened; androidx.work then puts its job back. -->
+  <uses-permission
+    android:name='android.permission.ACCESS_NETWORK_STATE'
+    tools:node='remove'
+  />
+  <uses-permission
+    android:name='android.permission.RECEIVE_BOOT_COMPLETED'
+    tools:node='remove'
+  />
 
   <application
     android:name='.MusicPlayerApplication'

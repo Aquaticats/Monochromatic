@@ -159,13 +159,22 @@ pub(crate) fn wire(
     wire_callbacks(app);
 }
 
+/// Set the Invert theme choice in the session record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function setInvertTheme(session: Session, invertTheme: boolean): void
+/// ```
+fn set_invert_theme(session: &mut Session, invert_theme: bool) {
+    // `&mut Session` is a borrowed record that can be changed.
+    session.invert_theme = invert_theme;
+}
+
 /// Save the Invert theme choice made with the Settings switch.
 fn on_settings_invert_changed(invert_theme: bool) {
     tracing::info!(invert_theme, "changed Invert theme");
-    let session = Session { invert_theme, ..Session::load() };
-    if let Err(error) = session.save() {
-        tracing::warn!(?error, "failed to save Invert theme");
-    }
+    // The choice goes to the saving thread, so the window does not wait for the disk.
+    Session::update_later("Invert theme", invert_theme, set_invert_theme);
 }
 
 /// What:
@@ -210,6 +219,7 @@ pub(crate) fn wire_callbacks(app: &AppWindow) {
         }
     });
     crate::ui_licenses::wire_callbacks(app);
+    crate::ui_permissions::wire_callbacks(app);
     crate::ui_text_size::wire_callbacks(app);
     // What:     Register the memory setting's callbacks. Comment on the new call.
     // Why:      The row, page Back and typed number reach the same apply path as the buttons.

@@ -263,7 +263,7 @@ class SessionStoreBackgroundSaveTest {
         val taskRemovedBody: String = service.substring(taskRemoved)
         assertTrue(
             "onTaskRemoved saves the session before forwarding to the base service",
-            taskRemovedBody.indexOf("saveSession()") in 0 until taskRemovedBody.indexOf("super.onTaskRemoved"),
+            taskRemovedBody.indexOf("saveSession(leavingFront = true)") in 0 until taskRemovedBody.indexOf("super.onTaskRemoved"),
         )
         /** Index of the service destruction declaration line itself. */
         val onDestroy: Int = service.indexOf("\n    override fun onDestroy(")
@@ -272,7 +272,7 @@ class SessionStoreBackgroundSaveTest {
         val onDestroyBody: String = service.substring(onDestroy)
         assertTrue(
             "onDestroy saves the session before it releases the player",
-            onDestroyBody.indexOf("saveSession()") in 0 until onDestroyBody.indexOf("player.release()"),
+            onDestroyBody.indexOf("saveSession(leavingFront = true)") in 0 until onDestroyBody.indexOf("player.release()"),
         )
     }
 

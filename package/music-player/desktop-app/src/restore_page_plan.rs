@@ -51,11 +51,23 @@ pub(super) fn plan_page(
     selected: &Path,
     root_listing: &FolderListing,
     cache: &CacheHandle,
+    sink: &mut RestWalk,
 ) -> PagePlan {
     let relative: &Path = match selected.strip_prefix(root) {
         Ok(relative) => relative,
         Err(_) => return PagePlan::None,
     };
+    // What:     `if ..lies_in_a_trash_folder(selected, root) { return PagePlan::None; }` leaves early with no page.
+    // Why:      A saved track in a trash folder is no track any more; listing its folder first would put it, and its
+    //           neighbours, back into the list.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (liesInATrashFolder(selected, root)) return none;
+    // ```
+    if crate::trash_folders::lies_in_a_trash_folder(selected, root) {
+        return PagePlan::None;
+    }
     let mut components = relative.components();
     let first: &std::ffi::OsStr = match components.next() {
         Some(std::path::Component::Normal(name)) => name,
@@ -64,7 +76,7 @@ pub(super) fn plan_page(
     if components.next().is_some() {
         let top: PathBuf = root.join(first);
         let mut tracks: Vec<PathBuf> = Vec::new();
-        collect_tree(&top, &mut tracks, cache, root);
+        collect_tree(&top, &mut tracks, cache, root, sink);
         return PagePlan::Folder {
             top,
             tracks,
@@ -96,6 +108,9 @@ pub(super) fn walk_root_batched(
     }
     let mut spliced: bool = false;
     for dir in &root_listing.subdirs {
+        // A test can hold the walk here, to see what is on the screen before it ends.
+        #[cfg(test)]
+        crate::folder_question::hung_drive::wait_for(dir);
         match plan {
             PagePlan::Folder {
                 top,

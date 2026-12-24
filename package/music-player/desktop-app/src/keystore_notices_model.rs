@@ -373,31 +373,3 @@ pub(crate) fn settings_notice_text(decision: KeystoreNoticeDecision) -> String {
     }
     return notice_text(KeystoreNotice::NoKeyring);
 }
-
-/// What:
-///     `overlay_notices` lists the notice names that appear in the feedback overlay,
-///     in display order.
-/// Why:
-///     the window's overlay takes the three transient notices from one place,
-///     while the no-keystore notice stays in Settings.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const overlayNotices = (decision: KeystoreNoticeDecision): KeystoreNotice[] =>
-///   [WaitingForKeyring, MeasuringAgain, LastTrackNotReopened].filter((n) => decision.shows(n));
-/// ```
-pub(crate) fn overlay_notices(
-    decision: KeystoreNoticeDecision,
-) -> Vec<KeystoreNotice> {
-    let mut notices: Vec<KeystoreNotice> = Vec::new();
-    for notice in [
-        KeystoreNotice::WaitingForKeyring,
-        KeystoreNotice::MeasuringAgain,
-        KeystoreNotice::LastTrackNotReopened,
-    ] {
-        if decision.shows(notice) {
-            notices.push(notice);
-        }
-    }
-    return notices;
-}

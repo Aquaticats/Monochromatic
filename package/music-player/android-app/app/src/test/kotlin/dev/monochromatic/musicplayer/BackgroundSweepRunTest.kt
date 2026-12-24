@@ -144,8 +144,17 @@ class BackgroundSweepRunTest {
     /** URIs whose measurement fails, as a corrupt or unsupported file does. */
     private var failingUris: MutableSet<String> = mutableSetOf()
 
+    /** URIs whose measurement is skipped, as one is while its card is leaving. */
+    private var skippedUris: MutableSet<String> = mutableSetOf()
+
     /** File names the run reported as new failures. */
     private val failureReports: MutableList<String> = mutableListOf()
+
+    /** Whether the folder may no longer be read by the time the run ends. */
+    private var accessTaken: Boolean = false
+
+    /** How often the run took a standing notice of undecodable files away. */
+    private var withdrawals: Int = 0
 
     /** How often the run said that it needs the cache. */
     private var cacheNeeds: Int = 0
@@ -179,7 +188,10 @@ class BackgroundSweepRunTest {
         exactWanted.clear()
         measured.clear()
         failingUris = mutableSetOf()
+        skippedUris = mutableSetOf()
         failureReports.clear()
+        accessTaken = false
+        withdrawals = 0
         cacheNeeds = 0
         stopped = false
         maxTracks = Int.MAX_VALUE
@@ -221,6 +233,69 @@ class BackgroundSweepRunTest {
         chooseFolder(treeUri)
     }
 
+    /** Where the folder's levels belong for the run; private unless a case says otherwise. */
+    private var folderPlace: MusicFolderPlace = MusicFolderPlace.PRIVATE
+
+    /** Tracks the folder's file holds a whole measurement of. */
+    private val measuredInFile: MutableSet<String> = mutableSetOf()
+
+    /** URIs of the tracks the run showed the folder's file before measuring them. */
+    private val shown: MutableList<String> = mutableListOf()
+
+    /** Times the run asked for the folder's file to be written. */
+    private var folderFlushes: Int = 0
+
+    /** With 5,000 tracks an unchanged check ends at the mark: no listing, no music file, no write. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun anUnchangedLargeLibraryOpensNoMusicFileAndWritesNothing() {
+        /** Held folder tree URI. */
+        val tree = folderTree()
+        grantHeld(tree)
+        media.rows = rows(*Array(5_000) { number -> number.toString() + ".flac" })
+        folderPlace = MusicFolderPlace.FILE
+        media.rows.indices.forEach { number -> measuredInFile.add(uriOf(tree, number.toString() + ".flac")) }
+        assertEquals(BackgroundSweepResult.NOTHING_NEW, sweep())
+        clearCounters()
+        folderFlushes = 0
+        /** Start of the timed run. */
+        val started: Long = System.nanoTime()
+        assertEquals(BackgroundSweepResult.SKIPPED_UNCHANGED, sweep())
+        println("unchanged background check of 5000 tracks: " + (System.nanoTime() - started) / 1_000 + " us")
+        assertEquals("no music file opened", 0, measured.size)
+        assertEquals("nothing written", 0, folderFlushes)
+    }
+
+    /** A folder that holds its own levels is planned from its file, not from the ledger. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aFolderFileIsTheOnlyRecordOfWhatIsMeasured() {
+        /** Held folder tree URI. */
+        val tree = folderTree()
+        grantHeld(tree)
+        media.rows = rows("One.flac", "Two.flac")
+        folderPlace = MusicFolderPlace.FILE
+        measuredInFile.add(uriOf(tree, "One.flac"))
+        assertEquals(BackgroundSweepResult.SWEPT_COMPLETE, sweep())
+        assertEquals("only what the file lacks", listOf(uriOf(tree, "Two.flac")), measured)
+        assertEquals("only that is asked of the provider", listOf(uriOf(tree, "Two.flac")), shown)
+        assertEquals("no cache exact-peak lookup", 0, exactWanted.size)
+        assertEquals("a level in the file is not noted as swept", 0, ledger.sweptCount)
+        assertTrue("the run ends with a write", folderFlushes > 0)
+    }
+
+    /** With everything in the file the run ends without opening a music file. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aFolderFileThatHoldsEveryLevelLeavesNothingToMeasure() {
+        /** Held folder tree URI. */
+        val tree = folderTree()
+        grantHeld(tree)
+        media.rows = rows("One.flac")
+        folderPlace = MusicFolderPlace.FILE
+        measuredInFile.add(uriOf(tree, "One.flac"))
+        assertEquals(BackgroundSweepResult.NOTHING_NEW, sweep())
+        assertEquals("no music file opened", 0, measured.size)
+        assertEquals("nothing to write", 0, folderFlushes)
+    }
+
     /** Runs one background sweep with the case's counted seams. */
     private fun sweep(): BackgroundSweepResult = runBlocking {
         /** The run under test with every cache and file seam replaced by a counter. */
@@ -249,11 +324,21 @@ class BackgroundSweepRunTest {
             },
             measure = { _, track, _ ->
                 measured.add(track.uri)
-                if (track.uri in failingUris) SweepOutcome.FAILED else SweepOutcome.MEASURED
+                when (track.uri) {
+                    in skippedUris -> SweepOutcome.SKIPPED
+                    in failingUris -> SweepOutcome.FAILED
+                    else -> SweepOutcome.MEASURED
+                }
             },
             viewLookupsDone = { _, _ -> },
             reportFailures = { _, names -> failureReports.addAll(names) },
             needCache = { cacheNeeds += 1 },
+            accessTaken = { _ -> accessTaken },
+            withdrawNotice = { _ -> withdrawals += 1 },
+            placeOfFolder = { _, _ -> folderPlace },
+            measuredInFolder = { _, uri -> uri in measuredInFile },
+            showFiles = { _, _, tracks, _ -> shown.addAll(tracks.map { track -> track.uri }) },
+            flushFolder = { _ -> folderFlushes += 1 },
         )
         run.run()
     }
@@ -270,12 +355,29 @@ class BackgroundSweepRunTest {
         exactWanted.clear()
         measured.clear()
         failureReports.clear()
+        accessTaken = false
+        withdrawals = 0
         cacheNeeds = 0
     }
 
     /** The track URI the media index produces for [name] under [tree]. */
     private fun uriOf(tree: Uri, name: String, folder: String = "Music"): String =
         DocumentsContract.buildDocumentUriUsingTree(tree, "primary:$folder/$name").toString()
+
+    /** A look during which a card left is not noted as done: the next one measures what it passed over. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aTrackSkippedForALeavingCardIsMeasuredByTheNextLook() {
+        /** Held folder tree URI. */
+        val tree = folderTree()
+        grantHeld(tree)
+        media.rows = rows("One.flac", "Two.flac")
+        skippedUris.add(uriOf(tree, "Two.flac"))
+        sweep()
+        skippedUris.clear()
+        measured.clear()
+        sweep()
+        assertEquals("the index is unchanged and the track is still measured", listOf(uriOf(tree, "Two.flac")), measured)
+    }
 
     /** An unchanged library ends without listing, opening a music file, the cache or even the ledger. */
     @Test(timeout = CASE_LIMIT_MS)
@@ -455,6 +557,28 @@ class BackgroundSweepRunTest {
         assertEquals(SweepLook("content://invented/tree", INDEX_VERSION, FIRST_GENERATION), storedLookRaw())
     }
 
+    /** An incomplete walk does not replace the stored complete look, even when it listed tracks. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun anIncompleteWalkIsNoCompleteLook() {
+        /** Mark of the earlier complete look. */
+        val completeMark: MediaStoreMark = MediaStoreMark(version = INDEX_VERSION, generation = FIRST_GENERATION)
+        /** Mark of the incomplete walk. */
+        val incompleteMark: MediaStoreMark = MediaStoreMark(version = INDEX_VERSION, generation = SECOND_GENERATION)
+        writeSweepLook(context, folderKey = "content://invented/tree", mark = completeMark, trackCount = 2)
+        writeSweepLook(
+            context,
+            folderKey = "content://invented/tree",
+            mark = incompleteMark,
+            trackCount = 3,
+            complete = false,
+        )
+        assertEquals(
+            "the earlier complete look stays",
+            SweepLook("content://invented/tree", INDEX_VERSION, FIRST_GENERATION),
+            storedLookRaw(),
+        )
+    }
+
     /** A folder chosen anew is looked at again even when its mark equals the old folder's mark. */
     @Test(timeout = CASE_LIMIT_MS)
     fun aFolderChosenAnewIsLookedAtAgain() {
@@ -493,5 +617,54 @@ class BackgroundSweepRunTest {
 
         /** Preference file the look store writes. */
         const val SWEEP_LOOK_PREFS: String = "sweep_look"
+    }
+
+    /** A run that ends with the folder no longer readable holds nothing against a file and says nothing. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aRunThatLostAccessNotesAndReportsNoFailure() {
+        /** Held folder tree URI. */
+        val tree = folderTree()
+        grantHeld(tree)
+        media.rows = rows("One.flac", "Two.flac")
+        failingUris.add(uriOf(tree, "One.flac"))
+        accessTaken = true
+        sweep()
+        assertEquals(emptyList<String>(), failureReports)
+        assertEquals(0, ledger.failedCount)
+    }
+
+    /** Once no file is known as undecodable, a notice that says so is taken away; while one is, it stays. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aNoticeGoesOnceNoFileIsKnownAsUndecodable() {
+        /** Held folder tree URI. */
+        val tree = folderTree()
+        grantHeld(tree)
+        media.rows = rows("One.flac")
+        failingUris.add(uriOf(tree, "One.flac"))
+        sweep()
+        assertEquals(0, withdrawals)
+        failingUris.clear()
+        ledger = SweepLedger.EMPTY
+        mark = MediaStoreMark(version = INDEX_VERSION, generation = SECOND_GENERATION)
+        sweep()
+        assertEquals(1, withdrawals)
+    }
+
+    /** In a folder with its own file, a failed file that is measured later stops counting as one. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aFailureMeasuredLaterGoesFromTheLedgerOfAFolderFile() {
+        /** Held folder tree URI. */
+        val tree = folderTree()
+        grantHeld(tree)
+        media.rows = rows("One.flac")
+        folderPlace = MusicFolderPlace.FILE
+        failingUris.add(uriOf(tree, "One.flac"))
+        sweep()
+        assertEquals(1, ledger.failedCount)
+        measuredInFile.add(uriOf(tree, "One.flac"))
+        mark = MediaStoreMark(version = INDEX_VERSION, generation = SECOND_GENERATION)
+        sweep()
+        assertEquals(0, ledger.failedCount)
+        assertEquals("a level in the file is not noted as swept", 0, ledger.sweptCount)
     }
 }

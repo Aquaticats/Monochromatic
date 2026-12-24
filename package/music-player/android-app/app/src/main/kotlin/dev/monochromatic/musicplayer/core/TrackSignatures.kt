@@ -37,11 +37,50 @@ private const val MODIFIED_MIX: Long = -7046029254386353131L
 // ```
 /** Signatures of the tracks of the latest scans, keyed by URI. */
 object TrackSignatures {
-    /** Signature by track URI; safe for the scanning thread and the analysis thread to share. */
-    private val signatures: ConcurrentHashMap<String, Long> = ConcurrentHashMap()
+    // What:     `private class Recorded(...)` declares a small record type only this file sees. Its
+    //           fields are a `String` and two `Long`s (64-bit whole numbers; the sibling `Long?`
+    //           would allow null and costs a second object on the heap for every value held).
+    // Why:      one entry per track carries both signatures and the address itself, so a library of
+    //           many tracks holds one map entry for each instead of two entries and two boxed numbers.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // type Recorded = { readonly uri: string; readonly whole: bigint; readonly exact: bigint };
+    // ```
+    /**
+     * What is held for one address: the string itself, the signature, and the millisecond signature (0 for none).
+     */
+    private class Recorded(val uri: String, val whole: Long, val exact: Long)
 
-    /** Signature over the time to the millisecond, by track URI, only where it differs from the one in [signatures]. */
-    private val exactSignatures: ConcurrentHashMap<String, Long> = ConcurrentHashMap()
+    // What:     `ConcurrentHashMap<String, Recorded>` is a map several threads may use at once.
+    // Why:      scanning, analysis and the music folder's thread all read and write it. A plain
+    //           `HashMap` would break under that.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const signatures = new Map<string, Recorded>();
+    // ```
+    /** Entry by track URI, shared by every thread that scans, analyzes or reads the music folder's file. */
+    private val signatures: ConcurrentHashMap<String, Recorded> = ConcurrentHashMap()
+
+    // What:     `computeIfAbsent(uri) { ... }` returns the entry under `uri`, making it with the
+    //           block when there is none; `it` is the address asked about. `.uri` is the string
+    //           the entry was first made with.
+    // Why:      an address built twice is two strings on the heap. Whoever holds on to an address
+    //           asks here first, so one copy is kept however many maps name the track.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // // JS engines cannot tell two equal strings apart, so there is nothing to do in TS.
+    // return uri;
+    // ```
+    /**
+     * Returns the one string held for an address.
+     *
+     * @param uri address as built by the caller
+     * @return the first string equal to [uri] that was handed to this object, [uri] itself when none was
+     */
+    fun sharedUri(uri: String): String = signatures.computeIfAbsent(uri) { Recorded(it, 0L, 0L) }.uri
 
     /**
      * Combines a size and a modification time into one signature.
@@ -57,13 +96,24 @@ object TrackSignatures {
      *
      * @param uri track URI exactly as the library lists it
      * @param signature value from [signatureOf]
+     * @return the one string held for this address, for the caller to keep
      */
-    fun record(uri: String, signature: Long) {
-        signatures[uri] = signature
-    }
+    // What:     `compute(uri) { key, held -> ... }` replaces the entry under `uri` with what the block
+    //           returns; `held` is the old entry or null. `?.` reads a field only when `held` is
+    //           there and `?:` supplies the value when it is not. `!!` says the result is not null.
+    // Why:      set this signature while keeping the string and the other signature already held.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const held = signatures.get(uri);
+    // signatures.set(uri, { uri: held?.uri ?? uri, whole: signature, exact: held?.exact ?? 0n });
+    // ```
+    fun record(uri: String, signature: Long): String = signatures.compute(uri) { key, held ->
+        Recorded(held?.uri ?: key, signature, held?.exact ?: 0L)
+    }!!.uri
 
     /** Returns the recorded signature of [uri], or 0 when the scan did not report one. */
-    fun of(uri: String): Long = signatures[uri] ?: 0L
+    fun of(uri: String): Long = signatures[uri]?.whole ?: 0L
 
     /**
      * Remembers the signature of one track with its time to the millisecond.
@@ -74,15 +124,15 @@ object TrackSignatures {
      * @param signature value from [signatureOf] over the time as the document provider gave it
      */
     fun recordExact(uri: String, signature: Long) {
-        exactSignatures[uri] = signature
+        // The same replacement as in `record`, setting the other number.
+        signatures.compute(uri) { key, held -> Recorded(held?.uri ?: key, held?.whole ?: 0L, signature) }
     }
 
     /** Returns the signature of [uri] with its time to the millisecond, or 0 when it has none of its own. */
-    fun exactOf(uri: String): Long = exactSignatures[uri] ?: 0L
+    fun exactOf(uri: String): Long = signatures[uri]?.exact ?: 0L
 
     /** Forgets every signature; the tests use it between cases. */
     fun clear() {
         signatures.clear()
-        exactSignatures.clear()
     }
 }

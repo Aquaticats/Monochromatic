@@ -34,8 +34,50 @@ use std::path::{
 
 /// Imports the natural name comparison that orders each folder's entries.
 use crate::natural_order::natural_cmp;
+/// Test counter of folder listings read,
+/// so a start can prove one look walks once.
+#[cfg(test)]
+static LISTED_FOLDERS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+/// Test counter of file metadata reads during folder listings.
+#[cfg(test)]
+static LISTED_METADATA: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// Reset the folder-listing counters before one measurement.
+#[cfg(test)]
+pub(crate) fn reset_listing_counts() {
+    LISTED_FOLDERS.store(0, std::sync::atomic::Ordering::Relaxed);
+    LISTED_METADATA.store(0, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Count folder listings read since the last reset.
+#[cfg(test)]
+pub(crate) fn listed_folders() -> usize {
+    return LISTED_FOLDERS.load(std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Count metadata reads during folder listings since the last reset.
+#[cfg(test)]
+pub(crate) fn listed_metadata() -> usize {
+    return LISTED_METADATA.load(std::sync::atomic::Ordering::Relaxed);
+}
 /// Imports the test that tells an audio file from any other file.
 use crate::playback::is_audio_file;
+
+/// Imports the one decision of what a failure from a drive means.
+/// What:
+///     `what_a_failure_says` is this crate's own function and `Failure` its answer (`src/drive_answer.rs`).
+/// Why:
+///     A folder that is gone empties;
+/// silence and a denial keep what the list holds below it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { whatAFailureSays, type Failure } from './drive_answer';
+/// ```
+use crate::drive_answer::{
+    Failure,
+    what_a_failure_says,
+};
 
 /// What:
 ///     `pub(crate) struct FolderEntry` is one audio file found while listing one folder:
@@ -143,32 +185,118 @@ pub(crate) fn sort_paths_naturally(paths: &mut Vec<PathBuf>) {
     }
 }
 
-/// What:
-///     `pub(crate) fn read_folder_listing(dir: &Path) -> Option<ScannedFolder>` reads one folder's entries,
-///     audio files,
-///     listing metadata and subfolders.
-/// Why:
-///     Both walks need the same directory rules and natural sort,
-///     and `None` tells the caller an unreadable folder was skipped after logging the warning.
+/// What one folder told when it was asked for its entries.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function readFolderListing(dir: string): ScannedFolder | null {
+/// type FolderRead = { folder: ScannedFolder | null; unanswered: string[]; denied: string[] };
+/// ```
+pub(crate) struct FolderRead {
+    /// What the folder holds,
+    /// or `None` when it could not be opened at all.
+    /// `None` with nothing in `unanswered` is a folder that is gone,
+    /// which counts as an empty folder.
+    pub(crate) folder: Option<ScannedFolder>,
+    /// The paths of `unanswered` that the system does not let the player read.
+    pub(crate) denied: Vec<PathBuf>,
+    /// The paths nothing is known below:
+    /// the folder itself when it gave no answer or broke off in the middle,
+    /// or single entries of it that could not be asked.
+    /// What the list holds below them stays.
+    pub(crate) unanswered: Vec<PathBuf>,
+}
+
+/// What:
+///     `pub(crate) fn read_folder_listing(dir: &Path, opened: &Path) -> FolderRead` reads one folder's entries,
+///     audio files,
+///     listing metadata and subfolders.
+///     `opened` is the folder the person opened,
+///     which decides what a failure below it means.
+/// Why:
+///     Every walk needs the same directory rules,
+///     natural sort and reading of failures.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readFolderListing(dir: string, opened: string): FolderRead {
 ///   const entries = readdirSync(dir, { withFileTypes: true });
 ///   const paths = []; const entriesWithMeta = []; const subdirs = [];
 ///   for (const entry of entries) { ... }
 ///   paths.sort(natural); subdirs.sort(natural);
-///   return { paths, entries: entriesWithMeta, subdirs };
+///   return { folder: { paths, entries: entriesWithMeta, subdirs }, unanswered };
 /// }
 /// ```
-pub(crate) fn read_folder_listing(dir: &Path) -> Option<ScannedFolder> {
+pub(crate) fn read_folder_listing(
+    dir: &Path,
+    opened: &Path,
+) -> FolderRead {
+    #[cfg(test)]
+    LISTED_FOLDERS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let entries = match std::fs::read_dir(dir) {
         Ok(entries) => entries,
         Err(error) => {
             tracing::warn!(dir = %dir.display(), error = %error, "cannot read dir");
-            return None;
+            // A folder that is gone names nothing; a silent or a denied one is remembered.
+            let mut unanswered: Vec<PathBuf> = Vec::new();
+            let mut denied: Vec<PathBuf> = Vec::new();
+            // `&mut` lends both lists for adding to.
+            note_failure(&error, dir, opened, &mut unanswered, &mut denied);
+            return FolderRead {
+                folder: None,
+                unanswered,
+                denied,
+            };
         }
     };
+    return read_entries(entries, dir, opened);
+}
+
+/// Remembers a path whose question failed:
+/// among `unanswered` unless it is gone,
+/// and also among `denied` when the system refused.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function noteFailure(error, path: string, opened: string, unanswered: string[], denied: string[]): void
+/// ```
+fn note_failure(
+    error: &std::io::Error,
+    path: &Path,
+    opened: &Path,
+    unanswered: &mut Vec<PathBuf>,
+    denied: &mut Vec<PathBuf>,
+) {
+    // What:     `match value { A => ..., B => ... }` picks the branch of the case the value is; `{}` does nothing.
+    // Why:      Each of the three is remembered differently.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // switch (whatAFailureSays(error, path, opened)) { ... }
+    // ```
+    match what_a_failure_says(error, path, opened) {
+        Failure::Gone => {}
+        Failure::Silent => unanswered.push(path.to_path_buf()),
+        Failure::Denied => {
+            unanswered.push(path.to_path_buf());
+            denied.push(path.to_path_buf());
+        }
+    }
+}
+
+/// What one opened folder's entries told.
+/// `impl Iterator<Item = ...>` takes anything that hands out entries one by one,
+/// so a test can hand out a failure in the middle,
+/// which no real folder does on demand.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readEntries(entries: Iterable<DirEntry | Error>, dir: string, opened: string): FolderRead
+/// ```
+pub(crate) fn read_entries(
+    entries: impl Iterator<Item = std::io::Result<std::fs::DirEntry>>,
+    dir: &Path,
+    opened: &Path,
+) -> FolderRead {
     let mut files: Vec<PathBuf> = Vec::new();
     let mut subdirs: Vec<PathBuf> = Vec::new();
     // What:     Map each audio path to the size, modified time and optional birth time read during listing.
@@ -179,22 +307,64 @@ pub(crate) fn read_folder_listing(dir: &Path) -> Option<ScannedFolder> {
     // const metadataByPath = new Map<string, [number, bigint, bigint | null]>();
     // ```
     let mut metadata_by_path: HashMap<PathBuf, (u64, i128, Option<i128>)> = HashMap::new();
-    for entry in entries.flatten() {
+    // Set once the reading of the entries failed: the listing is then not the whole folder.
+    let mut broke_off: bool = false;
+    // Whether the folder held anything at all, audio or not.
+    let mut held_something: bool = false;
+    let mut unanswered: Vec<PathBuf> = Vec::new();
+    let mut denied: Vec<PathBuf> = Vec::new();
+    for result in entries {
+        // What:     `match result { Ok(entry) => entry, Err(error) => { ...; continue; } }` takes the entry out of a
+        //           successful read; a failed one is logged, remembered and skipped with `continue`.
+        // Why:      A listing that fails in the middle must not pass for a whole one.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let entry; try { entry = result(); } catch (error) { log(error); brokeOff = true; continue; }
+        // ```
+        let entry = match result {
+            Ok(entry) => entry,
+            Err(error) => {
+                tracing::warn!(dir = %dir.display(), error = %error, "the listing of a folder broke off");
+                broke_off = true;
+                continue;
+            }
+        };
+        held_something = true;
+        let path: PathBuf = entry.path();
         let file_type = match entry.file_type() {
             Ok(file_type) => file_type,
-            Err(_) => continue,
+            Err(error) => {
+                tracing::warn!(path = %path.display(), error = %error, "cannot read the type of an entry");
+                // A trash folder holds no tracks, so nothing about it is remembered either.
+                if !path.file_name().is_some_and(crate::trash_folders::is_trash_folder_name) {
+                    note_failure(&error, &path, opened, &mut unanswered, &mut denied);
+                }
+                continue;
+            }
         };
-        let path: PathBuf = entry.path();
         // A directory entry already says whether it is a regular file, so only a symlink needs the extra `stat`
         // that `Path::is_file` makes; on a cold disk cache that call cost about a hundred microseconds per file.
         if file_type.is_dir() {
+            // What:     `if let Some(name) = .. && (..)` runs the block when the path ends in a name and that name is the
+            //           cache folder's or a trash folder's. `||` is "or".
+            // Why:      Neither holds tracks: one is the player's own, the other holds what was deleted.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (name === CACHE_FOLDER_NAME || isTrashFolderName(name)) continue;
+            // ```
+            if let Some(name) = path.file_name()
+                && (name == crate::music_folder_cache::CACHE_FOLDER_NAME
+                    || crate::trash_folders::is_trash_folder_name(name))
+            {
+                continue;
+            }
             subdirs.push(path);
-        } else if is_audio_file(&path)
-            && (file_type.is_file() || (file_type.is_symlink() && path.is_file()))
-        {
+        } else if is_audio_file(&path) && (file_type.is_file() || file_type.is_symlink()) {
             // What:     Read the file's metadata once; a symlink follows its target while a regular file uses the
             //           directory entry's own metadata.
-            // Why:      The cache listing needs size and times and the walk already accepted this audio file.
+            // Why:      The cache listing needs size and times, and a link counts only while it leads to a file.
             //
             // In TS you'd write (pseudocode):
             // ```ts
@@ -205,6 +375,24 @@ pub(crate) fn read_folder_listing(dir: &Path) -> Option<ScannedFolder> {
             } else {
                 entry.metadata()
             };
+            // What:     `if let Err(error) = &metadata` runs the block only for a failed read and lends the failure;
+            //           `&` keeps `metadata` usable afterwards.
+            // Why:      A file that did not answer must be told apart from one that is not there.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (!meta.ok) noteFailure(meta.error, path, opened, unanswered, denied);
+            // ```
+            if let Err(error) = &metadata {
+                tracing::warn!(path = %path.display(), error = %error, "a listed file could not be asked about");
+                note_failure(error, &path, opened, &mut unanswered, &mut denied);
+            }
+            // A link that leads nowhere, to a folder or to silence is no file of this walk.
+            if file_type.is_symlink() && !matches!(&metadata, Ok(target) if target.is_file()) {
+                continue;
+            }
+            #[cfg(test)]
+            LISTED_METADATA.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             // What:     Keep the metadata when both the stat and its modified time succeeded.
             // Why:      A path with no modified time still stays in the queue; the cache later falls back to its own stat.
             //
@@ -246,9 +434,24 @@ pub(crate) fn read_folder_listing(dir: &Path) -> Option<ScannedFolder> {
             });
         }
     }
-    return Some(ScannedFolder {
-        paths: files,
-        entries: folder_entries,
-        subdirs,
-    });
+    // An opened folder with nothing at all in it is what a mount point looks like after its drive went.
+    if broke_off || (dir == opened && !held_something) {
+        unanswered.push(dir.to_path_buf());
+    }
+    // What:     `Some(ScannedFolder { ... })` wraps the value in the "there is one" case of `Option`.
+    // Why:      The folder was opened and read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { folder: { paths, entries, subdirs }, unanswered };
+    // ```
+    return FolderRead {
+        folder: Some(ScannedFolder {
+            paths: files,
+            entries: folder_entries,
+            subdirs,
+        }),
+        unanswered,
+        denied,
+    };
 }
