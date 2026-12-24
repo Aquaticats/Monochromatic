@@ -229,3 +229,15 @@ fn a_plain_open_with_a_silent_entry_is_not_a_whole_look() {
     });
     assert_eq!(whole, Some(false));
 }
+
+// The same for an opened folder nobody may read: it can still be asked what it is, but not listed.
+#[test]
+fn an_event_on_a_locked_opened_folder_alone_takes_nothing_off() {
+    let mut rig = Rig::new("drive-locked-event");
+    let _locked = Locked::new(&rig.tree.path("library"));
+    let mut dirty = DirtyPaths::default();
+    dirty.insert(rig.tree.path("library"), false);
+    rig.controller.handle_source_changed(Change::Paths(dirty));
+    rig.controller.await_folder_answers_in_a_test();
+    rig.assert_untouched("locked, its own event");
+}
