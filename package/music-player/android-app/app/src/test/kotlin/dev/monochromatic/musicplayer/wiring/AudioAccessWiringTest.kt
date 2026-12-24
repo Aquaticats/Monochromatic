@@ -32,7 +32,7 @@ import androidx.activity.ComponentActivity
 // ```ts
 // import { render } from "@testing-library/react";
 // ```
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 
 // What:     `import ...ApplicationProvider` gives the test the app's context.
 // Why:      The saved question flag is written through it.
