@@ -5,6 +5,7 @@
 
 use super::*;
 use std::path::PathBuf;
+use crate::row_activation::RowActivation;
 use monochromatic_debounced_folder_watch::{
     Change,
     DirtyPaths,
@@ -43,11 +44,20 @@ fn selected(rig: &Rig) -> Option<String> {
     return Some(path.file_name()?.to_string_lossy().into_owned());
 }
 
+/// What:
+/// `press` is the window's press on the row that showed `name`.
+/// Why:
+/// every test presses through the command the window sends.
+fn press(rig: &mut Rig, row: usize, name: &str, activation: RowActivation) {
+    let path: PathBuf = rig.root.join(name);
+    rig.controller.handle_command(Command::PressRow { row, path, activation });
+}
+
 #[test]
 fn a_press_before_the_window_has_the_new_list_reaches_the_song_it_was_aimed_at() {
     let mut rig = opened("older-list-press");
     take_one_more_in_front(&mut rig);
-    rig.controller.handle_command(Command::SelectIndex(1));
+    press(&mut rig, 1, "c.flac", RowActivation::SelectOnly);
     assert_eq!(selected(&rig).as_deref(), Some("c.flac"));
 }
 
@@ -56,7 +66,7 @@ fn a_press_on_a_shown_list_does_not_reach_the_rows_of_a_walk_that_is_not_shown()
     let mut rig = opened("older-list-walk");
     let walked: Vec<PathBuf> = ["a.flac", "b.flac", "c.flac"].iter().map(|name| return rig.root.join(name)).collect();
     rig.controller.note_walked_rows(0, walked);
-    rig.controller.handle_command(Command::SelectIndex(1));
+    press(&mut rig, 1, "c.flac", RowActivation::SelectOnly);
     assert_eq!(selected(&rig).as_deref(), Some("c.flac"));
 }
 
@@ -69,6 +79,32 @@ fn a_folder_chosen_before_the_window_has_the_new_list_is_that_folder() {
     let change = Change::Paths(DirtyPaths::single(rig.root.join("A/y.flac"), true));
     rig.controller.handle_command(Command::SourceChanged(change));
     // Row 1 of the window's list is B/z.flac, the one song of the folder B.
-    rig.controller.handle_command(Command::SetPageScope(vec![1]));
+    rig.controller.handle_command(Command::SelectPage("folder:B".to_owned()));
     assert_eq!(rig.controller.queue.page_scope_anchor_path(), Some(&rig.root.join("B/z.flac")));
+}
+
+#[test]
+fn a_press_on_a_song_that_is_gone_starts_nothing() {
+    let mut rig = opened("older-list-gone");
+    press(&mut rig, 0, "a.flac", RowActivation::SelectOnly);
+    std::fs::remove_file(rig.root.join("c.flac")).expect("removed");
+    let change = Change::Paths(DirtyPaths::single(rig.root.join("c.flac"), true));
+    rig.controller.handle_command(Command::SourceChanged(change));
+    for activation in [RowActivation::SelectOnly, RowActivation::SelectAndPlay, RowActivation::TogglePlay] {
+        press(&mut rig, 1, "c.flac", activation);
+        assert_eq!(selected(&rig).as_deref(), Some("a.flac"));
+        assert!(!rig.controller.playing, "nothing starts");
+    }
+}
+
+#[test]
+fn a_toggle_of_the_row_shown_as_selected_starts_that_song_when_the_engine_has_moved_on() {
+    let mut rig = opened("older-list-toggle");
+    press(&mut rig, 0, "a.flac", RowActivation::SelectOnly);
+    // The engine has moved on, as at the end of a track, and the window does not show it yet.
+    rig.controller.select_row(1);
+    assert_eq!(selected(&rig).as_deref(), Some("c.flac"));
+    press(&mut rig, 0, "a.flac", RowActivation::TogglePlay);
+    assert_eq!(selected(&rig).as_deref(), Some("a.flac"));
+    assert!(rig.controller.playing);
 }

@@ -53,13 +53,11 @@ use crate::ui_playback::int_to_playback_mode;
 use crate::ui_screen::{
     project,
     read_screen,
-    read_state,
     write_screen,
 };
 /// Imports the folder selection and the page scope lookup.
 use crate::ui_screen_view::{
     select_folder_label,
-    selected_page_scope,
 };
 
 thread_local! {
@@ -274,8 +272,7 @@ fn wire_transport(
     let mode_weak = app.as_weak();
     app.on_select_mode(move |mode| {
         if mode_weak.upgrade().is_some() {
-            let scope = read_state(selected_page_scope);
-            mode_host.send(Command::SetPageScope(scope));
+            send_shown_page(mode_host.as_ref());
             mode_host.send(Command::SetPlaybackMode(int_to_playback_mode(mode)));
         }
     });
@@ -442,13 +439,19 @@ pub(crate) fn play_row(
     engine: &dyn Host,
     index: usize,
 ) {
-    let (current, auto_play_on_select) = {
+    let (current, auto_play_on_select, shown) = {
         let state = read_screen();
-        (state.current_index, state.auto_play_on_select)
+        (state.current_index, state.auto_play_on_select, state.paths.get(index).cloned())
+    };
+    // The song the row shows, taken now: the row number alone names another one once the engine has a new list.
+    let Some(path) = shown else {
+        tracing::debug!(row = index, "a press on a row that shows no song");
+        return;
     };
     send_row_activation(
         engine,
         index,
+        path,
         row_activation_for(auto_play_on_select, current == Some(index)),
     );
 }
@@ -472,13 +475,13 @@ pub(crate) fn play_row(
 pub(crate) fn play_row_now(
     engine: &dyn Host,
     index: usize,
+    path: &std::path::Path,
 ) {
-    let current = read_screen().current_index;
-    send_row_activation(
-        engine,
-        index,
-        row_activation_for(true, current == Some(index)),
-    );
+    let is_current: bool = {
+        let state = read_screen();
+        state.current_index.and_then(|current| return state.paths.get(current)).is_some_and(|current| return current == path)
+    };
+    send_row_activation(engine, index, path.to_path_buf(), row_activation_for(true, is_current));
 }
 
 /// What:
@@ -488,21 +491,31 @@ pub(crate) fn play_row_now(
 /// Enter,
 /// the Search result and the menu Play share the mapping,
 /// so they cannot differ;
-/// `SelectIndex` loads paused,
-/// so a start at once is `Play` after it.
+/// the engine gets the song's path with the row,
+/// because its list can be newer than the one the row was drawn from.
 fn send_row_activation(
     engine: &dyn Host,
-    index: usize,
+    row: usize,
+    path: std::path::PathBuf,
     activation: RowActivation,
 ) {
     crate::keystore_notices::note_track_picked();
-    match activation {
-        RowActivation::TogglePlay => engine.send(Command::TogglePlay),
-        RowActivation::SelectOnly => engine.send(Command::SelectIndex(index)),
-        RowActivation::SelectAndPlay => {
-            engine.send(Command::SelectIndex(index));
-            engine.send(Command::Play);
-        }
+    engine.send(Command::PressRow {
+        row,
+        path,
+        activation,
+    });
+}
+
+/// What:
+/// `send_shown_page` tells the engine which folder page is on screen.
+/// Why:
+/// shuffle-this-page and in-order play from it,
+/// and its identity means the same page in a list the window does not show yet.
+pub(crate) fn send_shown_page(engine: &dyn Host) {
+    let shown: Option<String> = read_screen().shown_page_identity();
+    if let Some(identity) = shown {
+        engine.send(Command::SelectPage(identity));
     }
 }
 
@@ -516,9 +529,9 @@ pub(crate) fn select_folder(
     engine: &dyn Host,
     label: &str,
 ) {
-    let chosen_scope: Option<Vec<usize>> = select_folder_label(&mut write_screen(), label);
-    if let Some(scope) = chosen_scope {
-        engine.send(Command::SetPageScope(scope));
+    let chosen: bool = select_folder_label(&mut write_screen(), label).is_some();
+    if chosen {
+        send_shown_page(engine);
     }
 }
 
@@ -536,8 +549,7 @@ pub(crate) fn toggle_play(engine: &dyn Host) {
         state.current_index.is_none() && !state.names.is_empty()
     };
     if nothing_selected {
-        let scope: Vec<usize> = read_state(selected_page_scope);
-        engine.send(Command::SetPageScope(scope));
+        send_shown_page(engine);
     }
     engine.send(Command::TogglePlay);
 }

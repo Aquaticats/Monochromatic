@@ -20,6 +20,7 @@ fn track_result(index: usize) -> SearchResult {
         name: format!("Track {index}"),
         parent_context: None,
         index_in_library: Some(index),
+        name_in_library: crate::ui_test_support::LIBRARY[index].to_owned(),
         folder_name: "Abba".to_owned(),
         tier: 0,
         name_highlights: Vec::<SearchHighlight>::new(),
@@ -96,7 +97,7 @@ fn a_folder_result_still_opens_its_folder_without_a_track_command() {
         ..track_result(0)
     };
     let (sent, _route) = activate(vec![folder], Some(0), 0);
-    assert_eq!(sent, vec!["scope 2".to_string()]);
+    assert_eq!(sent, vec!["page folder:Beck".to_string()]);
 }
 
 // What:     A folder result that also carries a library position still opens its folder.
@@ -112,7 +113,7 @@ fn a_folder_result_with_a_library_position_still_opens_its_folder() {
         ..track_result(0)
     };
     let (sent, _route) = activate(vec![folder], Some(0), 0);
-    assert_eq!(sent, vec!["scope 2".to_string()]);
+    assert_eq!(sent, vec!["page folder:Beck".to_string()]);
 }
 
 // What:     With Auto-play on select on, a track result that is not current is selected and starts at once.
@@ -152,7 +153,7 @@ fn with_auto_play_on_a_folder_result_still_opens_its_folder_without_a_track_comm
         ..track_result(0)
     };
     let (sent, _route) = activate_with_setting(true, vec![folder], Some(0), 0);
-    assert_eq!(sent, vec!["scope 2".to_string()]);
+    assert_eq!(sent, vec!["page folder:Beck".to_string()]);
 }
 
 // What:     A result made before a newer list arrived, activated after it.

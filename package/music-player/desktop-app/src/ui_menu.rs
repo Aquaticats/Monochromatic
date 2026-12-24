@@ -17,6 +17,7 @@ use std::rc::Rc;
 
 /// Imports the command that the menu sends to the engine.
 use music_player::command::Command;
+use music_player::row_activation::RowActivation;
 /// Imports the engine that receives the commands.
 use music_player::engine::Engine;
 /// Imports the title that a menu shows for its track.
@@ -56,11 +57,8 @@ use crate::ui_overlays::{
 use crate::ui_screen::{
     model_of,
     read_screen,
-    read_state,
     write_screen,
 };
-/// Imports the page scope lookup.
-use crate::ui_screen_view::selected_page_scope;
 /// Imports the window and the generated menu row type.
 use crate::{
     AppWindow,
@@ -137,7 +135,7 @@ fn fill_menu(
 ) {
     {
         let mut state = write_screen();
-        state.menu_index = index;
+        state.aim_menu(index);
         // A menu the keyboard asked for opens with its first row highlighted; a pointer menu has no highlight until a
         // key moves it.
         state.menu_ring = if state.menu_by_key { Some(0) } else { None };
@@ -261,8 +259,8 @@ pub(crate) fn run_action_with(
         return;
     };
     match action {
-        TrackMenuAction::Play => crate::ui_wire::play_row_now(host, index),
-        TrackMenuAction::ShuffleFromHere => shuffle_from_here(host, index),
+        TrackMenuAction::Play => crate::ui_wire::play_row_now(host, index, &path),
+        TrackMenuAction::ShuffleFromHere => shuffle_from_here(host, index, &path),
         TrackMenuAction::Details => show_details(window, &name, &path),
         TrackMenuAction::ShowInFileManager => match effects.show_in_file_manager(&path) {
             Ok(()) => show_notice(window, &shown_in_file_manager_text(&file_name_of(&name))),
@@ -444,15 +442,18 @@ pub(crate) fn show_moved_to_trash(
 fn shuffle_from_here(
     host: &dyn Host,
     index: usize,
+    path: &Path,
 ) {
     crate::keystore_notices::note_track_picked();
-    let scope = read_state(selected_page_scope);
-    host.send(Command::SetPageScope(scope));
+    crate::ui_wire::send_shown_page(host);
     host.send(Command::SetPlaybackMode(
         music_player::command::PlaybackMode::ShufflePage,
     ));
-    host.send(Command::SelectIndex(index));
-    host.send(Command::Play);
+    host.send(Command::PressRow {
+        row: index,
+        path: path.to_path_buf(),
+        activation: RowActivation::SelectAndPlay,
+    });
 }
 
 /// What:

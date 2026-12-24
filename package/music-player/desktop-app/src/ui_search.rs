@@ -24,8 +24,6 @@ use std::sync::Arc;
 /// Imports the duration type of the pause between the batches that the library feed hands over.
 use std::time::Duration;
 
-/// Imports the command that the search sends to the engine.
-use music_player::command::Command;
 /// Imports the engine that receives the commands.
 use music_player::engine::Engine;
 /// Imports the library feeder and its batch size.
@@ -336,21 +334,25 @@ pub(crate) fn activate_result(
     };
     match found.index_in_library {
         Some(index) if found.kind == SearchResultKind::Track => {
-            // D127, D129: a result follows the row click rule (D124): a track that is not current is only selected
-            // (and started with Auto-play on select on), the current track toggles play and pause.
-            crate::ui_wire::play_row(engine, index);
+            // The result was made from the list Search held then; the window can show a newer one.
+            let row: Option<usize> = read_screen().row_of_song(index, &found.name_in_library);
+            let Some(row) = row else {
+                tracing::info!(song = %found.name_in_library, "the song of a Search result has left the list; nothing is done");
+                return;
+            };
+            crate::ui_wire::play_row(engine, row);
             {
                 let mut state = write_screen();
                 state.route = Route::Player;
             }
         }
         _ => {
-            let chosen: Option<Vec<usize>> = open_folder_result(&mut write_screen(), &found.name);
-            let Some(scope) = chosen else {
+            let chosen: bool = open_folder_result(&mut write_screen(), &found.name).is_some();
+            if !chosen {
                 tracing::info!(folder = %found.name, "a folder result was tapped before the library rows exist; Search stays open");
                 return;
             };
-            engine.send(Command::SetPageScope(scope));
+            crate::ui_wire::send_shown_page(engine);
         }
     }
     show_route(window);

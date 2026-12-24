@@ -1198,6 +1198,10 @@ pub(crate) mod controller_folder_questions;
 /// The controller methods for a press on a row while the folder is walked.
 pub(crate) mod controller_press_during_the_walk;
 
+/// The controller methods for a press on a shown row,
+/// which names its song.
+pub(crate) mod controller_press_on_a_shown_row;
+
 /// The rows a walk that is still running has shown.
 pub(crate) mod walked_rows;
 /// `pub(crate) mod controller_rows_of_a_walk;` puts the songs a walk has found on the window's list.
