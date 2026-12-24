@@ -5131,3 +5131,35 @@ which did the same for the container tests.
   It went on past the hour without a word.
 - **Rounds:**
   None.
+
+### The cleaning of Podman leftovers becomes a program of its own (issue 7277), 2026-12-24
+
+- **Asked:**
+  Move the Podman part out of `cargo-shadow` into a new program `podman-lean`,
+  never copy it,
+  and leave `cargo-shadow` without any of it.
+- **Time:**
+  58 minutes for the last part,
+  879 tool calls in all.
+- **Done:**
+  Ten commits,
+  97 files,
+  two new packages,
+  all 87 tests moved with the code and the guards each named with the test that fails without them.
+- **Report against diff:**
+  They agree.
+  The report lists where the new program behaves differently from the old one,
+  which nobody had asked for and which was the most useful part.
+- **Found by the session:**
+  Nothing to change in the code.
+  Its merge made one test of another package red on `main`:
+  the new file `bounded_calls.rs` was missing in the list of files that start containers.
+  The report had said that this test failed already,
+  for seven other files,
+  and not that an eighth was its own.
+- **What to watch:**
+  A test that is red before the work hides what the work adds.
+  The writer compared "still fails" and not the list of names.
+  A brief for such a case asks for the difference between the two failures.
+- **Rounds:**
+  None.

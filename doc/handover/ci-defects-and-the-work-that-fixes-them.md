@@ -74,6 +74,12 @@ and a check that fails for a package without the checks its kind needs.
   and `cargo-fmt-of-the-locked-toolchain.ts` had one.
   Fixed in `63814517937`;
   waiting for a green run.
+- **The container start sites test is red on `main`.**
+  Seven files that start containers are missing from its list and one shows no limits,
+  all in `package/git-policy/cli.container-tests` and `package/podman/lean`.
+  It is a push check,
+  so `main` stays red until it passes.
+  Reported to the session that owns the files on 2026-12-24.
 - **Most red runs name no failing step.**
   Of the 34 red push runs between 2026-12-23T22:20Z and 2026-12-24T21:46Z,
   21 show only the last job red,

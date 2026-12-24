@@ -58,6 +58,7 @@ export {
   maskGcloudText,
   shortProjectForm,
 } from './masking.ts';
+export { projectIdMaskingWriter, } from './project-id-masking-writer.ts';
 /**
  Google Cloud runner and project resolution, exposed for built-artifact
  verification.
