@@ -79,7 +79,8 @@ import androidx.activity.ComponentActivity
 // ```
 import android.util.Log
 
-// What:     `import androidx.activity.compose.rememberLauncherForActivityResult` registers a request whose answer comes back to a callback, also after the screen was made anew.
+// What:     `import androidx.activity.compose.rememberLauncherForActivityResult` registers a request whose answer
+//           comes back to a callback, also after the screen was made anew.
 // Why:      The permission prompt is such a request.
 //
 // In TS you'd write (pseudocode):
@@ -97,7 +98,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 // ```
 import androidx.activity.result.contract.ActivityResultContracts
 
-// What:     `import androidx.compose.runtime.DisposableEffect` runs setup when the screen appears and teardown when it leaves, like a React effect with a cleanup.
+// What:     `import androidx.compose.runtime.DisposableEffect` runs setup when the screen appears and teardown
+//           when it leaves, like a React effect with a cleanup.
 // Why:      The resume observer has to be removed again.
 //
 // In TS you'd write (pseudocode):
@@ -151,7 +153,8 @@ import androidx.compose.runtime.setValue
 // ```
 import androidx.compose.ui.platform.LocalContext
 
-// What:     `import androidx.lifecycle.Lifecycle` names the moments of a screen's life, such as coming back to the front.
+// What:     `import androidx.lifecycle.Lifecycle` names the moments of a screen's life, such as coming
+//           back to the front.
 // Why:      Only the resume moment rechecks the grant.
 //
 // In TS you'd write (pseudocode):
@@ -224,6 +227,7 @@ internal fun canPromptAudioAccess(activity: ComponentActivity): Boolean = firstR
 // ```ts
 // const ACCESS_LOG_TAG = "MusicPlayerAccess";
 // ```
+/** Name the access log lines are filed under. */
 private const val ACCESS_LOG_TAG: String = "MusicPlayerAccess"
 
 // What:     `internal class AudioAccess(...)` bundles the facts about music access with the button's action.
