@@ -339,6 +339,59 @@ async function writtenBytes(domain: string,): Promise<number> {
 //endregion What the guest shows from outside
 
 /**
+ The last look that showed the guest working: when it was, and the bytes
+ written by then.
+ */
+export type LinuxBakeProgress = {
+  readonly at: number;
+  readonly bytes: number;
+};
+
+/**
+ Sentinel for a guest that has written too little for too long.
+ */
+export const LINUX_BAKE_HANGING: unique symbol = Symbol('a virtual machine wrote almost nothing for the whole stall window, so its setup hangs',);
+
+/**
+ Judges one look at what the guest has written. Enough bytes since the last
+ sign of work are a new sign of work, from which the stall window starts again.
+
+ @param bytes - bytes written by now
+
+ @param limits - what counts as working, and how long may pass without it
+
+ @param now - time of this look, in epoch milliseconds
+
+ @param progress - the last look that showed the guest working
+
+ @returns the last sign of work after this look, or {@link LINUX_BAKE_HANGING}
+
+ @example
+ ```ts
+ linuxBakeProgressAfter({ bytes: 0, limits: DEFAULT_LINUX_BAKE_WAIT_LIMITS, now: 0, progress: { at: 0, bytes: 0 } });
+ ```
+ */
+export function linuxBakeProgressAfter({
+  bytes,
+  limits,
+  now,
+  progress,
+}: {
+  readonly bytes: number;
+  readonly limits: LinuxBakeWaitLimits;
+  readonly now: number;
+  readonly progress: LinuxBakeProgress;
+},): LinuxBakeProgress | typeof LINUX_BAKE_HANGING {
+  if ((bytes - progress.bytes) >= limits.progressBytes) {
+    return {
+      at: now,
+      bytes,
+    };
+  }
+  return ((now - progress.at) >= limits.stallMs) ? LINUX_BAKE_HANGING : progress;
+}
+
+/**
  A Linux template bake that will not finish: its guest says it failed, its
  machine is off, it has stopped working, or the caller's deadline passed.
  */
@@ -397,9 +450,11 @@ export async function waitForLinuxTemplateBake({
   /**
    Bytes written and the time, at the last look that showed the guest working.
    */
-  const progress = {
-    at: startTime,
-    bytes: 0,
+  const working: { last: LinuxBakeProgress; } = {
+    last: {
+      at: startTime,
+      bytes: 0,
+    },
   };
 
   rl.info(`waiting for the template bake in ${name} to finish...`,);
@@ -448,19 +503,29 @@ export async function waitForLinuxTemplateBake({
      Time of this look.
      */
     const now = Date.now();
-    if ((bytes - progress.bytes) >= limits.progressBytes) {
-      progress.at = now;
-      progress.bytes = bytes;
-    }
-    else if ((now - progress.at) >= limits.stallMs) {
+    /**
+     The last sign of work after this look.
+     */
+    const progress = linuxBakeProgressAfter({
+      bytes,
+      limits,
+      now,
+      progress: working.last,
+    },);
+    if (progress === LINUX_BAKE_HANGING) {
+      /**
+       The last look that showed the guest working.
+       */
+      const { last, } = working;
       throw new LinuxTemplateBakeError(
         `the template bake in ${name} stopped working: its guest wrote ${
-          String(bytes - progress.bytes,)
-        } bytes to its disks in ${String((now - progress.at) / MS_PER_SECOND,)}s, under the ${
+          String(bytes - last.bytes,)
+        } bytes to its disks in ${String((now - last.at) / MS_PER_SECOND,)}s, under the ${
           String(limits.progressBytes,)
         } a working setup writes, and did not say that it finished. Run the command again; a package mirror that stopped answering is one cause.`,
       );
     }
+    working.last = progress;
     if ((now - startTime) >= deadlineMs) {
       throw new LinuxTemplateBakeError(
         `the template bake in ${name} did not finish within ${String(deadlineMs / MS_PER_SECOND,)}s`,
