@@ -106,9 +106,6 @@ pub enum Looked {
     Away,
     /// The folder is there and the system does not let the player read it.
     Denied,
-    /// A folder is at the saved path,
-    /// and nothing lasting tells whether it is the saved one.
-    NotRecognized,
     /// Two mounted folders fit the saved one equally,
     /// and neither is guessed.
     TwoFit,
@@ -194,7 +191,7 @@ impl Waiting {
                 let found: Looked = look();
                 // `matches!(x, A | B)` is true when the value is one of the cases.
                 let is_away: bool =
-                    matches!(found, Looked::Away | Looked::Denied | Looked::NotRecognized | Looked::TwoFit);
+                    matches!(found, Looked::Away | Looked::Denied | Looked::TwoFit);
                 // A closed receiver means the wait was dropped while this look was out.
                 if answers_out.send(found).is_err() {
                     return;

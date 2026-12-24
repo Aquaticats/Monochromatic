@@ -38,6 +38,7 @@ struct Plugged {
     identity_questions: usize,
     listings: usize,
     searches: usize,
+    glances: usize,
 }
 
 /// Drives the test plugs in and out.
@@ -51,6 +52,11 @@ impl Played {
 
     fn unplug(&self, point: &Path) {
         self.0.lock().expect("the drives").mounts.retain(|(mounted, _, _)| return mounted != point);
+    }
+
+    fn all_counts(&self) -> (usize, usize, usize, usize) {
+        let drives = self.0.lock().expect("the drives");
+        return (drives.identity_questions, drives.listings, drives.searches, drives.glances)
     }
 
     fn counts(&self) -> (usize, usize, usize) {
@@ -70,23 +76,27 @@ impl Drives for Played {
             .map(|(_, identity, lasts)| return (identity.clone(), *lasts))
     }
 
-    fn mounts(&self) -> Vec<(PathBuf, String)> {
+    fn what_is_mounted(&self) -> Vec<u8> {
         let mut drives = self.0.lock().expect("the drives");
-        drives.listings += 1;
-        return drives.mounts.iter().map(|(point, identity, _)| return (point.clone(), identity.clone())).collect()
+        drives.glances += 1;
+        return format!("{:?}", drives.mounts).into_bytes()
     }
 
-    fn mounted_with(&self, identity: &str) -> Option<Vec<PathBuf>> {
+    fn mounts(&self) -> Vec<PathBuf> {
+        let mut drives = self.0.lock().expect("the drives");
+        drives.listings += 1;
+        return drives.mounts.iter().map(|(point, _, _)| return point.clone()).collect()
+    }
+
+    fn mounted_with(&self, identity: &str) -> Vec<PathBuf> {
         let mut drives = self.0.lock().expect("the drives");
         drives.searches += 1;
-        return Some(
-            drives
-                .mounts
-                .iter()
-                .filter(|(_, mounted, _)| return mounted == identity)
-                .map(|(point, _, _)| return point.clone())
-                .collect(),
-        )
+        return drives
+            .mounts
+            .iter()
+            .filter(|(_, mounted, _)| return mounted == identity)
+            .map(|(point, _, _)| return point.clone())
+            .collect()
     }
 }
 
@@ -249,16 +259,91 @@ fn without_a_mark_the_lasting_identity_decides_and_is_asked_once() {
     }
 }
 
+/// A share,
+/// sshfs,
+/// rclone or a folder that cannot be written.
 #[test]
-fn nothing_lasting_remembered_and_no_mark_is_told_as_not_recognized() {
-    let root = scratch("nothing-lasting");
+fn nothing_to_compare_at_the_saved_path_opens_without_a_word() {
+    let root = scratch("nothing-to-compare");
     let point = root.join("share");
     let music = music_on(&point, None);
     let drives = Played::default();
     drives.plug(&point, "device-number_42", false);
     let mut search = Search::new(remembered(&music, "device-number_42", false, None), drives.clone());
-    assert_eq!(search.look(), Looked::NotRecognized);
+    assert_eq!(search.look(), found(&music));
     assert_eq!(drives.counts().0, 0, "a number that does not last is never compared");
+}
+
+/// The person deleted the hidden folder,
+/// or restored the drive from a backup.
+#[test]
+fn a_mark_that_is_gone_says_nothing() {
+    for (system, identity, _other) in SYSTEMS {
+        let root = scratch("mark-gone");
+        let point = root.join("a");
+        let music = music_on(&point, None);
+        for (case, now, lasts) in [("the same identity", identity, true), ("no lasting identity", "device-number_7", false)] {
+            let drives = Played::default();
+            drives.plug(&point, now, lasts);
+            let mut search = Search::new(remembered(&music, identity, true, Some(MARK)), drives);
+            assert_eq!(search.look(), found(&music), "{system}: {case}");
+        }
+        // No answer about the drive at all.
+        let mut silent = Search::new(remembered(&music, identity, true, Some(MARK)), Played::default());
+        assert_eq!(silent.look(), found(&music), "{system}: an identity that cannot be had");
+    }
+}
+
+#[test]
+fn another_mark_or_another_lasting_identity_refuses_the_path() {
+    for (system, identity, other) in SYSTEMS {
+        for (case, now, mark) in [
+            ("another mark", identity, Some("ffffffffffffffffffffffffffffffff")),
+            ("another identity and no mark", other, None),
+        ] {
+            let root = scratch("refused");
+            let point = root.join("a");
+            let music = music_on(&point, mark);
+            let drives = Played::default();
+            drives.plug(&point, now, true);
+            let mut search = Search::new(remembered(&music, identity, true, Some(MARK)), drives);
+            assert_eq!(search.look(), Looked::Away, "{system}: {case}");
+        }
+    }
+}
+
+/// A hundred looks at a drive that is not the saved one ask it once,
+/// and once more for each thing plugged in.
+#[test]
+fn a_wait_asks_the_volumes_only_when_what_is_mounted_changed() {
+    for (lasts, identity) in [(true, "volume-serial_1111aaaa"), (false, "device-number_7")] {
+        let root = scratch("hundred");
+        let point = root.join("a");
+        let music = music_on(&point, None);
+        let drives = Played::default();
+        drives.plug(&point, "volume-serial_2222bbbb", true);
+        let other_mark = music.join(CACHE_FOLDER_NAME);
+        std::fs::create_dir_all(&other_mark).expect("the hidden folder");
+        let saved = root.join("gone").join("Music");
+        let mut search = Search::new(remembered(&saved, identity, lasts, Some(MARK)), drives.clone());
+        // The other case: a drive under the saved path whose identity has to be asked.
+        let mut at_the_path = Search::new(remembered(&music, identity, lasts, Some(MARK)), drives.clone());
+        for _ in 0..100 {
+            assert_eq!(search.look(), Looked::Away);
+            let _ = at_the_path.look();
+        }
+        let (identity_questions, listings, searches, glances) = drives.all_counts();
+        assert_eq!(identity_questions, usize::from(lasts), "the drive under the path");
+        assert_eq!(listings, usize::from(!lasts), "every mount, for the mark alone");
+        assert_eq!(searches, 2 * usize::from(lasts), "the volumes of the identity, once for each wait");
+        assert!(glances >= 100, "{glances} looks at what is mounted");
+        drives.plug(&root.join("b"), "volume-serial_3333cccc", true);
+        for _ in 0..100 {
+            let _ = search.look();
+        }
+        let (_, listings_after, searches_after, _) = drives.all_counts();
+        assert_eq!((listings_after + searches_after) - (listings + searches), 1, "asked once after a plug");
+    }
 }
 
 #[test]

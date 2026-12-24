@@ -375,10 +375,20 @@ fn a_folder_back_under_another_path_opens_at_its_saved_place() {
     assert_eq!(after.position_secs, 1.0, "the saved position was sought");
 }
 
+/// Give `root` a mark that is not the remembered one.
+fn mark_of_another(root: &std::path::Path) -> PathBuf {
+    let hidden = root.join(crate::music_folder_cache::CACHE_FOLDER_NAME);
+    std::fs::create_dir_all(&hidden).expect("the hidden folder");
+    let mark = hidden.join(crate::drive_of_the_folder::MARK_FILE_NAME);
+    std::fs::write(&mark, "ffffffffffffffffffffffffffffffff\n").expect("the mark");
+    return mark
+}
+
 #[test]
 fn another_folder_at_the_saved_path_is_not_opened_and_nothing_is_written_into_it() {
     let root = scratch("another-drive").join("Music");
     put_track(&root);
+    let mark = mark_of_another(&root);
     let before = session_before(&root);
     remember_drive(&root, &root, Some("0123456789abcdef0123456789abcdef"));
     let (engine, updates) = engine();
@@ -386,20 +396,42 @@ fn another_folder_at_the_saved_path_is_not_opened_and_nothing_is_written_into_it
     wait_for(&updates, says_away);
     engine.quit();
     assert_eq!(Session::load(), before);
-    assert!(!root.join(crate::music_folder_cache::CACHE_FOLDER_NAME).exists());
+    assert_eq!(std::fs::read_to_string(mark).expect("the mark"), "ffffffffffffffffffffffffffffffff\n");
+    let hidden = std::fs::read_dir(root.join(crate::music_folder_cache::CACHE_FOLDER_NAME)).expect("listed");
+    assert_eq!(hidden.count(), 1, "nothing was written beside it");
 }
 
+/// No mark was ever saved,
+/// and nothing lasting:
+/// a share that cannot be written.
 #[test]
-fn a_folder_that_cannot_be_told_from_another_is_said_to_be_not_recognized() {
-    let root = scratch("unrecognized").join("Music");
+fn a_folder_with_nothing_to_compare_opens_as_it_did() {
+    let root = scratch("nothing-to-compare").join("Music");
     put_track(&root);
     let before = session_before(&root);
     remember_drive(&root, &root, None);
     let (engine, updates) = engine();
     start(&engine, &before);
-    wait_for(&updates, |update| matches!(update, Update::FolderNotRecognized { name } if name == "Music"));
+    wait_for(&updates, |update| matches!(update, Update::NowPlaying { index: Some(0), .. }));
     engine.quit();
-    assert_eq!(Session::load(), before);
+    assert_eq!(Session::load().source_root, Some(root));
+}
+
+/// The hidden folder was deleted:
+/// the folder opens at its place.
+/// That a new mark is written at the open is the library worker's part,
+/// tested where it runs.
+#[test]
+fn a_folder_whose_mark_is_gone_opens() {
+    let root = scratch("mark-gone").join("Music");
+    put_track(&root);
+    let before = session_before(&root);
+    remember_drive(&root, &root, Some("0123456789abcdef0123456789abcdef"));
+    let (engine, updates) = engine();
+    start(&engine, &before);
+    wait_for(&updates, |update| matches!(update, Update::NowPlaying { index: Some(0), .. }));
+    engine.quit();
+    assert_eq!(Session::load().position_secs, 1.0);
 }
 
 #[test]
@@ -430,6 +462,7 @@ fn the_session_takes_the_new_path_before_the_restore_reads_it() {
 fn another_folder_at_the_path_of_the_open_one_that_went_away_is_not_taken_back() {
     let root = scratch("gone-another").join("Music");
     put_track(&root);
+    let _mark = mark_of_another(&root);
     let _before = session_before(&root);
     remember_drive(&root, &root, Some("0123456789abcdef0123456789abcdef"));
     let mut controller = crate::controller::Controller::new(Box::new(|_update| {}), None, CacheHandle::open_degraded());

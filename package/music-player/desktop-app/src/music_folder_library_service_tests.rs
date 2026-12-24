@@ -644,3 +644,20 @@ fn five_thousand_invented_tracks_go_to_the_facts_in_one_write_without_opening_a_
         .count();
     assert_eq!(written_files, 1, "one own facts file was written");
 }
+
+/// A library whose hidden folder was deleted gets a new mark at its next open.
+#[test]
+fn a_library_whose_mark_is_gone_gets_a_new_one_at_the_open() {
+    let tree = TempTree::new("mfl-new-mark");
+    let opened = tree.path("library");
+    let app = tree.path("app");
+    fs::create_dir_all(&opened).expect("library fixture");
+    fs::write(opened.join("a-file"), "not read").expect("library file");
+    let hidden = tree.path("library/.monochromatic-music-player");
+    drop(open_library(&tree, &opened, &app));
+    let first = crate::drive_of_the_folder::read_mark(&hidden).expect("a mark");
+    fs::remove_dir_all(&hidden).expect("the hidden folder is deleted");
+    drop(open_library(&tree, &opened, &app));
+    let second = crate::drive_of_the_folder::read_mark(&hidden).expect("a new mark");
+    assert_ne!(first, second);
+}

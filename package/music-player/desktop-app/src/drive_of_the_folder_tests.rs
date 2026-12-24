@@ -38,15 +38,16 @@ impl Drives for OneDrive {
         return Some(self.identity.clone())
     }
 
-    fn mounts(&self) -> Vec<(PathBuf, String)> {
-        return vec![
-            (PathBuf::from("/"), "the system's".to_string()),
-            (self.point.clone(), "the drive".to_string()),
-        ]
+    fn what_is_mounted(&self) -> Vec<u8> {
+        return Vec::new()
     }
 
-    fn mounted_with(&self, _identity: &str) -> Option<Vec<PathBuf>> {
-        return Some(vec![self.point.clone()])
+    fn mounts(&self) -> Vec<PathBuf> {
+        return vec![PathBuf::from("/"), self.point.clone()]
+    }
+
+    fn mounted_with(&self, _identity: &str) -> Vec<PathBuf> {
+        return vec![self.point.clone()]
     }
 }
 
@@ -122,5 +123,6 @@ fn this_computer_says_which_drive_holds_a_folder() {
     let root = scratch("this-computer");
     let mounts = super::ThisComputer.mounts();
     assert!(!mounts.is_empty());
+    assert!(!super::ThisComputer.what_is_mounted().is_empty());
     assert!(super::below_mount(&mounts, &root).is_some());
 }

@@ -5,14 +5,19 @@
 //!
 //! It runs on the looking thread of [`crate::waiting_for_a_folder`].
 //! A search happens only when the saved path does not fit,
-//! and again only when the list of mounted volumes changed,
-//! so a wait asks other drives nothing while nothing is plugged in or out.
+//! and again only when what is mounted changed,
+//! so a wait asks no volume anything while nothing is plugged in or out.
+//!
+//! The folder at the saved path is left alone only when something says it is another one:
+//! another mark,
+//! or another lasting identity.
+//! A mark that is gone and an identity that cannot be had say nothing.
 
 /// Import the record and the questions about drives.
 /// What:
 ///     `Remembered` is what is kept about the folder's drive,
 /// `Drives` the questions,
-/// `carries` the mark check.
+/// `carries` and `read_mark` the mark checks.
 /// Why:
 ///     This file decides with them.
 ///
@@ -24,6 +29,7 @@ use crate::drive_of_the_folder::{
     Drives,
     Remembered,
     carries,
+    read_mark,
 };
 
 /// Import what one look can find.
@@ -66,7 +72,7 @@ use std::path::PathBuf;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type AtPath = 'fits' | 'denied' | 'nothing' | 'another' | 'cannotTell';
+/// type AtPath = 'fits' | 'denied' | 'nothing' | 'another';
 /// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum AtPath {
@@ -79,9 +85,6 @@ enum AtPath {
     /// A folder of another drive,
     /// or what an unplugged drive left behind.
     Another,
-    /// A folder,
-    /// and nothing lasting is remembered to tell whose it is.
-    CannotTell,
 }
 
 /// The search for one saved folder,
@@ -96,12 +99,13 @@ pub(crate) struct Search {
     record: Remembered,
     /// Who answers about drives.
     drives: Box<dyn Drives>,
-    /// The mounted volumes at the last search elsewhere,
+    /// What was mounted at the last search elsewhere,
     /// and what it found.
-    searched: Option<(Vec<(PathBuf, String)>, Vec<PathBuf>)>,
-    /// The mounted volumes when the drive under the saved path was last asked,
-    /// and the answer.
-    asked: Option<(Vec<(PathBuf, String)>, bool)>,
+    searched: Option<(Vec<u8>, Vec<PathBuf>)>,
+    /// What was mounted when the drive under the saved path was last asked,
+    /// and whether it is the saved one;
+    /// `None` inside when it could not say.
+    asked: Option<(Vec<u8>, Option<bool>)>,
 }
 
 /// The methods of a search.
@@ -166,16 +170,18 @@ impl Search {
         if found.len() > 1 {
             return Looked::TwoFit;
         }
-        if at_path == AtPath::CannotTell {
-            return Looked::NotRecognized;
-        }
         return Looked::Away
     }
 
     /// Say what lies at the saved path.
-    /// A mark is enough there and asks nothing else of the drive.
-    /// Without a mark the drive's identity is asked,
-    /// once for each change of the mounted volumes.
+    /// The saved mark settles it and asks nothing else of the drive.
+    /// Another mark refuses the folder.
+    /// Without a mark there to compare,
+    /// another lasting identity refuses it,
+    /// asked once for each change of what is mounted.
+    /// Otherwise nothing speaks against the folder,
+    /// and it is the saved one unless it is empty,
+    /// as the folder is that an unplugged drive leaves behind.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -209,28 +215,48 @@ impl Search {
             if carries(saved, mark) {
                 return AtPath::Fits;
             }
+            if holds_a_mark_of_its_own(saved) {
+                return AtPath::Another;
+            }
+        }
+        // `match` on the answer of the drive: the same, another, or nothing said.
+        match self.is_the_saved_drive(saved) {
+            Some(true) => return AtPath::Fits,
+            Some(false) => return AtPath::Another,
+            None => {}
+        }
+        if is_empty(saved) {
             return AtPath::Another;
         }
-        // `let ... else` takes the value out of the `Option` or leaves.
-        let Some(identity) = self.record.lasting_identity().map(str::to_owned) else {
-            return AtPath::CannotTell;
-        };
-        let mounts: Vec<(PathBuf, String)> = self.drives.mounts();
-        let same: bool = match self.asked.as_ref() {
-            Some((before, answer)) if *before == mounts => *answer,
-            _ => {
-                let mut answer: bool = false;
-                if let Some((text, _lasts)) = self.drives.identity_of(saved) {
-                    answer = text == identity;
-                }
-                self.asked = Some((mounts, answer));
-                answer
-            }
-        };
-        if same {
-            return AtPath::Fits;
+        return AtPath::Fits
+    }
+
+    /// Whether the drive under the saved path has the saved identity.
+    /// `None` when no lasting identity is remembered or none can be had now.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// isTheSavedDrive(saved: string): boolean | undefined
+    /// ```
+    fn is_the_saved_drive(
+        &mut self,
+        saved: &Path,
+    ) -> Option<bool> {
+        // `?` leaves with `None` when there is no lasting identity to compare with.
+        let identity: String = self.record.lasting_identity()?.to_owned();
+        let mounted: Vec<u8> = self.drives.what_is_mounted();
+        if let Some((before, answer)) = self.asked.as_ref()
+            && *before == mounted
+        {
+            return *answer;
         }
-        return AtPath::Another
+        let mut answer: Option<bool> = None;
+        // `(text, true)` matches only an identity that lasts.
+        if let Some((text, true)) = self.drives.identity_of(saved) {
+            answer = Some(text == identity);
+        }
+        self.asked = Some((mounted, answer));
+        return answer
     }
 
     /// The folders elsewhere that fit,
@@ -254,27 +280,17 @@ impl Search {
         if identity.is_none() && self.record.mark.is_none() {
             return Vec::new();
         }
-        let mounts: Vec<(PathBuf, String)> = self.drives.mounts();
+        // Only this much is read at every look; the volumes are asked when it differs.
+        let mounted: Vec<u8> = self.drives.what_is_mounted();
         if let Some((before, found)) = self.searched.as_ref()
-            && *before == mounts
+            && *before == mounted
         {
             return found.clone();
         }
+        // `match` as a value: the candidates come from the identity when there is one.
         let points: Vec<PathBuf> = match identity.as_deref() {
-            Some(text) => {
-                let Some(points) = self.drives.mounted_with(text) else {
-                    // The question failed: ask again at the next look.
-                    return Vec::new();
-                };
-                points
-            }
-            None => {
-                let mut points: Vec<PathBuf> = Vec::new();
-                for (point, _which) in &mounts {
-                    points.push(point.clone());
-                }
-                points
-            }
+            Some(text) => self.drives.mounted_with(text),
+            None => self.drives.mounts(),
         };
         let mut found: Vec<PathBuf> = Vec::new();
         for point in points {
@@ -291,8 +307,40 @@ impl Search {
             // One volume mounted twice shows one folder twice.
             add_unless_already_there(&mut found, candidate);
         }
-        self.searched = Some((mounts, found.clone()));
+        self.searched = Some((mounted, found.clone()));
         return found
+    }
+}
+
+/// Whether the folder's own hidden folder holds a mark,
+/// whatever it says.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const holdsAMarkOfItsOwn = (folder: string): boolean => readMark(cacheFolderFor(folder, home)) !== undefined;
+/// ```
+fn holds_a_mark_of_its_own(folder: &Path) -> bool {
+    // `let ... else` leaves when this computer names no home folder.
+    let Some(places) = directories::BaseDirs::new() else {
+        return false;
+    };
+    // The hidden folder is the library's, which may lie above the opened folder.
+    match crate::music_folder_cache::cache_folder_for(folder, places.home_dir()) {
+        Ok(cache_folder) => return read_mark(&cache_folder).is_some(),
+        Err(_) => return false,
+    }
+}
+
+/// Whether a folder lists and holds nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isEmpty = (folder: string): boolean => readdirSync(folder).length === 0;
+/// ```
+fn is_empty(folder: &Path) -> bool {
+    match std::fs::read_dir(folder) {
+        Ok(mut entries) => return entries.next().is_none(),
+        Err(_) => return false,
     }
 }
 
@@ -341,7 +389,6 @@ fn is_the_same_folder(
     one: &Path,
     other: &Path,
 ) -> bool {
-    // `MetadataExt` adds the device and file numbers Unix keeps.
     /// The device and file numbers Unix keeps.
     use std::os::unix::fs::MetadataExt;
     // `(Ok(a), Ok(b))` matches a pair of successes at once.

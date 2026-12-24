@@ -50,8 +50,6 @@ pub enum FirstRunState {
     FolderNotAnswering,
     /// The system does not let the player read the folder to open.
     FolderDenied,
-    /// A folder is at the saved path and nothing tells whether it is the saved one.
-    FolderNotRecognized,
     /// Two mounted folders fit the saved one equally.
     FolderTwoFit,
 }
@@ -66,16 +64,15 @@ impl FirstRunState {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// const ALL: readonly FirstRunState[] = ["FOLDER_NO_AUDIO", "NO_FOLDER_OPEN", "READING", "FOLDER_AWAY", "FOLDER_NOT_ANSWERING", "FOLDER_DENIED", "FOLDER_NOT_RECOGNIZED", "FOLDER_TWO_FIT"];
+    /// const ALL: readonly FirstRunState[] = ["FOLDER_NO_AUDIO", "NO_FOLDER_OPEN", "READING", "FOLDER_AWAY", "FOLDER_NOT_ANSWERING", "FOLDER_DENIED", "FOLDER_TWO_FIT"];
     /// ```
-    pub const ALL: [FirstRunState; 8] = [
+    pub const ALL: [FirstRunState; 7] = [
         FirstRunState::FolderNoAudio,
         FirstRunState::NoFolderOpen,
         FirstRunState::Reading,
         FirstRunState::FolderAway,
         FirstRunState::FolderNotAnswering,
         FirstRunState::FolderDenied,
-        FirstRunState::FolderNotRecognized,
         FirstRunState::FolderTwoFit,
     ];
 }
@@ -172,7 +169,6 @@ pub fn first_run_copy(
         FirstRunState::FolderAway => waited_for_copy(folder_name, true),
         FirstRunState::FolderNotAnswering => waited_for_copy(folder_name, false),
         FirstRunState::FolderDenied => denied_folder_copy(folder_name),
-        FirstRunState::FolderNotRecognized => not_recognized_copy(folder_name),
         FirstRunState::FolderTwoFit => two_fit_copy(folder_name),
     };
 }
@@ -337,27 +333,6 @@ fn denied_folder_copy(folder_name: Option<&str>) -> Result<FirstRunCopy, FirstRu
 }
 
 /// What:
-///     `not_recognized_copy` builds the words for a folder that cannot be told from another one.
-///     The words are proposed:
-///     the owner has not decided them.
-/// Why:
-///     Nothing opens it by itself,
-///     so the person is asked to choose it again.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function notRecognizedCopy(folderName: string): FirstRunCopy
-/// ```
-fn not_recognized_copy(folder_name: Option<&str>) -> Result<FirstRunCopy, FirstRunError> {
-    let name = non_blank_folder_name(folder_name)?;
-    return Ok(FirstRunCopy {
-        title: format!("The player cannot tell whether this is your folder “{name}”."),
-        body: "Open the folder again to use it.".to_owned(),
-        primary_action: Some(OPEN_FOLDER_LABEL),
-    });
-}
-
-/// What:
 ///     `two_fit_copy` builds the words for two mounted folders that fit the saved one.
 ///     The words are proposed:
 ///     the owner has not decided them.
@@ -376,20 +351,6 @@ fn two_fit_copy(folder_name: Option<&str>) -> Result<FirstRunCopy, FirstRunError
         body: "Unplug one of them, and the other opens by itself.".to_owned(),
         primary_action: Some(OPEN_FOLDER_LABEL),
     });
-}
-
-/// Which state says why a folder is not opened.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const doubtOf = (twoFit: boolean) => twoFit ? 'FOLDER_TWO_FIT' : 'FOLDER_NOT_RECOGNIZED';
-/// ```
-#[must_use]
-pub fn doubt_of(two_fit: bool) -> FirstRunState {
-    if two_fit {
-        return FirstRunState::FolderTwoFit;
-    }
-    return FirstRunState::FolderNotRecognized
 }
 
 /// Unit tests in `first_run_tests.rs`,

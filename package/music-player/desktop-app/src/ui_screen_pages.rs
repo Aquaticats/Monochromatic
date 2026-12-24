@@ -132,7 +132,7 @@ impl ScreenState {
         // ```
         self.folder_away = None;
         self.folder_denied = false;
-        self.folder_doubt = None;
+        self.folder_two_fit = false;
     }
 
     /// What:

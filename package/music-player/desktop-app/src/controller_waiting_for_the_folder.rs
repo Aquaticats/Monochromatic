@@ -441,9 +441,6 @@ impl Controller {
             Heard::Answered(Looked::Denied) => self.emit(Update::FolderDenied {
                 name,
             }),
-            Heard::Answered(Looked::NotRecognized) => self.emit(Update::FolderNotRecognized {
-                name,
-            }),
             Heard::Answered(Looked::TwoFit) => self.emit(Update::FolderTwoFit {
                 name,
             }),

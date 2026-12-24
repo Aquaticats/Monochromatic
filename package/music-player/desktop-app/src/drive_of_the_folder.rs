@@ -194,7 +194,7 @@ impl Remembered {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// interface Drives { identityOf; mountHolding; mounts; mountedWith }
+/// interface Drives { identityOf; whatIsMounted; mounts; mountedWith }
 /// ```
 pub(crate) trait Drives: Send + Sync {
     /// The identity of the drive holding a folder,
@@ -210,26 +210,35 @@ pub(crate) trait Drives: Send + Sync {
         folder: &Path,
     ) -> Option<(String, bool)>;
 
-    /// Every mount point with a text that changes when another volume is mounted there.
-    /// Linux and macOS answer from memory without asking a drive.
+    /// A text that changes when something is mounted or taken away,
+    /// got without asking any volume.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// mounts(): [point: string, which: string][]
+    /// whatIsMounted(): Uint8Array
     /// ```
-    fn mounts(&self) -> Vec<(PathBuf, String)>;
+    fn what_is_mounted(&self) -> Vec<u8>;
+
+    /// Every mount point.
+    /// Windows asks each volume for this list.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// mounts(): string[]
+    /// ```
+    fn mounts(&self) -> Vec<PathBuf>;
 
     /// The mount points of the volumes with this identity,
-    /// or `None` when the question failed and is worth asking again.
+    /// none when the question fails.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// mountedWith(identity: string): string[] | undefined
+    /// mountedWith(identity: string): string[]
     /// ```
     fn mounted_with(
         &self,
         identity: &str,
-    ) -> Option<Vec<PathBuf>>;
+    ) -> Vec<PathBuf>;
 }
 
 /// The drives of the computer the player runs on.
@@ -264,28 +273,28 @@ impl Drives for ThisComputer {
         }
     }
 
+    /// Read what is mounted,
+    /// asking no volume.
+    fn what_is_mounted(&self) -> Vec<u8> {
+        match monochromatic_mounted_volumes::what_is_mounted() {
+            Ok(mounted) => return mounted,
+            Err(error) => {
+                tracing::warn!(?error, "what is mounted cannot be read");
+                // `Vec::new()` is an empty growable list.
+                return Vec::new();
+            }
+        }
+    }
+
     /// Read the system's list of mounted volumes.
-    fn mounts(&self) -> Vec<(PathBuf, String)> {
+    fn mounts(&self) -> Vec<PathBuf> {
         match monochromatic_mounted_volumes::mounted_volumes(MOUNT_LIST_DEADLINE) {
             Ok(volumes) => {
-                // What:     `Vec::new()` is an empty growable list.
-                // Why:      One pair is added for each volume.
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const mounts: [string, string][] = [];
-                // ```
-                let mut mounts: Vec<(PathBuf, String)> = Vec::new();
+                let mut points: Vec<PathBuf> = Vec::new();
                 for volume in volumes {
-                    // What:     `format!` builds a text; `{:?}` writes a value's debugging form.
-                    // Why:      The source and the system's own numbers change when another volume is mounted.
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // const which = JSON.stringify([volume.source, volume.details]);
-                    // ```
-                    let which: String = format!("{:?} {:?}", volume.source, volume.details);
-                    mounts.push((volume.mount_point, which));
+                    points.push(volume.mount_point);
                 }
-                return mounts;
+                return points;
             }
             Err(error) => {
                 tracing::warn!(?error, "the mounted volumes cannot be listed");
@@ -298,7 +307,7 @@ impl Drives for ThisComputer {
     fn mounted_with(
         &self,
         identity: &str,
-    ) -> Option<Vec<PathBuf>> {
+    ) -> Vec<PathBuf> {
         // What:     `parse::<FsId>()` reads stored text back, `<..>` naming the type wanted.
         // Why:      A record that is not an identity finds nothing, whenever it is asked.
         // In TS you'd write (pseudocode):
@@ -306,18 +315,18 @@ impl Drives for ThisComputer {
         // const id = FsId.parse(identity);
         // ```
         let Ok(id) = identity.parse::<monochromatic_fs_id::FsId>() else {
-            return Some(Vec::new());
+            return Vec::new();
         };
         match monochromatic_fs_id::mount_points_of(&id, SEARCH_DEADLINE) {
             Ok(answer) => {
                 if answer.found.is_empty() && !answer.unanswered.is_empty() {
                     tracing::warn!(unanswered = ?answer.unanswered, "a volume did not say which it is");
                 }
-                return Some(answer.found);
+                return answer.found;
             }
             Err(error) => {
                 tracing::warn!(?error, "the saved drive cannot be searched for");
-                return None;
+                return Vec::new();
             }
         }
     }
@@ -552,10 +561,10 @@ fn write_record(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function belowMount(mounts: [string, string][], folder: string): string | undefined
+/// function belowMount(mounts: string[], folder: string): string | undefined
 /// ```
 pub(crate) fn below_mount(
-    mounts: &[(PathBuf, String)],
+    mounts: &[PathBuf],
     folder: &Path,
 ) -> Option<PathBuf> {
     let real: PathBuf = without_the_long_form(std::fs::canonicalize(folder).ok()?);
@@ -566,7 +575,7 @@ pub(crate) fn below_mount(
     // let holder: string | undefined;
     // ```
     let mut holder: Option<&Path> = None;
-    for (point, _which) in mounts {
+    for point in mounts {
         if !real.starts_with(point) {
             continue;
         }

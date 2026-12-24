@@ -970,19 +970,6 @@ pub enum Update {
         name: String,
     },
     /// What:
-    ///      `FolderNotRecognized { name }` a folder is at the saved path and nothing tells whether it is the saved one.
-    /// Why:
-    ///       The person has to say it by opening it again.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// { kind: "folderNotRecognized"; name: string }
-    /// ```
-    FolderNotRecognized {
-        /// Name of the folder.
-        name: String,
-    },
-    /// What:
     ///      `FolderTwoFit { name }` two mounted folders fit the saved one equally.
     /// Why:
     ///       The player guesses neither,
