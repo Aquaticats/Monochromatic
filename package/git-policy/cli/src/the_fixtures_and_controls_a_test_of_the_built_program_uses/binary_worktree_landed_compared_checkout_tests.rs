@@ -355,10 +355,34 @@ fn a_worktree_stays_when_no_checkout_has_the_branch_it_landed_on() {
     write_draft(scene.feature.as_path(), "the draft\n");
     let said: String = merge_and_settle(&scene, scene.feature.as_path(), "main");
     assert!(scene.topic.exists(), "the topic's worktree stays: {said}");
+    // What: `split` cuts the words at the phrase and `nth(1)` takes what follows the first one;
+    //       `is_some_and` asks a question of it when there is one.
+    // Why:  the first look's notice names the file too, so the file is looked for in the sentence about the branch.
     assert!(
-        said.contains("no checkout has main,"),
-        "the reason names the branch: {said}"
+        said.lines()
+            .any(|line| line.contains("no checkout has main,") && line.contains(DRAFT)),
+        "one reason names the branch and the file: {said}"
     );
+    remove(&scene.fixture);
+}
+
+/// What:
+///  No checkout has `main` and the landed worktree holds no ignored file any more.
+/// Why:
+///  Nothing of it would be lost,
+///  so it goes.
+#[test]
+fn a_worktree_with_no_ignored_file_goes_when_no_checkout_has_its_branch() {
+    let scene: Scene = kept_on_main("binary-compared-nothing-to-lose");
+    land_side_on_main(&scene);
+    git(
+        &scene.fixture,
+        scene.repo.as_path(),
+        &["switch", "--quiet", "--create", "elsewhere"],
+    );
+    std::fs::remove_file(scene.topic.join(DRAFT)).expect("the person takes the file away");
+    let said: String = merge_and_settle(&scene, scene.feature.as_path(), "main");
+    assert!(!scene.topic.exists(), "the topic's worktree goes: {said}");
     remove(&scene.fixture);
 }
 
