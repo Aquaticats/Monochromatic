@@ -44,6 +44,9 @@ import android.content.pm.ApplicationInfo
 // import type { ProviderInfo } from "android/content/pm";
 // ```
 import android.content.pm.ProviderInfo
+import android.os.Environment
+import android.os.Process
+import android.os.storage.StorageManager
 
 // What:     `import android.net.Uri` addresses the invented tree folders.
 // Why:      LibraryRoot stores a Uri, and the fake provider keys documents by its document id.
@@ -220,6 +223,7 @@ import org.robolectric.RobolectricTestRunner
 // import { shadowOf } from "robolectric";
 // ```
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.StorageVolumeBuilder
 
 /** Authority of the invented non-system provider in the app-name case. */
 private const val OTHER_APP_AUTHORITY: String = "dev.invented.docprovider.docs"
@@ -304,19 +308,77 @@ class ReadOnlyFolderWriteFailureGatherTest {
         )
     }
 
-    /** A remembered folder whose root vanished is gone even while its grant is listed. */
+    /** A folder that answers but whose write found no root is gone, so no notice is shown. */
     @Test(timeout = 30_000L)
     fun missingRootWithGrantIsChosenFolderGone() {
-        /** Tree URI whose folder the provider does not hold. */
-        val tree = treeUri("primary:Vanished")
-        rememberAndGrant(tree)
+        rememberAndGrant(treeUri("primary:Music"))
         assertEquals(
             ReadOnlyFolderWriteFailure.ChosenFolderGone,
             readOnlyFolderWriteFailure(
                 application,
                 errorCode = MUSIC_FOLDER_ERROR_MISSING_FOLDER,
-                failure = FileNotFoundException("No root for primary:Vanished"),
+                failure = FileNotFoundException("No root for primary:Music"),
             ),
+        )
+    }
+
+    private fun cardVolume(state: String) {
+        val volume = StorageVolumeBuilder(
+            "public:253,80",
+            File(baseDir, "card"),
+            "Invented card",
+            Process.myUserHandle(),
+            state,
+        ).setFsUuid("1A2B-3C4D").setIsRemovable(true).build()
+        shadowOf(application.getSystemService(StorageManager::class.java)).addStorageVolume(volume)
+    }
+
+    /** A write of a folder on the card failed after an earlier one worked, as when playing moves the place. */
+    private fun answerAfterAFailedCardWrite(): ReadOnlyFolderWriteFailure {
+        addFolder("1A2B-3C4D:Music", "1A2B-3C4D:", "Music", DocumentsContract.Document.FLAG_DIR_SUPPORTS_CREATE.toLong())
+        rememberAndGrant(treeUri("1A2B-3C4D:Music"))
+        return readOnlyFolderWriteFailure(
+            application,
+            errorCode = MUSIC_FOLDER_ERROR_REFUSED_WRITE,
+            earlierWriteWorked = true,
+        )
+    }
+
+    @Test(timeout = 30_000L)
+    fun aCardThatIsOutBringsNoMessage() {
+        cardVolume(Environment.MEDIA_UNMOUNTED)
+        assertEquals(ReadOnlyFolderWriteFailure.FolderNotThere, answerAfterAFailedCardWrite())
+    }
+
+    @Test(timeout = 30_000L)
+    fun aFolderTheProviderDoesNotFindBringsNoMessage() {
+        // The wording of Android 17's provider for a card that is out, from the logcat of 2026-12-24.
+        provider.queryFailure = IllegalArgumentException(
+            "Failed to determine if 1A2B-3C4D:Music is child of 1A2B-3C4D:Music: " +
+                "java.io.FileNotFoundException: No root for 1A2B-3C4D",
+        )
+        assertEquals(ReadOnlyFolderWriteFailure.FolderNotThere, answerAfterAFailedCardWrite())
+    }
+
+    @Test(timeout = 30_000L)
+    fun aProviderThatAnswersNothingBringsNoMessage() {
+        provider.queryReturnNullAtCall = 1
+        assertEquals(ReadOnlyFolderWriteFailure.FolderNotThere, answerAfterAFailedCardWrite())
+    }
+
+    @Test(timeout = 30_000L)
+    fun aFolderTheAppMayNotReadBringsNoMessage() {
+        // A stand-in for the system's refusal.
+        provider.queryFailure = SecurityException("Permission Denial: invented")
+        assertEquals(ReadOnlyFolderWriteFailure.FolderNotThere, answerAfterAFailedCardWrite())
+    }
+
+    @Test(timeout = 30_000L)
+    fun aCardThatIsThereAndReadOnlyBringsTheMessage() {
+        cardVolume(Environment.MEDIA_MOUNTED_READ_ONLY)
+        assertEquals(
+            ReadOnlyFolderWriteFailure.Situation(ReadOnlyFolderSituation.FOLDER_COULD_BE_WRITTEN_BEFORE),
+            answerAfterAFailedCardWrite(),
         )
     }
 

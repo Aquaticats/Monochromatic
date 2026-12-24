@@ -1,0 +1,262 @@
+// Asks the volume and the documents provider whether a chosen folder is there.
+// Asking blocks, so callers ask off the main thread.
+
+// What:     `package` names the namespace.
+// Why:      The app's own Android code lives here.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // The file path is the module; there is no package line.
+// ```
+package dev.monochromatic.musicplayer
+
+/// What: `Context` is Android's handle on the running app, through which its system services are reached.
+/// Why: both questions, to the provider and to the storage service, go through it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Passed in as `app: App`.
+/// ```
+import android.content.Context
+/// What: `Uri` is Android's address type, the sibling of TS's `URL`.
+/// Why: a chosen folder is known by its address.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `URL`.
+/// ```
+import android.net.Uri
+/// What: `Environment` holds the names of the states a volume can be in.
+/// Why: a volume is read only in the two mounted states.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type VolumeState = "mounted" | "mounted_ro" | "unmounted" | "removed";
+/// ```
+import android.os.Environment
+/// What: `StorageManager` is the system service that lists the volumes: the phone's own, cards and USB drives.
+/// Why: it says that a card is out before the provider is asked anything.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No browser or Node equivalent; think `os.volumes()`.
+/// ```
+import android.os.storage.StorageManager
+/// What: `DocumentsContract` builds the addresses and column names of the documents provider protocol.
+/// Why: the folder is asked about as a document.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: helper functions of the platform.
+/// ```
+import android.provider.DocumentsContract
+/// What: `Log` writes to Android's log.
+/// Why: the answer and its failures are traced.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `console`.
+/// ```
+import android.util.Log
+/// From this app: `core/TrackFileOps.kt`, the name of Android's own documents provider.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { EXTERNAL_STORAGE_DOCUMENTS_AUTHORITY } from "./core/TrackFileOps";
+/// ```
+import dev.monochromatic.musicplayer.core.EXTERNAL_STORAGE_DOCUMENTS_AUTHORITY
+/// From this app: `core/FolderAnswer.kt`, the four answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FolderAnswer } from "./core/FolderAnswer";
+/// ```
+import dev.monochromatic.musicplayer.core.FolderAnswer
+/// From this app: `core/DocumentAncestry.kt`, which splits a document id into its volume and path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { treeDocumentPathOf } from "./core/DocumentAncestry";
+/// ```
+import dev.monochromatic.musicplayer.core.treeDocumentPathOf
+/// What: `FileNotFoundException` is the Java error for a file that is not there.
+/// Why: a provider throws it for a folder or volume that is gone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // An `Error` whose `code` is "ENOENT".
+/// ```
+import java.io.FileNotFoundException
+
+/** Tag of this file's log lines. */
+private const val FOLDER_ANSWER_LOG_TAG: String = "FolderAnswer"
+
+/** The ids Android's provider gives the volumes that are part of the phone and cannot be taken out. */
+private val BUILT_IN_VOLUME_IDS: Set<String> = setOf("primary", "home")
+
+/**
+ * What: `data class` is a record. `Boolean?` is true, false or nothing.
+ * Why: one question to the provider yields both whether the folder is there and whether it offers creating files.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * type FolderProbe = { answer: FolderAnswer; supportsCreate: boolean | null };
+ * ```
+ */
+internal data class FolderProbe(
+    /** Whether the folder is there. */
+    val answer: FolderAnswer,
+    /** The provider's create flag, or null when it gave none. */
+    val supportsCreate: Boolean? = null,
+)
+
+/**
+ * Asks whether the folder of [treeUri] is there: first the volume it lies on, then the provider.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * function probeFolder(app: App, treeUri: URL): FolderProbe
+ * ```
+ */
+internal fun probeFolder(context: Context, treeUri: Uri): FolderProbe {
+    // What:     `if (...) { return ... }` leaves early. `FolderProbe(...)` builds the record.
+    // Why:      A volume that is not mounted settles the answer by itself.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (volumeIsAway(app, treeUri)) return { answer: "GONE", supportsCreate: null };
+    // ```
+    if (volumeIsAway(context, treeUri)) {
+        return FolderProbe(FolderAnswer.GONE)
+    }
+    // What:     `return try { ... } catch (...) { ... }`: in Kotlin `try` is an expression with a value.
+    // Why:      Each way of failing is one of the answers.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { return askProvider(app, treeUri); } catch (e) { return answerOf(e); }
+    // ```
+    return try {
+        askProvider(context, treeUri)
+    } catch (denied: SecurityException) {
+        Log.w(FOLDER_ANSWER_LOG_TAG, "the folder may not be read", denied)
+        FolderProbe(FolderAnswer.DENIED)
+    } catch (gone: FileNotFoundException) {
+        Log.w(FOLDER_ANSWER_LOG_TAG, "the folder is not there", gone)
+        FolderProbe(FolderAnswer.GONE)
+    } catch (failure: RuntimeException) {
+        // Android's provider wraps "No root for <volume>" and "Missing file" in an IllegalArgumentException.
+        // What:     `.orEmpty()` turns a missing message into empty text.
+        // Why:      The wrapped error is only named in the message.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const notFound = (failure.message ?? "").includes("FileNotFoundException");
+        // ```
+        val notFound: Boolean = failure.message.orEmpty().contains("FileNotFoundException")
+        Log.w(FOLDER_ANSWER_LOG_TAG, "the folder did not answer", failure)
+        FolderProbe(if (notFound) FolderAnswer.GONE else FolderAnswer.SILENT)
+    }
+}
+
+/**
+ * Says whether the folder lies on a card or drive the system lists as not mounted.
+ *
+ * A volume the system does not list at all is left to the provider to answer.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * function volumeIsAway(app: App, treeUri: URL): boolean
+ * ```
+ */
+private fun volumeIsAway(context: Context, treeUri: Uri): Boolean {
+    // Another provider's ids name no volume.
+    if (treeUri.authority != EXTERNAL_STORAGE_DOCUMENTS_AUTHORITY) {
+        return false
+    }
+    // What:     `val` is `const`. `.documentVolume` is the part of the id before its colon.
+    // Why:      It is the card's own number, or "primary".
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const volume = treeDocumentId.split(":")[0];
+    // ```
+    val volume: String = treeDocumentPathOf(DocumentsContract.getTreeDocumentId(treeUri)).documentVolume
+    if (volume in BUILT_IN_VOLUME_IDS) {
+        return false
+    }
+    // What:     `getSystemService(StorageManager::class.java)` asks Android for the service of that type;
+    //           `::class.java` is the type passed as a value.
+    // Why:      The service lists the volumes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const storage = app.service(StorageManager);
+    // ```
+    val storage: StorageManager = context.getSystemService(StorageManager::class.java)
+    // What:     `firstOrNull { ... }` is `find`; `it` is the item; `?.state` reads the field or gives nothing.
+    // Why:      The volume with the folder's number, if the system still lists it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const state = storage.volumes.find((v) => v.uuid?.toLowerCase() === volume.toLowerCase())?.state;
+    // ```
+    val state: String = storage.storageVolumes.firstOrNull { it.uuid.equals(volume, ignoreCase = true) }?.state
+        ?: return false
+    // A card mounted read only is there, and refuses writes.
+    return state != Environment.MEDIA_MOUNTED && state != Environment.MEDIA_MOUNTED_READ_ONLY
+}
+
+/**
+ * Asks the provider for the folder's own row.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * function askProvider(app: App, treeUri: URL): FolderProbe
+ * ```
+ */
+private fun askProvider(context: Context, treeUri: Uri): FolderProbe {
+    // The folder's own document, named through the grant on it.
+    val folder: Uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, DocumentsContract.getTreeDocumentId(treeUri))
+    // What:     `?: return ...` leaves with that value when the query answers no cursor (no result set).
+    // Why:      A provider that is gone or gave up answers nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const rows = query(folder, ["flags"]); if (rows === null) return { answer: "SILENT", supportsCreate: null };
+    // ```
+    val cursor = context.contentResolver.query(
+        folder,
+        arrayOf(DocumentsContract.Document.COLUMN_FLAGS),
+        null,
+        null,
+        null,
+    ) ?: return FolderProbe(FolderAnswer.SILENT)
+    // What:     `use { ... }` runs the block and closes the cursor afterwards, also on a throw.
+    // Why:      A cursor left open leaks.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { ... } finally { rows.close(); }
+    // ```
+    return cursor.use { open ->
+        if (!open.moveToFirst()) {
+            FolderProbe(FolderAnswer.GONE)
+        } else {
+            val flagsColumn: Int = open.getColumnIndex(DocumentsContract.Document.COLUMN_FLAGS)
+            // What:     `.toLong()` widens a 32-bit number; `and` is the bit operator TS writes `&`.
+            // Why:      One bit of the flags offers creating files.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const supportsCreate = column < 0 ? null : (flags & FLAG_DIR_SUPPORTS_CREATE) !== 0;
+            // ```
+            val supportsCreate: Boolean? = if (flagsColumn < 0) {
+                null
+            } else {
+                open.getLong(flagsColumn) and DocumentsContract.Document.FLAG_DIR_SUPPORTS_CREATE.toLong() != 0L
+            }
+            FolderProbe(FolderAnswer.THERE, supportsCreate)
+        }
+    }
+}

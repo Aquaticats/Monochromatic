@@ -203,6 +203,17 @@ class MusicFolderNoticesTest {
     }
 
     @Test(timeout = 10_000L)
+    fun aFolderThatIsNotThereChangesNothingSaidBefore() {
+        notices.failed(NOTICE_FOLDER, report)
+        runWaiting()
+        val said = MusicFolderSettingsLine.notice.value
+        meaning = ReadOnlyFolderWriteFailure.FolderNotThere
+        notices.failed(NOTICE_FOLDER, report)
+        runWaiting()
+        assertEquals(said, MusicFolderSettingsLine.notice.value)
+    }
+
+    @Test(timeout = 10_000L)
     fun aLateDecisionAboutAnotherFolderShowsNothing() {
         notices.failed(NOTICE_FOLDER, report)
         notices.switched()
