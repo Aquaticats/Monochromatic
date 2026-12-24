@@ -199,7 +199,7 @@ the app disappears and the home screen is shown,
 with no message.
 Android starts the playback service again in the background.
 Opening the app shows that the folder could not be read.
-The same unmount with nothing playing left the app open.
+The same unmount with nothing playing and nothing being measured left the app open.
 
 ![The home screen after the card was pulled while a song played](https://monochromatic-lfs.aquaticat.workers.dev/2f920a98e55fa59ab7d0e2b4cde7d95a2e57c3734d0e63be86b522f6098dcf14/doc/audit/music-player-android-folders-that-refuse-or-hang-and-the-mended-faults-2026-12-24/card-pulled-while-playing-home-screen.png)
 
@@ -228,7 +228,9 @@ a fresh start showed the list with its levels,
 a tap started a track,
 and Back closed the app.
 `am start -W` reported 1.3 to 1.6 s.
-With the one-minute answer the track was at 1:08 and playing with the list unchanged.
+With the one-minute answer the track was at 1:08 and playing with the list unchanged,
+68 s after the start.
+No log line shows whether the late answer had arrived by then.
 
 ![The list and levels of a folder whose listing hangs, a track at 1:08](https://monochromatic-lfs.aquaticat.workers.dev/dc4b46f5559330027a49a8ddb12f3e2c988456d07ac819adac9c74a6c4c78073/doc/audit/music-player-android-folders-that-refuse-or-hang-and-the-mended-faults-2026-12-24/hanging-listing-list-levels-and-music-stay.png)
 
@@ -313,8 +315,9 @@ and a file was added.
 One notification said "The app can no longer add files to this folder.",
 and the list and levels stayed.
 A second start posted none again.
-After writes worked again,
-the read-only line was gone from Settings.
+Whether the record reached the folder after writes worked again,
+and what Settings showed,
+was not checked.
 
 ![The list and levels of a folder that stopped taking files](https://monochromatic-lfs.aquaticat.workers.dev/6da3714d6a0b482b9caf64f3b1420c9ff8407205f0235e1fffde36c21bf7940b/doc/audit/music-player-android-folders-that-refuse-or-hang-and-the-mended-faults-2026-12-24/refusing-folder-list-stays.png)
 
@@ -334,8 +337,7 @@ and coming back to the app posted nothing more.
 ![The notification of a full card](https://monochromatic-lfs.aquaticat.workers.dev/9602cff735830f498b6755d71a78fb38c6bd5ea00e36777979e945b4beefbbf4/doc/audit/music-player-android-folders-that-refuse-or-hang-and-the-mended-faults-2026-12-24/full-card-notification.png)
 
 After room was made and the app came to the front,
-the levels were written to the card with no further step,
-and Settings showed no read-only line.
+the levels were written to the card with no further step.
 **The notification stayed in the shade**,
 still saying the drive is full.
 

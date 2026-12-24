@@ -66,6 +66,7 @@ the same evening,
 booted in 103 s.
 The first launch failed under load,
 and the next one worked.
+The unit had no CPU quota and default weights both times.
 What differed:
 
 - Nothing else of the run was started until `sys.boot_completed` was 1:
@@ -77,8 +78,6 @@ What differed:
 - `ANDROID_EMU_CRASH_REPORTING_DATABASE` pointed at a folder of the run,
   as [the crash-consent record](android-emulator-crash-consent-dialog-blocks-a-launch.md) says,
   so the first crash raised no dialog.
-- The unit had no CPU quota and default weights,
-  as the first one had.
 
 With the same AVD,
 flags,
