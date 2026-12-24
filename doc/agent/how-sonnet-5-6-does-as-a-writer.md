@@ -1749,6 +1749,29 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### A seek into an unreadable part that stood for eight seconds, 2026-12-24
+
+- **Asked:**
+  one fault from a trial on an emulator,
+  shown in a test first.
+- **Time:**
+  29 minutes and a second round of 4,
+  ended by themselves.
+- **Done:**
+  the cause was another than the earlier look at the code had said:
+  the seek asked for the same piece about eight times.
+  Mended in the shared reading ahead,
+  so the desktop has it too,
+  with six tests that fail without it.
+- **Report against diff:**
+  it named by itself what its first rule cost:
+  a drive slow to refuse was told three times as late.
+- **Found by the session:**
+  that cost was sent back;
+  the second round counts the drive's own time as well.
+- **Rounds:**
+  two.
+
 ### The folder watcher as a package of its own, 2026-12-24
 
 - **Asked:**
