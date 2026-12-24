@@ -1374,3 +1374,9 @@ fn run(
 #[cfg(test)]
 #[path = "engine_tests.rs"]
 mod tests;
+
+/// The engine against a real sound server,
+/// run by a script.
+#[cfg(test)]
+#[path = "engine_real_sound_tests.rs"]
+mod real_sound_tests;
