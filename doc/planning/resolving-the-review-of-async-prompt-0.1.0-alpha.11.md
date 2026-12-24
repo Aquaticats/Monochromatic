@@ -54,6 +54,8 @@ each with a test that failed on the source of `0.1.0-alpha.11`.
   that a worker killed between two steps of its clean-up left its folder,
   and that text added between the characters of an account left it readable.
   All three are fixed.
+  A second pass by the same reviewer over those fixes found nothing that had to change;
+  what it named is under "Left as it is".
 
 ## Measured
 
@@ -86,7 +88,16 @@ With four or eight shells held to two processors and Enter pressed every 120 ms:
   zsh or PowerShell leaves its results folder** until the person logs out.
   It holds only what the prompt showed.
 - **fish can still wait** when its worker is killed in the moment between the question whether it runs and the write.
-  Ctrl+C ends that wait.
+  Ctrl+C ends that wait,
+  and the README says so.
+- **A result that cannot be written** makes the worker ask fish again without end,
+  with pauses that double:
+  fewer than twenty signals in an hour.
+- **A rewrite that replaces something is a mask,
+  whatever is left to read.**
+  `@` replaced by ` at ` keeps an address readable,
+  and no check can judge every wording;
+  the person wrote that rule.
 - **Repeated notices and the name of U+FE0F in folder names** stay cosmetic,
   as after the first review.
 

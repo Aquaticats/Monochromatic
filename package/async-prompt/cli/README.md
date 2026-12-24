@@ -668,6 +668,8 @@ so its kept value stays dimmed.
   or not at all if the command starts first.
 - In fish,
   a result that arrives while `before-enter`'s check or question is up is shown when it returns.
+- In fish,
+  a worker that is killed in the moment before fish writes to its pipe leaves fish waiting until Ctrl+C.
 - In bash and PowerShell on Linux,
   when a late result inserts rows above the prompt row,
   the shell does not know its prompt moved,

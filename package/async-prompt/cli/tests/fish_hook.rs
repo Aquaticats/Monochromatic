@@ -1141,6 +1141,8 @@ fn fish_trusts_neither_a_reused_number_nor_a_missing_pipe() {
     for (name, pipe_is_gone) in [("reused-number", false), ("missing-pipe", true)] {
         let scratch: FishHookScratch = FishHookScratch::new(name);
         let mut fish: InteractiveFish = start_fish_with_hook(&scratch);
+        // The first prompt's slow segment writes its line before a command may end it, so the later counts hold.
+        let _first = scratch.wait_for_worker_log(1, Duration::from_secs(5));
         // What:
         // The key Ctrl+T gives the hook fish's own process number for the worker's.
         // Why:
