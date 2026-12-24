@@ -585,6 +585,52 @@ fn the_service_destroys_an_untouched_gone_clone_without_mounting_it() {
     fixture.clear_the_slot(second);
 }
 
+/// Serve the real handler until `child` ends,
+/// with one pass for each clone that stands.
+/// ZFS names the clone whose property changed in the event it raises.
+/// Where a second clone stands,
+/// the newest is not the one with a request waiting,
+/// and a pass that names another clone is held once the handler's budget for the minute is spent.
+fn serve_naming_every_clone(
+    fixture: &Fixture,
+    child: &Child,
+) {
+    let started: Instant = Instant::now();
+    while !the_child_has_ended_without_reaping(child) {
+        assert!(started.elapsed() < WAIT, "the command did not end before the bound");
+        let listed: Output = fixture.zfs(&[
+            "list",
+            "-H",
+            "-o",
+            "name",
+            "-d",
+            "1",
+            "-t",
+            "filesystem",
+            fixture.container().as_str(),
+        ]);
+        for clone in String::from_utf8_lossy(listed.stdout.as_slice())
+            .lines()
+            .filter(|name| return *name != fixture.container())
+        {
+            fixture.run_the_real_handler_naming(Some(String::from(clone)));
+        }
+        std::thread::sleep(POLL);
+    }
+}
+
+/// Run one wrapper command to its end while the handler answers for every clone.
+fn run_naming_every_clone(
+    fixture: &Fixture,
+    arguments: &[&str],
+) -> Output {
+    let mut command: Command = fixture.add_command_runner();
+    command.args(arguments);
+    let child: Child = spawn_owned(&mut command).expect("the command starts");
+    serve_naming_every_clone(fixture, &child);
+    return output_of_the_started_child(child);
+}
+
 /// What one killed comparison leaves at a slot.
 struct LeftComparison {
     /// The add's binding.
@@ -697,8 +743,7 @@ fn the_next_command_clears_a_left_comparison(
     if clone_already_gone {
         destroy_the_adds_clone(&fixture, name);
     }
-    let next: Output =
-        fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
+    let next: Output = run_naming_every_clone(&fixture, &["status", "--porcelain"]);
     let said: String = String::from_utf8_lossy(next.stderr.as_slice()).into_owned();
     assert!(next.status.success(), "{said}");
     assert!(
@@ -756,7 +801,11 @@ fn a_proof_settle_clears_a_left_comparison(
         std::fs::set_permissions(path.as_path(), std::fs::Permissions::from_mode(0o600))
             .expect("the marker mode");
     }
-    let output: Output = fixture.run_add_with_the_real_handler(name);
+    let slot: PathBuf = fixture.slot(name);
+    let output: Output = run_naming_every_clone(
+        &fixture,
+        &["worktree", "add", slot.to_str().expect("a text path")],
+    );
     let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
     assert!(output.status.success(), "{said}");
     assert!(!fixture.dataset_stands(left.second_clone.as_str()), "{said}");
