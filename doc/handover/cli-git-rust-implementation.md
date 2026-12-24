@@ -176,8 +176,10 @@ Still open:
   - `dependency_stubs_alone_let_cargo_check_the_crate` failed once after 60 s:
     its nested `cargo check` waited for the build folder another build had locked.
     It builds in its own scratch now;
-  - the service removes the state folders of worktrees that are proven gone:
-    14,276 of 19,311 on a copy.
+  - the service removes the state folders of worktrees that are gone and owe nothing:
+    18,056 of 19,323 on a copy.
+    The first cleaning of the real folder starts a minute after the release's service does
+    and takes about 39 minutes.
 - **Running since 2026-12-24T13:03-05:00**,
   before the last two parts are in:
   - a rehearsal of the gate,
@@ -185,6 +187,10 @@ Still open:
     on `test/git-policy-cli-a-rehearsal-of-the-gate-for-the-next-release`;
   - the eight ZFS tests on `rk-eight-zfs`,
     whose script destroys the machine.
+- A Claude subagent starts in the folder the session's shell stands in,
+  whatever its brief names:
+  one wrote into the collection branch's worktree on 2026-12-24.
+  A brief therefore opens with the folder that is the writer's own.
 - **Being written beside it**,
   needed by no release:
   - `mvm sizes` reads the machine types kept for a day (`perf/mvm-cli-sizes-reads-the-machine-types-kept-for-a-day`);
@@ -198,11 +204,7 @@ Still open:
     and ZFS then refused to destroy it.
     The slot `music-player-android-a-rescan-needs-no-second-list`,
     its clone and `cli-git-recovery-5971d18fc3d6ed46` stand for that writer to read;
-    this session removes them afterwards;
-  - the service keeps its state of worktrees that are gone:
-    the second round is to let about 3,800 more go,
-    which owe nothing and whose Git directory is missing without a proof
-    (`fix/git-policy-cli-the-service-state-of-a-gone-worktree-goes`).
+    this session removes them afterwards.
 - **What the rented gate does before its first stage** took 11 min 26 s in `rg-r22`:
   the build of the call here 66 s,
   listing machines 74 s,
