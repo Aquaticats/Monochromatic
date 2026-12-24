@@ -214,6 +214,19 @@ class FactsComeFromThePackedListTest {
         assertEquals(walkedMeta("Music", "b.flac"), TrackCacheMetadata.of(merged[1].uri))
     }
 
+    /** A list of records, as a folder's held list opens, takes the scan's rows though the songs are the same. */
+    @Test
+    fun aScanOfTheSameSongsGivesAListOfRecordsItsFacts() {
+        /** The scan's list. */
+        val scanned: List<Track> = listed("a.flac")
+        /** The controller, showing records of the same song. */
+        val controller = PlayerController(FakeAudioEngine())
+        controller.openBuilt(buildLibrary(ArrayList(scanned)), feedSearch = false)
+        assertNull(TrackCacheMetadata.of(scanned[0].uri))
+        runBlocking { controller.reconcileFromScan(scanned) }
+        assertEquals(walkedMeta("Music", "a.flac"), TrackCacheMetadata.of(scanned[0].uri))
+    }
+
     /** A song that joined while a scan ran has a row of no size and time, which is not a file of no size. */
     @Test
     fun aSongThatJoinedDuringAScanIsNotKnownUntilTheNextWalk() {
