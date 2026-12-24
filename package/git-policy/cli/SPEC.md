@@ -22636,7 +22636,7 @@ while settling on anything weaker would drop the only word about a commit that i
 A `blocked` record is not asked about at all:
 the question of whether a commit the gate refused should ever be pushed is open with the owner.
 
-A push record in `pending` is a push no service has taken yet.
+A push record in `pending` is a push no service has claimed yet.
 A running service finds it without a wake:
 it looks at every repository its journal names once every `LOOK_AGAIN_AFTER` (five seconds,
 `service_claim_watch.rs`) and lists the records waiting in each (`look_again`),
@@ -22654,14 +22654,55 @@ and the next command that shows the repository's notices wakes one
 (`queued_push_notices`),
 which then looks within the same bound.
 
-A record that waits is named by every command,
+A record that waits is named to each command line,
 because the command that would have said "the push is queued" is gone:
 the oldest such record is named,
 the rest are counted,
 and the words say that the push has not been made,
-that a running service looks at the repository's records by itself every five seconds,
-and how long the record has waited when that is longer than the bound,
-which is the case in which no service looked at that repository at all.
+that it needs no further commit,
+and how long the record has waited when that is longer than `LOOK_AGAIN_AFTER`.
+Nothing is concluded from that time:
+a service that is busy with an earlier push of the branch leaves the record in `pending` for as long as that push runs.
+The rest of the line is what was looked at
+(`the_push_a_service_has_in_hand.rs`,
+`held_push_release_wakes_the_service.rs`):
+
+- A push claimed (in `claimed` or `recovering`) by a process that the claimant record in `claimants` shows running:
+  the line names that commit,
+  says this push waits behind it,
+  and says there is nothing to do.
+  A claim whose claimant ended is not such a push,
+  also while a `git push` it started still runs.
+- Else a wake that a service read:
+  the line says a running service has just read it and takes the push.
+- Else a wake no service took,
+  or no service that could be reached or started:
+  the line says which,
+  with what the attempt met,
+  and that a push the person makes sends the commit.
+- Else,
+  with no way to reach a service from the command:
+  the line says that whether one runs cannot be told.
+- A claimed push whose claimant cannot be judged is named beside the wake's answer,
+  as a push that may or may not be being made.
+
+The claims are listed before the wake,
+so a claim the wake brings about is not read as an earlier push,
+and a record claimed while the command looked at it is not named.
+A command line is the process group of the Git commands a person ran,
+with the time its first process started:
+the Git commands of one script share it,
+and each line typed in a shell with job control gets its own.
+The line is said to one command line once for one record and one answer,
+remembered in the file `queued-push-told` of the queue's folder,
+which is written only when a line is said
+(`what_one_command_was_told_about_a_queued_push.rs`).
+A group whose first process has ended names no command line,
+and a program that gives each Git command a group of its own (`timeout` does) makes each a command line of its own:
+there the line is said each time.
+A record the same command released from its hold,
+and said as queued,
+is not named a second time.
 A record whose commit Git already holds in the branch's upstream ref is not named:
 the same proof that settles a held record settles it into `done`,
 where the queue keeps a push that was made,
@@ -22682,7 +22723,8 @@ the wait measured on this host at 2026-11-09T16:40-05:00 from a landing to the c
 was 15 ms to 3.9 s with the service idle between commits and up to 10.7 s with commits made back to back
 (debug build,
 local bare remote),
-so a record that outlasts the bound has outlasted any service that was merely busy.
+so the bound passes over a landing's own wait;
+a record that outlasts it may still be behind a push or other work a service is busy with.
 The line is the record's,
 so it goes when a claim or a settlement moves the record.
 

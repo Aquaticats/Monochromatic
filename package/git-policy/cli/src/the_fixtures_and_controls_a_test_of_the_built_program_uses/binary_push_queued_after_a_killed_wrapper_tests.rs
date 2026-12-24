@@ -46,7 +46,6 @@ use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::th
 };
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::AFTER_PROMOTE;
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER;
 use std::ffi::OsStr;
 use std::os::unix::fs::PermissionsExt;
 use std::os::unix::process::CommandExt;
@@ -633,18 +632,17 @@ fn the_command_after_the_kill_says_the_push_is_queued() {
 }
 
 /// What:
-///  The line a waiting push is named with says what a running service does with it and how long it has waited,
-/// once the wait is longer than the look's bound.
+///  The line a waiting push is named with says what was looked at about who makes it,
+/// and how long it has waited.
 /// Why:
 ///   The words are the only place a person learns whether anything is looking at the record;
-/// a line that named a bound the service does not keep,
-/// or hid a wait that outlasted it,
-/// would read as work in hand that nothing does.
-/// The bound is read from the constant the service's look uses,
-/// and the wait from the record's own age,
-/// so neither can drift from what they name.
+/// a line that concluded something from the wait alone,
+/// or hid it,
+/// would say more or less than was looked at.
+/// The wait is read from the record's own age,
+/// so it cannot drift from what it names.
 #[test]
-fn the_queued_line_names_the_bound_and_how_long_the_record_has_waited() {
+fn the_queued_line_says_what_was_looked_at_and_how_long_the_record_has_waited() {
     let setup: Setup = setup("push-queued-line-words");
     let commit: String = commit_and_die_after_promote(&setup, "one\n");
     setup.service.stop_all();
@@ -675,12 +673,15 @@ fn the_queued_line_names_the_bound_and_how_long_the_record_has_waited() {
         text.contains(commit.as_str()),
         "the line names the commit: {text}"
     );
+    // What: the command woke a service that its own construction started, and the line says that and nothing more.
+    // Why:  a long wait proves nothing about a service, so no sentence concludes one from it.
     assert!(
-        text.contains(
-            git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_reference_words::span_words(LOOK_AGAIN_AFTER)
-                .as_str()
-        ),
-        "the line names the bound the service looks in: {text}"
+        text.contains("has just read this command's wake"),
+        "the line says what was looked at: {text}"
+    );
+    assert!(
+        !text.contains("no service has looked"),
+        "and concludes nothing from the wait: {text}"
     );
     assert!(
         text.contains("has waited"),
@@ -703,6 +704,63 @@ fn the_queued_line_names_the_bound_and_how_long_the_record_has_waited() {
         by_the_command.is_empty(),
         "the command's own process tree pushed nothing, and these pushes a command's own number carried: {}",
         by_the_command.join(" | ")
+    );
+    remove_settled(&setup.fixture);
+}
+
+/// What:
+///  One script runs several Git commands,
+/// and the queued line is said to it once;
+/// the next script is told again.
+/// Why:
+///   Each command of a script is its own process,
+/// and each said the same line.
+/// The runtime directory is a plain file,
+/// so no service can start and the record keeps waiting through every command.
+#[test]
+fn one_script_is_told_once_about_a_queued_push() {
+    let setup: Setup = setup("push-queued-said-once");
+    let commit: String = commit_and_die_after_promote(&setup, "one\n");
+    setup.service.stop_all();
+    let pending: PathBuf =
+        state_directory(work_directory(git_dir(&setup).as_path()).as_path(), PENDING)
+            .join(pending_push_records(&setup)[0].as_str());
+    let aged: std::time::SystemTime =
+        std::time::SystemTime::now() - PUSH_QUEUED_AFTER - Duration::from_secs(1);
+    std::fs::File::options()
+        .write(true)
+        .open(pending.as_path())
+        .expect("the record opens")
+        .set_modified(aged)
+        .expect("the record is aged");
+    let no_runtime: PathBuf = setup.fixture.root.join("not-a-directory");
+    std::fs::write(no_runtime.as_path(), "").expect("a file where a directory would be");
+    for script in ["the first script", "the next script"] {
+        let mut command: Command = super::support::bounded_for(
+            &setup.fixture,
+            Path::new("/bin/sh"),
+            super::support::wrapper_first_path(&setup.fixture).as_os_str(),
+            super::commit::COMMIT_BOUND_SECONDS,
+        );
+        command
+            .current_dir(setup.repo.as_path())
+            .args(["-c", "git status --short; git status --short; git status --short"])
+            .env("XDG_RUNTIME_DIR", no_runtime.as_path());
+        let within: Duration = line_bound_of(&command).kept;
+        let output: Output =
+            output_of_within_bound(&mut command, within).expect("the script runs");
+        let text: String = String::from_utf8_lossy(&output.stderr).into_owned();
+        assert_eq!(
+            text.matches("is queued for its push").count(),
+            1,
+            "{script} is told once: {text}"
+        );
+        assert!(text.contains(commit.as_str()), "{script}: {text}");
+    }
+    assert_eq!(
+        pending_push_records(&setup).len(),
+        1,
+        "the record waited through every command"
     );
     remove_settled(&setup.fixture);
 }
