@@ -164,18 +164,20 @@ use crate::shadow_step::{
 /// ```
 use crate::shadow_update::run_update_command;
 /// What:
-/// `use crate::verb::{Treatment, treatment_of};` imports `Treatment`,
+/// `use crate::verb::{Treatment, runs_without_added_lock, treatment_of};` imports `Treatment`,
+/// `runs_without_added_lock`,
 /// `treatment_of` from another module of this crate so this file can name them unqualified.
 /// Why:
-/// `Treatment` is used by `run_shim`;
-/// `treatment_of` is used by `run_shim`.
+/// `Treatment` and `treatment_of` choose what happens before cargo;
+/// `runs_without_added_lock` chooses the fallback after a failed install step.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Treatment, treatment_of } from 'crate/verb';
+/// import { Treatment, runsWithoutAddedLock, treatment_of } from 'crate/verb';
 /// ```
 use crate::verb::{
     Treatment,
+    runs_without_added_lock,
     treatment_of,
 };
 
@@ -396,12 +398,20 @@ pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
             Preflight::Failed(text) => text,
         };
         eprintln!("{message}");
-        if !asserts_lock(&arguments) {
+        // `cargo fetch` and `cargo metadata --offline` run as typed: writing the lockfile is what they are run for,
+        // and neither builds anything (`verb.rs`, `runs_without_added_lock`).
+        if runs_without_added_lock(&arguments) && !asserts_lock(&arguments) {
             eprintln!(
-                "{WARNING_LEAD}the install step did not complete, so `--locked` is added to your cargo command; cargo stops with its own lock error where it would have changed Cargo.lock"
+                "{WARNING_LEAD}the install step did not complete and your cargo command runs as typed; the policy has not checked what it writes to Cargo.lock, and the next command that resolves dependencies checks it"
             );
+        } else {
+            if !asserts_lock(&arguments) {
+                eprintln!(
+                    "{WARNING_LEAD}the install step did not complete, so `--locked` is added to your cargo command; cargo stops with its own lock error where it would have changed Cargo.lock"
+                );
+            }
+            arguments = with_locked(&arguments);
         }
-        arguments = with_locked(&arguments);
     }
 
     // What: `crate::real_binary::path_variable()` is this crate's one read of the list, as operating-system text;
