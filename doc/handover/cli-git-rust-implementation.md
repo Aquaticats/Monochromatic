@@ -118,12 +118,9 @@ Still open:
   and they were repaired and seen green under the gate's conditions before the release.
 - **Release `0.6.1-alpha.139` of the wrapper** is installed since 2026-12-24T00:23-05:00,
   root's handler too.
-  Two of its repairs have not met their real case here yet,
-  and their issues close when they have:
-  - an add that has to start again takes seconds (issue 7264):
-    look in the timing records for an add during which a commit landed on `main`;
-  - a settling clone comes to its end by itself (issue 7259,
-    points one and two).
+  One of its repairs has not met its real case here yet:
+  a settling clone comes to its end by itself (issue 7259,
+  points one and two).
 - **Release `0.6.1-alpha.141` of the wrapper** is installed since 2026-12-24T10:12-05:00,
   root's handler too.
   Its gate `rg-r22` was green with Git 2.98.0 in every part:
@@ -206,30 +203,35 @@ Still open:
     `fix/mvm-cli-a-run-commit-ended-while-it-waits-leaves-no-disk`);
   - a first Pi run starts without a runs folder (issue 7243,
     `fix/pi-shared-subagent-driver-a-first-run-starts-without-a-runs-folder`);
-  - an empty scratch folder is said as that (issue 7247,
-    `fix/pi-shared-subagent-driver-an-empty-scratch-folder-is-said-as-that`);
   - the `cargo fetch` that `cargo-shadow` advises works (issue 7213,
     `fix/cargo-shadow-the-fetch-it-advises-may-rewrite-the-lock`).
 
   The four answers the owner gave on 2026-12-24 stand in
   [their record](../decision/owner-answers-of-2026-12-24-on-the-file-index-containers-test-builds-and-the-report-to-git.md).
-- **For `main` once the release of alpha.142 is out**:
-  `test/git-policy-cli-a-test-fills-the-pipe-it-measures`,
-  which mends tests only.
-- **The release of 0.6.1-alpha.142 runs since 2026-12-24T14:29-05:00** as a chain of user units,
-  each writing `<name>.txt` and `<name>.exit` into the `keep/` folder of this session's scratch:
-  - `int11-main`:
-    the whole suite here,
-    then the collection branch into `main`;
-  - `int11b-main`:
-    one mended ZFS guest test into `main`;
-  - `gate-26`:
-    the gate `rg-r24` on `test/git-policy-cli-a-rehearsal-of-the-gate-for-the-next-release`,
-    whose wrapper code is what `main` has after those two;
-  - `za`:
-    the whole `zfs_add_guest` suite on `rk-add-suite`;
-  - `rel-142` waits for all four and releases,
-    `inst-142` installs it here and for the root handler.
+- **Release `0.6.1-alpha.142` of the wrapper** is installed since 2026-12-24T16:19-05:00,
+  root's handler too.
+  Its gate `rg-r24` was green with Git 2.98.0 in every part:
+  15,223 tests of the wrapper,
+  671 end to end,
+  3,329 of the containers and 62 of the mutation package.
+  The whole `zfs_add_guest` suite passed on a machine of its own.
+  Its repairs still have to meet their real case here:
+  - a restarted add took 133.6 s in its first real case (issue 7264),
+    where 0.6.1-alpha.141 took 352 to 812;
+    an add that did not start again took 38 to 75 s in that quarter of an hour,
+    so the issue stays open;
+  - a push that waits for a running one says so;
+  - a landed worktree is compared where its work went on to;
+  - the state folders of gone worktrees go from the service's state:
+    19,322 before the install,
+    12,339 at 16:33.
+- **Next for the wrapper:
+  the lock-holder records of an earlier machine ID** (issue 7276),
+  which every add clones and which no pass removes.
+- **A test that sleeps a fixed 400 ms** went red in the whole suite of `package/pi-shared/subagent-driver`
+  and passes alone:
+  `starts a fast brief beside a slow one while the slow start is still going`.
+  Nobody is on it.
 - **A restarted add** (issue 7264) reads the change times of its first clone instead of comparing both trees:
   13 to 60 s on this computer's pool,
   where the comparison and its watch took 350.

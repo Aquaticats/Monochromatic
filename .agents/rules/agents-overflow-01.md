@@ -876,6 +876,13 @@ when,
 what went wrong) goes where someone asks why,
 such as [`doc/decision/`](doc/decision/).
 
+BYC:
+Tag every decision you made yourself **Written by Claude.**
+(or your model's name),
+in any doc,
+also where it is a part of the owner's.
+Untagged reads as the owner's own.
+
 DL1:
 Repo-wide docs:
 `doc/<family>/<kebab-topic>.md`,
@@ -994,18 +1001,3 @@ Ask the user first about decisions only they can make;
 ask recipients only what clears a blocker.
 
 ### When to release
-
-RQB:
-Batch planned changes before costly checks,
-reuse valid results,
-and rerun only affected checks.
-Release only at a milestone,
-for a critical fix,
-or when the component has no planned changes.
-
-## Architecture decisions
-
-FIS:
-Limit each fault to work it can make unsafe or incorrect.
-Continue independent work.
-Report what failed and what it blocks.

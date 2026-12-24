@@ -180,6 +180,9 @@ pub struct MusicFolderLibrary {
     events: mpsc::Receiver<MusicFolderEvent>,
     /// The operation the worker is doing now or last did.
     current_work: Arc<Mutex<&'static str>>,
+    /// Disconnected once the worker has served its last request,
+    /// before it frees what it held.
+    served: mpsc::Receiver<()>,
 }
 
 /// Methods of the desktop library handle.
@@ -211,6 +214,9 @@ impl MusicFolderLibrary {
         let thread_work: Arc<Mutex<&'static str>> = Arc::clone(&current_work);
         // Numbered here, in the order the folders were opened: the worker may reach its drive much later.
         let number: u64 = crate::drive_of_the_folder::number_this_opening();
+        // What:     The sending end is held by the worker's thread and never sends; dropping it is the message.
+        // Why:      A close waits for the requests to be served, not for a large library to be freed.
+        let (serving, served) = mpsc::channel::<()>();
         let join: JoinHandle<()> = thread::spawn(move || {
             // The worker before this one is stopped here, not on the controller's thread.
             drop(previous);
@@ -348,12 +354,15 @@ impl MusicFolderLibrary {
                 *work = "idle";
             }
             worker.run(receiver, thread_work, wake);
+            // Said before `worker` is freed at the end of this block.
+            drop(serving);
         });
         return MusicFolderLibrary {
             sender: Some(sender),
             join: Some(join),
             events: events_rx,
             current_work,
+            served,
         };
     }
 
@@ -459,30 +468,6 @@ impl MusicFolderLibrary {
         return self.send(Request::WriteListening {
             state,
         });
-    }
-
-    /// Ask the worker for the current launch list;
-    /// the answer arrives as an event.
-    pub fn launch_list(&self) -> io::Result<()> {
-        return self.send(Request::LaunchList);
-    }
-
-    /// Ask the worker for the current levels;
-    /// the answer arrives as an event.
-    pub fn levels(&self) -> io::Result<()> {
-        return self.send(Request::Levels);
-    }
-
-    /// Ask the worker for this device's last listening state;
-    /// the answer arrives as an event.
-    pub fn last_listening_state(&self) -> io::Result<()> {
-        return self.send(Request::LastListening);
-    }
-
-    /// Ask the worker for the writer number;
-    /// the answer arrives as an event.
-    pub fn writer_number(&self) -> io::Result<()> {
-        return self.send(Request::WriterNumber);
     }
 }
 
