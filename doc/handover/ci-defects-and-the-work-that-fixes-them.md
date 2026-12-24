@@ -114,13 +114,14 @@ and speed tests.
 ## Packages that CI does not test
 
 Counted on 2026-12-24 over 309 package folders,
-by comparing each `BUILD` file with the tasks the workflows and the push-checks catalogue name.
+by comparing each `BUILD` file with the tasks the workflows and the push-checks catalogue name
+([the counts](../audit/ci-package-and-job-counts-of-2026-12-24.md)).
 
 - **257 packages have test tasks that no workflow runs.**
   At most 20 have any test in CI.
   TypeScript in work.
 - **65 of 71 Rust crates are never tested in CI**,
-  and no check runs `lint.clippy` (61 crates declare it) or `format.rust.check` (27).
+  and no check runs `lint.clippy` (62 crates declare it) or `format.rust.check` (27).
   In work;
   issue 1023.
 - **257 of 262 `lint.types` tasks never run in CI**,
