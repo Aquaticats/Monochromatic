@@ -30,11 +30,13 @@ import {
   PLATFORM_INPUTS,
   PLATFORMS,
   type Platform,
+  quotedValueAfter,
   type ReleasePlan,
   ReleasePlatformRequestError,
   SHARED_INPUTS,
   sharedInputsTouchedBy,
   platformsTouchedBy,
+  tableNameOf,
   UNUSED_LEG_RUNNER,
   wideningsOf,
 } from '../dist/final/node/testing-music-player-release.mjs';
@@ -88,16 +90,21 @@ async function foldersBuiltInto(app: string,): Promise<readonly string[]> {
       'utf8',
     );
     /**
-     The manifest's sections, each beginning with its name.
+     The table the current line sits in, or an empty string before the first one.
      */
-    const sections = manifest.split('\n[',);
-    for (const section of sections) {
-      if (section.split(']', 1,)[0]?.endsWith('dev-dependencies',))
-        continue;
-      for (const [, path,] of section.matchAll(/path = "(?<path>\.\.\/[^"]+)"/gu,)) {
-        if (path !== undefined)
-          found.add(posix.join(folder, path,),);
-      }
+    let table = '';
+    for (const line of manifest.split('\n',)) {
+      if (line.startsWith('[',)) table = tableNameOf(line,);
+      if (table === 'dev-dependencies') continue;
+      /**
+       The path this line names, or an empty string when it names none.
+       */
+      const path = quotedValueAfter({
+        line,
+        key: 'path',
+      },);
+      if (path.startsWith('../',))
+        found.add(posix.join(folder, path,),);
     }
   }
   return [...found,];

@@ -28,6 +28,19 @@ use monochromatic_file_read_ahead::{
     PIECE_BYTES,
     Readiness,
 };
+/// Import the settings of symphonia's stream.
+/// What:
+///     `symphonia` is the Rust audio decoding library this player is built on.
+///     A `MediaSourceStream` is the buffered stream it decodes from,
+///     and `MediaSourceStreamOptions` holds the size of that buffer.
+/// Why:
+///     How far ahead the bytes must be held follows from how much the decoder takes at once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { StreamOptions } from "symphonia/io";
+/// ```
+use symphonia::core::io::MediaSourceStreamOptions;
 
 /// Opens the track that is heard from its held file,
 /// which reads ahead of the place.
@@ -43,7 +56,7 @@ pub(crate) fn open_heard(
     // The size is known once the file is open; a file that does not open fails here as `File::open` does.
     reader.size()?;
     // `inner` is the decoder over the held bytes; `?` hands its error on.
-    let inner = open_from(path, Box::new(crate::read_ahead::HeldMedia(reader)))?;
+    let inner = open_from(path, super::recognise::no_look_at_the_end(Box::new(crate::read_ahead::HeldMedia(reader))))?;
     // `Box::new(...)` puts the record on the heap; `Ok(...)` is the success variant.
     return Ok(Box::new(HeardSource { inner, held }));
 }
@@ -65,17 +78,41 @@ impl Source for HeardSource {
         return self.inner.prefers_sequential_analysis();
     }
 
-    /// Ready when the piece after the place is in memory:
-    /// more than one packet of any codec,
-    /// and more than symphonia reads ahead.
+    /// The decoder's answer.
+    fn largest_packet_bytes(&self) -> u64 {
+        return self.inner.largest_packet_bytes();
+    }
+
     /// As the decoder inside says.
     fn reads_the_file_itself(&self) -> bool {
         return self.inner.reads_the_file_itself();
     }
 
-    /// Whether the next samples are there.
+    /// Whether the next samples are there:
+    /// the bytes one chunk can reach are all in memory.
+    ///
+    /// A chunk reaches its largest packet and one more read of symphonia's (half its buffer).
+    /// The margin is never less than that buffer and never more than a piece:
+    /// a smaller room holds the piece of the place and one more.
+    /// A file with a packet beyond that (FLAC with many channels or very large blocks)
+    /// can make this thread wait in a read until the next piece arrives:
+    /// the sound plays on from the output's buffer and then has a gap,
+    /// and keys wait meanwhile.
     fn readiness(&self) -> Readiness {
-        return self.held.readiness(PIECE_BYTES);
+        // What:     `buffer_len` is the size of the buffer symphonia reads a stream through (64 KiB);
+        //           `default()` builds the settings `open_from` uses.
+        let buffer = MediaSourceStreamOptions::default().buffer_len;
+        // What:     `try_from` narrows a `u64` to `usize`; `unwrap_or` takes the largest number when it does not fit.
+        let packet = usize::try_from(self.inner.largest_packet_bytes()).unwrap_or(usize::MAX);
+        // What:     `clamp(low, high)` keeps a number inside two bounds.
+        // Why:      A whole piece for every file stopped the sound with nearly all of a held piece unheard.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const margin = Math.min(Math.max(packet + buffer / 2, buffer), PIECE_BYTES);
+        // ```
+        let margin = packet.saturating_add(buffer / 2).clamp(buffer, PIECE_BYTES);
+        return self.held.readiness(margin);
     }
 
     /// The decoder's answer.
