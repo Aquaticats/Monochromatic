@@ -1661,9 +1661,9 @@ and ends with status 1 when there is one.
   and `STEPS`,
   which is `toJSON(steps)`.
   It takes no other part of the plan:
-  the whole plan's JSON was 36,531 characters in a run of 2026-12-24,
-  and Windows holds
-  [at most 32,767 characters in one environment variable](https://learn.microsoft.com/en-us/windows/win32/procthread/environment-variables).
+  Windows holds
+  [at most 32,767 characters in one environment variable](https://learn.microsoft.com/en-us/windows/win32/procthread/environment-variables),
+  and the whole plan's JSON was already longer than that in a run of 2026-12-24.
 - Each failed check is one error annotation,
   which the run's summary page lists under the job's name,
   with the commands that run it again at the repository root:
