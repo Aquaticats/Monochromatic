@@ -3756,3 +3756,28 @@ What a review at a gate finds later is added to the run it belongs to.
   The next gate shows the times.
 - **Rounds:**
   one.
+
+### The journal names the steps of a push, 2026-12-24
+
+- **Asked:**
+  the service's line about a push says how long each step took and why `git-lfs` ran,
+  for every way a push can go.
+- **Time:**
+  60 minutes,
+  and 23 for the second round.
+- **Done:**
+  all of it after the second round.
+  One clock follows a push through the code without a parameter,
+  starts nothing and opens nothing.
+  It also gave a push whose handler had stopped its real time,
+  where the line had said zero.
+- **Report against diff:**
+  every claim that was checked held.
+  It named the case it had left out (a retry that fails again),
+  the docs it was not allowed to touch,
+  and the words that have no test.
+- **Found by the session:**
+  nothing wrong in the code.
+  The case left out was in the brief's list and came in the second round.
+- **Rounds:**
+  two.
