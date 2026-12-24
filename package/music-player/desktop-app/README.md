@@ -2048,6 +2048,17 @@ The queue itself takes its names and page index from one pass each:
 A projection reads only the selected page,
 looks up measures only for that page,
 and shares names instead of cloning them.
+The paths and the names of a new list are the ones the engine and `QueueNames` made,
+shared and not copied,
+and the template editor,
+which is built when Settings opens,
+changes its row or closes,
+builds the two tracks it previews and no others.
+
+Two things on the window's thread still grow with the list:
+a new queue makes one name per track and builds the page index,
+and a new list frees the one it replaces.
+The folder picker grows with the number of folders at each projection.
 The sweep reports measures in chunks that are written in place;
 a projection is requested only when a chunk touches the selected page,
 and at most four times a second.
@@ -2061,6 +2072,9 @@ and debug builds repeat a 100,000-track base so the suite stays short.
 `search_scale_tests.rs` times the parts-backed index at 1,000,
 10,000,
 100,000 and 1,000,000 tracks.
+`ui_window_thread_cost_tests.rs` counts what the window's thread asks of the allocator for a new list and for Settings,
+which must not grow with the library,
+and holds an ignored measurement of the times.
 `search_service_scale_tests.rs` times queries and a library replacement during a large feed.
 `scale_tests.rs` times the window stages at the same four sizes.
 The timing tests print the median with the minimum and maximum of five runs in release builds.
@@ -2851,7 +2865,18 @@ Until that record the pill was hidden after its time whatever the user was doing
 its touch-area shield answers the pointer over the message text and the empty space,
 the `Undo` and dismiss controls answer the part of the card each one covers,
 and the two `FocusStop`s report focus through their own gained and lost handlers;
-an error card reports nothing.
+an error card reports focus and not the pointer,
+so a message of either kind that holds the keyboard does not go by itself,
+also while another window is in front.
+
+When the control that holds the keyboard is destroyed (its message is dismissed,
+acted on or replaced by one without it),
+`src/ui_overlays_rows.rs` gives the keyboard back to the element it was on before the message,
+or to the page's first stop;
+Slint keeps no focused element by itself,
+and then no key reaches the window.
+Rows are matched by their message's id,
+so a message that goes does not move the keyboard to another one.
 The report reaches `wire_pill_hold` in `src/ui_overlays.rs`,
 which holds the message with `FeedbackQueue::hold` and times it again with `FeedbackQueue::release`.
 The stop lives on the queue's entry,

@@ -55,8 +55,9 @@ pub struct QueueNames {
     tracks: Arc<Vec<PathBuf>>,
     /// The folder the names are below.
     root: Option<PathBuf>,
-    /// The names once made.
-    made: OnceLock<Vec<String>>,
+    /// The names once made,
+    /// in a list the window shares instead of copying.
+    made: OnceLock<Arc<Vec<String>>>,
 }
 
 /// Making the holder.
@@ -79,8 +80,21 @@ impl From<Vec<String>> for QueueNames {
         return QueueNames {
             tracks: Arc::default(),
             root: None,
-            made: OnceLock::from(names),
+            made: OnceLock::from(Arc::new(names)),
         };
+    }
+}
+
+/// Handing the made list on.
+impl QueueNames {
+    /// The names as a shared list,
+    /// made now if nobody has read them,
+    /// so whoever keeps them copies nothing.
+    #[must_use]
+    pub fn shared(&self) -> Arc<Vec<String>> {
+        // Reading through `Deref` fills the cell.
+        let _made: &Vec<String> = self;
+        return self.made.get().map(Arc::clone).unwrap_or_default();
     }
 }
 
@@ -102,7 +116,7 @@ impl Deref for QueueNames {
         if self.made.get().is_none() {
             let names: Vec<String> = crate::relpath::relative_display_paths_in(&self.tracks, self.root.as_deref());
             // Another reader may have filled the cell meanwhile: its names are these names.
-            let _already = self.made.set(names);
+            let _already = self.made.set(Arc::new(names));
         }
         return match self.made.get() {
             Some(names) => names,

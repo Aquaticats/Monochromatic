@@ -371,6 +371,10 @@ export component AppWindow inherits Window {
     public function close-menu() {
         track-menu-popup.close();
     }
+    // Gives the keyboard to the window's key scope; the Rust side calls it when the element that held it is gone.
+    public function focus-keys() {
+        key-scope.focus();
+    }
     callback settings-open-template(int);
     callback settings-select-template(int);
     callback settings-back();
@@ -491,6 +495,7 @@ export component AppWindow inherits Window {
         focus-gained => {
             Focus.zone = 0;
             Focus.label = "";
+            Focus.before-message = 0;
         }
         capture-key-pressed(event) => {
             if (root.details-open) {

@@ -205,6 +205,18 @@ export component SearchPage inherits Rectangle {
             color: Theme.on-surface;
             single-line: true;
             vertical-alignment: center;
+            // Where the keyboard goes back to when a message that holds it goes (see `Focus.before-message`).
+            property <int> number;
+            property <int> asked: Focus.return-tick;
+            changed asked => {
+                if (Focus.return-to == self.number) {
+                    self.focus();
+                }
+            }
+            init => {
+                Focus.stops-made += 1;
+                self.number = Focus.stops-made;
+            }
             // Reports each user edit to the caller.
             edited => {
                 root.query-edited(self.text);
@@ -212,6 +224,7 @@ export component SearchPage inherits Rectangle {
             // The query field is a text field: it keeps every bare key (zone 7) except the few the Search page takes.
             changed has-focus => {
                 if (self.has-focus) {
+                    Focus.before-message = self.number;
                     Focus.zone = 7;
                     Focus.label = "search-field";
                 } else if (Focus.zone == 7) {

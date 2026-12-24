@@ -121,8 +121,9 @@ impl Route {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ScreenState {
     /// Absolute file paths of the queue,
-    /// in queue order.
-    pub paths: Vec<std::path::PathBuf>,
+    /// in queue order,
+    /// shared with the engine that sent them.
+    pub paths: Arc<Vec<std::path::PathBuf>>,
     /// Display names of the queue,
     /// in queue order.
     /// Shared with the Search feeder;

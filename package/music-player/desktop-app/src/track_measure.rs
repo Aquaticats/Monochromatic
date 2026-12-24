@@ -291,31 +291,6 @@ pub fn merge_measures(
     return merged;
 }
 
-/// What:
-///      `pub fn lookup_by_name(names, paths, measures) -> HashMap<String, TrackMeasure>`.
-///  Keys each known measure by the display name of its queue entry.
-/// Why:
-///       The rows and the template fields are built from display names,
-/// and the queue pairs each name with its absolute path at the same position.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const lookupByName = (names: string[], paths: string[], m: Map<string, M>) => new Map(names.flatMap((n, i) => (m.has(paths[i]) ? [[n, m.get(paths[i])]] : [])));
-/// ```
-pub fn lookup_by_name(
-    names: &[String],
-    paths: &[PathBuf],
-    measures: &HashMap<PathBuf, TrackMeasure>,
-) -> HashMap<String, TrackMeasure> {
-    let mut found: HashMap<String, TrackMeasure> = HashMap::new();
-    for (name, path) in names.iter().zip(paths.iter()) {
-        if let Some(measure) = measures.get(path) {
-            found.insert(name.clone(), *measure);
-        }
-    }
-    return found;
-}
-
 /// Unit tests of `track_measure`,
 /// in the sidecar file `track_measure_tests.rs`.
 /// Role of the module:
