@@ -41,10 +41,22 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
     identity_at,
     identity_of,
 };
-use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::handle_path;
-use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::{
-    handle_directory_at,
-    open_directory_at,
+/// Import one directory of the walk,
+/// its opening and the note of the entry that stayed.
+/// What:
+///     `Frame` is a held directory with what is still to remove,
+/// `enter` opens one and `note_what_stayed` keeps the first entry that was refused.
+/// Why:
+///     The walk is made of them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Frame, enter, noteWhatStayed } from './entering';
+/// ```
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::removing_a_folder_tree_below_a_held_parent_folder_entering::{
+    Frame,
+    enter,
+    note_what_stayed,
 };
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::emptying_a_held_folder_step_by_step::{
     refused_because_not_empty,
@@ -72,32 +84,10 @@ use std::ffi::{
     OsString,
 };
 use std::fs::File;
-use std::os::unix::fs::{
-    MetadataExt,
-    PermissionsExt,
-};
 use std::path::{
     Path,
     PathBuf,
 };
-
-/// Tag used for diagnostics from this module.
-const TAG: &str = "worktreeTrashRemove";
-
-/// What:
-///  The inode number btrfs gives the empty directory that stands for a nested subvolume in a snapshot
-/// (`BTRFS_EMPTY_SUBVOL_DIR_OBJECTID`),
-/// read from the module that owns the number.
-/// Why:
-///   Such a directory reports a device of its own and holds nothing,
-/// so it is no boundary of the tree being removed;
-///  the leave-out and the stand-in step read the same number.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const STAND_IN_INODE = BTRFS_STAND_IN_INODE;
-/// ```
-const BTRFS_STAND_IN_INODE: u64 = crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::BTRFS_STAND_IN_INODE;
 
 /// What a removal found.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -108,135 +98,9 @@ pub enum Removal {
     Absent,
 }
 
-/// One directory of the walk:
-/// its handle,
-/// its name in the directory above,
-/// and the entries still to remove.
-struct Frame {
-    /// The directory,
-    /// held open so every call below it names a plain entry of this object.
-    dir: File,
-    /// Its name in the directory above.
-    name: OsString,
-    /// The entries not yet removed,
-    /// each with whether the listing says it is a directory.
-    entries: Vec<(OsString, bool)>,
-}
-
 /// Whether an error says the entry is already gone.
 fn is_gone(error: &std::io::Error) -> bool {
     return error.kind() == std::io::ErrorKind::NotFound;
-}
-
-/// The names in an open directory,
-/// each with whether it is a directory (a link is not one).
-fn list_entries(
-    dir: &File,
-    shown: Describe<'_>,
-) -> Result<Vec<(OsString, bool)>, String> {
-    let listing = failed_at(
-        std::fs::read_dir(handle_path(dir)),
-        &shown,
-        "cannot be listed",
-    )?;
-    let mut entries: Vec<(OsString, bool)> = Vec::new();
-    for listed in listing {
-        let entry: std::fs::DirEntry = failed_at(listed, &shown, "cannot be listed")?;
-        let name: OsString = entry.file_name();
-        let is_directory: bool = failed_at(
-            entry.file_type(),
-            &shown.with_entry(name.as_os_str()),
-            "cannot be examined",
-        )?
-        .is_dir();
-        entries.push((name, is_directory));
-    }
-    return Ok(entries);
-}
-
-/// Give the owner read,
-/// write and search permission on an open directory;
-/// a directory it cannot be given them on keeps its
-///  mode and the removal that follows reports the operating system's refusal.
-fn make_writable(
-    dir: &File,
-    shown: Describe<'_>,
-) {
-    let Ok(metadata) = dir.metadata() else { return };
-    let mode: u32 = metadata.permissions().mode();
-    if mode & 0o700 == 0o700 {
-        return;
-    }
-    if let Err(error) = dir.set_permissions(std::fs::Permissions::from_mode(mode | 0o700)) {
-        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
-            TAG,
-            format!("{} keeps its mode ({error})", shown.path().display()).as_str(),
-        );
-    }
-}
-
-/// Open the directory `name` below `parent` and describe it as a frame;
-/// the reason is the error.
-/// A directory of another account than `owner` is not entered:
-/// what it holds is not this account's to delete or to change.
-fn enter(
-    parent: &File,
-    name: &OsStr,
-    device: u64,
-    rule: WhoseFolders,
-    shown: Describe<'_>,
-) -> Result<Frame, String> {
-    // What:     `if let Ok(..) = ..` runs the block only for success; the handle answers facts and nothing else.
-    // Why:      Another account's folder that this one cannot even read is named as what it is.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (!rule.mayBeEntered(statOrUndefined(name))) throw new Error('another account');
-    // ```
-    if let Ok(handle) = handle_directory_at(parent, name)
-        && let Ok(facts) = handle.metadata()
-        && !rule.may_be_entered(&facts)
-    {
-        return Err(format!(
-            "{} belongs to another account, so it is left alone",
-            shown.path().display()
-        ));
-    }
-    let dir: File = failed_at(
-        open_directory_at(parent, name),
-        &shown,
-        "is not a plain directory that can be entered, so it is left alone",
-    )?;
-    let facts: std::fs::Metadata = failed_at(dir.metadata(), &shown, "cannot be examined")?;
-    // A stand-in of a nested subvolume is the one directory here with a device of its own that is no boundary: btrfs
-    //  builds it for a subvolume a snapshot left out, it holds nothing, and it belongs to the tree being removed.
-    if facts.dev() != device && facts.ino() != BTRFS_STAND_IN_INODE {
-        return Err(format!(
-            "{} is on another device, so it is left alone",
-            shown.path().display()
-        ));
-    }
-    // What:     `facts.uid() != owner` compares the account number that owns the directory with the one given.
-    // Why:      A directory of another account is left alone, mode included.
-    //           The btrfs stand-in is excepted because it holds nothing and takes its owner from the snapshot.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (facts.uid !== owner && facts.ino !== BTRFS_STAND_IN_INODE) throw new Error('another owner');
-    // ```
-    if !rule.may_be_entered(&facts) {
-        return Err(format!(
-            "{} belongs to another account, so it is left alone",
-            shown.path().display()
-        ));
-    }
-    make_writable(&dir, shown);
-    let entries: Vec<(OsString, bool)> = list_entries(&dir, shown)?;
-    return Ok(Frame {
-        dir,
-        name: name.to_os_string(),
-        entries,
-    });
 }
 
 /// What:
@@ -289,8 +153,7 @@ pub fn remove_tree_beneath(
 /// What:
 ///     `remove_tree_beneath`,
 ///     which also says at which entry the first refusal was met.
-///     `&mut Option<PathBuf>` lends
-///     the caller's empty slot for the walk to fill.
+///     `&mut Option<PathBuf>` lends the caller's empty slot for the walk to fill.
 /// Why:
 ///     A later look waits for that entry to change,
 ///     so it must know which one it was.
@@ -438,9 +301,7 @@ fn remove_tree_of_one_owner(
                 // firstRefusal ??= reason;
                 // ```
                 Err(reason) => {
-                    stayed_at.get_or_insert_with(|| {
-                        return Describe::new(top.as_path(), shown.as_slice()).with_entry(entry.as_os_str()).path();
-                    });
+                    note_what_stayed(stayed_at, Describe::new(top.as_path(), shown.as_slice()).with_entry(entry.as_os_str()));
                     first_refusal.get_or_insert(reason);
                 }
             },
@@ -469,9 +330,7 @@ fn remove_tree_of_one_owner(
                     Ok(()) => {}
                     Err(error) if is_gone(&error) => {}
                     Err(error) => {
-                        stayed_at.get_or_insert_with(|| {
-                            return Describe::new(top.as_path(), shown.as_slice()).with_entry(entry.as_os_str()).path();
-                        });
+                        note_what_stayed(stayed_at, Describe::new(top.as_path(), shown.as_slice()).with_entry(entry.as_os_str()));
                         first_refusal.get_or_insert(format!(
                             "{} cannot be removed ({error})",
                             Describe::new(top.as_path(), shown.as_slice())
@@ -496,7 +355,7 @@ fn remove_tree_of_one_owner(
                     // A directory that was listed and emptied is not the directory the kernel was asked to remove when it is not
                     //  empty there, so the reason says what stands there now rather than the kernel's words alone.
                     Err(error) if refused_as_not_empty(&error) => {
-                        stayed_at.get_or_insert_with(|| return Describe::new(top.as_path(), shown.as_slice()).path());
+                        note_what_stayed(stayed_at, Describe::new(top.as_path(), shown.as_slice()));
                         first_refusal = Some(
                             refused_because_not_empty(
                                 &done.dir,
@@ -509,7 +368,7 @@ fn remove_tree_of_one_owner(
                         );
                     }
                     Err(error) => {
-                        stayed_at.get_or_insert_with(|| return Describe::new(top.as_path(), shown.as_slice()).path());
+                        note_what_stayed(stayed_at, Describe::new(top.as_path(), shown.as_slice()));
                         first_refusal.get_or_insert(format!(
                             "{} cannot be removed ({error})",
                             Describe::new(top.as_path(), shown.as_slice())

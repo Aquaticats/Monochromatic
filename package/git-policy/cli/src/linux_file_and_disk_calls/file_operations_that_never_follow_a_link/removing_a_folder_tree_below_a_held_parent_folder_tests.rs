@@ -496,12 +496,18 @@ fn another_accounts_folder_inside_is_left_alone_and_everything_else_goes() {
         &mut None,
     )
     .expect_err("the folder that stays is answered");
-    assert!(reason.contains("theirs belongs to another account"), "{reason}");
+    assert!(
+        reason.contains("theirs belongs to another account"),
+        "{reason}"
+    );
     let mode: u32 = std::os::unix::fs::PermissionsExt::mode(
         &std::fs::metadata(&theirs).expect("it stands").permissions(),
     );
     assert_eq!(mode & 0o7777, 0, "neither walk opened it up");
-    assert!(!root.join("top/a").exists() && !root.join("top/z").exists(), "everything else is deleted");
+    assert!(
+        !root.join("top/a").exists() && !root.join("top/z").exists(),
+        "everything else is deleted"
+    );
     std::fs::set_permissions(&theirs, std::os::unix::fs::PermissionsExt::from_mode(0o755))
         .expect("readable again");
     assert!(theirs.join("kept").exists());

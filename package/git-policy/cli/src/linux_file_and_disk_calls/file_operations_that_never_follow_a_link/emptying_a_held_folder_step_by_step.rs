@@ -319,8 +319,7 @@ pub fn verify_below(
 ///     passing over every folder the walk that follows will not enter.
 /// Why:
 ///     A folder of another account is left alone by both,
-///     so it does not keep the rest of the tree from being
-///     deleted.
+///     so it does not keep the rest of the tree from being deleted.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -403,13 +402,11 @@ pub fn find_boundary_below_except(
 ///     which folders a walk may enter:
 ///     those of one account,
 ///     less one more named by its inode.
-///     `u32` is the width of
-///     an account number and `u64` of an inode.
+///     `u32` is the width of an account number and `u64` of an inode.
 /// Why:
 ///     A folder of another account is not this account's to open up,
 ///     list or empty.
-///     The second field is for a test
-///     without root,
+///     The second field is for a test without root,
 ///     which cannot give a folder away and names one instead.
 ///
 /// In TS you'd write (pseudocode):

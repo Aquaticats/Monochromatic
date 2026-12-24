@@ -396,8 +396,7 @@ pub(crate) fn after_git_removed(
 ///     whether a registration of the repository still names `target`.
 /// Why:
 ///     Git ends the registration once it has deleted what it could,
-///     so while one stands the removal was not allowed to
-///     end:
+///     so while one stands the removal was not allowed to end:
 ///     it was refused,
 ///     or it was killed and is still the worktree's own removal to make.
 ///

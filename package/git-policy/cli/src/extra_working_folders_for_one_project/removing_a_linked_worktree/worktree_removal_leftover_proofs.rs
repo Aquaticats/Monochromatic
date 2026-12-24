@@ -255,13 +255,11 @@ pub(crate) fn blocker_changed(proof: &LeftoverProof) -> bool {
 
 /// What:
 ///     the stamp of an entry that could not be deleted together with that of the folder holding it.
-///     `&[u8]` is the
-///     entry's path below `target` as bytes,
+///     `&[u8]` is the entry's path below `target` as bytes,
 ///     empty for `target` itself.
 /// Why:
 ///     What keeps an entry from being deleted is its own state or its folder's:
-///     a folder without the write bit keeps
-///     a file that never changes.
+///     a folder without the write bit keeps a file that never changes.
 ///     A later look waits for either to change.
 ///
 /// In TS you'd write (pseudocode):
@@ -276,22 +274,21 @@ pub(crate) fn stamp_with_holder(
     if !relative.is_empty() {
         path.push(std::ffi::OsStr::from_bytes(relative));
     }
-    // What:     `.map(..)` turns facts that could be read into their stamp; `.unwrap_or_default()` is an empty text
-    //           otherwise.
+    // What:     `match` turns facts that could be read into their stamp, and the rest into an empty text.
     // Why:      An entry that went has a different stamp from one that stands.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const entry = lstatOrUndefined(path); const holder = lstatOrUndefined(dirname(path));
     // ```
-    let entry: String = std::fs::symlink_metadata(path.as_path())
-        .map(|found| return stamp_of(&found))
-        .unwrap_or_default();
-    let holder: String = path
-        .parent()
-        .and_then(|above| return std::fs::symlink_metadata(above).ok())
-        .map(|found| return stamp_of(&found))
-        .unwrap_or_default();
+    let entry: String = match std::fs::symlink_metadata(path.as_path()) {
+        Ok(found) => stamp_of(&found),
+        Err(_unreadable) => String::new(),
+    };
+    let holder: String = match path.parent().map(std::fs::symlink_metadata) {
+        Some(Ok(found)) => stamp_of(&found),
+        _ => String::new(),
+    };
     return format!("{WITH_HOLDER_MARK}{entry} {holder}");
 }
 

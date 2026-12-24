@@ -125,8 +125,7 @@ fn record_look(
 /// What:
 ///     keep a look whose deletion failed,
 ///     naming the entry that stayed as its blocker.
-///     `Option<PathBuf>` is that
-///     entry,
+///     `Option<PathBuf>` is that entry,
 ///     absent where the walk stopped before it reached one,
 ///     which stands for the folder itself.
 /// Why:
@@ -142,19 +141,22 @@ fn record_look_at_what_stayed(
     target: &Path,
     stayed_at: Option<PathBuf>,
 ) {
-    // What:     `.and_then(..)` asks for the path below the folder and `.ok()` turns "not below it" into absent;
-    //           `.unwrap_or_default()` is the empty path, which stands for the folder itself.
+    // What:     `strip_prefix` asks for the path below the folder and `.ok()` turns "not below it" into absent;
+    //           an empty one stands for the folder itself.
     // Why:      A blocker is stored by its path below the folder.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const relative = stayedAt ? path.relative(target, stayedAt) : '';
     // ```
-    let relative: Vec<u8> = stayed_at
-        .as_deref()
-        .and_then(|entry| return entry.strip_prefix(target).ok())
-        .map(|below| return below.as_os_str().as_encoded_bytes().to_vec())
-        .unwrap_or_default();
+    let below: Option<&Path> = match stayed_at.as_deref() {
+        Some(entry) => entry.strip_prefix(target).ok(),
+        None => None,
+    };
+    let relative: Vec<u8> = match below {
+        Some(found) => found.as_os_str().as_encoded_bytes().to_vec(),
+        None => Vec::new(),
+    };
     let blocker: LeftoverBlocker = LeftoverBlocker {
         stamp: stamp_with_holder(target, relative.as_slice()),
         relative,

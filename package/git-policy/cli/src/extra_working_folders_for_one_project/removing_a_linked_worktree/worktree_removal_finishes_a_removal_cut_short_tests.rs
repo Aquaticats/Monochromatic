@@ -130,7 +130,8 @@ fn planted(
     let target: PathBuf = root.join("linked");
     std::fs::create_dir_all(target.join("built")).expect("the worktree's folder");
     std::fs::write(target.join("built/file"), b"built\n").expect("a file");
-    std::fs::hard_link(target.join("built/file"), target.join("second-name")).expect("its second name");
+    std::fs::hard_link(target.join("built/file"), target.join("second-name"))
+        .expect("its second name");
     std::fs::set_permissions(
         target.join("built"),
         std::os::unix::fs::PermissionsExt::from_mode(0o555),
@@ -141,7 +142,11 @@ fn planted(
     std::thread::sleep(A_MOMENT);
     std::fs::write(
         record.as_path(),
-        record_bytes(&identity_of(&held).expect("its identity"), target.as_path(), Some(DEAD_OWNER)),
+        record_bytes(
+            &identity_of(&held).expect("its identity"),
+            target.as_path(),
+            Some(DEAD_OWNER),
+        ),
     )
     .expect("the record");
     if listed {
@@ -233,7 +238,10 @@ fn a_program_in_the_folder_keeps_it_and_is_told_of_once() {
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_ceiling_a_control_gives_a_child_or_a_command::wait_within(child, std::time::Duration::from_secs(10)).expect("and is collected");
     assert!(matches!(first, Some(Verdict::Skipped(_))), "{first:?}");
     assert!(matches!(second, Some(Verdict::Skipped(_))), "{second:?}");
-    assert!(planted.target.join("built/file").exists(), "nothing is deleted below a program");
+    assert!(
+        planted.target.join("built/file").exists(),
+        "nothing is deleted below a program"
+    );
     assert_eq!(told, 1);
     assert!(!notices.exists(), "told once");
     remove(planted.root.as_path());
@@ -249,7 +257,8 @@ fn the_services_own_removal_finishes_what_a_kill_left() {
     );
     let table: PathBuf = planted.root.join("proc");
     std::fs::create_dir_all(table.as_path()).expect("an empty process table");
-    let verdict: Verdict = remove_the_worktree_of(None, &item, &sight_of_a_fixture_table(table.as_path()));
+    let verdict: Verdict =
+        remove_the_worktree_of(None, &item, &sight_of_a_fixture_table(table.as_path()));
     assert!(matches!(verdict, Verdict::Done), "{verdict:?}");
     assert!(!planted.target.exists(), "the folder is gone");
     remove(planted.root.as_path());
@@ -279,8 +288,14 @@ fn a_record_whose_registration_stands_is_dropped_and_waits_for_no_sight() {
     std::os::unix::fs::symlink("user:[4026532392]", table.join("self/ns/user")).expect("its link");
     let verdict: Verdict = delete_subvolume_of_with(None, &item, table.as_path());
     assert!(matches!(verdict, Verdict::Done), "{verdict:?}");
-    assert!(records_a_kill_left(planted.common.as_path()).is_empty(), "the record is dropped");
-    assert!(planted.target.join("built/file").exists(), "and nothing is deleted");
+    assert!(
+        records_a_kill_left(planted.common.as_path()).is_empty(),
+        "the record is dropped"
+    );
+    assert!(
+        planted.target.join("built/file").exists(),
+        "and nothing is deleted"
+    );
     remove(planted.root.as_path());
 }
 
@@ -298,13 +313,25 @@ fn a_pointer_git_deleted_is_written_again_only_for_the_removal_that_began() {
     let planted: Planted = planted("late-pointer", false);
     register(&planted);
     let pointer: PathBuf = planted.target.join(".git");
-    put_back_the_pointer_git_deleted(planted.common.as_path(), "never-began", planted.target.as_path());
+    put_back_the_pointer_git_deleted(
+        planted.common.as_path(),
+        "never-began",
+        planted.target.as_path(),
+    );
     assert!(!pointer.exists(), "no removal began, so nothing is written");
     let registration: PathBuf = planted.common.join("worktrees/linked");
-    let identity = read_removal_identity(planted.target.as_path(), registration.as_path()).expect("identity");
+    let identity =
+        read_removal_identity(planted.target.as_path(), registration.as_path()).expect("identity");
     record_begun(planted.common.as_path(), "another", "another worktree");
-    put_back_the_pointer_git_deleted(planted.common.as_path(), "another", planted.target.as_path());
-    assert!(!pointer.exists(), "a removal of another worktree writes nothing");
+    put_back_the_pointer_git_deleted(
+        planted.common.as_path(),
+        "another",
+        planted.target.as_path(),
+    );
+    assert!(
+        !pointer.exists(),
+        "a removal of another worktree writes nothing"
+    );
     record_begun(planted.common.as_path(), "began", identity.current.as_str());
     put_back_the_pointer_git_deleted(planted.common.as_path(), "began", planted.target.as_path());
     assert_eq!(

@@ -556,8 +556,7 @@ fn ask_and_settle(
 /// A stand-in for Git,
 /// first on the service's `PATH`:
 /// at `worktree remove` it deletes one tracked file,
-/// and the
-/// `.git` file too where `and_the_pointer` says so,
+/// and the `.git` file too where `and_the_pointer` says so,
 /// marks that it is there,
 /// and stays as long as the test does.
 fn a_git_that_stops_inside_its_deletion(
@@ -640,17 +639,33 @@ fn a_removal_killed_inside_git_goes_on(
             let mut listing: String = format!("linked exists: {}; ", linked.exists());
             for state in ["pending", "claimed", "done", "failed"] {
                 let names: Vec<String> = std::fs::read_dir(work.join(state))
-                    .map(|found| return found.flatten().map(|entry| return format!("{} {:?}", entry.file_name().to_string_lossy(), std::fs::read_to_string(entry.path()))).collect())
+                    .map(|found| {
+                        return found
+                            .flatten()
+                            .map(|entry| {
+                                return format!(
+                                    "{} {:?}",
+                                    entry.file_name().to_string_lossy(),
+                                    std::fs::read_to_string(entry.path())
+                                );
+                            })
+                            .collect();
+                    })
                     .unwrap_or_default();
                 listing.push_str(format!("{state}: {names:?}; ").as_str());
             }
-            let calls: String = std::fs::read_to_string(fixture.root.join("inside-the-deletion.calls")).unwrap_or_default();
+            let calls: String =
+                std::fs::read_to_string(fixture.root.join("inside-the-deletion.calls"))
+                    .unwrap_or_default();
             panic!("the service's Git began to delete: {listing} CALLS: {calls}");
         }
         std::thread::sleep(std::time::Duration::from_millis(20));
     }
     kill_the_service(&fixture, &repo);
-    assert!(repo.join(".git/worktrees/linked").exists(), "Git ended no registration");
+    assert!(
+        repo.join(".git/worktrees/linked").exists(),
+        "Git ended no registration"
+    );
     start_the_service_again(&fixture, &repo, "PATH");
     let first: String = ask_and_settle(&fixture, &repo);
     let second: String = ask_and_settle(&fixture, &repo);
@@ -660,7 +675,8 @@ fn a_removal_killed_inside_git_goes_on(
 
 #[test]
 fn a_removal_the_service_was_killed_in_while_git_deleted_goes_on() {
-    let (fixture, repo, linked, said) = a_removal_killed_inside_git_goes_on("read-only-killed-inside-git", false);
+    let (fixture, repo, linked, said) =
+        a_removal_killed_inside_git_goes_on("read-only-killed-inside-git", false);
     assert!(!said.contains("a head with no branch"), "{said}");
     assert_gone(&repo, &linked, &said);
     remove(&fixture);
@@ -668,7 +684,8 @@ fn a_removal_the_service_was_killed_in_while_git_deleted_goes_on() {
 
 #[test]
 fn a_removal_killed_after_git_deleted_the_pointer_goes_on() {
-    let (fixture, repo, linked, said) = a_removal_killed_inside_git_goes_on("read-only-killed-pointer-gone", true);
+    let (fixture, repo, linked, said) =
+        a_removal_killed_inside_git_goes_on("read-only-killed-pointer-gone", true);
     assert!(!said.contains("a head with no branch"), "{said}");
     assert_gone(&repo, &linked, &said);
     remove(&fixture);

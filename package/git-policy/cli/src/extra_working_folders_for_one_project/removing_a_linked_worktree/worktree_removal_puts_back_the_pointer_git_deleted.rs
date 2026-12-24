@@ -7,8 +7,7 @@
 //!     Without it nothing that asks Git about the worktree can run,
 //!     and the removal could not be taken up again.
 //!     The registration still names the file,
-//!     and the record the service made before Git ran says which worktree
-//!     the removal was of.
+//!     and the record the service made before Git ran says which worktree the removal was of.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -131,7 +130,8 @@ fn the_registration_naming(
     let listing: std::fs::ReadDir = std::fs::read_dir(common_dir.join("worktrees")).ok()?;
     // `.flatten()` walks the entries that could be read and passes over the rest.
     for entry in listing.flatten() {
-        let Ok(mut line) = read_plain_file(entry.path().join("gitdir").as_path(), SMALL_FILE_LIMIT) else {
+        let Ok(mut line) = read_plain_file(entry.path().join("gitdir").as_path(), SMALL_FILE_LIMIT)
+        else {
             continue;
         };
         // What:     `.last()` is the final byte, `b'\n'` the line feed as one byte; `.pop()` removes it.
@@ -162,8 +162,7 @@ fn the_registration_naming(
 
 /// What:
 ///     write `target/.git` again where this queued removal began,
-///     the file is gone and the registration that names
-///     it is still the one the removal was of.
+///     the file is gone and the registration that names it is still the one the removal was of.
 /// Why:
 ///     The removal then goes on as the removal it is,
 ///     with the checks every removal makes.
@@ -209,20 +208,29 @@ pub(crate) fn put_back_the_pointer_git_deleted(
     let mut line: Vec<u8> = b"gitdir: ".to_vec();
     line.extend_from_slice(registration.as_os_str().as_bytes());
     line.push(b'\n');
-    // What:     `create_new(true)` creates the file only where nothing has its name; `.and_then(..)` writes into it
-    //           when the opening succeeded.
+    // What:     `create_new(true)` creates the file only where nothing has its name; `match` writes into it when the
+    //           opening succeeded and keeps the reason otherwise.
     // Why:      A file somebody made meanwhile is not overwritten.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // writeFileSync(pointer, line, { flag: 'wx' });
     // ```
-    let written: std::io::Result<()> = std::fs::OpenOptions::new()
+    let written: std::io::Result<()> = match std::fs::OpenOptions::new()
         .write(true)
         .create_new(true)
         .open(pointer.as_path())
-        .and_then(|mut file| return file.write_all(line.as_slice()));
+    {
+        Ok(mut file) => file.write_all(line.as_slice()),
+        Err(error) => Err(error),
+    };
     if let Err(error) = written {
-        warn(format!("{} could not be written again, so the removal cannot go on: {error}", pointer.display()).as_str());
+        warn(
+            format!(
+                "{} could not be written again, so the removal cannot go on: {error}",
+                pointer.display()
+            )
+            .as_str(),
+        );
     }
 }

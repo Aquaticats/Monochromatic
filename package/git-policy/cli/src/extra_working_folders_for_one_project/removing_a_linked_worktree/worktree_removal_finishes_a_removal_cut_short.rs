@@ -212,19 +212,16 @@ fn item_of(
 
 /// What:
 ///     the records a kill left whose registration Git did end.
-///     A record of a registration that still stands is dropped
-///     here.
+///     A record of a registration that still stands is dropped here.
 ///     `Vec<HandedToGit>` is a growable list of the rest.
 /// Why:
 ///     Where the registration stands nothing is left over:
 ///     the worktree is there,
 ///     and its removal,
-///     typed again or
-///     taken up again by the commit service,
+///     typed again or taken up again by the commit service,
 ///     writes a record of its own.
 ///     So nothing waits for such a record,
-///     and
-///     nobody is told that the worktree is gone or asked to delete it.
+///     and nobody is told that the worktree is gone or asked to delete it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -253,8 +250,7 @@ fn records_of_ended_registrations(common_dir: &Path) -> Vec<HandedToGit> {
 ///     whether a late finish of `target` still has a record to work from.
 /// Why:
 ///     The service asks this before it asks who works where:
-///     with nothing owed there is nothing a service that cannot
-///     see every program has to wait for.
+///     with nothing owed there is nothing a service that cannot see every program has to wait for.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

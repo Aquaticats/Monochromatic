@@ -46,6 +46,10 @@
 //!   removal of a directory tree whose directories may lack owner write permission.
 //! - `naming_a_place_in_a_removal.rs`:
 //!   how a message of a tree removal names an entry.
+//! - `removing_a_folder_tree_below_a_held_parent_folder_entering.rs`:
+//!   one directory of that walk,
+//!   opened,
+//!   listed and refused.
 //! - `removing_a_folder_tree_below_a_held_parent_folder.rs`:
 //!   removal of a directory tree beneath a held parent handle,
 //!   never following a link.
@@ -144,6 +148,14 @@ pub(crate) mod subvolume_remove_listing_test_support;
 /// never following a link.
 #[cfg(target_os = "linux")]
 pub mod removing_a_folder_tree_below_a_held_parent_folder;
+
+/// One directory of that walk:
+/// how it is opened,
+/// listed and,
+/// where it may not be,
+/// refused.
+#[cfg(target_os = "linux")]
+pub(crate) mod removing_a_folder_tree_below_a_held_parent_folder_entering;
 
 /// How a message of a tree removal names an entry,
 /// and a failed step worded with that name.

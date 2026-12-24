@@ -744,8 +744,14 @@ fn a_leftover_that_cannot_be_deleted_is_looked_at_again_once_what_kept_it_change
     )
     .expect("writable again");
     assert!(matches!(verdict, Verdict::Retry(_)), "{verdict:?}");
-    assert!(waits, "no command queues it while nothing changed: {proofs:?}");
-    assert!(proofs[0].main.is_some(), "the look is kept with main's commit");
+    assert!(
+        waits,
+        "no command queues it while nothing changed: {proofs:?}"
+    );
+    assert!(
+        proofs[0].main.is_some(),
+        "the look is kept with main's commit"
+    );
     assert!(
         crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leftover_requeue::requeue_leftovers_for_a_command(
             &git_context(),
