@@ -299,7 +299,7 @@ fn what_a_service_writes_while_the_folder_goes_stays_and_so_does_the_folder() {
     let (_instance, journal) = folder_of_a_removed_worktree(&machine, "gone");
     let listed = listed_in(journal.as_path()).expect("the folder");
     std::fs::write(journal.join("99.intent"), b"new").expect("a service that arrived writes");
-    let gone: bool = remove_what_was_listed(journal.as_path(), &listed, &|| return true)
+    let gone: bool = remove_what_was_listed(journal.as_path(), &listed, &(), |()| return true)
         .expect("a folder that gained a record is no failure");
     assert!(!gone);
     assert!(journal.join("99.intent").exists());
@@ -313,9 +313,9 @@ fn a_folder_taken_as_its_worktree_returns_is_made_again() {
     let listed = listed_in(journal.as_path()).expect("the folder");
     let asked: std::cell::Cell<u32> = std::cell::Cell::new(0);
     // Unused when the folder is taken, in use right after it.
-    let gone: bool = remove_what_was_listed(journal.as_path(), &listed, &|| {
-        asked.set(asked.get() + 1);
-        return asked.get() == 1;
+    let gone: bool = remove_what_was_listed(journal.as_path(), &listed, &asked, |count| {
+        count.set(count.get() + 1);
+        return count.get() == 1;
     })
     .expect("the removal");
     assert!(!gone);

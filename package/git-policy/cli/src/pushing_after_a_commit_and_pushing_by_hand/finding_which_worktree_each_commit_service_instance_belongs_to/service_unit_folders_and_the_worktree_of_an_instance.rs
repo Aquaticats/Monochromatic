@@ -129,7 +129,6 @@ pub fn worktree_is_gone(git_dir: &Path) -> bool {
 
 /// What:
 ///  Whether a directory has at least one entry.
-///  `is_ok_and` is true only when the listing worked and the test passes.
 /// Why:
 ///   An empty directory may be a mount point waiting for its drive,
 ///  and one that cannot be listed proves nothing.
@@ -139,7 +138,11 @@ pub fn worktree_is_gone(git_dir: &Path) -> bool {
 /// const holdsAnEntry = (dir: string): boolean => readdirSync(dir).length > 0;
 /// ```
 fn holds_an_entry(folder: &Path) -> bool {
-    return std::fs::read_dir(folder).is_ok_and(|mut listing| return listing.next().is_some());
+    return match std::fs::read_dir(folder) {
+        // `next().is_some()`: the listing has a first entry.
+        Ok(mut listing) => listing.next().is_some(),
+        Err(_unlisted) => false,
+    };
 }
 
 /// What:
@@ -158,14 +161,12 @@ fn holds_an_entry(folder: &Path) -> bool {
 /// const isWhereDrivesAreMounted = (dir: string): boolean => /^\/(mnt|run|(run\/)?media(\/[^/]+)?)?$/.test(dir);
 /// ```
 pub(crate) fn is_where_drives_are_mounted(folder: &Path) -> bool {
-    // `is_some_and` is false for `None`, which the root's parent is.
-    let account_folder: bool = folder
-        .parent()
-        .is_some_and(|parent| return parent == Path::new("/media") || parent == Path::new("/run/media"));
-    return account_folder
-        || ["/", "/mnt", "/run", "/media", "/run/media"]
-            .iter()
-            .any(|named| return folder == Path::new(named));
+    // `parent()` is `None` for the root alone; `matches!` asks whether a value fits one of the patterns after it.
+    let account_folder: bool = match folder.parent() {
+        Some(parent) => parent == Path::new("/media") || parent == Path::new("/run/media"),
+        None => false,
+    };
+    return account_folder || matches!(folder.to_str(), Some("/" | "/mnt" | "/run" | "/media" | "/run/media"));
 }
 
 /// What:

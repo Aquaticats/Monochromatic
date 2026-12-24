@@ -438,14 +438,14 @@ pub fn run(arguments: &[String]) -> i32 {
     log("ready");
     // What: `if let ... = ...as_deref()` runs only for a service that serves one instance, and borrows its name.
     // Why:  A serving service removes what gone worktrees left in the state folder beside its own journal, on a thread no
-    //       command waits for (`service_state_cleaning_pass.rs`).
+    //       command waits for (`service_state_cleaning_task.rs`).
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // if (settings.instance) startCleaningBesideTheService(context.journal, settings.instance);
     // ```
     if let Some(instance) = settings.instance.as_deref() {
-        crate::the_background_commit_helper::sweeping_up_after_the_services_of_removed_worktrees::service_state_cleaning_pass::start_cleaning_beside_the_service(
+        crate::the_background_commit_helper::sweeping_up_after_the_services_of_removed_worktrees::service_state_cleaning_task::start_cleaning_beside_the_service(
             context.journal.as_path(),
             instance,
         );

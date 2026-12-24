@@ -22781,7 +22781,8 @@ named by the instance.
 A serving service removes what gone worktrees left,
 in a slow job of its blocking pool at idle disk priority,
 so no command waits for it
-(`service_state_cleaning_pass.rs`).
+(`service_state_cleaning_task.rs`,
+`service_state_cleaning_pass.rs`).
 Every minute it asks whether a pass is due;
 the answer is one read of `service-cleaning`,
 beside the `service` folder,

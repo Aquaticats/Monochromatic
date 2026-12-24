@@ -83,6 +83,23 @@ pub fn work_a_person_may_want(
 }
 
 /// What:
+///  The answer for a journal whose service was already proven gone:
+///  it is still unused.
+///  `&()` is a borrow of the empty value,
+///  as `undefined`.
+/// Why:
+///   The removal asks its caller this,
+///  and this caller has nothing further to look at.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const alwaysUnused = (): boolean => true;
+/// ```
+fn always_unused(_nothing: &()) -> bool {
+    return true;
+}
+
+/// What:
 ///  Removes the service journal of an instance whose units were stopped,
 ///  when every entry in it is the record of a batch that landed that no client can still read,
 ///  given that the service which writes it is gone,
@@ -121,21 +138,26 @@ pub fn remove_journal_of_a_stopped_instance(
     let listed = listed_in(journal.as_path());
     return Some(match kept_entry_of(journal.as_path(), &ClaimTime::read()) {
         Ok(None) => {
-            // What: `and_then` removes only when the listing worked; a journal that is not there is already removed.
-            // Why:  Only what was listed goes, so a service that arrived keeps its record and its folder.
+            // What: A journal that is not there is already removed; otherwise what was listed goes, and nothing else.
+            // Why:  A service that arrived keeps its record and its folder.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // if (journalExists) removeWhatWasListed(journal, listed, () => true);
+            // const removed = !existsSync(journal) || removeWhatWasListed(journal, listed, undefined, () => true);
             // ```
             let removed: Result<bool, String> = match journal.exists() {
-                true => listed.and_then(|entries| return remove_what_was_listed(journal.as_path(), entries.as_slice(), &|| return true)),
+                true => match listed {
+                    Ok(entries) => remove_what_was_listed(journal.as_path(), entries.as_slice(), &(), always_unused),
+                    Err(reason) => Err(reason),
+                },
                 false => Ok(true),
             };
-            if let Err(error) = removed.and_then(|gone| return match gone {
-                true => Ok(()),
-                false => Err(String::from("something was written into it while it was removed")),
-            }) {
+            let failure: Option<String> = match removed {
+                Ok(true) => None,
+                Ok(false) => Some(String::from("something was written into it while it was removed")),
+                Err(error) => Some(error),
+            };
+            if let Some(error) = failure {
                 warn(TAG, format!("the journal of {instance} could not be removed ({error}), so it is left at {}", journal.display()).as_str());
                 JournalAfterStop::StillRead(KeptJournal {
                     journal,

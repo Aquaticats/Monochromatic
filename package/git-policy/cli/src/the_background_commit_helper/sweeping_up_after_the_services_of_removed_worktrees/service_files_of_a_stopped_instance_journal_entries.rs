@@ -491,11 +491,9 @@ pub(crate) fn kept_entry_of(
         }
         // The repository the service remembered for its rules warm names a repository and carries no record of a
         //  commit, so nothing in it is work a person may still want, and it goes with the finished batches.
-        if is_the_remembered_repository(name.as_str()) {
-            continue;
-        }
-        // The sentence that says why this folder stayed is this program's own note and owes nothing.
-        if name == KEPT_LOGGED_FILE {
+        // The sentence that says why this folder stayed is this program's own note and owes nothing, like the remembered
+        // repository.
+        if is_the_remembered_repository(name.as_str()) || name == KEPT_LOGGED_FILE {
             continue;
         }
         return Ok(Some(Kept::Work(

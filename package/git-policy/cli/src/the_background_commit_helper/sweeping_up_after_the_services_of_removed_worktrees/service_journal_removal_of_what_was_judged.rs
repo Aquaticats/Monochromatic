@@ -94,13 +94,15 @@ pub(crate) fn listed_in(journal: &Path) -> Result<Vec<PathBuf>, String> {
             Err(error) => return Err(format!("{} could not be listed ({error})", folder.display())),
         };
         for entry in entries {
-            // `?` returns the error to the caller at once; `map_err` first turns it into the sentence this function answers.
-            let found = entry.map_err(|error| return format!("{} could not be listed ({error})", folder.display()))?;
+            let found = match entry {
+                Ok(found) => found,
+                Err(error) => return Err(format!("{} could not be listed ({error})", folder.display())),
+            };
             let path: PathBuf = found.path();
-            let is_folder: bool = found
-                .file_type()
-                .map_err(|error| return format!("{} could not be read ({error})", path.display()))?
-                .is_dir();
+            let is_folder: bool = match found.file_type() {
+                Ok(kind) => kind.is_dir(),
+                Err(error) => return Err(format!("{} could not be read ({error})", path.display())),
+            };
             if is_folder && !is_a_copy(path.as_path()) {
                 // `.clone()` makes a second owned path: one goes to the folders to list, one to the answer.
                 folders.push(path.clone());
@@ -123,8 +125,8 @@ pub(crate) fn listed_in(journal: &Path) -> Result<Vec<PathBuf>, String> {
 /// const isACopy = (path: string): boolean => path.endsWith('.cleanup');
 /// ```
 fn is_a_copy(path: &Path) -> bool {
-    // `extension()` answers `Option` (a value or `None`); `is_some_and` is true only for a value that passes the test.
-    return path.extension().is_some_and(|extension| return extension == CONCLUSION_COPY_EXTENSION);
+    // `extension()` answers `Option` (a value or `None`), so the ending is compared as `Some` of it.
+    return path.extension() == Some(std::ffi::OsStr::new(CONCLUSION_COPY_EXTENSION));
 }
 
 /// What:
@@ -134,6 +136,7 @@ fn is_a_copy(path: &Path) -> bool {
 ///  `i64`,
 ///  `usize`),
 ///  which is the type batch numbers have.
+///  `&&Path` is a borrow of the borrowed path a list holds.
 /// Why:
 ///   Records are removed oldest first,
 ///  so the highest number stays until the last and a service that starts meanwhile numbers above it.
@@ -142,19 +145,34 @@ fn is_a_copy(path: &Path) -> bool {
 /// ```ts
 /// const batchNumber = (path: string): number => Number.parseInt(basename(path), 10) || 0;
 /// ```
-fn batch_number(path: &Path) -> u64 {
-    // `and_then` runs the next step only when the one before found a value; `unwrap_or(0)` gives `0` otherwise.
-    return path
-        .file_stem()
-        .and_then(std::ffi::OsStr::to_str)
-        .and_then(|stem| return stem.parse::<u64>().ok())
-        .unwrap_or(0);
+fn batch_number(path: &&Path) -> u64 {
+    // `let ... else` leaves with 0 when there is no name or it is not text.
+    let Some(stem) = path.file_stem().and_then(std::ffi::OsStr::to_str) else {
+        return 0;
+    };
+    // `parse` answers an error for text that is no number, which counts as 0.
+    return stem.parse::<u64>().unwrap_or(0);
+}
+
+/// What:
+///  The key that sorts the longest path first.
+///  `Reverse` turns an order around.
+/// Why:
+///   A folder inside another has the longer path and has to go first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const longestFirst = (a: string, b: string): number => b.length - a.length;
+/// ```
+fn longest_first(path: &&Path) -> std::cmp::Reverse<usize> {
+    return std::cmp::Reverse(path.as_os_str().len());
 }
 
 /// What:
 ///  Removes the listed entries and then the folder,
 ///  and answers `true` when the folder is gone.
-///  `still_unused: &dyn Fn() -> bool` is a borrowed function of any kind that answers a boolean.
+///  `<S>` is a type the caller chooses,
+///  and `still_unused: fn(&S) -> bool` is a named function that answers a boolean about a value of it.
 ///  It is asked before anything goes and again once the folder is gone.
 /// Why:
 ///   A service that arrived in between finds its folder:
@@ -163,22 +181,23 @@ fn batch_number(path: &Path) -> u64 {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function removeWhatWasListed(journal: string, listed: string[], stillUnused: () => boolean): boolean
+/// function removeWhatWasListed<S>(journal: string, listed: string[], about: S, stillUnused: (about: S) => boolean): boolean
 /// ```
-pub(crate) fn remove_what_was_listed(
+pub(crate) fn remove_what_was_listed<S>(
     journal: &Path,
     listed: &[PathBuf],
-    still_unused: &dyn Fn() -> bool,
+    about: &S,
+    still_unused: fn(&S) -> bool,
 ) -> Result<bool, String> {
-    if !still_unused() {
+    if !still_unused(about) {
         return Ok(false);
     }
-    // `to_vec()` copies the borrowed list into an owned one, which can be sorted.
-    let mut ordered: Vec<PathBuf> = listed.to_vec();
+    // `iter().map(...)` borrows each listed path as a `&Path`, and `collect()` gathers them into a list that can be sorted.
+    let mut ordered: Vec<&Path> = listed.iter().map(PathBuf::as_path).collect();
     // `sort_by_key(batch_number)` sorts ascending by the number each path starts with.
-    ordered.sort_by_key(|path| return batch_number(path.as_path()));
-    let mut folders: Vec<&PathBuf> = Vec::new();
-    for path in &ordered {
+    ordered.sort_by_key(batch_number);
+    let mut folders: Vec<&Path> = Vec::new();
+    for path in ordered {
         // `symlink_metadata` looks at the entry itself and never follows a link out of the folder.
         let Ok(found) = std::fs::symlink_metadata(path) else {
             continue;
@@ -198,7 +217,7 @@ pub(crate) fn remove_what_was_listed(
     // ```ts
     // folders.sort((a, b) => b.length - a.length);
     // ```
-    folders.sort_by_key(|path| return std::cmp::Reverse(path.as_os_str().len()));
+    folders.sort_by_key(longest_first);
     for folder in folders {
         if !empty_folder_removed(folder)? {
             return Ok(false);
@@ -207,9 +226,10 @@ pub(crate) fn remove_what_was_listed(
     if !empty_folder_removed(journal)? {
         return Ok(false);
     }
-    if !still_unused() {
-        create_private_directory_all(journal)
-            .map_err(|error| return format!("{} could not be made again ({error})", journal.display()))?;
+    if !still_unused(about) {
+        if let Err(error) = create_private_directory_all(journal) {
+            return Err(format!("{} could not be made again ({error})", journal.display()));
+        }
         return Ok(false);
     }
     return Ok(true);
@@ -255,6 +275,9 @@ fn gone_or_said(
 fn empty_folder_removed(folder: &Path) -> Result<bool, String> {
     return match std::fs::remove_dir(folder) {
         Err(error) if error.kind() == std::io::ErrorKind::DirectoryNotEmpty => Ok(false),
-        outcome => gone_or_said(outcome, folder).map(|()| return true),
+        outcome => match gone_or_said(outcome, folder) {
+            Ok(()) => Ok(true),
+            Err(reason) => Err(reason),
+        },
     };
 }
