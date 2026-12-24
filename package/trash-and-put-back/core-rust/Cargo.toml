@@ -31,6 +31,15 @@ tracing = { workspace = true }
 [target.'cfg(not(target_os = "macos"))'.dependencies]
 trash = { workspace = true }
 
+# Linux inside a Flatpak: the desktop's trash portal over the session bus; `renameat2` and `access` for the way back.
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = { workspace = true }
+zbus = { workspace = true }
+
+# The private session bus on which the tests play the portal.
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+monochromatic-desktop-notification = { path = "../../desktop-notification/core-rust", version = "=0.1.0", features = ["recording-server"] }
+
 # macOS: `NSFileManager` says where the trashed file went, which the `trash` crate throws away;
 # `renamex_np` moves it back without replacing a file.
 [target.'cfg(target_os = "macos")'.dependencies]
@@ -47,6 +56,7 @@ libc = ">=0.2.192"
 objc2-foundation = ">=0.3.2"
 tracing = ">=0.1.45"
 trash = ">=5.4.1"
+zbus = ">=6.8.0"
 
 # Declares the cfg name of `#[cfg_attr(dylint_lib = ..)]` suppressions, enforced by file-enforcer.
 [lints.rust.unexpected_cfgs]

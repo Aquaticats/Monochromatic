@@ -28,6 +28,10 @@ finish-args:
   # The Music folder, from the installation on: its tracks are listed and played, a track can be moved to the trash,
   # and the measured levels are written beside them. Any other folder is chosen in the system's dialog.
   - --filesystem=xdg-music
+  # The person's own trash and nothing else of the data folder, for Undo of "Move to trash": the move goes through the
+  # desktop's trash portal, which has no way back, so the player takes the file and its entry out of the trash itself.
+  # ":create" makes the folder for a person who never trashed anything, or the sandbox would not get it at all.
+  - --filesystem=xdg-data/Trash:create
   # The keyring, which holds the key of the private store of measured levels.
   - --talk-name=org.freedesktop.secrets
   # Notifications: the progress of measuring, a folder that cannot be written, a file that cannot be played.

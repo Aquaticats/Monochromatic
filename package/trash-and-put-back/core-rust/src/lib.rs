@@ -89,6 +89,17 @@ mod system;
 #[cfg(not(target_os = "macos"))]
 mod comparable_path;
 
+/// Inside a Flatpak the move goes through the desktop's trash portal,
+/// in `flatpak_trash.rs`.
+#[cfg(target_os = "linux")]
+mod flatpak_trash;
+
+/// The way back from the trash inside a Flatpak,
+/// which the portal does not offer,
+/// in `flatpak_put_back.rs`.
+#[cfg(target_os = "linux")]
+mod flatpak_put_back;
+
 /// What:
 ///     `pub struct Trashed` is a record with private fields that other code may hold.
 ///     `#[derive(Clone, Debug)]` writes "make a copy" and "print for a log" for it.
@@ -126,8 +137,14 @@ pub struct Trashed {
 #[cfg(target_os = "macos")]
 type Place = PathBuf;
 
+/// On Linux inside a Flatpak it is the entry found in the person's trash;
+/// `None` outside one,
+/// where the trash's own list knows the place.
+#[cfg(target_os = "linux")]
+type Place = Option<flatpak_put_back::Entry>;
+
 /// On the other systems the trash's own list knows the place.
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
 type Place = ();
 
 /// What:
@@ -158,6 +175,21 @@ impl Trashed {
         return Self {
             original,
             place: None,
+        };
+    }
+
+    /// The record of a file moved through the portal,
+    /// with the trash entry that puts it back.
+    /// `Some(Some(..))` is "there is a way back,
+    /// and it is this entry".
+    #[cfg(target_os = "linux")]
+    pub(crate) fn with_an_entry(
+        original: PathBuf,
+        entry: flatpak_put_back::Entry,
+    ) -> Self {
+        return Self {
+            original,
+            place: Some(Some(entry)),
         };
     }
 

@@ -3235,6 +3235,7 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "tracing",
  "trash",
+ "zbus 6.8.0",
 ]
 
 [[package]]

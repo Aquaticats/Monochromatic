@@ -15,6 +15,23 @@ monochromatic_trash_and_put_back::put_back(&trashed)?;
   the freedesktop.org trash,
   through the `trash` crate.
   Putting back takes the newest item that came from the old path.
+- Linux inside a Flatpak
+  (the program finds `/.flatpak-info`):
+  the desktop portal `org.freedesktop.portal.Trash`,
+  because the sandbox's own data folder would hide the trash from the file manager.
+  The portal has no way back,
+  so putting back reads the person's trash,
+  which needs the permission `xdg-data/Trash`:
+  it takes the entry that appeared with the move,
+  copies the file to its old name with its date and permissions,
+  and removes the entry.
+  Extended attributes are not copied.
+  When that entry is not in the person's trash
+  (another drive has its own),
+  `Trashed::can_put_back` answers false.
+  The portal answers only whether it moved the file,
+  so a drive with no trash reads as any other failure.
+  It takes no symbolic link and no file the program may not write.
 - Windows:
   the Recycle Bin,
   through the `trash` crate,
@@ -60,4 +77,5 @@ whose trash is `.Trashes`.
 
 `cargo nextest run` in this folder.
 The macOS tests make disk images of their own and touch no other trash.
-The Linux and Windows tests touch no trash at all.
+The Linux and Windows tests touch no trash of the person's:
+those of the Flatpak way play the portal on a `dbus-daemon` of their own and need `XDG_RUNTIME_DIR`.
