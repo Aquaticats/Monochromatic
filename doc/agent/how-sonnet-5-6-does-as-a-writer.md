@@ -4763,3 +4763,35 @@ which did the same for the container tests.
   the test looked for words `doctor` no longer says.
 - **Rounds:**
   one.
+
+### An empty scratch folder is said as that (issue 7247), 2026-12-24
+
+- **Asked:**
+  One sentence that contradicts itself,
+  read whole wherever its words are used,
+  with a test for none,
+  one and several entries.
+- **Time:**
+  10 minutes,
+  116 tool calls.
+- **Done:**
+  Three commits:
+  the red tests,
+  the wording with README and recording scenario,
+  and one more sentence.
+- **Report against diff:**
+  They agree.
+  It named the two sentences it changed beyond the issue and why,
+  and that the whole suite ran once,
+  before its last commit,
+  and was red in a test it had not touched.
+- **Found by the session:**
+  Nothing to change.
+  The third sentence is a find of its own:
+  a probe had shown that "nothing was removed" can be false when an entry stays.
+- **What to watch:**
+  It left the red test alone and named its cause,
+  a stand-in that sleeps a fixed 400 ms.
+  The brief had not said what to do with a red test of another part.
+- **Rounds:**
+  None.
