@@ -641,10 +641,16 @@ jobs:
           fetch-depth: 1
       - name: Set up node, pnpm and the task CLI
         uses: ./.github/actions/pants-setup
-      - name: Install the repository tools the dependency preparation runs
+      - name: Give the runner what this leg's packages need before their tests start
+        id: needs
+        env:
+          PACKAGES: ${{ needs.quick.outputs.check-package-tests-packages }}
+          SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-package-tests-prepare-runner.ts
+      - name: Install the repository tools the preparation and the tests run
         uses: ./.github/actions/repo-tools-setup
         with:
-          tools: file-enforcer
+          tools: file-enforcer ${{ steps.needs.outputs.tools }}
       - name: Prepare the pnpm dependencies and the gitignored local outputs
         run: pants --no-pantsd export-codegen //:prepare.pnpm
       - name: Build and test the packages this push selected

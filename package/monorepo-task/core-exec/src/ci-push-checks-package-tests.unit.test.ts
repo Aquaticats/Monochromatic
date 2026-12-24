@@ -20,7 +20,9 @@ import {
 
 import {
   decidePackageTestsCheck,
+  legNeedsOf,
   PACKAGE_TEST_EXEMPTIONS,
+  PACKAGE_TEST_RUNNER_NEEDS,
   PACKAGE_TESTS_CHECK_ID,
   PACKAGE_TESTS_MARKER,
   packageTestsShardCountOf,
@@ -523,6 +525,40 @@ await describe({
               expect(BUILD_FILES.get(folder,) ?? '',).toContain('name="test.unit",',);
               expect(CATALOGUE_TASKS,).not.toContain(exemption.task,);
               expect(exemption.reason,).not.toBe('',);
+            }
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: legNeedsOf.name,
+      children: [
+        it({
+          name: 'asks only for what the packages of one leg need, and names only packages the check tests',
+          fn: async () => {
+            expect(legNeedsOf({
+              folders: ['package/or-throw/core',],
+              needs: PACKAGE_TEST_RUNNER_NEEDS,
+            },),).toStrictEqual({
+              userManager: false,
+              tools: [],
+              aptPackages: [],
+            },);
+            expect(legNeedsOf({
+              folders: ['package/pi-shared/subagent-driver',],
+              needs: PACKAGE_TEST_RUNNER_NEEDS,
+            },),).toStrictEqual({
+              userManager: true,
+              tools: [
+                'age',
+                'sops',
+              ],
+              aptPackages: [],
+            },);
+            for (const need of PACKAGE_TEST_RUNNER_NEEDS) {
+              expect(TESTABLE.tested
+                .has(need.folder,),).toBe(true,);
+              expect(need.reason,).not.toBe('',);
             }
           },
         },),
