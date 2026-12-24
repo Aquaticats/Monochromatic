@@ -118,12 +118,9 @@ Still open:
   and they were repaired and seen green under the gate's conditions before the release.
 - **Release `0.6.1-alpha.139` of the wrapper** is installed since 2026-12-24T00:23-05:00,
   root's handler too.
-  Two of its repairs have not met their real case here yet,
-  and their issues close when they have:
-  - an add that has to start again takes seconds (issue 7264):
-    look in the timing records for an add during which a commit landed on `main`;
-  - a settling clone comes to its end by itself (issue 7259,
-    points one and two).
+  One of its repairs has not met its real case here yet:
+  a settling clone comes to its end by itself (issue 7259,
+  points one and two).
 - **Release `0.6.1-alpha.141` of the wrapper** is installed since 2026-12-24T10:12-05:00,
   root's handler too.
   Its gate `rg-r22` was green with Git 2.98.0 in every part:
