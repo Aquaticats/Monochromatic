@@ -216,7 +216,7 @@ class MusicFolderNoticesTest {
     @Test(timeout = 10_000L)
     fun aLateDecisionAboutAnotherFolderShowsNothing() {
         notices.failed(NOTICE_FOLDER, report)
-        notices.switched()
+        notices.switched(null)
         runWaiting()
         assertNull(MusicFolderSettingsLine.notice.value)
     }
