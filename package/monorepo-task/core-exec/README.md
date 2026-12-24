@@ -547,6 +547,18 @@ changes the tag.
 task-playwright-image
 ```
 
+### playwright-image.yml start check
+
+`.github/workflows/playwright-image.yml` starts the image it built before it pushes it
+(`src/playwright-image-start-check.ts`,
+and `src/playwright-image-start-check-inside-the-image.ts` inside the container):
+the pinned bun and `npx` answer,
+and Chromium,
+Firefox and WebKit each open a page and read it.
+What it needs,
+what a failure means and how to run it on a local image:
+`doc/runbook/publish-playwright-image.md`.
+
 ### task-chromapm
 
 The root `chromapm:*` tasks use the Node entry in `src/chromapm.ts`.
@@ -1231,6 +1243,47 @@ on this Linux and macOS host.
 Status:
 unapproved and non-final,
 written by the round of 2026-12-18,
+citing no owner acceptance and no review by another vendor.
+
+## Release step programs
+
+The steps of `.github/workflows/ide-release.yml` that decide something are programs in `src/`,
+one command per step,
+and each program's header lists the variables and arguments it reads.
+They import only `node:` modules and their sibling files.
+
+A release workflow of another product can run these as they are:
+
+- `src/detect-release-from-cargo-version.ts`:
+  reads one Cargo package's version,
+  compares it with the version before a push,
+  and writes `should_build`,
+  `dry_run`,
+  `version`,
+  `tag` and `tag_exists`.
+- `src/check-runner-architecture.ts`,
+  `src/free-runner-disk-space.ts` and `src/record-rust-toolchain-of-container-image.ts`.
+- `src/check-tracked-files-unchanged.ts`,
+  `src/check-program-version-line.ts`,
+  `src/check-shared-libraries-and-glibc-floor.ts` and `src/write-license-notices-of-program.ts`.
+- `src/write-release-checksums.ts`:
+  refuses any other set of files than the ones named and writes `SHA256SUMS`.
+- `src/create-github-pre-release.ts`:
+  creates the pre-release with every file of `assets/` in one call,
+  or prints the command in a dry run.
+
+The IDE's own are `src/ide-release-archive.ts` (`package` and `check`) and `src/write-ide-release-notes.ts`.
+
+A job that runs a program on the runner's own Node may import nothing that needs Node 24:
+the Ubuntu 24.04 runner images carry Node 22,
+which cannot parse `await using` and has no `Error.isError`.
+`record-rust-toolchain-of-container-image.ts`,
+`check-shared-libraries-and-glibc-floor.ts` and `ide-release-archive.ts` import such a module,
+so they run after the step that installs the pinned Node.
+
+Status:
+unapproved and non-final,
+written on 2026-12-24,
 citing no owner acceptance and no review by another vendor.
 
 ## Why task-depends over mise native `depends`
