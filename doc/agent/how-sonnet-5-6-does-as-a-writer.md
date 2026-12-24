@@ -2387,3 +2387,124 @@ What a review at a gate finds later is added to the run it belongs to.
   noticed it both times before a commit and restored the file.
 - **Rounds:**
   three.
+
+### What the release review found in pushing, 2026-12-24
+
+- **Asked:**
+  four of the five findings of a release review on pushing after a merge:
+  check each,
+  mend what holds.
+- **Time:**
+  31 minutes.
+- **Done:**
+  all of it.
+  All four findings held.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  the new source file had no row in the placement data,
+  so a container test was red once the branches were joined.
+- **Rounds:**
+  one,
+  by the writer of the change under review.
+
+### What the release review found in removals, 2026-12-24
+
+- **Asked:**
+  the findings of a release review on removals that were cut short.
+- **Time:**
+  15 minutes for the last part;
+  the earlier parts are in the entry on read-only folders.
+- **Done:**
+  all of it.
+  Five findings mended,
+  and two answered in `SPEC.md` without code.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing.
+- **Rounds:**
+  one,
+  by the writer of the change under review.
+
+### A blocked removal tries again, 2026-12-24
+
+- **Asked:**
+  a removal that something blocks for a moment tries again for some seconds,
+  and a refusal names only what really holds the worktree.
+- **Time:**
+  82 minutes.
+- **Done:**
+  all of it,
+  tried on a real pool in a guest.
+- **Report against diff:**
+  every claim that was checked held.
+  It said that its scan of other accounts needs the updated root program.
+- **Found by the session:**
+  nothing.
+- **Rounds:**
+  one.
+
+### The push of a killed service is taken up at once, 2026-12-24
+
+- **Asked:**
+  find out why a push waits two minutes after its service was killed,
+  and mend it.
+- **Time:**
+  50 minutes.
+- **Done:**
+  all of it:
+  120.1 seconds before,
+  1.5 to 5.1 seconds after.
+- **Report against diff:**
+  every claim that was checked held,
+  and it named one choice it had made and its cost.
+- **Found by the session:**
+  two things.
+  That choice let a push that hangs keep the commit from the remote without end;
+  the session put the two-minute limit back for that case.
+  The new folder was missing from the placement data.
+- **Rounds:**
+  one.
+
+### The index update under the lock, 2026-12-24
+
+- **Asked:**
+  find out why a landing holds the index lock for seconds,
+  and shorten it.
+- **Time:**
+  76 minutes.
+- **Done:**
+  all of it.
+  The cause was in the service's own code and not in a Git command,
+  and the lock went from 9.6 to 1.0 seconds with slowed file reads.
+- **Report against diff:**
+  every claim that was checked held,
+  and it said who gains nothing:
+  the committer itself waits as long as before.
+- **Found by the session:**
+  the new source file had no row in the placement data.
+- **Rounds:**
+  one.
+
+### A build folder goes with its worktree, 2026-12-24
+
+- **Asked:**
+  `cargo-shadow` removes the build folders of a worktree that is gone at its next pass,
+  also the folders Cargo names by itself.
+- **Time:**
+  94 minutes over both rounds.
+- **Done:**
+  all of it,
+  for folders whose owner was learned while the worktree stood.
+- **Report against diff:**
+  every claim that was checked held,
+  and the limit stood in its first sentences.
+- **Found by the session:**
+  one rule was too wide:
+  a package missing from a standing checkout,
+  as after a branch switch,
+  lost its folder.
+  The second round ties the folder to the checkout.
+- **Rounds:**
+  two.
