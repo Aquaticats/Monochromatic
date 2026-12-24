@@ -201,7 +201,7 @@ fn claim_next_batch(
     // ```ts
     // return undefined
     // ```
-    None
+    return None;
 }
 
 /// What:
