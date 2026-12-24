@@ -2,10 +2,10 @@
 // File summary:
 //
 // This file reads the per-track duration and true peak that the library rows and the track menu show.
-// The duration comes from the system library's MediaStore row when the track is in the library, and
-// from the file itself through `MediaMetadataRetriever` otherwise. A file's duration is cached by its
-// fingerprint in a small text file, so a rescan does not open every document again. The peak comes from
-// the native decision cache, read without measuring, so reading a page never decodes audio.
+// No row ever opens a music file. The duration comes from the system library's MediaStore row when the
+// track is in the library, and otherwise from what was kept when the file was measured: the chosen
+// folder's own file, or the private cache. A track not measured yet shows no duration. The peak comes
+// from the same two places, read without measuring, so reading a page never decodes audio.
 //
 // A re-analysis clears one track's cached decision and measures that track again through the same
 // sweep coordinator the library-wide sweep uses, with one item.
@@ -20,7 +20,7 @@
 // ```
 package dev.monochromatic.musicplayer
 
-// What:     Android imports for the context, the metadata retriever, the URI, the MediaStore columns, and the log.
+// What:     Android imports for the context, the URI, the MediaStore columns, and the log.
 // Why:      Each one names a platform type this file reads a duration or a peak through.
 //
 // In TS you'd write (pseudocode):
@@ -28,7 +28,6 @@ package dev.monochromatic.musicplayer
 // import { Context } from "android/content";
 // ```
 import android.content.Context
-import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.MediaStore
 import android.util.Log
@@ -199,7 +198,8 @@ object TrackMeasures {
     ): Map<String, TrackMeasure> = withContext(Dispatchers.IO) {
         Log.i(MEASURE_TAG, "track measures read count=${tracks.size} screenStart=$screenStart screenCount=$screenCount")
         // A folder that holds its own levels answers for its rows without the private cache.
-        readFolderMeasures(context, tracks)?.let { fromFolder -> return@withContext fromFolder }
+        readFolderMeasures(context, tracks, screenStart, screenCount)
+            ?.let { fromFolder -> return@withContext fromFolder }
         /** Cached peaks of the page rows that have a decision, keyed by URI. */
         val peaks: Map<String, MeasurePeakReading> = peekPage(context, tracks, screenStart, screenCount).peaks
         /** Measure of each track keyed by its URI, filled in visible-first order. */
@@ -209,12 +209,12 @@ object TrackMeasures {
             val track: Track = tracks[index]
             /** Parsed content URI of the track. */
             val uri: Uri = track.uri.toUri()
-            /** Track duration in milliseconds, or null when neither MediaStore nor the file reports it. */
+            /** Track duration in milliseconds as MediaStore holds it, or null for a track outside it. */
             val durationMs: Long? = durationMsOf(context, uri)
             /** Cached peak reading for this track, or null when none is cached. */
             val peak: MeasurePeakReading? = peaks[track.uri]
             measured[track.uri] = TrackMeasure(
-                durationSec = durationMs?.let { ms -> ms / MEASURE_MS_PER_SEC },
+                durationSec = durationMs?.let { ms -> ms / MEASURE_MS_PER_SEC } ?: peak?.seconds,
                 peakDbtp = peak?.dbtp,
                 peakExact = peak?.exact ?: false,
             )
@@ -236,46 +236,70 @@ object TrackMeasures {
     // }
     // ```
     /** Returns the cached peaks of one page's rows that have a decision, keyed by URI, in one native call. */
-    /** The chosen folder these rows belong to while its own file serves them, or null. */
-    private fun folderServing(context: Context, tracks: List<Track>): String? {
-        /** Folder of the first row; a page comes from one source. */
-        val folder: String = tracks.firstOrNull()
-            ?.let { track -> MusicFolderMeasuring.folderOf(context, track.uri) } ?: return null
-        /** What the process knows about folders. */
-        val known: MusicFolderKnownLevels = MusicFolderProcessOwner.of(context).known
-        return folder.takeIf { known.placeOf(it) != MusicFolderPlace.PRIVATE }
-    }
+    /** The chosen folder these rows are tracks of, or null; a page comes from one source. */
+    private fun chosenFolderOf(context: Context, tracks: List<Track>): String? =
+        tracks.firstOrNull()?.let { track -> MusicFolderMeasuring.folderOf(context, track.uri) }
 
     /**
-     * Measures of rows of a folder that holds its own levels, or null when the private cache's way applies.
+     * Measures of rows of the chosen folder, or null for rows of any other source.
      *
-     * A length the file holds is taken from there. Before the file was read no music file is opened, and the rows
-     * are read again once it answers.
+     * What the folder's own file holds is taken from there; the rest is asked of the private cache, where the levels
+     * of a folder that takes no files are kept. No music file is opened. Before the folder's file was read only what
+     * is already known is answered, and the rows are read again once it answers.
      */
-    private fun readFolderMeasures(context: Context, tracks: List<Track>): Map<String, TrackMeasure>? {
-        /** Folder serving the page. */
-        val folder: String = folderServing(context, tracks) ?: return null
+    private suspend fun readFolderMeasures(
+        context: Context,
+        tracks: List<Track>,
+        screenStart: Int,
+        screenCount: Int,
+    ): Map<String, TrackMeasure>? {
+        /** Folder the rows belong to. */
+        val folder: String = chosenFolderOf(context, tracks) ?: return null
         MusicFolderProcessOwner.followRememberedFolder(context)
         /** What the process knows about folders. */
         val known: MusicFolderKnownLevels = MusicFolderProcessOwner.of(context).known
-        /** Whether the folder's file was read. */
+        /** Whether the folder's file was read, or given up on. */
         val read: Boolean = known.wasRead(folder)
         if (!read) {
             known.readAgain(folder, tracks.map { track -> track.uri })
         }
-        return tracks.associate { track ->
+        /** Whether some row has a value the folder's file does not give. */
+        val lacking: Boolean = tracks.any { track ->
             /** What the file holds about the row. */
             val held: KnownTrack? = known.trackOf(track.uri)
-            /** Length in seconds, from the file or, for a track it has none of, from the music file. */
-            val seconds: Double? = held?.seconds
-                ?: if (read) durationMsOf(context, track.uri.toUri())?.let { ms -> ms / MEASURE_MS_PER_SEC } else null
+            held?.seconds == null || held.peak == null
+        }
+        /** What the private cache holds about the rows. */
+        val kept: Map<String, MeasurePeakReading> = if (read && lacking) {
+            peekPage(context, tracks, screenStart, screenCount).peaks
+        } else {
+            emptyMap()
+        }
+        /** The rows' measures. */
+        val measures: Map<String, TrackMeasure> = tracks.associate { track ->
+            /** What the folder's file, or this process, holds about the row. */
+            val held: KnownTrack? = known.trackOf(track.uri)
+            /** What the private cache holds about the row. */
+            val privately: MeasurePeakReading? = kept[track.uri]
             track.uri to TrackMeasure(
-                durationSec = seconds,
-                peakDbtp = held?.peak?.takeIf { peak -> peak > 0f }
-                    ?.let { peak -> DECIBELS_PER_AMPLITUDE_DECADE * log10(peak.toDouble()) },
-                peakExact = held != null && held.gain != null && held.kind != ESTIMATE_KIND,
+                durationSec = held?.seconds ?: privately?.seconds,
+                peakDbtp = if (held?.peak == null) {
+                    privately?.dbtp
+                } else {
+                    held.peak.takeIf { peak -> peak > 0f }
+                        ?.let { peak -> DECIBELS_PER_AMPLITUDE_DECADE * log10(peak.toDouble()) }
+                },
+                peakExact = if (held?.gain == null) {
+                    privately?.exact ?: false
+                } else {
+                    held.kind != ESTIMATE_KIND
+                },
             )
         }
+        if (known.placeOf(folder) == MusicFolderPlace.PRIVATE) {
+            TruePeakGain.viewLookupsDone(tracks)
+        }
+        return measures
     }
 
     /** The cached peaks of one page's rows, keyed by URI. */
@@ -305,7 +329,11 @@ object TrackMeasures {
         screenCount: Int,
     ): Map<String, TrackMeasure> = withContext(Dispatchers.IO) {
         // A folder that holds its own levels has nothing to warm in the private cache.
-        if (folderServing(context, tracks) != null) {
+        /** The chosen folder these rows belong to, or null. */
+        val folder: String? = chosenFolderOf(context, tracks)
+        if (folder != null &&
+            MusicFolderProcessOwner.of(context).known.placeOf(folder) != MusicFolderPlace.PRIVATE
+        ) {
             return@withContext emptyMap()
         }
         /** Native page reply holding the peaks around the screen and whether the page fit one read. */
@@ -316,7 +344,7 @@ object TrackMeasures {
         /** Peaks turned into measure updates that carry no duration. */
         val updates: MutableMap<String, TrackMeasure> = LinkedHashMap(page.peaks.size)
         for ((uri, peak) in page.peaks) {
-            updates[uri] = TrackMeasure(durationSec = null, peakDbtp = peak.dbtp, peakExact = peak.exact)
+            updates[uri] = TrackMeasure(durationSec = peak.seconds, peakDbtp = peak.dbtp, peakExact = peak.exact)
         }
         return@withContext updates
     }
@@ -403,30 +431,11 @@ object TrackMeasures {
         val mtimes: LongArray = LongArray(rows.size) { index -> rows[index].meta.mtimeNs }
         /** Visible window mapped onto the metadata array positions. */
         val window: Pair<Int, Int> = metadataWindow(rows, tracks.size, screenStart, screenCount)
-        /** Native reply holding two floats per row and a trailing page-fit flag, or an empty array without a handle. */
-        val reply: FloatArray = if (ahead) {
-            NativeBridge.nativePeekPeaksAhead(
-                TruePeakGain.handle(context),
-                unit,
-                folders,
-                names,
-                sizes,
-                mtimes,
-                window.first,
-                window.second,
-            )
-        } else {
-            NativeBridge.nativePeekPeaks(
-                TruePeakGain.handle(context),
-                unit,
-                folders,
-                names,
-                sizes,
-                mtimes,
-                window.first,
-                window.second,
-            )
-        }
+        /** Native reply holding three floats per row and a trailing page-fit flag, or empty without a handle. */
+        val reply: FloatArray = PrivateCacheCalls.peekPage(
+            context,
+            PagePeekRequest(unit, folders, names, sizes, mtimes, window.first, window.second, ahead),
+        )
         TruePeakGain.noteCacheAccess(context)
         /** Cached peaks decoded from the reply, keyed by URI. */
         val peaks: MutableMap<String, MeasurePeakReading> = LinkedHashMap()
@@ -492,21 +501,10 @@ object TrackMeasures {
         return first to (last - first + 1)
     }
 
-    /** Duration of the track in milliseconds: from MediaStore or the file metadata directly (no plain TSV cache). */
-    private fun durationMsOf(context: Context, uri: Uri): Long? {
-        if (uri.authority == MediaStore.AUTHORITY) {
-            return mediaStoreDurationMs(context, uri)
-        }
-        return retrieverDurationMs(context, uri)
-    }
+    /** Duration of a library item in milliseconds as MediaStore holds it; no other track has one to query. */
+    private fun durationMsOf(context: Context, uri: Uri): Long? =
+        if (uri.authority == MediaStore.AUTHORITY) mediaStoreDurationMs(context, uri) else null
 
-    // What:     `private fun mediaStoreDurationMs(...)` reads a library item's length from its MediaStore row.
-    // Why:      The system library already stores the length, so no file is opened for it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // function mediaStoreDurationMs(uri: string): number | null { ... }
-    // ```
     /** Duration of a library item in milliseconds, or null when its row has no length. */
     private fun mediaStoreDurationMs(context: Context, uri: Uri): Long? {
         try {
@@ -531,21 +529,6 @@ object TrackMeasures {
     // ```ts
     // function retrieverDurationMs(uri: string): number | null { ... }
     // ```
-    /** Duration of a file in milliseconds, or null when the retriever cannot read it. */
-    private fun retrieverDurationMs(context: Context, uri: Uri): Long? {
-        /** Metadata retriever for this one file, released before the function returns. */
-        val retriever = MediaMetadataRetriever()
-        try {
-            retriever.setDataSource(context, uri)
-            return retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()
-        } catch (expectedFailure: Exception) {
-            Log.w(MEASURE_TAG, "track duration could not be read from the file", expectedFailure)
-            return null
-        } finally {
-            retriever.release()
-        }
-    }
-
     // What:     `private fun rememberDuration(...)` records one fingerprint's duration in memory and marks it dirty.
     // Why:      The file is written once per batch, not once per track.
     //

@@ -50,7 +50,10 @@ opening one installation's own facts and listening-state files,
 taking over another installation's changed facts file only,
 applying folder looks and measured levels,
 writing them in batches with a position note before and after each write,
-taking a new writer number when an own file changed,
+taking a new writer number when an own file changed
+(a file holding part of this copy's own append,
+cut short by a kill,
+is rewritten under the same number),
 rewriting under the next number and deleting the older file only after read-back,
 and keeping records on a failed write.
 The measuring identity is made at build time from the sources in `src/measuring_code.rs` and each app's `Cargo.lock`;

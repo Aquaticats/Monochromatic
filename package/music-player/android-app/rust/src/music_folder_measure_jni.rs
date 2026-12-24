@@ -91,6 +91,37 @@ use crate::{
 /// ```
 use truepeak_core::Decision;
 
+/// Bits of one part of a content identity in the reply;
+/// a Java double holds that many exactly.
+const IDENTITY_PART_BITS: u32 = 32;
+/// Parts the 128-bit content identity is handed over in.
+const IDENTITY_PARTS: u32 = 4;
+/// Values of one measuring reply:
+/// gain,
+/// kind,
+/// peak,
+/// length,
+/// then the content identity from its highest part.
+const MEASURE_REPLY_VALUES: usize = 4 + IDENTITY_PARTS as usize;
+
+/// The content identity as the doubles of a reply,
+/// highest part first;
+/// no number where the file could not be read.
+/// Why:
+///     the private cache names a file by this identity,
+///     and taking it here means the file is not opened again if the folder refuses the level.
+fn identity_parts(content: Option<u128>) -> [f64; IDENTITY_PARTS as usize] {
+    let mut parts: [f64; IDENTITY_PARTS as usize] = [f64::NAN; IDENTITY_PARTS as usize];
+    let Some(identity) = content else {
+        return parts;
+    };
+    for (index, part) in (0..IDENTITY_PARTS).rev().zip(parts.iter_mut()) {
+        // What:     `as u32` keeps the lowest bits of the shifted number.
+        *part = f64::from((identity >> (index * IDENTITY_PART_BITS)) as u32);
+    }
+    return parts;
+}
+
 /// Measure an open file and keep nothing.
 /// What:
 ///     `Option<Decision>` is TS's `Decision | undefined`;
@@ -152,12 +183,15 @@ impl<'local> JniBody<'local, JDoubleArray<'local>> for MeasureBody<'_, 'local> {
         let Some(decision) = measure(self.fd, &name, size, self.full) else {
             return Ok(JDoubleArray::default());
         };
-        let values: [f64; 4] = [
+        let mut values: [f64; MEASURE_REPLY_VALUES] = [f64::NAN; MEASURE_REPLY_VALUES];
+        values[..4].copy_from_slice(&[
             f64::from(decision.gain),
             f64::from(kind_code(decision.kind)),
             f64::from(decision.measured_peak),
             decision.duration_secs,
-        ];
+        ]);
+        // What:     positioned reads through the same descriptor; the decoder's place in the file is not moved.
+        values[4..].copy_from_slice(&identity_parts(content_id_from_fd(self.fd, &name, size)));
         let reply = env.new_double_array(values.len())?;
         reply.set_region(env, 0, &values)?;
         return Ok(reply);
@@ -194,13 +228,15 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeMea
 /// Why:
 ///     a write that failed must not cost the measuring,
 ///     and the private cache names a file by its content,
-///     so the file is read through `fd`.
+///     which the measuring handed over as two halves,
+///     so no file is opened here.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeStoreMeasured<'local>(
     mut env: EnvUnowned<'local>,
     _class: JClass<'local>,
     handle: jlong,
-    fd: jint,
+    content_high: jlong,
+    content_low: jlong,
     unit: JString<'local>,
     folder: JString<'local>,
     name: JString<'local>,
@@ -217,11 +253,8 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeSto
     let Some(request) = read_listed(&mut env, "nativeStoreMeasured", &unit, &folder, &name, size, mtime_ns) else {
         return;
     };
-    // What:     `&request.listed.name` lends the text without copying it.
-    let Some(content) = content_id_from_fd(fd, &request.listed.name, request.listed.size) else {
-        tracing::warn!(fd, "could not read a file to keep its level privately");
-        return;
-    };
+    // What:     `as u64` takes a Java long's bits as they are.
+    let content: u128 = (u128::from(content_high as u64) << u64::BITS) | u128::from(content_low as u64);
     service.await_unlocked();
     service.put(
         request.unit,

@@ -300,6 +300,51 @@ fn killed_after_append_before_the_current_note_is_still_recognized() {
     assert_eq!(app.take_new_calls(), 0);
 }
 
+/// A kill between the records of one appended batch,
+/// or within one,
+/// leaves a file this copy still owns.
+#[test]
+fn an_append_cut_short_by_a_kill_is_rewritten_under_the_same_number() {
+    // How far short of the whole batch the file stops: the whole last record, and part of it.
+    for torn_in_the_last_record in [false, true] {
+        let cache = InMemoryCache::new();
+        let app = InMemoryApp::new(7);
+        let first_file = observed(b"A/1.flac", 10, TIME_A);
+        let second_file = observed(b"A/2.flac", 20, TIME_B);
+        let third_file = observed(b"A/3.flac", 30, TIME_B);
+        let all = vec![first_file.clone(), second_file.clone(), third_file.clone()];
+        let facts_name = own_name(7, FileKind::Facts, 1);
+        {
+            let (mut library, _) = open_library(&cache, &app);
+            library.apply_look(&look(vec![first_file.clone()]), 10);
+            assert!(library.flush_facts().failure.is_none());
+        }
+        // The batch of two records is written and nothing after it, then cut as a kill cuts it.
+        cache.fail_once(Fault::AppendSync);
+        let last_frame: usize = {
+            let (mut library, _) = open_library(&cache, &app);
+            library.apply_look(&look(all.clone()), 10);
+            let failed = library.flush_facts();
+            assert_eq!(failed.kept.len(), 2);
+            let last = crate::appended_records::Record::Fact(failed.kept[1].clone());
+            crate::appended_records::encode_frame(&last).expect("encodes").len()
+        };
+        cache.clear_faults();
+        let mut held = cache.bytes(&facts_name).expect("facts exist");
+        let cut: usize = if torn_in_the_last_record { last_frame / 2 } else { last_frame };
+        held.truncate(held.len() - cut);
+        cache.put_raw(&facts_name, held);
+        let (mut library, _) = open_library(&cache, &app);
+        library.apply_look(&look(all.clone()), 10);
+        let done = library.flush_facts();
+        assert!(done.failure.is_none());
+        assert_eq!(app.take_new_calls(), 0, "torn in the last record: {torn_in_the_last_record}");
+        assert_eq!(cache.names(), vec![own_name(7, FileKind::Facts, 2)], "one facts file stays");
+        let (reread, _) = open_library(&cache, &app);
+        assert_eq!(reread.pending_fact_count(), 0);
+    }
+}
+
 #[test]
 fn a_changed_own_file_takes_a_new_number_and_leaves_the_old_file() {
     let cache = InMemoryCache::new();
