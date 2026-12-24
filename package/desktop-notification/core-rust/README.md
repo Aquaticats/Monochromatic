@@ -88,20 +88,42 @@ for a program that was not installed as a package.
 No process is started for a notification and no window is opened.
 Everything in this section was seen in a Windows Server 2025 (build 26100) guest,
 unless it says it was not tried.
+On Windows 11 IoT Enterprise LTSC (build 26100),
+from a session over ssh,
+registering,
+posting,
+replacing,
+withdrawing,
+the progress toast and unregistering were accepted
+and the toasts were listed by Windows;
+nothing was looked at on that screen and nothing pressed.
 
 ### Registration
 
 `windows::register(identity)` writes one key for the current person,
-`HKCU\\Software\\Classes\\AppUserModelId\\<windows_app_user_model_id>`,
+`HKCU\Software\Classes\AppUserModelId\<windows_app_user_model_id>`,
 with `DisplayName` (`app_name`) and `IconUri` (`icon_file`,
 when there is one).
+It writes only an entry that is missing or different,
+and answers whether it wrote.
+The entry shows nowhere by itself.
 `windows::unregister(identity)` takes the app's toasts out of the notification center and deletes the key.
 What Windows keeps of the person's notification settings for the app stays.
 
-The crate never calls `register` by itself,
-and neither does the player:
-whether an app may make this entry without asking is the owner's decision.
-Until then every post answers `NotificationError::NoService`.
+The crate never calls `register` by itself.
+The music player calls it once in a run,
+before its first notification,
+and writes its icon to `notification-icon.ico` in its own configuration folder.
+It has no setting that undoes this.
+A person takes both away with the player closed:
+
+```powershell
+# Windows PowerShell, as the person who ran the player
+Remove-Item -Path 'HKCU:\Software\Classes\AppUserModelId\Monochromatic.MusicPlayer'
+Remove-Item -Path "$env:APPDATA\monochromatic\musicplayer\config\notification-icon.ico"
+```
+
+The next run of the player that has something to say puts both back.
 
 The key alone was enough to show,
 replace,
@@ -109,7 +131,6 @@ update and remove toasts and to hear presses while the program runs.
 No Start menu shortcut and no COM activator are made.
 A shortcut without the key was not tried,
 and counts as not registered.
-A picture from an `.exe` as `icon_file` did not show on a toast.
 
 ### What each function does
 
@@ -159,9 +180,8 @@ A picture from an `.exe` as `icon_file` did not show on a toast.
   its values changed with `ToastNotifier.Update`.
   Pause and Resume replace the toast,
   because a button's words cannot change in place.
-  It is removed at `close`,
-  also after a failed job,
-  whose message is not shown.
+  It is removed at `close`.
+  A job that failed then says why in an ordinary notification of its own.
 
 A player that ends without withdrawing leaves its toasts in the notification center.
 What a press on one does then was not tried;
