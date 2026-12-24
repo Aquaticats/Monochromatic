@@ -418,6 +418,49 @@ internal const val RAIL_BOUNDARY_TAG: String = "rail-boundary"
 /** Test tag of the folder picker's own row, whose bounds the no-resize rule holds (D83). */
 internal const val FOLDER_PICKER_TAG: String = "folder-picker"
 
+// What:     `@Composable private fun emptyFolderPicker(modifier)` draws the picker's place while it lists no folder.
+// Why:      The place keeps its size, so nothing around it moves when folders arrive.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function emptyFolderPicker({ modifier }: { modifier: Modifier }): UIElement;
+// ```
+/**
+ * Draws an empty box in the picker's place, which holds nothing to focus or to read.
+ *
+ * A key chord may have asked one of the two lists to take focus. Neither exists here, so the request is dropped;
+ * kept, it would move focus by itself when folders arrive later.
+ *
+ * @param modifier outer modifier of the picker
+ */
+@Composable
+private fun emptyFolderPicker(modifier: Modifier) {
+    // What:     `HostKeyLocalFocusRequest.current` reads a value the host hands down the tree without a parameter.
+    // Why:      It names the list a focus chord asked for, which the lists themselves serve while they exist.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const request = useContext(FocusRequestContext);
+    // ```
+    /** Pending request to move focus into a list. */
+    val request: HostKeyZone? = HostKeyLocalFocusRequest.current
+    /** Clears the pending request once it was dealt with. */
+    val handled: () -> Unit = HostKeyLocalFocusHandled.current
+    // What:     `LaunchedEffect(request)` runs its block after drawing, and again when `request` changes.
+    // Why:      A request is cleared outside of drawing, as the lists do it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // useEffect(() => { if (request === "folders" || request === "names") handled(); }, [request]);
+    // ```
+    LaunchedEffect(request) {
+        if (request == HostKeyZone.FOLDERS || request == HostKeyZone.NAMES) {
+            handled()
+        }
+    }
+    Box(modifier = modifier.fillMaxSize().testTag(FOLDER_PICKER_TAG))
+}
+
 // What:     `@Composable fun folderPickerPane(...)` draws the letter rail beside the wrapped folder names.
 // Why:      The caller owns the library and the current folder, so the picker stays stateless and previewable.
 //
@@ -444,6 +487,18 @@ fun folderPickerPane(
     onSelectFolder: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // What:     `sections.isEmpty()` is true when there is no folder to list, and `return` ends the function there.
+    // Why:      A rail and a names list that hold nothing would still be composed as scrolling, focusable areas, which a
+    //           screen reader, Tab and a switch stop on without anything to say. So neither is composed at all.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (sections.length === 0) return <emptyFolderPicker modifier={modifier} />;
+    // ```
+    if (sections.isEmpty()) {
+        emptyFolderPicker(modifier = modifier)
+        return
+    }
     /** Flat list of every cell, one list item per cell. */
     val cells: List<RailCell> = cellsInOrder(sections)
     /** Key of the cell listing the current folder, used for the rail highlight and the opening scroll. */
@@ -547,8 +602,7 @@ fun folderPickerPane(
         // ```ts
         // if (!dark) rail.append(<div style={{ width: 1, background: scheme.outlineVariant }} />);
         // ```
-        // The rule belongs to the letters: without a folder there is no letter, and a line alone would bound nothing.
-        if (!isPlayerInDarkTheme() && sections.isNotEmpty()) {
+        if (!isPlayerInDarkTheme()) {
             Box(
                 modifier = Modifier
                     .testTag(RAIL_BOUNDARY_TAG)
