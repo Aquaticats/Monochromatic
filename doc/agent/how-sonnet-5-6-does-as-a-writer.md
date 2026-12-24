@@ -1749,6 +1749,29 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The last round on the Mac, 2026-12-24
+
+- **Asked:**
+  one commit,
+  every package,
+  the trash tests on disk images of their own,
+  and the kept folders cleared.
+- **Time:**
+  about 14 minutes.
+- **Done:**
+  2,250 desktop tests and twelve packages pass.
+  One test was at fault on macOS:
+  the system tells of folders made just before the watch began.
+- **Report against diff:**
+  it says of its own new test that it does not show what it was asked for on a Mac,
+  and why.
+- **Found by the session:**
+  the format check it had named as failing;
+  the files came from an earlier run,
+  and the session formatted them.
+- **Rounds:**
+  one.
+
 ### A click names its song, 2026-12-24
 
 - **Asked:**
