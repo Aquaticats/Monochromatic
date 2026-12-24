@@ -295,6 +295,8 @@ impl Worker {
                     changes,
                 });
             }
+            #[cfg(test)]
+            Request::SetClock(clock) => self.library.set_clock(clock),
             Request::WriteListening {
                 state,
             } => {

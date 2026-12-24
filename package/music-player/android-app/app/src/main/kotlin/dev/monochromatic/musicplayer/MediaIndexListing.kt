@@ -3,15 +3,6 @@
 
 package dev.monochromatic.musicplayer
 
-// What:     `import ...LIBRARY_BATCH_SIZE` brings in the number 128, how many songs one streamed batch holds.
-// Why:      a streaming listing hands songs over at that count, as the folder walk does.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { LIBRARY_BATCH_SIZE } from "./core/BatchEmitGate";
-// ```
-import dev.monochromatic.musicplayer.core.LIBRARY_BATCH_SIZE
-
 /**
  * What:
  *     `class MediaIndexListing` collects the songs one query of the media index finds. `onBatch` is an optional
@@ -41,8 +32,8 @@ internal class MediaIndexListing(private val onBatch: (suspend (List<Track>) -> 
      */
     private val builder = PackedTracksBuilder()
 
-    /** Rows that a batch has carried already; it stays zero without [onBatch]. */
-    private var handed: Int = 0
+    /** Hands the gathered rows over in batches. */
+    private val handing = HandedRows(builder, onBatch)
 
     /**
      * What:
@@ -74,38 +65,12 @@ internal class MediaIndexListing(private val onBatch: (suspend (List<Track>) -> 
     suspend fun add(uri: String, displayPath: String, sizeBytes: Long, modifiedMs: Long, name: String, unit: String) {
         builder.add(uri, displayPath, sizeBytes, modifiedMs, name, unit)
         size += 1
-        if (onBatch != null && size - handed >= LIBRARY_BATCH_SIZE) {
-            handOverRest()
-        }
+        handing.afterAdding(size)
     }
 
     /** Hands over the songs no batch carried yet, however few. */
     suspend fun handOverRest() {
-        // What:     `val receiver = onBatch ?: return` takes the callback, or leaves the function when it is
-        //           `null` (`?:` is TS's `??`).
-        // Why:      a listing without a receiver streams nothing.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (this.onBatch === null) return;
-        // ```
-        /** The callback of a streaming listing. */
-        val receiver: suspend (List<Track>) -> Unit = onBatch ?: return
-        if (size == handed) {
-            return
-        }
-        // What:     `AddedRows(rows = ..., from = ..., to = ...)` is a list that reads a range of the builder's
-        //           rows. The `name = value` form passes each argument by its name.
-        // Why:      the scan takes the rows from where the listing keeps them; no record of them is made.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const rest = new AddedRows(this.builder.rowsAdded(), this.handed, this.size);
-        // ```
-        /** The rows no batch carried. */
-        val rest: List<Track> = AddedRows(rows = builder.rowsAdded(), from = handed, to = size)
-        handed = size
-        receiver(rest)
+        handing.rest(size)
     }
 
     // What:     `lazy { ... }` wraps a value that is computed at the first `.value`, once. `LibraryRows` is a

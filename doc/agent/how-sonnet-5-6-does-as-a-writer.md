@@ -1749,6 +1749,129 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### One added song in a million holds nothing up, 2026-12-24
+
+- **Asked:**
+  a fault the session had read out of a test that failed.
+- **Time:**
+  about 80 minutes,
+  with a stop by the usage limit between.
+- **Done:**
+  there was no fault:
+  the test had timed the wrong thread.
+  It changed the test and not the player,
+  and gave the bars a run on a release build in which they count.
+- **Report against diff:**
+  it contradicted its brief with numbers,
+  and says what it did not measure.
+- **Found by the session:**
+  nothing to send back.
+  The session had told the owner of a freeze that did not exist and took it back.
+- **Rounds:**
+  one.
+
+### A quit that is quick, 2026-12-24
+
+- **Asked:**
+  the window gone at once,
+  and nothing lost that a person would miss.
+- **Time:**
+  about two hours in two rounds,
+  with a stop by the usage limit between.
+- **Done:**
+  the window goes after 30 ms on a distant share,
+  570 before;
+  it found that the toolkit hides a window only once its loop has ended.
+- **Report against diff:**
+  the first round had built a second place for levels.
+  The session took it out,
+  because another run had made it needless.
+- **Found by the session:**
+  once,
+  by a decision of the session and not for a fault.
+- **Rounds:**
+  two.
+
+### The message about the last track only when it is true, 2026-12-24
+
+- **Asked:**
+  a message that came at a wrong moment,
+  cause unknown.
+- **Time:**
+  about 50 minutes,
+  with a stop by the usage limit between.
+- **Done:**
+  the message comes when a track stays away and at no other time,
+  and one case in which it was missing has it now.
+  It took more code out than it put in.
+- **Report against diff:**
+  it judged three other notices by reading and said that it had not shown them.
+  It left one build unchecked and named it;
+  the session ran it.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### Levels are written while the measuring runs, 2026-12-24
+
+- **Asked:**
+  one rule for both apps,
+  and a second way to write where a file takes no additions.
+- **Time:**
+  about 70 minutes,
+  with a stop by the usage limit between.
+- **Done:**
+  both faults were shown by a test before the mend.
+  It tried the second one with the real rclone and found that the obvious mend would have failed there too.
+- **Report against diff:**
+  it named a write of its own that broke five other tests on a slow disk,
+  and took it out.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### The trash of a Flatpak on Fedora, 2026-12-24
+
+- **Asked:**
+  mend a finding of its own on the two systems it had tried.
+- **Time:**
+  about an hour,
+  with a stop by the usage limit between.
+- **Done:**
+  the trash works on Fedora,
+  also when the Music folder is a mount or a link.
+  Each of five guards was seen to matter.
+- **Report against diff:**
+  it reports a refusal on Ubuntu that its first run had not tried,
+  and says that the player cannot mend it.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### What a song costs on Android's own runtime, 2026-12-24
+
+- **Asked:**
+  count with heap dumps who holds how much,
+  and change nothing.
+- **Time:**
+  about an hour,
+  with a stop by the usage limit between.
+- **Done:**
+  it showed that two steps which looked like a gain of four fifths on a computer had gained nothing on Android,
+  and named the holders the tests could not see.
+- **Report against diff:**
+  one dump for each state,
+  so the spread is unknown,
+  and it says so.
+- **Found by the session:**
+  nothing to send back.
+  Its findings went to three runs.
+- **Rounds:**
+  one.
+
 ### Signatures and scan facts are read from the packed list, 2026-12-24
 
 - **Asked:**
@@ -4640,3 +4763,35 @@ which did the same for the container tests.
   the test looked for words `doctor` no longer says.
 - **Rounds:**
   one.
+
+### An empty scratch folder is said as that (issue 7247), 2026-12-24
+
+- **Asked:**
+  One sentence that contradicts itself,
+  read whole wherever its words are used,
+  with a test for none,
+  one and several entries.
+- **Time:**
+  10 minutes,
+  116 tool calls.
+- **Done:**
+  Three commits:
+  the red tests,
+  the wording with README and recording scenario,
+  and one more sentence.
+- **Report against diff:**
+  They agree.
+  It named the two sentences it changed beyond the issue and why,
+  and that the whole suite ran once,
+  before its last commit,
+  and was red in a test it had not touched.
+- **Found by the session:**
+  Nothing to change.
+  The third sentence is a find of its own:
+  a probe had shown that "nothing was removed" can be false when an entry stays.
+- **What to watch:**
+  It left the red test alone and named its cause,
+  a stand-in that sleeps a fixed 400 ms.
+  The brief had not said what to do with a red test of another part.
+- **Rounds:**
+  None.

@@ -195,6 +195,19 @@ object TrackMeasures {
         tracks: List<Track>,
         screenStart: Int = -1,
         screenCount: Int = -1,
+    ): Map<String, TrackMeasure> {
+        // A page can be the whole library, so one read asks about a run of it around the screen.
+        /** The songs this read asks about. */
+        val run = PageRun.of(tracks, screenStart)
+        return readRunMeasures(context, run.songs, run.screenStart, screenCount)
+    }
+
+    /** [readMeasures] for songs already cut to what one read asks about. */
+    private suspend fun readRunMeasures(
+        context: Context,
+        tracks: List<Track>,
+        screenStart: Int,
+        screenCount: Int,
     ): Map<String, TrackMeasure> = withContext(Dispatchers.IO) {
         Log.i(MEASURE_TAG, "track measures read count=${tracks.size} screenStart=$screenStart screenCount=$screenCount")
         // A folder that holds its own levels answers for its rows without the private cache.
@@ -325,6 +338,18 @@ object TrackMeasures {
      * Returns the cached peaks of the rows around the visible screen, keyed by URI, without reading durations.
      */
     suspend fun readAheadPeaks(
+        context: Context,
+        tracks: List<Track>,
+        screenStart: Int,
+        screenCount: Int,
+    ): Map<String, TrackMeasure> {
+        /** The songs this read asks about. */
+        val run = PageRun.of(tracks, screenStart)
+        return readAheadRunPeaks(context, run.songs, run.screenStart, screenCount)
+    }
+
+    /** [readAheadPeaks] for songs already cut to what one read asks about. */
+    private suspend fun readAheadRunPeaks(
         context: Context,
         tracks: List<Track>,
         screenStart: Int,

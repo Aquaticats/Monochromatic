@@ -330,7 +330,8 @@ fn ask_portal(
 
 /// The second way,
 /// after the portal said no (`refusal` is what it said):
-/// a file below the document portal goes into the person's trash from here.
+/// the file goes into the person's trash from here,
+/// if this program can say where it is outside the sandbox.
 fn move_without_the_portal(
     path: &Path,
     surroundings: &Surroundings,
@@ -342,8 +343,17 @@ fn move_without_the_portal(
     if !folder_takes_changes(path) {
         return Err(MoveFailure::NotAllowed);
     }
-    // Only a file the document portal serves says where it really is.
-    let Some(host) = flatpak_home_trash::host_path(path) else {
+    // What:     `or_else` runs the closure (`||` with no arguments) only when the first answer is "none".
+    // Why:      A file the document portal serves says where it really is; any other has the path it has here, or
+    //           none that a note could record.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const host = hostPath(path) ?? pathOutside(path, sandboxRoot);
+    // ```
+    let found = flatpak_home_trash::host_path(path)
+        .or_else(|| return flatpak_home_trash::path_outside(path, &surroundings.sandbox_root));
+    let Some(host) = found else {
         return Err(MoveFailure::Other(refusal));
     };
     // `as_deref` lends the folder inside "some or none".
@@ -354,6 +364,8 @@ fn move_without_the_portal(
         tracing::warn!(trash = %trash.display(), "the person's trash is not given to this sandbox");
         return Err(MoveFailure::Other(refusal));
     }
+    // `%` and `?` write a value into the log as text and as its debug form.
+    tracing::info!(path = %path.display(), %refusal, "putting the file into the person's trash without the portal");
     // `?` passes the failure up.
     let entry = flatpak_home_trash::move_into(trash, path, &host)?;
     return Ok(Trashed::with_an_entry(path.to_path_buf(), entry));
@@ -361,7 +373,7 @@ fn move_without_the_portal(
 
 /// Moves `path` to the trash:
 /// through the portal,
-/// or for a file it does not take,
+/// or for a file it has answered it did not take,
 /// from here.
 pub(crate) fn move_to_trash(
     path: &Path,

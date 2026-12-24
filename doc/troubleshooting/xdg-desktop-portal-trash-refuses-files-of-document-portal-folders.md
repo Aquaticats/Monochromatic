@@ -123,3 +123,27 @@ and the trash portal is meant for sandboxed apps (3);
 contribution policy,
 likely response and a prototype (4 to 6) were not checked,
 and the failure was not reproduced on an unpatched upstream build.
+
+## Ubuntu 24.04 refuses them too, and tells no host path
+
+Seen on 2026-12-24 in a throwaway Ubuntu 24.04.5 machine with
+`xdg-desktop-portal` `1.18.4-1ubuntu2.24.04.3`,
+the Flatpak built from commit `abd4cbdc850`:
+a track of a folder chosen in the dialog is not trashed,
+the portal logs "Cannot determine path on the host",
+and the player says "… could not be moved to the trash."
+The track stays.
+A track of `~/Music` is trashed by the portal.
+
+The player's own way cannot take it either.
+The document portal there is version 4 of its interface,
+it writes no `user.document-portal.host-path` attribute on the file (`os.listxattr` answered an empty list),
+and `org.freedesktop.portal.Documents.Info` answers "Not allowed in sandbox".
+A trash note needs the path outside the sandbox,
+so nothing is moved.
+Not tried:
+whether the file manager of a desktop on that system trashes such a file for the person,
+which needs no portal.
+
+For the person:
+move the file in the file manager.

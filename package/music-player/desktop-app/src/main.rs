@@ -178,6 +178,16 @@ mod ui_trash;
 /// and the action runs against the window and the host (D102,
 /// D106).
 mod ui_keys;
+/// What:
+///     `mod main_window_leaving;` declares the sibling file that takes the window off the screen at the end.
+/// Why:
+///     The entry file stays readable.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { letTheWindowGo } from './main_window_leaving';
+/// ```
+mod main_window_leaving;
 
 /// What each classified shortcut does (D102,
 /// D106).
@@ -1243,6 +1253,14 @@ fn main() -> Result<()> {
     // setTimeout(() => process.exit(0), processExitWait).unref();
     // ```
     music_player::engine::end_the_process_after(music_player::engine::PROCESS_EXIT_WAIT);
+    // What:     `let_the_window_go` runs the event loop for one turn, in which the hidden window is destroyed.
+    // Why:      `run` hides the window after its loop ended, and the window system hears of it only from a loop:
+    //           without this turn the window stays on the screen through every wait that follows.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // await letTheWindowGo();
+    // ```
+    main_window_leaving::let_the_window_go();
     // What:     `engine.quit()` stops the sound and saves the session, within its stated time.
     // Why:      It comes first of all the closing, so nothing that can stall stands before it.
     // In TS you'd write (pseudocode):

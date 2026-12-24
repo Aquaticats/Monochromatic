@@ -562,6 +562,13 @@ fn folder_key() -> String {
     return format!("test-folder-{}", NEXT_FOLDER.fetch_add(1, Ordering::Relaxed));
 }
 
+/// A clock that stands still,
+/// so a write comes due only where nothing was written since the folder opened.
+fn still_clock() -> Box<dyn Fn() -> std::time::Instant + Send> {
+    let start = std::time::Instant::now();
+    return Box::new(move || return start);
+}
+
 /// The finding of a folder over the stand-in.
 /// Track addresses are `track:` followed by the path below the opened folder.
 fn located(
@@ -581,6 +588,7 @@ fn located(
             return Ok(folders);
         }),
         opened_path_of: Box::new(|uri| return uri.strip_prefix("track:").map(|path| return path.as_bytes().to_vec())),
+        clock: still_clock(),
     };
 }
 
@@ -766,6 +774,7 @@ fn an_owner_closed_while_finding_its_folder_opens_nothing() {
                 return Err(io::Error::other("must not be asked"));
             }),
             opened_path_of: Box::new(|_| return None),
+            clock: still_clock(),
         });
     }));
     entered_rx.recv_timeout(ANSWER_DEADLINE).expect("the folder is being found");
@@ -943,6 +952,9 @@ fn a_level_sent_before_a_written_place_is_answered_by_the_flush() {
     let ops = StandIn::new(7);
     let worker = start_worker(&ops, Vec::new());
     opened(&worker);
+    // The first level goes at once; the second waits for its turn.
+    worker.record_measured(measured("A/2.flac", 10, 1_766_500_123_456_000_000, 0.4));
+    assert_eq!(report(&worker).written, 1);
     worker.record_measured(measured("A/1.flac", 10, 1_766_500_123_456_000_000, 0.4));
     worker.write_listening_state(Place {
         track_uri: "track:A/1.flac".to_owned(),
@@ -1016,15 +1028,19 @@ fn a_record_that_cannot_be_written_is_named_once() {
     let worker = start_worker(&ops, Vec::new());
     opened(&worker);
     let time: i128 = 1_766_500_123_456_000_000;
-    for path in ["A/1.flac", "A/2.flac"] {
-        // The stand-in's full card refuses one call, so each write is given its own.
-        ops.fail_full_card(Fault::Create);
-        worker.record_measured(measured(path, 10, time, 0.4));
-        worker.send_flush();
-        let failed = report(&worker);
-        assert!(failed.problem.is_some());
-        assert_eq!(failed.kept, vec![path.as_bytes().to_vec()]);
-    }
+    // The first level goes at once, and is refused.
+    ops.fail_full_card(Fault::Create);
+    worker.record_measured(measured("A/1.flac", 10, time, 0.4));
+    let first = report(&worker);
+    assert!(first.problem.is_some());
+    assert_eq!(first.kept, vec![b"A/1.flac".to_vec()]);
+    // The stand-in's full card refuses one call, so each write is given its own.
+    ops.fail_full_card(Fault::Create);
+    worker.record_measured(measured("A/2.flac", 10, time, 0.4));
+    worker.send_flush();
+    let second = report(&worker);
+    assert!(second.problem.is_some());
+    assert_eq!(second.kept, vec![b"A/2.flac".to_vec()]);
     ops.fail_full_card(Fault::Create);
     worker.send_flush();
     let nothing_new = report(&worker);
@@ -1082,9 +1098,9 @@ fn facts_a_folder_refused_are_written_when_the_listening_place_gets_through() {
             written_at_nanos: 1_766_500_000_000_000_000,
         };
     };
+    // The first level goes at once, and is refused.
     ops.fail_full_card(Fault::Create);
     worker.record_measured(measured("A/1.flac", 10, 1_766_500_123_456_000_000, 0.4));
-    worker.send_flush();
     assert!(report(&worker).problem.is_some());
     // A place that does not get through says nothing about the folder, so the facts wait.
     ops.fail_full_card(Fault::Create);
@@ -1097,7 +1113,7 @@ fn facts_a_folder_refused_are_written_when_the_listening_place_gets_through() {
     assert_eq!(working.written, 2, "the place and the record that waited");
     worker.write_listening_state(place(2.0));
     assert_eq!(report(&worker).written, 1, "the record is written once");
-    // A level that waits for its batch is not written by a place.
+    // A level that waits for its turn is not written by a place.
     worker.record_measured(measured("A/2.flac", 10, 1_766_500_123_456_000_000, 0.4));
     worker.write_listening_state(place(3.0));
     assert_eq!(report(&worker).written, 1);

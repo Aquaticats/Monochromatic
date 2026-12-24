@@ -1,0 +1,81 @@
+# The owner's answers of 2026-12-24 on the file index, stopped containers, test builds and the report to Git
+
+Recorded 2026-12-24T16:10-05:00.
+The session asked four questions that had waited in [questions for the owner](../handover/questions-for-the-owner.md);
+each answer covers what its option said and nothing more.
+
+## The nightly file index of `locate` skips the folders agents build in
+
+The owner chose "A:
+Skip four folders (Recommended)".
+The option had named `.claude/worktrees` and `.claude/cli-git-trash` of this repository,
+`~/.cargo/build` and `~/temp`,
+one line in `/etc/updatedb.conf`,
+and a copy of the old file beside it;
+`locate` no longer finds files in those four.
+
+Done at 16:05:34 that day
+([the page with the measurements](../troubleshooting/plocate-updatedb-walks-every-git-worktree-for-hours.md)).
+`.claude/cli-git-trash` stands only while the Git wrapper has something in its trash,
+and it did not at that moment.
+
+## A stopped container goes seven days after it ended
+
+The owner chose "A:
+Seven days after they ended (Recommended)".
+The option had said that this is the time named images and volumes already get,
+and what it gives up:
+a container the owner wants to start again after more than a week is gone with its files.
+It holds for every stopped container,
+also for one this repository did not make.
+
+## The test helpers of the wrapper lose the debug information of what they only use
+
+The owner chose "A:
+Leave it out in both test packages (Recommended)",
+for `cli.container-tests` and `cli.e2e`.
+A crash of a helper still names its own file and line;
+in the list of callers,
+code from used packages shows only the names of functions.
+The wrapper itself is not touched.
+
+## The defect of Git with push options is reported by the owner
+
+Asked whether to report it,
+the owner answered in their own words:
+
+> You write everything anyway EXCEPT the actual report,
+> and I'll write in my own words.
+
+So a session prepares all of it:
+the facts,
+a recreation,
+the patch with its test,
+and how to send it.
+It writes no text of the report,
+no subject line and no commit message for the patch,
+and sends nothing.
+
+## A tool of its own cleans up after Podman
+
+Recorded 2026-12-24T16:42-05:00.
+While the rule for stopped containers was being built into `cargo-shadow`,
+the owner wrote,
+unasked:
+
+> Also,
+> cargo-shadow shouldn't be responsible for cleaning up podman state beyond its own builds.
+> Make a different tool or something that does that.
+
+So what `cargo-shadow lean run` does for Podman's images,
+volumes,
+containers and helper processes moves to another tool,
+and `cargo-shadow` keeps only what its own builds leave.
+The bars decided before stay as they are:
+a day for an image without a name and for the working container of an ended build,
+seven days for images with a name,
+for volumes and,
+since that day,
+for stopped containers.
+
+The owner left open what the tool is called and how it is started.

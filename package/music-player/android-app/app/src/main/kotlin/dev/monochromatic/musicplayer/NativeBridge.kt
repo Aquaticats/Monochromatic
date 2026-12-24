@@ -70,14 +70,22 @@ object NativeBridge {
     /** Waits for the owner's next answer, or returns null when none can come. */
     external fun nativeMusicFolderEvent(handle: Long): MusicFolderEventResult?
 
-    /** Sends one walk; times are in nanoseconds since 1970. */
-    external fun nativeMusicFolderLook(
-        handle: Long,
+    /** Starts gathering the files of one walk; returns the address they are gathered at. */
+    external fun nativeMusicFolderNewLookFiles(): Long
+
+    /** Adds a run of files to those gathered at [files]; times are in nanoseconds since 1970. */
+    external fun nativeMusicFolderAddLookFiles(
+        files: Long,
         paths: Array<String>,
         sizes: LongArray,
         times: LongArray,
-        ended: Boolean,
-    )
+    ): Boolean
+
+    /** Frees gathered files that are not sent. */
+    external fun nativeMusicFolderDropLookFiles(files: Long)
+
+    /** Sends the files gathered at [files] as one walk, and takes them. */
+    external fun nativeMusicFolderLook(handle: Long, files: Long, ended: Boolean)
 
     /** Asks the owner to write what waits. */
     external fun nativeMusicFolderFlush(handle: Long)
@@ -357,18 +365,39 @@ object NativeBridge {
      */
     external fun nativeTruePeakServiceRelease(handle: Long)
 
-    /**
-     * Registers one Android unit view's metadata and attempts unlock through its time and Opus locks.
-     */
-    external fun nativeRegisterView(
-        handle: Long,
-        unit: String,
+    // What:     `external fun` declares a function written in the native library.
+    // Why:      A view's files go across in runs, gathered on the native side: one call with an array for all of
+    //           them made an object for every song on the Java heap. The number is the address of what is gathered.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // declare function nativeNewViewRows(): bigint;
+    // ```
+    /** Starts gathering one view's files; end it with [nativeRegisterViewRows] or [nativeDropViewRows]. */
+    external fun nativeNewViewRows(): Long
+
+    /** Adds one run of files; false, with nothing added, when the arrays differ in length. */
+    external fun nativeAddViewRows(
+        rows: Long,
         folders: Array<String>,
         names: Array<String>,
         sizes: LongArray,
         mtimes: LongArray,
         uris: Array<String>,
         pages: Array<String>,
+    ): Boolean
+
+    /** Forgets gathered files that are not registered. */
+    external fun nativeDropViewRows(rows: Long)
+
+    /**
+     * Registers one Android unit view from its gathered files, which this call takes whatever it answers, and
+     * attempts unlock through its time and Opus locks.
+     */
+    external fun nativeRegisterViewRows(
+        handle: Long,
+        rows: Long,
+        unit: String,
         opener: PeakCacheFileOpener,
         walkFollows: Boolean,
     ): Boolean

@@ -75,6 +75,11 @@ pub(crate) struct Located {
     pub(crate) folders: Box<dyn FnOnce() -> io::Result<Folders> + Send>,
     /// Gives a track address's path below the opened folder.
     pub(crate) opened_path_of: Box<dyn Fn(&str) -> Option<Vec<u8>> + Send>,
+    /// What the pace of writes while measuring is timed by.
+    /// The app gives the system's clock;
+    /// a test gives one that stands still,
+    /// so no write comes due by itself.
+    pub(crate) clock: Box<dyn Fn() -> std::time::Instant + Send>,
 }
 
 /// What the handle and the thread both see.
@@ -257,13 +262,15 @@ fn serve(
     let began: std::time::Instant = std::time::Instant::now();
     let opened = (located.folders)()
         .and_then(|(cache, app)| return MusicFolderLibrary::open(cache, app, identity));
-    let library: MusicFolderLibrary = match opened {
+    // `mut` lets the next step change the library.
+    let mut library: MusicFolderLibrary = match opened {
         Ok((library, _)) => library,
         Err(error) => {
             shared.events.push(Event::Opened(Err(problem_of(&error, false, 0))));
             return;
         }
     };
+    library.set_clock(located.clock);
     let mut session: Session = Session::new(library, located.opened_prefix, located.opened_path_of);
     let read_ms: u128 = began.elapsed().as_millis();
     // What:     `session.summary()` copies the rows out of the library for the answer.

@@ -1137,7 +1137,7 @@ the session read the report and did not run the measurement itself.
 - Searches of two characters and more over the merged parts come back to within the whole index's spread
   at a million names,
   where never merging was 4 to 6 ms slower.
-- The session chose 10,000,
+- The session (**Written by an agent**) chose 10,000,
   the size the run recommended:
   at 5,000 a load merges twice as often for a part count barely lower,
   and at 65,536 the parts reach 525 at a million names in appends of 128,
