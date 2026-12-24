@@ -9,8 +9,9 @@
 //!  so an ignored file the person wrote there after the add must keep the worktree.
 //!  Nothing in the worktree says who wrote a file,
 //!  and the ignored state the add carried is the source's own,
-//!  so the one proof available is the source:
-//!  a file the worktree the command runs in holds with the same kind,
+//!  so the one proof available is that the file stands somewhere else,
+//!  in the checkout of the branch the work landed on (`worktree_removal_second_look.rs` chooses it):
+//!  a file that checkout holds with the same kind,
 //!  mode and bytes is state the repository already has,
 //!  and a file it does not hold,
 //!  or holds differently,
@@ -257,8 +258,9 @@ fn alone_in_the_worktree(
     return match entry_matches(worktree, source, &entry) {
         Ok(same) => Ok(!same),
         Err(error) => Err(format!(
-            "the ignored entry {} cannot be compared with the worktree this command runs in ({})",
+            "the ignored entry {} cannot be compared with {} ({})",
             String::from_utf8_lossy(entry_name),
+            source.display(),
             error.0
         )),
     };

@@ -43,7 +43,11 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_when_every_condition_holds::remove_with;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
 use std::ffi::OsString;
-use std::path::Path;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_the_checkout_of_a_branch::checkout_of_branch;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// Tag used for diagnostics from this module.
 const TAG: &str = "worktreeLandedRemoval";
@@ -243,15 +247,34 @@ pub(crate) fn examine_and_remove(
     };
     // Save the decision before the service can be woken. A service that
     // finishes immediately may retire the record before the sweep returns.
-    let source_root = match landing {
+    // What: `(Option<&str>, Option<PathBuf>)` is a pair: the branch the work landed on, and a folder.
+    // Why:  the look finds that branch's checkout itself; the folder is what the hand-over writes for the service,
+    //       and for a candidate with no landing it is also what is compared.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [landedOn, comparedWith] = landing ? [landing.destination, checkoutOf(landing.destination)] : [undefined, currentRoot];
+    // ```
+    let (landed_on, compared_with): (Option<&str>, Option<PathBuf>) = match landing {
         Some(record) => {
             if let Err(reason) = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::remember_kept(place.common_dir, record) {
                 return Examined::Kept(reason);
             }
-            record.source_root.as_deref()
+            // What: `.ok().flatten()` turns a failure or an absent checkout into nothing.
+            // Why:  the look below says either one to the person; the folder here is only written down.
+            let checkout: Option<PathBuf> = checkout_of_branch(
+                place.context,
+                place.common_dir,
+                record.destination.as_str(),
+                one.worktree.as_path(),
+            )
+            .ok()
+            .flatten();
+            (Some(record.destination.as_str()), checkout)
         }
-        None => place.current_root,
+        None => (None, place.current_root.map(Path::to_path_buf)),
     };
+    let source_root: Option<&Path> = compared_with.as_deref();
     let inside: Vec<&RegisteredWorktree> = worktrees_inside(one.worktree.as_path(), registered);
     if !inside.is_empty() {
         return Examined::Kept(nested_worktree_reason(inside.as_slice()));
@@ -266,6 +289,7 @@ pub(crate) fn examine_and_remove(
         context: place.context,
         common_dir: place.common_dir,
         sight: place.sight,
+        landed_on,
         source: source_root,
     };
     // What: the complete list of processes that keep this worktree, when processes kept it.

@@ -379,10 +379,33 @@ pub(crate) fn remove_the_worktree_of(
         ));
     }
     let source: Option<PathBuf> = compared_with_of(registration.admin.as_path());
+    // What: `match` takes the branch's name or the failure; a failure keeps the worktree.
+    // Why:  the checkout of that branch is what the ignored files are compared with, whatever folder the hand-over wrote.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const landedOn = queuedDestination(target, admin); // throws, then keep
+    // ```
+    let landed_on: Option<String> = match crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::queued_destination(
+        target.as_path(),
+        registration.admin.as_path(),
+    ) {
+        Ok(found) => found,
+        Err(reason) => {
+            return keep_the_worktree(
+                item,
+                target.as_path(),
+                Some(registration.admin.as_path()),
+                reason.as_str(),
+                kept.said.as_slice(),
+            );
+        }
+    };
     let look: SecondLook<'_> = SecondLook {
         context: &context,
         common_dir: item.git_dir.as_path(),
         sight,
+        landed_on: landed_on.as_deref(),
         source: source.as_deref(),
     };
     #[cfg(target_os = "linux")]

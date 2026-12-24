@@ -119,7 +119,7 @@ const FEATURE: &str = "feature";
 /// made from the feature branch.
 const TOPIC: &str = "topic";
 
-/// A branch made from `main` whose landing there makes the service look again.
+/// A branch made from the feature branch whose landing on `main` makes a later sweep.
 const SIDE: &str = "side";
 
 /// The ignored file the landed worktree holds.
@@ -209,7 +209,7 @@ fn scene(label: &str) -> Scene {
     let feature: PathBuf = add_worktree(&fixture, repo.as_path(), FEATURE, "main");
     let topic: PathBuf = add_worktree(&fixture, repo.as_path(), TOPIC, FEATURE);
     // The side branch has a worktree of its own to commit in; only its name is merged later.
-    let side: PathBuf = add_worktree(&fixture, repo.as_path(), SIDE, "main");
+    let side: PathBuf = add_worktree(&fixture, repo.as_path(), SIDE, FEATURE);
     commit_file(&fixture, topic.as_path(), "topic-work.txt");
     commit_file(&fixture, side.as_path(), "side-work.txt");
     commit_file(&fixture, repo.as_path(), "main-work.txt");
@@ -276,6 +276,21 @@ fn write_draft(
     std::fs::write(directory.join(DRAFT), bytes).expect("the ignored file of a checkout");
 }
 
+/// What:
+///  Land the side branch on `main` with real Git,
+///  which starts no sweep.
+/// Why:
+///  The feature branch's later merge of `main` then brings in two branches made from it,
+///  a set no sweep was queued for,
+///  so the service looks again.
+fn land_side_on_main(scene: &Scene) {
+    git(
+        &scene.fixture,
+        scene.repo.as_path(),
+        &["merge", "--quiet", "--no-edit", SIDE],
+    );
+}
+
 /// Once `main` holds the file,
 /// a look from the main checkout removes the worktree.
 #[test]
@@ -293,6 +308,7 @@ fn a_look_from_the_main_checkout_removes_what_main_holds() {
 #[test]
 fn a_look_from_a_linked_worktree_removes_what_main_holds() {
     let scene: Scene = kept_on_main("binary-compared-from-linked");
+    land_side_on_main(&scene);
     write_draft(scene.repo.as_path(), "the draft\n");
     let said: String = merge_and_settle(&scene, scene.feature.as_path(), "main");
     assert!(!scene.topic.exists(), "the topic's worktree goes: {said}");
@@ -308,6 +324,7 @@ fn a_look_from_a_linked_worktree_removes_what_main_holds() {
 #[test]
 fn a_look_from_a_linked_worktree_compares_with_the_main_checkout_and_names_it() {
     let scene: Scene = kept_on_main("binary-compared-names-main");
+    land_side_on_main(&scene);
     write_draft(scene.repo.as_path(), "another draft\n");
     write_draft(scene.feature.as_path(), "the draft\n");
     let said: String = merge_and_settle(&scene, scene.feature.as_path(), "main");
@@ -328,6 +345,7 @@ fn a_look_from_a_linked_worktree_compares_with_the_main_checkout_and_names_it() 
 #[test]
 fn a_worktree_stays_when_no_checkout_has_the_branch_it_landed_on() {
     let scene: Scene = kept_on_main("binary-compared-no-checkout");
+    land_side_on_main(&scene);
     git(
         &scene.fixture,
         scene.repo.as_path(),

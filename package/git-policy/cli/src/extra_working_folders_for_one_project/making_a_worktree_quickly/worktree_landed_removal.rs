@@ -164,6 +164,12 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 };
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_rescue::snapshot_linked_worktrees;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_operations::LinuxOperations;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_where_it_landed::{
+    MainHolds,
+    an_earlier_landing_stands,
+    main_holds,
+};
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_the_checkout_of_a_branch::checkout_of_branch;
 use std::collections::{
     HashMap,
     HashSet,
@@ -346,6 +352,16 @@ fn sweep_selected(
         tips.insert(candidate.reference.as_str(), candidate.tip.as_str());
     }
     let sweep_destination: String = sweep.landed_branch.clone();
+    // What: `match` takes the reading or its failure; a failure ends the sweep with its words.
+    // Why:  where the work landed is what the ignored files are compared with, so a guess is not taken for it.
+    let lineage: Lineage<'_> = Lineage::read(place.context, place.common_dir);
+    let on_main: MainHolds = match main_holds(place.context, place.common_dir, &lineage) {
+        Ok(found) => found,
+        Err(reason) => {
+            sweep.failed = Some(reason);
+            return sweep;
+        }
+    };
     let mut examined_this_sweep: HashSet<PathBuf> = HashSet::new();
     for one in &registered {
         // Nothing can land on a branch a worktree does not have, so a registration on a detached `HEAD` is no candidate.
@@ -363,6 +379,27 @@ fn sweep_selected(
         // A registration that was not there when the merge started belongs to work that began after it, so this merge is
         // not the event that ended it, and it is not examined at all.
         if !place.registered_before.holds(one.admin.as_path()) {
+            continue;
+        }
+        // What: `let destination` is the main branch's name when that branch holds the tip.
+        // Why:  work that stands on the main branch landed there, whichever merge is looking (issue 7273).
+        let on_main_branch: Option<&str> = on_main.destination_of(branch.as_str(), tip);
+        // What: `is_none` and `if let Ok(..)`: only off the main branch is an earlier record asked, with the identity
+        //       of the two folders standing now.
+        // Why:  a worktree an earlier sweep kept is examined by the retry below, against the branch it landed on then.
+        if on_main_branch.is_none()
+            && let Ok(standing) = identity_standing_there(&one.worktree, &one.admin)
+            && an_earlier_landing_stands(
+                place.context,
+                place.common_dir,
+                &lineage,
+                earlier_kept.as_slice(),
+                one,
+                standing.as_str(),
+                branch.as_str(),
+                tip,
+            )
+        {
             continue;
         }
         // A branch whose tip moved after the merge landed it has work that began after that merge,
@@ -391,14 +428,34 @@ fn sweep_selected(
                 continue;
             }
         };
+        // What: `unwrap_or` takes the main branch's name or, without one, the merge's own branch; `to_owned` copies it.
+        // Why:  this is the branch whose checkout the ignored files are compared with.
+        let destination: String = on_main_branch
+            .unwrap_or(sweep_destination.as_str())
+            .to_owned();
+        if destination != sweep_destination {
+            sweep
+                .landed_earlier_on
+                .insert(one.worktree.clone(), destination.clone());
+        }
+        // What: `.ok().flatten()` turns a failure or an absent checkout into nothing.
+        // Why:  an earlier release reads this folder from a retry record, and the examination finds it afresh.
+        let checkout: Option<PathBuf> = checkout_of_branch(
+            place.context,
+            place.common_dir,
+            destination.as_str(),
+            one.worktree.as_path(),
+        )
+        .ok()
+        .flatten();
         let candidate = RememberedKept {
             worktree: one.worktree.clone(),
             registration: one.admin.clone(),
             identity,
             branch: branch.clone(),
-            destination: sweep_destination.clone(),
+            destination,
             tip: tip.to_owned(),
-            source_root: place.current_root.map(Path::to_path_buf),
+            source_root: checkout,
         };
         let examined: Examined = examine_and_remove(
             place,

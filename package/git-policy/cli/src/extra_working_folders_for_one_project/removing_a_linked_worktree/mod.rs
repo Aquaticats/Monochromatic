@@ -191,6 +191,9 @@
 //!   the directories one removal holds open,
 //!   the last look at them before the destroy,
 //!   and the lock that keeps a worktree.
+//! - `worktree_removal_the_checkout_of_a_branch.rs`:
+//!   which checkout has one branch,
+//!   where a landed worktree's ignored files have to stand.
 //! - `worktree_removal_second_look.rs`:
 //!   the proof that a removal may go,
 //!   made again immediately before the destruction.
@@ -509,6 +512,9 @@ pub mod worktree_remove_registry;
 
 /// Delegated removal of a registered working directory.
 pub(crate) mod worktree_deletions_when_git_removes_a_registered_worktree;
+
+/// Which checkout has one branch.
+pub(crate) mod worktree_removal_the_checkout_of_a_branch;
 
 /// The proof that a removal may go,
 /// made again immediately before the destruction.
