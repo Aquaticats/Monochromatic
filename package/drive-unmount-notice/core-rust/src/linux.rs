@@ -76,7 +76,10 @@ use std::os::unix::ffi::OsStrExt;
 /// ```ts
 /// import * as path from 'node:path';
 /// ```
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// Import the queue between threads.
 /// What:
 ///     `mpsc` is a channel;
@@ -88,14 +91,21 @@ use std::path::{Path, PathBuf};
 /// ```ts
 /// new MessageChannel();
 /// ```
-use std::sync::mpsc::{self, RecvTimeoutError, Sender};
+use std::sync::mpsc::{
+    self,
+    RecvTimeoutError,
+    Sender,
+};
 /// Import points and lengths of time.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// performance.now();
 /// ```
-use std::time::{Duration, Instant};
+use std::time::{
+    Duration,
+    Instant,
+};
 /// Import the D-Bus library.
 /// What:
 ///     `zbus` is the most used pure Rust D-Bus library.
@@ -111,7 +121,12 @@ use std::time::{Duration, Instant};
 /// ```ts
 /// import dbus from 'dbus-next';
 /// ```
-use zbus::{Connection, MatchRule, Message, MessageStream};
+use zbus::{
+    Connection,
+    MatchRule,
+    Message,
+    MessageStream,
+};
 /// Import the D-Bus value types.
 /// What:
 ///     `OwnedObjectPath` is the address of a D-Bus object;
@@ -124,7 +139,10 @@ use zbus::{Connection, MatchRule, Message, MessageStream};
 /// ```ts
 /// type ObjectPath = string; type Variant = unknown;
 /// ```
-use zbus::{OwnedObjectPath, OwnedVariant};
+use zbus::{
+    OwnedObjectPath,
+    OwnedVariant,
+};
 
 /// The bus name of UDisks.
 const UDISKS: &str = "org.freedesktop.UDisks2";
@@ -195,12 +213,18 @@ struct Volume {
 /// ```ts
 /// const text = (p: Properties, name: string) => p.get(name) as string | undefined;
 /// ```
-fn text(properties: &Properties, name: &str) -> Option<String> {
+fn text(
+    properties: &Properties,
+    name: &str,
+) -> Option<String> {
     return properties.get(name)?.try_clone().ok()?.try_into().ok();
 }
 
 /// One property as an object path.
-fn object(properties: &Properties, name: &str) -> Option<OwnedObjectPath> {
+fn object(
+    properties: &Properties,
+    name: &str,
+) -> Option<OwnedObjectPath> {
     return properties.get(name)?.try_clone().ok()?.try_into().ok();
 }
 
@@ -230,9 +254,15 @@ fn mount_points(interfaces: &HashMap<String, Properties>) -> Vec<PathBuf> {
 
 /// The volume mounted at `mount_point`,
 /// if UDisks has one.
-fn volume_mounted_at(objects: &Objects, mount_point: &Path) -> Option<Volume> {
+fn volume_mounted_at(
+    objects: &Objects,
+    mount_point: &Path,
+) -> Option<Volume> {
     for (path, interfaces) in objects {
-        if mount_points(interfaces).iter().any(|at| return at == mount_point) {
+        if mount_points(interfaces)
+            .iter()
+            .any(|at| return at == mount_point)
+        {
             let block = interfaces.get(BLOCK)?;
             // What: `filter` drops the value unless it passes; UDisks writes "/" for "no drive".
             // Why: two loop devices must not count as one drive.
@@ -249,7 +279,11 @@ fn volume_mounted_at(objects: &Objects, mount_point: &Path) -> Option<Volume> {
 /// Where the watched volume is mounted now.
 /// It keeps the known mount point while that is still listed,
 /// so a second mount of the same drive changes nothing.
-fn now_at(objects: &Objects, volume: &Volume, known: Option<&PathBuf>) -> Option<PathBuf> {
+fn now_at(
+    objects: &Objects,
+    volume: &Volume,
+    known: Option<&PathBuf>,
+) -> Option<PathBuf> {
     let mut found: Vec<PathBuf> = Vec::new();
     for (path, interfaces) in objects {
         let same = if volume.uuid.is_empty() {
@@ -277,7 +311,10 @@ fn now_at(objects: &Objects, volume: &Volume, known: Option<&PathBuf>) -> Option
 }
 
 /// Whether a new job is about to take the watched volume away.
-fn job_takes_it_away(job: &Properties, volume: &Volume) -> bool {
+fn job_takes_it_away(
+    job: &Properties,
+    volume: &Volume,
+) -> bool {
     // What: `matches!` is true when the value is one of the listed patterns.
     // Why: only these operations end a mount.
     if !matches!(
@@ -381,7 +418,11 @@ impl Drop for Session {
 /// ```ts
 /// function start(path: string, deadline: number, notices: Port): Session // throws
 /// ```
-pub(crate) fn start(path: &Path, deadline: Duration, notices: Sender<Notice>) -> Result<Session, String> {
+pub(crate) fn start(
+    path: &Path,
+    deadline: Duration,
+    notices: Sender<Notice>,
+) -> Result<Session, String> {
     // What: `canonicalize` resolves links without opening the file. `format!` builds text; `{}` is filled in.
     // Why: the mount table holds real paths.
     let real = std::fs::canonicalize(path).map_err(|error| {
@@ -413,7 +454,10 @@ pub(crate) fn start_on(
     let objects = zbus::block_on(managed_objects(&connection))
         .map_err(|error| return format!("UDisks does not answer: {error}"))?;
     let volume = volume_mounted_at(&objects, &mount_point).ok_or_else(|| {
-        return format!("UDisks has no filesystem mounted at {}", mount_point.display());
+        return format!(
+            "UDisks has no filesystem mounted at {}",
+            mount_point.display()
+        );
     })?;
     let (incoming, messages) = mpsc::channel::<Message>();
     // What: `thread::spawn(move || ..)` starts a thread; `move` hands it the variables it uses.
@@ -430,7 +474,9 @@ pub(crate) fn start_on(
     let watched = Watched::new(notices, deadline, mount_point);
     let asking = connection.clone();
     std::thread::spawn(move || return follow(&asking, &volume, watched, &messages));
-    return Ok(Session { connection });
+    return Ok(Session {
+        connection,
+    });
 }
 
 /// The worker thread:
@@ -448,7 +494,9 @@ fn follow(
         // Why: with a cancellation pending the wait has to end in time for it.
         let received = match watched.wait_for(Instant::now()) {
             Some(wait) => messages.recv_timeout(wait),
-            None => messages.recv().map_err(|_| return RecvTimeoutError::Disconnected),
+            None => messages
+                .recv()
+                .map_err(|_| return RecvTimeoutError::Disconnected),
         };
         let message = match received {
             Ok(message) => message,

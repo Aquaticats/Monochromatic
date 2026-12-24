@@ -69,7 +69,10 @@ impl Answer {
         // What: `is_err` is true when nobody is waiting any more (the deadline passed).
         // Why: a late answer is normal; it is logged and dropped.
         if self.reply.send(()).is_err() {
-            tracing::info!(tag = "driveUnmountNotice", "answer arrived after the wait ended");
+            tracing::info!(
+                tag = "driveUnmountNotice",
+                "answer arrived after the wait ended"
+            );
         }
     }
 }

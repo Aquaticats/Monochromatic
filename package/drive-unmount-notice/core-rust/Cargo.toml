@@ -42,6 +42,10 @@ libc = { workspace = true }
 # The hidden window, its messages, the device notification registration and the volume calls.
 windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_LibraryLoader", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging"] }
 
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+# The signal bodies the played UDisks sends; zbus already builds it.
+serde = { workspace = true }
+
 # Standalone crate: its own workspace root, so no ancestor Cargo.toml can absorb it.
 # Enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).
 [workspace]
@@ -50,6 +54,7 @@ windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_Storage
 [workspace.dependencies]
 futures-util = ">=0.3.34"
 libc = ">=0.2.192"
+serde = ">=1.0.228"
 tracing = ">=0.1.45"
 windows-sys = ">=0.61.2"
 zbus = ">=6.8.0"

@@ -8,7 +8,10 @@
 /// ```ts
 /// import { watchVolume, type Notice } from 'drive-unmount-notice';
 /// ```
-use monochromatic_drive_unmount_notice::{Notice, watch_volume};
+use monochromatic_drive_unmount_notice::{
+    Notice,
+    watch_volume,
+};
 /// Import lengths of time.
 ///
 /// In TS you'd write (pseudocode):
@@ -27,7 +30,10 @@ use std::time::Duration;
 fn say(line: &str) {
     use std::io::Write as _;
     let mut out = std::io::stdout().lock();
-    if writeln!(out, "{line}").and_then(|()| return out.flush()).is_err() {
+    if writeln!(out, "{line}")
+        .and_then(|()| return out.flush())
+        .is_err()
+    {
         std::process::exit(1);
     }
 }
@@ -45,7 +51,10 @@ fn main() -> std::io::Result<()> {
         say("usage: holding_a_file <file> [<answer seconds>] [silent]");
         return Ok(());
     };
-    let seconds: u64 = arguments.get(1).and_then(|text| return text.parse().ok()).unwrap_or(30);
+    let seconds: u64 = arguments
+        .get(1)
+        .and_then(|text| return text.parse().ok())
+        .unwrap_or(30);
     let silent = arguments.iter().any(|argument| return argument == "silent");
     // What: `Some(File::open(..)?)` holds the open file; setting it to `None` closes it.
     // Why: this is the handle that makes an unmount answer "busy".
@@ -55,7 +64,10 @@ fn main() -> std::io::Result<()> {
     while let Some(notice) = watch.next_notice() {
         say(&format!("notice: {notice:?}"));
         match notice {
-            Notice::UnmountRequested { answer, .. } => {
+            Notice::UnmountRequested {
+                answer,
+                ..
+            } => {
                 if silent {
                     // What: `forget` keeps the value alive forever without using it.
                     // Why: play a program that never answers.
@@ -66,12 +78,24 @@ fn main() -> std::io::Result<()> {
                     answer.closed();
                 }
             }
-            Notice::RemovalCancelled { .. } | Notice::Mounted { .. } => {
+            Notice::RemovalCancelled {
+                ..
+            }
+            | Notice::Mounted {
+                ..
+            } => {
                 held = std::fs::File::open(path).ok();
                 say(&format!("holding the file again: {}", held.is_some()));
             }
-            Notice::Removed { .. } => held = None,
-            Notice::LetGoWithoutAnswer { .. } | Notice::CannotTell { .. } => {}
+            Notice::Removed {
+                ..
+            } => held = None,
+            Notice::LetGoWithoutAnswer {
+                ..
+            }
+            | Notice::CannotTell {
+                ..
+            } => {}
         }
     }
     drop(held);

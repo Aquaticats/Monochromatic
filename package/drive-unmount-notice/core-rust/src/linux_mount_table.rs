@@ -26,7 +26,10 @@ use std::os::unix::ffi::OsStringExt;
 /// ```ts
 /// import * as path from 'node:path';
 /// ```
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// Undo the `\040` escapes the kernel writes for space,
 /// tab,
@@ -83,7 +86,10 @@ fn unescape(field: &[u8]) -> Vec<u8> {
 /// ```ts
 /// function mountPointOf(table: Uint8Array, path: string): string | undefined
 /// ```
-pub(crate) fn mount_point_of(table: &[u8], path: &Path) -> Option<PathBuf> {
+pub(crate) fn mount_point_of(
+    table: &[u8],
+    path: &Path,
+) -> Option<PathBuf> {
     // What: `Option<PathBuf>` starts as `None`, "nothing found yet".
     // Why: each line may improve it.
     let mut best: Option<PathBuf> = None;

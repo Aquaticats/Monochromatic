@@ -9,7 +9,10 @@
 /// ```ts
 /// import { Answer, type Notice } from './notice.ts';
 /// ```
-use crate::notice::{Answer, Notice};
+use crate::notice::{
+    Answer,
+    Notice,
+};
 /// Import the owned path type.
 /// What:
 ///     `PathBuf` is a file path that owns its bytes (borrowed sibling:
@@ -33,7 +36,10 @@ use std::path::PathBuf;
 /// ```ts
 /// const { port1, port2 } = new MessageChannel();
 /// ```
-use std::sync::mpsc::{self, Sender};
+use std::sync::mpsc::{
+    self,
+    Sender,
+};
 /// Import points in time and lengths of time.
 /// What:
 ///     `Instant` is a reading of a clock that never goes back;
@@ -46,7 +52,10 @@ use std::sync::mpsc::{self, Sender};
 /// ```ts
 /// type Instant = ReturnType<typeof performance.now>; type Duration = number;
 /// ```
-use std::time::{Duration, Instant};
+use std::time::{
+    Duration,
+    Instant,
+};
 
 /// What:
 ///     A record of the watched drive.
@@ -77,7 +86,11 @@ impl Watched {
     ///     `Self` is the type of this `impl` block.
     /// Why:
     ///     A watch starts on a mounted drive.
-    pub(crate) fn new(notices: Sender<Notice>, answer_deadline: Duration, mounted_at: PathBuf) -> Self {
+    pub(crate) fn new(
+        notices: Sender<Notice>,
+        answer_deadline: Duration,
+        mounted_at: PathBuf,
+    ) -> Self {
         // What: a struct literal; a bare name fills the field of the same name. No `;`, so it is returned.
         // Why: nothing has been asked yet.
         return Self {
@@ -109,14 +122,20 @@ impl Watched {
     /// A caller that dropped the watch no longer reads;
     /// that is logged,
     /// not an error.
-    fn tell(&self, notice: Notice) {
+    fn tell(
+        &self,
+        notice: Notice,
+    ) {
         // What: `tracing::info!` is a macro that logs; `?notice` prints the value in its debug form.
         // Why: each notice is a decision a reader of the log may have to reconstruct.
         tracing::info!(tag = "driveUnmountNotice", ?notice, "telling");
         // What: `is_err` is true when the receiving end is gone.
         // Why: nothing is left to do for a caller that left.
         if self.notices.send(notice).is_err() {
-            tracing::debug!(tag = "driveUnmountNotice", "nobody reads the notices any more");
+            tracing::debug!(
+                tag = "driveUnmountNotice",
+                "nobody reads the notices any more"
+            );
         }
     }
 
@@ -126,7 +145,10 @@ impl Watched {
     ///     `system_waits` true makes this call block until the caller answers or the deadline passes.
     /// Why:
     ///     The system's approval is given when this returns.
-    pub(crate) fn removal_asked(&mut self, system_waits: bool) {
+    pub(crate) fn removal_asked(
+        &mut self,
+        system_waits: bool,
+    ) {
         // What: `let ... else` takes the value out of `Some`, or runs the block, which must leave the function.
         // Why: a drive that is away has nothing open on it.
         let Some(mount_point) = self.mounted_at.clone() else {
@@ -148,7 +170,9 @@ impl Watched {
             // Why: the path is needed again below.
             mount_point: mount_point.clone(),
             system_waits,
-            answer: Answer { reply },
+            answer: Answer {
+                reply,
+            },
         });
         if !system_waits {
             return;
@@ -157,13 +181,19 @@ impl Watched {
         // when the `Answer` was dropped.
         // Why: a silent or forgetful caller must not block the person who is ejecting.
         if answered.recv_timeout(self.answer_deadline).is_err() {
-            self.tell(Notice::LetGoWithoutAnswer { mount_point });
+            self.tell(Notice::LetGoWithoutAnswer {
+                mount_point,
+            });
         }
     }
 
     /// The system will say nothing more about this question unless the drive goes:
     /// count it as cancelled after `quiet`.
-    pub(crate) fn expect_gone_within(&mut self, quiet: Duration, now: Instant) {
+    pub(crate) fn expect_gone_within(
+        &mut self,
+        quiet: Duration,
+        now: Instant,
+    ) {
         if self.asked {
             self.cancel_at = Some(now + quiet);
         }
@@ -178,21 +208,31 @@ impl Watched {
             && let Some(mount_point) = self.mounted_at.clone()
         {
             self.asked = false;
-            self.tell(Notice::RemovalCancelled { mount_point });
+            self.tell(Notice::RemovalCancelled {
+                mount_point,
+            });
         }
     }
 
     /// How long until [`Watched::time_passed`] has something to do;
     /// `None` when it has not.
-    pub(crate) fn wait_for(&self, now: Instant) -> Option<Duration> {
+    pub(crate) fn wait_for(
+        &self,
+        now: Instant,
+    ) -> Option<Duration> {
         // What: `map` changes the value inside `Some` and leaves `None`; `|at|` is an arrow function.
         // `saturating_duration_since` gives zero rather than failing for a time already past.
         // Why: the caller of this sleeps exactly that long.
-        return self.cancel_at.map(|at| return at.saturating_duration_since(now));
+        return self
+            .cancel_at
+            .map(|at| return at.saturating_duration_since(now));
     }
 
     /// Tell a cancellation whose quiet while has passed.
-    pub(crate) fn time_passed(&mut self, now: Instant) {
+    pub(crate) fn time_passed(
+        &mut self,
+        now: Instant,
+    ) {
         // What: `is_some_and` is true when there is a value and it passes the test.
         // Why: nothing is pending most of the time.
         if self.cancel_at.is_some_and(|at| return now >= at) {
@@ -202,7 +242,10 @@ impl Watched {
 
     /// The system shows where the drive is mounted now,
     /// or that it is not.
-    pub(crate) fn seen_at(&mut self, now_at: Option<PathBuf>) {
+    pub(crate) fn seen_at(
+        &mut self,
+        now_at: Option<PathBuf>,
+    ) {
         if now_at == self.mounted_at {
             return;
         }
@@ -211,11 +254,15 @@ impl Watched {
         if let Some(mount_point) = self.mounted_at.take() {
             self.asked = false;
             self.cancel_at = None;
-            self.tell(Notice::Removed { mount_point });
+            self.tell(Notice::Removed {
+                mount_point,
+            });
         }
         if let Some(mount_point) = now_at {
             self.mounted_at = Some(mount_point.clone());
-            self.tell(Notice::Mounted { mount_point });
+            self.tell(Notice::Mounted {
+                mount_point,
+            });
         }
     }
 }

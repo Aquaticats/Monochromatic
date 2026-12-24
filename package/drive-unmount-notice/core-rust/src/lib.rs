@@ -24,10 +24,6 @@
 //! export function watchVolume(path: string, answerDeadlineMs: number): Watch
 //! ```
 
-/// What a caller is told.
-mod notice;
-/// The record of the watched drive.
-mod state;
 /// What:
 ///     `#[cfg(..)]` compiles the next item only when the condition holds.
 /// Why:
@@ -37,13 +33,29 @@ mod linux;
 /// The mount table reader.
 #[cfg(target_os = "linux")]
 mod linux_mount_table;
+/// Tests of the mount table reader.
+#[cfg(all(test, target_os = "linux"))]
+mod linux_mount_table_tests;
+/// Tests of the Linux code against a private bus.
+#[cfg(all(test, target_os = "linux"))]
+mod linux_tests;
+/// What a caller is told.
+mod notice;
+/// The record of the watched drive.
+mod state;
+/// Tests of the order of notices.
+#[cfg(test)]
+mod state_tests;
 
 /// What:
 ///     `pub use` passes names on to users of the crate,
 ///     like `export { } from`.
 /// Why:
 ///     The two types are the whole vocabulary of a caller.
-pub use notice::{Answer, Notice};
+pub use notice::{
+    Answer,
+    Notice,
+};
 
 /// The system's code under one name.
 #[cfg(target_os = "linux")]
@@ -72,7 +84,10 @@ use std::path::Path;
 /// ```ts
 /// new MessageChannel();
 /// ```
-use std::sync::mpsc::{self, Receiver};
+use std::sync::mpsc::{
+    self,
+    Receiver,
+};
 /// Import lengths of time.
 ///
 /// In TS you'd write (pseudocode):
@@ -114,7 +129,10 @@ impl Watch {
     }
 
     /// Wait at most `wait` for the next notice.
-    pub fn next_notice_within(&self, wait: Duration) -> Option<Notice> {
+    pub fn next_notice_within(
+        &self,
+        wait: Duration,
+    ) -> Option<Notice> {
         return self.notices.recv_timeout(wait).ok();
     }
 }
@@ -134,7 +152,10 @@ impl Watch {
 /// function watchVolume(path: string, answerDeadlineMs: number): Watch
 /// ```
 #[must_use]
-pub fn watch_volume(path: &Path, answer_deadline: Duration) -> Watch {
+pub fn watch_volume(
+    path: &Path,
+    answer_deadline: Duration,
+) -> Watch {
     let (sender, notices) = mpsc::channel();
     // What: `clone` makes a second sending end of the same queue; `match` takes the success or the failure.
     // Why: this function keeps one end to report a failure with.
@@ -146,9 +167,18 @@ pub fn watch_volume(path: &Path, answer_deadline: Duration) -> Watch {
             };
         }
         Err(reason) => {
-            tracing::warn!(tag = "driveUnmountNotice", reason, "cannot tell when the drive goes");
+            tracing::warn!(
+                tag = "driveUnmountNotice",
+                reason,
+                "cannot tell when the drive goes"
+            );
             // What: `is_err` checks the send, which cannot fail while `notices` lives.
-            if sender.send(Notice::CannotTell { reason }).is_err() {
+            if sender
+                .send(Notice::CannotTell {
+                    reason,
+                })
+                .is_err()
+            {
                 tracing::error!(tag = "driveUnmountNotice", "the notice queue is closed");
             }
             return Watch {
