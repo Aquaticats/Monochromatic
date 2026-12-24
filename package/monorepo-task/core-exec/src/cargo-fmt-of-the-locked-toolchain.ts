@@ -32,9 +32,15 @@ import { rustToolchainChannelFromLock, } from './rust-toolchain-file.ts';
 const LOCK_PATH = 'chromapm.lock.json';
 
 /**
+ `execFile` with a promise result, typed through Node's own adapter contract, because the generic `promisify(execFile)`
+ form trips `strict-void-return` (`doc/troubleshooting/oxlint-promisify-void-return.md`).
+ */
+const promisifyExecFile: (original: typeof execFile,) => typeof execFile.__promisify__ = promisify;
+
+/**
  Runs a program and keeps what it printed.
  */
-const run = promisify(execFile,);
+const run: typeof execFile.__promisify__ = promisifyExecFile(execFile,);
 
 /**
  The package folder, and the words for `cargo fmt`.
