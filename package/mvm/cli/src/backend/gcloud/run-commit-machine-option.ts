@@ -325,6 +325,7 @@ export async function tryGcloudRunCommitOption({
         refusals: state.refusals,
         rl,
       },);
+      state.unknownRefused = true;
       return { kind: 'next-option', };
     }
     if ((!answer.timedOut) && isZoneCapacityRefusal(answer,)) {

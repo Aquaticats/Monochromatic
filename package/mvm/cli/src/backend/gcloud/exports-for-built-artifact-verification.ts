@@ -239,7 +239,11 @@ export {
   type GcloudCustomType,
   type GcloudProvisioningModel,
 } from './create-size.ts';
-export * from './kept-machine-types-file.ts';
+export {
+  forgetGcloudMachineTypes,
+  KEPT_MACHINE_TYPES_MAX_AGE_MS,
+  keptMachineTypesDir,
+} from './kept-machine-types-file.ts';
 export * from './kept-machine-types.ts';
 export * from './zone-failures.ts';
 export {

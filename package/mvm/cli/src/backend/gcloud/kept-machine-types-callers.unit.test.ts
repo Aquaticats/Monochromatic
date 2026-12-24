@@ -36,6 +36,7 @@ import {
   gcloudCalls,
   gcloudEnv,
   prepareGcloudWorld,
+  readGcloudWorld,
   type GcloudWorld,
 } from './fixture.gcloud-world.ts';
 
@@ -154,6 +155,48 @@ async function standIn(world: GcloudWorld = {},) {
       await sandbox[Symbol.asyncDispose]();
     },
   };
+}
+
+/**
+ Writes a stand-in host keypair, so no `ssh-keygen` runs.
+
+ @param under - folder of the case to write it in
+
+ @returns the folder holding the pair
+
+ @example
+ ```ts
+ const keys = await hostKeys(made.sandbox.state,);
+ ```
+ */
+async function hostKeys(under: string,): Promise<string> {
+  /**
+   Folder of the pair.
+   */
+  const keys = join(
+    under,
+    'gcloud-host',
+  );
+  await mkdir(
+    keys,
+    { recursive: true, },
+  );
+  await writeFile(
+    join(
+      keys,
+      'id_ed25519',
+    ),
+    'stand-in private key; no ssh reads it in this case\n',
+    { mode: 0o600, },
+  );
+  await writeFile(
+    join(
+      keys,
+      'id_ed25519.pub',
+    ),
+    'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMVMstandinkey mvm-stand-in\n',
+  );
+  return keys;
 }
 
 //endregion Helpers
@@ -354,6 +397,47 @@ await describe({
       ],
     },),
     describe({
+      name: 'gcloud run-commit',
+      children: [
+        it({
+          name: 'does not report full places when Google Cloud knows none of the types, and leaves no disk',
+          fn: async () => {
+            await using made = await standIn({
+              instances: [],
+              unknownTypes: TYPES.map(function nameOf(type,) {
+                return type.name;
+              },),
+            },);
+            /**
+             The create, in a child whose folders are the sandbox's.
+             */
+            const { stdout, } = await spawn(
+              process.execPath,
+              [join(
+                import.meta.dirname,
+                'fixture.gcloud-run-commit-refusal-kind.ts',
+              ),],
+              {
+                env: {
+                  ...checkedSandboxEnvironment({
+                    env: {
+                      ...gcloudEnv({ state: made.state, }),
+                      MVM_GCLOUD_DATA_DIR: await hostKeys(made.sandbox.state,),
+                    },
+                    home: made.sandbox.home,
+                  },),
+                  PATH: made.sandbox.bin,
+                },
+              },
+            );
+            expect(stdout,).toContain('failure kind: outage',);
+            expect((await readGcloudWorld({ state: made.state, },)).disks ?? [],).toEqual([],);
+            expect(await keptTypesFiles({ sandbox: made.sandbox, },),).toEqual([],);
+          },
+        },),
+      ],
+    },),
+    describe({
       name: 'gcloud create and its offers',
       children: [
         it({
@@ -363,29 +447,7 @@ await describe({
             /**
              Directory holding a stand-in host keypair.
              */
-            const keys = join(
-              made.sandbox.state,
-              'gcloud-host',
-            );
-            await mkdir(
-              keys,
-              { recursive: true, },
-            );
-            await writeFile(
-              join(
-                keys,
-                'id_ed25519',
-              ),
-              'stand-in private key; no ssh reads it in this case\n',
-              { mode: 0o600, },
-            );
-            await writeFile(
-              join(
-                keys,
-                'id_ed25519.pub',
-              ),
-              'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMVMstandinkey mvm-stand-in\n',
-            );
+            const keys = await hostKeys(made.sandbox.state,);
             /**
              Reads the offers and creates from the first one, as the virtual provider does.
              */

@@ -135,6 +135,17 @@ and the folder to delete to have the types read anew;
 the listing prints no such line,
 since a type's size does not change.
 
+## `sizes` before and after it read the kept answer
+
+`mvm --backend gcloud sizes` took 31.0 and 27.1 s while it asked Google Cloud itself,
+and 3.3 and 3.8 s once it read the kept answer,
+with the same rows listed.
+Both later runs were served by an answer a create had kept less than an hour earlier.
+The runs were not taken in turns,
+and a first `sizes` of a day,
+which asks and keeps,
+was not timed after the change.
+
 ## A zone that does not answer under `local-beam-gcloud`
 
 A create or a clone checks the name against the zones that answered
