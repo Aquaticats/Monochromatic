@@ -27,6 +27,14 @@ import dev.monochromatic.musicplayer.Track
 // ```ts
 // import { expect } from "test";
 // ```
+// What:     `import kotlinx.coroutines.runBlocking` runs a block that may wait and returns when it is done.
+// Why:      recording and laying the difference over a listing wait for a computing thread.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // no equivalent: the cases would be async functions
+// ```
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 
 // What:     `import org.junit.Assert.assertFalse` checks a boolean precondition or result.
@@ -105,7 +113,7 @@ class FolderIndexDifferenceTest {
 
     /** Clears the process-wide overlay before each case. */
     @Test
-    fun theWalkOnlyTrackStaysInEveryLaterIndexListing() {
+    fun theWalkOnlyTrackStaysInEveryLaterIndexListing() = runBlocking<Unit> {
         FolderIndexWalkOverlay.clear()
         FolderIndexWalkOverlay.record(
             folderKey = "tree",
@@ -127,7 +135,7 @@ class FolderIndexDifferenceTest {
 
     /** A track only the index listed stays out of later listings until a walk lists it. */
     @Test
-    fun theIndexOnlyTrackStaysOut() {
+    fun theIndexOnlyTrackStaysOut() = runBlocking<Unit> {
         FolderIndexWalkOverlay.clear()
         FolderIndexWalkOverlay.record(
             folderKey = "tree",
@@ -142,7 +150,7 @@ class FolderIndexDifferenceTest {
 
     /** A newer walk replaces the remembered difference. */
     @Test
-    fun aNewerWalkReplacesTheDifference() {
+    fun aNewerWalkReplacesTheDifference() = runBlocking<Unit> {
         FolderIndexWalkOverlay.clear()
         FolderIndexWalkOverlay.record(
             folderKey = "tree",
@@ -164,7 +172,7 @@ class FolderIndexDifferenceTest {
 
     /** A walk-only track the index later lists is not added twice. */
     @Test
-    fun aTrackTheIndexLaterListsIsNotAddedTwice() {
+    fun aTrackTheIndexLaterListsIsNotAddedTwice() = runBlocking<Unit> {
         FolderIndexWalkOverlay.clear()
         FolderIndexWalkOverlay.record(
             folderKey = "tree",
@@ -179,7 +187,7 @@ class FolderIndexDifferenceTest {
 
     /** Each folder keeps its own difference, so one folder's extra track never enters another folder. */
     @Test
-    fun eachFolderKeepsItsOwnDifference() {
+    fun eachFolderKeepsItsOwnDifference() = runBlocking<Unit> {
         FolderIndexWalkOverlay.clear()
         FolderIndexWalkOverlay.record(
             folderKey = "first",
@@ -194,7 +202,7 @@ class FolderIndexDifferenceTest {
 
     /** An unchanged listing comes back identical without a remembered difference. */
     @Test
-    fun anUnchangedListingComesBackIdentical() {
+    fun anUnchangedListingComesBackIdentical() = runBlocking<Unit> {
         FolderIndexWalkOverlay.clear()
         /** The raw index listing of one call. */
         val indexed: List<Track> = listOf(shared, indexOnly)
@@ -203,7 +211,7 @@ class FolderIndexDifferenceTest {
 
     /** The gate asks for a walk until one finished, then only when the index or the observer moved. */
     @Test(timeout = 10_000L)
-    fun theGateNeedsAWalkOnlyWhenTheMarkOrTheObserverMoved() {
+    fun theGateNeedsAWalkOnlyWhenTheMarkOrTheObserverMoved() = runBlocking<Unit> {
         FolderWalkGate.clear()
         /** The media index mark of the first finished walk. */
         val mark: MediaStoreMark = MediaStoreMark(version = "v1", generation = 7L)
@@ -233,7 +241,7 @@ class FolderIndexDifferenceTest {
 
     /** An incomplete walk adds the tracks it found without dropping tracks only the index listed. */
     @Test(timeout = 10_000L)
-    fun anIncompleteWalkAddsItsTracksWithoutDroppingIndexRows() {
+    fun anIncompleteWalkAddsItsTracksWithoutDroppingIndexRows() = runBlocking<Unit> {
         FolderIndexWalkOverlay.clear()
         FolderIndexWalkOverlay.record(
             folderKey = "tree",
@@ -249,7 +257,7 @@ class FolderIndexDifferenceTest {
 
     /** An incomplete walk keeps an earlier complete walk's removals and still adds its own tracks. */
     @Test(timeout = 10_000L)
-    fun anIncompleteWalkKeepsEarlierRemovalsAndAddsItsOwnTracks() {
+    fun anIncompleteWalkKeepsEarlierRemovalsAndAddsItsOwnTracks() = runBlocking<Unit> {
         FolderIndexWalkOverlay.clear()
         FolderIndexWalkOverlay.record(
             folderKey = "tree",
@@ -270,7 +278,7 @@ class FolderIndexDifferenceTest {
 
     /** Forgetting a finished walk makes the gate ask for a walk again. */
     @Test(timeout = 10_000L)
-    fun forgettingAFinishedWalkMakesTheGateAskAgain() {
+    fun forgettingAFinishedWalkMakesTheGateAskAgain() = runBlocking<Unit> {
         FolderWalkGate.clear()
         /** The media index mark of the forgotten walk. */
         val mark: MediaStoreMark = MediaStoreMark(version = "v1", generation = 7L)
