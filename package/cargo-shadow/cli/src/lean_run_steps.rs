@@ -388,14 +388,15 @@ pub fn run_podman(
     let mut lines: Vec<String> = Vec::new();
     if unasked.is_empty() {
         lines.push(format!(
-            "podman: {verb} {} images, {} working containers and {} volumes; {} images were gone with another one of this run; kept {} images, {} working containers and {} volumes; a volume's creation, never its last use, is the age it was judged on",
+            "podman: {verb} {} images, {} working containers and {} volumes; {} images were gone when this run came to them; kept {} images, {} working containers and {} volumes; podman listed {} images; a volume's creation, never its last use, is the age it was judged on",
             outcome.images.len(),
             outcome.containers.len(),
             outcome.volumes.len(),
-            outcome.gone_with_another.len(),
+            outcome.gone_images.len(),
             outcome.kept_images.len(),
             outcome.kept_containers.len(),
-            outcome.kept_volumes.len()
+            outcome.kept_volumes.len(),
+            outcome.listed_images
         ));
     } else {
         lines.push(format!(
@@ -403,14 +404,15 @@ pub fn run_podman(
             unasked.join(" and no ")
         ));
         let judged: String = format!(
-            "{verb} {} images, {} working containers and {} volumes; {} images were gone with another one of this run; kept {} images, {} working containers and {} volumes",
+            "{verb} {} images, {} working containers and {} volumes; {} images were gone when this run came to them; kept {} images, {} working containers and {} volumes; podman listed {} images",
             outcome.images.len(),
             outcome.containers.len(),
             outcome.volumes.len(),
-            outcome.gone_with_another.len(),
+            outcome.gone_images.len(),
             outcome.kept_images.len(),
             outcome.kept_containers.len(),
-            outcome.kept_volumes.len()
+            outcome.kept_volumes.len(),
+            outcome.listed_images
         );
         lines.push(format!("  what this pass did judge: {judged}"));
     }

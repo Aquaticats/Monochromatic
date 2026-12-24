@@ -3353,12 +3353,61 @@ its size,
 the bound it passed and why:
 what the pass could not prove unwanted is kept.
 An entry of `lean-remembered-workspaces` that cannot be read keeps every dated nightly the same way.
-So does a written-down workspace whose absence is not confirmed,
-such as one deleted out of a folder that now holds nothing:
-if that workspace is known to be gone,
-remove its entry
-(`grep -rl <path> <state directory>/lean-remembered-workspaces` names the file).
-A ledger that is there and could not be read is the same case for the same reason,
+
+What a workspace pinned outlives its folder.
+A real pass that reads a workspace,
+named by a ledger or by the list,
+without any failure writes down the dated nightlies it pins,
+also when it pins none,
+in `lean-remembered-pins` of the state directory:
+one file for each workspace,
+named by the SHA-256 of its path,
+whose first line is the SHA-256 of the rest
+(`src/lean_remembered_pins.rs`).
+When the folder of such a workspace cannot be read
+(it may be on a file system that is not mounted,
+it holds nothing,
+or it cannot be listed),
+those nightlies are kept for it and nothing else is,
+and a line names the workspace,
+the nightlies,
+the record and why the folder was not read.
+A workspace that no pass has read whole,
+such as one written into the list by an older release,
+and a workspace whose record is damaged,
+keep every dated nightly,
+and the line names the workspace and,
+when the list holds it,
+its entry.
+That ends when the folder is read again or is confirmed gone,
+when its remembered mount point is forgotten,
+so that it reads as gone
+(section "When a mount point is forgotten"),
+or when a person who knows it will not come back removes its entry,
+which `grep -rl <path> <state directory>/lean-remembered-workspaces` names,
+and no build folder names it any more.
+A record is dropped once its workspace is confirmed gone.
+A dry run reads records and writes none.
+
+A pin can change after the last pass that read it.
+The nightly it moved to is then not in the record,
+and what keeps it is the grace period:
+a toolchain directory changed within `GRACE_SECONDS` stays,
+so a nightly installed for the new pin is safe for that long.
+A pin moved to a nightly that was installed longer ago is not protected,
+and the cost is that nightly's download.
+
+A registered checkout is a workspace here:
+the pins of the checkout,
+of its members
+and of the folders above it are written down,
+and stand in when its folder cannot be read,
+so a worktree removed while a run judges keeps only what it was read to pin.
+
+A folder that can be read is never stood in for:
+a pin file in it that cannot be read or understood keeps every dated nightly.
+
+A ledger that is there and could not be read keeps every dated nightly too,
 because the pin files of its workspace are read through it,
 and the line names the ledger and says it is one
 (Medium 2 of the second-pass read of `0.1.5-alpha.24`);
@@ -3398,10 +3447,12 @@ A malformed pin file also stops retirement and can make that total larger than t
 
 ### When a mount point is forgotten
 
-A real pass takes a remembered mount point out of the record when nothing on the computer can mount something there again.
-`--dry-run` prints `mount record: would forget` for each and keeps it.
-The pass that forgets may already hold the record it read when it started,
-so the next pass is the one that judges without the line.
+A run forgets a remembered mount point that nothing on the computer can mount again,
+and judges without it;
+it looks again when it judges the pins,
+so a worktree removed during the run holds nothing.
+`--dry-run` prints `mount record: would forget`,
+judges the same and keeps the line.
 
 A mount point is kept while any of these holds:
 
@@ -3561,6 +3612,14 @@ so a dry run asks it too:
 its image lines are the ones the real pass prints for the same listing,
 and an image whose tag moved is named as kept rather than as one the pass would remove
 (Low 7 of the alpha.21 read).
+`podman rmi` also removes the untagged parents of an image,
+so the pass first asks `podman image exists` for each judged image.
+One that is gone by then gets no line and is only counted:
+the summary's removed (or would-be removed),
+kept and gone images add up to the images Podman listed.
+A question that fails for another reason,
+and a removal Podman refuses while the image is still there,
+keep the image and say why.
 A pass whose list Podman could not be asked for says so in its summary and removes nothing of that kind,
 rather than counting nought as though it had looked.
 The removal loop stops at the run's deadline before it starts another removal,

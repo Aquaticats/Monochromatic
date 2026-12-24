@@ -5267,8 +5267,7 @@ A Linux notification server keeps one only if it reports
 [the capability `persistence`](https://specifications.freedesktop.org/notification-spec/latest/protocol.html),
 and one that a desktop portal is asked to keep
 [is shown as that desktop decides](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.Notification.html).
-Some systems take none at all.
-So nothing depends on it:
+So a lasting state does not depend on it:
 
 - The app shows a lasting state where it matters for as long as it lasts:
   a missing sound output at the playback controls,
@@ -5284,7 +5283,22 @@ So nothing depends on it:
 - When a state stands in the way of what the person does,
   such as Play without a sound output,
   that is a message of the first kind and is answered on the spot.
-- For something that happened once there is no substitute when the system takes no notifications.
+- Nothing takes the place of a notification that cannot appear at all.
+  The owner on 2026-12-24:
+  "consider running on a system that can't show a notification at all or notification denied user error
+  and let what's going to happen happen."
+  And why:
+  "It's the system standard interface for sending users things they might want to know about.
+  If a user denies or uses a system that doesn't have it,
+  then we can assume the user does not want to receive things they might want to know about.
+  Going around the system standard interface for sending users things they might want to know about,
+  even in the app,
+  can be considered a dark pattern."
+  D123 had decided the same for one message on 2026-10-14.
+  So the app also asks for the permission once and never again (D107).
+  On macOS and Windows the system can and the player cannot yet:
+  that is a gap of the player,
+  to be closed by notifications there and not by a message in the app.
 
 ### D149. No huge layout change without need (2026-12-23)
 
@@ -5364,3 +5378,76 @@ a player without playback controls until there are tracks;
 only the new starting point,
 which leaves the smallest window without a word;
 a strip above the controls and a mark beside the play buttons for the sound output.
+
+### D151. A permission is asked for once, and a refusal costs nothing else (2026-12-24)
+
+The owner:
+"I had to use many really bad Android apps that keep asking for permissions even after being denied.
+Some of them restrict core app functions even because of that.
+Some of them even uses algorithms and cloud to find out if we didn't really grant the permission
+but made it look like we granted it."
+
+And:
+"the problem with these apps:
+They don't require these permissions for core functionality."
+
+- The app never opens the prompt for the music of the device by itself,
+  also not at the first start.
+  Playing does not need it:
+  a chosen folder plays without any permission.
+  The first screen shows `Allow access` and `Open a folder` beside each other,
+  and only the press on the first one opens the prompt.
+  Until this day the app asked at the first start,
+  and by itself again at the next one after a refusal.
+- For notifications it asks once in its life,
+  at the first measuring (D107).
+- A refusal takes away what the permission is needed for and nothing else.
+  Without the music of the device a chosen folder plays everything;
+  without notifications nothing is told (D148).
+- The app takes a grant at its word.
+  When the music of the device comes back empty,
+  it says that no audio was found and offers a folder;
+  it does not look for the reason.
+- It holds no permission it does not need.
+  Two came in with libraries and are taken out:
+  "run at startup",
+  which only let the measuring go on after a restart of the phone before the player was opened,
+  and "view network connections",
+  which nothing used.
+  The app has no permission to use the internet.
+
+The owner chose the first start ("Only when pressed") and the startup permission ("Remove it")
+from options on the same day.
+
+### D152. Settings has a page "Permissions" (2026-12-24)
+
+The owner:
+"And put a 'permissions' page in settings so users who are missing out by accidentally denying can check."
+
+The page belongs on every system on which a person can deny the player something.
+That is Android,
+and macOS already today.
+The owner:
+"I know at least Mac has really messy permissions that can deny reading dirs."
+There a folder that is denied looks like a folder without music unless the player says what it is.
+On Windows the page comes at the latest with the notifications,
+which a person can switch off.
+The first record had said "on Android" without a reason from the owner,
+who asked about it.
+
+It is a row of the Settings list that opens a page of its own,
+as Text size and Memory do.
+For each permission a person can give or take it says what it is for,
+what goes without it,
+and whether it is allowed now.
+A press leads to where it is changed.
+On Android that is the system's prompt while the system still shows it,
+else the app's page in its settings;
+the permissions there are the music of the device and notifications (D151).
+
+The page is there to be found.
+Nothing points to it:
+no badge,
+no count of what is missing,
+no message,
+and a permission that is not allowed is shown as a state and not as a fault.

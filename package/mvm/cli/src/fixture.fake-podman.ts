@@ -49,6 +49,10 @@ type FakeState = {
    Image names whose `build` a test wants refused.
    */
   refusedBuildsOf?: string[];
+  /**
+   Machine-traces removal script of each build, in build order.
+   */
+  builtTraces?: string[];
 };
 
 //endregion Shapes
@@ -339,6 +343,20 @@ async function buildOf({
   const reference = (tagAt !== (-1)) ? (args[tagAt + 1] ?? '') : '';
   state.builds
     .push(args.join(' ',),);
+  /**
+   Machine-traces removal script standing in the build folder, the last argument.
+   */
+  const traces = await readFile(
+    join(
+      args.at(-1) ?? '',
+      'mvm-machine-traces-removal.sh',
+    ),
+    'utf8',
+  );
+  state.builtTraces = [
+    ...(state.builtTraces ?? []),
+    traces,
+  ];
   if ((state.refusedBuildsOf ?? []).some(function refuses(name,) {
     return reference.startsWith(`${name}:`,);
   },)) {

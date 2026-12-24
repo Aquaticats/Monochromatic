@@ -3702,6 +3702,123 @@ and starts its bake in the background unit `mvm-libvirt-dev-tools-template-bake-
 The daily update renews the CachyOS templates that stand
 (see [Renewing every image or only what changed](#renewing-every-image-or-only-what-changed)).
 
+#### pacman's hooks in a Podman CachyOS container
+
+pacman runs each package hook and scriptlet in a new network namespace that holds only a loopback interface.
+A rootless container lacks `CAP_SYS_ADMIN`,
+which making one takes.
+There pacman refuses to run the hook and still exits 0,
+so the package is installed without what its hooks make,
+such as its system user.
+
+The Podman CachyOS dev-tools image therefore sets `DisableSandboxNetwork` in `/etc/pacman.conf`,
+before its build installs anything.
+In a real call on 2026-12-23 (pacman 7.1.0,
+`sudo pacman --sync --refresh --noconfirm dnsmasq`),
+the `dnsmasq` user existed afterwards with the line and was missing without it.
+It is the narrowest setting pacman(5) has for this:
+`DisableSandbox` also drops the filesystem and system call restrictions of the download process.
+
+What is lost:
+a hook or scriptlet reaches whatever the container's network reaches,
+the internet included,
+where pacman would have cut it off.
+The container still has its own network settings,
+and nothing about them changes.
+
+Virtual machines keep pacman's sandbox:
+the option is a step of the container image's build,
+not part of the recipe a machine runs.
+An image built before this step keeps refusing hooks until `mvm --backend podman update` builds the new one,
+which the changed recipe digest makes it do.
+The templates of CachyOS virtual machines share that digest,
+so the next update bakes the standing ones anew too.
+[What pacman does here](../../../doc/troubleshooting/pacman-hook-sandbox-rootless-podman-build.md).
+The image `mvm` has Beam build for `cachyos-plain` holds the option as well:
+without it a real Beam container refused every hook of `dnsmasq` on 2026-12-23 and made no user for it.
+A `cachyos-plain` container on Podman starts from CachyOS's image as it is published,
+and pacman's settings there are CachyOS's own,
+as they are for a create that uses the plain image because no dev-tools image stands yet.
+
+#### pacman's keyring in the CachyOS images
+
+pacman signs what it trusts with a private master key in `/etc/pacman.d/gnupg`,
+made on the machine itself.
+An image that kept it would give one key to every machine made from it,
+so no CachyOS image mvm bakes holds the private key it was baked with.
+
+A libvirt or Google Cloud machine makes its own keyring at its first boot,
+with CachyOS's `cachyos-pacman-init.service`;
+the bake fails when that service is not enabled.
+The bake also orders the guest agent after that service,
+so a first `mvm exec` finds the keyring.
+
+The Podman dev-tools image holds a keyring without its private half.
+Its build makes a new keyring,
+ends `gpg-agent`,
+and deletes `private-keys-v1.d` and `openpgp-revocs.d`.
+A container of it installs packages at once,
+pacman refuses a package that does not match its signature,
+and `mvm create` spends no time on a keyring
+(making one took 6 to 7 seconds in a container on 2026-12-23).
+The build runs `pacman-key`,
+so on a computer whose AppArmor profiles also confine it inside containers,
+see [what they refused and how they were widened](../../../doc/troubleshooting/apparmor-host-profiles-refuse-pacman-key-inside-a-container.md).
+
+##### When the keyring package is upgraded in a container
+
+`pacman-key --populate` needs a secret key,
+and an upgrade of `archlinux-keyring` or `cachyos-keyring` calls it.
+The upgrade prints this,
+and `pacman` still exits 0:
+
+```text
+# pacman's output
+==> ERROR: There is no secret key available to sign with.
+==> Use 'pacman-key --init' to generate a default secret key.
+error: command failed to execute correctly
+```
+
+The new package is installed and the keyring is left as it was:
+keys the new package adds are not taken in,
+and keys it revokes are not disabled.
+To end that,
+give the container a key of its own and take the package's keys in:
+
+```sh
+# inside the container
+pacman-key --init
+pacman-key --populate archlinux cachyos
+```
+
+What was trusted before stays trusted:
+after `--init` a package verified as before and installed with no complaint about trust.
+
+In a rootless container whose `/etc/pacman.conf` lacks `DisableSandboxNetwork`,
+`pacman` without `--disable-sandbox` does not run the upgrade's script at all
+(`could not isolate the network`),
+so the keyring is left as it was and none of those lines appear,
+with or without a secret key.
+
+##### The key CachyOS publishes
+
+CachyOS's published container image holds a private master key in its own layer.
+Our image stands on that layer,
+and a layer above cannot take anything out of it,
+so the image still carries that key below ours.
+It is CachyOS's,
+public to everybody who pulls their image,
+and our keyring does not trust it:
+the keyring does not hold it,
+and `pacman` refused a package signed with it,
+also after its public half was imported.
+
+`--image cachyos-plain` on Podman and Beam containers starts CachyOS's published image as it is,
+so it trusts the published key.
+So does a create that uses the plain image because no dev-tools image stands yet.
+A template or image baked before these rules keeps its key,
+and a create may use it until the next bake stands.
+
 Read the marker in a guest with `cat /opt/mvm-dev-tools/manifest`.
 Its first line is `digest=<32 lower-case hex characters>`,
 which names the recipe,

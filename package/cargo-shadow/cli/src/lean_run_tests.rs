@@ -767,6 +767,7 @@ fn a_run_whose_mechanisms_do_not_use_pins_reads_none_of_them() {
             None,
             &fallback,
             &deadline,
+            true,
         );
         assert!(
             pins.files_not_read.is_empty() && pins.unread_reason().is_none() && blocked.is_empty(),
@@ -782,6 +783,7 @@ fn a_run_whose_mechanisms_do_not_use_pins_reads_none_of_them() {
             None,
             &fallback,
             &deadline,
+            true,
         );
         assert!(
             pins.unread_reason().is_some(),
@@ -809,6 +811,7 @@ fn pins_and_blocked_folders_stops_at_a_deadline_and_keeps_every_pin_incomplete()
         None,
         &fallback,
         Some(&Deadline::after(Duration::from_secs(0))),
+        true,
     );
     let why: String = stopped
         .unread_reason()
@@ -829,6 +832,7 @@ fn pins_and_blocked_folders_stops_at_a_deadline_and_keeps_every_pin_incomplete()
             None,
             &fallback,
             Some(&Deadline::after(Duration::from_secs(60))),
+            true,
         );
     let read_why: String = complete
         .unread_reason()

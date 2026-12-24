@@ -128,6 +128,15 @@ posts it once,
 not again after a dismissal,
 and withdraws it at its end.
 
+UXN:
+Whoever denies notifications,
+or uses a system without them,
+does not want to be told:
+going around that,
+even in the app,
+counts as a dark pattern.
+A platform our app lacks code for is our gap.
+
 ## Target size
 
 ATS:

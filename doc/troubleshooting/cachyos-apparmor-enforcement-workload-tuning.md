@@ -7129,3 +7129,27 @@ and `pacman` installed a package with the new keyring.
   put back `pacman-key.before-containers-2026-12-23` and `gpg-agent.before-containers-2026-12-23`,
   both in `/etc/apparmor.d/local/`,
   and reload both profiles.
+
+## `ssh-keygen` makes a test's key in agent scratch on the second drive, loaded 2026-12-23T21:20:42-05:00
+
+A test of the Git wrapper that signs a commit failed with "Saving key … failed:
+Permission denied"
+(`/var/log/audit/audit.log`:
+`profile="ssh-keygen"`,
+`operation="mknod"`,
+a `signing-key` in a build folder under `/mnt/encrypted/temp/agent/`).
+The same folder tree under `~/temp/agent/` and `~/.cargo/build/` was allowed already.
+Under the owner's "And widen apparmor."
+of 2026-12-23 one line was appended and the profile reloaded:
+
+```text
+# /etc/apparmor.d/local/ssh-keygen
+owner /mnt/encrypted/temp/agent/** rwl,
+```
+
+Afterwards `ssh-keygen` made a key there with status 0.
+
+- **What it opens:**
+  `ssh-keygen` run by this account may write everything of this account in the agents' scratch folder on that drive.
+- **To undo it:**
+  put back `/etc/apparmor.d/local/ssh-keygen.before-the-second-drives-scratch-2026-12-23` and reload the profile.

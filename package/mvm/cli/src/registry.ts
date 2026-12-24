@@ -194,6 +194,11 @@ export type LinuxImageSpec = LinuxGuestConfig & {
    */
   readonly devToolsSystem?: DevToolsSystem;
   /**
+   Set on an image of a system with pacman: who makes its pacman keyring once a
+   bake has removed the one the bake's machine made. Absent without pacman.
+   */
+  readonly pacmanKeyringMadeBy?: 'boot-service';
+  /**
    Match a fixed release, the exact filename in Ubuntu's current SHA256SUMS, or
    the exact filename in CachyOS Server Edition's release SHA256SUMS.
    */
