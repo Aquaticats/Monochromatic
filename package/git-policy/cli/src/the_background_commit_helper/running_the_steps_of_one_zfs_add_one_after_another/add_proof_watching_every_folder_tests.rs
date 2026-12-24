@@ -87,8 +87,8 @@ fn each_kind_of_change_answers_a_changed_entry() {
         act(root.as_path());
         let changed: Vec<u8> = changed_in(root.as_path(), since)
             .unwrap_or_else(|| panic!("the walk missed the {name} change"));
-        let changed: String = String::from_utf8_lossy(changed.as_slice()).into_owned();
-        assert!(answers.contains(&changed.as_str()), "{name}: {changed}");
+        let shown: String = String::from_utf8_lossy(changed.as_slice()).into_owned();
+        assert!(answers.contains(&shown.as_str()), "{name}: {shown}");
         remove(root.as_path());
     }
 }

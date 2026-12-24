@@ -95,17 +95,23 @@
 //!   setting up the private recovery slot.
 //! - `add_proof_fresh_clone_cleanup_outcome.rs`:
 //!   clearing what a comparison left before the kept-tree shortcut and naming both answers.
-//! - `add_proof_fresh_clone.rs`:
-//!   proving only the add's own changes touched the clone.
 //! - `add_proof_when_a_clone_was_made.rs`:
 //!   the time a clone was made,
 //!   and whether change times can still be compared with it.
+//! - `add_proof_clone_written_record.rs`:
+//!   the record of what a new clone counted as written and when it was made.
+//! - `add_proof_shared_by_the_settle_and_the_comparison.rs`:
+//!   writing a clone's pages out and the name of the timing note about a comparison.
+//! - `add_proof_fresh_clone.rs`:
+//!   proving only the add's own changes touched the clone.
 //! - `unfinished_add_rollback_tree.rs`:
 //!   the tree proof a retry or rollback makes before it may destroy the clone.
 //! - `unfinished_add_rollback_checks.rs`:
 //!   the identity and tree proofs a retry or rollback makes under the slot's claim.
 //! - `add_proof_objects.rs`:
 //!   destroying the clone and origin snapshot an add itself recorded.
+//! - `add_proof_change_times_since_made.rs`:
+//!   whether any entry of a mounted clone changed since it was made.
 //! - `add_proof_untouched_clone.rs`:
 //!   telling a copy nobody wrote into from its written space and change times since it was made.
 //! - `add_route_steps_waiting.rs`:
@@ -240,6 +246,15 @@ pub(crate) mod add_proof_when_a_clone_was_made;
 
 /// The walk that watches every folder of a clone and reads every entry's change time.
 mod add_proof_watching_every_folder;
+
+/// The record of what a new clone counted as written and when it was made.
+pub(crate) mod add_proof_clone_written_record;
+
+/// What the settle of an untouched clone and the comparison of the trees both use.
+pub(crate) mod add_proof_shared_by_the_settle_and_the_comparison;
+
+/// Whether any entry of a mounted clone changed since it was made.
+pub(crate) mod add_proof_change_times_since_made;
 
 /// Telling a copy nobody wrote into by the written space and the change times since it was made.
 pub(crate) mod add_proof_untouched_clone;

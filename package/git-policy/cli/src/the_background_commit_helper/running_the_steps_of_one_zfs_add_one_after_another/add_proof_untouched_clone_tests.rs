@@ -3,10 +3,10 @@
 //!  The pool is a stand-in that answers a number a control states;
 //!  the live pool's answers are the guest controls' of `binary_zfs_add_guest_tests.rs`.
 
-use super::{
+use super::the_copy_holds_what_it_was_made_with;
+use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_clone_written_record::{
     ReadsWrittenSpace,
     record_the_written_space_of_a_new_clone,
-    the_copy_holds_what_it_was_made_with,
     when_the_copy_was_made,
     written_space_when_made,
 };

@@ -262,14 +262,15 @@ fn read_one_folder(
     relative: &Path,
     found: &mut FoldersRead,
 ) -> Result<(), String> {
-    let shown = || return share.root.join(relative).display().to_string();
+    let here: PathBuf = share.root.join(relative);
+    let shown = here.display();
     let components: Vec<OsString> = relative.iter().map(OsString::from).collect();
     let folder: &std::fs::File = match chain.directory(components.as_slice()) {
         Ok(folder) => folder,
         Err(error) => {
             return Err(format!(
                 "the clone folder {} cannot be opened for its write watch ({error})",
-                shown()
+                shown
             ));
         }
     };
@@ -279,7 +280,7 @@ fn read_one_folder(
         Err(_interior_nul) => {
             return Err(format!(
                 "the clone folder {} cannot be named for its write watch",
-                shown()
+                shown
             ));
         }
     };
@@ -294,7 +295,7 @@ fn read_one_folder(
     if watch < 0 {
         return Err(format!(
             "the clone folder {} cannot be watched for writes after the comparison ({})",
-            shown(),
+            shown,
             std::io::Error::last_os_error()
         ));
     }
@@ -306,7 +307,7 @@ fn read_one_folder(
         Err(error) => {
             return Err(format!(
                 "the clone folder {} cannot be read for its change time ({error})",
-                shown()
+                shown
             ));
         }
     };
@@ -318,7 +319,7 @@ fn read_one_folder(
         Err(error) => {
             return Err(format!(
                 "the clone folder {} cannot be listed for its write watch ({error})",
-                shown()
+                shown
             ));
         }
     };
@@ -329,7 +330,7 @@ fn read_one_folder(
             Err(error) => {
                 return Err(format!(
                     "the clone entry {} cannot be read for its write watch ({error})",
-                    share.root.join(relative).join(&name).display()
+                    here.join(&name).display()
                 ));
             }
         };
@@ -435,17 +436,15 @@ impl WritesAfterTheComparison {
         let mut depth: Vec<PathBuf> = vec![PathBuf::new()];
         while !depth.is_empty() {
             let workers: usize = sliced_workers(depth.len(), WALK_MAX_WORKERS, &host).max(1);
-            let shares: Vec<Share<'_>> = depth
-                .chunks(depth.len().div_ceil(workers))
-                .map(|folders| {
-                    return Share {
-                        root,
-                        watch_descriptor: descriptor.as_raw_fd(),
-                        folders,
-                        since,
-                    };
-                })
-                .collect();
+            let mut shares: Vec<Share<'_>> = Vec::new();
+            for folders in depth.chunks(depth.len().div_ceil(workers)) {
+                shares.push(Share {
+                    root,
+                    watch_descriptor: descriptor.as_raw_fd(),
+                    folders,
+                    since,
+                });
+            }
             let mut next: Vec<PathBuf> = Vec::new();
             for answer in run_all_side_by_side(shares, read_a_share) {
                 let Ok(read) = answer else {

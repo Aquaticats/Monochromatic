@@ -1292,7 +1292,7 @@ fn the_attribute_stands(slot: &Path) -> bool {
             value.len(),
         )
     };
-    return usize::try_from(length).is_ok_and(|length| return &value[..length] == PERSONS_NOTE);
+    return usize::try_from(length).is_ok_and(|read| return &value[..read] == PERSONS_NOTE);
 }
 
 fn path_for_the_kernel(path: &Path) -> std::ffi::CString {
