@@ -7060,3 +7060,27 @@ The refusal,
 controls,
 tradeoff,
 and undo steps are in [the FFmpeg fonts record](apparmor-ffmpeg-cannot-read-fonts.md).
+
+## `ffprobe` reads agent scratch media, loaded 2026-12-23T20:05:42-05:00
+
+`ffprobe` failed with `Permission denied` when inspecting generated media segments under `~/temp/agent/`
+(`/var/log/audit/audit.log`:
+`profile="ffprobe"`,
+`operation="open"`,
+`requested_mask="r"`,
+`denied_mask="r"`),
+even though `/etc/apparmor.d/local/ffmpeg` already allowed `owner @{HOME}/temp/agent/{,**} rw,`.
+Under the owner's "Widen my apparmor as you go.",
+read access was appended to `/etc/apparmor.d/local/ffprobe` and the profile was reloaded:
+
+```text
+# /etc/apparmor.d/local/ffprobe
+owner @{HOME}/temp/agent/{,**} r,
+```
+
+After reloading `/etc/apparmor.d/ffprobe`,
+`ffprobe` probed five MKV segments under `~/temp/agent/` with exit 0 and zero new denials.
+The refusal,
+controls,
+tradeoff,
+and undo steps are in [the `ffprobe` scratch record](apparmor-ffprobe-cannot-read-agent-scratch.md).
