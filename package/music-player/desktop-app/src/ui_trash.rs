@@ -36,29 +36,6 @@ use std::cell::RefCell;
 /// // Built in: an array with `push` and `shift`.
 /// ```
 use std::collections::VecDeque;
-/// Import the wrapper that says a value may be looked at again after a panic.
-/// What:
-///     `std::panic::AssertUnwindSafe` is a promise to the compiler that nothing half changed is read afterwards.
-/// Why:
-///     `catch_unwind` asks for that promise.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: `try`/`catch` asks for no promise.
-/// ```
-use std::panic::AssertUnwindSafe;
-/// Import the function that stops a panic.
-/// What:
-///     `std::panic::catch_unwind` runs a function and answers with a failure when it panics
-///     (Rust's word for an error nobody handles).
-/// Why:
-///     A panic inside the trash library must not end the thread and leave every later request unanswered.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: `try { run() } catch (error) { ... }`.
-/// ```
-use std::panic::catch_unwind;
 /// Import the borrowed path type.
 /// What:
 ///     `Path` is a read-only view of a file path;
@@ -357,14 +334,50 @@ struct State {
 // ```
 thread_local! {
     /// The window thread's trash state.
-    static STATE: RefCell<State> = RefCell::new(State {
+    static STATE: &'static RefCell<State> = Box::leak(Box::new(RefCell::new(State {
         // `Arc::new` puts the value behind a shared handle.
         trash: Arc::new(SystemTrash),
         // `None`: no thread yet.
         line: None,
         // An empty queue.
         under_way: VecDeque::new(),
-    });
+    })));
+}
+
+/// What:
+///     `state` answers this thread's cell.
+///     `&'static` is a borrow that lasts for the whole program,
+///     which `Box::leak` above gives.
+/// Why:
+///     Each function borrows it directly instead of handing a function to `LocalKey::with_borrow`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stateCell = (): Cell<State> => STATE;
+/// ```
+fn state_cell() -> &'static RefCell<State> {
+    // `Clone::clone` copies the borrow out, not the state.
+    return STATE.with(Clone::clone);
+}
+
+/// What:
+///     `next_answer` takes the oldest answer that has arrived and takes its request off the queue.
+/// Why:
+///     The state is given back before the answer is shown,
+///     so showing may ask the trash again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function nextAnswer(): Answer | undefined
+/// ```
+fn next_answer() -> Option<Answer> {
+    // `borrow_mut` lends the state for changing until the end of this function.
+    let mut state = state_cell().borrow_mut();
+    // `?` leaves with nothing when there is no thread; `try_recv` never waits and `ok()?` leaves when empty.
+    let answer = state.line.as_ref()?.answers.try_recv().ok()?;
+    state.under_way.pop_front();
+    // `Some(..)`: here is one.
+    return Some(answer);
 }
 
 /// What:
@@ -420,18 +433,16 @@ pub(crate) fn ask_to_put_back(
 /// const isBeingMoved = (path: string) => state.underWay.findLast((entry) => entry.path === path)?.isMove ?? false;
 /// ```
 pub(crate) fn is_being_moved(path: &Path) -> bool {
-    // What:     `with_borrow` lends the thread's state to the closure `|state| { .. }`, an arrow function.
-    // Why:      A thread's own value is only reachable this way.
-    return STATE.with_borrow(|state| {
-        // `.iter().rev()` walks the queue newest first.
-        for (asked, is_move) in state.under_way.iter().rev() {
-            if asked == path {
-                // `*is_move` copies the flag out of the borrowed entry.
-                return *is_move;
-            }
+    // `borrow` lends the state for reading.
+    let state = state_cell().borrow();
+    // `.iter().rev()` walks the queue newest first.
+    for (asked, is_move) in state.under_way.iter().rev() {
+        if asked == path {
+            // `*is_move` copies the flag out of the borrowed entry.
+            return *is_move;
         }
-        return false;
-    });
+    }
+    return false;
 }
 
 /// What:
@@ -457,24 +468,7 @@ fn ask(
         request,
         window: window.as_weak(),
     };
-    // `with_borrow_mut` lends the state for changing.
-    let sent: bool = STATE.with_borrow_mut(|state| {
-        if state.line.is_none() {
-            // `Arc::clone` makes a second handle to the same trash.
-            state.line = start_line(Arc::clone(&state.trash));
-        }
-        // `let Some(..) = .. else` leaves when no thread could be started.
-        let Some(line) = state.line.as_ref() else {
-            return false;
-        };
-        // `is_err` says the thread is gone.
-        if line.jobs.send(job).is_err() {
-            state.line = None;
-            return false;
-        }
-        state.under_way.push_back((path.to_path_buf(), is_move));
-        return true;
-    });
+    let sent: bool = hand_over(job, path, is_move);
     if !sent {
         tracing::error!(path = %path.display(), "the trash thread took no request");
         // `&` lends the error to the message.
@@ -485,6 +479,39 @@ fn ask(
         };
         crate::ui_overlays::show_file_error(window, &refused);
     }
+}
+
+/// What:
+///     `hand_over` puts the job in the line and notes it as under way;
+///     `false` says no thread took it.
+/// Why:
+///     The state is borrowed here and given back before anything is shown.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function handOver(job: Job, path: string, isMove: boolean): boolean
+/// ```
+fn hand_over(
+    job: Job,
+    path: &Path,
+    is_move: bool,
+) -> bool {
+    let mut state = state_cell().borrow_mut();
+    if state.line.is_none() {
+        // `Arc::clone` makes a second handle to the same trash.
+        state.line = start_line(Arc::clone(&state.trash));
+    }
+    // `let Some(..) = .. else` leaves when no thread could be started.
+    let Some(line) = state.line.as_ref() else {
+        return false;
+    };
+    // `is_err` says the thread is gone.
+    if line.jobs.send(job).is_err() {
+        state.line = None;
+        return false;
+    }
+    state.under_way.push_back((path.to_path_buf(), is_move));
+    return true;
 }
 
 /// What:
@@ -513,8 +540,8 @@ fn start_line(trash: Arc<dyn Trash>) -> Option<Line> {
             let _ending: Sender<()> = ending;
             // The loop ends when the window thread drops `jobs` and the queue is empty.
             for job in asked {
-                // `&*trash` lends the trash inside the shared handle.
-                let answer = run(&*trash, job.path, job.request);
+                // `&trash` lends the shared handle.
+                let answer = run(&trash, job.path, job.request);
                 if answering.send(answer).is_err() {
                     tracing::debug!("the trash answered after the player stopped listening");
                 }
@@ -537,6 +564,32 @@ fn start_line(trash: Arc<dyn Trash>) -> Option<Line> {
 }
 
 /// What:
+///     `on_a_thread_of_its_own` runs one call on a new thread and waits for it;
+///     nothing says the call panicked or no thread could be started.
+///     `<Value: Send + 'static>` is a type the caller chooses that may move between threads and borrows nothing.
+/// Why:
+///     A panic inside the trash library must not end the trash thread and leave later requests unanswered,
+///     and waiting for a thread tells whether it panicked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function onAThreadOfItsOwn<Value>(call: () => Value): Promise<Value | undefined>
+/// ```
+fn on_a_thread_of_its_own<Value: Send + 'static>(
+    call: impl FnOnce() -> Value + Send + 'static,
+) -> Option<Value> {
+    // `match` on the start: `Ok` carries the handle of the started thread.
+    return match std::thread::Builder::new().spawn(call) {
+        // `join` waits for the thread; `ok()` turns "it panicked" into nothing.
+        Ok(thread) => thread.join().ok(),
+        Err(error) => {
+            tracing::error!(%error, "no thread could be started for the trash");
+            None
+        }
+    };
+}
+
+/// What:
 ///     `run` does one request and answers what came of it,
 ///     also when the call panics.
 /// Why:
@@ -548,20 +601,24 @@ fn start_line(trash: Arc<dyn Trash>) -> Option<Line> {
 /// function run(trash: Trash, path: string, request: Request): Answer
 /// ```
 fn run(
-    trash: &dyn Trash,
+    trash: &Arc<dyn Trash>,
     path: PathBuf,
     request: Request,
 ) -> Answer {
+    // Both are copied for the call's own thread, which may borrow nothing from here.
+    let asked = Arc::clone(trash);
+    let file = path.clone();
     return match request {
         Request::Move {
             name,
         } => {
-            // `catch_unwind` answers `Err` for a panic; `unwrap_or_else` then makes the failure to show.
-            let outcome = catch_unwind(AssertUnwindSafe(|| return trash.move_to_trash(&path)))
-                .unwrap_or_else(|_panic| {
-                    tracing::error!(path = %path.display(), "the move to the trash broke off");
-                    return Err(move_broke_off(&path));
-                });
+            // `move || ..` is an arrow function that takes `asked` and `file` with it.
+            let answered = on_a_thread_of_its_own(move || return asked.move_to_trash(&file));
+            // `let outcome = match ..`: the call's own answer, or the failure for a call that broke off.
+            let outcome = match answered {
+                Some(outcome) => outcome,
+                None => Err(move_broke_off(&path)),
+            };
             Answer::Moved {
                 path,
                 name,
@@ -570,15 +627,28 @@ fn run(
         }
         Request::PutBack => {
             // The same for the way back.
-            let outcome = catch_unwind(AssertUnwindSafe(|| return trash.put_back(&path)))
-                .unwrap_or_else(|_panic| {
-                    tracing::error!(path = %path.display(), "the way back from the trash broke off");
-                    return Err(put_back_broke_off(&path));
-                });
+            let answered = on_a_thread_of_its_own(move || return asked.put_back(&file));
+            let outcome = match answered {
+                Some(outcome) => outcome,
+                None => Err(put_back_broke_off(&path)),
+            };
             // `Answer::PutBack(..)` wraps the outcome in the Undo shape.
             Answer::PutBack(outcome)
         }
     };
+}
+
+/// What:
+///     `deliver_to` is `deliver` for a caller that hands the window over instead of lending it.
+/// Why:
+///     The event loop hands the upgraded window over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const deliverTo = (window: AppWindow) => deliver(window);
+/// ```
+fn deliver_to(window: AppWindow) {
+    deliver(&window);
 }
 
 /// What:
@@ -592,7 +662,7 @@ fn run(
 /// ```
 fn wake(window: &slint::Weak<AppWindow>) {
     // `upgrade_in_event_loop` runs the closure on the window thread with the window, if it still exists.
-    if let Err(error) = window.upgrade_in_event_loop(|app| deliver(&app)) {
+    if let Err(error) = window.upgrade_in_event_loop(deliver_to) {
         tracing::debug!(%error, "the window was gone when the trash answered");
     }
 }
@@ -609,14 +679,7 @@ fn wake(window: &slint::Weak<AppWindow>) {
 /// ```
 pub(crate) fn deliver(window: &AppWindow) {
     loop {
-        // The state is given back before anything is shown, so showing may ask the trash again.
-        let arrived: Option<Answer> = STATE.with_borrow_mut(|state| {
-            // `?` leaves with nothing when there is no thread; `try_recv` never waits and `ok()?` leaves when empty.
-            let answer = state.line.as_ref()?.answers.try_recv().ok()?;
-            state.under_way.pop_front();
-            return Some(answer);
-        });
-        let Some(answer) = arrived else {
+        let Some(answer) = next_answer() else {
             return;
         };
         match answer {
@@ -652,7 +715,7 @@ pub(crate) fn deliver(window: &AppWindow) {
 /// ```
 pub(crate) fn finish_within(wait: Duration) -> bool {
     // `take` moves the line out and leaves `None`.
-    let Some(line) = STATE.with_borrow_mut(|state| return state.line.take()) else {
+    let Some(line) = state_cell().borrow_mut().line.take() else {
         return true;
     };
     // `drop` closes the queue of jobs, which ends the thread's loop after the last one.
@@ -682,11 +745,10 @@ pub(crate) fn finish_within(wait: Duration) -> bool {
 /// ```
 #[cfg(test)]
 pub(crate) fn replace_trash(trash: Arc<dyn Trash>) {
-    STATE.with_borrow_mut(|state| {
-        state.trash = trash;
-        state.line = None;
-        state.under_way.clear();
-    });
+    let mut state = state_cell().borrow_mut();
+    state.trash = trash;
+    state.line = None;
+    state.under_way.clear();
 }
 
 /// Tests of the trash thread and of the window while it works,
