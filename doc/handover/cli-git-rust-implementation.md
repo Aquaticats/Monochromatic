@@ -164,6 +164,10 @@ Still open:
   (`fix/git-policy-cli-what-the-second-review-found-in-the-named-holders`),
   and a rewritten `.git` pointer is whole or absent and is found by relative paths too
   (`fix/git-policy-cli-what-the-second-review-found-in-removals`).
+  From the second review of pushing:
+  a merge that a later command finishes is pushed also when that command is killed,
+  and two messages about a push without its transport settings become true
+  (`fix/git-policy-cli-what-the-second-review-found-in-pushing`).
   From the review of the index update:
   a commit that changes no path refreshes nothing under the lock,
   and two records of a write under way tell a waiting client the truth
