@@ -455,11 +455,23 @@ fn run_the_route(
 fn the_refusal_of_a_slot_left_settling(
     destination: &Path,
     slot: &str,
-    _clone_dataset: &str,
-    _registration: Option<&Path>,
+    clone_dataset: &str,
+    registration: Option<&Path>,
 ) -> String {
+    // `is_none_or` is "no path at all, or the test holds for the path": nothing answers there.
+    let unlisted: bool = registration.is_none_or(|path| {
+        return std::fs::symlink_metadata(path)
+            .is_err_and(|error| return error.kind() == std::io::ErrorKind::NotFound);
+    });
+    if unlisted {
+        return format!(
+            "the worktree {} says an unfinished add is settling, which this release does not finish; its clone stands and Git lists no worktree there. Ways forward: look at what the clone holds; after confirming it may be lost, run `zfs destroy -r -- {}`, then `git monochromatic-git-policy-cli settle-worktree-clone-record` for the slot, which prints the values it asks for.",
+            destination.display(),
+            monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(clone_dataset.as_bytes())
+        );
+    }
     return format!(
-        "the worktree {} says an unfinished add is settling, which this release does not finish; its clone stands and the settling command is plan step 16's. Ways forward: run `git worktree remove {}` after inspecting it",
+        "the worktree {} says an unfinished add is settling, which this release does not finish; its clone stands. Ways forward: run `git worktree remove {}` after inspecting it",
         destination.display(),
         monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(slot.as_bytes())
     );

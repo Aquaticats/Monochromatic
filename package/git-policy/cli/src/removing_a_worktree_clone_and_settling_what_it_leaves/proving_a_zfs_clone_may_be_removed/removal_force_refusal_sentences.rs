@@ -73,7 +73,7 @@ pub(super) fn forced_refusal_sentence(stop: &RemovalStop) -> Option<String> {
                     std::path::Path::new(slot.as_str()),
                 );
                 format!(
-                    "{}\nWays forward: `git monochromatic-git-policy-cli settle-worktree-clone-record {quoted_slot} --confirm-removal-of {quoted_slot} --confirm-clone-guid <the last four decimal digits of the clone GUID the record holds>` is the command for a slot whose records must be settled, and it prints the plan it finds without acting on one it cannot read. One force is this route's way through a plan it cannot read: `git worktree remove --force -- {quoted_slot}` proves the clone by the record's GUID against the pool, destroys the clone and its snapshots from the pool's own list, and deletes the plan file with the removal's own records.",
+                    "{}\nWays forward: `git monochromatic-git-policy-cli settle-worktree-clone-record {quoted_slot} --confirm-removal-of {quoted_slot} --confirm-clone-guid <the last four decimal digits of the clone GUID the record holds>` settles nothing from a plan it cannot read, so it is no way through this. One force is this route's way through a plan it cannot read: `git worktree remove --force -- {quoted_slot}` proves the clone by the record's GUID against the pool, destroys the clone and its snapshots from the pool's own list, and deletes the plan file with the removal's own records.",
                     refusal.message(path.as_path())
                 )
             }
@@ -121,22 +121,12 @@ pub(super) fn forced_refusal_sentence(stop: &RemovalStop) -> Option<String> {
             ))
         }
         RemovalStop::ThePlanIsUnreadableAndTheCloneIsGone {
-            slot,
+            slot: _,
             path,
             reason,
         } => {
-            // What: the slot as one shell word, spelled by the crate's one quoter through the delegation beside it.
-            // Why:  the settling command below prints it twice, and a slot may hold a space or a `;`.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const quotedSlot = shellQuote(slot);
-            // ```
-            let quoted_slot: String = crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_message::shell_quote(
-                std::path::Path::new(slot.as_str()),
-            );
             Some(format!(
-                "a force was given, but the destruction plan at {} could not be read and the clone the slot's record names does not answer the pool ({reason}), so nothing proves what an earlier run destroyed and a forced removal deletes nothing. Nothing was unmounted, nothing was destroyed, and the plan stands. Ways forward: `git monochromatic-git-policy-cli settle-worktree-clone-record {quoted_slot} --confirm-removal-of {quoted_slot} --confirm-clone-guid <the last four decimal digits of the clone GUID the record holds>` is the command for a slot whose records must be settled, and it prints the plan it finds; run the removal again once the pool answers for that name.",
+                "a force was given, but the destruction plan at {} could not be read and the clone the slot's record names does not answer the pool ({reason}), so nothing proves what an earlier run destroyed and a forced removal deletes nothing. Nothing was unmounted, nothing was destroyed, and the plan stands. Ways forward: keep the plan's file and read it, because it may be the only record of what was destroyed, and run the removal again once the pool answers for that name; no command of this wrapper settles from a plan it cannot read.",
                 path.display()
             ))
         }
