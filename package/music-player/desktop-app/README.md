@@ -146,10 +146,12 @@ a single watched Source Root and broad codec coverage.
    after that the last look's result is taken.
    Measured levels and the files a watcher or full rescan added,
    changed or removed go to the library facts;
-   they are written in batches when measuring ends,
+   they are written when measuring ends,
    when a rescan ended,
-   when another library opens and when the app quits,
-   never one write per track.
+   when another library opens,
+   when the app quits,
+   and while measuring runs when truepeak-core finds a write due,
+   which is the more seldom the larger the file is.
    The worker's opening answer carries the whole library once,
    with the list already in walk order and the facts already in their map;
    each later answer carries only the tracks whose facts changed,
@@ -1136,6 +1138,7 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    `record_measurement`,
    `take_over` and `carry_over_private_levels` feed changes,
    `flush_facts` writes held fact changes in one go when measuring pauses or ends,
+   the worker itself writes them after a recorded batch when a write is due,
    and `write_listening_state` writes the last track and position only when playback pauses or stops,
    the track changes,
    the window loses the front,
