@@ -39,6 +39,13 @@ class OpeningBehindTest {
     }
 
     @Test
+    fun onlyALoadWithNothingBehindItOpensFromSilence() {
+        assertEquals(true, opensFromSilence(load(keepsCurrent = false)))
+        assertEquals(false, opensFromSilence(load(keepsCurrent = true)))
+        assertEquals(false, opensFromSilence(null))
+    }
+
+    @Test
     fun withNothingLoadedNoSecondOfAnEarlierTrackIsRead() {
         assertEquals(0.0, shownPositionSec(unloaded = true, pending = null) { ENGINE_SEC }, 0.0)
         assertEquals(0.0, shownDurationSec(true, null) { ENGINE_LENGTH_SEC }, 0.0)

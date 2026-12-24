@@ -882,7 +882,18 @@ class BrainPlayer(
     override fun handleSeek(mediaItemIndex: Int, positionMs: Long, seekCommand: Int): ListenableFuture<*> {
         // A media key, the notification and the app's button all go to the track before. media3 would restart a
         // track that is more than a few seconds in, and hands that over as a seek within the current item.
-        if (seekCommand == Player.COMMAND_SEEK_TO_PREVIOUS || seekCommand == Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM) {
+        // What:     `||` is TS's "or". The two `Player.` constants are media3's numbers for "previous" and "previous
+        //           item"; `Futures.immediateVoidFuture()` is an already-resolved Promise of nothing.
+        // Why:      Both mean the person pressed Previous.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (command === PREVIOUS || command === PREVIOUS_ITEM) { controller.prev(); return Promise.resolve(); }
+        // ```
+        /** Whether a Previous button or key asked, and not a tap on a place in the track. */
+        val previousAsked: Boolean = seekCommand == Player.COMMAND_SEEK_TO_PREVIOUS ||
+            seekCommand == Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM
+        if (previousAsked) {
             controller.prev()
             return Futures.immediateVoidFuture()
         }

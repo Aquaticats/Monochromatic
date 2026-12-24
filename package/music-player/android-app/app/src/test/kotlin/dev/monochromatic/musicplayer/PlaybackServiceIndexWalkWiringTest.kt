@@ -261,7 +261,15 @@ class PlaybackServiceIndexWalkWiringTest {
             pick.substringBefore("launchLoad")
                 .contains("val anotherFolder: Boolean = controller.openFolder(treeUri.toString())"),
         )
-        assertTrue("batches are shown for another folder only", pick.contains("if (indexed == null && anotherFolder)"))
+        assertTrue(
+            "batches are shown for another folder or an empty screen only",
+            pick.contains("anotherFolder || controller.uiState.queueSize == 0") &&
+                pick.contains("if (indexed == null && showsBatches)"),
+        )
+        assertTrue(
+            "the launch names the folder it lists",
+            codeOnly(source("PlaybackService.kt")).contains("controller.listsFolder(heldTree?.toString())"),
+        )
     }
 
     /** Without a chosen folder the launch tells about the media library, and only once it has listed music. */

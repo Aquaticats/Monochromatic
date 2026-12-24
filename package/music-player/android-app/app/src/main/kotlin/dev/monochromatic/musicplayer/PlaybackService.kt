@@ -1843,6 +1843,9 @@ class PlaybackService : MediaSessionService() {
         // Another folder stops the old one's track and drops its list now; the same folder again keeps what plays.
         /** Whether the picked folder is another than the shown one. */
         val anotherFolder: Boolean = controller.openFolder(treeUri.toString())
+        // With no list on screen there is nothing to hold back for: the new one grows batch by batch.
+        /** Whether batches of the walk are shown as they come. */
+        val showsBatches: Boolean = anotherFolder || controller.uiState.queueSize == 0
         watchGrantedTree()
         // The picked folder's library replaces the one open before; it returns at once.
         MusicFolderProcessOwner.followRememberedFolder(this)
@@ -1929,7 +1932,7 @@ class PlaybackService : MediaSessionService() {
                 },
                 publish = { built ->
                     // A folder read again keeps its whole list until the new one is whole.
-                    if (indexed == null && anotherFolder) {
+                    if (indexed == null && showsBatches) {
                         controller.openBuilt(built, feedSearch = false)
                     }
                 },

@@ -2,6 +2,7 @@
 // folder read again, or a list that lacks it for now, leaves it playing and named.
 package dev.monochromatic.musicplayer
 
+import dev.monochromatic.musicplayer.core.Session
 import dev.monochromatic.musicplayer.core.buildLibrary
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -59,6 +60,28 @@ class AnotherFolderTest {
         assertEquals(old.uri, engine.loadedUri)
         assertTrue(engine.playing)
         assertEquals(0, controller.uiState.currentIndex)
+        assertEquals("Heard", sessionTitle())
+    }
+
+    @Test
+    fun theFolderSavedPlaceDoesNotTakeOverFromWhatPlaysAfterAReread() {
+        playOld()
+        val saved: Track = Track(uri = "$OLD_FOLDER/document/s", displayPath = "Alpha/Saved.mp3")
+        controller.openFolder(OLD_FOLDER)
+        controller.openBuilt(buildLibrary(listOf(old, saved)), feedSearch = false)
+        assertFalse(controller.restoreSavedSelectionAfterUnlock(Session(selected = saved.uri)))
+        assertEquals(old.uri, engine.loadedUri)
+        assertTrue(engine.playing)
+    }
+
+    @Test
+    fun aTrackOpeningThatTheNewListLacksIsGivenUp() {
+        playOld()
+        controller.openLibrary(listOf(old, other))
+        controller.activateRow(1, autoPlayOnSelect = true)
+        assertEquals(other.uri, engine.openingUri)
+        controller.openBuilt(buildLibrary(listOf(old)), feedSearch = false)
+        assertNull("it would take over unnamed", engine.openingUri)
         assertEquals("Heard", sessionTitle())
     }
 

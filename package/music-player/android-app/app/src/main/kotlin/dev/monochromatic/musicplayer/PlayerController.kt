@@ -867,6 +867,13 @@ class PlayerController(private val engine: AudioEngine) {
             onTrackLoaded?.invoke(uri)
             refresh()
         }
+        // What:     `{ refresh() }` is a lambda, TS's `() => refresh()`, registered with the engine.
+        // Why:      The row's circle goes once the file is open, and no other event says so.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.engine.setOnOpenedFromSilence(() => this.refresh());
+        // ```
         engine.setOnOpenedFromSilence { refresh() }
         engine.setOnOutputReturned {
             outputMissing = false
@@ -1009,6 +1016,15 @@ class PlayerController(private val engine: AudioEngine) {
      */
     fun openBuilt(built: BuiltLibrary, feedSearch: Boolean) {
         // Read from the list that is about to go, as the new one may not hold the loaded track (yet).
+        // What:     `?.let { ... }` runs the block only for a loaded track, `?.displayPath` reads on only when the
+        //           list has it, and `?:` gives the resumed track's saved name otherwise.
+        // Why:      The swap drops the old rows, and with them the only place the name stands.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const loadedName = (this.loadedUri && this.trackAt(this.indexOfUri(this.loadedUri))?.displayPath)
+        //   ?? this.detachedDisplayPath;
+        // ```
         /** Name the loaded track goes by now, or null when none is loaded or nothing names it. */
         val loadedName: String? = loadedUri?.let { uri -> trackAt(indexOfUri(uri))?.displayPath } ?: detachedDisplayPath
         installParts(built)
@@ -1035,7 +1051,17 @@ class PlayerController(private val engine: AudioEngine) {
      * goes by [name].
      */
     private fun keepLoadedTrack(name: String?) {
-        /** Track the engine holds; `?: run` clears the leftovers of one when there is none. */
+        // `String?` is text or null: a track can be loaded with no name known for it.
+        // What:     `?: run { ... }` runs the block when `loadedUri` is null. `String` (not `String?`) is text that
+        //           is never null, which the block keeps true by leaving the whole function with `return`.
+        // Why:      With nothing loaded there is nothing to keep, only leftovers to clear.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.loadedUri === null) { this.forgetLoadedTrack(); return; }
+        // const uri: string = this.loadedUri;
+        // ```
+        /** Track the engine holds. */
         val uri: String = loadedUri ?: run {
             forgetLoadedTrack()
             return
@@ -1048,10 +1074,23 @@ class PlayerController(private val engine: AudioEngine) {
         } else {
             detachedDisplayPath = name
         }
-        /** Where the new list holds the track still opening behind it, or -1 when none is or it is not listed. */
-        val wantedIndex: Int = openingUri?.let { wanted -> uris.indexOf(wanted) } ?: -1
+        // What:     `?: return` ends here when nothing is opening (`openingUri` is null).
+        // Why:      Only a track on its way needs a row or has to be given up.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.openingUri === null) return;
+        // ```
+        /** Track still opening behind the loaded one. */
+        val wanted: String = openingUri ?: return
+        /** Where the new list holds it, or -1. */
+        val wantedIndex: Int = uris.indexOf(wanted)
         if (wantedIndex >= 0) {
             queue.playIndex(wantedIndex)
+        } else {
+            // It would take over with no row and no name, so it is given up and the named one goes on.
+            openingUri = null
+            engine.cancelOpening()
         }
     }
 

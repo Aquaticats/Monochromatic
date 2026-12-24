@@ -964,7 +964,16 @@ class RustEngine(context: Context) : AudioEngine {
     }
 
     /** A load that keeps no track is the one still opening. */
-    override fun opensFromSilence(): Boolean = pendingLoad?.keepsCurrent == false
+    // What:     `override` fills in the interface's method. The body is the plain function of the same name in
+    //           OpeningBehind.kt; the long `dev.monochromatic...` path tells Kotlin to call that one and not this
+    //           method again.
+    // Why:      The decision is then testable without the native engine.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // opensFromSilence(): boolean { return opensFromSilence(this.pendingLoad); }
+    // ```
+    override fun opensFromSilence(): Boolean = dev.monochromatic.musicplayer.opensFromSilence(pendingLoad)
 
     /** Registers the handler told when such a load has its file. */
     override fun setOnOpenedFromSilence(callback: () -> Unit) {
