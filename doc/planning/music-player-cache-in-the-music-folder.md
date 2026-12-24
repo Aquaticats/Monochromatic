@@ -821,9 +821,11 @@ The last one and the waiting of the measuring are not built yet.
 At a million tracks two things of this plan may be too big as they are,
 by calculation and not yet by measurement:
 one look through some 100,000 folders at each start,
-and one facts file of about 120 MB,
-which a cloud uploads whole after each batch.
-The imitated storages will show it.
+and one facts file.
+The second has been measured since:
+a million songs with their levels take 271 MB at the end of a first measuring,
+and what a cloud drive uploads of it is in
+[the facts file on a cloud drive](../../package/music-player/design/plan-the-levels-file-on-a-cloud-drive.md).
 
 ## Still to be tried
 
