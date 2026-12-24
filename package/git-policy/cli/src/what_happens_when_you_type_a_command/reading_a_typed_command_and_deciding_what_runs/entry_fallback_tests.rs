@@ -114,6 +114,10 @@ fn stderr_of(action: &Action) -> &str {
             stderr,
             ..
         }
+        | Action::ForwardRemoval {
+            stderr,
+            ..
+        }
         | Action::Exit {
             stderr,
             ..

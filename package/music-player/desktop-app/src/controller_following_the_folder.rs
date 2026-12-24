@@ -84,6 +84,8 @@ impl Controller {
         if before == now {
             return self.folder_came_back();
         }
+        // The drive is back under another path: the restore below loads the track from there.
+        drop(self.stop_letting_go());
         let session: Session = Session::load();
         let mut saved: Option<PathBuf> = None;
         if let Some(below) = session.selected {

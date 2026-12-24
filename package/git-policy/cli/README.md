@@ -2008,8 +2008,33 @@ show how to check what happened to the mount.
 
 **The wrapper removes a worktree by itself when the branch it holds lands.**
 When a `git merge` run through this wrapper lands a branch on the branch the merge ran in,
-every linked worktree whose checked-out branch that merge brought in is removed,
-provided all of these hold:
+every linked worktree whose checked-out branch that merge landed is removed.
+A merge brings commits both ways,
+so which of the two branches was made from the other decides what landed:
+
+- work merged into the branch of the main checkout (usually `main`) has landed,
+   and that branch's own worktree is never removed;
+- a branch merged into the branch it was made from,
+   directly or through branches made from one another,
+   has landed there;
+- the other way round,
+   `git merge <base>` in a branch made from `<base>` only brings the branch up to date,
+   so the base's worktree and branches made from the base beside it stay;
+- every other merge leaves the worktrees where they are,
+   because nothing says which branch was made for which.
+
+What a branch was made from is read from the first line of its reflog,
+`branch: Created from <name>`,
+which Git writes with the name you gave as the start point.
+Name it,
+as in `git worktree add -b <branch> <path> <base>`:
+without a start point Git often writes `HEAD`,
+and a commit id names no branch either,
+so such a branch is removed only once its work reaches the main checkout's branch.
+The same holds after the reflog's first line expired.
+A main checkout parked on a branch that was made from another one does not make it the main branch.
+
+A landed worktree is removed provided all of these hold:
 
 - the wrapper can verify the creation record beside this worktree's Git registration.
 - the branch it has checked out holds a commit of its own,
@@ -2656,6 +2681,41 @@ A `git worktree remove` you type inside a container works as it does anywhere el
 you asked for it.
 
 [cannot-see]: #a-commit-service-that-cannot-see-every-program-removes-nothing
+
+## Folders without the write bit, and what cannot be deleted
+
+`git worktree remove` takes a worktree away whole
+when a folder of yours inside it lacks the write bit,
+as copied build output often does.
+Git alone stops at such a folder,
+after it has already ended the registration,
+and leaves the rest of the folder with nothing that names it.
+The wrapper lets Git run,
+and then deletes what Git left,
+giving your own folders inside the worktree the write bit on the way.
+The commit service's own removals end the same way.
+If the command or the service is killed in between,
+your next `git` command in the repository asks the commit service to finish the deletion.
+The service waits while a program works in the folder,
+and deletes only what stood there when the removal was allowed:
+if something there is newer,
+the folder is treated as a leftover folder instead.
+A removal killed while Git itself was still deleting leaves the worktree registered;
+type the removal again,
+with `--force` if Git says files were deleted.
+
+The wrapper's deletion follows no link,
+crosses into no other file system or mount,
+and enters no folder of another account.
+What it cannot delete stays,
+and you are told once:
+the folder,
+how many bytes it takes,
+why,
+and the `sudo rm --recursive --one-file-system` command that deletes it.
+Everything else in the worktree is deleted.
+The folder is then treated as a [leftover folder](#a-commit-service-that-cannot-see-every-program-removes-nothing):
+the commit service removes it by itself later only if nothing in it differs from what `main` holds or ignores.
 
 ## Other processes changing files
 
@@ -4412,8 +4472,7 @@ the worktree's own refs and its lock went with it,
 the clone dataset and its files stay,
 and deciding between a re-registration at a commit a person names and removing the clone is theirs to make.
 
-`git monochromatic-git-policy-cli doctor` prints the same reports for each slot a record names once the round
-that gathers a clone's removal facts lands.
+`git monochromatic-git-policy-cli doctor` prints the same reports for each slot a record names.
 The route's checks are built in `src/the_doctor_report_of_your_setup/the_doctor_report_of_the_zfs_route/`,
 and `doctor` reaches them in this release:
 it gathers the machine's own route facts once in `src/extra_working_folders_for_one_project/printing_the_zfs_route_section_from_one_gather_of_facts/, src/the_doctor_report_of_your_setup/the_facts_of_this_machine_the_zfs_route_report_reads/`
@@ -4425,8 +4484,9 @@ a command a check holds is printed as that check words it and never run,
 and the section's only change to the machine is the two known staging forms a killed writer left in the slot
 identity store,
 which it names.
-No clone's group is gathered yet,
-so one line says so in place of a clone's state,
+For each slot a binding record names,
+it also prints that clone's own group of lines:
+clone state,
 registration,
 managed lock,
 binding record,
@@ -4434,9 +4494,27 @@ removal plan,
 snapshots,
 origin,
 retention,
-blocked removal and holders;
-a receipt and a slot's claim are therefore not printed by `doctor` yet,
-and the sentences that name one say so.
+blocked removal and holders.
+
+`doctor` also lists every clone that is still settling although a pass of the commit service had time to finish it,
+one `zfs: settling-clones: finding: overdue:` line each.
+The line names the clone and its slot,
+how long ago its binding record was last written,
+the record's settle reason,
+why the clone is still there
+(the words of the notice the service recorded,
+where it recorded one),
+the room ZFS's `used` counts for its origin snapshot and for the clone with its own snapshots,
+or why the pool could not be asked,
+and what a person can do.
+The service has no timer:
+a pass runs after a commit lands in the repository.
+"Had time" means the sum of three of the service's own waits
+(the claim's lease,
+the longest bulk step and the wait for a clone's mount),
+12 minutes 30 seconds in this release.
+The line reports and changes nothing,
+and the exit status does not depend on it.
 The library target publishes that gather,
 so another crate can call it and,
 on a machine with `/dev/zfs`,

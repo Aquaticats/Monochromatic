@@ -71,15 +71,15 @@ pub(super) fn outside(command: OutsideCommand) -> Action {
     // A command started in the Git directory can still remove a clone.
     // Keep the slot checks and the pending origins together for the single call to Git.
     #[cfg(target_os = "linux")]
-    let copy =
-        super::entry_forward_action_planning_the_worktree_plans::removal_outside_a_worktree(
-            slot_command.as_ref(),
-            common_dir.clone(),
-            &removal_settings,
-            slot_start.as_deref(),
-        );
+    let copy = super::entry_forward_action_planning_the_worktree_plans::removal_outside_a_worktree(
+        slot_command.as_ref(),
+        common_dir.clone(),
+        &removal_settings,
+        slot_start.as_deref(),
+    );
     #[cfg(not(target_os = "linux"))]
     let copy: Option<CopyFacts> = None;
+    let mut uncarried_removal: Option<(PathBuf, PathBuf)> = None;
     if copy.is_none()
         && let Some(common) = common_dir.as_deref()
     {
@@ -96,7 +96,18 @@ pub(super) fn outside(command: OutsideCommand) -> Action {
                 common,
                 removal_target.as_path(),
             );
+            uncarried_removal = Some((common.to_path_buf(), removal_target));
         }
+    }
+    if let Some((common, target)) = uncarried_removal {
+        return Action::ForwardRemoval {
+            real_git,
+            arguments: forwarded_arguments,
+            overlay,
+            common_dir: common,
+            target,
+            stderr,
+        };
     }
     if copy.is_some() || origins.is_some() {
         return Action::ForwardSettled {

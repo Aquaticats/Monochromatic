@@ -12,9 +12,6 @@
 //! - `ladder_step_ceilings.rs`:
 //!   which of the ladder's own Git steps has a ceiling,
 //!   and which number that ceiling is.
-//! - `worktree_branch_reflog.rs`:
-//!   the commits a branch's own reflog says it moved between,
-//!   which is what says whether a branch a merge brought in holds work of its own.
 //! - `worktree_change_a_rung_cannot_serve.rs`:
 //!   one path the target tree of an add changes,
 //!   and why a cheap rung cannot serve it.
@@ -665,10 +662,6 @@ pub mod worktree_trash_entries;
 ///  which trash it records again,
 ///  and the wake that tells the service so.
 pub mod worktree_trash_unaccounted;
-
-/// The commits a branch's own reflog says it moved between,
-/// which is what says whether a branch a merge brought in holds work of its own.
-pub mod worktree_branch_reflog;
 
 /// The commit and the branch one merge stood between,
 /// and the sweep of the worktrees whose branches it landed.

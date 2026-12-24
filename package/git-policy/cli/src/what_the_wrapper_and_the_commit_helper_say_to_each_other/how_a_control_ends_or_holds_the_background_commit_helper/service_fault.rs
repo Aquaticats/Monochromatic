@@ -147,6 +147,20 @@ pub const STALL_MILLISECONDS_VARIABLE: &str = "CLI_GIT_TEST_ONLY_SERVICE_STALL_M
 pub const WORKTREE_REMOVAL_CLAIMED: &str = "worktree-removal-claimed";
 
 /// What:
+///     the named point right after the Git run of a queued removal,
+///     before the look at what it left.
+/// Why:
+///     A test ends the service there to show that a later round finishes the removal.
+///     `&str` and not `String`:
+///     the name is part of the program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const WORKTREE_REMOVAL_GIT_ENDED = 'worktree-removal-git-ended';
+/// ```
+pub const WORKTREE_REMOVAL_GIT_ENDED: &str = "worktree-removal-git-ended";
+
+/// What:
 ///  Holds the calling step for the armed number of milliseconds if `point` is the armed one.
 /// Why:
 ///   The wrapper's waits have bounds,

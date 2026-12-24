@@ -40,14 +40,16 @@ pub(super) fn measure_one(
     path: &Path,
     shared: &SweepShared,
     turn: &Turn,
-) {
+) -> bool {
+    // An eject ends reads in the middle of a track: what comes of such a reading is not kept.
+    let refused_before: u64 = crate::files_on_the_drive::refusals();
     // Looking at the file is a request to the drive too.
     turn.wait_to_read();
     // What:     `let Some(..) = .. else` takes the value out or leaves early.
     // Why:      A file without a fingerprint cannot be cached, so there is nothing to store.
     let Some((key, stamp)) = shared.sweeps.drive.stamp(path) else {
         tracing::debug!(path = %path.display(), "skip: no fingerprint");
-        return;
+        return !shared.gate.is_drive_leaving();
     };
     // What:     `match` on the table's answer: read the file, leave it, or report what is already known.
     // Why:      No file is read twice for the same size and modified time, however often a sweep starts.
@@ -60,14 +62,22 @@ pub(super) fn measure_one(
         Claim::Read => {}
         Claim::Leave => {
             tracing::debug!(key, "skip: another sweep took it");
-            return;
+            return true;
         }
         Claim::Report(decision) => {
             hand_over(path, stamp, decision, shared.generation, shared);
-            return;
+            return true;
         }
     }
-    let decision = match shared.sweeps.drive.measure(path) {
+    let measured = shared.sweeps.drive.measure(path);
+    // Refused while this ran, or failed on a drive that is leaving: give the track back and measure it later.
+    if crate::files_on_the_drive::refusals() != refused_before
+        || (measured.is_err() && shared.gate.is_drive_leaving())
+    {
+        shared.sweeps.taken.release(key);
+        return false;
+    }
+    let decision = match measured {
         Ok(decision) => decision,
         Err(failure) => {
             tracing::debug!(path = %path.display(), cause = %failure.cause, "skip: decode failed");
@@ -93,12 +103,13 @@ pub(super) fn measure_one(
             if shared.ended.load(Ordering::Acquire) {
                 report_unreadable(shared);
             }
-            return;
+            return true;
         }
     };
     let generation: u64 = shared.sweeps.taken.measured(key, decision);
     tracing::debug!(key, "measured; upsert queued");
     hand_over(path, stamp, decision, generation, shared);
+    return true;
 }
 
 /// Stores one level and tells the controller and the window about it.

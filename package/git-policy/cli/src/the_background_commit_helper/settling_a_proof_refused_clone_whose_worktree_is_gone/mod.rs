@@ -18,14 +18,13 @@
 //!  and the settle refuses.
 //!  A refusal is written as a notice in the common Git directory,
 //!  shown once by the next wrapper command,
-//!  and not written again for that slot.
+//!  and not written again for that slot
+//!  (the record folder's `settling_clone_notices.rs`,
+//!  which `doctor` reads too).
 //!
 //! Files in this folder,
 //! each using only files listed before it:
 //!
-//! - `settling_clone_notices.rs`:
-//!   the notice a person reads once,
-//!   and the marker that keeps it said once.
 //! - `settling_clone_pool.rs`:
 //!   the pool seam the settle and its controls answer.
 //! - `settling_proof_refused_clone_words.rs`:
@@ -48,7 +47,6 @@
 //! - `the_live_settling_proof_refused_clones.rs`:
 //!   the service's entry over this machine's own seams.
 
-pub mod settling_clone_notices;
 pub mod settling_clone_pool;
 pub mod settling_proof_refused_clone_words;
 pub mod settling_proof_refused_clone_steps;

@@ -1315,6 +1315,13 @@ pub mod scan_indicator;
 /// the analysis indicator's Pause and Resume stop and restart the sweep workers through it (D107).
 pub mod sweep_gate;
 
+/// Counts the music files open on the drive and refuses more while it is being ejected.
+pub(crate) mod files_on_the_drive;
+/// Listens for the eject of the opened folder's drive.
+pub(crate) mod drive_watch;
+/// Lets go of the drive and goes on when it is back.
+pub(crate) mod controller_drive_leaving;
+
 /// What:
 /// `pub mod what_is_heard_goes_first;` the sign that background reading steps aside for.
 /// Why:
