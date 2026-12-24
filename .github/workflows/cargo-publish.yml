@@ -2675,12 +2675,6 @@ jobs:
         if-no-files-found: error
         retention-days: ${{ inputs.dry-run && 1 || 7 }}
 
-  # Immutable releases (repo setting) means `gh release create` must include every
-  # asset at creation time, so every archive and the checksums file go up in one call.
-  # Tag / asset names are the ones [package.metadata.binstall] in the crate's Cargo.toml
-  # names: {name}-v{version} tag, {name}-{version}-{target}.tar.gz asset.
-  # Needs ap-publish-crate so no immutable release exists for a version that is not
-  # on crates.io: cargo-binstall reads the metadata from the registry copy of the manifest.
   # A release that is slower than the one before it is not made
   # (the owner on 2026-12-23: "This is part of why automatic performance testing is so important.").
   ap-speed:
@@ -2690,6 +2684,12 @@ jobs:
       contents: read
     uses: ./.github/workflows/async-prompt-speed.yml
 
+  # Immutable releases (repo setting) means `gh release create` must include every
+  # asset at creation time, so every archive and the checksums file go up in one call.
+  # Tag / asset names are the ones [package.metadata.binstall] in the crate's Cargo.toml
+  # names: {name}-v{version} tag, {name}-{version}-{target}.tar.gz asset.
+  # Needs ap-publish-crate so no immutable release exists for a version that is not
+  # on crates.io: cargo-binstall reads the metadata from the registry copy of the manifest.
   ap-create-release:
     needs: [detect, ap-release-state, ap-publish-crate, ap-build-binary, ap-speed]
     if: ${{ needs.detect.outputs.monochromatic_async_prompt_should_publish == 'true' && !inputs.dry-run && needs.ap-release-state.outputs.tag_exists != 'true' }}
@@ -4350,4 +4350,3 @@ jobs:
         else
           cargo publish --no-verify
         fi
-bash-output-filter: output passed the filter's 120000-byte bound, forwarding 96744 bytes after it unfiltered
