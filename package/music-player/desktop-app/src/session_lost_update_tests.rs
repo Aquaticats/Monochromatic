@@ -15,6 +15,7 @@ use std::time::Duration;
 use super::*;
 use crate::controller::Controller;
 use crate::peakcache::CacheHandle;
+use crate::refresh_test_support::HANG_LIMIT;
 use truepeak_core::appended_records::ListeningState;
 
 /// How long the first writer stays held while the second is given its turn.
@@ -63,6 +64,7 @@ fn while_the_sizes_are_being_saved(other: impl FnOnce()) {
     let _ = done.send(());
     release.join().expect("the release ran");
     first.join().expect("the first writer ran").expect("the sizes save");
+    assert!(Session::finish_saves(HANG_LIMIT), "the saving thread is done");
     assert_eq!(Session::load().text_sizes, chosen_sizes(), "the sizes just chosen are kept");
 }
 

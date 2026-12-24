@@ -162,10 +162,8 @@ pub(crate) fn wire(
 /// Save the Invert theme choice made with the Settings switch.
 fn on_settings_invert_changed(invert_theme: bool) {
     tracing::info!(invert_theme, "changed Invert theme");
-    let session = Session { invert_theme, ..Session::load() };
-    if let Err(error) = session.save() {
-        tracing::warn!(?error, "failed to save Invert theme");
-    }
+    // `move` takes a copy of the choice to the saving thread, so the window does not wait for the disk.
+    Session::update_later("Invert theme", move |session| session.invert_theme = invert_theme);
 }
 
 /// What:

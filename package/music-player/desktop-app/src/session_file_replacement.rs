@@ -26,9 +26,9 @@
 use std::path::Path;
 
 /// What:
-/// `SAVE_LOCK` serializes the replacements of session files inside this process.
+/// `SAVE_LOCK` serializes the replacements of configuration files inside this process.
 /// Why:
-/// the controller and the settings and template editors save from different threads,
+/// several threads replace such files,
 /// and the replacement uses one temporary file name per target,
 /// so two overlapping saves would write into the same temporary file.
 static SAVE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());

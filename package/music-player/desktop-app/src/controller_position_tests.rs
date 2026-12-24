@@ -667,7 +667,7 @@ fn the_shutdown_snapshot_keeps_the_ui_fields_of_the_stored_session() {
 }
 
 #[test]
-fn the_shutdown_snapshot_reads_the_stored_session_of_the_config_home() {
+fn the_shutdown_save_keeps_the_ui_fields_of_the_session_file() {
     let mut rig = rig("snapshot_reads_config_home", RATE);
     crate::session::disposable_session_path();
     let stored = Session {
@@ -678,7 +678,8 @@ fn the_shutdown_snapshot_reads_the_stored_session_of_the_config_home() {
     stored
         .save()
         .expect("the stored session is written to the disposable home");
-    let snapshot = rig.controller.current_session();
+    rig.controller.save_session();
+    let snapshot = Session::load();
     assert!(
         !snapshot.auto_play_on_select,
         "the snapshot keeps the stored setting"

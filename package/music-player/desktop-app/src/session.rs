@@ -44,6 +44,19 @@ use crate::text_size::{
 mod file_replacement;
 
 /// What:
+///      `#[path = "session_update.rs"] mod update;` declares a child module
+///           whose code lives in the sibling file `session_update.rs`.
+/// Why:
+///       Every change of the file goes through the one operation there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as update from "./session_update";
+/// ```
+#[path = "session_update.rs"]
+mod update;
+
+/// What:
 ///      `#[path = "session_record.rs"] mod record;` declares a child module
 ///           whose code lives in the sibling file `session_record.rs`.
 /// Why:
@@ -247,6 +260,8 @@ impl Session {
     ///  returning defaults after any path,
     ///  I/O,
     ///  or parse failure.
+    /// Only for reading:
+    ///  a change goes through `update`.
     pub fn load() -> Session {
         let Some(path) = session_path() else {
             return Session::default();
@@ -267,28 +282,25 @@ impl Session {
     /// resets the saved state to defaults,
     /// so each is logged with the error and the path.
     fn load_at(path: &Path) -> Session {
-        let text = match std::fs::read_to_string(path) {
-            Ok(text) => text,
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-                return Session::default();
-            }
+        let stored = match Session::read_stored(path) {
+            Ok(stored) => stored,
             Err(error) => {
                 tracing::warn!(?error, path = %path.display(), "failed to read the playback session; using defaults");
                 return Session::default();
             }
         };
-        let (stored, has_current_mode) = match Session::parse_stored(&text) {
-            Ok(parsed) => parsed,
-            Err(error) => {
-                tracing::warn!(?error, path = %path.display(), "failed to parse the playback session; using defaults");
-                return Session::default();
+        // A file of an earlier build is rewritten at once, unless a writer is at work, which rewrites it itself.
+        // `try_lock` takes the turn only if it is free, so reading never waits for a save.
+        if stored.former_shape
+            && let Ok(guard) = update::SESSION_LOCK.try_lock()
+        {
+            // Another writer may have replaced the file since it was read above.
+            drop(guard);
+            if let Err(error) = Session::update_at(path, |_as_it_is| {}) {
+                tracing::warn!(?error, "failed to rewrite migrated playback session");
             }
-        };
-        let (session, should_rewrite) = Session::from_stored(stored, has_current_mode);
-        if should_rewrite && let Err(error) = session.save_at(path) {
-            tracing::warn!(?error, "failed to rewrite migrated playback session");
         }
-        return session;
+        return stored.session;
     }
 
     /// What:
@@ -306,14 +318,19 @@ impl Session {
     /// Why:
     /// the template editor saves here,
     /// and the playback record is rewritten by the controller separately.
+    /// The save happens on the saving thread,
+    /// which logs a failure.
     pub fn save_templates(
         track_rows: Option<&str>,
         playing: Option<&str>,
     ) -> std::io::Result<()> {
-        let mut session = Session::load();
-        session.track_rows_template = track_rows.map(str::to_string);
-        session.playing_template = playing.map(str::to_string);
-        return session.save();
+        let track_rows: Option<String> = track_rows.map(str::to_string);
+        let playing: Option<String> = playing.map(str::to_string);
+        Session::update_later("the template texts", move |session| {
+            session.track_rows_template = track_rows;
+            session.playing_template = playing;
+        });
+        return Ok(());
     }
 
     /// What:
@@ -333,25 +350,13 @@ impl Session {
     /// Why:
     /// the Settings switch saves here,
     /// and the playback record is rewritten by the controller separately.
+    /// The save happens on the saving thread,
+    /// which logs a failure.
     pub fn save_auto_play_on_select(enabled: bool) -> std::io::Result<()> {
-        let Some(path) = session_path() else {
-            return Ok(());
-        };
-        return Session::save_auto_play_on_select_at(&path, enabled);
-    }
-
-    /// What:
-    /// `save_auto_play_on_select_at` is `save_auto_play_on_select` for the session file at `path`.
-    /// Why:
-    /// the persistence tests write a file in a temporary directory,
-    /// never the user's own session file.
-    fn save_auto_play_on_select_at(
-        path: &Path,
-        enabled: bool,
-    ) -> std::io::Result<()> {
-        let mut session = Session::load_at(path);
-        session.auto_play_on_select = enabled;
-        return session.save_at(path);
+        Session::update_later("the Auto-play on select setting", move |session| {
+            session.auto_play_on_select = enabled;
+        });
+        return Ok(());
     }
 
     /// What:
@@ -370,25 +375,13 @@ impl Session {
     /// Why:
     /// the Settings steppers save here,
     /// and the playback record is rewritten by the controller separately.
+    /// The save happens on the saving thread,
+    /// which logs a failure.
     pub fn save_text_sizes(sizes: TextSizes) -> std::io::Result<()> {
-        let Some(path) = session_path() else {
-            return Ok(());
-        };
-        return Session::save_text_sizes_at(&path, sizes);
-    }
-
-    /// What:
-    /// `save_text_sizes_at` is `save_text_sizes` for the session file at `path`.
-    /// Why:
-    /// the persistence tests write a file in a temporary directory,
-    /// never the user's own session file.
-    fn save_text_sizes_at(
-        path: &Path,
-        sizes: TextSizes,
-    ) -> std::io::Result<()> {
-        let mut session = Session::load_at(path);
-        session.text_sizes = sizes;
-        return session.save_at(path);
+        Session::update_later("the Text size setting", move |session| {
+            session.text_sizes = sizes;
+        });
+        return Ok(());
     }
 
     /// What:
@@ -413,53 +406,23 @@ impl Session {
     /// `save_memory_limit` writes the memory limit setting and keeps every other field as it is.
     /// Why:
     /// the Settings stepper saves here while the playback record is rewritten by the controller separately.
+    /// The save happens on the saving thread,
+    /// which logs a failure.
     pub fn save_memory_limit(chosen: Option<usize>) -> std::io::Result<()> {
-        // What:     Resolve the session file path and write the setting into it.
-        // Why:      A profile without a config directory has nowhere to store the setting.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const path = sessionPath(); if (!path) return;
-        // ```
-        let Some(path) = session_path() else {
-            return Ok(());
-        };
-        // What:     Save into the file at that path. Tail expression.
-        // Why:      The tests call the same writer with their own disposable path.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return saveMemoryLimitAt(path, chosen);
-        // ```
-        return Session::save_memory_limit_at(&path, chosen);
+        Session::update_later("the memory limit setting", move |session| {
+            session.memory_limit_mb = chosen;
+        });
+        return Ok(());
     }
 
     /// What:
-    /// `save_memory_limit_at` is `save_memory_limit` for the session file at `path`.
+    /// `save` writes the whole record over the session file.
     /// Why:
-    /// the persistence tests write a file in a temporary directory,
-    /// never the user's own session file.
-    fn save_memory_limit_at(
-        path: &Path,
-        chosen: Option<usize>,
-    ) -> std::io::Result<()> {
-        // What:     Load the file at `path`, replace the memory field and save the whole record.
-        // Why:      Every other setting must survive the change.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const session = loadAt(path); session.memoryLimitMb = chosen; return session.saveAt(path);
-        // ```
-        let mut session = Session::load_at(path);
-        session.memory_limit_mb = chosen;
-        return session.save_at(path);
-    }
-
-    /// What:
-    /// `save` writes the playback record as JSON to the session file.
-    /// Why:
-    /// the controller and the template editor both persist through this one file.
-    pub fn save(&self) -> std::io::Result<()> {
+    /// a test sets up the file a player finds.
+    /// The player itself changes the file only through `update`,
+    /// so this is not built into it.
+    #[cfg(test)]
+    pub(crate) fn save(&self) -> std::io::Result<()> {
         let Some(path) = session_path() else {
             return Ok(());
         };
@@ -470,7 +433,7 @@ impl Session {
     /// `save_at` writes the playback record as JSON to the file at `path`,
     /// creating its directory.
     /// Why:
-    /// `save` and the persistence tests share one writer,
+    /// `update` and the persistence tests share one writer,
     /// and it replaces the file whole (see `replace_file`),
     /// so an interrupted save leaves the previous complete session.
     fn save_at(

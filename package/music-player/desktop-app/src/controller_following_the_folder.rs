@@ -118,12 +118,19 @@ impl Controller {
         tracing::info!(before = %before.display(), now = %now.display(), "the music folder is back under another path");
         // A place stored after this would name the old path again.
         self.leave_the_folder();
-        let mut session: Session = Session::load();
-        if session.source_root.as_deref() == Some(before) {
-            session.source_root = Some(now.to_path_buf());
-            if let Err(error) = session.save() {
-                tracing::warn!(?error, "the new path of the music folder was not saved");
+        // What:     `update` changes the session file with no other writer in between.
+        // Why:      Only a session that still names the old path is given the new one.
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // Session.update((session) => { if (session.sourceRoot === before) session.sourceRoot = now; });
+        // ```
+        let saved = Session::update(|session| {
+            if session.source_root.as_deref() == Some(before) {
+                session.source_root = Some(now.to_path_buf());
             }
+        });
+        if let Err(error) = saved {
+            tracing::warn!(?error, "the new path of the music folder was not saved");
         }
         // An opening still asking about the old path must not write it back over the new one.
         let _overtaken: u64 = number_this_opening();
