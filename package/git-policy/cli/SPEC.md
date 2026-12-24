@@ -6603,7 +6603,7 @@ and the watch holds no event after the unmount.
 A write through a memory mapping made while the walk runs is such an event,
 raised when the mapping is released.
 A mounted clone with a changed entry is left mounted for the proof.
-An unmounted clone whose value differs from the recorded one is mounted for this question.
+An unmounted clone whose value differs from the recorded one goes to the proof.
 Before either clone of an add is destroyed,
 it is proven the add's own (the recorded identity where one is recorded,
 and the origin snapshot only this add made),

@@ -163,11 +163,19 @@ impl OpenedDevice {
         let mut tries: u32 = 0;
         loop {
             tries += 1;
-            self.destroy_the_clones_own_snapshots(name, live.createtxg)?;
+            // A snapshot that will not go is named beside the clone's own refusal.
+            let snapshots: Result<(), String> =
+                self.destroy_the_clones_own_snapshots(name, live.createtxg);
             match self.device.destroy(name, false) {
                 Ok(_destroyed) => break,
                 Err(error) if tries >= DESTROY_TRIES => {
-                    return Err(format!("the clone `{name}` was not destroyed ({error})"));
+                    let why: String = match snapshots {
+                        Ok(()) => String::new(),
+                        Err(reason) => format!("; {reason}"),
+                    };
+                    return Err(format!(
+                        "the clone `{name}` was not destroyed ({error}){why}"
+                    ));
                 }
                 Err(_busy) => {}
             }

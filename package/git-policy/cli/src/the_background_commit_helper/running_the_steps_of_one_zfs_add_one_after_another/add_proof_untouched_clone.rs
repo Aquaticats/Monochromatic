@@ -205,13 +205,6 @@ fn ask_and_unmount(
         );
         return Ok((AsItWasMade::ProveIt, lines));
     }
-    // A killed settle left this copy unmounted, and its change times can only be read where it is mounted.
-    if !mounted
-        && written_now(place, record) != Ok(made_with)
-        && mount_the_clone_at_its_slot(place.device, record, place.slot, place.destination).is_ok()
-    {
-        mounted = true;
-    }
     // The watch a walk of the change times left, when one was needed.
     let mut watched: Option<WritesAfterTheComparison> = None;
     if mounted {
