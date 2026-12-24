@@ -16,7 +16,11 @@ one run made and checked this.
   shuffle,
   next and previous agreed with each other,
   and there was no crash and no ANR in the whole run.
-- Memory is where main is plainly better than 0.1.21.
+- Right after a folder was chosen,
+  main held about a third of the Java heap that 0.1.21 held.
+  After a restart,
+  with levels being measured,
+  it held **more** than 0.1.21 (48 against 37 MB).
 - Fast scrolling and the slowest frames of a page change may be somewhat worse on main;
   two turns do not settle it.
 - The library of 100,000 songs could not be put on the emulator,
@@ -91,6 +95,23 @@ one run made and checked this.
   It holds what the screen,
   the measuring and the loaded levels keep too,
   and which of those makes the difference was not looked at.
+
+### Java heap after a restart, 20,000 songs, levels being measured
+
+`dumpsys meminfo`,
+after the page changes and the scrolling,
+two turns each:
+
+- 0.1.21:
+  Java heap 36 and 38 MB,
+  total PSS 95 and 95 MB.
+- Main at `9bd69fd46ea`:
+  Java heap 48 and 48 MB,
+  total PSS 97 and 98 MB.
+
+The number counts pages the heap holds,
+garbage included.
+Why main is higher here was not looked at.
 
 ### One folder of 18,768 songs (main at `617f895b7c4`)
 
@@ -208,6 +229,7 @@ on the folder of 20,000 songs that held its cache already.
   the old names were gone,
   and playback went on.
 - The folder was walked a second time 10 s after the first walk.
+
 ## Things to look at
 
 None of these is shown to be a fault,
@@ -226,7 +248,7 @@ and none was mended.
 - The 99th percentile of page changes,
   89 and 109 ms on main against 48 and 57 ms on 0.1.21.
 - A cold start lists 20,000 songs in 12 to 23 s while the first walk of the same folder took 7 to 9 s.
-  Both versions do this.
+  0.1.21 did the same in its one run (18 s).
 
 ## Not tried
 
