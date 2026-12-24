@@ -10,6 +10,16 @@
 //! ```
 
 /// `PathBuf` is an owned filesystem path of raw OS bytes.
+/// What:
+///  How a failed push is judged by what its destinations hold.
+/// Why:
+///   The plan of a push carries the judgement to the run that reads the failure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type HeldJudgement } from './command_push.ts';
+/// ```
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_push::HeldJudgement;
 use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::CoordinatedForward;
 /// What a command that only finishes hands back.
 use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::Finished;
@@ -85,6 +95,8 @@ pub struct PushForward {
     /// Whether a push that fails on a divergence is integrated and pushed again.
     ///  A push that only needs the LFS upload explained keeps its own status.
     pub stack: bool,
+    /// Whether a failed push ends well when its destinations hold everything it sends.
+    pub held: HeldJudgement,
     /// The directory this command was started in,
     ///  read once by the executable's entry,
     ///  and nothing when the caller could name none;

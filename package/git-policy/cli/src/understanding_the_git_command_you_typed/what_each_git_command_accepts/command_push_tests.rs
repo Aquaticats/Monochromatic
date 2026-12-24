@@ -16,7 +16,10 @@
 ///  the oracles and the real-Git fixture helpers.
 use super::{
     PUSH_TABLE,
+    ConfiguredPush,
+    HeldJudgement,
     PushRegion,
+    held_judgement,
     parse_push_region,
     stackable_option_tokens,
 };
@@ -279,4 +282,48 @@ fn forms_that_rewrite_remove_widen_or_redirect_a_push_are_never_stacked() {
     assert_eq!(stackable(&["origin", "+main"]), None);
     assert_eq!(stackable(&["origin", "+HEAD:main"]), None);
     assert_eq!(stackable(&["--", "origin", "+main"]), None);
+}
+
+/// How a failed push of each kind of request is judged by what its destinations hold.
+#[test]
+fn a_failed_push_is_judged_by_everything_it_asked_for() {
+    let plain = ConfiguredPush::default();
+    let auto_upstream = ConfiguredPush {
+        sets_up_upstream: true,
+        ..plain
+    };
+    let submodules = ConfiguredPush {
+        asks_for_submodules: true,
+        ..plain
+    };
+    let cases: &[(&[&str], ConfiguredPush, HeldJudgement)] = &[
+        (&[], plain, HeldJudgement::Judged),
+        (&["backup", "main", "topic"], plain, HeldJudgement::Judged),
+        (&["--tags", "--follow-tags", "--atomic"], plain, HeldJudgement::Judged),
+        (&["--force", "origin", "+main"], plain, HeldJudgement::Judged),
+        (&["--delete", "origin", "topic"], plain, HeldJudgement::Judged),
+        (&["--all", "--prune"], plain, HeldJudgement::Judged),
+        (&["--dry-run"], plain, HeldJudgement::LeftToGit),
+        (&["--porcelain"], plain, HeldJudgement::LeftToGit),
+        (&["--no-such-option"], plain, HeldJudgement::LeftToGit),
+        (&["--recurse-submodules=on-demand"], plain, HeldJudgement::LeftToGit),
+        (&["--recurse-submodules", "check"], plain, HeldJudgement::LeftToGit),
+        (&["--recurse-submodules=no"], submodules, HeldJudgement::Judged),
+        (&["--no-recurse-submodules"], submodules, HeldJudgement::Judged),
+        (&[], submodules, HeldJudgement::LeftToGit),
+        (&["-u", "origin", "topic"], plain, HeldJudgement::JudgedThenPushedAgain),
+        (&["-u", "origin", ":"], plain, HeldJudgement::JudgedThenPushedAgain),
+        (&[], auto_upstream, HeldJudgement::JudgedThenPushedAgain),
+        (&["-u", "--force"], plain, HeldJudgement::LeftToGit),
+        (&["-u", "--force-with-lease"], plain, HeldJudgement::LeftToGit),
+        (&["-u", "--mirror"], plain, HeldJudgement::LeftToGit),
+        (&["-u", "--delete", "origin", "topic"], plain, HeldJudgement::LeftToGit),
+        (&["-u", "--prune"], plain, HeldJudgement::LeftToGit),
+        (&["-u", "origin", "+topic"], plain, HeldJudgement::LeftToGit),
+        (&["-u", "origin", ":topic"], plain, HeldJudgement::LeftToGit),
+    ];
+    for (words, configured, expected) in cases {
+        let region: Vec<std::ffi::OsString> = words.iter().map(std::ffi::OsString::from).collect();
+        assert_eq!(held_judgement(&region, *configured), *expected, "{words:?} {configured:?}");
+    }
 }

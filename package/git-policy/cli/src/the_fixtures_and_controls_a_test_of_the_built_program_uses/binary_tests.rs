@@ -869,6 +869,11 @@ mod push_environment;
 #[path = "binary_push_stacking_tests.rs"]
 mod push_stacking;
 
+/// A typed push that the commit service's push of the same branch overtakes,
+/// for each thing a typed push can ask for.
+#[path = "binary_typed_push_overtaken_by_the_service_tests.rs"]
+mod typed_push_overtaken_by_the_service;
+
 /// The Git LFS upload before a push:
 /// every push the executable starts carries it,
 /// and a failure stops the push.

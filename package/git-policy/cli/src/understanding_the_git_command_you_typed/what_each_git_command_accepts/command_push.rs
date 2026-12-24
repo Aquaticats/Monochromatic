@@ -426,6 +426,106 @@ pub fn stackable_option_tokens(region: &[OsString]) -> Option<Vec<OsString>> {
     return Some(tokens);
 }
 
+/// What:
+///  What the configuration says about a push,
+///  as far as judging a failed push needs it.
+/// Why:
+///   Two settings make a push do more than its words say:
+///  pushing submodules and recording an upstream.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ConfiguredPush = { asksForSubmodules: boolean; setsUpUpstream: boolean };
+/// ```
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct ConfiguredPush {
+    /// `push.recurseSubmodules` or `submodule.recurse` asks the push to see to submodules.
+    pub asks_for_submodules: bool,
+    /// `push.autoSetupRemote` makes a push record an upstream without `--set-upstream`.
+    pub sets_up_upstream: bool,
+}
+
+/// What:
+///  How a failed push is judged by what its destinations now hold.
+///  An `enum` is a TS union of names.
+/// Why:
+///   The destinations show which objects their references name and nothing else,
+///  so a push that asked for more is left to Git.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type HeldJudgement = 'leftToGit' | 'judged' | 'judgedThenPushedAgain';
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum HeldJudgement {
+    /// Git's own report and status stand.
+    LeftToGit,
+    /// A push whose destinations hold everything it sends ends well.
+    Judged,
+    /// The same,
+    /// after the same push ran once more:
+    /// Git records no upstream for a refused reference,
+    /// and does for one it finds up to date.
+    JudgedThenPushedAgain,
+}
+
+/// What:
+///  Say how a failed push with these words and settings is judged.
+/// Why:
+///   `--dry-run` publishes nothing;
+///  the reader of `--porcelain` was told of a refused reference;
+///  no destination of this repository shows what became of a submodule;
+///  and a push that forces or removes is never run a second time to record an upstream,
+///  because the second run could overwrite what arrived in between.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function heldJudgement(region: string[], configured: ConfiguredPush): HeldJudgement;
+/// ```
+pub fn held_judgement(
+    region: &[OsString],
+    configured: ConfiguredPush,
+) -> HeldJudgement {
+    // What: `let ... else` takes the parsed options out of a `Result`, or leaves early.
+    // Why:  A region the table refuses says nothing about what was asked.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (parsed === undefined) return 'leftToGit';
+    // ```
+    let Ok(parsed) = parse_options(region, PUSH_TABLE, DEFAULT_MODE, &[]) else {
+        return HeldJudgement::LeftToGit;
+    };
+    if is_enabled(&parsed, DRY_RUN) || is_enabled(&parsed, PORCELAIN) {
+        return HeldJudgement::LeftToGit;
+    }
+    // A typed `--recurse-submodules` overrides the settings; only `no` and `--no-recurse-submodules` ask for nothing.
+    let asks_for_submodules: bool = if is_stated(&parsed, RECURSE_SUBMODULES) {
+        option_value(&parsed, region, RECURSE_SUBMODULES).is_some_and(|value| return value != "no")
+    } else {
+        configured.asks_for_submodules
+    };
+    if asks_for_submodules {
+        return HeldJudgement::LeftToGit;
+    }
+    if !is_enabled(&parsed, SET_UPSTREAM) && !configured.sets_up_upstream {
+        return HeldJudgement::Judged;
+    }
+    for id in [FORCE, FORCE_WITH_LEASE, MIRROR, DELETE, PRUNE] {
+        if is_enabled(&parsed, id) {
+            return HeldJudgement::LeftToGit;
+        }
+    }
+    for index in positional_tokens(&parsed, region.len()) {
+        // `+src:dst` forces one reference, and `:dst` removes one.
+        let first: Option<&u8> = region[index].as_encoded_bytes().first();
+        if first == Some(&b'+') || (first == Some(&b':') && region[index].len() > 1) {
+            return HeldJudgement::LeftToGit;
+        }
+    }
+    return HeldJudgement::JudgedThenPushedAgain;
+}
+
 /// Facts in every accepted spelling,
 ///  and real-Git controls of the table and its abbreviations.
 #[cfg(test)]
