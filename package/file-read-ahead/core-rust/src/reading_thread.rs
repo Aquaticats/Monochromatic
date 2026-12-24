@@ -11,6 +11,7 @@ use super::drive::{
 use super::held_pieces::{
     PIECE_BYTES,
     Shared,
+    State,
     Why,
 };
 /// Import the shared pointer.
@@ -41,9 +42,20 @@ use std::thread::Builder;
 /// // Built in: milliseconds as a number
 /// ```
 use std::time::Duration;
+/// Import a moment.
+/// What:
+///     `Instant` is a moment of a clock that never goes back (`Duration` is the span between two).
+/// Why:
+///     The time a drive takes to refuse a read is measured.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: performance.now()
+/// ```
+use std::time::Instant;
 
-/// The wait after the first failed read;
-/// it doubles with each further one.
+/// The wait after the first failed read of a piece;
+/// it doubles with each further one of that piece.
 const FIRST_RETRY: Duration = Duration::from_millis(100);
 
 /// The longest wait between tries:
@@ -94,7 +106,6 @@ fn give_up(
         kind,
         words,
     });
-    held.failures += 1;
     if let Some(waker) = held.waker.as_ref() {
         waker.unpark();
     }
@@ -180,7 +191,6 @@ fn fill(
     let mut open_drive: Option<Box<dyn Drive>> = Some(drive);
     // The raised sign, held only while there is something to read.
     let mut filling: Option<Box<dyn Send>> = None;
-    let mut retry = FIRST_RETRY;
     loop {
         let index;
         {
@@ -213,16 +223,19 @@ fn fill(
             );
             return;
         };
+        let asked = Instant::now();
         let outcome = read_piece(reading.as_mut(), stamp, index);
+        // `elapsed` is the time since then.
+        let took = asked.elapsed();
         let mut held = shared.lock();
         let mut pause = None;
         match outcome {
             Ok(Some(piece)) => {
                 held.held_bytes += piece.len();
                 held.pieces.insert(index, piece);
-                held.failing = None;
+                // The drive answers: no piece is taken to fail any more.
+                held.failing.clear();
                 held.make_room();
-                retry = FIRST_RETRY;
             }
             Ok(None) => {
                 tracing::warn!(
@@ -238,26 +251,56 @@ fn fill(
             }
             Err(error) => {
                 tracing::warn!(%error, piece = index, "a read ahead failed; it is tried again");
-                held.failures += 1;
-                held.failing = Some((
-                    index,
-                    Why {
-                        kind: error.kind(),
-                        words: error.to_string(),
-                    },
-                ));
-                pause = Some(retry);
-                retry = LONGEST_RETRY.min(retry * 2);
+                let why = Why {
+                    kind: error.kind(),
+                    words: error.to_string(),
+                };
+                let tries = held.note_failed(index, why, took);
+                pause = Some((index, wait_after(tries)));
             }
         }
         if let Some(waker) = held.waker.as_ref() {
             waker.unpark();
         }
         shared.moved.notify_all();
-        drop(held);
-        if let Some(wait) = pause {
+        // `if let Some((failed, wait))` runs only after a failed read and takes the pair apart.
+        if let Some((failed, wait)) = pause {
             filling = None;
-            std::thread::sleep(wait);
+            // What:     `wait_timeout_while` gives the record back and sleeps for at most `wait`, and wakes
+            //           earlier when the record changed and the last function answers false. It answers with the
+            //           record taken again, which `drop` at the end of this block gives back.
+            // Why:      A reader of another piece, or a seek to one, must not wait out the pause of a failing
+            //           one. A plain sleep could not be ended.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // await Promise.race([sleep(wait), until(() => !goesOnWaiting())]);
+            // ```
+            drop(shared.moved.wait_timeout_while(held, wait, |state| return pause_goes_on(state, failed)));
         }
     }
+}
+
+/// How long to wait after a piece failed `tries` times in a row.
+fn wait_after(tries: u32) -> Duration {
+    // `1 << n` is 2 to the power n. The cap on n keeps it inside `u32`; `LONGEST_RETRY` is reached long before.
+    let doublings = tries.saturating_sub(1).min(16);
+    return LONGEST_RETRY.min(FIRST_RETRY * (1_u32 << doublings));
+}
+
+/// Whether the pause after `failed` goes on:
+/// somebody still holds the file,
+/// and there is nothing to read but the piece that just failed
+/// and pieces known to fail.
+fn pause_goes_on(
+    state: &State,
+    failed: u64,
+) -> bool {
+    if state.stop {
+        return false;
+    }
+    // `is_none_or` is "there is no value, or it passes this test".
+    return state
+        .next_to_read()
+        .is_none_or(|next| return next == failed || state.known_to_fail(next).is_some());
 }

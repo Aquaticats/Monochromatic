@@ -202,6 +202,19 @@ pub mod appended_records;
 #[cfg(feature = "service")]
 pub mod music_folder_library;
 
+/// Values kept by path in little memory.
+/// What:
+///     `pub mod values_by_path;` declares a map from a path's bytes to a value that keeps each folder's part once.
+/// Why:
+///     The library facts are kept in it,
+///     and so is what the desktop app knows of each track.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as valuesByPath from "./values_by_path.ts";
+/// ```
+pub mod values_by_path;
+
 /// The facts of one music library held in memory (behind `service`).
 /// What:
 ///     `pub mod facts_of_a_library;` declares the module that recognizes files,

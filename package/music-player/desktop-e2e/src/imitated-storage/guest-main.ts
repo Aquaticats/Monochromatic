@@ -52,6 +52,7 @@ import {
   remountReadOnly,
   storageAsked,
 } from './read-only-mount.ts';
+import { sayResult, } from './say-result.ts';
 
 /**
  Programs the storages run, as the setup script leaves them in the guest.
@@ -455,6 +456,5 @@ await writeFile(
   `/var/tmp/result-${process.argv[2] ?? ''}.json`,
   JSON.stringify(result,),
 );
-process.stdout
-  .write(`${JSON.stringify(result,)}\n`,);
+await sayResult(`${JSON.stringify(result,)}\n`,);
 process.exit(0,);

@@ -414,7 +414,7 @@ Denied is neither gone nor silent:
 the system says the player may not read
 (missing rights,
 or macOS privacy protection).
-`what_a_failure_says` in `src/drive_answer.rs` is the one place that tells the three apart.
+`what_a_failure_says` in `package/drive-answer/core-rust` is the one place that tells the three apart.
 
 - A denied folder or file inside the opened one keeps the tracks listed before,
   and the levels known of the files in it,
@@ -732,6 +732,13 @@ so the drive gives each piece once.
   A failed read is tried again after 0.1 s,
   then twice as long,
   up to every second.
+  A read that works at the second or third try is not noticed.
+  A piece whose three tries failed,
+  or whose failed tries took about a second together,
+  is known to fail:
+  a read of it,
+  such as after a seek to it,
+  answers an error at once.
   The track ends only when what was decoded has been heard.
 - A file whose size or time changed while it was read gets no further bytes;
   opening it again reads it anew.
@@ -2581,7 +2588,10 @@ is chosen once the walk has listed it.
 The library and the true peaks follow the disk by themselves (D113);
 no key,
 button or menu row refreshes or re-analyzes.
-The file watcher reports what changed under the opened folder after a short quiet time:
+The file watcher (the crate `monochromatic-debounced-folder-watch`,
+[`package/debounced-folder-watch/core-rust`](../../debounced-folder-watch/core-rust/README.md),
+told what to ignore by `src/folders_the_watcher_ignores.rs`)
+reports what changed under the opened folder after a short quiet time:
 the union of the paths its events named,
 or "everything" when it lost events (an overflow of the kernel queue,
 an error),

@@ -1749,6 +1749,180 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### One store for what is known of each track on the desktop, 2026-12-24
+
+- **Asked:**
+  two maps with whole paths as keys,
+  a fraction of their bytes,
+  and no look-up slower.
+- **Time:**
+  57 minutes,
+  ended by itself.
+- **Done:**
+  75 bytes a track instead of about 200 in each map,
+  over one shared part that the older store uses too.
+- **Report against diff:**
+  it said in its first sentence which point it did not meet:
+  a look-up takes 0.15 microseconds longer.
+- **Found by the session:**
+  nothing to send back;
+  the price is accepted.
+- **Rounds:**
+  one.
+
+### The distant SMB share in the bench on imitated storage, 2026-12-24
+
+- **Asked:**
+  one storage that had failed twice without a reason:
+  first make it say why,
+  then mend the cause.
+- **Time:**
+  26 minutes,
+  ended by itself.
+- **Done:**
+  two faults,
+  both in the bench,
+  each with a test seen failing;
+  the second showed only after the first was mended.
+  A document on the outside tool that sends a signal to its own group.
+- **Report against diff:**
+  it said that the player's numbers are from a build older than main.
+- **Found by the session:**
+  its numbers held a fault it did not name:
+  the first songs came 36 seconds late.
+- **Rounds:**
+  one.
+
+### Whether a drive answers as a package of its own, 2026-12-24
+
+- **Asked:**
+  one step of a plan,
+  checked against the code first.
+- **Time:**
+  19 minutes,
+  ended by itself.
+- **Done:**
+  the package with 10 tests,
+  and one more test in the player for an order no test had held.
+  It said what the package is not:
+  it waits for nothing.
+- **Report against diff:**
+  it named its own wrong first run,
+  261 failures from two missing settings.
+- **Found by the session:**
+  nothing to send back.
+  Four runs in a row said that their brief spoke of findings it did not hold;
+  that sentence is gone from the session's pattern.
+- **Rounds:**
+  one.
+
+### The folder picker that costs nothing while it is closed, 2026-12-24
+
+- **Asked:**
+  two halves:
+  the closed picker,
+  and opening it at once however many folders there are.
+- **Time:**
+  52 minutes,
+  ended by itself.
+- **Done:**
+  the first half,
+  with counted tests seen failing without each mend.
+  The second half is not done;
+  it said so in the first line and gave the times that show what is left.
+- **Report against diff:**
+  it said which of its mends no test covers.
+- **Found by the session:**
+  the second half went to a fresh run;
+  the brief had asked for more than the track list does for a screen reader,
+  which was the session's wording.
+- **Rounds:**
+  one.
+
+### The queue of a million tracks in int arrays, 2026-12-24
+
+- **Asked:**
+  one step of a plan,
+  the queue's behaviour unchanged.
+- **Time:**
+  45 minutes,
+  about 9 of them waiting for a rented machine,
+  ended by itself.
+- **Done:**
+  4 bytes a number instead of 20,
+  with a comparison of the old and the new queue over 1.6 million random operations that is not committed.
+- **Report against diff:**
+  it said which of its guard tests was not seen failing.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### A seek into an unreadable part that stood for eight seconds, 2026-12-24
+
+- **Asked:**
+  one fault from a trial on an emulator,
+  shown in a test first.
+- **Time:**
+  29 minutes and a second round of 4,
+  ended by themselves.
+- **Done:**
+  the cause was another than the earlier look at the code had said:
+  the seek asked for the same piece about eight times.
+  Mended in the shared reading ahead,
+  so the desktop has it too,
+  with six tests that fail without it.
+- **Report against diff:**
+  it named by itself what its first rule cost:
+  a drive slow to refuse was told three times as late.
+- **Found by the session:**
+  that cost was sent back;
+  the second round counts the drive's own time as well.
+- **Rounds:**
+  two.
+
+### The folder watcher as a package of its own, 2026-12-24
+
+- **Asked:**
+  one step of a plan that was older than the code,
+  checked against the code first.
+- **Time:**
+  31 minutes,
+  ended by itself.
+- **Done:**
+  the package with 27 tests,
+  the player on it with nothing left behind.
+  It said where the plan no longer fitted and which other programs cannot use the package.
+- **Report against diff:**
+  it reported two failing release tests as older than its change;
+  they read a build that was out of date.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### A packed list of tracks for Android, 2026-12-24
+
+- **Asked:**
+  one step of a plan:
+  a list in a few arrays,
+  tested,
+  not used by the app yet.
+- **Time:**
+  29 minutes,
+  ended by itself.
+- **Done:**
+  five small classes with 17 tests,
+  88 bytes a track.
+  It found three faults in the prototype it was given and showed two of them by planting them back;
+  no test covers the third.
+- **Report against diff:**
+  it said by itself where the limit of 100 bytes does not hold.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### The suites on the Mac and on Windows a second time, 2026-12-24
 
 - **Asked:**

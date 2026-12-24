@@ -59,6 +59,10 @@ mod ui_playback;
 /// applies engine updates to the UI-thread state and pushes the projected view into `AppWindow`.
 mod ui_screen;
 
+/// The folder picker's models,
+/// built only while it is on screen.
+mod ui_picker;
+
 /// Pure conversions from the shared player-content model into the flat track list and the folder picker lists that the window shows.
 mod ui_screen_rows;
 

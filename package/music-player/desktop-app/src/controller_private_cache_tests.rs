@@ -275,9 +275,9 @@ fn a_writable_folder_never_touches_the_private_cache_or_the_keystore() {
     rig.assert_untouched(&first, "rescan");
 
     std::fs::remove_file(rig.library().join("B/c.flac")).expect("removed");
-    let mut dirty = crate::change_set::DirtyPaths::default();
+    let mut dirty = monochromatic_debounced_folder_watch::DirtyPaths::default();
     dirty.insert(rig.library().join("B/c.flac"), false);
-    first.controller.handle_command(Command::SourceChanged(crate::change_set::Change::Paths(dirty)));
+    first.controller.handle_command(Command::SourceChanged(monochromatic_debounced_folder_watch::Change::Paths(dirty)));
     first.until("the watcher's event", |state| return state.queue.tracks().len() == 2);
     rig.assert_untouched(&first, "watcher");
 

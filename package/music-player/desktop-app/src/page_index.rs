@@ -354,20 +354,25 @@ impl PageIndex {
     }
 
     /// What:
-    /// `position_of_identity` finds a page by identity.
+    /// `position_of_identity` finds a page by identity,
+    /// through the slot its name leads to.
     /// Why:
-    /// the selection is stored as an identity so it survives a rebuild.
+    /// the selection is stored as an identity so it survives a rebuild,
+    /// and every projection asks where it is,
+    /// so the answer must not walk the pages.
     #[must_use]
     pub fn position_of_identity(
         &self,
         identity: &str,
     ) -> Option<usize> {
-        for (position, page) in self.pages().enumerate() {
-            if page.identity == identity {
-                return Some(position);
-            }
-        }
-        return None;
+        let (kind, label): (&str, &str) = identity.split_once(':')?;
+        let slot: usize = match (kind, label.as_bytes()) {
+            ("folder", _) => *self.folder_slots.get(label)?,
+            ("root", [letter @ b'A'..=b'Z']) => self.letter_slots[usize::from(*letter - b'A')]?,
+            ("root", _) if label == CATCH_ALL_LABEL => self.catch_all_slot?,
+            _ => return None,
+        };
+        return self.rank.get(slot).copied();
     }
 
     /// What:

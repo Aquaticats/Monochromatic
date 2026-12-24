@@ -121,10 +121,9 @@ fn view_folder_title_follows_the_selected_page() {
 }
 
 #[test]
-fn view_of_an_empty_queue_has_no_rows_and_no_picker_cells() {
+fn view_of_an_empty_queue_has_no_rows() {
     let view = view(&ScreenState::default(), &no_supporting_line);
     assert!(view.rows.is_empty());
-    assert!(view.picker.cells.is_empty());
 }
 
 #[test]
@@ -241,13 +240,11 @@ fn loose_tracks_sit_in_virtual_letter_folders_in_natural_order() {
         "Rock/x.wav".to_string(),
         "alpha.wav".to_string(),
     ]);
-    let shown = view(&state, &no_supporting_line);
-    let cells: Vec<&str> = shown
-        .picker
-        .cells
-        .iter()
-        .map(|cell| return cell.label.as_str())
-        .collect();
+    // The rail is built from the page labels, as the picker builds it.
+    let pages = state.current_pages();
+    let labels: Vec<&str> = pages.pages().map(|page| return page.label.as_str()).collect();
+    let rail = crate::ui_screen_rows::picker(&music_player::folder_rail::rail_for(&labels), "");
+    let cells: Vec<&str> = rail.cells.iter().map(|cell| return cell.label.as_str()).collect();
     assert_eq!(
         cells,
         vec!["A", "L", "R"],

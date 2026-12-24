@@ -76,13 +76,6 @@ i-slint-backend-winit = { workspace = true }
 # version must stay compatible with the transitive pin so cargo unifies, not
 # duplicates. See doc/troubleshooting/slint-parley-icu-cjk-segmentation.md.
 icu_provider = { workspace = true, features = ["logging"] }
-# Recursive Source Root file watcher (src/watch.rs). debouncer-mini coalesces raw
-# notify events into a debounced batch; we ignore the event details and just send
-# Command::Rescan (the queue is re-derived by scanning the root), so the mini
-# debouncer (no rename pairing / file-id cache) is sufficient. Cross-platform:
-# inotify on Linux, FSEvents on macOS, ReadDirectoryChangesW on Windows. Pulls
-# notify as a transitive dep.
-notify-debouncer-mini = { workspace = true }
 # The crates.io 0.4.0 release (2026-08-23) is the opus-rs backend that replaced
 # audiopus_sys. The former 0.3.1 release depended on audiopus_sys 0.2.2, whose BUNDLED
 # libopus (commit 7b05f44) declares cmake_minimum_required(VERSION 3.1); CMake 4.x removed
@@ -115,6 +108,10 @@ symphonia = { workspace = true, features = ["all"] }
 monochromatic-fs-id = { path = "../../fs-id/core-rust", version = "=0.1.0" }
 monochromatic-mounted-volumes = { path = "../../mounted-volumes/core-rust", version = "=0.1.0" }
 monochromatic-file-read-ahead = { path = "../../file-read-ahead/core-rust", version = "=0.1.0" }
+# The watcher of the Source Root (package/debounced-folder-watch/core-rust): a burst of changes is one report.
+monochromatic-debounced-folder-watch = { path = "../../debounced-folder-watch/core-rust", version = "=0.1.0" }
+# What a failed question about a drive means, and which listed paths to keep (package/drive-answer/core-rust).
+monochromatic-drive-answer = { path = "../../drive-answer/core-rust", version = "=0.1.0" }
 # Notice that the drive of the opened folder is about to be ejected.
 monochromatic-drive-unmount-notice = { path = "../../drive-unmount-notice/core-rust", version = "=0.1.0" }
 # Shared Search core: the in-memory index, matcher, ranking, results and the shared
@@ -315,7 +312,6 @@ i-slint-backend-winit = ">=1.19.1"
 i-slint-core = "=1.19.1"
 icu_provider = ">=2.4.0"
 libc = ">=0.2.192"
-notify-debouncer-mini = ">=0.8.0"
 opus = ">=0.4"
 pipewire = ">=0.10.1"
 rfd = ">=0.18.0"

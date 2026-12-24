@@ -34,6 +34,17 @@ use std::sync::{
     MutexGuard,
     PoisonError,
 };
+/// Import a span of time.
+/// What:
+///     `Duration` is a length of time (its sibling `Instant` is a moment).
+/// Why:
+///     How long the drive took to refuse a piece counts beside how often it did.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: milliseconds as a number
+/// ```
+use std::time::Duration;
 /// Import the handle of a running thread,
 /// to wake it.
 use std::thread::Thread;
@@ -75,8 +86,9 @@ pub enum Readiness {
     Ready,
     /// They are still coming.
     Waiting,
-    /// They are not there and the last read of the drive failed,
-    /// or nothing more will ever be read.
+    /// The first of them that is not there is known to fail,
+    /// or nothing more will ever be read:
+    /// a read answers an error at once.
     Failing,
 }
 
@@ -105,6 +117,52 @@ impl Why {
         // `.clone()` copies the text, since the record keeps its own.
         return std::io::Error::new(self.kind, self.words.clone());
     }
+}
+
+/// How long the failed tries of a piece may take together
+/// before the piece is known to fail,
+/// however few they are.
+/// A drive can take seconds to refuse a read (a bad sector of a disk),
+/// and waiting for three such refusals would keep the sound standing three times as long.
+/// About one second is what a person waits for a seek without taking it for stuck,
+/// and it is long enough that a drive which refuses within a third of a second still gets its three tries.
+/// A choice,
+/// not a measurement.
+pub(super) const LONGEST_TIME_OF_TRIES: Duration = Duration::from_secs(1);
+
+/// How many tries of a piece must fail in a row,
+/// with no read of the drive answering between them,
+/// before the piece is known to fail,
+/// unless they took `LONGEST_TIME_OF_TRIES` together sooner.
+/// With the waits of the reading thread the tries of one piece come 0,
+/// 100 and 300 milliseconds after the first,
+/// each plus what the drive takes to refuse.
+/// So a read that fails once or twice and then works does not reach a reader,
+/// and a reader of a piece that keeps failing has its answer in about 300 milliseconds.
+pub(super) const TRIES_BEFORE_KNOWN_TO_FAIL: u32 = 3;
+
+/// What:
+///     One piece whose read failed:
+///     how often in a row,
+///     how long the drive took over those tries,
+///     and why the last time.
+///     `u32` is an unsigned 32-bit number (its sibling `u64` is twice as wide).
+/// Why:
+///     The count tells a hiccup from a piece that keeps failing and spaces the tries;
+///     `u32` is what the doubling of the wait takes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Failed = { tries: number; took: number; why: Why };
+/// ```
+pub(super) struct Failed {
+    /// Tries in a row that failed.
+    pub(super) tries: u32,
+    /// The time the drive took over them together,
+    /// without the pauses between them.
+    pub(super) took: Duration,
+    /// What the last one said.
+    pub(super) why: Why,
 }
 
 /// What:
@@ -136,12 +194,12 @@ pub(super) struct State {
     /// Pieces readers wait for,
     /// each with whether the reader is the leading one.
     pub(super) wanted: Vec<(u64, bool)>,
-    /// How many reads of the drive failed so far.
-    pub(super) failures: u64,
-    /// The piece of the last read,
-    /// when it failed,
-    /// and why.
-    pub(super) failing: Option<(u64, Why)>,
+    /// The pieces whose reads failed since the drive last answered one,
+    /// by piece number.
+    /// Any piece that arrives empties it:
+    /// the drive answers again,
+    /// so every piece gets fresh tries.
+    pub(super) failing: BTreeMap<u64, Failed>,
     /// Set when nobody holds the file any more.
     pub(super) stop: bool,
     /// The thread to wake on news.
@@ -176,6 +234,41 @@ impl State {
         return self.stamp.is_some() && self.pieces.len() as u64 == self.piece_count();
     }
 
+    /// Why `index` is known to fail,
+    /// when it is:
+    /// a read of it is answered with this at once.
+    pub(super) fn known_to_fail(
+        &self,
+        index: u64,
+    ) -> Option<&Why> {
+        // `?` leaves with "nothing" when no try of this piece failed.
+        let failed = self.failing.get(&index)?;
+        if failed.tries < TRIES_BEFORE_KNOWN_TO_FAIL && failed.took < LONGEST_TIME_OF_TRIES {
+            return None;
+        }
+        // `Some(...)` is the "there is one" answer; `&` lends the reason without copying it.
+        return Some(&failed.why);
+    }
+
+    /// Takes note that a try of `index` failed after the drive took `took`
+    /// and answers how many in a row that makes.
+    pub(super) fn note_failed(
+        &mut self,
+        index: u64,
+        why: Why,
+        took: Duration,
+    ) -> u32 {
+        // `map_or` reads the earlier count, or takes 0 when this is the first failure.
+        // `|failed| ...` is a short function: the arrow function of TS.
+        let earlier = self.failing.get(&index).map_or(0, |failed| return failed.tries);
+        // `saturating_add` stays at the largest number instead of wrapping to 0.
+        let tries = earlier.saturating_add(1);
+        let before = self.failing.get(&index).map_or(Duration::ZERO, |failed| return failed.took);
+        let together = before.saturating_add(took);
+        self.failing.insert(index, Failed { tries, took: together, why });
+        return tries;
+    }
+
     /// Whether the leading reader can go on for `margin` bytes without waiting.
     pub(super) fn readiness(
         &self,
@@ -187,36 +280,22 @@ impl State {
                 .size
                 .min(self.leading_at.saturating_add(margin as u64));
             let mut index = piece_of(self.leading_at);
-            let mut all = true;
             while index * (PIECE_BYTES as u64) < end {
+                // The first piece that is not there decides: a reader comes to it before any later one.
                 if !self.pieces.contains_key(&index) {
-                    all = false;
+                    if self.spent.is_some() || self.known_to_fail(index).is_some() {
+                        return Readiness::Failing;
+                    }
+                    return Readiness::Waiting;
                 }
                 index += 1;
             }
-            if all {
-                return Readiness::Ready;
-            }
+            return Readiness::Ready;
         }
-        if self.spent.is_some() || self.failing.is_some() {
+        if self.spent.is_some() {
             return Readiness::Failing;
         }
         return Readiness::Waiting;
-    }
-
-    /// Why the last read failed,
-    /// when it was of `index` and came after `failures_before` failures.
-    pub(super) fn failure_of(
-        &self,
-        index: u64,
-        failures_before: u64,
-    ) -> Option<&Why> {
-        // `as_ref()` looks into the `Option` without taking the value out; `?` leaves on `None`.
-        let (failed, why) = self.failing.as_ref()?;
-        if *failed == index && self.failures > failures_before {
-            return Some(why);
-        }
-        return None;
     }
 
     /// Moves the leading place and answers whether it is now in another piece.
@@ -290,11 +369,41 @@ impl State {
     /// what the leading reader waits for,
     /// the leading reader's piece and the one after it,
     /// what another reader waits for,
-    /// the rest ahead of the leading place and then the rest behind it.
+    /// the rest ahead of the leading place and then the rest behind it,
+    /// and last,
+    /// with nothing else to read,
+    /// a piece that failed before.
     pub(super) fn next_to_read(&self) -> Option<u64> {
         if self.spent.is_some() {
             return None;
         }
+        if let Some(index) = self.next_wanted() {
+            return Some(index);
+        }
+        return self.failed_to_try_again();
+    }
+
+    /// The missing piece that failed and was tried the fewest times,
+    /// so that several take turns.
+    /// Without this,
+    /// a piece that a reader asked for far ahead and was refused would never be tried again,
+    /// and would be refused for ever after the drive came back.
+    fn failed_to_try_again(&self) -> Option<u64> {
+        let mut chosen: Option<(u64, u32)> = None;
+        // `&self.failing` lends the map to walk it; `(&index, failed)` takes each entry apart.
+        for (&index, failed) in &self.failing {
+            // `is_none_or` is "there is no value yet, or it passes this test".
+            if self.missing(index) && chosen.is_none_or(|(_, fewest)| return failed.tries < fewest) {
+                chosen = Some((index, failed.tries));
+            }
+        }
+        // `map` turns `Some((index, tries))` into `Some(index)` and leaves "nothing".
+        return chosen.map(|(index, _)| return index);
+    }
+
+    /// The piece that readers wait for or that is read ahead,
+    /// in the order `next_to_read` tells.
+    fn next_wanted(&self) -> Option<u64> {
         if let Some(index) = self.asked(true) {
             return Some(index);
         }
@@ -398,8 +507,7 @@ impl Shared {
                 ahead: true,
                 leading_at: 0,
                 wanted: Vec::new(),
-                failures: 0,
-                failing: None,
+                failing: BTreeMap::new(),
                 stop: false,
                 waker: None,
             }),

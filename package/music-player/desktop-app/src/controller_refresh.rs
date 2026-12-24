@@ -114,15 +114,15 @@ use crate::prepared_track_list::PreparedList;
 /// ```
 use crate::folder_question::Relisted;
 /// What:
-/// `use crate::change_set::Change;` imports the "paths or everything" enum.
+/// `use monochromatic_debounced_folder_watch::Change;` imports from the folder watcher's crate (`package/debounced-folder-watch/core-rust`).
 /// Why:
-/// the first method takes a `Change`.
+/// the first method takes a "paths or everything" change.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { type Change } from "./change_set";
+/// import { Change } from "monochromatic-debounced-folder-watch";
 /// ```
-use crate::change_set::Change;
+use monochromatic_debounced_folder_watch::Change;
 /// What:
 /// `use crate::command::Update;` imports the engine-to-window message enum.
 /// Why:

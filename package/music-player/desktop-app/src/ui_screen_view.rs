@@ -28,17 +28,12 @@ pub use self::projection::view;
 use music_player::command::PlaybackMode;
 /// Imports the page index that the state caches.
 use music_player::page_index::PageIndex;
-/// Imports the track measure type.
-use music_player::track_measure::TrackMeasure;
-/// Imports the map type that holds measures by path.
-use std::collections::HashMap;
 /// Imports the shared ownership type of the name list that the state shares.
 use std::sync::Arc;
 
-/// Imports the row and picker types that the state caches.
+/// Imports the row and picker name types that the state caches.
 use crate::ui_screen_rows::{
     ListRow,
-    Picker,
     PickerName,
 };
 /// Imports the scroll request that a view may carry.
@@ -214,7 +209,7 @@ pub struct ScreenState {
     pub editor: Option<TemplateEditorState>,
     /// Length and peak of each library path,
     /// as the engine has reported them.
-    pub measures: HashMap<std::path::PathBuf, TrackMeasure>,
+    pub measures: music_player::track_measure::Measures,
     /// What:
     /// A shared reference to the path of the inspected file,
     /// separate from playback and selection.
@@ -245,9 +240,11 @@ pub struct ScreenState {
     /// Rows of the track list as the last projection showed them,
     /// for the list keys.
     pub shown_rows: Vec<ListRow>,
-    /// Name rows of the folder picker as the last projection showed them,
+    /// Name rows of the folder picker as it was last built,
     /// for the list keys.
-    pub shown_names: Vec<PickerName>,
+    pub shown_names: Arc<Vec<PickerName>>,
+    /// Which list the folder picker was last built from.
+    pub picker_built: crate::ui_picker::PickerBuilt,
     /// Title of the folder the last projection showed,
     /// which the folder ring starts on.
     pub shown_folder: String,
@@ -332,8 +329,6 @@ pub struct ScreenView {
     /// Identity of the selected folder page,
     /// or empty when the queue has no pages.
     pub page_key: String,
-    /// Folder picker rail and names.
-    pub picker: Picker,
     /// Title of the playing track on the deck,
     /// or empty.
     pub deck_title: String,

@@ -130,7 +130,7 @@ fn run_restore_walk(
     // ```ts
     // let rootIsDir: boolean | Error; try { rootIsDir = isFolder(root); } catch (error) { rootIsDir = error; }
     // ```
-    let root_kind: std::io::Result<bool> = crate::drive_answer::is_folder(&root);
+    let root_kind: std::io::Result<bool> = monochromatic_drive_answer::is_folder(&root);
     let root_listing: Option<FolderListing> = if matches!(root_kind, Ok(true)) {
         Some(read_folder(&root, &root))
     } else {
