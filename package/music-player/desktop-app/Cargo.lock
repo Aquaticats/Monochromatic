@@ -3212,6 +3212,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-drive-answer"
+version = "0.1.0"
+dependencies = [
+ "tracing",
+]
+
+[[package]]
 name = "monochromatic-drive-unmount-notice"
 version = "0.1.0"
 dependencies = [
@@ -3327,6 +3334,7 @@ dependencies = [
  "libc",
  "monochromatic-debounced-folder-watch",
  "monochromatic-desktop-notification",
+ "monochromatic-drive-answer",
  "monochromatic-drive-unmount-notice",
  "monochromatic-file-read-ahead",
  "monochromatic-fs-id",

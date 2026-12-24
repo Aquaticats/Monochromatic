@@ -38,7 +38,7 @@ fn hidden_file_without_stem_keeps_its_whole_name() {
 fn previewed(names: &[&str]) -> Vec<(String, Option<usize>, Option<usize>)> {
     let owned: Vec<String> = names.iter().map(|name| return (*name).to_string()).collect();
     let pages = music_player::page_index::PageIndex::build(&owned);
-    return editor_library(&owned, &[], &pages, &HashMap::new())
+    return editor_library(&owned, &[], &pages, &Default::default())
         .into_iter()
         .map(|track| return (track.track.path, track.place_in_folder, track.tracks_in_folder))
         .collect();

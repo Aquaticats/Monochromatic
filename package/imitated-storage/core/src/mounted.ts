@@ -24,7 +24,8 @@ export type Mounted = {
 };
 
 /**
- Starts a program that keeps running beside the run.
+ Starts a program that keeps running beside the run, in a process group of its own: a server may signal its whole group
+ as it stops, as `smbd` does, which would end the run that stops it.
 
  @returns a function that stops the program
 
@@ -48,11 +49,15 @@ export function background(
   const child = spawn(
     command,
     [...args,],
-    { stdio: [
-      'ignore',
-      'ignore',
-      'inherit',
-    ], },
+    {
+      // A session and process group of its own, away from the run's.
+      detached: true,
+      stdio: [
+        'ignore',
+        'ignore',
+        'inherit',
+      ],
+    },
   );
   return function stop(): void {
     child.kill('SIGTERM',);

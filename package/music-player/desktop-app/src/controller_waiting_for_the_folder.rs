@@ -185,7 +185,7 @@ fn unless_denied(
     root: PathBuf,
     select: Option<PathBuf>,
 ) -> Looked {
-    if crate::drive_answer::system_denies_listing(&root) {
+    if monochromatic_drive_answer::system_denies_listing(&root) {
         return Looked::Denied;
     }
     return Looked::Found {
