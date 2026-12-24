@@ -370,6 +370,19 @@ class MusicFolderCache(
     }
 
     /**
+     * Takes the pairs of track URI and path an earlier walk found, so that an opaque provider's tracks can be named
+     * before the next walk answers. A path a walk of this opening already showed keeps its newer address.
+     */
+    fun remember(tracks: List<Pair<String, String>>) {
+        // `(uri, path)` takes each pair apart.
+        for ((uri, path) in tracks) {
+            if (trackPaths.trackUriOfOpenedPath(path) == null) {
+                trackPaths.rememberWalkTrack(path, uri)
+            }
+        }
+    }
+
+    /**
      * Sends one walk of the opened folder, with its times as the provider gave them.
      *
      * The answer holds the levels after the look, after taking over other devices' files and after one write.

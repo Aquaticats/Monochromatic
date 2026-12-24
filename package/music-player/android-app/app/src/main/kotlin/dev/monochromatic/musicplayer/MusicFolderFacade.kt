@@ -124,6 +124,9 @@ internal sealed interface MusicFolderAnswer {
  * ```
  */
 internal interface MusicFolderFacade {
+    /** Takes the pairs of track URI and path the app holds from an earlier walk; called before [start]. */
+    fun remember(tracks: List<Pair<String, String>>) = Unit
+
     /** Opens the library in the folder; called on the thread that then reads the answers. */
     fun start()
 

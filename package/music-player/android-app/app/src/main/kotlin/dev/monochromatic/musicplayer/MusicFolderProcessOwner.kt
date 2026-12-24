@@ -27,14 +27,14 @@ import android.content.Context
 // ```
 import android.net.Uri
 
-// What:     the name of the system's own storage provider.
-// Why:      only its document ids say where a file lies.
+// What:     `File` names a path on the device's disk.
+// Why:      the held lists lie in the app's own storage.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { EXTERNAL_STORAGE_DOCUMENTS_AUTHORITY } from "./core/FolderIndexPath";
+// import * as path from 'node:path';
 // ```
-import dev.monochromatic.musicplayer.core.EXTERNAL_STORAGE_DOCUMENTS_AUTHORITY
+import java.io.File
 
 // What:     `CompletableDeferred<T>` is a promise made resolved or resolved later.
 // Why:      a folder without a list answers at once.
@@ -88,6 +88,9 @@ import dev.monochromatic.musicplayer.core.FolderPlace
 // // a serial task queue
 // ```
 import java.util.concurrent.Executors
+
+/** Folder of the app's own storage that holds each folder's list. */
+private const val HELD_LISTS_FOLDER_NAME: String = "music-folder-lists"
 
 /**
  * What:
@@ -177,6 +180,8 @@ object MusicFolderProcessOwner {
             gains = NativeMusicFolderGains(app),
             writes = teller,
             known = known,
+            // Left out of Android's backup: another device's provider hands out other addresses.
+            heldLists = MusicFolderHeldListFiles(File(app.noBackupFilesDir, HELD_LISTS_FOLDER_NAME)),
             notWritten = { uris ->
                 // Reading the files again must not hold up the thread that reads the folder's answers.
                 keeping.execute { MusicFolderMeasuring.keepNotWritten(app, uris) }
@@ -203,15 +208,11 @@ object MusicFolderProcessOwner {
     }
 
     /**
-     * List in the file of [folder] as pairs of track URI and path, for a provider whose document ids say where a
-     * file lies; empty for every other, whose walk stays the first list. It never resolves while the folder hangs.
+     * List of [folder] as pairs of track URI and path, for every provider: the one the app holds, or else the one of
+     * the folder's file. It never resolves while the folder hangs and the app holds none.
      */
     fun fileListOf(context: Context, folder: Uri): Deferred<List<Pair<String, String>>> =
-        if (folder.authority == EXTERNAL_STORAGE_DOCUMENTS_AUTHORITY) {
-            of(context).listOf(folder.toString())
-        } else {
-            CompletableDeferred(emptyList())
-        }
+        of(context).listOf(folder.toString())
 
     /** Tells about Android's media library, unless a chosen folder has gone. Returns at once. */
     fun mediaLibraryOpened(context: Context) {

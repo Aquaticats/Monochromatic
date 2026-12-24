@@ -105,6 +105,16 @@ private class OpenFolder(
     /** The place this device's file held when the folder opened; null when it has none. */
     val place: CompletableDeferred<FolderPlace?> = CompletableDeferred()
 
+    /** Tracks of the last whole walk of this opening, as pairs of URI and path; `@Volatile` shows it to other threads. */
+    @Volatile
+    var walked: List<Pair<String, String>>? = null
+
+    /** Whether the folder's own file holds a list, so that its names already stand there in clear text. */
+    var hasFile: Boolean = false
+
+    /** The list last written to the app's own storage, so an unchanged one is not written again. */
+    var saved: List<Pair<String, String>>? = null
+
     /** The place last sent to the folder since it opened, which is newer than [place]. */
     var sent: FolderPlace? = null
 }
@@ -137,6 +147,8 @@ internal class MusicFolderOwner(
     private val reportFailure: (Exception) -> Unit = { failure ->
         Log.w(OWNER_LOG_TAG, "the music folder's library stopped with an error", failure)
     },
+    /** The app's own copy of each folder's list, which comes up while the folder does not answer. */
+    private val heldLists: MusicFolderHeldLists = NoHeldLists,
     /** Starts the thread that reads one folder's answers. */
     private val startAnswerThread: (Runnable) -> Unit = { task ->
         Thread(task, "music-folder-answers").also { thread -> thread.isDaemon = true }.start()
@@ -166,6 +178,10 @@ internal class MusicFolderOwner(
             /** The open folder, when it is the walked one. */
             val current: OpenFolder? = synchronized(lock) { open }
             if (current != null && current.folder == folder) {
+                // Set before the look is sent, so its answer finds it. A walk that is not whole would lose tracks.
+                if (walk.complete) {
+                    current.walked = walk.tracks.map { track -> track.uri to track.displayPath }
+                }
                 known.lookSent(folder)
                 current.facade.look(walk)
             }
@@ -173,14 +189,21 @@ internal class MusicFolderOwner(
     }
 
     /**
-     * List of the file in [folder] as pairs of track URI and path, resolved once the folder answered.
-     * It stays unresolved while the folder hangs, so nothing may wait for it alone.
+     * List of [folder] as pairs of track URI and path: the one the app holds, at once, or else the one of the file
+     * in the folder, resolved once the folder answered. Without a held list it stays unresolved while the folder
+     * hangs, so nothing may wait for it alone.
      */
     fun listOf(folder: String): Deferred<List<Pair<String, String>>> {
         /** Answer for this caller. */
         val answer: CompletableDeferred<List<Pair<String, String>>> = CompletableDeferred()
         control.execute {
             use(folder)
+            /** The app's own copy, read without asking the folder. */
+            val held: List<Pair<String, String>> = heldLists.read(folder)
+            if (held.isNotEmpty()) {
+                answer.complete(held)
+                return@execute
+            }
             /** The folder just opened. */
             val current: OpenFolder? = synchronized(lock) { open }
             if (current == null) {
@@ -276,6 +299,8 @@ internal class MusicFolderOwner(
     /** Opens one folder's library and applies its answers until it ends. */
     private fun readAnswers(current: OpenFolder) {
         try {
+            // A provider whose addresses no path gives can name the file's tracks before a walk answers.
+            current.facade.remember(heldLists.read(current.folder))
             current.facade.start()
             while (true) {
                 /** Next answer; null ends the loop for good. */
@@ -314,6 +339,7 @@ internal class MusicFolderOwner(
 
     /** Applies what the folder's file held when it was opened. */
     private fun applyOpened(current: OpenFolder, answer: MusicFolderAnswer.Opened, ticket: Int) {
+        current.hasFile = answer.paths.isNotEmpty()
         setLevels(current, answer.levels)
         known.opened(current.folder, tracksOf(current, answer.levels, answer.seconds), answer.failed, ticket)
         /** The last place with its track's address. */
@@ -339,6 +365,10 @@ internal class MusicFolderOwner(
         if (gone.isNotEmpty()) {
             gains.forget(gone)
         }
+        if (answer.recordsWritten > 0) {
+            current.hasFile = true
+        }
+        saveList(current)
         setLevels(current, answer.levels)
         /** The failed write, when one failed. */
         val failure: MusicFolderWriteFailureReport? = answer.failure
@@ -365,6 +395,17 @@ internal class MusicFolderOwner(
                 writes.worked(current.folder)
             }
         }
+    }
+
+    /** Copies the last whole walk into the app's own storage once the folder's file holds a list too. */
+    private fun saveList(current: OpenFolder) {
+        /** The walk to keep, when one came. */
+        val walked: List<Pair<String, String>> = current.walked ?: return
+        if (!current.hasFile || walked == current.saved) {
+            return
+        }
+        current.saved = walked
+        heldLists.write(current.folder, walked)
     }
 
     /** The facts of a report by track address, leaving out paths the provider cannot name. */
