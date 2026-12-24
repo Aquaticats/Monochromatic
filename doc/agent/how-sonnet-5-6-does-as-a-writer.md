@@ -3295,3 +3295,23 @@ What a review at a gate finds later is added to the run it belongs to.
   which the report states.
 - **Rounds:**
   one.
+
+### Dead Podman pause processes are ended, 2026-12-24
+
+- **Asked:**
+  `cargo-shadow lean run` ends the Podman pause processes shown to be dead and keeps every other one with a reason.
+- **Time:**
+  86 minutes.
+- **Done:**
+  all of it,
+  with real signals sent only in a container of its own.
+  A dry run on this computer would end 95 and keep 24.
+- **Report against diff:**
+  every claim that was checked held.
+  It reported a first measurement that showed nothing and repeated it with other data.
+- **Found by the session:**
+  nothing.
+  The guard on an unread age was added last and not tried without its check,
+  which the report says.
+- **Rounds:**
+  one.
