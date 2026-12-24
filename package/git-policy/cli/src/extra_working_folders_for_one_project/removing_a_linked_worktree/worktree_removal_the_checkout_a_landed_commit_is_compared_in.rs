@@ -122,6 +122,69 @@ pub(crate) struct Landed<'a> {
     pub(crate) tip: &'a str,
 }
 
+/// Turn the borrowed pair into one that owns its text.
+impl Landed<'_> {
+    /// What:
+    ///  Copy both texts.
+    ///  `self` is the pair itself,
+    ///  which is cheap to hand over.
+    /// Why:
+    ///  A check that runs later outlives the record the pair was borrowed from.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const owned = (landed) => ({ ...landed });
+    /// ```
+    pub(crate) fn owned(self) -> OwnedLanding {
+        // What: `OwnedLanding { .. }` builds the record; `to_owned` makes a text of its own.
+        // Why:  hand it to the caller.
+        return OwnedLanding {
+            branch: self.branch.to_owned(),
+            tip: self.tip.to_owned(),
+        };
+    }
+}
+
+/// What:
+///  `Landed` with its own text:
+///  `String` is owned,
+///  the sibling of the borrowed `&str`.
+/// Why:
+///  A record read from a file is gone when the reading returns.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type OwnedLanding = Landed;
+/// ```
+pub(crate) struct OwnedLanding {
+    /// The branch the work landed on.
+    pub(crate) branch: String,
+    /// The commit that landed.
+    pub(crate) tip: String,
+}
+
+/// Lend the owned pair to the rule.
+impl OwnedLanding {
+    /// What:
+    ///  Borrow both texts.
+    ///  `Landed<'_>` lives no longer than `&self`.
+    /// Why:
+    ///  The look takes borrowed text.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const borrowed = (owned) => owned;
+    /// ```
+    pub(crate) fn borrowed(&self) -> Landed<'_> {
+        // What: `as_str` views an owned text as borrowed text.
+        // Why:  nothing is copied.
+        return Landed {
+            branch: self.branch.as_str(),
+            tip: self.tip.as_str(),
+        };
+    }
+}
+
 /// What:
 ///  The folder to compare with,
 ///  or nothing,

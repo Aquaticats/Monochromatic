@@ -169,7 +169,7 @@ pub(crate) fn standing_checkouts(
         // Why:  a new record begins here.
         if let Some(rest) = line.strip_prefix(b"worktree ") {
             folder = path_from_git_bytes(rest);
-            head = String::new();
+            head.clear();
             branch = None;
             records += 1;
             continue;

@@ -70,11 +70,21 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 /// // Built in: a path is a string.
 /// ```
 use std::path::Path;
+/// What:
+///  `OwnedLanding` is the branch a landing named and the commit that landed.
+/// Why:
+///  The reading of the record answers with it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { OwnedLanding } from './worktree_removal_the_checkout_a_landed_commit_is_compared_in';
+/// ```
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_the_checkout_a_landed_commit_is_compared_in::OwnedLanding;
 
 /// What:
 ///  The branch the landing record in this registration says the work landed on and the commit that landed,
 ///  or nothing when no landing record stands there.
-///  `Result<Option<(String, String)>, String>` is that pair,
+///  `Result<Option<OwnedLanding>, String>` is that record,
 ///  nothing,
 ///  or the words of a failed reading.
 /// Why:
@@ -82,12 +92,12 @@ use std::path::Path;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function queuedLanding(target: string, registration: string): [string, string] | undefined // throws
+/// function queuedLanding(target: string, registration: string): OwnedLanding | undefined // throws
 /// ```
 pub(crate) fn queued_landing(
     target: &Path,
     registration: &Path,
-) -> Result<Option<(String, String)>, String> {
+) -> Result<Option<OwnedLanding>, String> {
     // What: `&` lends the path; `join` appends the record's name.
     // Why:  the record was written under the registration before the hand-over.
     let path = kept_retry_directory(registration).join(record_name(target));
@@ -104,7 +114,10 @@ pub(crate) fn queued_landing(
     // What: `?` returns a failed decoding to the caller; `Some` is the present value.
     // Why:  a broken record proves nothing.
     let record = decode(&path, &text)?;
-    return Ok(Some((record.destination, record.tip)));
+    return Ok(Some(OwnedLanding {
+        branch: record.destination,
+        tip: record.tip,
+    }));
 }
 
 /// What:
