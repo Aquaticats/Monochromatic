@@ -126,16 +126,35 @@ Still open:
 - **A second commit service for one checkout** (issue 7253).
   Its first point is on `main`.
   The other two went into issue 7256.
-- **A landed worktree is kept by evidence alone** (issue 7256,
-  [the owner's rule](../decision/owner-answers-of-2026-12-23-on-the-full-home-drive.md)):
-  branch `fix/git-policy-cli-a-landed-worktree-is-kept-by-evidence-alone`.
-  It is on `main`.
-  The eleven tests its gate of 2026-12-23T17:22:14-05:00 found red are repaired;
-  the gate `rg-r13` passed on it on 2026-12-23.
-  The issue's two extra points on typed removals come later.
-- **A settling clone holds its snapshot for days** (issue 7259):
-  branch `fix/git-policy-cli-a-settling-clone-comes-to-its-end`.
-  `doctor` listing them is a later task.
+- **What waits on `main` for release `0.6.1-alpha.139` of the wrapper**
+  (close the issues when the release is installed and used):
+  a landed worktree is kept by evidence alone (issue 7256;
+  its two points on typed removals stay open),
+  a settling clone comes to its end (issue 7259,
+  points one and two),
+  an add starts again in under a second (issue 7264),
+  the gate names its Git.
+- **What the wrapper still needs before that release**:
+  - a commit service that cannot see every program leaves removals queued:
+    branch `fix/git-policy-cli-a-service-that-cannot-see-every-program-leaves-the-worktree-queued`,
+    finished,
+    being merged on 2026-12-23T21:22-05:00;
+  - a conflicting merge runs beside unrelated edits (issue 7266):
+    branch `fix/git-policy-cli-a-conflicting-merge-runs-beside-unrelated-edits`,
+    in its second round because a kill could leave an `index.lock`;
+  - what the release review found in settling a clone:
+    branch `fix/git-policy-cli-what-the-release-review-found-in-settling-a-clone`;
+  - the release review itself,
+    read in four parts at once since 2026-12-23T21:05-05:00
+    (run folders `release-review-*`,
+    results in the session's scratch under `keep/release-review-139/`);
+  - one gate on the result,
+    whose log names the Git it tested.
+- **`doctor` lists clones that are still settling** (issue 7259,
+  point three):
+  branch `feat/git-policy-cli-doctor-lists-the-clones-that-are-still-settling`.
+- **A read-only folder in a worktree leaves the whole folder behind** (issue 7269):
+  nobody works on it yet.
 - **The home drive filled up** at 2026-12-23T12:47-05:00.
   [What the owner decided](../decision/owner-answers-of-2026-12-23-on-the-full-home-drive.md)
   names the causes.
@@ -149,44 +168,20 @@ Still open:
   each done only when it was seen to work by itself on this computer:
   - `cargo-shadow lean run` (issue 7254):
     release `0.1.5-alpha.62` runs here since 2026-12-23T20:24:58-05:00.
-    Its first pass took 911 seconds and forgot 480 mount points (issue 7265).
-    No build folder was a day old,
-    because the old ones had been removed by hand that afternoon:
-    look on 2026-12-24 whether folders go by themselves.
-    What takes effect only a pass later is a defect by the owner's word (issue 7267,
-    branch `fix/cargo-shadow-cli-one-pass-forgets-and-judges`),
-    and the Podman step says of images that are gone that it keeps them
-    (branch `fix/cargo-shadow-cli-an-image-that-is-gone-is-not-kept`).
+    Two passes forgot 480 mount points and retired no nightly:
+    a worktree removed while a pass runs froze every nightly.
+    Release `0.1.5-alpha.63` waits for three changes,
+    brought together on branch `fix/cargo-shadow-cli-a-missing-folder-keeps-only-what-it-pinned`:
+    one pass forgets and judges (issue 7267),
+    a missing folder keeps only the nightly it pinned (issue 7268),
+    and an image that is gone is not reported as kept.
+    Then watch one pass retire nightlies,
+    and look on 2026-12-24 whether build folders of a day go by themselves.
   - The clean of `~/temp` works since 2026-12-23T15:27:12-05:00
     ([why it did not](../troubleshooting/systemd-tmpfiles-cannot-empty-a-folder-its-owner-may-not-write-to.md)).
-- **A conflicting merge in a worktree is refused because of an unrelated edit** (issue 7266,
-  met by the music player's session on 2026-12-23;
-  the owner asks that concurrent commits and merges are supported well):
-  branch `fix/git-policy-cli-a-conflicting-merge-runs-beside-unrelated-edits`.
-- **What the release review of the wrapper found on 2026-12-23**:
-  a service that cannot see every program must neither remove a worktree nor forget it
-  (branch `fix/git-policy-cli-a-service-that-cannot-see-every-program-leaves-the-worktree-queued`).
-  The review had read 38 of the 93 changed files,
-  because its brief did not name the diff;
-  the brief is repaired,
-  and the whole range since `0.6.1-alpha.138` is reviewed again before `0.6.1-alpha.139`.
-- **The gate says which Git it tested**:
-  branch `feat/git-policy-cli-container-tests-the-gate-says-which-git-it-tested`.
-  The gate `rg-r13` of 2026-12-23 passed all 14,817 tests,
-  but its log names no Git release for the container.
-- **An add that has to start again takes minutes** (issue 7264):
-  a commit that lands on `main` during `git worktree add` makes the wrapper throw its first copy away,
-  and proving that nobody wrote into it took between 210 and 2,560 seconds in the last 14 cases.
-  [ZFS itself writes 8 KiB into a new copy](../../package/git-policy/cli/doc/why-a-fresh-copy-counts-as-written-to.md)
-  when the original has an open write log.
-  Branch `fix/git-policy-cli-an-add-starts-again-in-seconds` remembers that size and compares only what was added to it;
-  it builds on the branch of issue 7259,
-  which has to pass its test on a real pool first.
 - **What is left of `mvm` after CachyOS** (issue 7257 is closed):
-  the local CachyOS images hand the same private pacman key to every machine made from them
-  (branch `fix/mvm-cli-no-cachyos-image-hands-out-a-private-key`),
-  and a finished libvirt bake is lost when its machine needs more than two minutes to shut down
-  (branch `fix/mvm-cli-a-finished-bake-is-not-lost-to-a-slow-shutdown`).
+  `pacman` skips a package's hooks in a rootless container
+  (branch `fix/mvm-cli-pacman-runs-its-hooks-in-a-cachyos-container`).
   When Beam bills storage and still has no way to delete an image,
   it goes out of `mvm` ([the owner's words](../decision/owner-answers-of-2026-12-23-on-cachyos-at-rented-providers.md)).
 - **A release waits for a machine GitHub does not have** (issue 7263):
