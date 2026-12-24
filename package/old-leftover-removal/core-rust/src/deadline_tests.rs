@@ -1,6 +1,9 @@
 //! The tests of the deadline.
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{
+    AtomicBool,
+    Ordering,
+};
 use std::time::Duration;
 
 use super::Deadline;

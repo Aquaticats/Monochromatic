@@ -45,7 +45,11 @@ use rustix::io::Errno;
 /// ```ts
 /// import { ClockNames, ClockRecord, parseRecord } from './clock.ts';
 /// ```
-use crate::clock::{ClockNames, ClockRecord, parse_record};
+use crate::clock::{
+    ClockNames,
+    ClockRecord,
+    parse_record,
+};
 
 /// What:
 /// `use crate::small_files::read_unlinked_small_text;` imports the bounded read that follows no link.
@@ -184,45 +188,44 @@ pub fn read_record(
     // ```ts
     // const text = readUnlinkedSmallText(join(directory, names.record_file_name), CLOCK_RECORD_BYTES)
     // ```
-    let text: String = match read_unlinked_small_text(
-        &directory.join(names.record_file_name),
-        CLOCK_RECORD_BYTES,
-    ) {
-        Ok(found) => found,
-        // What: `NotFound` is the operating system's own answer that nothing is at the name, and every other error is a file
-        // that is there and could not be read.
-        // Why: only the first is a first pass; the second may hold a step, and a guess about it is the direction that removes.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (error.code === 'ENOENT') return { kind: 'not-there' }
-        // ```
-        Err(error) => {
-            // What: `error.kind()` is the standard library's reading of the kernel's number, and `NotFound` is the one kind
-            // a name nothing is at answers.
-            // Why: the arm is asked before any other reading of the error, so a first pass is not called a fault.
+    let text: String =
+        match read_unlinked_small_text(&directory.join(names.record_file_name), CLOCK_RECORD_BYTES)
+        {
+            Ok(found) => found,
+            // What: `NotFound` is the operating system's own answer that nothing is at the name, and every other error is a file
+            // that is there and could not be read.
+            // Why: only the first is a first pass; the second may hold a step, and a guess about it is the direction that removes.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // if (error.kind === ErrorKind.NotFound)
+            // if (error.code === 'ENOENT') return { kind: 'not-there' }
             // ```
-            if error.kind() == io::ErrorKind::NotFound {
-                return ClockReading::NotThere;
+            Err(error) => {
+                // What: `error.kind()` is the standard library's reading of the kernel's number, and `NotFound` is the one kind
+                // a name nothing is at answers.
+                // Why: the arm is asked before any other reading of the error, so a first pass is not called a fault.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (error.kind === ErrorKind.NotFound)
+                // ```
+                if error.kind() == io::ErrorKind::NotFound {
+                    return ClockReading::NotThere;
+                }
+                // What: `ClockReading::Unreadable { .. }` is the fault answer, carrying the reason in the operating system's
+                // words and whether a later pass could read the same file.
+                // Why: the two decide what the line says, and only one of them can send a person to remove a file.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // return { kind: 'unreadable', why: String(error), whether: whetherALaterPassCanReadIt(error) }
+                // ```
+                return ClockReading::Unreadable {
+                    why: error.to_string(),
+                    whether: whether_a_later_pass_can_read_it(&error),
+                };
             }
-            // What: `ClockReading::Unreadable { .. }` is the fault answer, carrying the reason in the operating system's
-            // words and whether a later pass could read the same file.
-            // Why: the two decide what the line says, and only one of them can send a person to remove a file.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return { kind: 'unreadable', why: String(error), whether: whetherALaterPassCanReadIt(error) }
-            // ```
-            return ClockReading::Unreadable {
-                why: error.to_string(),
-                whether: whether_a_later_pass_can_read_it(&error),
-            };
-        }
-    };
+        };
     return match parse_record(&text, names.header) {
         // What: `Some(found)` is the record this version reads.
         // Why: the three numbers are the clock this pass weighs ages by.

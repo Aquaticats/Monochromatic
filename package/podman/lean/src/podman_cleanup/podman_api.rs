@@ -183,6 +183,18 @@ pub trait PodmanApi {
         &self,
         deadline: &monochromatic_old_leftover_removal::deadline::Deadline,
     ) -> Result<bool, String>;
+    /// Every volume,
+    /// mounted or not.
+    /// Why:
+    ///     A dry run asks which volumes would be left without a user once the containers it names are gone.
+    fn all_volumes(&self) -> Result<Vec<Volume>, String>;
+    /// The containers that mount a volume.
+    /// Why:
+    ///     A volume becomes free only when every one of them would be removed.
+    fn volume_users(
+        &self,
+        name: &str,
+    ) -> Result<Vec<Container>, String>;
     /// The volumes no container uses.
     fn dangling_volumes(&self) -> Result<Vec<Volume>, String>;
     /// The image id a reference names now,

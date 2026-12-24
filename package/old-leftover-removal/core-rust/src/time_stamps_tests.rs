@@ -1,6 +1,9 @@
 //! The unit tests of the timestamp reading and writing.
 
-use crate::time_stamps::{format_iso_millis, parse_rfc3339_millis};
+use crate::time_stamps::{
+    format_iso_millis,
+    parse_rfc3339_millis,
+};
 
 /// 2026-10-29T12:00:00Z in milliseconds,
 /// derived once from the same calendar the code under test implements,

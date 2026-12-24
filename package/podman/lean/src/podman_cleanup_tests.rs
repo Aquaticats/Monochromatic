@@ -19,12 +19,10 @@ use std::{
     time::Duration,
 };
 
-use monochromatic_old_leftover_removal::free_room::RoomBudget;
 use crate::container_references::{
     collect_references,
     words_of,
 };
-use monochromatic_old_leftover_removal::deadline::Deadline;
 use crate::podman_cleanup::{
     Container,
     ContainerNow,
@@ -46,11 +44,13 @@ use crate::podman_real::{
     parse_images,
     parse_volumes,
 };
+use crate::test_support::scratch;
 use crate::test_support::{
     DAY,
     NOW,
 };
-use crate::test_support::scratch;
+use monochromatic_old_leftover_removal::deadline::Deadline;
+use monochromatic_old_leftover_removal::free_room::RoomBudget;
 
 /// The grace period of these tests.
 const GRACE: i64 = 7 * DAY;
@@ -147,6 +147,15 @@ impl Fake {
 }
 
 impl PodmanApi for Fake {
+    fn all_volumes(&self) -> Result<Vec<Volume>, String> {
+        return Ok(Vec::new());
+    }
+    fn volume_users(
+        &self,
+        _name: &str,
+    ) -> Result<Vec<Container>, String> {
+        return Ok(Vec::new());
+    }
     fn images(&self) -> Result<Vec<Image>, String> {
         return Ok(self.images.clone());
     }
@@ -457,7 +466,8 @@ fn a_volume_line_names_the_creation_time_and_says_that_creation_is_what_was_read
         })
         .expect("a line about the volume");
     // The creation time as a person reads it, which is the moment the judgement was made on.
-    let when: String = monochromatic_old_leftover_removal::time_stamps::format_iso_millis(created * 1_000);
+    let when: String =
+        monochromatic_old_leftover_removal::time_stamps::format_iso_millis(created * 1_000);
     assert!(line.contains(&when), "{line}");
     assert!(line.contains("never when anything last used it"), "{line}");
 }
@@ -943,6 +953,15 @@ struct Slow {
 }
 
 impl PodmanApi for Slow {
+    fn all_volumes(&self) -> Result<Vec<Volume>, String> {
+        return self.inner.all_volumes();
+    }
+    fn volume_users(
+        &self,
+        name: &str,
+    ) -> Result<Vec<Container>, String> {
+        return self.inner.volume_users(name);
+    }
     fn images(&self) -> Result<Vec<Image>, String> {
         return self.inner.images();
     }

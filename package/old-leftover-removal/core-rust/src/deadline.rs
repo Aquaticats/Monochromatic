@@ -10,7 +10,10 @@
 /// ```ts
 /// // Date.now() and a number of milliseconds
 /// ```
-use std::time::{Duration, Instant};
+use std::time::{
+    Duration,
+    Instant,
+};
 
 /// A point in time after which a walk stops.
 #[derive(Clone, Copy, Debug)]

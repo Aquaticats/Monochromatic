@@ -7,7 +7,6 @@ use std::{
     time::Duration,
 };
 
-use monochromatic_old_leftover_removal::deadline::Deadline;
 use crate::podman_cleanup::{
     Container,
     ContainerNow,
@@ -17,11 +16,12 @@ use crate::podman_cleanup::{
     summary_lines,
 };
 use crate::podman_real::RealPodman;
+use crate::test_support::scratch;
 use crate::test_support::{
     DAY,
     NOW,
 };
-use crate::test_support::scratch;
+use monochromatic_old_leftover_removal::deadline::Deadline;
 use monochromatic_old_leftover_removal::time_stamps::format_iso_millis;
 
 /// The Podman stand-in and rows of the cleanup's other tests.

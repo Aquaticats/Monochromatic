@@ -24,11 +24,11 @@ use super::{
     Scope,
     end_dead_pause_processes,
 };
+/// A folder removed when the test ends.
+use crate::test_support::scratch;
 /// A deadline far away,
 /// and one that has passed.
 use monochromatic_old_leftover_removal::deadline::Deadline;
-/// A folder removed when the test ends.
-use crate::test_support::scratch;
 /// What:
 ///     `Cell` and `RefCell` let a value be changed through a shared borrow;
 ///     `Rc` is a shared owner.

@@ -28,10 +28,10 @@ use super::podman_api::{
     PodmanApi,
     PodmanOutcome,
 };
-/// The run's deadline.
-use monochromatic_old_leftover_removal::deadline::Deadline;
 /// The bar an image with no name is weighed against.
 use crate::age_bars::BUILD_LEFTOVER_AGE_SECONDS;
+/// The run's deadline.
+use monochromatic_old_leftover_removal::deadline::Deadline;
 
 /// What one removal did.
 pub(super) enum Step {

@@ -15,6 +15,7 @@ use std::{
     os::unix::fs::PermissionsExt,
 };
 
+use crate::age_bars::BUILD_LEFTOVER_AGE_SECONDS;
 use crate::podman_cleanup::{
     Image,
     KeepCause,
@@ -25,12 +26,11 @@ use crate::podman_cleanup::{
     summary_lines,
 };
 use crate::podman_real::RealPodman;
-use crate::age_bars::BUILD_LEFTOVER_AGE_SECONDS;
+use crate::test_support::scratch;
 use crate::test_support::{
     DAY,
     NOW,
 };
-use crate::test_support::scratch;
 
 /// The Podman stand-in and rows of the cleanup's other tests.
 use super::podman_cleanup_tests::{

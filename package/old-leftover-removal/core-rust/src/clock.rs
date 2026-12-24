@@ -25,7 +25,11 @@ use std::path::Path;
 /// ```ts
 /// import { ClockReading, readRecord, theLineAPassPrints } from './clock-record.ts';
 /// ```
-use crate::clock_record::{ClockReading, read_record, the_line_a_pass_prints};
+use crate::clock_record::{
+    ClockReading,
+    read_record,
+    the_line_a_pass_prints,
+};
 
 /// The seconds the wall clock and this machine's own boot clock may move apart without the wall clock having been set.
 /// A pass weighs ages against the wall clock less the step the two clocks show,
@@ -500,8 +504,7 @@ pub fn judge_this_pass(
         // ```ts
         // const note = theLineAPassPrints(state, why, whether)
         // ```
-        let note: String =
-            the_line_a_pass_prints(state, why, *whether, names);
+        let note: String = the_line_a_pass_prints(state, why, *whether, names);
         return Judgement {
             now: wall,
             skew: 0,

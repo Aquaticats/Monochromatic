@@ -64,7 +64,13 @@ use std::path::Path;
 /// ```ts
 /// import { openSync, constants, fstatSync } from 'node:fs';
 /// ```
-use rustix::fs::{FileType, Mode, OFlags, fstat, open};
+use rustix::fs::{
+    FileType,
+    Mode,
+    OFlags,
+    fstat,
+    open,
+};
 
 /// What:
 /// `pub fn open_regular(path: &Path, follow_links: bool) -> std::io::Result<fs::File>` is the open every reader here shares,

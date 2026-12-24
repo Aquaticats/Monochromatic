@@ -71,7 +71,10 @@ fn reads(path: &Path) -> bool {
         return true;
     }
     for known in READ_EXTENSIONS {
-        if path.extension().is_some_and(|extension| return extension == known) {
+        if path
+            .extension()
+            .is_some_and(|extension| return extension == known)
+        {
             return true;
         }
     }

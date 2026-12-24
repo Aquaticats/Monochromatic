@@ -250,6 +250,27 @@ fn output_of(
     // What: `format!` builds the call as a person would type it.
     // Why: a failure names the call it is about.
     let what: String = format!("podman {}", arguments.join(" "));
+    let mut command: Command = Command::new(program);
+    command.args(arguments);
+    return collected(command, &what, limit);
+}
+
+/// What:
+///     `collected` runs a built command with no input,
+///     keeps all it writes and waits at most `limit`.
+///     `mut command: Command` takes the command over and may change it.
+/// Why:
+///     The calls of `podman` and the one of `git` are bounded the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function collected(command: Command, what: string, limit: number): Output // throws
+/// ```
+fn collected(
+    mut command: Command,
+    what: &str,
+    limit: Duration,
+) -> Result<Output, String> {
     // What: `.map_err(..)` turns an error into its text and `?` returns it at once.
     // Why: every failure here is reported as a sentence.
     let capture: Capture = Capture::new().map_err(|error| return format!("{what}: {error}"))?;
@@ -258,8 +279,7 @@ fn output_of(
         .map_err(|error| return format!("{what}: {error}"))?;
     // What: `Stdio::null()` gives the child an input that is at its end from the start.
     // Why: a pass started by a timer has no terminal, and no call may wait for one.
-    let child = Command::new(program)
-        .args(arguments)
+    let child = command
         .stdin(Stdio::null())
         .stdout(standard_output)
         .stderr(standard_error)
@@ -268,7 +288,10 @@ fn output_of(
     let status = match wait_within(child, limit) {
         Ok(found) => found,
         Err(error) if error.kind() == std::io::ErrorKind::TimedOut => {
-            return Err(format!("{what} did not finish within {} s", limit.as_secs()));
+            return Err(format!(
+                "{what} did not finish within {} s",
+                limit.as_secs()
+            ));
         }
         Err(error) => return Err(format!("{what}: {error}")),
     };
@@ -303,6 +326,58 @@ pub(crate) fn run(
     return Err(String::from_utf8_lossy(&output.stderr).trim().to_string());
 }
 
+/// What:
+///     `why_podman_cannot_be_used` runs `podman info` and answers why it failed,
+///     or nothing.
+/// Why:
+///     A missing `podman` and one that refuses are said once,
+///     before any list is asked for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function whyPodmanCannotBeUsed(program: string): string | undefined
+/// ```
+pub fn why_podman_cannot_be_used(program: &std::path::Path) -> Option<String> {
+    return run(
+        program,
+        &["info", "--format", "{{.Store.GraphRoot}}"],
+        INSPECT_LIMIT,
+    )
+    .err();
+}
+
+/// What:
+///     `repository_of` is the main checkout of the repository a folder lies in:
+///     the parent of the Git directory all its
+///     worktrees share,
+///     which `git rev-parse --git-common-dir` names.
+///     `?` returns a failed call's sentence at once.
+/// Why:
+///     The words of the current sources are read from the main checkout,
+///     from whichever worktree a pass is started.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function repositoryOf(folder: string): string // throws
+/// ```
+pub fn repository_of(folder: &std::path::Path) -> Result<std::path::PathBuf, String> {
+    let mut command: Command = Command::new("git");
+    command
+        .arg("-C")
+        .arg(folder)
+        .args(["rev-parse", "--path-format=absolute", "--git-common-dir"]);
+    let output: Output = collected(command, "git rev-parse", INSPECT_LIMIT)?;
+    if !output.status.success() {
+        return Err(String::from_utf8_lossy(&output.stderr).trim().to_string());
+    }
+    let shared: std::path::PathBuf =
+        std::path::PathBuf::from(String::from_utf8_lossy(&output.stdout).trim_end_matches('\n'));
+    return match shared.parent() {
+        Some(found) => Ok(found.to_path_buf()),
+        None => Err(String::from("git named no directory")),
+    };
+}
+
 /// Podman through bounded `podman` runs.
 impl PodmanApi for RealPodman {
     /// Lists every image row,
@@ -335,6 +410,48 @@ impl PodmanApi for RealPodman {
     }
 
     /// Lists the volumes no container uses.
+    // What: `volume ls` with no filter lists every volume; `?` returns a failed call's sentence at once.
+    // Why: a dry run looks among them for the ones only removed containers mount.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return parseVolumes(run(['volume', 'ls', '--format', 'json']));
+    // ```
+    fn all_volumes(&self) -> Result<Vec<Volume>, String> {
+        return parse_volumes(&run(
+            &self.program,
+            &["volume", "ls", "--format", "json"],
+            LIST_LIMIT,
+        )?);
+    }
+
+    // What: `ps --all --filter volume=NAME` lists the containers that mount that volume; `format!` builds the filter.
+    // Why: only when each of them would go does the volume go with them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return parseContainers(run(['ps', '--all', '--no-trunc', '--filter', `volume=${name}`, '--format', 'json']));
+    // ```
+    fn volume_users(
+        &self,
+        name: &str,
+    ) -> Result<Vec<Container>, String> {
+        let filter: String = format!("volume={name}");
+        return parse_containers(&run(
+            &self.program,
+            &[
+                "ps",
+                "--all",
+                "--no-trunc",
+                "--filter",
+                &filter,
+                "--format",
+                "json",
+            ],
+            LIST_LIMIT,
+        )?);
+    }
+
     fn dangling_volumes(&self) -> Result<Vec<Volume>, String> {
         return parse_volumes(&run(
             &self.program,
@@ -468,10 +585,14 @@ impl PodmanApi for RealPodman {
         .ok()?;
         let storage: std::path::PathBuf = std::path::PathBuf::from(said.trim());
         let total: u64 = monochromatic_old_leftover_removal::free_room::total_bytes(&storage)?;
-        return Some(monochromatic_old_leftover_removal::free_room::RoomBudget::start(
-            total,
-            Box::new(move || return monochromatic_old_leftover_removal::free_room::free_bytes(&storage)),
-        ));
+        return Some(
+            monochromatic_old_leftover_removal::free_room::RoomBudget::start(
+                total,
+                Box::new(move || {
+                    return monochromatic_old_leftover_removal::free_room::free_bytes(&storage);
+                }),
+            ),
+        );
     }
 
     /// Removes one image through every reference that names it with a plain `podman rmi`,

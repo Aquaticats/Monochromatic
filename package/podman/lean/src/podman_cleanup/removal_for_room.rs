@@ -25,10 +25,10 @@ use super::judgement::ImageJudgement;
 use super::kept::KeepCause;
 /// Imports who is built on whom and how large each image is.
 use super::listing_tree::ListingTree;
-/// The free-room reading the build folders' step decides from.
-use monochromatic_old_leftover_removal::free_room::RoomBudget;
 /// The bar an image with no name is weighed against.
 use crate::age_bars::BUILD_LEFTOVER_AGE_SECONDS;
+/// The free-room reading the build folders' step decides from.
+use monochromatic_old_leftover_removal::free_room::RoomBudget;
 /// The writer of a size a person reads.
 use monochromatic_old_leftover_removal::free_room::gib;
 /// The queue that hands out the oldest image first,

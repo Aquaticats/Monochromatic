@@ -28,10 +28,10 @@ use super::podman_api::{
     Container,
     PodmanApi,
 };
-/// The run's deadline.
-use monochromatic_old_leftover_removal::deadline::Deadline;
 /// The cleanup's log writer.
 use crate::podman_cleanup::emit;
+/// The run's deadline.
+use monochromatic_old_leftover_removal::deadline::Deadline;
 
 /// What one pass over the working containers did.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]

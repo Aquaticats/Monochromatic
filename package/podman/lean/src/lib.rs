@@ -2,8 +2,12 @@
 
 /// The ages a leftover has to reach.
 pub mod age_bars;
+/// The clock this program judges ages by.
+mod clock_of_this_program;
 /// The words of a repository's sources that can name an image or a volume.
 pub mod container_references;
+/// One pass from its start to its exit status.
+pub mod pass;
 /// The end of rootless Podman pause processes shown to be dead.
 pub mod pause_processes;
 /// The removal of stopped containers,

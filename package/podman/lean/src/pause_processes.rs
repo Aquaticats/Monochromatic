@@ -21,11 +21,11 @@
 //! export function endDeadPauseProcesses(env: PauseEnvironment, scope: Scope, dryRun: boolean, deadline: Deadline): string[]
 //! ```
 
+/// The line a removal prints as it happens.
+use crate::report_lines::emit;
 /// The run's deadline,
 /// which no signal is sent after.
 use monochromatic_old_leftover_removal::deadline::Deadline;
-/// The line a removal prints as it happens.
-use crate::report_lines::emit;
 /// What:
 ///     `Path` is a borrowed file system path and `PathBuf` an owned one.
 /// Why:

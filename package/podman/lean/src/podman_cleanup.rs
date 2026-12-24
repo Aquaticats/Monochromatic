@@ -69,13 +69,13 @@
 //! of the judged ones (`image_removal.rs`) and of those room asks for (`removal_for_room.rs`),
 //! and the summary (`report.rs`).
 
-/// The run's deadline,
-/// which the removal loop obeys like every other mechanism.
-use monochromatic_old_leftover_removal::deadline::Deadline;
 /// The bar a working container is weighed against.
 use crate::age_bars::BUILD_LEFTOVER_AGE_SECONDS;
 /// The streaming log line.
 use crate::report_lines::emit;
+/// The run's deadline,
+/// which the removal loop obeys like every other mechanism.
+use monochromatic_old_leftover_removal::deadline::Deadline;
 /// The writer of a time a person reads.
 use monochromatic_old_leftover_removal::time_stamps::format_iso_millis;
 /// The set the current sources' words are held in.
@@ -286,8 +286,19 @@ pub fn clean_podman(
         )),
     }
     match api.dangling_volumes() {
-        Ok(volumes) => {
+        Ok(mut volumes) => {
             outcome.volumes_listed = true;
+            // What: in a dry run no container was removed, so Podman still counts the volumes of the ones named for removal
+            // as mounted; `append` moves those that only they mount onto the list to judge.
+            // Why: a real pass lists the volumes after its removals and judges these too, and a dry run has to say so.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (dryRun) volumes.push(...freedWithTheirContainers(api, gone));
+            // ```
+            if dry_run {
+                volumes.append(&mut freed_with_their_containers(api, &mut outcome));
+            }
             let (remove, keep) = judge_volumes(&volumes, references, grace_seconds, now);
             outcome.kept_volumes = keep;
             for name in remove {
@@ -314,7 +325,7 @@ pub fn clean_podman(
                 emit(
                     log,
                     format!(
-                        "{} volume {name}: podman reports it dangling (no container in any state mounts it), no current source names it, and it was created {when}, longer than {grace_seconds} s ago; what was read is when it was created, never when anything last used it",
+                        "{} volume {name}: no container in any state that stays mounts it, no current source names it, and it was created {when}, longer than {grace_seconds} s ago; what was read is when it was created, never when anything last used it",
                         if dry_run { "would remove" } else { "removing" }
                     ),
                 );
@@ -335,6 +346,61 @@ pub fn clean_podman(
         )),
     }
     return outcome;
+}
+
+/// What:
+///     `fn freed_with_their_containers(api, outcome) -> Vec<Volume>` is the volumes mounted by at least one container and
+///     only by containers this pass would remove;
+///     a question Podman did not answer goes into `outcome.failures`.
+///     `&mut PodmanOutcome` lends the outcome to be added to.
+/// Why:
+///     Removing those containers leaves the volumes without a user.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function freedWithTheirContainers(api: PodmanApi, outcome: PodmanOutcome): Volume[]
+/// ```
+fn freed_with_their_containers(
+    api: &dyn PodmanApi,
+    outcome: &mut PodmanOutcome,
+) -> Vec<Volume> {
+    let mut freed: Vec<Volume> = Vec::new();
+    // What: `is_empty()` is a list with nothing in it.
+    // Why: with no container to remove nothing can become free, and Podman is not asked.
+    if outcome.stopped.is_empty() && outcome.containers.is_empty() {
+        return freed;
+    }
+    let volumes: Vec<Volume> = match api.all_volumes() {
+        Ok(found) => found,
+        Err(reason) => {
+            outcome.failures.push(format!(
+                "podman could not list all volumes, so the volumes that would become free with their containers are not named: {reason}"
+            ));
+            return freed;
+        }
+    };
+    for volume in volumes {
+        let users: Vec<Container> = match api.volume_users(&volume.name) {
+            Ok(found) => found,
+            Err(reason) => {
+                outcome.failures.push(format!(
+                    "podman could not say which containers mount volume {}: {reason}",
+                    volume.name
+                ));
+                continue;
+            }
+        };
+        // What: `all(..)` is true when every user's id is among the containers to be removed.
+        // Why: one user that stays keeps the volume mounted.
+        let every_user_goes: bool = users.iter().all(|user| {
+            return outcome.stopped.contains(&user.id) || outcome.containers.contains(&user.id);
+        });
+        // A volume with no user is dangling already and is on the list to judge.
+        if !users.is_empty() && every_user_goes {
+            freed.push(volume);
+        }
+    }
+    return freed;
 }
 
 /// What:

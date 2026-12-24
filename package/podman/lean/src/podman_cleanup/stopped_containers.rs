@@ -94,17 +94,6 @@ use super::refusals::{
     DEPENDENTS_REFUSAL,
     RUNNING_REFUSAL,
 };
-/// Import the run's deadline.
-/// What:
-///     `Deadline` is the moment the whole run has to end by.
-/// Why:
-///     No removal starts after it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { Deadline } from '../lean_identity';
-/// ```
-use monochromatic_old_leftover_removal::deadline::Deadline;
 /// Import the cleanup's log writer.
 /// What:
 ///     `emit` prints one line at once and keeps it in the list of lines.
@@ -116,6 +105,17 @@ use monochromatic_old_leftover_removal::deadline::Deadline;
 /// import { emit } from '../lean_run_report';
 /// ```
 use crate::report_lines::emit;
+/// Import the run's deadline.
+/// What:
+///     `Deadline` is the moment the whole run has to end by.
+/// Why:
+///     No removal starts after it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Deadline } from '../lean_identity';
+/// ```
+use monochromatic_old_leftover_removal::deadline::Deadline;
 /// Import the writer of a size a person reads.
 /// What:
 ///     `gib` writes a number of bytes as gibibytes.
