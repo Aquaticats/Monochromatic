@@ -194,7 +194,7 @@ impl FixtureService {
             )
             .env("HOME", fixture.root.join("home"))
             .env("GIT_CONFIG_NOSYSTEM", "1")
-            .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
+            .env("GIT_CONFIG_GLOBAL", crate::support_program_names_and_time_bound::FIXTURE_GLOBAL_CONFIG)
             // The identity the person's own configuration gives their Git, which a push that merges (a lost race) needs.
             .env("GIT_AUTHOR_NAME", "Fixture")
             .env("GIT_AUTHOR_EMAIL", "fixture@example.invalid")

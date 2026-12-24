@@ -65,11 +65,6 @@ fn unfinished_merge(
     name: &str,
 ) -> PathBuf {
     let repo: PathBuf = repository(fixture, OsStr::new(name));
-    git(
-        fixture,
-        &repo,
-        &["config", "maintenance.autoDetach", "false"],
-    );
     for file in ["x.txt", "y.txt", "z.txt"] {
         std::fs::write(repo.join(file), "base\n").expect("file");
     }
@@ -198,11 +193,6 @@ fn a_path_commit_during_an_unfinished_merge_lands_and_the_merge_is_carried_forwa
 fn during_a_conflicted_merge_an_unrelated_path_lands_and_the_conflict_is_carried_on() {
     let fixture: Fixture = fixture("commit-during-conflict");
     let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
-    git(
-        &fixture,
-        &repo,
-        &["config", "maintenance.autoDetach", "false"],
-    );
     for file in ["x.txt", "y.txt"] {
         std::fs::write(repo.join(file), "base\n").expect("file");
     }
@@ -283,11 +273,6 @@ fn during_a_conflicted_merge_an_unrelated_path_lands_and_the_conflict_is_carried
 fn a_commit_naming_a_conflicted_path_lands_with_its_markers_and_warns() {
     let fixture: Fixture = fixture("commit-conflicted-path");
     let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
-    git(
-        &fixture,
-        &repo,
-        &["config", "maintenance.autoDetach", "false"],
-    );
     std::fs::write(repo.join("y.txt"), "base\n").expect("file");
     git(&fixture, &repo, &["add", "--", "y.txt"]);
     git(&fixture, &repo, &["commit", "--quiet", "--message=base"]);
@@ -382,11 +367,6 @@ fn conflicted_merge_with_attributes(
     attributes: Option<&str>,
 ) -> PathBuf {
     let repo: PathBuf = repository(fixture, OsStr::new(name));
-    git(
-        fixture,
-        &repo,
-        &["config", "maintenance.autoDetach", "false"],
-    );
     std::fs::write(repo.join("y.txt"), "base\n").expect("file");
     git(fixture, &repo, &["add", "--", "y.txt"]);
     if let Some(lines) = attributes {

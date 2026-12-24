@@ -551,11 +551,6 @@ fn repository_with_a_committed_file(fixture: &Fixture) -> PathBuf {
     std::fs::write(repo.join("a.txt"), "base\n").expect("a");
     git(fixture, &repo, &["add", "a.txt"]);
     git(fixture, &repo, &["commit", "--quiet", "--message=base"]);
-    git(
-        fixture,
-        &repo,
-        &["config", "maintenance.autoDetach", "false"],
-    );
     return repo;
 }
 

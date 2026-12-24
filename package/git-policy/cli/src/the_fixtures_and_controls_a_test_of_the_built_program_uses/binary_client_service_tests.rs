@@ -56,11 +56,6 @@ pub(super) fn edited_repository(fixture: &Fixture) -> PathBuf {
         repo.as_path(),
         &["commit", "--quiet", "--message=base"],
     );
-    git(
-        fixture,
-        repo.as_path(),
-        &["config", "maintenance.autoDetach", "false"],
-    );
     std::fs::write(repo.join("a.txt"), b"one\ntwo\n").expect("edit");
     return repo;
 }
@@ -307,11 +302,6 @@ fn a_root_commit_and_a_detached_head_are_worded_as_git_words_them() {
     );
     std::fs::write(unborn.join("a.txt"), b"first\n").expect("file");
     git(&fixture, unborn.as_path(), &["add", "a.txt"]);
-    git(
-        &fixture,
-        unborn.as_path(),
-        &["config", "maintenance.autoDetach", "false"],
-    );
     let name: String = format!("client-states-{}", std::process::id());
     let _service: Running = start(&fixture, name.as_str());
     let mut root_command: Command = served(
@@ -464,7 +454,7 @@ fn service_with_git_and_variables_and_stderr(
         .env("PATH", "/usr/bin:/bin")
         .env("HOME", fixture.root.join("home"))
         .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
+        .env("GIT_CONFIG_GLOBAL", crate::support_program_names_and_time_bound::FIXTURE_GLOBAL_CONFIG)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(stderr);

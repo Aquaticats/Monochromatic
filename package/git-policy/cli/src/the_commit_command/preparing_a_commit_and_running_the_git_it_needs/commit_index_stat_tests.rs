@@ -94,14 +94,14 @@ fn debug_listing(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const command = commandOf(REAL_GIT).cwd(repo).env('GIT_INDEX_FILE', index).env('GIT_CONFIG_NOSYSTEM', '1').env('GIT_CONFIG_GLOBAL', '/nonexistent-global-config').args(['ls-files', '--debug', '--', path]);
+    // const command = commandOf(REAL_GIT).cwd(repo).env('GIT_INDEX_FILE', index).env('GIT_CONFIG_NOSYSTEM', '1').env('GIT_CONFIG_GLOBAL', FIXTURE_GLOBAL_CONFIG).args(['ls-files', '--debug', '--', path]);
     // ```
     let mut command: Command = Command::new(REAL_GIT);
     command
         .current_dir(repo)
         .env("GIT_INDEX_FILE", index)
         .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
+        .env("GIT_CONFIG_GLOBAL", crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::FIXTURE_GLOBAL_CONFIG)
         .args(["ls-files", "--debug", "--", path]);
     // What: the output of that one query, or a failure when the ceiling ended it.
     // Why:  `&mut command` lends the built command to the helper, which starts the child and reaps it; the command
@@ -192,7 +192,7 @@ fn a_plain_read_tree_leaves_no_stat_data() {
         .current_dir(repo.as_path())
         .env("GIT_INDEX_FILE", indexes.commit_index.as_path())
         .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
+        .env("GIT_CONFIG_GLOBAL", crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::FIXTURE_GLOBAL_CONFIG)
         .args(["read-tree", base.as_str()]);
     // What: the output of that one query, or a failure when the ceiling ended it.
     // Why:  `&mut command` lends the built command to the helper, which starts the child and reaps it.
@@ -1123,7 +1123,7 @@ fn git_on_index(
         .env_clear()
         .env("PATH", "/usr/bin:/bin")
         .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
+        .env("GIT_CONFIG_GLOBAL", crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::FIXTURE_GLOBAL_CONFIG)
         .env("GIT_INDEX_FILE", index)
         .args(arguments);
     // What: the output of that one query, or a failure when the ceiling ended it.

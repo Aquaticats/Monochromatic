@@ -313,7 +313,7 @@ fn serve_into(
             .env("PATH", "/usr/bin:/bin")
             .env("HOME", root.join("home"))
             .env("GIT_CONFIG_NOSYSTEM", "1")
-            .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
+            .env("GIT_CONFIG_GLOBAL", crate::support_program_names_and_time_bound::FIXTURE_GLOBAL_CONFIG)
             // The road of the service's own entries to the journal's native socket, which this environment clears
             //  along with everything else it takes: an address nothing listens at is where they go instead (issue 6385).
             .env(
@@ -568,11 +568,6 @@ fn a_replace_ref_added_between_two_landings_reaches_the_second_landing() {
                 "{arm}: the unrelated ref leaves the branch where it was"
             );
         }
-        git(
-            &fixture,
-            repo.as_path(),
-            &["config", "maintenance.autoDetach", "false"],
-        );
         repos.push(repo);
     }
     let service_name: String = format!("two-landings-replaced-{}", std::process::id());
@@ -679,11 +674,6 @@ fn a_scoped_commit_through_the_service_equals_the_native_commit() {
     std::fs::write(repo.join("b.txt"), "other\n").expect("b");
     git(&fixture, &repo, &["add", "a.txt", "b.txt"]);
     git(&fixture, &repo, &["commit", "--quiet", "--message=base"]);
-    git(
-        &fixture,
-        &repo,
-        &["config", "maintenance.autoDetach", "false"],
-    );
     let start_commit: String = query(&fixture, &repo, &["rev-parse", "HEAD"]);
     let name: String = format!("wired-{}", std::process::id());
     let mut service: Running = start(&fixture, name.as_str());
@@ -792,11 +782,6 @@ fn the_fixture_service_takes_a_wrapped_commit_and_goes_with_its_owner() {
     std::fs::write(repo.join("a.txt"), "base\n").expect("a");
     git(&fixture, &repo, &["add", "a.txt"]);
     git(&fixture, &repo, &["commit", "--quiet", "--message=base"]);
-    git(
-        &fixture,
-        &repo,
-        &["config", "maintenance.autoDetach", "false"],
-    );
     std::fs::write(repo.join("a.txt"), "base\nmore\n").expect("edit");
     let service = crate::support_fixture_service_start::start_fixture_service(&fixture);
     service.serve(&fixture, repo.join(".git").as_path());
@@ -856,7 +841,7 @@ fn git_with_lfs(
         .env("PATH", format!("/usr/bin:/bin:{}", lfs.display()))
         .env("HOME", fixture.root.join("home"))
         .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
+        .env("GIT_CONFIG_GLOBAL", crate::support_program_names_and_time_bound::FIXTURE_GLOBAL_CONFIG)
         .env("GIT_AUTHOR_NAME", "Fixture")
         .env("GIT_AUTHOR_EMAIL", "fixture@example.invalid")
         .env("GIT_COMMITTER_NAME", "Fixture")
@@ -1228,11 +1213,6 @@ fn a_commit_from_a_pid_namespace_lands() {
     std::fs::write(repo.join("a.txt"), "base\n").expect("a");
     git(&fixture, &repo, &["add", "a.txt"]);
     git(&fixture, &repo, &["commit", "--quiet", "--message=base"]);
-    git(
-        &fixture,
-        &repo,
-        &["config", "maintenance.autoDetach", "false"],
-    );
     std::fs::write(repo.join("a.txt"), "base\nnamespaced\n").expect("edit");
     let name: String = format!("pidns-{}", std::process::id());
     // What: the file the inner half reads its two lines from.
@@ -1339,11 +1319,6 @@ fn a_scoped_commit_beside_a_stat_dirty_lfs_asset_lands_through_the_service() {
         lfs.as_path(),
         &["commit", "--quiet", "--message=base"],
     );
-    git(
-        &fixture,
-        &repo,
-        &["config", "maintenance.autoDetach", "false"],
-    );
     let later: std::time::SystemTime = std::time::SystemTime::now() + Duration::from_secs(5);
     std::fs::File::options()
         .write(true)
@@ -1436,11 +1411,6 @@ fn an_amend_of_a_replaced_commit_lands_with_gits_parents() {
             &fixture,
             repo.as_path(),
             &["commit", "--quiet", "--message=second"],
-        );
-        git(
-            &fixture,
-            repo.as_path(),
-            &["config", "maintenance.autoDetach", "false"],
         );
         let head: String = query(&fixture, repo.as_path(), &["rev-parse", "HEAD"]);
         // A replacement commit with the head's tree and no parent, so Git gives the amended commit no parent either.
@@ -1608,11 +1578,6 @@ fn a_repository_a_setting_moves(
     std::fs::write(repo.join("a.txt"), "one\n").expect("a");
     git(fixture, repo, &["add", "--", "a.txt"]);
     git(fixture, repo, &["commit", "--quiet", "--message=base"]);
-    git(
-        fixture,
-        repo,
-        &["config", "maintenance.autoDetach", "false"],
-    );
     let base: String = query(fixture, repo, &["rev-parse", "HEAD"]);
     let tree: String = query(fixture, repo, &["rev-parse", "HEAD^{tree}"]);
     let replacement: String = query(
@@ -1715,11 +1680,6 @@ fn a_merge_commit_keeps_its_parents_where_a_variable_moves_the_objects() {
         &fixture,
         repo.as_path(),
         &["init", "--quiet", "--initial-branch=main"],
-    );
-    git(
-        &fixture,
-        repo.as_path(),
-        &["config", "maintenance.autoDetach", "false"],
     );
     for (branch, file_name) in [("main", "a.txt"), ("side", "b.txt"), ("main", "c.txt")] {
         if branch == "side" {
@@ -2228,11 +2188,6 @@ fn one_row_lands(
         repo.as_path(),
         &["commit", "--quiet", "--message=base"],
     );
-    git(
-        &fixture,
-        repo.as_path(),
-        &["config", "maintenance.autoDetach", "false"],
-    );
     let paths: RowPaths = row_paths(&fixture, repo.as_path());
     std::fs::create_dir_all(paths.cache.as_path()).expect("the directory the row names");
     (row.prepare)(&fixture, &paths);
@@ -2376,11 +2331,6 @@ fn a_graft_file_the_service_names_lands_as_git_reads_it() {
         &fixture,
         repo.as_path(),
         &["commit", "--quiet", "--message=base"],
-    );
-    git(
-        &fixture,
-        repo.as_path(),
-        &["config", "maintenance.autoDetach", "false"],
     );
     let base: String = query(&fixture, repo.as_path(), &["rev-parse", "HEAD"]);
     // A graft file beside the repository, not the repository's own `info/grafts`: Git reads the base as standing on no parent.
@@ -2624,11 +2574,6 @@ fn a_replace_ref_keeps_the_amendment_on_the_parents_git_reads() {
         &fixture,
         repo.as_path(),
         &["commit", "--quiet", "--message=base"],
-    );
-    git(
-        &fixture,
-        repo.as_path(),
-        &["config", "maintenance.autoDetach", "false"],
     );
     let base: String = query(&fixture, repo.as_path(), &["rev-parse", "HEAD"]);
     let tree: String = query(&fixture, repo.as_path(), &["rev-parse", "HEAD^{tree}"]);

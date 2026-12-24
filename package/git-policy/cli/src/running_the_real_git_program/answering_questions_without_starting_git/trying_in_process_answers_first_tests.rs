@@ -54,7 +54,7 @@ fn hermetic(root: &Path) -> Vec<(OsString, OsString)> {
         (OsString::from("GIT_CONFIG_NOSYSTEM"), OsString::from("1")),
         (
             OsString::from("GIT_CONFIG_GLOBAL"),
-            OsString::from("/nonexistent-global-config"),
+            OsString::from(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::FIXTURE_GLOBAL_CONFIG),
         ),
         (
             OsString::from("HOME"),
@@ -184,7 +184,7 @@ fn a_request_reads_its_private_index() {
         .env_clear()
         .env("GIT_INDEX_FILE", &private)
         .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
+        .env("GIT_CONFIG_GLOBAL", crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::FIXTURE_GLOBAL_CONFIG)
         .args(["add", "b.txt"]);
     // What: the add into the private index runs under `FIXTURE_GIT_BOUND`, so a Git that never answers fails here.
     let added: std::process::Output =
@@ -272,7 +272,7 @@ fn a_caller_that_names_only_its_git_still_gets_in_process_answers() {
             let overlay: Vec<(OsString, OsString)> = vec![
                 (
                     OsString::from("GIT_CONFIG_GLOBAL"),
-                    OsString::from("/nonexistent-global-config"),
+                    OsString::from(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::FIXTURE_GLOBAL_CONFIG),
                 ),
                 (
                     OsString::from("HOME"),
@@ -396,12 +396,12 @@ fn the_cache_place_a_request_names_wins_over_the_one_this_process_names() {
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const overlay = [['GIT_CONFIG_GLOBAL', '/nonexistent-global-config'], ['HOME', callerHome]];
+            // const overlay = [['GIT_CONFIG_GLOBAL', FIXTURE_GLOBAL_CONFIG], ['HOME', callerHome]];
             // ```
             let overlay: Vec<(OsString, OsString)> = vec![
                 (
                     OsString::from("GIT_CONFIG_GLOBAL"),
-                    OsString::from("/nonexistent-global-config"),
+                    OsString::from(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::FIXTURE_GLOBAL_CONFIG),
                 ),
                 (OsString::from("HOME"), caller_home.clone().into_os_string()),
             ];

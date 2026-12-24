@@ -30,9 +30,8 @@ use std::path::{
 ///  The controls in this file force that upkeep themselves,
 ///  so they would race a child of the fixture and pass or fail on timing;
 ///  `prepare_auto_maintenance` starts no child while `maintenance.auto` is false,
-///  and with that key unset it starts none unless `gc.auto` is positive,
-///  so the fixture states both in its config before its first commit
-///  and never has a child to race.
+///  which the global configuration every fixture Git reads states,
+///  so there is never a child to race.
 ///  `git maintenance run --auto` itself reads neither key for its `worktree-prune` task
 ///  (`worktree_prune_condition` in `builtin/gc.c`),
 ///  so the controls still force the same task.
@@ -43,8 +42,6 @@ fn repository_of(root: &Path) -> PathBuf {
         repo.as_path(),
         &["init", "--quiet", "--initial-branch=main"],
     );
-    git(repo.as_path(), &["config", "maintenance.auto", "false"]);
-    git(repo.as_path(), &["config", "gc.auto", "0"]);
     git(
         repo.as_path(),
         &["commit", "--quiet", "--allow-empty", "--message=initial"],

@@ -535,7 +535,7 @@ fn prepare_fixture_git(root: &Path) -> (PathBuf, PathBuf, PathBuf, Vec<(String, 
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const environment = { HOME: home, XDG_RUNTIME_DIR: runtime, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null' };
+    // const environment = { HOME: home, XDG_RUNTIME_DIR: runtime, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: FIXTURE_GLOBAL_CONFIG };
     // ```
     let path: String = std::env::var("PATH").unwrap_or_default();
     let environment: Vec<(String, String)> = vec![
@@ -543,7 +543,7 @@ fn prepare_fixture_git(root: &Path) -> (PathBuf, PathBuf, PathBuf, Vec<(String, 
         (String::from("HOME"), home.to_string_lossy().into_owned()),
         (String::from("XDG_RUNTIME_DIR"), runtime.to_string_lossy().into_owned()),
         (String::from("GIT_CONFIG_NOSYSTEM"), String::from("1")),
-        (String::from("GIT_CONFIG_GLOBAL"), String::from("/dev/null")),
+        (String::from("GIT_CONFIG_GLOBAL"), String::from(git_policy_cli_container_tests::fixture_global_git_configuration::FIXTURE_GLOBAL_CONFIG)),
     ];
     // What: `init` creates the disposable main repository.
     // Why:

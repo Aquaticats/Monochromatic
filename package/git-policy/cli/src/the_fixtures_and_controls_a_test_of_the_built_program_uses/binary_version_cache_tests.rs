@@ -35,11 +35,6 @@ fn edited_repository(
         repo.as_path(),
         &["commit", "--quiet", "--message=base"],
     );
-    git(
-        fixture,
-        repo.as_path(),
-        &["config", "maintenance.autoDetach", "false"],
-    );
     return repo;
 }
 

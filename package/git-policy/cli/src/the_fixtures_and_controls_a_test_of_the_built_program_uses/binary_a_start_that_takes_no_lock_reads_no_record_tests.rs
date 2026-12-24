@@ -525,7 +525,7 @@ fn fixture_holding_records_and_a_rerere_cache(
 /// ```ts
 /// fs.writeFileSync(repo + '/tracked.txt', 'tracked\n');
 /// git(repo, ['add', '--', 'tracked.txt']);
-/// git(repo, ['-c', 'maintenance.auto=false', 'commit', '--quiet', '--message=tracked']);
+/// git(repo, ['commit', '--quiet', '--message=tracked']);
 /// fs.utimesSync(repo + '/tracked.txt', STALE_FILE_TIME_SECONDS, STALE_FILE_TIME_SECONDS);
 /// ```
 fn a_tracked_file_whose_refresh_writes_the_index(
@@ -538,13 +538,7 @@ fn a_tracked_file_whose_refresh_writes_the_index(
     git(
         fixture,
         repo,
-        &[
-            "-c",
-            "maintenance.auto=false",
-            "commit",
-            "--quiet",
-            "--message=tracked",
-        ],
+        &["commit", "--quiet", "--message=tracked"],
     );
     let older: std::time::SystemTime =
         std::time::SystemTime::UNIX_EPOCH + Duration::from_secs(STALE_FILE_TIME_SECONDS);
