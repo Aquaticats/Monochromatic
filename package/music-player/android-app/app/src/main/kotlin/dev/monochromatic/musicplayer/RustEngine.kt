@@ -1248,6 +1248,8 @@ class RustEngine(context: Context) : AudioEngine {
         // The worker opens and decodes the file after this call returns; a failure there is read in `poll`.
         queuedLoads.queued(load.uri)
         engineUri = load.uri
+        // The opening track is the engine's now, so an interruption's end gives the engine that track's wish.
+        transport.openingTookOver()
         loadedGeneration = generation
         load.seekSec?.let { seconds -> NativeBridge.nativeEngineSeek(handle, seconds) }
         // What:     `resolved.lateGain?.let {...}` queues a cache answer that differs from the saved gain through the

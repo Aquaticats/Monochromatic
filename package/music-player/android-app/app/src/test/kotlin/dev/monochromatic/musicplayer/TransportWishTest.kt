@@ -51,6 +51,53 @@ class TransportWishTest {
         assertTrue("the track that was heard goes on", enginePlaying)
     }
 
+    private fun openingBehind(play: Boolean): PendingLoad {
+        val load = PendingLoad(generation = 1, uri = "b", play = play, keepsCurrent = true)
+        opening = load
+        return load
+    }
+
+    @Test
+    fun aCallDoesNotStartATrackChosenToStayPaused() {
+        enginePlaying = true
+        val load: PendingLoad = openingBehind(play = false)
+        wish.pauseForAWhile()
+        wish.resumeAfterInterruption()
+        assertFalse(load.play)
+        assertTrue(enginePlaying)
+    }
+
+    @Test
+    fun aTrackChosenPausedThatArrivesDuringACallStaysPaused() {
+        enginePlaying = true
+        openingBehind(play = false)
+        wish.pauseForAWhile()
+        opening = null
+        wish.openingTookOver()
+        wish.resumeAfterInterruption()
+        assertFalse(enginePlaying)
+    }
+
+    @Test
+    fun aCallDoesNotStartAPausedTrackBecauseTheNextOneWasAskedToPlay() {
+        val load: PendingLoad = openingBehind(play = true)
+        wish.pauseForAWhile()
+        wish.resumeAfterInterruption()
+        assertFalse(enginePlaying)
+        assertTrue(load.play)
+    }
+
+    @Test
+    fun aTrackAskedToPlayThatArrivesDuringACallPlaysAfterIt() {
+        openingBehind(play = true)
+        wish.pauseForAWhile()
+        wish.pauseForAWhile()
+        opening = null
+        wish.openingTookOver()
+        wish.resumeAfterInterruption()
+        assertTrue(enginePlaying)
+    }
+
     @Test
     fun aSecondInterruptionKeepsWhatTheFirstNoted() {
         enginePlaying = true

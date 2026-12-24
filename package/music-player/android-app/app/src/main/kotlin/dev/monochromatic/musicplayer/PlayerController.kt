@@ -2212,6 +2212,18 @@ class PlayerController(private val engine: AudioEngine) {
         if (play && waitsForVolume()) {
             return
         }
+        // While another track is still opening, a media key is a word for it and for the one that goes on, never a
+        // new load: a second load would throw away the open under way, its pending second and its saved gain.
+        if (openingUri != null) {
+            latestLoadPlays = play
+            if (play) {
+                engine.play()
+            } else {
+                engine.pause()
+            }
+            refresh()
+            return
+        }
         // What:     `if (play) { ... } else { engine.pause() }` branches on the requested
         //           intent: play vs pause.
         // Why:      Apply exactly the named state.
