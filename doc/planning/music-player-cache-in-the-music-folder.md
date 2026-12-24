@@ -626,8 +626,10 @@ through a folder grant from the system's picker:
 
 - A folder whose name starts with a dot can be made,
   keeps its name and is found again.
-  The media index lists nothing of what the app puts there,
-  and no watcher on the music was woken within four seconds,
+  The media index lists none of it as media;
+  its table of all files has a row for each,
+  as for any file.
+  No watcher on the music was woken within four seconds,
   so writing starts no rescan.
 - A file cannot be replaced in one step.
   Renaming one over another makes "name (1)",
