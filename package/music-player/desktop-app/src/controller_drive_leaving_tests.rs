@@ -429,9 +429,17 @@ fn the_track_that_is_gone_takes_nothing_with_it(tag: &str, back: fn(&mut Rig)) {
     answered.recv_timeout(PATIENCE).expect("answered");
     std::fs::remove_file(&track).expect("the track is deleted");
     back(&mut rig);
+    // The turns that follow: the look at the folder answers and the list is compared with the drive.
+    for _turn in 0..40 {
+        rig.controller.poll_folder_presence();
+        rig.controller.poll_folder_answers();
+        rig.controller.poll_folder_wait();
+        std::thread::sleep(Duration::from_millis(5));
+    }
     assert!(!rig.controller.playing, "nothing plays on its own");
     assert!(rig.controller.source.is_none(), "no other track is loaded in its place");
-    assert_eq!(rig.controller.queue.current_path(), Some(&track), "no other track takes the selection");
+    // The row stays until the list is compared with the drive, which takes it out and selects none.
+    assert!(rig.controller.queue.current_path().is_none_or(|path| return path == &track), "no other is selected");
 }
 
 #[test]
