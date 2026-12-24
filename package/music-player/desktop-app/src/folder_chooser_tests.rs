@@ -4,6 +4,8 @@
 //           ever opens on the desktop this test runs on.
 
 use super::*;
+// Only the Linux tests read what was logged.
+#[cfg(target_os = "linux")]
 use crate::logging::log_capture::capture_records;
 
 /// What:

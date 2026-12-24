@@ -49,7 +49,7 @@ pub(super) enum NextWork {
     ),
     /// Process one bounded slice of the pending lock rebuild.
     RelockSlice,
-    #[cfg(test)]
+    #[cfg(all(test, target_os = "linux"))]
     /// Answer one test once every earlier queued write finished.
     WriteBarrier {
         /// One-shot channel signalling that the earlier writes finished.
@@ -175,7 +175,7 @@ pub(super) fn next_work(
                 Write::RelockUnit { paths } => {
                     return NextWork::RelockUnit(paths);
                 }
-                #[cfg(test)]
+                #[cfg(all(test, target_os = "linux"))]
                 Write::Barrier { reply } => {
                     if wants_relock {
                         guard.writes.push_front(Write::Barrier { reply });
