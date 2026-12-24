@@ -257,6 +257,34 @@ pub fn write_checks_machine_file(
 }
 
 /// What:
+///  the path that starts this same program,
+///  whatever stands at the place it was started from.
+///  `cfg!` answers while the program is built.
+/// Why:
+///  a build that runs meanwhile replaces the program's file.
+///  The path the system gives for the program then ends in `(deleted)` and starts nothing:
+///  the gate `rg-r19` of 2026-12-24 lost its second machine that way.
+///  On Linux `/proc/self/exe` is the running program itself,
+///  also when its file is gone,
+///  and in the child it is still this program until the child starts another.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function thisRunningProgram(): string // '/proc/self/exe' or process.execPath
+/// ```
+///
+/// # Errors
+///
+///  Outside Linux,
+///  when the system does not say where the program stands.
+pub fn this_running_program() -> std::io::Result<PathBuf> {
+    if cfg!(target_os = "linux") {
+        return Ok(PathBuf::from("/proc/self/exe"));
+    }
+    return std::env::current_exe();
+}
+
+/// What:
 ///  `start_this_program_as_the_checks_call` starts this same program with the request's words.
 ///  `Box<dyn RunningChecks>` owns some value that implements the interface.
 /// Why:
@@ -273,9 +301,8 @@ pub fn start_this_program_as_the_checks_call(
     if an_interrupt_is_ending_this_call() {
         return Err(String::from("an interrupt is ending this call"));
     }
-    // `current_exe` is the path of the running program;
     // `?` returns the error at once.
-    let program: PathBuf = std::env::current_exe()
+    let program: PathBuf = this_running_program()
         .map_err(|error| return format!("this program's own path could not be read: {error}"))?;
     let process: ChecksProcess =
         ChecksProcess::start(program.as_path(), request, repository_checks_call_bounds())?;
