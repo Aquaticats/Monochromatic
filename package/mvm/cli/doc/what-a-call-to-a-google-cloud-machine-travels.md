@@ -68,7 +68,10 @@ It asks Google Cloud nothing.
   or the socket took no client.
 - A connection that does not answer the `true` is stopped and made anew.
 - The connection ends 60 s after its last call (`MVM_GCLOUD_CONNECTION_IDLE_SECONDS`),
-  and at once when `mvm` deletes the machine.
+  and at once when `mvm` deletes the machine,
+  also while a run removes it after an interrupt:
+  the `ssh -O` that ends it runs in a session of its own,
+  and its failure does not end the removal.
   When something else deleted the machine,
   IAP closed the tunnel and the connection ended with it
   (seen once,

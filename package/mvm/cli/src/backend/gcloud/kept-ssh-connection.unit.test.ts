@@ -853,7 +853,16 @@ await describe({
             tunnelOutlivesMachine: true,
           },
         },);
-        await box.exec('true',);
+        // Idle far past the case's own waits, so only being told ends it.
+        await box.mvm(
+          [
+            'exec',
+            NAME,
+            '--',
+            'true',
+          ],
+          { MVM_GCLOUD_CONNECTION_IDLE_SECONDS: '600', },
+        );
         const [pid = 0,] = await box.tunnels();
         // A removal that goes on after an interrupt, as a run's does.
         const script = join(
