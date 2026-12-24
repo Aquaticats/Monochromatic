@@ -72,7 +72,10 @@ fn main() -> std::io::Result<()> {
     let watch = watch_volume(std::path::Path::new(path), Duration::from_secs(seconds));
     // What: `any` is TypeScript's `some`. Setting the holder to `None` closes the file.
     // Why: "release" shows whether the watch alone keeps a system from taking the drive.
-    if arguments.iter().any(|argument| return argument == "release") {
+    if arguments
+        .iter()
+        .any(|argument| return argument == "release")
+    {
         held = None;
     }
     say("watching, holding the file");
