@@ -81,12 +81,24 @@ internal const val KEYSTORE_CHANNEL_NAME: String = "Keystore"
 /** Logcat tag of this file's warnings. */
 private const val BOARD_TAG: String = "SystemNotices"
 
+/** Fixed id of the measuring-again notification. */
+private const val MEASURING_AGAIN_NOTIFICATION_ID: Int = 4205
+
+/** Fixed id of the lost sound output's notification. */
+private const val SOUND_OUTPUT_LOST_NOTIFICATION_ID: Int = 4206
+
+/** Fixed id of the removed track's notification. */
+private const val SELECTED_TRACK_REMOVED_NOTIFICATION_ID: Int = 4207
+
+/** Fixed id of the notification of a last track that could not be reopened. */
+private const val LAST_TRACK_NOTIFICATION_ID: Int = 4208
+
 /** Returns the fixed notification id of [kind], apart from every other notification of the app. */
 internal fun systemNoticeId(kind: SystemNoticeKind): Int = when (kind) {
-    SystemNoticeKind.MEASURING_AGAIN -> 4205
-    SystemNoticeKind.SOUND_OUTPUT_LOST -> 4206
-    SystemNoticeKind.SELECTED_TRACK_REMOVED -> 4207
-    SystemNoticeKind.LAST_TRACK_NOT_REOPENED -> 4208
+    SystemNoticeKind.MEASURING_AGAIN -> MEASURING_AGAIN_NOTIFICATION_ID
+    SystemNoticeKind.SOUND_OUTPUT_LOST -> SOUND_OUTPUT_LOST_NOTIFICATION_ID
+    SystemNoticeKind.SELECTED_TRACK_REMOVED -> SELECTED_TRACK_REMOVED_NOTIFICATION_ID
+    SystemNoticeKind.LAST_TRACK_NOT_REOPENED -> LAST_TRACK_NOTIFICATION_ID
 }
 
 /**
