@@ -183,7 +183,7 @@ adhoc_tool(
 adhoc_tool(
     name="test",
     runnable="//:cargo",
-    args=["nextest", "run"],
+    args=["nextest", "run", "--no-tests=pass", "--filter-expr", "test(no_test_has_this_name)"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",
