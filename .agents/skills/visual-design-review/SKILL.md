@@ -64,11 +64,10 @@ compared only on explicit request.
 
 JMP:
 Huge unnecessary layout changes are banned.
-When content comes,
+Judge a state by the overall feel of passing into the next one,
+as when content comes,
 goes or is missing,
-the rest of the window keeps its place.
-Judge how one state turns into the next,
-not each picture alone.
+not by its picture alone.
 
 RDR:
 Draw pictures of a design with the renderer the app ships with:
