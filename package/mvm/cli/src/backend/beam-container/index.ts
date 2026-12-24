@@ -93,3 +93,4 @@ export {
   parseContainerListing,
 } from './lifecycle.ts';
 export { streamBeamContainerCommand, } from './stream-exec.ts';
+export { currentBeamImageAsk, } from './which-cachyos-build-beam-is-asked-for.ts';
