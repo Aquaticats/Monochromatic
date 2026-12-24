@@ -63,6 +63,11 @@ tracing-subscriber = { workspace = true, features = ["env-filter"] }
 # (">=1.18.1, <2.0.0"), not an exact pin.
 slint-build = { workspace = true }
 
+[dev-dependencies]
+# The test of the built program counts the pixels of a marker in the compositor's picture of the window.
+# Only PNG decoding is needed for that.
+image = { workspace = true, default-features = false, features = ["png"] }
+
 # Standalone crate: its own workspace root, so no ancestor Cargo.toml can absorb it.
 # Enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).
 [workspace]
@@ -71,6 +76,7 @@ slint-build = { workspace = true }
 [workspace.dependencies]
 anyhow = ">=1.0.105"
 i-slint-backend-winit = ">=1.19.1"
+image = { version = ">=0.25.10", default-features = false }
 libghostty-vt = { git = "https://github.com/Uzaaft/libghostty-rs", rev = "84373f8d48b8f0b794e259f74a71a52686616f5d", default-features = false }
 portable-pty = { git = "https://github.com/wezterm/wezterm", rev = "f78f72f2f18bf459561e3681f016365273d3e281" }
 slint = ">=1.19.1"
