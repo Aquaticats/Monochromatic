@@ -185,7 +185,7 @@ the change was not built against Slint's `master` and its test suite was not run
 ## Upstream filing decision
 
 Not filed.
-The draft below is kept and is **not ready to file**.
+The draft in this section is kept and is **not ready to file**.
 
 `.out-of-scope/` was checked:
 no exemption covers Slint.
@@ -245,7 +245,7 @@ After the window's scale factor changes, the AccessKit tree of the winit backend
 
 [Bounds are physical pixels](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/backends/winit/accesskit.rs#L786-L793), [nodes are rebuilt only when dirty](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/backends/winit/accesskit.rs#L252-L263), and [the scale change does not reload the tree](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/backends/winit/winitwindowadapter.rs#L1788-L1800).
 
-Expected: after scale 1 to 2 the label below reports `80,40,400,60`. Actual: it keeps `40,20,200,30`.
+Expected: after scale 1 to 2 the label of the reproduction reports `80,40,400,60`. Actual: it keeps `40,20,200,30`.
 
 A change that fixes the probe: call `reload_tree()` on the AccessKit adapter in the `ScaleFactorChanged` arm.
 
