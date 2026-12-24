@@ -3,8 +3,8 @@
 
  On Linux and macOS the archive of the pinned version is the row of `chromapm.lock.json`, checked against the SHA-256 recorded
  there. The lock records no Windows archive, and no archive of a version the `node-version` input names beside the pinned one:
- those are checked against the `SHASUMS256.txt` of the release. That list comes from the same server as the archive, so it
- shows the transfer arrived whole, not where the file came from.
+ those are checked against the `SHASUMS256.txt` of the release. That list comes from the same server as the archive, so the
+ check catches a damaged download and not a replaced one. Nothing is unpacked before its check passed.
 
  @module
  */
@@ -17,132 +17,26 @@ import { join, } from 'node:path';
 
 import {
   failWith,
-  readJsonFile,
   requiredEnvironment,
   runProgramOrEnd,
   say,
 } from './github-actions-step-support.ts';
 import {
+  type ArchiveSource,
   fetchFile,
   listedSha256,
+  lockedArchives,
   requireSha256,
 } from './pants-setup-download.ts';
 import {
   addToPath,
   exactVersion,
   LOCK_PATH,
-  lockText,
   RUNNER_PLATFORMS,
-  type RunnerPlatform,
   withPathFirst,
 } from './pants-setup-values.ts';
 
 //region What to download
-
-/**
- Where one Node archive is, and the digest it must have.
- */
-type ArchiveSource = {
-  /**
-   Address of the archive.
-   */
-  readonly url: string;
-  /**
-   SHA-256 it must have.
-   */
-  readonly sha256: string;
-  /**
-   Where that digest is recorded.
-   */
-  readonly recordedBy: string;
-};
-
-/**
- The lock's row for this platform, when the version asked for is the pinned one and the platform has rows at all.
-
- @param version - Version to install
-
- @param platform - Names of this runner platform
-
- @returns The source, or nothing when the lock cannot answer for this version and platform
-
- @throws {@link StepExitError} With status 1 when the pinned version has no address or SHA-256 for a platform the lock serves
-
- @example
- ```ts
- const [source] = await lockedSources({ version, platform, },);
- ```
- */
-async function lockedSources(
-  {
-    version,
-    platform,
-  }: {
-    readonly version: string;
-    readonly platform: RunnerPlatform;
-  },
-): Promise<readonly ArchiveSource[]> {
-  /**
-   The platform's id in the lock.
-   */
-  const { lockPlatform, } = platform;
-  if (lockPlatform === undefined)
-    return [];
-  /**
-   The lock.
-   */
-  const lock = await readJsonFile(LOCK_PATH,);
-  if (version !== lockText({
-    lock,
-    keys: [
-      'tools',
-      'node',
-      'version',
-    ],
-  },))
-    return [];
-  /**
-   Keys that lead to this platform's archive row.
-   */
-  const row = [
-    'tools',
-    'node',
-    'artifacts',
-    lockPlatform,
-  ];
-  /**
-   Address the lock records.
-   */
-  const url = lockText({
-    lock,
-    keys: [
-      ...row,
-      'url',
-    ],
-  },);
-  /**
-   Digest the lock records.
-   */
-  const sha256 = lockText({
-    lock,
-    keys: [
-      ...row,
-      'sha256',
-    ],
-  },);
-  if ((url === '') || (sha256 === ''))
-    failWith({
-      message: `::error::pants-setup: ${LOCK_PATH} has no node url and sha256 for ${lockPlatform}; run 'chromapm update'.`,
-      status: 1,
-    },);
-  return [
-    {
-      url,
-      sha256,
-      recordedBy: LOCK_PATH,
-    },
-  ];
-}
 
 /**
  The release's own file and digest, for what the lock does not record.
@@ -207,7 +101,7 @@ async function releaseSource(
       message: `::error::pants-setup: ${recordedBy} does not list ${fileName}, so it cannot be checked and was not downloaded.`,
       status: 1,
     },);
-  say(`pants-setup: ${LOCK_PATH} records no archive ${fileName}; it is checked against the release's own list, which shows a whole transfer and not its origin`,);
+  say(`pants-setup: ${LOCK_PATH} records no archive ${fileName}; it is checked against the release's own list, which catches a damaged download and not a replaced one`,);
   return {
     url: `${release}/${fileName}`,
     sha256,
@@ -399,9 +293,10 @@ export async function installNode(): Promise<void> {
   /**
    The lock's answer, when it has one.
    */
-  const [locked,] = await lockedSources({
+  const [locked,] = await lockedArchives({
+    tool: 'node',
     version,
-    platform,
+    lockPlatform: platform.lockPlatform,
   },);
   /**
    Where to download from and what to check against.

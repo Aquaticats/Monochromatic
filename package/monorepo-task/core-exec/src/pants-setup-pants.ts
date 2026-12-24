@@ -18,6 +18,7 @@ import {
 } from './github-actions-step-support.ts';
 import {
   fetchFile,
+  lockedArchives,
   requireSha256,
 } from './pants-setup-download.ts';
 import {
@@ -63,53 +64,19 @@ export async function installPants(): Promise<void> {
       status: 1,
     },);
   /**
-   The lock.
-   */
-  const lock = await readJsonFile(LOCK_PATH,);
-  /**
-   Keys that lead to this platform's archive row.
-   */
-  const row = [
-    'tools',
-    'pants',
-    'artifacts',
-    lockPlatform,
-  ];
-  /**
    Pinned version.
    */
   const pinned = lockText({
-    lock,
+    lock: await readJsonFile(LOCK_PATH,),
     keys: [
       'tools',
       'pants',
       'version',
     ],
   },);
-  /**
-   Address of the binary.
-   */
-  const url = lockText({
-    lock,
-    keys: [
-      ...row,
-      'url',
-    ],
-  },);
-  /**
-   Its SHA-256.
-   */
-  const sha256 = lockText({
-    lock,
-    keys: [
-      ...row,
-      'sha256',
-    ],
-  },);
-  if ((pinned === '') || (url === '')
-    || (sha256 === ''))
+  if (pinned === '')
     failWith({
-      message: `::error::pants-setup: ${LOCK_PATH} has no Pants version, url or sha256 for ${lockPlatform}; run 'chromapm update'.`,
+      message: `::error::pants-setup: ${LOCK_PATH} has no Pants version; run 'chromapm update'.`,
       status: 1,
     },);
   /**
@@ -119,6 +86,18 @@ export async function installPants(): Promise<void> {
     version: pinned,
     what: `the Pants version in ${LOCK_PATH}`,
   },);
+  /**
+   The binary of that version for this platform. The version asked for is the pinned one, so the lock answers or ends the
+   step.
+   */
+  const [source,] = await lockedArchives({
+    tool: 'pants',
+    version,
+    lockPlatform,
+  },);
+  /* v8 ignore next 2 -- @preserve: the lock is asked for its own version on a platform that has an id */
+  if (source === undefined)
+    throw new Error('the lock gave no archive for its own version',);
   /**
    Folder the binary is installed into.
    */
@@ -138,13 +117,13 @@ export async function installPants(): Promise<void> {
     'pants',
   );
   await fetchFile({
-    url,
+    url: source.url,
     output: program,
   },);
   await requireSha256({
     path: program,
-    expected: sha256,
-    recordedBy: LOCK_PATH,
+    expected: source.sha256,
+    recordedBy: source.recordedBy,
   },);
   await chmod(
     program,

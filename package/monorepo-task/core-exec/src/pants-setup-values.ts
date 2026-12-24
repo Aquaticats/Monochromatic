@@ -299,6 +299,30 @@ export function registryVersion(version: string,): string {
 //region PATH
 
 /**
+ Takes one absolute folder on one line, and ends the step on anything else.
+
+ @param folder - Folder as a program or a runner variable gave it
+
+ @returns The same folder
+
+ @throws {@link StepExitError} With status 1 when the text is empty, relative or more than one line
+
+ @example
+ ```ts
+ const folder = oneFolder('/usr/local',);
+ ```
+ */
+export function oneFolder(folder: string,): string {
+  if (!isAbsolute(folder,) || folder.includes('\n',)
+    || folder.includes('\r',))
+    failWith({
+      message: `::error::pants-setup: ${JSON.stringify(folder,)} is not one absolute folder, so nothing was put there or on PATH.`,
+      status: 1,
+    },);
+  return folder;
+}
+
+/**
  Puts folders on the `PATH` of the steps that follow, through `GITHUB_PATH`, one line each. The last one is searched
  first.
 
@@ -312,14 +336,8 @@ export function registryVersion(version: string,): string {
  ```
  */
 export async function addToPath(folders: readonly string[],): Promise<void> {
-  for (const folder of folders) {
-    if (!isAbsolute(folder,) || folder.includes('\n',)
-      || folder.includes('\r',))
-      failWith({
-        message: `::error::pants-setup: ${JSON.stringify(folder,)} is not one absolute folder, so it was not put on PATH.`,
-        status: 1,
-      },);
-  }
+  for (const folder of folders)
+    oneFolder(folder,);
   await appendToRunnerFile({
     variable: 'GITHUB_PATH',
     text: folders.map(function asLine(folder: string,) {

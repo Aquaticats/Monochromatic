@@ -71,6 +71,7 @@ runs:
       shell: bash
       env:
         PNPM_VERSION: ${{ steps.pins.outputs.pnpm-version }}
+        RUNNER_PLATFORM: ${{ runner.os }}-${{ runner.arch }}
       run: node package/monorepo-task/core-exec/src/pants-setup.ts pnpm
 
     - name: Install Pants

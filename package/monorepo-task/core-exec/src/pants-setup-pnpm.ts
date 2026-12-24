@@ -5,16 +5,31 @@
  */
 
 import {
+  link,
+  mkdir,
+  rm,
+  symlink,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+
+import {
+  failWith,
   requiredEnvironment,
   runProgram,
   runProgramOrEnd,
-  failWith,
   say,
   StepExitError,
   withoutTrailingLineBreaks,
 } from './github-actions-step-support.ts';
 import {
+  type ArchiveSource,
+  fetchFile,
+  lockedArchives,
+  requireSha256,
+} from './pants-setup-download.ts';
+import {
   addToPath,
+  oneFolder,
   registryVersion,
   RUNNER_PLATFORMS,
 } from './pants-setup-values.ts';
@@ -22,12 +37,175 @@ import {
 //region pnpm itself
 
 /**
- Installs pnpm with the npm of the installed Node and puts npm's global folder on `PATH`.
+ The commands npm installs for pnpm. They are one binary that reads the name it was started by: `pnpx` and `pnx` run
+ `pnpm dlx`. So each name is a hard link to the binary, and a link to another name would act as `pnpm`.
+ */
+const PNPM_NAMES = [
+  'pnpm',
+  'pn',
+  'pnpx',
+  'pnx',
+] as const;
 
- Reads `PNPM_VERSION` and `GITHUB_PATH`.
+/**
+ The folder npm installs global packages into, which this step puts on `PATH` as the shell step did.
 
- @throws {@link StepExitError} With status 1 for a misspelled version or a folder npm cannot name, or with the status of the
-   failing `npm` or `pnpm`
+ @returns The folder
+
+ @throws {@link StepExitError} With npm's status, or with status 1 when npm names no folder
+
+ @example
+ ```ts
+ const prefix = await npmGlobalFolder();
+ ```
+ */
+async function npmGlobalFolder(): Promise<string> {
+  /**
+   What npm answers.
+   */
+  const answer = await runProgram({
+    file: 'npm',
+    args: [
+      'prefix',
+      '--global',
+    ],
+    captureStdout: true,
+    cwd: process.cwd(),
+  },);
+  if (answer.status !== 0)
+    throw new StepExitError(answer.status,);
+  return oneFolder(withoutTrailingLineBreaks(answer.stdout,),);
+}
+
+/**
+ Unpacks the locked archive and puts pnpm's commands where npm would have put them, in the global folder's `bin`. The
+ archive holds the binary npm's platform package holds, beside the `dist` folder the binary reads.
+
+ @param source - Archive the lock records
+
+ @param version - Version installed
+
+ @param globalFolder - npm's global folder
+
+ @throws {@link StepExitError} With status 1 for a wrong checksum, or with the status of the failing download or `tar`
+
+ @example
+ ```ts
+ await installFromArchive({ source, version, globalFolder, },);
+ ```
+ */
+async function installFromArchive(
+  {
+    source,
+    version,
+    globalFolder,
+  }: {
+    readonly source: ArchiveSource;
+    readonly version: string;
+    readonly globalFolder: string;
+  },
+): Promise<void> {
+  /**
+   Where the download and the unpacked archive go.
+   */
+  const temporary = requiredEnvironment('RUNNER_TEMP',);
+  /**
+   Where the archive lands.
+   */
+  const archive = join(
+    temporary,
+    `pnpm-${version}.tar.gz`,
+  );
+  await fetchFile({
+    url: source.url,
+    output: archive,
+  },);
+  await requireSha256({
+    path: archive,
+    expected: source.sha256,
+    recordedBy: source.recordedBy,
+  },);
+  /**
+   Folder the archive's contents land in.
+   */
+  const installed = join(
+    temporary,
+    `pnpm-${version}`,
+  );
+  await mkdir(
+    installed,
+    { recursive: true, },
+  );
+  await runProgramOrEnd({
+    file: 'tar',
+    args: [
+      '--extract',
+      '--gzip',
+      '--file',
+      archive,
+      '--directory',
+      installed,
+    ],
+    cwd: process.cwd(),
+  },);
+  /**
+   Where the commands are searched for.
+   */
+  const commands = join(
+    globalFolder,
+    'bin',
+  );
+  await mkdir(
+    commands,
+    { recursive: true, },
+  );
+  await Promise.all(PNPM_NAMES.map(async function provide(name: string,) {
+    /**
+     The command's own file beside the binary, which the binary reads its name from.
+     */
+    const own = join(
+      installed,
+      name,
+    );
+    if (name !== 'pnpm') {
+      await link(
+        join(
+          installed,
+          'pnpm',
+        ),
+        own,
+      );
+    }
+    /**
+     The entry on `PATH`.
+     */
+    const command = join(
+      commands,
+      name,
+    );
+    // npm replaces an earlier global install of the same command, so this does too.
+    await rm(
+      command,
+      { force: true, },
+    );
+    await symlink(
+      own,
+      command,
+    );
+  },),);
+}
+
+/**
+ Installs pnpm and puts npm's global folder on `PATH`.
+
+ On Linux and macOS the pinned version is the archive `chromapm.lock.json` records. The lock records no Windows archive of
+ pnpm, and none of a version the `pnpm-version` input names beside the pinned one: npm installs those from its registry,
+ whose integrity value it checks itself.
+
+ Reads `PNPM_VERSION`, `RUNNER_PLATFORM`, `RUNNER_TEMP` and `GITHUB_PATH`.
+
+ @throws {@link StepExitError} With status 1 for a misspelled version, a wrong checksum or a folder npm cannot name, or with
+   the status of the failing download, `tar`, `npm` or `pnpm`
 
  @example
  ```ts
@@ -39,35 +217,43 @@ export async function installPnpm(): Promise<void> {
    Version to install.
    */
   const version = registryVersion(requiredEnvironment('PNPM_VERSION',),);
-  await runProgramOrEnd({
-    file: 'npm',
-    args: [
-      'install',
-      '--global',
-      `pnpm@${version}`,
-    ],
-    cwd: process.cwd(),
+  /**
+   The lock's answer, when it has one.
+   */
+  const [locked,] = await lockedArchives({
+    tool: 'pnpm',
+    version,
+    lockPlatform: RUNNER_PLATFORMS.get(requiredEnvironment('RUNNER_PLATFORM',),)
+      ?.lockPlatform,
   },);
   /**
-   What npm answers for its global folder.
+   Where npm installs, and where the commands go either way.
    */
-  const prefix = await runProgram({
-    file: 'npm',
-    args: [
-      'prefix',
-      '--global',
-    ],
-    captureStdout: true,
-    cwd: process.cwd(),
-  },);
-  if (prefix.status !== 0)
-    throw new StepExitError(prefix.status,);
+  const globalFolder = await npmGlobalFolder();
+  if (locked === undefined) {
+    await runProgramOrEnd({
+      file: 'npm',
+      args: [
+        'install',
+        '--global',
+        `pnpm@${version}`,
+      ],
+      cwd: process.cwd(),
+    },);
+  }
+  else {
+    await installFromArchive({
+      source: locked,
+      version,
+      globalFolder,
+    },);
+  }
   await runProgramOrEnd({
     file: 'pnpm',
     args: ['--version',],
     cwd: process.cwd(),
   },);
-  await addToPath([withoutTrailingLineBreaks(prefix.stdout,),],);
+  await addToPath([globalFolder,],);
 }
 
 //endregion pnpm itself
