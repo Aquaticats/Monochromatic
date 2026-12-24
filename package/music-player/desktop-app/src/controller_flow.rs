@@ -112,7 +112,7 @@ impl Controller {
     /// ```ts
     /// loadSelected(): boolean {
     ///   const path = this.queue.currentPath(); if (!path) return false;
-    ///   try { this.installSource(open(path), path); return true; }
+    ///   try { this.installSource(this.openHeard(path), path); return true; }
     ///   catch { this.unloadTrack(); this.reportUnplayable([path]); this.emitNowPlaying(path, 0); return false; }
     /// }
     /// ```
@@ -121,7 +121,7 @@ impl Controller {
             tracing::info!("a row was selected but the queue has no current path");
             return false;
         };
-        match crate::decode::open(&path) {
+        match self.open_heard(&path) {
             Ok(source) => {
                 self.install_source(source, &path);
                 return true;
@@ -158,6 +158,8 @@ impl Controller {
     /// unloadTrack(): void { this.source = null; this.spec = null; this.staged = null; this.pending = []; this.loadedFile = null; }
     /// ```
     pub(crate) fn unload_track(&mut self) {
+        // Nothing is heard any more, so nothing has to stay in memory.
+        self.read_ahead.clear();
         self.source = None;
         self.spec = None;
         self.staged = None;

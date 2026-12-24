@@ -34,6 +34,21 @@
 use std::path::Path;
 
 /// What:
+///     `Read` and `Seek`:
+///     take bytes and move the place.
+/// Why:
+///     The held file is looked at through them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Readable } from "node:stream";
+/// ```
+use std::io::{
+    Read,
+    Seek,
+};
+
+/// What:
 ///      `use crate::decode;`.
 ///  The decode module,
 ///  for `decode::open`.
@@ -77,6 +92,7 @@ use truepeak_core::{
     TruePeakSource,
     default_policy,
     probe_inputs_from_file,
+    probe_inputs_from_bytes,
     resolve_for_playback,
     resolve_full_scan,
 };
@@ -312,6 +328,37 @@ pub(crate) fn resolve_current(path: &Path) -> Result<Decision, TruePeakError> {
     return measure_selected(path, &mut source);
 }
 
+/// The inputs of the estimate from a held file.
+/// Only a FLAC file is looked at whole,
+/// and one starts with `fLaC` or with an ID3 tag;
+/// every other file is answered from its first bytes,
+/// without waiting for the rest.
+fn inputs_from_held(
+    mut reader: truepeak_core::read_ahead::HeldReader,
+    policy: &truepeak_core::Policy,
+) -> (truepeak_core::TrackProvenance, Option<Vec<usize>>) {
+    // `[0_u8; 4]` is a fixed array of four bytes.
+    let mut start = [0_u8; 4];
+    let looked = reader.read_exact(&mut start);
+    // `&start[..3]` is its first three; `b"ID3"` is those three letters as bytes.
+    if looked.is_err() || (&start != b"fLaC" && &start[..3] != b"ID3") {
+        return (truepeak_core::TrackProvenance::unknown(), None);
+    }
+    // `Vec::new()` is an empty growable array.
+    let mut bytes = Vec::new();
+    // `rewind` goes back to the first byte; the rest is read only when that worked.
+    let mut read = reader.rewind();
+    if read.is_ok() {
+        // `.map(drop)` forgets the count and keeps success or failure.
+        read = reader.read_to_end(&mut bytes).map(drop);
+    }
+    if let Err(error) = read {
+        tracing::warn!(cause = %error, "could not read the held file for probe inputs; using the bare bucket");
+        return (truepeak_core::TrackProvenance::unknown(), None);
+    }
+    return probe_inputs_from_bytes(&bytes, policy);
+}
+
 /// Repeatedly restarting a decoder for individual windows can cost more than reading the entire
 /// track.
 /// A pipe delivers the same samples for an exact,
@@ -325,7 +372,11 @@ fn measure_selected(
     if sequential_only {
         tracing::debug!("measuring a sequential source in one pass");
     }
-    let (provenance, bones) = probe_inputs_from_file(path, &policy);
+    // A held file is looked at in memory, so it is not read from the drive a second time.
+    let (provenance, bones) = match crate::read_ahead::join(path) {
+        Some(held) => inputs_from_held(held.reader(), &policy),
+        None => probe_inputs_from_file(path, &policy),
+    };
     return resolve_for_playback(
         &policy,
         source,

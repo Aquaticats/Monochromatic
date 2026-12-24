@@ -10,8 +10,6 @@
 //! sweeps are never cancelled,
 //! so the controller needs the generation to drop reports from a queue that a newer load has replaced.
 
-/// Imports the set type that holds the paths already claimed.
-use std::collections::HashSet;
 /// Import the map type that carries known facts into the sweep.
 use std::collections::HashMap;
 /// Imports the path types that name a track.

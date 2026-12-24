@@ -944,6 +944,8 @@ impl Engine {
         // ```ts
         // this.cache.setMemoryLimit(chosen);
         // ```
+        // The held files take their room from the same setting.
+        crate::read_ahead::note_memory_setting(chosen);
         self.cache.set_memory_limit(chosen);
     }
 

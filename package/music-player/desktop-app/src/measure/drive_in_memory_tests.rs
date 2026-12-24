@@ -166,7 +166,6 @@ impl Rig {
             announce: Vec::new(),
             pages: Vec::new(),
             refresh_id: None,
-            known_level_paths: HashSet::new(),
             on_measured: None,
             private_levels: Arc::new(AtomicBool::new(false)),
             known_facts: Arc::default(),
