@@ -900,6 +900,8 @@ pub mod search_feed;
 /// Search must work while the library is still being scanned,
 /// so the walk hands out batches as it goes.
 pub(crate) mod scan_stream;
+/// Where a walk gets what each folder holds (`src/folders_read_ahead.rs`).
+pub(crate) mod folders_read_ahead;
 
 /// What:
 ///     `pub(crate) mod trash_folders;` which folders are a drive's trash (`src/trash_folders.rs`).

@@ -371,6 +371,16 @@ struct Listener<'a> {
 
 /// What a walk on the asking thread does with each folder.
 impl BatchListener for Listener<'_> {
+    /// Ask the real drive,
+    /// and nothing more once the folder is closed.
+    fn how_folders_are_asked(&self) -> crate::folders_read_ahead::HowFoldersAreAsked {
+        return crate::folders_read_ahead::HowFoldersAreAsked {
+            // `Arc::clone` hands out another share of the flag.
+            abandoned: Arc::clone(&self.reply.abandoned),
+            ..Default::default()
+        };
+    }
+
     /// Show one batch of a plain open.
     fn on_batch(&mut self, batch: &[PathBuf]) {
         if self.cache.is_none() {
