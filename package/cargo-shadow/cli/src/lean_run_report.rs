@@ -21,8 +21,11 @@
 /// ```ts
 /// export { freeBytes, gib, totalBytes } from 'old-leftover-removal';
 /// ```
-pub use monochromatic_old_leftover_removal::free_room::{free_bytes, gib, total_bytes};
-
+pub use monochromatic_old_leftover_removal::free_room::{
+    free_bytes,
+    gib,
+    total_bytes,
+};
 
 /// Share the tree report's existing sample size across incomplete listings.
 /// The checkout walk met 337 such targets during the 2026-12-12T16:04:34-05:00 census.

@@ -32,7 +32,10 @@ pub use monochromatic_old_leftover_removal::process_table::UnreadTable;
 /// ```ts
 /// import { openProcessTable, wholeListing } from 'old-leftover-removal';
 /// ```
-use monochromatic_old_leftover_removal::process_table::{open_process_table, whole_listing};
+use monochromatic_old_leftover_removal::process_table::{
+    open_process_table,
+    whole_listing,
+};
 
 /// What:
 ///     `fs` is the standard library's file system module.

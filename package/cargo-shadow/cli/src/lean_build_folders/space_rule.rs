@@ -28,4 +28,7 @@
 /// ```ts
 /// export { RoomBudget, freeRoomBound } from 'old-leftover-removal';
 /// ```
-pub use monochromatic_old_leftover_removal::free_room::{RoomBudget, free_room_bound};
+pub use monochromatic_old_leftover_removal::free_room::{
+    RoomBudget,
+    free_room_bound,
+};

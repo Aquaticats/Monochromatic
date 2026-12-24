@@ -74,17 +74,6 @@ pub(crate) use self::process_table::{
 };
 
 /// What:
-///     `pub(crate) use .. as process_status;` gives the shared process-table module the name the readers
-///     of a process's status had here.
-/// Why:
-///     Each step of this crate keeps its path to them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as processStatus from 'old-leftover-removal/process-table';
-/// ```
-pub(crate) use monochromatic_old_leftover_removal::process_table as process_status;
-/// What:
 ///     The three readers of a `/proc/<pid>/status` text:
 ///     one field of it,
 ///     the real user id of its `Uid:` field,
@@ -101,6 +90,17 @@ use self::process_status::{
     real_uid_of,
     status_field,
 };
+/// What:
+///     `pub(crate) use .. as process_status;` gives the shared process-table module the name the readers
+///     of a process's status had here.
+/// Why:
+///     Each step of this crate keeps its path to them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as processStatus from 'old-leftover-removal/process-table';
+/// ```
+pub(crate) use monochromatic_old_leftover_removal::process_table as process_status;
 
 /// The command-line evidence of the scan.
 mod command_line;

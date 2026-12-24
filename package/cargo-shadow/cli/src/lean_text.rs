@@ -34,7 +34,10 @@ use std::{
 /// ```ts
 /// export { openRegular, readUnlinkedSmallText } from 'old-leftover-removal';
 /// ```
-pub use monochromatic_old_leftover_removal::small_files::{open_regular, read_unlinked_small_text};
+pub use monochromatic_old_leftover_removal::small_files::{
+    open_regular,
+    read_unlinked_small_text,
+};
 
 /// What:
 /// `use monochromatic_old_leftover_removal::small_files::read_small_text_opened;` imports the read both text readers share.

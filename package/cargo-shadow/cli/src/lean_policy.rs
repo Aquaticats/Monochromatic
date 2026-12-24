@@ -42,7 +42,11 @@ pub use monochromatic_old_leftover_removal::clock::CLOCK_STEP_TOLERANCE_SECONDS;
 /// ```ts
 /// export { FREE_SPACE_BOUND_BYTES, GIB, SMALL_DRIVE_BOUND_MULTIPLE } from 'old-leftover-removal';
 /// ```
-pub use monochromatic_old_leftover_removal::free_room::{FREE_SPACE_BOUND_BYTES, GIB, SMALL_DRIVE_BOUND_MULTIPLE};
+pub use monochromatic_old_leftover_removal::free_room::{
+    FREE_SPACE_BOUND_BYTES,
+    GIB,
+    SMALL_DRIVE_BOUND_MULTIPLE,
+};
 
 /// Seconds in a day.
 pub const DAY_SECONDS: i64 = 86_400;
@@ -91,24 +95,7 @@ pub const GRACE_SECONDS: i64 = 7 * DAY_SECONDS;
 /// repeated in the owner's answers of 2026-12-23
 /// (`doc/decision/owner-answers-of-2026-12-23-on-the-full-home-drive.md`,
 /// "The cleanup of build folders has to be stronger").
-/// A container image with no name and a Buildah working container go after the same bar
-/// (`lean_podman_cleanup`),
-/// so a change of it moves both.
 pub const FOLDER_AGE_BAR_SECONDS: i64 = DAY_SECONDS;
-
-/// The youngest a Podman pause process may be ended at:
-/// one hour.
-/// A program between two Podman commands has a pause process that nothing stands beside,
-/// and where its `pause.pid` lies in a folder no running process refers to,
-/// nothing shows that the next command will come.
-/// Age is the sign left for that moment.
-/// It counts from the start of the process and not from its last use,
-/// so it covers that moment only in the first hour,
-/// which is far above the gap between two commands of one task.
-/// What an early end would cost is a new pause process and a new namespace at that next command
-/// (`doc/troubleshooting/rootless-podman-leaves-a-pause-process-for-each-runtime-folder.md`,
-/// "What goes wrong when a live one is ended").
-pub const PAUSE_PROCESS_MINIMUM_AGE_SECONDS: u64 = 3_600;
 
 /// The retention age of verification run records:
 /// fourteen days,

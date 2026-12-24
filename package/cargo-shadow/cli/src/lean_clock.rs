@@ -76,7 +76,12 @@ use std::sync::OnceLock;
 /// ```ts
 /// export { ClockRecord, Judgement, keepEverythingNote, uptimeSeconds } from 'old-leftover-removal';
 /// ```
-pub use monochromatic_old_leftover_removal::clock::{ClockRecord, Judgement, keep_everything_note, uptime_seconds};
+pub use monochromatic_old_leftover_removal::clock::{
+    ClockRecord,
+    Judgement,
+    keep_everything_note,
+    uptime_seconds,
+};
 
 /// What:
 /// `use monochromatic_old_leftover_removal::clock::{self, ClockNames};` imports the shared clock rule under its module name and the type that names a program's record.
@@ -87,8 +92,10 @@ pub use monochromatic_old_leftover_removal::clock::{ClockRecord, Judgement, keep
 /// ```ts
 /// import * as clock from 'old-leftover-removal/clock';
 /// ```
-use monochromatic_old_leftover_removal::clock::{self, ClockNames};
-
+use monochromatic_old_leftover_removal::clock::{
+    self,
+    ClockNames,
+};
 
 /// The name of the record under this tool's state directory.
 pub const CLOCK_RECORD_FILE_NAME: &str = "lean-clock";

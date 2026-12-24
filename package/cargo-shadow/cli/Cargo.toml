@@ -60,7 +60,7 @@ serde_json = { workspace = true }
 # Reads the crates.io sparse index and web API for release age and publisher history.
 ureq = { workspace = true, default-features = false, features = ["rustls"] }
 
-# What this program and `podman-leftover-cleanup` both need: the deadline, the free room and its bound, the process table,
+# What this program and `podman-lean` both need: the deadline, the free room and its bound, the process table,
 # time stamps and the rule for a wall clock set forward.
 monochromatic-old-leftover-removal = { path = "../../old-leftover-removal/core-rust", version = "=0.1.0-alpha.1" }
 

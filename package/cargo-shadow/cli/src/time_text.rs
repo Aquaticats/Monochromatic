@@ -27,7 +27,10 @@
 /// ```ts
 /// export { formatIsoMillis, parseRfc3339Millis } from 'old-leftover-removal';
 /// ```
-pub use monochromatic_old_leftover_removal::time_stamps::{format_iso_millis, parse_rfc3339_millis};
+pub use monochromatic_old_leftover_removal::time_stamps::{
+    format_iso_millis,
+    parse_rfc3339_millis,
+};
 
 /// What:
 /// `use monochromatic_old_leftover_removal::time_stamps::instant_of_millis;` imports the instant a count of milliseconds names.

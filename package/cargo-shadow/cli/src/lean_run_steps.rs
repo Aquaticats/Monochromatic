@@ -25,19 +25,10 @@ use crate::lean_age_plan::{
 };
 /// Imports the record of when the file system was first seen recording reads.
 use crate::lean_age_record::record_for;
-/// Imports the names this file uses from `crate::lean_container_references`.
-use crate::lean_container_references::collect_references;
 /// Imports the names this file uses from `crate::lean_guard`.
 use crate::lean_guard::GuardEnvironment;
 /// Imports the names this file uses from `crate::lean_identity`.
 use crate::lean_identity::Deadline;
-/// Imports the names this file uses from `crate::lean_podman_cleanup`.
-use crate::lean_podman_cleanup::{
-    clean_podman,
-    summary_lines,
-};
-/// Imports the names this file uses from `crate::lean_podman_real`.
-use crate::lean_podman_real::RealPodman;
 /// Imports the number of the cleanup and where a profile directory sits.
 use crate::lean_policy::GRACE_SECONDS;
 /// What:
@@ -336,45 +327,6 @@ fn standing_text(standing: Option<AgeStanding>) -> String {
 /// which lives in a file of its own because this one has no code line left (`rust/max-lines`,
 /// 300).
 pub use crate::lean_run::record_step::run_records;
-
-/// What:
-/// `pub fn run_podman(main_checkout: &Path, dry_run: bool, deadline: &Deadline) -> Vec<String>` removes old Buildah working containers no build holds,
-/// containers that ended longer ago than the grace period,
-/// unused images and volumes.
-/// Why:
-/// The owner's answer "Podman images,
-/// volumes (Recommended)":
-/// as the user,
-/// never as root.
-/// The deadline reaches the listing of named tags and the removal loop,
-/// so no `podman rmi` starts after the run's bound.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function runPodman(mainCheckout: string, dryRun: boolean, deadline: Deadline): string[]
-/// ```
-pub fn run_podman(
-    main_checkout: &Path,
-    dry_run: bool,
-    deadline: &Deadline,
-) -> Vec<String> {
-    let Some(references) = collect_references(main_checkout, deadline) else {
-        return vec![String::from(
-            "podman: the deadline passed while reading the sources for named tags, so nothing was judged",
-        )];
-    };
-    let mut log: Vec<String> = Vec::new();
-    let outcome = clean_podman(
-        &RealPodman::default(),
-        &references,
-        GRACE_SECONDS,
-        crate::lean_clock::pass_now(),
-        dry_run,
-        deadline,
-        &mut log,
-    );
-    return summary_lines(&outcome, dry_run);
-}
 
 /// The tests of where the age rule meets a pass.
 /// `#[path]` keeps its file beside this one and named for what it holds,

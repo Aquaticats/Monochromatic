@@ -48,7 +48,11 @@ use std::path::Path;
 /// ```ts
 /// export { ClockReading, WhetherALaterPassCanReadIt, whetherALaterPassCanReadIt } from 'old-leftover-removal';
 /// ```
-pub use monochromatic_old_leftover_removal::clock_record::{ClockReading, WhetherALaterPassCanReadIt, whether_a_later_pass_can_read_it};
+pub use monochromatic_old_leftover_removal::clock_record::{
+    ClockReading,
+    WhetherALaterPassCanReadIt,
+    whether_a_later_pass_can_read_it,
+};
 
 /// What:
 /// `use monochromatic_old_leftover_removal::clock_record;` imports the shared readers under their module name.

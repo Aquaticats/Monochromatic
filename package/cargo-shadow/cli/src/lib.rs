@@ -710,18 +710,6 @@ pub mod lean_remembered_workspaces;
 /// What each workspace pinned when a pass last read it whole.
 pub mod lean_remembered_pins;
 
-/// The words of the repository's sources that can name an image or a volume.
-pub mod lean_container_references;
-
-/// The removal of unused container images and volumes.
-pub mod lean_podman_cleanup;
-
-/// The end of rootless Podman pause processes shown to be dead.
-pub mod lean_pause_processes;
-
-/// Real Podman behind the cleanup's interface.
-pub mod lean_podman_real;
-
 /// The numbers of the lean-folder tools and what each rests on.
 pub mod lean_policy;
 
