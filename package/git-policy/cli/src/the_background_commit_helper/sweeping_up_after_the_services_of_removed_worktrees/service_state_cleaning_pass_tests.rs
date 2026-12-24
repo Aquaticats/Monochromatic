@@ -9,7 +9,8 @@ use crate::the_background_commit_helper::sweeping_up_after_the_services_of_remov
     listed_in,
     remove_what_was_listed,
 };
-use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::retrying_a_stopped_push::PushRetries;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_plan_record::StoredPlan;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::retry_plans_on_disk::save;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::PLAN_DIRECTORY;
@@ -28,7 +29,6 @@ use std::path::{
 };
 use std::time::{
     Duration,
-    Instant,
     SystemTime,
 };
 
@@ -127,11 +127,12 @@ fn a_push_of_a_repository_that_is_gone_is_ended_first_and_the_folder_goes() {
         tries: 3,
         transport: false,
     };
-    let mut retries: PushRetries = PushRetries::restored(
-        Duration::from_secs(5),
-        journal.join(PLAN_DIRECTORY).as_path(),
-    );
-    let _pause: Duration = retries.schedule(deleted.join(".git").as_path(), &item, 1, Instant::now());
+    let plan: StoredPlan = StoredPlan {
+        git_dir: deleted.join(".git"),
+        item,
+        attempt: 4,
+    };
+    save(journal.join(PLAN_DIRECTORY).as_path(), &plan).expect("the plan is kept");
     age_a_journal(journal.as_path());
     let first: Pass = a_pass(&machine);
     // A folder the first pass left, because the plan's removal had just changed it, goes with the second.
