@@ -2,7 +2,7 @@
 // fixes the scheme through Theme.scheme-override (1 light, 2 dark) and the width the layout is checked at:
 // 443 px is the folded cover width and 850 px the unfolded two-pane width.
 import { Theme } from "../theme.slint";
-import { AppWindow, FolderRailCell, FolderName, TrackListRow, SearchRow, SearchSegment } from "../app.slint";
+import { AppWindow, FolderRailCell, PickerLayout, TrackListRow, SearchRow, SearchSegment } from "../app.slint";
 
 // Sample data shared by every preview: one folder with a subfolder header, the playing track and the picker cells.
 component CamelliaWindow inherits AppWindow {
@@ -20,27 +20,32 @@ component CamelliaWindow inherits AppWindow {
         { key: "K", label: "K", section-start: false },
         { key: "N", label: "N", section-start: false },
     ];
-    folder-names: [
-        { name: "", section-start: true, heading: "A" },
-        { name: "Camellia", section-start: false, heading: "A" },
-        { name: "Another Sample", section-start: false, heading: "A" },
-        { name: "", section-start: true, heading: "B" },
-        { name: "Burning Aquamarine", section-start: false, heading: "B" },
-        { name: "", section-start: true, heading: "D" },
-        { name: "Dokuhebi", section-start: false, heading: "D" },
-        { name: "", section-start: true, heading: "E" },
-        { name: "ENÛMAVELIŠ", section-start: false, heading: "E" },
-        { name: "", section-start: true, heading: "G" },
-        { name: "Ghost", section-start: false, heading: "G" },
-        { name: "", section-start: true, heading: "H" },
-        { name: "Hyperflux", section-start: false, heading: "H" },
-        { name: "", section-start: true, heading: "I" },
-        { name: "Idol Corruption", section-start: false, heading: "I" },
-        { name: "", section-start: true, heading: "K" },
-        { name: "KillerToy", section-start: false, heading: "K" },
-        { name: "", section-start: true, heading: "N" },
-        { name: "Nacreous Snowmelt", section-start: false, heading: "N" },
-    ];
+    // The picker's rows with their places in lines 349 px wide, as the Rust side breaks them (ui_picker/flow.rs), which a
+    // preview cannot do.
+    init => {
+        PickerLayout.sample-height = 918px;
+        PickerLayout.sample = [
+            { name: "", section-start: true, heading: "A", x: 0px, y: 0px, width: 349px, height: 38px, place: 0 },
+            { name: "Camellia", section-start: false, heading: "A", x: 0px, y: 38px, width: 66px, height: 48px, place: 0 },
+            { name: "Another Sample", section-start: false, heading: "A", x: 74px, y: 38px, width: 116px, height: 48px, place: 1 },
+            { name: "", section-start: true, heading: "B", x: 0px, y: 86px, width: 349px, height: 54px, place: 2 },
+            { name: "Burning Aquamarine", section-start: false, heading: "B", x: 0px, y: 140px, width: 145px, height: 48px, place: 2 },
+            { name: "", section-start: true, heading: "D", x: 0px, y: 188px, width: 349px, height: 54px, place: 3 },
+            { name: "Dokuhebi", section-start: false, heading: "D", x: 0px, y: 242px, width: 72px, height: 48px, place: 3 },
+            { name: "", section-start: true, heading: "E", x: 0px, y: 290px, width: 349px, height: 54px, place: 4 },
+            { name: "ENÛMAVELIŠ", section-start: false, heading: "E", x: 0px, y: 344px, width: 99px, height: 48px, place: 4 },
+            { name: "", section-start: true, heading: "G", x: 0px, y: 392px, width: 349px, height: 54px, place: 5 },
+            { name: "Ghost", section-start: false, heading: "G", x: 0px, y: 446px, width: 48px, height: 48px, place: 5 },
+            { name: "", section-start: true, heading: "H", x: 0px, y: 494px, width: 349px, height: 54px, place: 6 },
+            { name: "Hyperflux", section-start: false, heading: "H", x: 0px, y: 548px, width: 75px, height: 48px, place: 6 },
+            { name: "", section-start: true, heading: "I", x: 0px, y: 596px, width: 349px, height: 54px, place: 7 },
+            { name: "Idol Corruption", section-start: false, heading: "I", x: 0px, y: 650px, width: 109px, height: 48px, place: 7 },
+            { name: "", section-start: true, heading: "K", x: 0px, y: 698px, width: 349px, height: 54px, place: 8 },
+            { name: "KillerToy", section-start: false, heading: "K", x: 0px, y: 752px, width: 66px, height: 48px, place: 8 },
+            { name: "", section-start: true, heading: "N", x: 0px, y: 800px, width: 349px, height: 54px, place: 9 },
+            { name: "Nacreous Snowmelt", section-start: false, heading: "N", x: 0px, y: 854px, width: 143px, height: 48px, place: 9 },
+        ];
+    }
     track-rows: [
         { kind: 0, title: "Another Xronixle", supporting: "4:35 · −1.2 dBTP", current: true, index: 0 },
         { kind: 0, title: "Burning Aquamarine", supporting: "5:12 · −0.8 dBTP", current: false, index: 1 },
