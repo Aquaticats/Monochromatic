@@ -301,6 +301,7 @@ pub(crate) async fn materialize_scenario(definition: &FixtureCase) -> Materializ
     env.insert(String::from("XDG_CONFIG_HOME"), xdg_config_text);
     env.insert(String::from("XDG_RUNTIME_DIR"), runtime_text);
     env.insert(String::from("GIT_CONFIG_NOSYSTEM"), String::from("1"));
+    env.insert(String::from("GIT_CONFIG_GLOBAL"), String::from(crate::fixture_global_git_configuration::FIXTURE_GLOBAL_CONFIG));
     env.insert(String::from("LANG"), String::from("C"));
     env.insert(String::from("LC_ALL"), String::from("C"));
     env.insert(String::from("PATH"), String::from("/usr/bin:/bin"));

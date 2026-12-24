@@ -24,6 +24,9 @@ use crate::remote_prepare_downloaded_release_constants::{
     RENTED_MACHINE_ROOT,
     RENTED_PNPM_PREFIX,
 };
+/// Import the path of the folder that holds the build contexts,
+/// which the account has to own.
+use crate::image_retention_scratch::NATIVE_SCRATCH_RELATIVE_PATH;
 /// What:
 /// imports checks_start_lines_of,
 /// mark_line_of,
@@ -64,6 +67,8 @@ use crate::remote_prepare_gate_script_words::{
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
 use crate::remote_prepare_gate_tree_lines::gate_tree_lines_of;
+/// Import the mark a checks script writes its commit behind.
+use crate::remote_verdict_checks_machine::CHECKS_COMMIT_MARK;
 /// What:
 /// imports RENTED_CRATE_DIR,
 /// RENTED_GIT_PREFIX,
@@ -175,6 +180,35 @@ pub fn gate_script_of(
     checks_deadline_seconds: u64,
     fetched_commit: Option<&RentedFetchedCommit>,
 ) -> String {
+    // `Some(...)` is the present value of an optional.
+    return gate_script_with(archive_path, Some(checks_deadline_seconds), fetched_commit);
+}
+
+/// What:
+///  `gate_script_without_checks_of` returns the gate script of a machine whose checks run elsewhere.
+/// Why:
+///  its stages then have the machine to themselves.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function gateScriptWithoutChecksOf({ archivePath, fetchedCommit }): string
+/// ```
+pub fn gate_script_without_checks_of(
+    archive_path: &str,
+    fetched_commit: Option<&RentedFetchedCommit>,
+) -> String {
+    // `None` is the absent one:
+    // no check has a deadline here.
+    return gate_script_with(archive_path, None, fetched_commit);
+}
+
+/// The gate script,
+/// with the checks in it when a deadline for them is given.
+fn gate_script_with(
+    archive_path: &str,
+    checks_deadline_seconds: Option<u64>,
+    fetched_commit: Option<&RentedFetchedCommit>,
+) -> String {
     let mut lines: Vec<String> = vec![
         String::from("set -eu"),
         String::from("set -o pipefail"),
@@ -198,14 +232,19 @@ pub fn gate_script_of(
             "pants --no-pantsd export-codegen //package/environment/launcher:build",
         ),
     ]);
+    // The gate program runs as root and makes build contexts below this folder; the checks run as the account and make theirs
+    // there too. Whoever comes first owns the folder, and the account cannot write into one of root, so the account makes it.
+    lines.push(line_as_the_account(&format!(
+        "mkdir --parents {NATIVE_SCRATCH_RELATIVE_PATH}"
+    )));
     lines.extend(check_crates_lines_of());
     lines.push(mark_line_of("install-end"));
     lines.extend(sampler_lines_of());
-    lines.push(mark_line_of("checks-start"));
-    lines.extend(checks_start_lines_of(
-        "checks_process",
-        checks_deadline_seconds,
-    ));
+    // `if let` runs only for a present deadline.
+    if let Some(deadline) = checks_deadline_seconds {
+        lines.push(mark_line_of("checks-start"));
+        lines.extend(checks_start_lines_of("checks_process", deadline));
+    }
     lines.extend(vec![
         format!("cd {}", shell_quote(RENTED_CRATE_DIR)),
         line_as_the_account("cargo fetch --locked"),
@@ -230,9 +269,15 @@ pub fn gate_script_of(
             "printf '%s\\n' \"$gate_status\" > {}/rented-gate-status",
             RENTED_MACHINE_ROOT
         ),
-        String::from("for checks_pid in $checks_process; do wait \"$checks_pid\" || true; done"),
-        format!("cat {RENTED_GATE_CHECKS_LOG} >> {RENTED_GATE_LOG}"),
-        mark_line_of("checks-end"),
+    ]);
+    if checks_deadline_seconds.is_some() {
+        lines.extend(vec![
+            String::from("for checks_pid in $checks_process; do wait \"$checks_pid\" || true; done"),
+            format!("cat {RENTED_GATE_CHECKS_LOG} >> {RENTED_GATE_LOG}"),
+            mark_line_of("checks-end"),
+        ]);
+    }
+    lines.extend(vec![
         String::from("exit \"$gate_status\""),
         String::new(),
     ]);
@@ -253,6 +298,39 @@ pub fn checks_script_of(
     checks_deadline_seconds: u64,
     fetched_commit: Option<&RentedFetchedCommit>,
 ) -> String {
+    return checks_script_with(archive_path, checks_deadline_seconds, fetched_commit, false);
+}
+
+/// What:
+///  `checks_script_beside_a_gate_of` returns the checks script of the machine beside a gate.
+/// Why:
+///  what the gate checks stays the same,
+///  so the checks get what the gate's own script gave them:
+///  the Cargo and rustup homes,
+///  every file descriptor the machine allows and the fuzz package's downloads.
+///  It also names the commit it checked out,
+///  which the gate compares with its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function checksScriptBesideAGateOf({ archivePath, checksDeadlineSeconds, fetchedCommit }): string
+/// ```
+pub fn checks_script_beside_a_gate_of(
+    archive_path: &str,
+    checks_deadline_seconds: u64,
+    fetched_commit: Option<&RentedFetchedCommit>,
+) -> String {
+    return checks_script_with(archive_path, checks_deadline_seconds, fetched_commit, true);
+}
+
+/// The checks script,
+/// with what a call beside a gate adds.
+fn checks_script_with(
+    archive_path: &str,
+    checks_deadline_seconds: u64,
+    fetched_commit: Option<&RentedFetchedCommit>,
+    beside_a_gate: bool,
+) -> String {
     let mut lines: Vec<String> = vec![
         String::from("set -eu"),
         format!("export HOME={RENTED_ACCOUNT_HOME}"),
@@ -261,6 +339,13 @@ pub fn checks_script_of(
         format!(": > {RENTED_GATE_CHECKS_LOG}"),
         mark_line_of("unpack-start"),
     ];
+    if beside_a_gate {
+        lines.extend(vec![
+            format!("export CARGO_HOME={RENTED_ACCOUNT_HOME}/.cargo"),
+            format!("export RUSTUP_HOME={RENTED_ACCOUNT_HOME}/.rustup"),
+            String::from("ulimit -n \"$(ulimit -Hn)\""),
+        ]);
+    }
     lines.extend(gate_tree_lines_of(archive_path, fetched_commit));
     lines.extend(vec![
         mark_line_of("unpack-end"),
@@ -272,11 +357,27 @@ pub fn checks_script_of(
         ),
     ]);
     lines.extend(check_crates_lines_of());
+    if beside_a_gate {
+        lines.push(line_as_the_account(
+            "cargo fetch --locked --manifest-path package/git-policy/cli.fuzz/Cargo.toml",
+        ));
+    }
     lines.push(mark_line_of("checks-start"));
     lines.extend(checks_start_lines_of(
         "checks_process",
         checks_deadline_seconds,
     ));
+    // After the line above,
+    // which empties the checks log.
+    if beside_a_gate && fetched_commit.is_some() {
+        let head_words: String = line_as_the_account(&format!(
+            "git -C {} rev-parse HEAD",
+            shell_quote(RENTED_REPOSITORY_DIR)
+        ));
+        lines.push(format!(
+            "printf '%s {CHECKS_COMMIT_MARK} %s\\n' \"$(date +%s)\" \"$({head_words})\" >> {RENTED_GATE_CHECKS_LOG}"
+        ));
+    }
     lines.extend(vec![
         String::from("for checks_pid in $checks_process; do wait \"$checks_pid\" || true; done"),
         String::from("checks_failed=0"),

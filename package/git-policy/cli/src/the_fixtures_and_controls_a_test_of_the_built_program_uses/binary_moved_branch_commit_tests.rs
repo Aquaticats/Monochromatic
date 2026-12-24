@@ -87,11 +87,6 @@ fn unborn_repository(fixture: &Fixture) -> PathBuf {
         repo.as_path(),
         &["init", "--quiet", "--initial-branch=main"],
     );
-    git(
-        fixture,
-        repo.as_path(),
-        &["config", "maintenance.autoDetach", "false"],
-    );
     return repo;
 }
 
@@ -207,11 +202,6 @@ fn a_first_commit_lands_on_a_branch_another_session_created_meanwhile() {
 /// ```
 fn repository_for_a_patch_commit(fixture: &Fixture) -> PathBuf {
     let repo: PathBuf = repository(fixture, OsStr::new("repo"));
-    git(
-        fixture,
-        &repo,
-        &["config", "maintenance.autoDetach", "false"],
-    );
     for file in ["picked.txt", "left.txt", "x.txt"] {
         write(&repo, file, "base\n");
     }
@@ -432,11 +422,6 @@ const EDITOR_SCRIPT: &[u8] = b"#!/bin/sh\nprintf '\\nwritten in the editor\\n' >
 /// ```
 fn repository_for_a_reused_message(fixture: &Fixture) -> PathBuf {
     let repo: PathBuf = repository(fixture, OsStr::new("repo"));
-    git(
-        fixture,
-        &repo,
-        &["config", "maintenance.autoDetach", "false"],
-    );
     for file in ["a.txt", "b.txt", "c.txt"] {
         write(&repo, file, "base\n");
     }
@@ -600,11 +585,6 @@ fn a_reword_fixup_lands_on_a_branch_that_moved_with_the_branchs_own_tree() {
         &fixture,
         &repo,
         &["init", "--quiet", "--initial-branch=main"],
-    );
-    git(
-        &fixture,
-        &repo,
-        &["config", "maintenance.autoDetach", "false"],
     );
     for file in ["a.txt", "x.txt"] {
         write(&repo, file, "base\n");

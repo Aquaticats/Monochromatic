@@ -138,6 +138,21 @@ impl PlantedControlsCommandHost for TestHost {
         &mut self,
         prefix: &str,
     ) -> Result<Box<dyn PlantedControlsContext>, PlantedEvidenceError> {
+        // What:     `get("context")` reads an optional scenario field, and `and_then(Value::as_str)`
+        //           turns it into text only when it is a JSON string. `Some("refused")` is that text being present.
+        // Why:      A test asks this host to stand for a shared build folder that cannot be used,
+        //           without touching the real one that parallel tests use.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (scenario.context === 'refused') throw fromIo(permissionDenied);
+        // ```
+        if self.scenario.get("context").and_then(Value::as_str) == Some("refused") {
+            // Refuse the way the operating system refuses a folder another account owns.
+            return Err(PlantedEvidenceError::from_io(&std::io::Error::from(
+                std::io::ErrorKind::PermissionDenied,
+            )));
+        }
         let directory = match Builder::new()
             .prefix(prefix)
             .tempdir_in(self.context_base.as_path())

@@ -356,7 +356,12 @@ pub(crate) fn plan_management_with_sections(
                 environment,
                 inputs,
             );
-            return answer(a_settling_command_answered(invocation, route));
+            // The pool code that ends an origin snapshot is the commit service's, so it is handed in here.
+            return answer(a_settling_command_answered(
+                invocation,
+                route,
+                &crate::the_background_commit_helper::settling_a_proof_refused_clone_whose_worktree_is_gone::the_live_settling_clone_pool::TheLivePoolThatEndsAnOrigin,
+            ));
         }
         ManagementAction::MigrateToSubvolume(migrate_parse) => {
             return plan_migrate(migrate_parse, start);

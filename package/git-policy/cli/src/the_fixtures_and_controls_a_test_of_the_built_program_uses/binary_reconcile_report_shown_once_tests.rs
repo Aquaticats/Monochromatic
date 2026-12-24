@@ -125,11 +125,6 @@ fn setup(name: &str) -> Setup {
     git(
         &fixture,
         &repo,
-        &["config", "maintenance.autoDetach", "false"],
-    );
-    git(
-        &fixture,
-        &repo,
         &["remote", "add", "origin", remote.to_str().expect("UTF-8")],
     );
     git(

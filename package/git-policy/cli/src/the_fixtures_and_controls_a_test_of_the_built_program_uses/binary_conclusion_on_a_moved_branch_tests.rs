@@ -74,11 +74,6 @@ use std::path::{
 /// and `x.txt` is a tracked file the merge does not touch.
 fn unfinished_merge(fixture: &Fixture) -> PathBuf {
     let repo: PathBuf = repository(fixture, OsStr::new("repo"));
-    git(
-        fixture,
-        &repo,
-        &["config", "maintenance.autoDetach", "false"],
-    );
     for file in ["x.txt", "y.txt", "z.txt"] {
         write(&repo, file, "base\n");
     }
@@ -255,11 +250,6 @@ fn git_expecting(
 /// ```
 fn unfinished_cherry_pick(fixture: &Fixture) -> PathBuf {
     let repo: PathBuf = repository(fixture, OsStr::new("repo"));
-    git(
-        fixture,
-        &repo,
-        &["config", "maintenance.autoDetach", "false"],
-    );
     for file in ["x.txt", "picked.txt"] {
         write(&repo, file, "base\n");
     }
@@ -378,11 +368,6 @@ fn a_cherry_pick_conclusion_lands_on_a_branch_that_moved_while_it_was_prepared()
 /// ```
 fn unfinished_revert(fixture: &Fixture) -> PathBuf {
     let repo: PathBuf = repository(fixture, OsStr::new("repo"));
-    git(
-        fixture,
-        &repo,
-        &["config", "maintenance.autoDetach", "false"],
-    );
     for file in ["x.txt", "reverted.txt"] {
         write(&repo, file, "base\n");
     }
@@ -516,11 +501,6 @@ fn a_revert_whose_branch_moved_says_the_operation_it_concluded_is_gone() {
 /// ```
 fn repository_for_an_amend(fixture: &Fixture) -> PathBuf {
     let repo: PathBuf = repository(fixture, OsStr::new("repo"));
-    git(
-        fixture,
-        &repo,
-        &["config", "maintenance.autoDetach", "false"],
-    );
     write(&repo, "a.txt", "one\n");
     write(&repo, "b.txt", "base\n");
     git(fixture, &repo, &["add", "--", "a.txt", "b.txt"]);

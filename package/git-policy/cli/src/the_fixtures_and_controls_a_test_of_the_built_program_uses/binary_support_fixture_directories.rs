@@ -26,6 +26,14 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::made_fixture_folder;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::remove_the_fixture;
 use crate::support_fixture_service::Fixture;
+/// Ending the programs that run from a fixture's folder,
+/// from this test program's own support.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { endTheProgramsRunningFrom } from './binary_support_fixture_ends_started_services';
+/// ```
+use crate::support_fixture_ends_started_services::end_the_programs_running_from;
 use crate::support_program_names_and_time_bound::built_wrapper;
 use crate::support_resource_limits::ServiceLaunch;
 /// What:
@@ -245,6 +253,26 @@ pub fn fixture_in(
 /// waiting within a bound while it still gains entries,
 /// and saying what it still held when the wait ran out.
 pub fn remove(fixture: &Fixture) {
+    // What:     `&` lends the folder's path, and the answer is the ids of the programs still running from it.
+    // Why:      A commit service a command started detached would write into the tree while it is deleted and would
+    //           outlive the test.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stillRunning = endTheProgramsRunningFrom(fixture.root);
+    // ```
+    let still_running: Vec<i32> = end_the_programs_running_from(&fixture.root);
+    // What:     `assert!` fails the test when its first argument is false; `{still_running:?}` prints the list.
+    // Why:      A program that could not be ended is named instead of being left behind unsaid.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (stillRunning.length > 0) throw new Error(`still running: ${stillRunning}`);
+    // ```
+    assert!(
+        still_running.is_empty(),
+        "programs running from the fixture's folder survived SIGKILL: {still_running:?}"
+    );
     remove_the_fixture(&fixture.root);
 }
 

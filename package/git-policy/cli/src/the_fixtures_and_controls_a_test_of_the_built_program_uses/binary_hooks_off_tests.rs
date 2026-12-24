@@ -111,11 +111,6 @@ fn world(
         repo.as_path(),
         &["remote", "add", "origin", origin.to_str().expect("UTF-8")],
     );
-    git(
-        fixture,
-        repo.as_path(),
-        &["config", "maintenance.autoDetach", "false"],
-    );
     if lfs {
         git(
             fixture,
@@ -684,4 +679,37 @@ fn the_shim_comparison_fails_where_the_run_requires_the_program_and_path_finds_n
         None,
         true,
     );
+}
+
+/// The Git these tests start on their own starts no automatic maintenance,
+/// so no detached process of it holds the output of an ended command.
+///  One maintenance task is due at every start,
+/// and the hook maintenance runs before a due task leaves a file when it runs.
+#[test]
+fn a_fixtures_own_commit_starts_no_automatic_maintenance() {
+    let fixture: Fixture = fixture("fixture-git-no-maintenance");
+    let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+    // `auto=-1` makes this task due whatever the repository holds (Git 2.56.1, `git maintenance run --auto`).
+    git(
+        &fixture,
+        repo.as_path(),
+        &["config", "maintenance.reflog-expire.enabled", "true"],
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["config", "maintenance.reflog-expire.auto", "-1"],
+    );
+    let ran: PathBuf = fixture.root.join("maintenance-ran");
+    executable(
+        repo.join(".git/hooks/pre-auto-gc").as_path(),
+        format!("#!/bin/sh\necho ran >> '{}'\n", ran.display()).as_bytes(),
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--allow-empty", "--message=again"],
+    );
+    assert!(!ran.exists(), "the fixture's commit started maintenance");
+    remove_settled(&fixture);
 }

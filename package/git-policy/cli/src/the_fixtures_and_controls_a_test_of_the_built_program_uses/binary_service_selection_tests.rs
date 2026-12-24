@@ -130,11 +130,6 @@ fn index_commits_and_commit_all_through_the_service_equal_the_native_commit() {
     write(&repo, "b.txt", "other\n");
     git(&fixture, &repo, &["add", "a.txt", "b.txt"]);
     git(&fixture, &repo, &["commit", "--quiet", "--message=base"]);
-    git(
-        &fixture,
-        &repo,
-        &["config", "maintenance.autoDetach", "false"],
-    );
     let start_commit: String = query(&fixture, &repo, &["rev-parse", "HEAD"]);
     let cases: [Case; 5] = [
         Case {

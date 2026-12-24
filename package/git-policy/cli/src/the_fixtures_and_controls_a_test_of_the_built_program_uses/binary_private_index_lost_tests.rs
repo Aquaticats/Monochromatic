@@ -164,11 +164,6 @@ fn case(name: &str) -> Case {
     std::fs::write(repo.join("a.txt"), "base\n").expect("a");
     git(&fixture, &repo, &["add", "--", "a.txt"]);
     git(&fixture, &repo, &["commit", "--quiet", "--message=base"]);
-    git(
-        &fixture,
-        &repo,
-        &["config", "maintenance.autoDetach", "false"],
-    );
     std::fs::write(repo.join("a.txt"), "base\nmore\n").expect("edit");
     let markers: PathBuf = fixture.root.join("markers");
     std::fs::create_dir(&markers).expect("markers");

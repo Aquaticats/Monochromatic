@@ -91,6 +91,7 @@ impl ProgramRequest {
         command.env("LANG", "C");
         command.env("LC_ALL", "C");
         command.env("GIT_CONFIG_NOSYSTEM", "1");
+        command.env("GIT_CONFIG_GLOBAL", git_policy_cli_e2e::fixture_global_git_configuration::FIXTURE_GLOBAL_CONFIG);
         command.env("E2E_MARKER_DIR", &self.marker_directory);
         command.env("E2E_LOG_DIR", &self.log_directory);
         for (name, value) in &self.defaults {
@@ -208,6 +209,7 @@ pub fn real_git(
     command.env("LANG", "C");
     command.env("LC_ALL", "C");
     command.env("GIT_CONFIG_NOSYSTEM", "1");
+    command.env("GIT_CONFIG_GLOBAL", git_policy_cli_e2e::fixture_global_git_configuration::FIXTURE_GLOBAL_CONFIG);
     let output: Output = output_of_within_bound(&mut command, FIXTURE_COMMAND_CEILING)
         .expect("the fixture Git command starts");
     assert!(

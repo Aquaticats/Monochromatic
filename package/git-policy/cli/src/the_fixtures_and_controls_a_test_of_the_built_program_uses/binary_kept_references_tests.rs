@@ -548,6 +548,8 @@ fn a_kept_commit_younger_than_the_age_stays() {
 #[test]
 fn a_kept_commit_older_than_the_age_goes_and_the_log_says_so() {
     let world: World = world("kept-references-old");
+    let limit_seconds: u64 = 1;
+    let begun: std::time::Instant = std::time::Instant::now();
     let commit: String = a_commit_no_branch_names(&world, "a commit nothing reaches");
     reference(
         &world,
@@ -559,7 +561,12 @@ fn a_kept_commit_older_than_the_age_goes_and_the_log_says_so() {
         pruning(&world, &[(MAX_AGE_VARIABLE, "3600")]).contains("No kept reference was pruned")
     );
     std::thread::sleep(A_MOMENT);
-    let report: String = pruning(&world, &[(MAX_AGE_VARIABLE, "1")]);
+    let report: String = pruning(
+        &world,
+        &[(MAX_AGE_VARIABLE, limit_seconds.to_string().as_str())],
+    );
+    // The reference is no older than this test, however slow the computer was, rounded up to whole seconds.
+    let oldest_possible: u64 = begun.elapsed().as_secs() + 1;
     assert_eq!(
         names(&world, "refs/cli-git/kept/1794071191963904"),
         None,
@@ -570,7 +577,6 @@ fn a_kept_commit_older_than_the_age_goes_and_the_log_says_so() {
     for expected in [
         "refs/cli-git/kept/1794071191963904",
         commit.as_str(),
-        "\"age_seconds\":1",
         "too-old",
         "reached no branch",
     ] {
@@ -580,6 +586,16 @@ fn a_kept_commit_older_than_the_age_goes_and_the_log_says_so() {
             lines[0]
         );
     }
+    let parsed: serde_json::Value =
+        serde_json::from_str(lines[0].as_str()).expect("one JSON line");
+    let age: u64 = parsed["age_seconds"]
+        .as_u64()
+        .expect("the age in whole seconds");
+    assert!(
+        (limit_seconds..=oldest_possible).contains(&age),
+        "the age lies between the limit and {oldest_possible} s: {}",
+        lines[0]
+    );
     remove(&world.fixture);
 }
 

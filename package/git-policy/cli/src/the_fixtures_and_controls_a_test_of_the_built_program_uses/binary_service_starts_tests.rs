@@ -288,11 +288,6 @@ fn a_merges_push_is_handed_over_by_a_service_the_command_started_itself() {
     git(
         &fixture,
         &repo,
-        &["config", "maintenance.autoDetach", "false"],
-    );
-    git(
-        &fixture,
-        &repo,
         &[
             "remote",
             "add",

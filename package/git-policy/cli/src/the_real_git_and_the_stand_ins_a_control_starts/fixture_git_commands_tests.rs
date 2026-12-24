@@ -16,6 +16,20 @@
 //! ```
 
 use super::REAPING;
+/// Real Git run in a fixture,
+/// required to succeed.
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+/// What:
+///  `executable` writes a program a test runs,
+///  with the permission bit that lets it run.
+/// Why:
+///  The hook that holds maintenance is such a program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { writeFileSync } from 'node:fs'; // writeFileSync(path, content, { mode: 0o755 })
+/// ```
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 /// The disposable fixture directory and its removal.
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
@@ -325,5 +339,46 @@ fn a_query_that_ends_by_itself_keeps_its_output() {
         "answered\n"
     );
     assert_eq!(answer.output.status.code(), Some(0));
+    remove(root.as_path());
+}
+
+/// A commit a fixture makes starts no automatic maintenance,
+/// so maintenance held on purpose cannot hold the commit's output.
+///  The repository arranges a hold:
+///  one maintenance task is due at every start,
+/// and the hook maintenance runs before a due task leaves a process behind that keeps the output it inherited.
+///  A fixture Git that started maintenance would fail at the commit with "a descendant of it still holds its output".
+#[test]
+fn a_fixture_commit_starts_no_maintenance_that_could_hold_its_output() {
+    let root: PathBuf = fixture("real-git-without-maintenance");
+    git(
+        root.as_path(),
+        &["init", "--quiet", "--initial-branch=main"],
+    );
+    // `auto=-1` makes this task due whatever the repository holds (Git 2.56.1, `git maintenance run --auto`).
+    git(
+        root.as_path(),
+        &["config", "maintenance.reflog-expire.enabled", "true"],
+    );
+    git(
+        root.as_path(),
+        &["config", "maintenance.reflog-expire.auto", "-1"],
+    );
+    // What: `executable` writes the bytes to the path and marks the file runnable.
+    //       `b"..."` is a literal of raw bytes rather than text.
+    // Why:  Git runs `pre-auto-gc` when maintenance has a task due, and the sleep it leaves keeps the pipes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeExecutable(join(root, '.git/hooks/pre-auto-gc'), '#!/bin/sh\n/bin/sleep 4 &\n');
+    // ```
+    executable(
+        root.join(".git/hooks/pre-auto-gc").as_path(),
+        b"#!/bin/sh\n/bin/sleep 4 &\n",
+    );
+    git(
+        root.as_path(),
+        &["commit", "--quiet", "--allow-empty", "--message=initial"],
+    );
     remove(root.as_path());
 }

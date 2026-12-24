@@ -155,8 +155,6 @@ fn named_repository(
     a_word_conflict_between_main_and_topic(named.work_tree.as_path(), &|arguments: &[&str]| {
         return named.git(arguments);
     });
-    // The commit a fixture makes starts Git's own housekeeping in the background, and no reading here wants it.
-    named.git(&["config", "maintenance.auto", "false"]);
     return named;
 }
 
@@ -609,8 +607,6 @@ fn a_pick_that_leaves_one_conflict_beside_a_stale_squash_message(root: &Path) ->
         !named.work_tree.join(SQUASHED_ONLY).exists(),
         "the index was put back, so the squash's file is gone"
     );
-    // The commit a fixture makes starts Git's own housekeeping in the background, and no reading here wants it.
-    named.git(&["config", "maintenance.auto", "false"]);
     let message_file: PathBuf = named.git_dir.join("MERGE_MSG");
     return (named, message_file);
 }

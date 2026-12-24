@@ -15,6 +15,13 @@
 
 use super::add_proof_compare_clone_cleanup::clean_up_compare_clone;
 use super::add_proof_compare_clone_record::compare_clone_name;
+// The settling step's name for "destroy the origin snapshot this record names".
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { TheAddsOriginSnapshot } from './settling-removals';
+// ```
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_removals::TheAddsOriginSnapshot;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::OpenedDevice;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::read_binding;
@@ -161,4 +168,24 @@ pub(crate) fn destroy_the_adds_origin_snapshot(
         );
     }
     return Ok(());
+}
+
+/// What:
+///     `impl Trait for Type` says the opened pool keeps the settling step's promise (TS:
+///     `implements`).
+/// Why:
+///     The rollback holds an opened pool already,
+///     and hands it to the removals it shares with the settling command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// openedDevice.destroy = (record) => destroyTheAddsOriginSnapshot(openedDevice, record);
+/// ```
+impl TheAddsOriginSnapshot for OpenedDevice {
+    fn destroy(
+        &self,
+        record: &BindingRecord,
+    ) -> Result<(), String> {
+        return destroy_the_adds_origin_snapshot(self, record);
+    }
 }

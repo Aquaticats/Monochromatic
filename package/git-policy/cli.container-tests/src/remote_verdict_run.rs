@@ -75,6 +75,59 @@ pub fn prepare_the_gate<Machine: RemoteGateMachineOperations + ?Sized>(
     return Ok(());
 }
 
+/// Run the whole gate without the package's checks,
+/// which run on a machine of their own.
+pub fn run_the_gate_without_checks<Machine: RemoteGateMachineOperations + ?Sized>(
+    machine: &Machine,
+    chosen: &GuestFacts,
+    checks_deadline_seconds: f64,
+    backend: &GuestBackend,
+    fetched_commit: Option<&RentedFetchedCommit>,
+) -> Result<i32, RemoteVerdictError> {
+    // `format!` builds an owned `String`,
+    // as a TS template string does.
+    let archive_path: String = format!("{}/{}", backend.guest_shared_folder, GATE_SNAPSHOT_ARCHIVE);
+    // `?` returns the error at once;
+    // `&` lends each value for the call.
+    let script: String = machine.gate_script_without_checks(&GateScriptRequest {
+        archive_path: archive_path.as_str(),
+        checks_deadline_seconds,
+        fetched_commit,
+    })?;
+    let log: String = gate_stream_log_of(machine.new_call_token().as_str());
+    return machine.run_in_the_machine(&RunInMachineRequest {
+        chosen,
+        backend,
+        script: script.as_str(),
+        log: log.as_str(),
+        timeout_milliseconds: GATE_ACTION_TIMEOUT_MS,
+    });
+}
+
+/// Run the checks of a call that runs beside a gate.
+pub fn run_the_checks_beside_a_gate<Machine: RemoteGateMachineOperations + ?Sized>(
+    machine: &Machine,
+    chosen: &GuestFacts,
+    checks_deadline_seconds: f64,
+    backend: &GuestBackend,
+    fetched_commit: Option<&RentedFetchedCommit>,
+) -> Result<i32, RemoteVerdictError> {
+    let archive_path: String = format!("{}/{}", backend.guest_shared_folder, GATE_SNAPSHOT_ARCHIVE);
+    let script: String = machine.checks_script_beside_a_gate(&GateScriptRequest {
+        archive_path: archive_path.as_str(),
+        checks_deadline_seconds,
+        fetched_commit,
+    })?;
+    let log: String = gate_stream_log_of(machine.new_call_token().as_str());
+    return machine.run_in_the_machine(&RunInMachineRequest {
+        chosen,
+        backend,
+        script: script.as_str(),
+        log: log.as_str(),
+        timeout_milliseconds: CHECKS_ACTION_TIMEOUT_MS,
+    });
+}
+
 /// Run one whole gate in the machine and answer the status it ended with.
 pub fn run_the_gate<Machine: RemoteGateMachineOperations + ?Sized>(
     machine: &Machine,

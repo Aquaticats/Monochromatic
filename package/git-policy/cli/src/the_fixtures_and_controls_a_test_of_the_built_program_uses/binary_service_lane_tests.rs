@@ -86,11 +86,6 @@ struct Worktrees {
 
 fn worktrees(fixture: &Fixture) -> Worktrees {
     let main: PathBuf = repository(fixture, OsStr::new("main"));
-    git(
-        fixture,
-        &main,
-        &["config", "maintenance.autoDetach", "false"],
-    );
     let linked: PathBuf = fixture.root.join("linked");
     git(
         fixture,

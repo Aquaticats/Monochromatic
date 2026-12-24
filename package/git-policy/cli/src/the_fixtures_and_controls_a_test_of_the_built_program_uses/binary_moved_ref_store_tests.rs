@@ -77,11 +77,6 @@ fn repository(
     let repo: PathBuf = fixture.root.join(name);
     std::fs::create_dir(repo.as_path()).expect("repository directory");
     git(fixture, repo.as_path(), &["init", "--quiet", "--initial-branch=main"]);
-    git(
-        fixture,
-        repo.as_path(),
-        &["config", "maintenance.autoDetach", "false"],
-    );
     for (branch, file_name) in [("main", "a.txt"), ("side", "b.txt"), ("main", "c.txt")] {
         if branch == "side" {
             git(fixture, repo.as_path(), &["switch", "--quiet", "--create", "side"]);
@@ -257,11 +252,6 @@ fn a_commit_leaves_the_branch_of_a_store_moved_elsewhere() {
     let repo: PathBuf = fixture.root.join("repo");
     std::fs::create_dir(repo.as_path()).expect("repository directory");
     git(&fixture, repo.as_path(), &["init", "--quiet", "--initial-branch=main"]);
-    git(
-        &fixture,
-        repo.as_path(),
-        &["config", "maintenance.autoDetach", "false"],
-    );
     std::fs::write(repo.join("a.txt"), "one\n").expect("a");
     git(&fixture, repo.as_path(), &["add", "--", "a.txt"]);
     git(&fixture, repo.as_path(), &["commit", "--quiet", "--message=base"]);

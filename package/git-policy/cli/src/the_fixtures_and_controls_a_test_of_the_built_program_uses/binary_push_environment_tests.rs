@@ -126,11 +126,6 @@ fn push_world(fixture: &Fixture) -> PushWorld {
         repo.as_path(),
         &["config", "protocol.ext.allow", "always"],
     );
-    git(
-        fixture,
-        repo.as_path(),
-        &["config", "maintenance.autoDetach", "false"],
-    );
     std::fs::write(repo.join("a.txt"), b"one\n").expect("a.txt");
     git(fixture, repo.as_path(), &["add", "--", "a.txt"]);
     git(

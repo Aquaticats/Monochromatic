@@ -114,11 +114,6 @@ fn message_and_identity_options_through_the_service_equal_the_native_commit() {
     std::fs::write(repo.join("a.txt"), "base\n").expect("a");
     git(&fixture, &repo, &["add", "a.txt"]);
     git(&fixture, &repo, &["commit", "--quiet", "--message=base"]);
-    git(
-        &fixture,
-        &repo,
-        &["config", "maintenance.autoDetach", "false"],
-    );
     let start_commit: String = query(&fixture, &repo, &["rev-parse", "HEAD"]);
     let message_file: PathBuf = fixture.root.join("message.txt");
     std::fs::write(&message_file, "subject  \n\n\n\nbody with trailing   \n\n")
@@ -337,11 +332,6 @@ fn a_configuration_the_service_would_ignore_has_git_build_the_commit() {
     std::fs::write(repo.join("a.txt"), "base\n").expect("a");
     git(&fixture, &repo, &["add", "a.txt"]);
     git(&fixture, &repo, &["commit", "--quiet", "--message=base"]);
-    git(
-        &fixture,
-        &repo,
-        &["config", "maintenance.autoDetach", "false"],
-    );
     git(&fixture, &repo, &["config", "commit.cleanup", "verbatim"]);
     let name: String = format!("options-config-{}", std::process::id());
     let mut service: Running = start(&fixture, name.as_str());

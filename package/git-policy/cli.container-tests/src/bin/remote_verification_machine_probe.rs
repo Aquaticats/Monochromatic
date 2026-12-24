@@ -130,6 +130,18 @@ use git_policy_cli_container_tests::guest_options_guest_facts::GuestFacts;
 /// ```ts
 /// import type { RemoteVerdictError } from './remote-verdict-error.ts';
 /// ```
+/// Import the words and interface of a checks call.
+use git_policy_cli_container_tests::remote_verdict_checks_machine::{
+    ChecksMachineRequest,
+    RunningChecks,
+    checks_machine_name_of,
+};
+/// Import the production child process of a checks call.
+use git_policy_cli_container_tests::remote_verdict_checks_process::{
+    ChecksProcess,
+    repository_checks_call_bounds,
+};
+/// Import the refusal the operations answer with.
 use git_policy_cli_container_tests::remote_verdict_error::RemoteVerdictError;
 /// Import the machine operations trait.
 ///
@@ -222,6 +234,81 @@ enum ProbeCommand {
         #[arg(long)]
         log_dir: PathBuf,
     },
+    /// Stand as a gate with a checks call beside it,
+    /// until a signal ends it.
+    InterruptGate {
+        /// The gate machine's name.
+        #[arg(long)]
+        name: String,
+        /// The provider's word.
+        #[arg(long)]
+        backend: String,
+        /// The folder of the call's host logs.
+        #[arg(long)]
+        log_dir: PathBuf,
+        /// The shell script that stands in for the checks call.
+        #[arg(long)]
+        checks_script: String,
+        /// Whether the gate keeps its machine.
+        #[arg(long)]
+        keep_machine: bool,
+    },
+}
+
+/// What:
+///  `interrupt_gate` arms the production watch as a gate does,
+///  starts the stand-in checks call as a gate does and waits.
+/// Why:
+///  a test sends the signal and reads what the watch ended.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function interruptGate(name, backend, logDir, checksScript, keepMachine): never
+/// ```
+fn interrupt_gate(
+    name: &str,
+    backend_word: &str,
+    log_dir: &Path,
+    checks_script: &str,
+    keep_machine: bool,
+) -> ExitCode {
+    let backend: GuestBackend = backend_of(backend_word);
+    let chosen = GuestFacts {
+        name: name.to_owned(),
+        log_dir: log_dir.to_string_lossy().into_owned(),
+    };
+    let machine = SystemMachineOperations::new();
+    // `match` takes the watch or returns the failure.
+    let watch = match machine.announce_the_machine_on_interrupt(&chosen, &backend) {
+        Ok(watch) => watch,
+        Err(error) => return failure(&error),
+    };
+    watch.destroy_on_interrupt(keep_machine);
+    let request = ChecksMachineRequest {
+        name: checks_machine_name_of(name),
+        log_dir: chosen.log_dir.clone(),
+        words: vec![String::from("-c"), checks_script.to_owned()],
+    };
+    let mut checks: ChecksProcess = match ChecksProcess::start(
+        Path::new("/bin/sh"),
+        &request,
+        repository_checks_call_bounds(),
+    ) {
+        Ok(started) => started,
+        Err(reason) => {
+            eprintln!("{reason}");
+            return ExitCode::FAILURE;
+        }
+    };
+    watch.end_the_checks_on_interrupt(&request.name, checks.process_group());
+    // The stand-in says it is ready through the marker a checks call writes.
+    let _had = checks.wait_until_the_machine_is_had();
+    let mut stdout = std::io::stdout();
+    let _ = stdout.write_all(b"ready\n");
+    let _ = stdout.flush();
+    loop {
+        std::thread::sleep(Duration::from_secs(60));
+    }
 }
 
 /// What:
@@ -355,5 +442,18 @@ fn main() -> ExitCode {
             backend,
             log_dir,
         } => interrupt(name.as_str(), backend.as_str(), log_dir.as_path()),
+        ProbeCommand::InterruptGate {
+            name,
+            backend,
+            log_dir,
+            checks_script,
+            keep_machine,
+        } => interrupt_gate(
+            name.as_str(),
+            backend.as_str(),
+            log_dir.as_path(),
+            checks_script.as_str(),
+            keep_machine,
+        ),
     };
 }

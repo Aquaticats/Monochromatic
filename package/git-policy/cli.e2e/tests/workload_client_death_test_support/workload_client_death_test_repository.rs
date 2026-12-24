@@ -190,6 +190,7 @@ impl TestScenarioRoot {
         real_env.insert(String::from("PATH"), String::from("/usr/bin:/bin"));
         real_env.insert(String::from("HOME"), home.to_string_lossy().into_owned());
         real_env.insert(String::from("GIT_CONFIG_NOSYSTEM"), String::from("1"));
+        real_env.insert(String::from("GIT_CONFIG_GLOBAL"), String::from(git_policy_cli_e2e::fixture_global_git_configuration::FIXTURE_GLOBAL_CONFIG));
         let repository = ScenarioRepository {
             root: root.clone(),
             worktree,

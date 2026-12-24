@@ -286,7 +286,7 @@ pub(crate) async fn materialize_git_fixture_repository() -> TestRepository {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const env = { HOME, XDG_CONFIG_HOME, XDG_RUNTIME_DIR, GIT_CONFIG_NOSYSTEM: '1', LANG: 'C', LC_ALL: 'C', PATH };
+    // const env = { HOME, XDG_CONFIG_HOME, XDG_RUNTIME_DIR, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: FIXTURE_GLOBAL_CONFIG, LANG: 'C', LC_ALL: 'C', PATH };
     // ```
     let mut env: BTreeMap<String, String> = BTreeMap::new();
     env.insert(String::from("HOME"), home.to_string_lossy().into_owned());
@@ -299,6 +299,7 @@ pub(crate) async fn materialize_git_fixture_repository() -> TestRepository {
         runtime.to_string_lossy().into_owned(),
     );
     env.insert(String::from("GIT_CONFIG_NOSYSTEM"), String::from("1"));
+    env.insert(String::from("GIT_CONFIG_GLOBAL"), String::from(crate::fixture_global_git_configuration::FIXTURE_GLOBAL_CONFIG));
     env.insert(String::from("LANG"), String::from("C"));
     env.insert(String::from("LC_ALL"), String::from("C"));
     env.insert(

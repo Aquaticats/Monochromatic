@@ -98,11 +98,6 @@ fn edited_repository(fixture: &Fixture) -> PathBuf {
         &["commit", "--quiet", "--message=base"],
     );
     std::fs::write(repo.join("a.txt"), b"one\ntwo\n").expect("edit a");
-    git(
-        fixture,
-        repo.as_path(),
-        &["config", "maintenance.autoDetach", "false"],
-    );
     return repo;
 }
 

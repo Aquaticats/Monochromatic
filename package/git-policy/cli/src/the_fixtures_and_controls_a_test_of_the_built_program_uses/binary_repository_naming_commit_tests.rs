@@ -124,9 +124,6 @@ fn dotfiles(
     let mut committed: Vec<String> = options_of(&named);
     committed.extend(["commit", "--quiet", "--message=base"].map(str::to_string));
     git(fixture, named.work_tree.as_path(), committed.as_slice());
-    let mut detached: Vec<String> = options_of(&named);
-    detached.extend(["config", "maintenance.autoDetach", "false"].map(str::to_string));
-    git(fixture, named.work_tree.as_path(), detached.as_slice());
     std::fs::write(named.work_tree.join("a.txt"), "one\ntwo\n").expect("edit a");
     return named;
 }
@@ -215,11 +212,6 @@ fn plain_with_a_subdirectory(
         fixture,
         repo.as_path(),
         &["commit", "--quiet", "--message=base"],
-    );
-    git(
-        fixture,
-        repo.as_path(),
-        &["config", "maintenance.autoDetach", "false"],
     );
     std::fs::write(repo.join("tracked.txt"), "base\nchanged\n").expect("edit the tracked file");
     return repo;

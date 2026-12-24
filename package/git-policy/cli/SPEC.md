@@ -4953,11 +4953,17 @@ A later finish is made by the commit service alone
   (`worktree_removal_what_stood_when_it_was_allowed.rs`).
   Before the first deletion,
   after Git's run,
-  a list of every folder and of every file with more than one name is written beside the record.
+  a list of every folder and of every file with more than one name is written beside the record,
+  with the newest change time that stood there and every file that carries it.
   With a list,
   a folder stood when the list names it,
-  and a file stood when its change time is not later than the list's,
+  and a file stood when its change time is earlier than that newest one,
+  when it carries that one and the list names it,
   or when it only lost names and its content's time and size are unchanged.
+  The kernel writes change times in steps of some milliseconds,
+  so a file written right after the list can carry the same one as a file that stood:
+  the list does not name it,
+  and it stays.
   Without a list,
   every entry's change time must be no later than the record's.
   The deletion's own changes (a folder's change time,
@@ -9062,6 +9068,26 @@ and a state that prevents the command exits `1`.
   A refused or partial pool listing is not a refusal:
   the state the command exists for is exactly that,
   so the listing's words are printed as the evidence the person confirms.
+- Where the registration the record names is gone,
+  the command writes no lock and runs no registration recipe;
+  a `.git` still at the slot that names that registration is removed,
+  unless a checkout had begun there.
+- The add's origin snapshot is destroyed by the commit service's own destroy,
+  and only where the clone is proved gone,
+  the slot folder and the registration are both absent,
+  and no origin cleanup record stands for it.
+  It goes before any record,
+  so a refused destroy or a killed run keeps the records and the next run finishes.
+  Where a run removes the records and may not destroy the snapshot,
+  it prints the snapshot's name and `zfs destroy -- <snapshot>`.
+- A clone that stands where the registration is gone is refused with what stands
+  (the clone,
+  its origin snapshot,
+  the records) and the first step:
+  look at what the clone holds,
+  then `zfs destroy -r -- <clone>` once a person accepts the loss,
+  then this command.
+  The command destroys no clone.
 - A refusal about a destruction plan that cannot be read names this command,
   and a pool's answer stops the run before its sixth read reaches the plan,
   so the answer at that stop names the plan as well as the clone,

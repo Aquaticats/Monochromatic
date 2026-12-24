@@ -584,7 +584,7 @@ fn serve_connection(
         ("GIT_CONFIG_NOSYSTEM", String::from("1")),
         (
             "GIT_CONFIG_GLOBAL",
-            String::from("/nonexistent-global-config"),
+            String::from(crate::support_program_names_and_time_bound::FIXTURE_GLOBAL_CONFIG),
         ),
         ("GIT_PROJECT_ROOT", projects.display().to_string()),
         ("GIT_HTTP_EXPORT_ALL", String::from("1")),
